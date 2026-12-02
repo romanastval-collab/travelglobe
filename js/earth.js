@@ -1,0 +1,164 @@
+// Фотореалистичная Земля на WebGL: снимки NASA (ночные огни / Blue Marble), свет, блик на воде, атмосфера.
+// Рисуется под векторным слоем глобуса (страны, пины) в той же ортографической проекции.
+const VS = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+const FS = `
+precision highp float;
+uniform sampler2D tex; uniform sampler2D water; uniform sampler2D mask;
+uniform float hasMask;
+uniform vec2 center; uniform float R; uniform float dpr;
+uniform vec4 rot;          // c0, s0, cp, sp
+uniform float mode;        // 0 — ночь, 1 — спутник
+uniform float hasWater;
+const float PI = 3.14159265;
+void main() {
+  vec2 p = (gl_FragCoord.xy - center) / R;
+  float r2 = dot(p, p);
+  if (r2 > 1.0) {
+    // атмосфера: мягкий ореол за краем диска
+    float d = (sqrt(r2) - 1.0) * R / dpr;
+    float a = exp(-d / 14.0) * 0.40 + exp(-d / 46.0) * 0.12;
+    vec3 c = mode < 0.5 ? vec3(0.42, 0.58, 1.0) : vec3(0.45, 0.68, 1.0);
+    gl_FragColor = vec4(c * a, a);
+    return;
+  }
+  float z = sqrt(1.0 - r2);
+  float x = p.x, y = p.y;
+  float Z = rot.z * y + rot.w * z;
+  float W = -rot.w * y + rot.z * z;
+  float X = W * rot.x - x * rot.y;
+  float Y = W * rot.y + x * rot.x;
+  float lon = atan(Y, X), lat = asin(clamp(Z, -1.0, 1.0));
+  vec2 uv = vec2((lon + PI) / (2.0 * PI), 0.5 - lat / PI);
+  vec3 col = texture2D(tex, uv).rgb;
+  vec3 n = vec3(x, y, z);
+  vec3 L = normalize(vec3(-0.45, 0.55, 0.7));
+  float diff = max(dot(n, L), 0.0);
+  float rim = pow(1.0 - z, 2.2);
+  // маска: r — ваши страны («Были», «Жили»), g — «Хотим»
+  vec4 mk = hasMask > 0.5 ? texture2D(mask, uv) : vec4(1.0, 0.0, 0.0, 1.0);
+  float mine = mk.r, wish = mk.g;
+  float water = hasWater > 0.5 ? texture2D(water, uv).r : 0.0;
+  float land = 1.0 - water;
+  if (mode < 0.5) {
+    // ночь: «свет загорается там, где вы были»; остальной мир спит
+    float lum = dot(col, vec3(0.3, 0.59, 0.11));
+    float lights = smoothstep(0.2, 0.55, lum);
+    vec3 other = col * 0.5;
+    other = mix(vec3(dot(other, vec3(0.3, 0.59, 0.11))), other, 0.55);
+    vec3 lit = col * 1.2 + lights * vec3(1.0, 0.72, 0.36) * 1.4 + vec3(0.13, 0.085, 0.02) * land;
+    vec3 wished = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.75) * 0.82;
+    col = mix(mix(other, wished, wish), lit, mine);
+    col *= 0.84 + 0.28 * diff;
+    col = mix(col, vec3(0.28, 0.42, 0.92), rim * 0.45);
+  } else {
+    // спутник: ваши страны в полном цвете, чужая суша приглушена, океан не трогаем
+    col *= 0.28 + 0.95 * diff;
+    vec3 grey = vec3(dot(col, vec3(0.3, 0.59, 0.11)));
+    vec3 other = mix(col, grey, 0.75) * 0.5;
+    col = mix(col, mix(other, col, max(mine, wish * 0.6)), land);
+    if (hasWater > 0.5) {
+      vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+      col += water * pow(max(dot(n, H), 0.0), 60.0) * 0.55 * vec3(0.9, 0.95, 1.0);
+    }
+    col = mix(col, vec3(0.45, 0.65, 1.0), rim * 0.6);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+export class Earth {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+    this.gl = gl;
+    this.ok = !!gl;
+    this.tex = {}; this.ready = {};
+    this.mode = 'night';
+    if (!gl) return;
+    // iOS может отобрать WebGL при нехватке памяти или в фоне — тогда рисуем «схему», а после возврата перезагружаем
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ok = false; this.tex = {}; this.ready = {}; this.maskTex = null; this.onchange && this.onchange(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.ok = true; this.init(); this.onchange && this.onchange(true); });
+    this.init();
+  }
+
+  init() {
+    const gl = this.gl;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    this.pr = pr;
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    this.u = {};
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater']) this.u[n] = gl.getUniformLocation(pr, n);
+    gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2);
+    if (this.maskCanvas) this.setMask(this.maskCanvas);
+  }
+
+  load(name, url) {
+    if (!this.ok || this.tex[name]) return Promise.resolve();
+    this.tex[name] = 'loading';
+    return new Promise((res) => {
+      const img = new Image();
+      img.onload = () => {
+        const gl = this.gl, t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        this.tex[name] = t; this.ready[name] = true; res();
+      };
+      img.onerror = () => { this.tex[name] = null; res(); };
+      img.src = url;
+    });
+  }
+
+  // маска своих стран (равнопромежуточная проекция, canvas 2048×1024)
+  setMask(canvas) {
+    this.maskCanvas = canvas;
+    if (!this.ok) return;
+    const gl = this.gl;
+    if (!this.maskTex) this.maskTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  get active() { return this.ok && this.mode !== 'scheme' && !!this.ready[this.mode]; }
+
+  resize(w, h, dpr) {
+    const c = this.canvas, pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; c.style.width = w + 'px'; c.style.height = h + 'px'; }
+    this.dpr = dpr; this.h = h;
+  }
+
+  draw(g) {
+    const gl = this.gl;
+    if (!this.ok) return;
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (!this.active) return;
+    const d = this.dpr, D2R = Math.PI / 180;
+    const l = g.lon0 * D2R, p = g.lat0 * D2R;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[this.mode]);
+    const hasW = !!this.ready.water;
+    if (hasW) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.water); }
+    if (this.maskTex) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex); }
+    gl.uniform1f(this.u.hasMask, this.maskTex ? 1 : 0);
+    gl.uniform2f(this.u.center, g.cx * d, (this.h - g.cy) * d);
+    gl.uniform1f(this.u.R, g.R * d);
+    gl.uniform1f(this.u.dpr, d);
+    gl.uniform4f(this.u.rot, Math.cos(l), Math.sin(l), Math.cos(p), Math.sin(p));
+    gl.uniform1f(this.u.mode, this.mode === 'night' ? 0 : 1);
+    gl.uniform1f(this.u.hasWater, hasW ? 1 : 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+}

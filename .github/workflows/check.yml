@@ -1,0 +1,16 @@
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Синтаксис JS (как ES-модули)
+        run: for f in js/*.js sw.js; do node --input-type=module --check < "$f" || { echo "::error file=$f::синтаксическая ошибка"; exit 1; }; done
+      - name: JSON
+        run: for f in data/*.json manifest.webmanifest; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || { echo "::error file=$f::битый JSON"; exit 1; }; done
+      - name: Нет личных файлов (фото, копии, списки)
+        run: sh check.sh

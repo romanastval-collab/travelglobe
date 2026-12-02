@@ -1,0 +1,10 @@
+#!/bin/sh
+# Проверка перед публикацией: синтаксис модулей и JSON. Запуск: sh check.sh
+set -e
+for f in js/*.js sw.js; do node --input-type=module --check < "$f" || { echo "Ошибка в $f"; exit 1; }; done
+for f in data/*.json manifest.webmanifest; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"; done
+# личные файлы: в data/ только справочники, картинки только из img/ и icons/
+bad=$(git ls-files 2>/dev/null | grep -Ev '^(data/(catalog|borders-lo|borders-hi)\.json|img/|icons/|fonts/|js/|css/|\.github/|[^/]+$)' || true)
+pics=$(git ls-files 2>/dev/null | grep -Ei '\.(jpe?g|heic|png|webp)$' | grep -Ev '^(img|icons)/' || true)
+if [ -n "$bad$pics" ]; then echo "Личные или лишние файлы в репозитории:"; echo "$bad $pics"; exit 1; fi
+echo "ok"
