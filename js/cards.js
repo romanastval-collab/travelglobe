@@ -165,9 +165,9 @@ export async function passportCard({ store, rings, owner, photo = null }) {
   drawGlobe(ctx, { rings, store, cx: W / 2, cy: 980, R: 500, lon, lat, photo, pins: false });
   ctx.restore();
   // мягкое затемнение снизу, чтобы флаги читались
-  const fade = ctx.createLinearGradient(0, 1050, 0, 1740);
+  const fade = ctx.createLinearGradient(0, 1050, 0, 1920);
   fade.addColorStop(0, 'rgba(11,13,20,0)'); fade.addColorStop(1, 'rgba(11,13,20,0.85)');
-  ctx.fillStyle = fade; ctx.fillRect(0, 1050, W, 690);
+  ctx.fillStyle = fade; ctx.fillRect(0, 1050, W, 870);
 
   // вверху — главное: число стран
   const numY = 300;
@@ -175,26 +175,24 @@ export async function passportCard({ store, rings, owner, photo = null }) {
   ctx.font = `600 260px ${SERIF}`;
   const nw = ctx.measureText(String(n)).width;
   text(ctx, plural(n, 'страна', 'страны', 'стран'), 72 + nw + 22, numY, { font: `500 56px ${SANS}`, color: C.ink2 });
-  text(ctx, 'World', W - 80, 120, { font: `500 52px ${SERIF}`, color: C.amber, align: 'right' });
+  // «World» — на одной линии с «34 страны», под ним слоган, как на заставке
+  text(ctx, 'World', W - 72, numY, { font: `600 104px ${SERIF}`, color: C.amber, align: 'right' });
+  text(ctx, 'карта ваших путешествий', W - 76, numY + 44, { font: `400 30px ${SANS}`, color: C.ink3, align: 'right' });
   const cv = store.continentsVisited;
-  factLine(ctx, [[cities, plural(cities, 'город', 'города', 'городов')], [store.worldPercent + '%', 'мира'], [cv, plural(cv, 'континент', 'континента', 'континентов')]], 80, numY + 84);
-  if (owner) text(ctx, owner, 80, numY + 160, { font: `600 56px ${SERIF}`, color: C.ink });
+  factLine(ctx, [[cities, plural(cities, 'город', 'города', 'городов')], [store.worldPercent + '%', 'мира'], [cv, plural(cv, 'континент', 'континента', 'континентов')]], 80, numY + 108);
+  if (owner) text(ctx, owner, 80, numY + 184, { font: `600 56px ${SERIF}`, color: C.ink });
 
   // флаги: все страны, по континентам, внутри — по первой поездке; поверх нижней части глобуса
   const ordered = [...cs].sort((a, b) =>
     (CONT_ORDER.indexOf(a.continent) - CONT_ORDER.indexOf(b.continent)) ||
     ((firstYear(a) || 9999) - (firstYear(b) || 9999)) ||
     a.name.localeCompare(b.name, 'ru'));
-  const gridW = W - 140, bottom = 1700;
+  const gridW = W - 140, bottom = 1820;
   let fh = 380;
   while (fh < 900 && flagLayout(n, gridW, fh).s < 104) fh += 20;
   const { rows, s: cell } = flagLayout(n, gridW, fh);
   flagGrid(ctx, ordered.map(co => co.iso2), { top: bottom - rows * cell, maxW: gridW, maxH: fh });
 
-  // машиночитаемая полоса: без года
-  ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fillRect(0, 1740, W, 180);
-  text(ctx, mrz(`P<WORLD<${translit(owner || 'TRAVELLER')}`), 80, 1812, { font: `500 36px ${MONO}`, color: C.ink3 });
-  text(ctx, mrz(`${n}CTR<${cities}CTY<${store.worldPercent}PCT<${cv}CNT`), 80, 1866, { font: `500 36px ${MONO}`, color: C.ink3 });
   return c;
 }
 
@@ -245,8 +243,9 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob 
 
   const fy = firstYear(co);
   const sts = [];
-  if (co.status === 'wish') sts.push(['', 'хотим поехать']);
-  else if (co.status === 'lived' && co.lived) sts.push(['', co.lived.to == null ? `живём с ${co.lived.from}` : `жили ${co.lived.from}–${co.lived.to}`]);
+  const g = store.data?.gender, gw = (pl, m, f) => g === 'm' ? m : g === 'f' ? f : pl;
+  if (co.status === 'wish') sts.push(['', gw('хотим поехать', 'хочу поехать', 'хочу поехать')]);
+  else if (co.status === 'lived' && co.lived) sts.push(['', co.lived.to == null ? `${gw('живём', 'живу', 'живу')} с ${co.lived.from}` : `${gw('жили', 'жил', 'жила')} ${co.lived.from}–${co.lived.to}`]);
   else if (fy) sts.push(['', `впервые в ${fy}`]);
   if (co.cities.length) sts.push([co.cities.length, plural(co.cities.length, 'город', 'города', 'городов')]);
   if (co.places.length) sts.push([co.places.length, plural(co.places.length, 'место', 'места', 'мест')]);

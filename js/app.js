@@ -2,6 +2,7 @@ import { Globe, prepareRings, zoomForRadius, angularDistance, toVec } from './gl
 import {
   Store, Photos, CONTINENTS, STATUS, PLACE_KINDS, ICONS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, makeBackupBlob, restoreBackup, safeUrl, coord,
+  applyGender,
 } from './store.js';
 import { passportCard, countryCard, cityCard } from './cards.js';
 import { Earth } from './earth.js';
@@ -63,7 +64,7 @@ function stamp(c, year, word = 'ВПЕРВЫЕ') {
 
 // ————————————————————————————————— состояние
 let store, photos, globe, facts = {};
-const ui = { selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
+const ui = { selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, allCountries: (() => { try { return !!localStorage.getItem('world-all-countries'); } catch { return false; } })(), countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
 
 // Лёгкий отклик: на iPhone (iOS 18+) — через системный переключатель, на Android — vibrate.
 function haptic() {
@@ -91,6 +92,7 @@ async function boot() {
   ]);
   facts = catJson.facts;
   store = new Store(catJson.catalog);
+  applyGender(store.data?.gender);
   photos = new Photos();
   try { await photos.init(); } catch (e) { console.warn('photos', e); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
@@ -116,7 +118,6 @@ async function boot() {
 
   $('#btn-add').onclick = openAddMenu;
   $('#btn-map').onclick = openMapPopover;
-  $('#btn-search').onclick = openSearch;
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); });
 
@@ -681,7 +682,7 @@ function pathView() {
   const order = new Map(P.dated.map((c, i) => [c.id, i + 1]));
   const eventCard = (c) => {
     const y = pathFirst(c), cities = c.cities.slice(0, 3).map(x => x.name).join(', ');
-    if (c.status === 'lived') return setCard(`${y} · ${order.get(c.id) === 1 ? 'начало пути' : 'переезд'}`, c.name, c.iso2, c.lived?.to ? `Жили здесь с ${c.lived.from} по ${c.lived.to} год` : `Живёте здесь с ${c.lived.from} года`, true);
+    if (c.status === 'lived') return setCard(`${y} · ${order.get(c.id) === 1 ? 'начало пути' : 'переезд'}`, c.name, c.iso2, c.lived?.to ? `${gw('Жили', 'Жил', 'Жила')} здесь с ${c.lived.from} по ${c.lived.to} год` : `${gw('Живёте', 'Живу', 'Живу')} здесь с ${c.lived.from} года`, true);
     setCard(`${order.get(c.id)}-я страна · впервые в ${y}`, c.name, c.iso2, cities || c.region);
   };
   // кривая роста
@@ -933,7 +934,10 @@ function renderStats() {
     requestAnimationFrame(tick);
   } else if (n > 0) statsShown = true;
 }
+// слова по полу из Профиля: множественное (пара, «вы») / мужской / женский
+const gw = (pl, m, f) => store.data.gender === 'm' ? m : store.data.gender === 'f' ? f : pl;
 function renderSheet() {
+  applyGender(store.data.gender);
   renderStats();
   renderTiles();
   const body = $('#sheet-body');
@@ -1021,7 +1025,7 @@ function searchResults() {
 
 function countryRow(c, right) {
   const n = c.cities.length;
-  const status = c.status === 'lived' ? h('span', { class: 'tag' }, h('i', { style: 'background:var(--lived)' }), 'жили') : c.status === 'wish' ? h('span', { class: 'tag' }, h('i', { style: 'background:var(--wish)' }), 'хотим') : null;
+  const status = c.status === 'lived' ? h('span', { class: 'tag' }, h('i', { style: 'background:var(--lived)' }), gw('жили', 'жил', 'жила')) : c.status === 'wish' ? h('span', { class: 'tag' }, h('i', { style: 'background:var(--wish)' }), 'хотим') : null;
   return h('button', { class: 'row', onclick: () => select(c.id) },
     h('span', { class: 'lead' }, flag(c.iso2)),
     h('div', { class: 'main' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, n ? `${n} ${plural(n, 'город', 'города', 'городов')}` : c.region)),
@@ -1068,34 +1072,45 @@ function summaryView() {
       main.append(h('div', { class: 'seg two view-toggle', role: 'radiogroup', 'aria-label': 'Как показать страны' },
         [['flags', 'Флаги'], ['list', 'Список']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': view === k ? 'true' : 'false', class: view === k ? 'on' : '',
           onclick: () => { ui.countriesView = k; try { localStorage.setItem('world-countries-view', k); } catch { } renderSheet(); } }, t))));
+      const all = !!ui.allCountries;
+      main.append(h('label', { class: 'check-row' },
+        h('input', { type: 'checkbox', checked: all, onchange: e => { ui.allCountries = e.target.checked; try { localStorage.setItem('world-all-countries', ui.allCountries ? '1' : ''); } catch { } renderSheet(); } }),
+        h('span', null, 'Показывать все страны')));
+      // все континенты, даже где ещё не были; «все страны» — с приглушёнными флагами непосещённых
       for (const [k, t] of Object.entries(CONTINENTS)) {
         const cs = store.inContinent(k);
-        if (!cs.length) continue;
         const un = cs.filter(c => c.un).length, tot = store.continentTotals[k] || 1;
-        main.append(h('div', { class: 'cont-head' },
+        main.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
           h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`)),
-          h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(2, un / tot * 100)}%` }))));
-        if (view === 'list') main.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c))));
-        else main.append(h('div', { class: 'flag-grid' }, [...cs].sort(byName).map(c =>
-          h('button', { onclick: () => select(c.id), 'aria-label': c.name, title: c.name, class: c.status === 'lived' ? 'lived' : '' }, h('span', { class: 'fl' }, flag(c.iso2))))));
+          h('div', { class: 'bar' }, h('i', { style: `width:${un ? Math.max(2, un / tot * 100) : 0}%` }))));
+        const mineIds = new Set(cs.map(c => c.id));
+        const others = all ? store.catalog.filter(c => c.continent === k && c.un && !mineIds.has(c.id)) : [];
+        if (!cs.length && !others.length) { main.append(h('div', { class: 'note cont-none' }, gw('Ещё не были', 'Ещё не был', 'Ещё не была'))); continue; }
+        if (view === 'list') {
+          main.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c)),
+            [...others].sort(byName).map(c => h('button', { class: 'row no', onclick: () => openConfirmCountry(c) },
+              h('span', { class: 'lead' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, c.name))))));
+        } else {
+          const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
+          main.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
+            h('button', { onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? c.name : `${c.name} — ещё не были`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, h('span', { class: 'fl' }, flag(c.iso2))))));
+        }
       }
     }
-    const rest = Object.entries(CONTINENTS).filter(([k]) => !store.inContinent(k).length && ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 'oceania'].includes(k)).map(([, t]) => t);
-    if (rest.length && store.countries.length) main.append(h('div', { class: 'note' }, `Ещё не были: ${rest.join(', ')}.`));
     const ex = store.extremes;
     if (ex.length) {
       main.append(sec('Крайние точки'));
       main.append(h('div', { class: 'list' }, ex.map(e =>
         h('button', { class: 'row', onclick: () => select(e.city.country.id, e.city.name) },
           h('span', { class: 'lead' }, flag(e.city.country.iso2)),
-          h('div', { class: 'main' }, h('div', { class: 't' }, e.city.name), h('div', { class: 's' }, e.title)),
+          h('div', { class: 'main' }, h('div', { class: 't' }, e.city.country.name), h('div', { class: 's' }, `${e.city.name} · ${e.title}`)),
           h('span', { class: 'val' }, e.value)))));
     }
   }
 
   if (tab === 'plans') {
     const wl = store.wishlist;
-    main.append(sec('Хотим поехать', { act: 'Страна', onAct: () => openCountryPicker('wish'), id: 'wish-sec' }));
+    main.append(sec(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страна', onAct: () => openCountryPicker('wish'), id: 'wish-sec' }));
     main.append(wl.length ? h('div', { class: 'list' }, wl.map(c => countryRow(c))) : h('div', { class: 'note' }, 'Страны, куда хотите поехать, подсветятся на глобусе фиолетовым.'));
   }
   return main;
@@ -1371,8 +1386,9 @@ function openYears(current, title, save) {
 // ——— «Жили»: период «с — по», хранится отдельно от поездок: c.lived = { from, to | null (сейчас) }
 function periodText(l) {
   if (!l || !l.from) return 'Когда вы здесь жили?';
-  if (l.to == null) return `Живёте с ${l.from} года`;
-  return l.from === l.to ? `Жили в ${l.from} году` : `Жили с ${l.from} по ${l.to} год`;
+  if (l.to == null) return `${gw('Живёте', 'Живу', 'Живу')} с ${l.from} года`;
+  const W = gw('Жили', 'Жил', 'Жила');
+  return l.from === l.to ? `${W} в ${l.from} году` : `${W} с ${l.from} по ${l.to} год`;
 }
 const range = (a, b) => { const r = []; for (let y = a; y <= b; y++) r.push(y); return r; };
 // onChange({from, to}) — только после выбора обоих полей; to = null значит «сейчас»
@@ -1836,7 +1852,11 @@ function openSettings(inline = false) {
     } catch (e) { toast('Не удалось прочитать файл. Выберите копию World — файл вида world-2026-12-02.json', 5000); }
   };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const gseg = h('div', { class: 'seg three gender', role: 'radiogroup', 'aria-label': 'Пол' },
+    [[null, 'Не указан'], ['m', 'Мужской'], ['f', 'Женский']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': (store.data.gender || null) === k ? 'true' : 'false', class: (store.data.gender || null) === k ? 'on' : '',
+      onclick: () => { store.setGender(k); haptic(); renderSheet(); toast(k === 'm' ? 'Теперь: «Был», «Жил», «Хочу»' : k === 'f' ? 'Теперь: «Была», «Жила», «Хочу»' : 'Теперь: «Были», «Жили», «Хотим»'); } }, t)));
   const content = [
+    sec('Пол'), gseg, h('div', { class: 'note', style: 'margin:-2px 0 14px' }, 'От этого зависят слова: «был / была», «жил / жила». Не указан — «были», «жили».'),
     h('button', { class: 'row single', onclick: () => { m.close(); setTimeout(openPassport, 250); } },
       h('span', { class: 'lead', style: 'color:var(--amber-ink)', html: svg.passport }),
       h('div', { class: 'main' }, h('div', { class: 't' }, 'Паспорт путешественника'), h('div', { class: 's' }, `${store.countries.length} ${plural(store.countries.length, 'страна', 'страны', 'стран')}, ${store.cityCount} ${plural(store.cityCount, 'город', 'города', 'городов')}`)),

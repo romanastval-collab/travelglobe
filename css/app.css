@@ -428,3 +428,18 @@ body.empty #tiles .tile:not(.on) { opacity: .5; }
 #stats .n, #stats .u, #stats .facts { text-shadow: 0 1px 1px rgba(0,0,0,.45); }
 .icon-btn.primary { box-shadow: none; }
 #splash.hide { transform: none; transition: opacity .5s var(--ease); }
+
+/* v29: крупнее строка фактов, янтарное меню, все страны, пол */
+#stats .facts { font-size: 16px; max-height: 34px; }
+#stats .facts b { font-size: 16px; }
+#tiles .tile, #tiles .tile .ic, #tiles .tile .lb { color: var(--amber-ink); }
+#tiles .tile:not(.on) { opacity: .78; }
+#tiles .tile.on { background: var(--amber-soft); opacity: 1; }
+#tiles .tile.on .lb { font-weight: 600; }
+.flag-grid button.no { opacity: .22; filter: grayscale(1); }
+.list .row.no { opacity: .4; }
+.cont-head.empty .val { opacity: .6; }
+.note.cont-none { margin: 2px 0 10px; }
+.check-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; font-size: 15px; color: var(--ink-2); min-height: 44px; cursor: pointer; }
+.check-row input { width: 22px; height: 22px; accent-color: var(--amber-ink); margin: 0; }
+.seg.three { display: grid; grid-template-columns: repeat(3, 1fr); }

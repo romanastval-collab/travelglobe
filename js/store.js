@@ -10,6 +10,12 @@ export const STATUS = {
   lived: { title: 'Жили', color: '#FB923C' },
   wish: { title: 'Хотим', color: '#A78BFA' },
 };
+// Пол в профиле: «Был / Жил / Хочу», «Была / Жила / Хочу»; не указан — «Были / Жили / Хотим» (пара или «вы»)
+export function applyGender(g) {
+  STATUS.visited.title = g === 'm' ? 'Был' : g === 'f' ? 'Была' : 'Были';
+  STATUS.lived.title = g === 'm' ? 'Жил' : g === 'f' ? 'Жила' : 'Жили';
+  STATUS.wish.title = g ? 'Хочу' : 'Хотим';
+}
 // Линейные иконки 24×24 (штрих 1.6) — один набор на всё приложение.
 export const ICONS = {
   restaurant: 'M4 3v6.5A2.5 2.5 0 0 0 6.5 12H7v9M10 3v6.5A2.5 2.5 0 0 1 7.5 12M7 3v6M19 21V3c-2.5 0-4 2.5-4 6v4h4',
@@ -141,6 +147,7 @@ export class Store {
   deletePlace(countryId, pid) { const c = this.country(countryId); if (c) { c.places = c.places.filter(p => p.id !== pid); this.save(); } }
   setHome(h) { this.data.home = h; this.save(); }
   setOwnerName(n) { this.data.ownerName = n || null; this.save(); }
+  setGender(g) { this.data.gender = g === 'm' || g === 'f' ? g : null; applyGender(this.data.gender); this.save(); }
 
   // ——— статистика
   get unCount() { return this.countries.filter(c => c.un).length; }
@@ -223,6 +230,7 @@ function normalize(d) {
   const out = {
     home: coord(h.lat, h.lon) ? { name: str(h.name, 80) || 'Дом', ...coord(h.lat, h.lon) } : { name: 'Москва', lat: 55.7558, lon: 37.6173 },
     ownerName: str(d.ownerName, 60) || null,
+    gender: d.gender === 'm' || d.gender === 'f' ? d.gender : null,
     countries: [],
   };
   const seen = new Set();
