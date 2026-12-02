@@ -176,8 +176,13 @@ export async function passportCard({ store, rings, owner, photo = null }) {
   const nw = ctx.measureText(String(n)).width;
   text(ctx, plural(n, 'страна', 'страны', 'стран'), 72 + nw + 22, numY, { font: `500 56px ${SANS}`, color: C.ink2 });
   // «World» — на одной линии с «34 страны», под ним слоган, как на заставке
-  text(ctx, 'World', W - 72, numY, { font: `600 104px ${SERIF}`, color: C.amber, align: 'right' });
-  text(ctx, 'карта ваших путешествий', W - 76, numY + 44, { font: `400 30px ${SANS}`, color: C.ink3, align: 'right' });
+  // верх «World» = верх цифр: считаем по реальной высоте букв
+  ctx.font = `600 260px ${SERIF}`;
+  const topN = numY - ctx.measureText(String(n)).actualBoundingBoxAscent;
+  ctx.font = `600 104px ${SERIF}`;
+  const wy = topN + ctx.measureText('World').actualBoundingBoxAscent;
+  text(ctx, 'World', W - 72, wy, { font: `600 104px ${SERIF}`, color: C.amber, align: 'right' });
+  text(ctx, 'карта ваших путешествий', W - 76, wy + 46, { font: `400 30px ${SANS}`, color: C.ink3, align: 'right' });
   const cv = store.continentsVisited;
   factLine(ctx, [[cities, plural(cities, 'город', 'города', 'городов')], [store.worldPercent + '%', 'мира'], [cv, plural(cv, 'континент', 'континента', 'континентов')]], 80, numY + 108);
   if (owner) text(ctx, owner, 80, numY + 184, { font: `600 56px ${SERIF}`, color: C.ink });

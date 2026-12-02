@@ -1854,15 +1854,15 @@ function openSettings(inline = false) {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const gseg = h('div', { class: 'seg three gender', role: 'radiogroup', 'aria-label': 'Пол' },
     [[null, 'Не указан'], ['m', 'Мужской'], ['f', 'Женский']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': (store.data.gender || null) === k ? 'true' : 'false', class: (store.data.gender || null) === k ? 'on' : '',
-      onclick: () => { store.setGender(k); haptic(); renderSheet(); toast(k === 'm' ? 'Теперь: «Был», «Жил», «Хочу»' : k === 'f' ? 'Теперь: «Была», «Жила», «Хочу»' : 'Теперь: «Были», «Жили», «Хотим»'); } }, t)));
+      onclick: () => { store.setGender(k); haptic(); renderSheet(); toast(k === 'm' ? 'Теперь: «Был», «Жил», «Хочу»' : k === 'f' ? 'Теперь: «Была», «Жила», «Хочу»' : 'Теперь: «Были», «Жили», «Хотим»'); } }, (store.data.gender || null) === k ? ico('check', 16, 2.4) : null, t)));
   const content = [
-    sec('Пол'), gseg, h('div', { class: 'note', style: 'margin:-2px 0 14px' }, 'От этого зависят слова: «был / была», «жил / жила». Не указан — «были», «жили».'),
     h('button', { class: 'row single', onclick: () => { m.close(); setTimeout(openPassport, 250); } },
       h('span', { class: 'lead', style: 'color:var(--amber-ink)', html: svg.passport }),
       h('div', { class: 'main' }, h('div', { class: 't' }, 'Паспорт путешественника'), h('div', { class: 's' }, `${store.countries.length} ${plural(store.countries.length, 'страна', 'страны', 'стран')}, ${store.cityCount} ${plural(store.cityCount, 'город', 'города', 'городов')}`)),
       h('span', { class: 'chev', html: svg.chev })),
     h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openCitySearch({ mode: 'home' }) },
       h('span', { class: 'lead', style: 'color:var(--home)' }, ico('home', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Дом'), h('div', { class: 's' }, store.data.home.name)), h('span', { class: 'chev', html: svg.chev })),
+    sec('Пол'), gseg,
     sec('Резервная копия'),
     h('div', { class: 'note', style: 'padding-top:0' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive — из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),
     h('button', { class: 'btn', onclick: async (ev) => {
