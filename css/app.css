@@ -401,3 +401,17 @@ body.empty #tiles .tile:not(.on) { opacity: .5; }
 .flag-grid .fl { font-size: 30px; line-height: 1; }
 .flag-grid .nm { font-size: 10.5px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 .flag-grid button.lived .nm { color: #FDBA74; }
+
+/* вкладка «Даты»: путь по годам */
+.path-card { display: flex; align-items: center; gap: 12px; min-height: 76px; margin-top: 4px; }
+.path-card .info { flex: 1; min-width: 0; }
+.path-card .kick { font-size: 12.5px; font-weight: 600; color: var(--amber-ink); }
+.path-card .kick.lived { color: #FDBA74; }
+.path-card .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.05; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path-card .name .fl { font-family: -apple-system, system-ui, sans-serif; font-size: 26px; }
+.path-card .sub { font-size: 13px; color: var(--ink-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path-card .ctl { display: flex; gap: 8px; align-items: center; }
+.path-card .ctl button { width: 44px; height: 44px; border-radius: 22px; background: var(--night-3); color: var(--ink); display: grid; place-items: center; }
+.path-card .ctl button.play { width: 56px; height: 56px; border-radius: 28px; background: var(--amber); color: #1B1405; }
+.path .curve { display: block; width: 100%; height: 108px; margin-top: 10px; touch-action: none; font-family: var(--ui); }
+.path .hint { font-size: 12px; color: var(--ink-3); text-align: center; margin: 2px 0 12px; }

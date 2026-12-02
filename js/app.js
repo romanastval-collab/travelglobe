@@ -245,21 +245,31 @@ function cycleMapMode() {
 }
 
 // ————————————————————————————————— глобус: данные, цикл, анимации
+// ——— «Путь»: мир на выбранный год (вкладка «Даты»)
+let pathState = null;        // { year, focus, all } — пока открыта вкладка «Даты»
+const pathFirst = (c) => (c.status === 'lived' && c.lived ? c.lived.from : firstYear(c)) || null;
+function visibleStatus(c) {
+  if (!pathState) return c.status;
+  if (c.status === 'wish') return null;
+  const f = pathFirst(c);
+  if (f == null) return pathState.all ? c.status : null;
+  return f <= pathState.year ? c.status : null;
+}
 function syncGlobe() {
-  globe.styles = new Map(store.all.map(c => [c.id, c.status]));
+  globe.styles = new Map(store.all.map(c => [c.id, visibleStatus(c)]).filter(e => e[1]));
   const pins = [];
   for (const c of store.all) {
-    if (c.status === 'wish') continue;
+    if (c.status === 'wish' || !visibleStatus(c)) continue;
     for (const x of c.cities) {
       pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: photos.forCity(c.id, x.name).length > 0, always: c.id === ui.selected, prio: c.id === ui.selected ? 2 : 0 });
     }
   }
   globe.pins = pins;
   globe.home = store.data.home;
-  globe.selected = ui.selected;
+  globe.selected = pathState ? pathState.focus : ui.selected;
   // атласный слой: названия своих стран; и маска для шейдера «свет там, где вы были»
   const src = globe.hi || globe.lo;
-  globe.countryLabels = store.all.filter(c => c.status !== 'wish').map(c => {
+  globe.countryLabels = store.all.filter(c => c.status !== 'wish' && visibleStatus(c)).map(c => {
     const rs = src.get(c.id); if (!rs || !rs.length) return null;
     const main = rs.reduce((a, b) => (b.area > a.area ? b : a));
     return { name: c.name, v: main.c, rad: main.rad };
@@ -281,8 +291,9 @@ function buildMask() {
   ctx.globalCompositeOperation = 'lighter';
   const src = globe.hi || globe.lo;
   for (const c of store.all) {
+    const vs = visibleStatus(c); if (!vs) continue;
     const rs = src.get(c.id); if (!rs) continue;
-    ctx.fillStyle = c.status === 'wish' ? '#00FF00' : '#FF0000';
+    ctx.fillStyle = vs === 'wish' ? '#00FF00' : '#FF0000';
     for (const r of rs) {
       for (const shift of r.wrap ? [0, -W] : [0]) {
         ctx.beginPath();
@@ -460,7 +471,116 @@ function onTap(x, y) {
   if (cat) openConfirmCountry(cat);
 }
 
+// ——— вкладка «Даты»: путь по годам — проигрывание и промотка по кривой
+let pathRun = 0, pathPlaying = false;
+const PLAY_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+const PAUSE_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>';
+function pathData() {
+  const dated = store.countries.filter(c => pathFirst(c)).sort((a, b) => pathFirst(a) - pathFirst(b) || (a.status === 'lived' ? -1 : 0) || byName(a, b));
+  const undated = store.countries.filter(c => !pathFirst(c));
+  const Y0 = dated.length ? pathFirst(dated[0]) : nowYear, Y1 = nowYear;
+  const byYear = new Map(); for (const c of dated) { const y = pathFirst(c); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(c); }
+  let rec = null, recN = 1; for (const [y, a] of byYear) if (a.length > recN) { recN = a.length; rec = y; }
+  return { dated, undated, Y0, Y1, byYear, rec };
+}
+function pathView() {
+  const P = pathData();
+  const wrap = h('div', { class: 'path' });
+  const kick = h('div', { class: 'kick' }), name = h('div', { class: 'name' }), sub = h('div', { class: 'sub' });
+  const play = h('button', { class: 'play', 'aria-label': 'Проиграть путь', html: PLAY_SVG });
+  const restart = h('button', { 'aria-label': 'С начала', html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg>' });
+  const curve = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  curve.setAttribute('viewBox', '0 0 360 108'); curve.setAttribute('preserveAspectRatio', 'none'); curve.classList.add('curve');
+  const setCard = (k, n, iso, t, lived) => { kick.textContent = k; kick.className = 'kick' + (lived ? ' lived' : ''); name.replaceChildren(iso ? h('span', { class: 'fl' }, flag(iso)) : '', h('span', null, n)); sub.textContent = t; };
+  const order = new Map(P.dated.map((c, i) => [c.id, i + 1]));
+  const eventCard = (c) => {
+    const y = pathFirst(c), cities = c.cities.slice(0, 3).map(x => x.name).join(', ');
+    if (c.status === 'lived') return setCard(`${y} · ${order.get(c.id) === 1 ? 'начало пути' : 'переезд'}`, c.name, c.iso2, c.lived?.to ? `Жили здесь с ${c.lived.from} по ${c.lived.to} год` : `Живёте здесь с ${c.lived.from} года`, true);
+    setCard(`${order.get(c.id)}-я страна · впервые в ${y}`, c.name, c.iso2, cities || c.region);
+  };
+  // кривая роста
+  const total = store.countries.length, span = Math.max(1, P.Y1 - P.Y0);
+  const cum = []; { let n = 0; for (let y = P.Y0; y <= P.Y1; y++) { n += (P.byYear.get(y) || []).length; cum.push(n); } }
+  const X = y => 14 + (y - P.Y0) / span * 332, Yc = n => 84 - n / Math.max(1, total) * 70;
+  const lived = store.countries.filter(c => c.status === 'lived' && c.lived).sort((a, b) => a.lived.from - b.lived.from);
+  const drawCurve = (year) => {
+    const cy = Math.min(P.Y1, Math.max(P.Y0, year)), n = cum[cy - P.Y0];
+    let d = `M${X(P.Y0)},${Yc(0)}`, past = d;
+    for (let y = P.Y0; y <= P.Y1; y++) { const seg = `L${X(y)},${Yc(cum[y - P.Y0 - 1] || 0)}L${X(y)},${Yc(cum[y - P.Y0])}`; d += seg; if (y <= cy) past += seg; }
+    const bands = lived.map((c, i) => { const x0 = X(Math.max(P.Y0, c.lived.from)), x1 = X(c.lived.to ?? P.Y1); return `<rect x="${x0}" y="92" width="${Math.max(2, x1 - x0)}" height="3" rx="1.5" fill="${i % 2 ? '#FBBF52' : '#FDBA74'}" opacity=".55"/><text x="${x0}" y="105" fill="#7A8296" font-size="9.5">${c.lived.from} · ${esc(c.name)}</text>`; }).join('');
+    curve.innerHTML = `<line x1="${X(P.Y0)}" x2="${X(P.Y1)}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="rgba(238,240,245,.08)" stroke-dasharray="3 4"/>
+      <text x="${X(P.Y0)}" y="${Yc(total) - 4}" fill="#7A8296" font-size="9.5">${total} — все ваши страны</text>${bands}
+      <text x="${X(P.Y1)}" y="105" fill="#7A8296" font-size="9.5" text-anchor="end">сейчас</text>
+      <path d="${d}" fill="none" stroke="rgba(238,240,245,.18)" stroke-width="2"/>
+      <path d="${past}" fill="none" stroke="#FBBF52" stroke-width="2.5" stroke-linejoin="round"/>
+      <line x1="${X(cy)}" x2="${X(cy)}" y1="10" y2="88" stroke="rgba(238,240,245,.25)"/>
+      <circle cx="${X(cy)}" cy="${Yc(n)}" r="6" fill="#0B0D14" stroke="#EEF0F5" stroke-width="2"/>`;
+  };
+  const show = (year, focus = null, all = false) => { pathState = { year, focus: focus ? focus.id : null, all }; syncGlobe(); renderStats(); drawCurve(all ? P.Y1 : year); };
+  const setPlaying = (v) => { pathPlaying = v; play.innerHTML = v ? PAUSE_SVG : PLAY_SVG; play.setAttribute('aria-label', v ? 'Пауза' : 'Проиграть путь'); };
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  let yi = P.Y0, ei = 0;
+  const finale = () => {
+    show(P.Y1, null, true);
+    setCard('Ваш путь сейчас', `${total} ${plural(total, 'страна', 'страны', 'стран')}`, null, `${store.cityCount} ${plural(store.cityCount, 'город', 'города', 'городов')} · с ${P.Y0} года`);
+    flyOverview();
+  };
+  const run = async () => {
+    const my = ++pathRun;
+    if (yi === P.Y0 && ei === 0) { show(P.Y0 - 1); await wait(300); }
+    for (; yi <= P.Y1; yi++, ei = 0) {
+      const evs = P.byYear.get(yi) || [];
+      if (!evs.length) { show(yi); await wait(160); if (my !== pathRun) return; continue; }
+      if (yi === P.rec && ei === 0) toast(`${yi} — рекорд: ${evs.length} ${plural(evs.length, 'новая страна', 'новые страны', 'новых стран')}`, 1600);
+      for (; ei < evs.length; ei++) {
+        const c = evs[ei];
+        show(yi - 1, c); eventCard(c);
+        { const fit = globe.fitFor((globe.hi || globe.lo).get(c.id) || [], c.cities);   // умеренное приближение: видно соседей
+          if (fit) flyTo(fit.lon, Math.max(-40, Math.min(60, fit.lat)), Math.max(globe.flat ? flatOverviewK() : 1.1, Math.min(3.2, zoomForRadius(Math.max(fit.rad * 1.6, 0.12), globe.baseR, availHalf())))); }
+        await wait(anim ? Math.min(1600, anim.dur) : 900);
+        if (my !== pathRun) return;
+        show(yi, c); haptic();
+        await wait(1000);
+        if (my !== pathRun) return;
+      }
+    }
+    setPlaying(false); yi = P.Y0; ei = 0; finale();
+  };
+  play.onclick = () => { if (pathPlaying) { setPlaying(false); pathRun++; } else { setPlaying(true); run(); } };
+  restart.onclick = () => { pathRun++; yi = P.Y0; ei = 0; setPlaying(true); run(); };
+  const scrub = (clientX) => {
+    const r = curve.getBoundingClientRect();
+    const y = Math.round(P.Y0 + Math.max(0, Math.min(1, ((clientX - r.left) / r.width * 360 - 14) / 332)) * span);
+    pathRun++; setPlaying(false);
+    const evs = P.dated.filter(c => pathFirst(c) <= y), last = evs[evs.length - 1];
+    show(y, last && pathFirst(last) === y ? last : null);
+    if (last) { eventCard(last); if (pathFirst(last) !== y) kick.textContent = `${y} · новых стран не было`; }
+    else setCard(String(y), 'Пока ни одной', null, '');
+    yi = y + 1; ei = 0;
+  };
+  curve.addEventListener('pointerdown', e => { curve.setPointerCapture(e.pointerId); scrub(e.clientX); });
+  curve.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') scrub(e.clientX); });
+  curve.addEventListener('pointerup', () => { const evs = P.dated.filter(c => pathFirst(c) <= (pathState?.year ?? P.Y1)); const fit = evs.length && globe.fitFor([], evs.flatMap(c => c.cities)); if (fit) flyTo(fit.lon, Math.max(-30, Math.min(50, fit.lat)), globe.flat ? flatOverviewK() : 1); });
+
+  if (!P.dated.length) {
+    wrap.append(h('div', { class: 'empty' }, h('h2', null, 'Ваш путь по годам'),
+      h('p', null, 'Отметьте, когда вы впервые побывали в странах, — и здесь можно будет проиграть весь путь: страны загорятся на глобусе по порядку.'),
+      h('button', { class: 'btn', onclick: openQuickYears }, ico('calendar', 18), 'Отметить годы')));
+    return wrap;
+  }
+  wrap.append(h('div', { class: 'path-card' }, h('div', { class: 'info' }, kick, name, sub), h('div', { class: 'ctl' }, restart, play)), curve,
+    h('div', { class: 'hint' }, 'Ведите пальцем по кривой — глобус покажет мир в тот год'));
+  if (P.undated.length) wrap.append(h('button', { class: 'prompt-row', onclick: openQuickYears },
+    h('span', { class: 'ico' }, ico('calendar', 20)),
+    h('div', null, h('div', { class: 't' }, `${P.undated.length} ${plural(P.undated.length, 'страна', 'страны', 'стран')} без года`),
+      h('div', { class: 's' }, `${P.undated.slice(0, 3).map(c => c.name).join(', ')}${P.undated.length > 3 ? ' и ещё ' + (P.undated.length - 3) : ''} — загорятся в конце`))));
+  setCard('Ваш путь', `${P.Y1 - P.Y0} ${plural(P.Y1 - P.Y0, 'год', 'года', 'лет')} в пути`, null, 'Нажмите ▶ — страны загорятся по годам');
+  drawCurve(pathState && !pathState.all ? pathState.year : P.Y1);
+  return wrap;
+}
+function stopPath() { pathRun++; pathPlaying = false; pathState = null; syncGlobe(); renderStats(); }
 function select(id, city = null) {
+  if (pathState && id) stopPath();
   const changed = ui.selected !== id;
   if (changed && id) haptic();
   ui.selected = id; ui.focusCity = city; ui.cityView = city || null;
@@ -591,8 +711,16 @@ function updateChrome() {
 // ————————————————————————————————— содержимое шторки
 var statsShown = false;
 function renderStats() {
-  const n = store.countries.length, cc = store.cityCount;
   const el = $('#stats');
+  if (pathState && store.countries.length) {
+    const vis = store.countries.filter(c => visibleStatus(c));
+    const nw = pathState.all ? 0 : store.countries.filter(c => pathFirst(c) === pathState.year).length;
+    el.classList.remove('is-empty');
+    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, String(vis.length)), h('span', { class: 'u' }, plural(vis.length, 'страна', 'страны', 'стран') + (pathState.all ? '' : ` · ${pathState.year}`))),
+      h('div', { class: 'facts' }, nw ? h('span', null, h('b', null, '+' + nw), ' за год') : h('span', null, pathState.all ? 'весь путь' : '')));
+    return;
+  }
+  const n = store.countries.length, cc = store.cityCount;
   const num = h('span', { class: 'n' }, String(n));
   const fact = (v, l) => h('span', null, h('b', null, v), l);
   document.body.classList.toggle('empty', !store.all.length);
@@ -644,10 +772,12 @@ function renderTiles() {
 }
 function openTab(k) {
   haptic();
+  if (k !== 'years' && pathState) stopPath();
   const same = !ui.selected && ui.tab === k && sheet.snap !== 'peek';
   if (same) { const b = $('#sheet-body'); if (b.scrollTop > 8) { b.scrollTo({ top: 0, behavior: 'smooth' }); return; } }
   ui.tab = k;
   if (ui.selected) { ui.selected = null; ui.focusCity = null; ui.cityView = null; syncGlobe(); flyOverview(); }
+  if (k === 'years' && !pathState && store.countries.length) { pathState = { year: nowYear, focus: null, all: true }; syncGlobe(); }
   if (same) { snapTo('peek'); renderTiles(); return; }
   renderSheet();
   $('#sheet-body').scrollTop = 0;
@@ -726,22 +856,7 @@ function summaryView() {
   }
   const tab = ui.tab || 'countries';
 
-  if (tab === 'years') {
-    const und = store.undated;
-    if (und.length) {
-      main.append(h('button', { class: 'prompt-row', onclick: openQuickYears },
-        h('span', { class: 'ico' }, ico('calendar', 20)),
-        h('div', null, h('div', { class: 't' }, und.length === store.countries.length ? 'Отметьте годы поездок' : `${und.length} ${plural(und.length, 'страна', 'страны', 'стран')} без года`),
-          h('div', { class: 's' }, 'Появятся штампы и лента по годам'))));
-    }
-    const tl = store.timeline;
-    main.append(sec('Даты'));
-    if (tl.length) {
-      main.append(h('div', { class: 'list' }, tl.map(b => h('div', { class: 'year' },
-        h('div', null, h('div', { class: 'y' }, b.year), h('div', { class: 'meta' }, b.newCountries.length ? `${b.newCountries.length} ${plural(b.newCountries.length, 'новая', 'новых', 'новых')}` : `${b.trips.length} ${plural(b.trips.length, 'страна', 'страны', 'стран')}`)),
-        h('div', { class: 'flags' }, b.trips.map(c => h('button', { class: b.newCountries.includes(c) ? 'new' : '', title: c.name, 'aria-label': c.name, onclick: () => select(c.id) }, flag(c.iso2))))))));
-    } else main.append(h('div', { class: 'note' }, 'Здесь появится лента поездок по годам, когда вы отметите годы.'));
-  }
+  if (tab === 'years') { main.append(pathView()); return main; }
 
   if (tab === 'countries') {
     if (backupOverdue()) {
