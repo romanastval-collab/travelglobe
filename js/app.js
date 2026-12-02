@@ -1,4 +1,4 @@
-import { Globe, prepareRings, zoomForRadius, angularDistance } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, angularDistance, toVec } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, PLACE_KINDS, ICONS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, makeBackupBlob, restoreBackup, safeUrl, coord,
@@ -107,7 +107,7 @@ async function boot() {
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
   window._dbg = { globe, store, photos, ui, select };
-  try { if (localStorage.getItem('world-view') === 'flat') setView('flat', true); } catch { }
+  try { if (localStorage.getItem('world-view') === 'flat') { globe.flat = true; } } catch { }
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
   runIntro();
@@ -137,30 +137,88 @@ async function boot() {
 // ————————————————————————————————— заставка: «World» и Земля, ~2 секунды
 const BOOT_T0 = performance.now();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
+// ——— заставка: вращается спутниковый глобус, из дома вырастают маршруты с названиями городов (~2,6 с)
+const INTRO_FALLBACK = [['Париж', 2.35, 48.86], ['Рим', 12.5, 41.9], ['Дубай', 55.27, 25.2], ['Токио', 139.69, 35.69], ['Стамбул', 28.98, 41.01], ['Барселона', 2.17, 41.39]];
+function introRoutes() {
+  const home = store.data.home;
+  const mine = [];
+  for (const c of store.countries) { if (c.cities.length && c.status !== 'wish') { const x = c.cities[0]; mine.push([x.name, x.lon, x.lat]); } }
+  const pool = mine.length >= 3 ? mine : INTRO_FALLBACK;
+  // разные направления: берём города, разнесённые по долготе
+  const sorted = pool.map(p => ({ p, d: angularDistance(home.lon, home.lat, p[1], p[2]) })).filter(o => o.d > 0.05).sort((a, b) => b.d - a.d);
+  const pick = [];
+  for (const o of sorted) { if (pick.every(q => angularDistance(q[1], q[2], o.p[1], o.p[2]) > 0.18)) pick.push(o.p); if (pick.length >= 6) break; }
+  return pick.map((p, i) => ({ name: p[0], b: toVec(p[1], p[2]), a: toVec(home.lon, home.lat), t0: 350 + i * 230 }));
+}
+function drawIntroArcs(ctx, routes, t, dpr) {
+  const w = globe.w, hgt = globe.h, R = globe.R, cx = globe.cx, cy = globe.cy;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, hgt);
+  globe.frame();
+  for (const r of routes) {
+    const g = Math.max(0, Math.min(1, (t - r.t0) / 700)); if (!g) continue;
+    const e = 1 - Math.pow(1 - g, 3);
+    const dot = Math.max(-1, Math.min(1, r.a[0] * r.b[0] + r.a[1] * r.b[1] + r.a[2] * r.b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
+    const N = 48, pts = [];
+    for (let i = 0; i <= N * e; i++) {
+      const s = i / N, k1 = Math.sin((1 - s) * om) / so, k2 = Math.sin(s * om) / so;
+      const v = [r.a[0] * k1 + r.b[0] * k2, r.a[1] * k1 + r.b[1] * k2, r.a[2] * k1 + r.b[2] * k2];
+      const q = globe.view(v[0], v[1], v[2]), lift = 1 + Math.min(0.22, om * 0.12) * Math.sin(Math.PI * s);
+      pts.push([cx + R * lift * q[0], cy - R * lift * q[1], q[2] > -0.15]);
+    }
+    ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(251,191,82,0.95)'; ctx.shadowColor = 'rgba(251,191,82,0.6)'; ctx.shadowBlur = 8;
+    ctx.beginPath(); let pen = false;
+    for (const [x, y, vis] of pts) { if (vis) { pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false; }
+    ctx.stroke(); ctx.shadowBlur = 0;
+    const last = pts[pts.length - 1];
+    if (last && last[2]) {
+      ctx.fillStyle = '#FBBF52'; ctx.beginPath(); ctx.arc(last[0], last[1], 3.2, 0, 7); ctx.fill();
+      if (g >= 1) {
+        const a = Math.min(1, (t - r.t0 - 700) / 250);
+        ctx.globalAlpha = a; ctx.font = '600 13px Onest, -apple-system, sans-serif'; ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(r.name).width, lx = last[0] + 7 + tw > w - 8 ? last[0] - 7 - tw : last[0] + 7;
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,7,14,0.85)'; ctx.strokeText(r.name, lx, last[1]);
+        ctx.fillStyle = '#EEF0F5'; ctx.fillText(r.name, lx, last[1]); ctx.globalAlpha = 1;
+      }
+    }
+  }
+  const hp = globe.project(store.data.home.lon, store.data.home.lat);
+  if (hp.visible) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#F2777B'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 3.5, 0, 7); ctx.fill(); }
+}
 async function runIntro() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sp = $('#splash');
-  const today = new Date().toDateString();
-  let seen = false; try { seen = localStorage.getItem('world-splash') === today; localStorage.setItem('world-splash', today); } catch { }
-  if (seen) {   // заставка уже была сегодня — глобус просто наплывает
-    sp.classList.add('clear', 'hide'); sp.style.pointerEvents = 'none';
-    document.body.classList.remove('intro');
-    if (!reduce) { if (globe.flat) flyOverview(); else { globe.k = 0.82; flyTo(globe.lon0 - 10, globe.lat0, 1, 900); } }
-    statsShown = true; renderStats();
-    snapTo(store.all.length ? 'peek' : 'mid');
-    setTimeout(() => sp.remove(), 800);
-    return;
-  }
+  const wasFlat = globe.flat;
+  globe.flat = false; globe.noPins = true;              // заставка — всегда глобус, без кружков городов
   let skip; const skipped = new Promise(r => { skip = r; });
   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
-  await Promise.race([Promise.all([Promise.race([earthReady, wait(2600)]), wait(650)]), skipped]);
-  sp.classList.add('clear');                        // фон уходит — видна Земля
-  if (!reduce) { if (globe.flat) flyOverview(); else { globe.k = 0.72; flyTo(globe.lon0 - 24, globe.lat0, 1, 2200); } }
-  const elapsed = performance.now() - BOOT_T0;
-  await Promise.race([wait(Math.max(1500, 2700 - elapsed)), skipped]);
+  const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(appH() * dpr);
+  // ждём снимок Земли, но не дольше 0,9 с
+  await Promise.race([Promise.all([Promise.race([earthReady, wait(900)]), wait(300)]), skipped]);
+  sp.classList.add('clear');                            // фон уходит — видна Земля
+  const home = store.data.home;
+  const routes = reduce ? [] : introRoutes();
+  // глобус докручивается так, чтобы дом и маршруты оказались в центре
+  let vx = Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
+  for (const r of routes) { vx += r.b[0]; vy += r.b[1]; }
+  const endLon = Math.atan2(vy, vx) * 180 / Math.PI;
+  globe.k = 0.86; globe.lon0 = endLon + 70; globe.lat0 = Math.max(-20, Math.min(40, home.lat - 14));
+  if (!reduce) flyTo(endLon, globe.lat0 + 4, 1, 2600);
+  const t0 = performance.now(), DUR = 2600;
+  let done = false; skipped.then(() => { done = true; });
+  await new Promise(res => {
+    const step = (t) => {
+      const el = t - t0;
+      if (!done && el < DUR) { drawIntroArcs(cv.getContext('2d'), routes, el, dpr); requestAnimationFrame(step); } else res();
+    };
+    requestAnimationFrame(step);
+  });
   sp.style.pointerEvents = 'none';
   sp.classList.add('hide');
   document.body.classList.remove('intro');
+  globe.noPins = false; globe.dirty = true;
+  if (wasFlat) { globe.flat = true; globe.dirty = true; flyOverview(); }
   statsShown = false; renderStats();
   snapTo(store.all.length ? 'peek' : 'mid');   // пустой старт — сразу видно, с чего начать
   setTimeout(() => sp.remove(), 800);
@@ -168,12 +226,12 @@ async function runIntro() {
 
 // ————————————————————————————————— фото-Земля (WebGL) и режимы карты
 let earthReady = Promise.resolve();
-let earth = null;
+let earth = null, earthErr = '';
 const MAP_MODES = { night: 'Ночь', day: 'Спутник', scheme: 'Схема' };
 function setupEarth() {
   let mode = 'day';
   try { mode = localStorage.getItem('world-map') || 'day'; } catch { }
-  try { earth = new Earth($('#earth')); } catch (e) { console.warn('webgl', e); earth = null; }
+  try { earth = new Earth($('#earth')); } catch (e) { console.warn('webgl', e); earthErr = String(e && e.message || e).slice(0, 120); earth = null; }
   if (!earth || !earth.ok) { earth = null; mode = 'scheme'; }
   if (earth) earth.onchange = onEarthChange;
   globe.beforeRender = (g) => { if (earth) { earth.draw(g); g.textured = earth.active ? earth.mode : false; } };
@@ -335,6 +393,12 @@ function loop(t) {
   const moving = !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected && !globe.flat);
   if (moving) { globe.moving = true; loop.still = 0; }
   else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { globe.moving = false; globe.dirty = true; } }
+  if (globe.flat) {
+    if (globe.k < flatCoverK()) { globe.k = flatCoverK(); globe.dirty = true; }
+    const fk = globe.R * Math.PI / 180, top = 90 - globe.cy / fk, bot = -90 + (globe.h - globe.cy) / fk;
+    const lat = Math.max(bot, Math.min(top, globe.lat0));
+    if (lat !== globe.lat0) { globe.lat0 = lat; globe.dirty = true; }
+  }
   updateChrome();
   if (globe.dirty) globe.render();
   requestAnimationFrame(loop);
@@ -438,8 +502,9 @@ function setupGestures() {
 // на плоской карте весь мир помещается по ширине при k ≈ 0,37
 const flatFitK = () => globe.w / (2 * Math.PI * globe.baseR);
 // общий вид карты: мир по высоте свободной части экрана (между шапкой и шторкой)
-const flatOverviewK = () => Math.max(flatFitK(), (appH() - (sheet.snaps?.peek || 100) - 110) / (Math.PI * globe.baseR) * 0.98);
-const minK = () => globe.flat ? flatFitK() * 0.85 : 0.7;
+const flatCoverK = () => Math.max(flatFitK(), globe.h / (Math.PI * globe.baseR));   // карта закрывает весь экран
+const flatOverviewK = () => flatCoverK() * 1.02;
+const minK = () => globe.flat ? flatCoverK() : 0.7;
 function degPerPx() {
   const d = 180 / Math.PI / globe.R;
   if (globe.flat) return { x: d, y: d };
@@ -655,7 +720,7 @@ function appH() {
 function layout() {
   const H = appH();
   document.documentElement.style.setProperty('--app-h', H + 'px');
-  sheet.snaps = { peek: 92 + sheet.sab, mid: Math.round(H * 0.5), full: H - sheet.sat - 66 };
+  sheet.snaps = { peek: 24 + 58 + Math.max(4, sheet.sab - 6), mid: Math.round(H * 0.5), full: H - sheet.sat - 66 };
   $('#sheet').style.height = sheet.snaps.full + 'px';
   setSheetY(sheet.snaps[sheet.snap] ?? sheet.snaps.peek);
 }
@@ -1685,7 +1750,7 @@ function openSettings(inline = false) {
     h('button', { class: 'btn danger', style: 'margin-top:28px', onclick: () => confirmBox('Удалить все данные?', 'Страны, города, места и фото удалятся с этого телефона. Сначала сохраните копию.', 'Удалить всё', async () => {
       await photos.clear(); store.replace({ home: store.data.home, countries: [] }); m.close(); select(null); toast('Все данные удалены');
     }) }, 'Удалить все данные'),
-    h('div', { class: 'note', style: 'text-align:center;margin-top:16px' }, `World ${VERSION} · границы — Natural Earth · снимки — NASA · поиск — © участники OpenStreetMap`),
+    h('div', { class: 'note', style: 'text-align:center;margin-top:16px' }, `World ${VERSION} · графика: ${earth ? (earth.active ? 'спутник работает' : earth.ok ? 'снимок загружается (' + earth.mode + ')' : 'контекст потерян') : 'нет WebGL' + (earthErr ? ' — ' + earthErr : '')} · границы — Natural Earth · снимки — NASA · поиск — © участники OpenStreetMap`),
   ];
   if (inline) return content;
   m = modal({ title: 'Профиль', full: true, content });

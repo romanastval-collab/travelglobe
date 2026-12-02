@@ -357,6 +357,7 @@ export class Globe {
   }
 
   drawPins(ctx) {
+    if (this.noPins) { this._drawnPins = []; return; }
     const drawn = [];
     const R = this.R;
     const boxes = [];                       // занятые места: пины и подписи

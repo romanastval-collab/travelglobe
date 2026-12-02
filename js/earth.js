@@ -13,42 +13,43 @@ uniform float flatMap;     // 1 — плоская карта
 uniform vec2 ll;           // lon0, lat0 (радианы)
 const float PI = 3.14159265;
 void main() {
-  vec2 uv; vec3 n; float rim = 0.0;
-  float x = 0.0, y = 0.0, z = 1.0;
-  if (flatMap > 0.5) {
-    vec2 q = (gl_FragCoord.xy - center) / R;
-    float lat = ll.y + q.y;
-    if (abs(lat) > PI * 0.5) { gl_FragColor = vec4(0.0); return; }
-    uv = vec2(fract((ll.x + q.x + PI) / (2.0 * PI)), 0.5 - lat / PI);
-    n = vec3(0.0, 0.0, 1.0);
-  } else {
   vec2 p = (gl_FragCoord.xy - center) / R;
-  float r2 = dot(p, p);
-  if (r2 > 1.0) {
-    // атмосфера: мягкий ореол за краем диска
-    float d = (sqrt(r2) - 1.0) * R / dpr;
-    float a = exp(-d / 14.0) * 0.40 + exp(-d / 46.0) * 0.12;
-    vec3 c = mode < 0.5 ? vec3(0.42, 0.58, 1.0) : vec3(0.45, 0.68, 1.0);
-    gl_FragColor = vec4(c * a, a);
-    return;
-  }
-  z = sqrt(1.0 - r2);
-  x = p.x; y = p.y;
-  float Z = rot.z * y + rot.w * z;
-  float W = -rot.w * y + rot.z * z;
-  float X = W * rot.x - x * rot.y;
-  float Y = W * rot.y + x * rot.x;
-  float lon = atan(Y, X), lat = asin(clamp(Z, -1.0, 1.0));
-  uv = vec2((lon + PI) / (2.0 * PI), 0.5 - lat / PI);
-  n = vec3(x, y, z);
-  rim = pow(1.0 - z, 2.2);
+  vec2 uv = vec2(0.0, 0.0);
+  vec3 n = vec3(0.0, 0.0, 1.0);
+  float rim = 0.0;
+  float flat1 = step(0.5, flatMap);
+  if (flat1 > 0.5) {
+    float latF = ll.y + p.y;
+    if (abs(latF) > PI * 0.5) { gl_FragColor = vec4(0.0); return; }
+    uv = vec2(fract((ll.x + p.x + PI) / (2.0 * PI)), 0.5 - latF / PI);
+  } else {
+    float r2 = dot(p, p);
+    if (r2 > 1.0) {
+      // атмосфера: мягкий ореол за краем диска
+      float d = (sqrt(r2) - 1.0) * R / dpr;
+      float a = exp(-d / 14.0) * 0.40 + exp(-d / 46.0) * 0.12;
+      vec3 ac = mode < 0.5 ? vec3(0.42, 0.58, 1.0) : vec3(0.45, 0.68, 1.0);
+      gl_FragColor = vec4(ac * a, a);
+      return;
+    }
+    float z = sqrt(1.0 - r2);
+    float Z = rot.z * p.y + rot.w * z;
+    float Wv = -rot.w * p.y + rot.z * z;
+    float X = Wv * rot.x - p.x * rot.y;
+    float Y = Wv * rot.y + p.x * rot.x;
+    float lon = atan(Y, X);
+    float lat = asin(clamp(Z, -1.0, 1.0));
+    uv = vec2((lon + PI) / (2.0 * PI), 0.5 - lat / PI);
+    n = vec3(p.x, p.y, z);
+    rim = pow(1.0 - z, 2.2);
   }
   vec3 col = texture2D(tex, uv).rgb;
   vec3 L = normalize(vec3(-0.45, 0.55, 0.7));
-  float diff = flatMap > 0.5 ? 0.82 : max(dot(n, L), 0.0);
+  float diff = mix(max(dot(n, L), 0.0), 0.82, flat1);
   // маска: r — ваши страны («Были», «Жили»), g — «Хотим»
   vec4 mk = hasMask > 0.5 ? texture2D(mask, uv) : vec4(1.0, 0.0, 0.0, 1.0);
-  float mine = mk.r, wish = mk.g;
+  float mine = mk.r;
+  float wish = mk.g;
   float water = hasWater > 0.5 ? texture2D(water, uv).r : 0.0;
   float land = 1.0 - water;
   if (mode < 0.5) {
@@ -68,10 +69,8 @@ void main() {
     vec3 grey = vec3(dot(col, vec3(0.3, 0.59, 0.11)));
     vec3 other = mix(col, grey, 0.75) * 0.5;
     col = mix(col, mix(other, col, max(mine, wish * 0.6)), land);
-    if (hasWater > 0.5) {
-      vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
-      if (flatMap < 0.5) col += water * pow(max(dot(n, H), 0.0), 60.0) * 0.55 * vec3(0.9, 0.95, 1.0);
-    }
+    vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+    col += (1.0 - flat1) * water * pow(max(dot(n, H), 0.0), 60.0) * 0.55 * vec3(0.9, 0.95, 1.0);
     col = mix(col, vec3(0.45, 0.65, 1.0), rim * 0.6);
   }
   gl_FragColor = vec4(col, 1.0);
@@ -94,7 +93,7 @@ export class Earth {
 
   init() {
     const gl = this.gl;
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { Earth.lastError = 'shader: ' + (gl.getShaderInfoLog(s) || '').slice(0, 160); throw new Error(Earth.lastError); } return s; };
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
     gl.linkProgram(pr); gl.useProgram(pr);

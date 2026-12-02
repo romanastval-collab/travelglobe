@@ -1,6 +1,6 @@
 // Офлайн-кэш World. Оболочка приложения — сначала из кэша (мгновенный запуск даже при плохой связи),
 // в фоне — проверка обновлений. Страница — сеть с таймаутом 2,5 с, иначе кэш.
-const VERSION = 'world-v23';
+const VERSION = 'world-v24';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/earth.js',
   'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 
   'manifest.webmanifest', 'fonts/onest.woff', 'fonts/cormorant.woff',
