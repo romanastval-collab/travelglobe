@@ -109,12 +109,24 @@ export class Globe {
     const W = X * this.c0 + Y * this.s0;
     return [Y * this.c0 - X * this.s0, this.cp * Z - this.sp * W, this.sp * Z + this.cp * W];
   }
+  // плоская карта (равнопромежуточная): масштаб = R пикселей на радиан, как в центре глобуса
+  get fs() { return this.R; }
+  wrapLon(d) { return ((d % 360) + 540) % 360 - 180; }
   project(lon, lat) {
+    if (this.flat) {
+      const k = this.fs * D2R;
+      return { x: this.cx + this.wrapLon(lon - this.lon0) * k, y: this.cy - (lat - this.lat0) * k, visible: true, z: 1 };
+    }
     this.frame();
     const v = toVec(lon, lat), p = this.view(v[0], v[1], v[2]);
     return { x: this.cx + this.R * p[0], y: this.cy - this.R * p[1], visible: p[2] > 0, z: p[2] };
   }
   invert(sx, sy) {
+    if (this.flat) {
+      const k = this.fs * D2R, lat = this.lat0 + (this.cy - sy) / k;
+      if (lat > 90 || lat < -90) return null;
+      return [this.wrapLon(this.lon0 + (sx - this.cx) / k), lat];
+    }
     const x = (sx - this.cx) / this.R, y = (this.cy - sy) / this.R, r2 = x * x + y * y;
     if (r2 > 1) return null;
     const z = Math.sqrt(1 - r2);
@@ -192,6 +204,23 @@ export class Globe {
     path.closePath();
   }
 
+  // контур на плоской карте: кольцо сдвигается на ±360°, чтобы быть ближе к центру; рисуются видимые копии
+  ringPathFlat(path, r) {
+    const k = this.fs * D2R, f = r.flat, n = r.n, b = r.bbox;
+    const mid = (b[0] + b[2]) / 2, base = this.cx + (this.wrapLon(mid - this.lon0) - mid) * k;
+    const W = 360 * k;
+    for (let copy = -1; copy <= 1; copy++) {
+      const ox = base + copy * W;
+      const x0 = ox + b[0] * k, x1 = ox + b[2] * k;
+      if (x1 < -4 || x0 > this.w + 4) continue;
+      const y0 = this.cy - (b[3] - this.lat0) * k, y1 = this.cy - (b[1] - this.lat0) * k;
+      if (y1 < -4 || y0 > this.h + 4) continue;
+      path.moveTo(ox + f[0] * k, this.cy - (f[1] - this.lat0) * k);
+      for (let i = 1; i < n; i++) path.lineTo(ox + f[2 * i] * k, this.cy - (f[2 * i + 1] - this.lat0) * k);
+      path.closePath();
+    }
+  }
+
   graticule(ctx, R, cx, cy) {
     ctx.beginPath();
     const line = (pts) => {
@@ -222,13 +251,13 @@ export class Globe {
 
     if (this.decor) {
       // звёзды
-      for (const [x, y, r, a] of this.stars) {
+      for (const [x, y, r, a] of (this.flat ? [] : this.stars)) {
         if (this.textured && Math.hypot(x * this.w - cx, y * this.h - cy) < R * 1.02) continue;
         ctx.fillStyle = `rgba(255,255,255,${a})`;
         ctx.beginPath(); ctx.arc(x * this.w, y * this.h, r, 0, 7); ctx.fill();
       }
       // свечение атмосферы
-      if (!this.textured && R < 3 * Math.max(this.w, this.h)) {
+      if (!this.textured && !this.flat && R < 3 * Math.max(this.w, this.h)) {
         const g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.16);
         g.addColorStop(0, 'rgba(122,162,255,0.45)');
         g.addColorStop(0.35, 'rgba(122,162,255,0.16)');
@@ -248,8 +277,15 @@ export class Globe {
     }
 
     ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
-    if (!T) this.graticule(ctx, R, cx, cy);
+    const FL = this.flat, fk = this.fs * D2R;
+    if (FL) {
+      const top = cy - (90 - this.lat0) * fk, bot = cy + (90 + this.lat0) * fk;
+      ctx.beginPath(); ctx.rect(0, top, this.w, bot - top); ctx.clip();
+      if (!T) { ctx.fillStyle = '#16244F'; ctx.fillRect(0, top, this.w, bot - top); }
+    } else {
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
+      if (!T) this.graticule(ctx, R, cx, cy);
+    }
 
     const src = ((this.interacting || this.moving) && this.lo) ? this.lo : (this.hi || this.lo);
     if (src) {
@@ -259,6 +295,7 @@ export class Globe {
         const st = this.styles.get(id);
         const key = id === this.selected ? 'sel' : (st || 'base');
         for (const r of rings) {
+          if (FL) { if (fk * r.rad / D2R < 0.35 && key === 'base') continue; this.ringPathFlat(paths[key], r); continue; }
           const c = r.c, v = this.view(c[0], c[1], c[2]);
           if (v[2] < -r.sinRad) continue;                   // целиком за горизонтом
           if (r.rad < 1.4 && v[2] > 0) {                     // за краем экрана
@@ -301,7 +338,7 @@ export class Globe {
     }
 
     // затенение к краю
-    if (!T) {
+    if (!T && !FL) {
       const sh = ctx.createRadialGradient(lx, ly, R * 0.75, lx, ly, R * 1.45);
       sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.55)');
       ctx.fillStyle = sh;
@@ -310,7 +347,7 @@ export class Globe {
     ctx.restore();
 
     // ободок
-    if (this.decor && !T) {
+    if (this.decor && !T && !FL) {
       ctx.strokeStyle = 'rgba(122,162,255,0.55)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
     }

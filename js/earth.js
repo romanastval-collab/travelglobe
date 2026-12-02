@@ -9,8 +9,19 @@ uniform vec2 center; uniform float R; uniform float dpr;
 uniform vec4 rot;          // c0, s0, cp, sp
 uniform float mode;        // 0 — ночь, 1 — спутник
 uniform float hasWater;
+uniform float flatMap;     // 1 — плоская карта
+uniform vec2 ll;           // lon0, lat0 (радианы)
 const float PI = 3.14159265;
 void main() {
+  vec2 uv; vec3 n; float rim = 0.0;
+  float x = 0.0, y = 0.0, z = 1.0;
+  if (flatMap > 0.5) {
+    vec2 q = (gl_FragCoord.xy - center) / R;
+    float lat = ll.y + q.y;
+    if (abs(lat) > PI * 0.5) { gl_FragColor = vec4(0.0); return; }
+    uv = vec2(fract((ll.x + q.x + PI) / (2.0 * PI)), 0.5 - lat / PI);
+    n = vec3(0.0, 0.0, 1.0);
+  } else {
   vec2 p = (gl_FragCoord.xy - center) / R;
   float r2 = dot(p, p);
   if (r2 > 1.0) {
@@ -21,19 +32,20 @@ void main() {
     gl_FragColor = vec4(c * a, a);
     return;
   }
-  float z = sqrt(1.0 - r2);
-  float x = p.x, y = p.y;
+  z = sqrt(1.0 - r2);
+  x = p.x; y = p.y;
   float Z = rot.z * y + rot.w * z;
   float W = -rot.w * y + rot.z * z;
   float X = W * rot.x - x * rot.y;
   float Y = W * rot.y + x * rot.x;
   float lon = atan(Y, X), lat = asin(clamp(Z, -1.0, 1.0));
-  vec2 uv = vec2((lon + PI) / (2.0 * PI), 0.5 - lat / PI);
+  uv = vec2((lon + PI) / (2.0 * PI), 0.5 - lat / PI);
+  n = vec3(x, y, z);
+  rim = pow(1.0 - z, 2.2);
+  }
   vec3 col = texture2D(tex, uv).rgb;
-  vec3 n = vec3(x, y, z);
   vec3 L = normalize(vec3(-0.45, 0.55, 0.7));
-  float diff = max(dot(n, L), 0.0);
-  float rim = pow(1.0 - z, 2.2);
+  float diff = flatMap > 0.5 ? 0.82 : max(dot(n, L), 0.0);
   // маска: r — ваши страны («Были», «Жили»), g — «Хотим»
   vec4 mk = hasMask > 0.5 ? texture2D(mask, uv) : vec4(1.0, 0.0, 0.0, 1.0);
   float mine = mk.r, wish = mk.g;
@@ -58,7 +70,7 @@ void main() {
     col = mix(col, mix(other, col, max(mine, wish * 0.6)), land);
     if (hasWater > 0.5) {
       vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
-      col += water * pow(max(dot(n, H), 0.0), 60.0) * 0.55 * vec3(0.9, 0.95, 1.0);
+      if (flatMap < 0.5) col += water * pow(max(dot(n, H), 0.0), 60.0) * 0.55 * vec3(0.9, 0.95, 1.0);
     }
     col = mix(col, vec3(0.45, 0.65, 1.0), rim * 0.6);
   }
@@ -91,7 +103,7 @@ export class Earth {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['tex', 'water', 'mask', 'hasMask', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater']) this.u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll']) this.u[n] = gl.getUniformLocation(pr, n);
     gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2);
     if (this.maskCanvas) this.setMask(this.maskCanvas);
   }
@@ -158,6 +170,8 @@ export class Earth {
     gl.uniform4f(this.u.rot, Math.cos(l), Math.sin(l), Math.cos(p), Math.sin(p));
     gl.uniform1f(this.u.mode, this.mode === 'night' ? 0 : 1);
     gl.uniform1f(this.u.hasWater, hasW ? 1 : 0);
+    gl.uniform1f(this.u.flatMap, g.flat ? 1 : 0);
+    gl.uniform2f(this.u.ll, l, p);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

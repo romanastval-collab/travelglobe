@@ -106,7 +106,8 @@ async function boot() {
   store.onChange(() => { syncGlobe(); renderSheet(); });
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, photos, ui };
+  window._dbg = { globe, store, photos, ui, select };
+  try { if (localStorage.getItem('world-view') === 'flat') setView('flat', true); } catch { }
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
   runIntro();
@@ -144,7 +145,7 @@ async function runIntro() {
   if (seen) {   // заставка уже была сегодня — глобус просто наплывает
     sp.classList.add('clear', 'hide'); sp.style.pointerEvents = 'none';
     document.body.classList.remove('intro');
-    if (!reduce) { globe.k = 0.82; flyTo(globe.lon0 - 10, globe.lat0, 1, 900); }
+    if (!reduce) { if (globe.flat) flyOverview(); else { globe.k = 0.82; flyTo(globe.lon0 - 10, globe.lat0, 1, 900); } }
     statsShown = true; renderStats();
     snapTo(store.all.length ? 'peek' : 'mid');
     setTimeout(() => sp.remove(), 800);
@@ -154,7 +155,7 @@ async function runIntro() {
   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
   await Promise.race([Promise.all([Promise.race([earthReady, wait(2600)]), wait(650)]), skipped]);
   sp.classList.add('clear');                        // фон уходит — видна Земля
-  if (!reduce) { globe.k = 0.72; flyTo(globe.lon0 - 24, globe.lat0, 1, 2200); }
+  if (!reduce) { if (globe.flat) flyOverview(); else { globe.k = 0.72; flyTo(globe.lon0 - 24, globe.lat0, 1, 2200); } }
   const elapsed = performance.now() - BOOT_T0;
   await Promise.race([wait(Math.max(1500, 2700 - elapsed)), skipped]);
   sp.style.pointerEvents = 'none';
@@ -203,9 +204,23 @@ function openMapPopover() {
       k === cur ? h('span', { class: 'check', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' }) : null)));
   const close = () => { pop.classList.remove('show'); setTimeout(() => pop.remove(), 200); document.removeEventListener('pointerdown', outside, true); };
   const outside = (e) => { if (!pop.contains(e.target) && !$('#btn-map').contains(e.target)) close(); };
+  // вид: глобус или плоская карта
+  const seg = h('div', { class: 'seg view-seg', role: 'radiogroup', 'aria-label': 'Вид' },
+    [['globe', 'Глобус'], ['flat', 'Карта']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': (globe.flat ? 'flat' : 'globe') === k ? 'true' : 'false', class: (globe.flat ? 'flat' : 'globe') === k ? 'on' : '',
+      onclick: () => { close(); setView(k); } }, t)));
+  pop.prepend(seg, h('div', { class: 'pop-sep' }));
   document.body.append(pop);
   requestAnimationFrame(() => pop.classList.add('show'));
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+}
+function setView(k, quiet = false) {
+  const flat = k === 'flat';
+  try { localStorage.setItem('world-view', flat ? 'flat' : 'globe'); } catch { }
+  if (globe.flat === flat && !quiet) return;
+  globe.flat = flat; globe.dirty = true; anim = null; inertia = null;
+  if (quiet) { if (flat) { globe.k = flatFitK() * 1.7; globe.lat0 = Math.max(-10, Math.min(40, globe.lat0)) * 0.6; } return; }
+  haptic();
+  if (ui.selected) flyToCountry(ui.selected); else flyOverview();
 }
 function cycleMapMode() {
   const order = earth ? ['night', 'day', 'scheme'] : ['scheme'];
@@ -284,13 +299,13 @@ function loop(t) {
     inertia.vx *= Math.pow(0.94, dt / 16); inertia.vy *= Math.pow(0.94, dt / 16);
     globe.dirty = true;
     if (Math.abs(inertia.vx) + Math.abs(inertia.vy) < 0.0005) { inertia = null; globe.interacting = false; }
-  } else if (!ui.touched && !ui.selected) {
+  } else if (!ui.touched && !ui.selected && !globe.flat) {
     globe.lon0 -= 0.0012 * dt;   // медленное вращение до первого касания
     globe.dirty = true;
   }
   if (sheet.animating) stepSheet(t);
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
-  const moving = !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected);
+  const moving = !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected && !globe.flat);
   if (moving) { globe.moving = true; loop.still = 0; }
   else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { globe.moving = false; globe.dirty = true; } }
   updateChrome();
@@ -327,6 +342,7 @@ function flyOverview() {
     const fit = globe.fitFor([], cs.flatMap(c => c.cities));
     if (fit) { lon = fit.lon; lat = fit.lat; }
   }
+  if (globe.flat) { flyTo(lon, Math.max(-10, Math.min(40, lat)) * 0.6, flatFitK() * 1.7); return; }
   flyTo(lon, Math.max(-35, Math.min(45, lat)), 1);
 }
 
@@ -353,7 +369,7 @@ function setupGestures() {
     if (pts.size === 2 && pinch) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      globe.k = Math.max(0.7, Math.min(90, pinch.k * d / pinch.d));
+      globe.k = Math.max(minK(), Math.min(90, pinch.k * d / pinch.d));
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       rotateBy(mx - pinch.mx, my - pinch.my);
       pinch.mx = mx; pinch.my = my;
@@ -388,12 +404,16 @@ function setupGestures() {
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', (e) => {
     e.preventDefault(); ui.touched = true; anim = null;
-    globe.k = Math.max(0.7, Math.min(90, globe.k * Math.exp(-e.deltaY * 0.0015)));
+    globe.k = Math.max(minK(), Math.min(90, globe.k * Math.exp(-e.deltaY * 0.0015)));
     globe.dirty = true;
   }, { passive: false });
 }
+// на плоской карте весь мир помещается по ширине при k ≈ 0,37
+const flatFitK = () => globe.w / (2 * Math.PI * globe.baseR);
+const minK = () => globe.flat ? flatFitK() * 0.85 : 0.7;
 function degPerPx() {
   const d = 180 / Math.PI / globe.R;
+  if (globe.flat) return { x: d, y: d };
   return { x: d / Math.max(0.25, Math.cos(globe.lat0 * Math.PI / 180)), y: d };
 }
 function rotateBy(dx, dy) {
@@ -413,8 +433,11 @@ function onTap(x, y) {
   if (pin && pin.country) { select(pin.country, pin.city); return; }
   if (pin && pin.kind === 'home') { toast('Дом: ' + store.data.home.name); return; }
   const id = globe.hitTest(x, y);
-  if (!id) { if (ui.selected) { select(null); } return; }
-  if (store.country(id)) { select(id); return; }
+  if (!id) { if (ui.selected) { select(null); flyOverview(); } return; }
+  if (store.country(id)) {
+    if (ui.selected === id) { select(null); flyOverview(); return; }   // повторный тап — снять выделение и отдалить
+    select(id); return;
+  }
   const cat = store.byId.get(id);
   if (cat) openConfirmCountry(cat);
 }
@@ -557,8 +580,8 @@ function renderStats() {
   document.body.classList.toggle('empty', !store.all.length);
   el.classList.toggle('is-empty', n === 0);
   if (n === 0) {
-    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Ваш глобус')), h('div', { class: 'facts' }, store.wishlist.length ? 'Отметьте страну, где уже были' : 'Отметьте первую страну'));
-    el.onclick = () => openCitySearch({});
+    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Ваш глобус')));
+    el.onclick = null;
     return;
   }
   el.replaceChildren(
@@ -567,7 +590,7 @@ function renderStats() {
       fact(cc, plural(cc, 'город', 'города', 'городов')),
       fact(store.worldPercent + '%', 'мира'),
       fact(store.continentsVisited, 'из 6 континентов')));
-  el.onclick = openPassport;
+  el.onclick = null;
   // один авторский момент: при первом показе число стран «набегает»
   if (!statsShown && n > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     statsShown = true;
@@ -588,7 +611,7 @@ function renderSheet() {
 }
 
 // ——— плитки разделов внизу
-const TABS = [['years', 'Годы', 'calendar'], ['continents', 'Континенты', 'globe'], ['countries', 'Страны', 'flag'], ['plans', 'Планы', 'plane'], ['profile', 'Профиль', 'user']];
+const TABS = [['countries', 'Страны', 'flag'], ['years', 'Даты', 'calendar'], ['plans', 'Планы', 'plane'], ['profile', 'Профиль', 'user']];
 function backupOverdue() {
   const lastB = +localStorage.getItem('moy-globus-last-backup') || 0;
   return store.cityCount > 0 && (!lastB || Date.now() - lastB > 14 * 864e5);
@@ -691,35 +714,15 @@ function summaryView() {
       main.append(h('button', { class: 'prompt-row', onclick: openQuickYears },
         h('span', { class: 'ico' }, ico('calendar', 20)),
         h('div', null, h('div', { class: 't' }, und.length === store.countries.length ? 'Отметьте годы поездок' : `${und.length} ${plural(und.length, 'страна', 'страны', 'стран')} без года`),
-          h('div', { class: 's' }, 'Появятся штампы и раздел «По годам»'))));
+          h('div', { class: 's' }, 'Появятся штампы и лента по годам'))));
     }
     const tl = store.timeline;
-    main.append(sec('По годам'));
+    main.append(sec('Даты'));
     if (tl.length) {
       main.append(h('div', { class: 'list' }, tl.map(b => h('div', { class: 'year' },
         h('div', null, h('div', { class: 'y' }, b.year), h('div', { class: 'meta' }, b.newCountries.length ? `${b.newCountries.length} ${plural(b.newCountries.length, 'новая', 'новых', 'новых')}` : `${b.trips.length} ${plural(b.trips.length, 'страна', 'страны', 'стран')}`)),
         h('div', { class: 'flags' }, b.trips.map(c => h('button', { class: b.newCountries.includes(c) ? 'new' : '', title: c.name, 'aria-label': c.name, onclick: () => select(c.id) }, flag(c.iso2))))))));
     } else main.append(h('div', { class: 'note' }, 'Здесь появится лента поездок по годам, когда вы отметите годы.'));
-  }
-
-  if (tab === 'continents') {
-    main.append(sec('Континенты'));
-    main.append(h('div', { class: 'list plain' }, Object.entries(CONTINENTS).filter(([k]) => store.inContinent(k).length || ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 'oceania'].includes(k)).map(([k, t]) => {
-      const cs = store.inContinent(k), un = cs.filter(c => c.un).length, tot = store.continentTotals[k] || 1;
-      return h('div', { class: 'row', style: 'display:block;padding-top:12px;padding-bottom:12px' },
-        h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline' }, h('span', { class: 't', style: un ? '' : 'color:var(--ink-3)' }, t), h('span', { class: 'val' }, `${un} из ${tot}`)),
-        h('div', { class: 'bar' }, h('i', { style: `width:${un ? Math.max(2, un / tot * 100) : 0}%` })),
-        cs.length ? h('div', { class: 'flags small', style: 'margin-top:8px' }, cs.map(c => h('button', { onclick: () => select(c.id), title: c.name, 'aria-label': c.name }, flag(c.iso2)))) : null);
-    })));
-    const ex = store.extremes;
-    if (ex.length) {
-      main.append(sec('Крайние точки'));
-      main.append(h('div', { class: 'list' }, ex.map(e =>
-        h('button', { class: 'row', onclick: () => select(e.city.country.id, e.city.name) },
-          h('span', { class: 'lead' }, flag(e.city.country.iso2)),
-          h('div', { class: 'main' }, h('div', { class: 't' }, e.city.name), h('div', { class: 's' }, e.title)),
-          h('span', { class: 'val' }, e.value)))));
-    }
   }
 
   if (tab === 'countries') {
@@ -736,8 +739,29 @@ function summaryView() {
         h('span', { class: 'ico' }, ico('camera', 20)),
         h('div', null, h('div', { class: 't' }, 'Разложить фото по городам'), h('div', { class: 's' }, 'Выберите фото — город определится по геометке'))));
     }
+    // страны и континенты вместе: под каждым континентом — его прогресс и ваши страны
     main.append(sec('Мои страны', { act: 'Страна', onAct: () => openCountryPicker() }));
-    main.append(store.countries.length ? h('div', { class: 'list' }, [...store.countries].sort(byName).map(c => countryRow(c))) : h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
+    if (!store.countries.length) main.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
+    for (const [k, t] of Object.entries(CONTINENTS)) {
+      const cs = store.inContinent(k);
+      if (!cs.length) continue;
+      const un = cs.filter(c => c.un).length, tot = store.continentTotals[k] || 1;
+      main.append(h('div', { class: 'cont-head' },
+        h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`)),
+        h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(2, un / tot * 100)}%` }))));
+      main.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c))));
+    }
+    const rest = Object.entries(CONTINENTS).filter(([k]) => !store.inContinent(k).length && ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 'oceania'].includes(k)).map(([, t]) => t);
+    if (rest.length && store.countries.length) main.append(h('div', { class: 'note' }, `Ещё не были: ${rest.join(', ')}.`));
+    const ex = store.extremes;
+    if (ex.length) {
+      main.append(sec('Крайние точки'));
+      main.append(h('div', { class: 'list' }, ex.map(e =>
+        h('button', { class: 'row', onclick: () => select(e.city.country.id, e.city.name) },
+          h('span', { class: 'lead' }, flag(e.city.country.iso2)),
+          h('div', { class: 'main' }, h('div', { class: 't' }, e.city.name), h('div', { class: 's' }, e.title)),
+          h('span', { class: 'val' }, e.value)))));
+    }
   }
 
   if (tab === 'plans') {
@@ -1519,13 +1543,7 @@ function openSettings(inline = false) {
     restoreInput,
     h('button', { class: 'btn secondary', onclick: () => restoreInput.click() }, 'Восстановить из копии'),
     standalone ? null : [sec('На экран «Домой»'), h('div', { class: 'note', style: 'padding-top:0' }, 'В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.')],
-    sec('Данные'),
-    h('div', { class: 'list settings-list' },
-      h('div', { class: 'row' }, h('div', { class: 'main' }, 'Страны'), h('span', { class: 'val' }, store.countries.length + (store.wishlist.length ? ` + ${store.wishlist.length} в планах` : ''))),
-      h('div', { class: 'row' }, h('div', { class: 'main' }, 'Города'), h('span', { class: 'val' }, store.all.reduce((s, c) => s + c.cities.length, 0))),
-      h('div', { class: 'row' }, h('div', { class: 'main' }, 'Места'), h('span', { class: 'val' }, store.all.reduce((s, c) => s + c.places.length, 0))),
-      h('div', { class: 'row' }, h('div', { class: 'main' }, 'Фото'), h('span', { class: 'val' }, photos.count()))),
-    h('button', { class: 'btn danger', onclick: () => confirmBox('Удалить все данные?', 'Страны, города, места и фото удалятся с этого телефона. Сначала сохраните копию.', 'Удалить всё', async () => {
+    h('button', { class: 'btn danger', style: 'margin-top:28px', onclick: () => confirmBox('Удалить все данные?', 'Страны, города, места и фото удалятся с этого телефона. Сначала сохраните копию.', 'Удалить всё', async () => {
       await photos.clear(); store.replace({ home: store.data.home, countries: [] }); m.close(); select(null); toast('Все данные удалены');
     }) }, 'Удалить все данные'),
     h('div', { class: 'note', style: 'text-align:center;margin-top:16px' }, `World ${VERSION} · границы — Natural Earth · снимки — NASA · поиск — © участники OpenStreetMap`),

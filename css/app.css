@@ -288,7 +288,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 #update-bar b { color: var(--amber-ink); font-weight: 600; }
 
 /* ——— плитки разделов (свёрнутая шторка) */
-#tiles { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 0 6px 8px; border-bottom: 1px solid var(--line); }
+#tiles { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 0 6px 8px; border-bottom: 1px solid var(--line); }
 #tiles .tile { height: 56px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ink-3); transition: color .2s, background .2s; }
 #tiles .tile .ic { position: relative; display: inline-flex; }
 #tiles .tile .lb { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
@@ -374,3 +374,39 @@ body.empty #tiles .tile:not(.on) { opacity: .5; }
 .sec .act { position: relative; }
 .sec .act::after { content: ""; position: absolute; inset: -6px -4px; }
 .flags.small button { min-width: 32px; min-height: 32px; }
+
+/* вид: глобус / карта в меню слоёв */
+.popover .view-seg { display: grid; grid-template-columns: 1fr 1fr; margin: 4px 4px 0; }
+.popover .view-seg button { height: 36px; }
+.popover .view-seg button.on { background: var(--night-4); color: var(--ink); }
+.popover .pop-sep { height: 1px; background: var(--line); margin: 8px 0 4px; }
+/* страны по континентам */
+.cont-head { margin: 18px 2px 8px; }
+.cont-head .cont-top { display: flex; justify-content: space-between; align-items: baseline; }
+.cont-head .t { font-family: var(--display); font-size: 22px; font-weight: 500; }
+.cont-head .val { font-size: 14px; color: var(--ink-2); }
+.cont-head .bar { margin-top: 6px; }
+
+/* шапка — табличка (вариант B дизайнера, раунд 3) */
+/* Вариант B — плашка-табличка, не кликается */
+#topbar::before { display: none; }
+#topbar { padding-bottom: 0; }
+#stats { pointer-events: none; display: inline-flex; align-items: baseline; height: 40px; margin-top: 4px; padding: 0 14px 0 12px;
+  border-radius: 20px; background: rgba(26,30,40,.78); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,.06);
+  max-width: calc(100% - 104px); white-space: nowrap; overflow: hidden; }
+#stats .big, #stats .facts { display: inline-flex; align-items: baseline; margin: 0; line-height: 40px; }
+#stats .big { gap: 5px; }
+#stats .big::after { display: none; }
+#stats .n { font-size: 26px; font-weight: 600; line-height: 40px; }
+#stats .u { font-size: 15px; font-weight: 500; color: var(--ink); }
+#stats .facts { font-size: 15px; color: var(--ink-2); max-height: none; opacity: 1; }
+#stats .facts::before { content: ','; color: var(--ink-3); margin-right: 5px; }
+#stats .facts b { font-size: 15px; font-weight: 600; margin-right: 3px; }
+#stats .facts > span:nth-child(n+2) { display: none; }      /* только города */
+#stats .n, #stats .u, #stats .facts { text-shadow: none; }
+#topbar.compact #stats .n { font-size: 26px; }              /* компактный вид = обычный */
+#topbar.compact #stats .u { font-size: 15px; }
+#topbar.compact #stats .facts { opacity: 1; max-height: none; }
+#stats.is-empty .n { font-family: var(--ui); font-size: 15px; }
+#stats.is-empty .facts::before { content: ','; }
