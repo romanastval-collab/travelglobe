@@ -137,64 +137,156 @@ async function boot() {
 // ————————————————————————————————— заставка: «World» и Земля, ~2 секунды
 const BOOT_T0 = performance.now();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
-// ——— заставка: вращается спутниковый глобус, из дома вырастают маршруты с названиями городов (~2,6 с)
+// ——— заставка (~3 с): Земля вращается, из дома вырастают маршруты с огоньком на конце, города вспыхивают; шторка — после
 const INTRO_FALLBACK = [['Париж', 2.35, 48.86], ['Рим', 12.5, 41.9], ['Дубай', 55.27, 25.2], ['Токио', 139.69, 35.69], ['Стамбул', 28.98, 41.01], ['Барселона', 2.17, 41.39]];
-// мир за пределами ваших стран: Америки, Африка, Австралия
-const INTRO_WORLD = [['Нью-Йорк', -74.0, 40.71], ['Рио-де-Жанейро', -43.2, -22.9], ['Мехико', -99.13, 19.43], ['Кейптаун', 18.42, -33.92], ['Сидней', 151.21, -33.87], ['Буэнос-Айрес', -58.38, -34.6], ['Лос-Анджелес', -118.24, 34.05], ['Найроби', 36.82, -1.29], ['Каир', 31.24, 30.04], ['Сингапур', 103.82, 1.35]];
-function introRoutes() {
+// мир за пределами ваших стран: Америки, Африка, Австралия, Азия
+const INTRO_WORLD = [['Нью-Йорк', -74.0, 40.71], ['Рио-де-Жанейро', -43.2, -22.9], ['Мехико', -99.13, 19.43], ['Кейптаун', 18.42, -33.92], ['Сидней', 151.21, -33.87], ['Буэнос-Айрес', -58.38, -34.6], ['Лос-Анджелес', -118.24, 34.05], ['Найроби', 36.82, -1.29], ['Каир', 31.24, 30.04], ['Сингапур', 103.82, 1.35], ['Рейкьявик', -21.9, 64.15], ['Мумбаи', 72.88, 19.08], ['Ванкувер', -123.12, 49.28], ['Лима', -77.04, -12.05], ['Пекин', 116.4, 39.9], ['Касабланка', -7.59, 33.57]];
+const INTRO_Q = new URLSearchParams(location.search);
+const INTRO_V = INTRO_Q.get('intro') || 'B';                       // заставка «Горизонт» (выбор Романа); ?intro=A|C — другие варианты
+const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
+const INTRO_CFG = {
+  // A — «Планета»: глобус целиком, 30 маршрутов высокими дугами, часть уходит за край Земли
+  A: { own: 20, n: 30, labels: 9, lift: 0.22, spin: 70, latOff: 22, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
+  // B — «Горизонт»: как на иконке — большой край Земли, северные маршруты взлетают над горизонтом в небо
+  B: { own: 20, n: 30, labels: 9, lift: 0.12, spin: 35, latOff: 40, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.98, baseR: W * 1.08 }) },
+  // C — «Сеть»: глобус целиком; из дома, между своими городами и тонкий трафик мира
+  C: { own: 16, n: 22, labels: 7, lift: 0.18, spin: 70, latOff: 22, net: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
+};
+let introRunning = false;
+function introRoutes(cfg) {
   const home = store.data.home;
   const mine = [];
-  for (const c of store.countries) { if (c.cities.length && c.status !== 'wish') { const x = c.cities[0]; mine.push([x.name, x.lon, x.lat]); } }
+  for (const c of store.countries) { if (c.status === 'wish') continue; for (const x of c.cities) mine.push([x.name, x.lon, x.lat]); }
   const pool = mine.length >= 3 ? mine : INTRO_FALLBACK;
-  // разные направления: берём города, разнесённые по долготе
-  const sorted = pool.map(p => ({ p, d: angularDistance(home.lon, home.lat, p[1], p[2]) })).filter(o => o.d > 0.05).sort((a, b) => b.d - a.d);
+  const sorted = pool.map(p => ({ p, d: angularDistance(home.lon, home.lat, p[1], p[2]) })).filter(o => o.d > 0.04).sort((a, b) => b.d - a.d);
   const pick = [];
-  for (const o of sorted) { if (pick.every(q => angularDistance(q[1], q[2], o.p[1], o.p[2]) > 0.18)) pick.push(o.p); if (pick.length >= 6) break; }
-  for (const p of INTRO_WORLD) { if (pick.length >= 12) break; if (pick.every(q => angularDistance(q[1], q[2], p[1], p[2]) > 0.15)) pick.push(p); }
-  // вперемешку: свои и дальние маршруты
-  const order = pick.map((p, i) => ({ p, k: (i * 7) % pick.length })).sort((a, b) => a.k - b.k).map(o => o.p);
-  return order.map((p, i) => ({ name: p[0], b: toVec(p[1], p[2]), a: toVec(home.lon, home.lat), t0: 250 + i * 140 }));
+  for (const o of sorted) { if (pick.every(q => angularDistance(q[1], q[2], o.p[1], o.p[2]) > 0.085)) pick.push(o.p); if (pick.length >= cfg.own) break; }
+  const nOwn = pick.length;
+  for (const p of INTRO_WORLD) { if (pick.length >= cfg.n) break; if (pick.every(q => angularDistance(q[1], q[2], p[1], p[2]) > 0.15)) pick.push(p); }
+  const a = toVec(home.lon, home.lat);
+  // направление от дома: веер раскрывается по кругу
+  const bearing = (p) => { const f1 = home.lat * Math.PI / 180, f2 = p[2] * Math.PI / 180, dl = (p[1] - home.lon) * Math.PI / 180;
+    return Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)); };
+  let list = pick.map((p, i) => ({ p, own: i < nOwn, br: bearing(p), d: angularDistance(home.lon, home.lat, p[1], p[2]) }));
+  if (cfg.sweep) list.sort((x, y) => ((x.br + 4.2) % (2 * Math.PI)) - ((y.br + 4.2) % (2 * Math.PI)));
+  else list = list.map((o, i) => ({ o, k: (i * 7) % list.length })).sort((x, y) => x.k - y.k).map(o => o.o);
+  const step = Math.min(70, 1250 / list.length);
+  // подписи: самые дальние в своих направлениях, не больше cfg.labels
+  const byFar = [...list].sort((x, y) => y.d - x.d), lab = new Set();
+  for (const o of byFar) { if (lab.size >= cfg.labels) break; if (o.own && [...lab].every(q => Math.abs(Math.sin((q.br - o.br) / 2)) > 0.12)) lab.add(o); }
+  const routes = list.map((o, i) => ({ name: o.p[0], a, b: toVec(o.p[1], o.p[2]), t0: 150 + i * step, dur: 560 + o.d * 140, kind: 'home', label: lab.has(o) }));
+  if (cfg.net) {
+    // перелёты между своими городами — после того, как веер раскрылся
+    const own = pick.slice(0, nOwn), used = new Set();
+    let k = 0;
+    for (const p of own) {
+      let best = null, bd = 9;
+      for (const q of own) { if (q === p) continue; const d = angularDistance(p[1], p[2], q[1], q[2]); const key = [p[0], q[0]].sort().join('|'); if (d < bd && d > 0.06 && !used.has(key)) { bd = d; best = q; } }
+      if (!best) continue;
+      used.add([p[0], best[0]].sort().join('|'));
+      routes.push({ name: '', a: toVec(p[1], p[2]), b: toVec(best[1], best[2]), t0: 900 + k++ * 70, dur: 520, kind: 'hop' });
+    }
+    // тонкий трафик мира: дальние перелёты, не связанные с домом
+    const W = INTRO_WORLD;
+    for (let i = 0; i < W.length; i++) { const p = W[i], q = W[(i * 5 + 3) % W.length]; if (p === q) continue; routes.push({ name: '', a: toVec(p[1], p[2]), b: toVec(q[1], q[2]), t0: i * 55, dur: 900, kind: 'world' }); }
+  }
+  return routes;
 }
-function drawIntroArcs(ctx, routes, t, dpr, fade = 1) {
-  const w = globe.w, hgt = globe.h, R = globe.R, cx = globe.cx, cy = globe.cy;
+function arcPoints(r, e, lift) {
+  const dot = Math.max(-1, Math.min(1, r.a[0] * r.b[0] + r.a[1] * r.b[1] + r.a[2] * r.b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
+  const N = Math.max(14, Math.round(om * 36)), pts = [];
+  const w = globe.R, cx = globe.cx, cy = globe.cy;
+  const hmax = lift > 0.1 ? lift * Math.min(1, om / 1.3) : Math.min(lift, om * 0.035);
+  for (let i = 0; i <= N; i++) {
+    const s = Math.min(e, i / N), k1 = Math.sin((1 - s) * om) / so, k2 = Math.sin(s * om) / so;
+    const q = globe.view(r.a[0] * k1 + r.b[0] * k2, r.a[1] * k1 + r.b[1] * k2, r.a[2] * k1 + r.b[2] * k2);
+    const L = 1 + hmax * Math.sin(Math.PI * s);
+    // точка видна, если она на ближней стороне или поднята над краем диска
+    const vis = q[2] > 0.02 || L * L * (q[0] * q[0] + q[1] * q[1]) > 1.002;
+    pts.push([cx + w * L * q[0], cy - w * L * q[1], vis]);
+    if (s >= e) break;
+  }
+  return pts;
+}
+function strokePts(ctx, pts) {
+  ctx.beginPath(); let pen = false;
+  for (const [x, y, v] of pts) { if (v) { pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false; }
+  ctx.stroke();
+}
+function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
+  const w = globe.w, hgt = globe.h;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, hgt);
   if (fade <= 0) return;
-  ctx.globalAlpha = fade;
   globe.frame();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const heads = [], landed = [];
   for (const r of routes) {
-    const g = Math.max(0, Math.min(1, (t - r.t0) / 700)); if (!g) continue;
-    const e = 1 - Math.pow(1 - g, 3);
-    const dot = Math.max(-1, Math.min(1, r.a[0] * r.b[0] + r.a[1] * r.b[1] + r.a[2] * r.b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
-    const N = 48, pts = [];
-    for (let i = 0; i <= N * e; i++) {
-      const s = i / N, k1 = Math.sin((1 - s) * om) / so, k2 = Math.sin(s * om) / so;
-      const v = [r.a[0] * k1 + r.b[0] * k2, r.a[1] * k1 + r.b[1] * k2, r.a[2] * k1 + r.b[2] * k2];
-      const q = globe.view(v[0], v[1], v[2]), lift = 1 + Math.min(0.07, om * 0.035) * Math.sin(Math.PI * s);
-      pts.push([cx + R * lift * q[0], cy - R * lift * q[1], q[2] > 0.04]);
+    const g = Math.max(0, Math.min(1, (t - r.t0) / r.dur)); if (!g) continue;
+    const e = 1 - Math.pow(1 - g, 2.4);
+    const pts = arcPoints(r, e, r.kind === 'world' ? 0.05 : cfg.lift);
+    if (r.kind === 'world') {
+      ctx.globalAlpha = fade * 0.5; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(238,240,245,0.55)'; strokePts(ctx, pts);
+      continue;
     }
-    ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(251,191,82,0.95)'; ctx.shadowColor = 'rgba(251,191,82,0.6)'; ctx.shadowBlur = 8;
-    ctx.beginPath(); let pen = false;
-    for (const [x, y, vis] of pts) { if (vis) { pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false; }
-    ctx.stroke(); ctx.shadowBlur = 0;
+    const core = r.kind === 'hop' ? 1.2 : 1.8;
+    ctx.globalAlpha = fade;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineWidth = core * 4.5; ctx.strokeStyle = 'rgba(245,158,11,0.16)'; strokePts(ctx, pts);   // свечение
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? 'rgba(251,191,82,0.75)' : 'rgba(255,210,128,0.95)'; strokePts(ctx, pts);
     const last = pts[pts.length - 1];
-    if (last && last[2]) {
-      ctx.fillStyle = '#FBBF52'; ctx.beginPath(); ctx.arc(last[0], last[1], 3.2, 0, 7); ctx.fill();
-      if (g >= 1) {
-        const a = Math.min(1, (t - r.t0 - 700) / 250);
-        ctx.globalAlpha = a * fade; ctx.font = '600 13px Onest, -apple-system, sans-serif'; ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(r.name).width, lx = last[0] + 7 + tw > w - 8 ? last[0] - 7 - tw : last[0] + 7;
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,7,14,0.85)'; ctx.strokeText(r.name, lx, last[1]);
-        ctx.fillStyle = '#EEF0F5'; ctx.fillText(r.name, lx, last[1]); ctx.globalAlpha = fade;
-      }
-    }
+    if (!last || !last[2]) continue;
+    if (g < 1) heads.push(last); else landed.push({ r, x: last[0], y: last[1], since: t - r.t0 - r.dur });
   }
-  const hp = globe.project(store.data.home.lon, store.data.home.lat);
   ctx.globalAlpha = fade;
-  if (hp.visible) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#F2777B'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 3.5, 0, 7); ctx.fill(); }
+  // огонёк на конце растущего маршрута
+  for (const [x, y] of heads) {
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
+    gr.addColorStop(0, 'rgba(255,248,230,1)'); gr.addColorStop(0.3, 'rgba(251,191,82,0.75)'); gr.addColorStop(1, 'rgba(245,158,11,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
+  }
+  // город вспыхивает: точка и расходящееся кольцо
+  for (const L of landed) {
+    const p = Math.min(1, L.since / 650);
+    if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = '#FBBF52'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
+    ctx.globalAlpha = fade; ctx.fillStyle = '#FFE3A8'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill();
+  }
+  // дом
+  const hp = globe.project(store.data.home.lon, store.data.home.lat);
+  const boxes = [];
+  if (hp.visible) {
+    const pulse = 0.5 + 0.5 * Math.sin(t / 180);
+    ctx.globalAlpha = fade * (0.25 + 0.2 * pulse); ctx.fillStyle = '#F2777B'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 10 + 3 * pulse, 0, 7); ctx.fill();
+    ctx.globalAlpha = fade; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 5.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#F2777B'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 3.8, 0, 7); ctx.fill();
+    boxes.push([hp.x - 12, hp.y - 12, hp.x + 12, hp.y + 12]);
+  }
+  // подписи городов — антиква, как в атласе; только те, что целиком на экране и ни с чем не спорят
+  ctx.font = 'italic 600 17px Cormorant, Georgia, serif'; ctx.textBaseline = 'middle';
+  for (const L of landed) {
+    if (!L.r.label) continue;
+    const a = Math.min(1, L.since / 300); if (a <= 0) continue;
+    const tw = ctx.measureText(L.r.name).width;
+    let lx = null, bx;
+    for (const cand of [L.x + 8, L.x - 8 - tw]) {          // справа от точки, иначе слева
+      bx = [cand - 3, L.y - 10, cand + tw + 3, L.y + 10];
+      if (bx[0] < 8 || bx[2] > w - 8 || bx[1] < 60 || bx[3] > hgt - 8) continue;
+      if (boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]))) continue;
+      lx = cand; break;
+    }
+    if (lx == null) continue;
+    boxes.push(bx);
+    ctx.globalAlpha = fade * a;
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5,7,14,0.8)'; ctx.strokeText(L.r.name, lx, L.y);
+    ctx.fillStyle = '#F6F1E6'; ctx.fillText(L.r.name, lx, L.y);
+  }
+  ctx.globalAlpha = 1;
 }
 async function runIntro() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A;
   const sp = $('#splash');
+  sp.dataset.v = INTRO_V;
   const wasFlat = globe.flat;
   globe.flat = false; globe.noPins = true;              // заставка — всегда глобус, без кружков городов
   let skip; const skipped = new Promise(r => { skip = r; });
@@ -202,48 +294,54 @@ async function runIntro() {
   const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
   const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = appH();
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  // большой глобус низко — видна верхняя часть, как горизонт на иконке
-  const I = { cx: W / 2, cy: H * 0.97, baseR: Math.max(W * 0.8, H * 0.4) };
+  const I = cfg.layout(W, H);
   introLayout = I; applyGlobeLayout();
   const home = store.data.home;
-  const routes = reduce ? [] : introRoutes();
-  let vx = Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
-  for (const r of routes) { vx += r.b[0]; vy += r.b[1]; }
+  const routes = reduce ? [] : introRoutes(cfg);
+  // финальная долгота — между домом и своими городами
+  let vx = 3 * Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = 3 * Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
+  for (const r of routes) if (r.kind === 'home') { vx += r.b[0] * 0.5; vy += r.b[1] * 0.5; }
   const endLon = Math.atan2(vy, vx) * 180 / Math.PI;
-  globe.k = 1; globe.lon0 = endLon + 50; globe.lat0 = Math.max(-40, home.lat - 30);
+  const lon0i = endLon + (reduce ? 0 : cfg.spin);
+  globe.k = 1; globe.lon0 = lon0i; globe.lat0 = Math.max(-40, home.lat - cfg.latOff);
+  introRunning = true;
   // ждём снимок Земли, но не дольше 0,9 с
   await Promise.race([Promise.all([Promise.race([earthReady, wait(900)]), wait(250)]), skipped]);
   sp.classList.add('clear');                            // фон уходит — видна Земля
+  const target = store.all.length ? 'peek' : 'mid';
   const finalLat = Math.max(-35, Math.min(45, home.lat - 10));
-  const SPIN = 2300, MOVE = 750, t0 = performance.now();
+  const SPIN = reduce ? 600 : 2300, MOVE = 700, t0 = performance.now();
   const lat0i = globe.lat0;
-  if (!reduce) { anim = { t0, dur: SPIN + MOVE, lon: [globe.lon0, endLon], dlon: endLon - globe.lon0, lat: [lat0i, lat0i], k: [1, 1], dip: 0 }; }
   let done = false; skipped.then(() => { done = true; });
-  const L = globeLayout(sheet.snaps.peek);
+  const L = globeLayout(sheet.snaps[target]);
   const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   await new Promise(res => {
     const step = (t) => {
-      const el = done ? SPIN + MOVE : t - t0;
+      const el = INTRO_AT != null ? INTRO_AT : done ? SPIN + MOVE : t - t0;
+      const p = Math.min(1, el / (SPIN + MOVE));
+      globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));      // вращение замедляется к концу
       const m = Math.max(0, Math.min(1, (el - SPIN) / MOVE)), e = ease(m);
-      // в конце глобус плавно переезжает на своё место в приложении, шторка выезжает снизу
-      introLayout = { cx: W / 2, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
-      if (m > 0) { const la = lat0i + (finalLat - lat0i) * e; globe.lat0 = la; if (anim) anim.lat = [la, la]; setSheetY(sheet.snaps.peek * e); sp.classList.add('hide'); document.body.classList.remove('intro'); }
+      // в конце глобус переезжает на своё место; шторка ждёт за краем экрана
+      introLayout = { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
+      globe.lat0 = lat0i + (finalLat - lat0i) * e;
+      if (m > 0) { sp.classList.add('hide'); document.body.classList.remove('intro'); }
       applyGlobeLayout(); globe.dirty = true;
-      drawIntroArcs(cv.getContext('2d'), routes, Math.min(el, SPIN), dpr, 1 - e);
-      if (el < SPIN + MOVE) requestAnimationFrame(step); else res();
+      drawIntroArcs(cv.getContext('2d'), routes, Math.min(el, SPIN), dpr, 1 - e, cfg);
+      if (INTRO_AT != null || el < SPIN + MOVE) requestAnimationFrame(step); else res();
     };
     requestAnimationFrame(step);
   });
-  introLayout = null; anim = null;
+  introRunning = false;
+  introLayout = L;                                      // глобус стоит на месте, пока выезжает шторка
   globe.lat0 = finalLat;
   sp.style.pointerEvents = 'none';
   sp.classList.add('hide');
   document.body.classList.remove('intro');
   globe.noPins = false; globe.dirty = true;
   statsShown = false; renderStats();
-  snapTo(store.all.length ? 'peek' : 'mid');   // пустой старт — сразу видно, с чего начать
-  applyGlobeLayout();
-  if (wasFlat) { globe.flat = true; globe.dirty = true; flyOverview(); }
+  snapTo(target);                                       // шторка с плитками появляется только после заставки
+  setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
+  if (wasFlat) { globe.flat = true; globe.dirty = true; setTimeout(flyOverview, 430); }
   setTimeout(() => sp.remove(), 800);
 }
 
@@ -407,13 +505,13 @@ function loop(t) {
     inertia.vx *= Math.pow(0.94, dt / 16); inertia.vy *= Math.pow(0.94, dt / 16);
     globe.dirty = true;
     if (Math.abs(inertia.vx) + Math.abs(inertia.vy) < 0.0005) { inertia = null; globe.interacting = false; }
-  } else if (!ui.touched && !ui.selected && !globe.flat) {
+  } else if (!ui.touched && !ui.selected && !globe.flat && !introRunning) {
     globe.lon0 -= 0.0012 * dt;   // медленное вращение до первого касания
     globe.dirty = true;
   }
   if (sheet.animating) stepSheet(t);
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
-  const moving = !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected && !globe.flat);
+  const moving = introRunning || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected && !globe.flat);
   if (moving) { globe.moving = true; loop.still = 0; }
   else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { globe.moving = false; globe.dirty = true; } }
   if (globe.flat) {
@@ -761,6 +859,7 @@ function applyGlobeLayout() {
   if (earth) earth.resize(innerWidth, appH(), globe.dpr);
 }
 function setSheetY(y) {
+  if (introRunning) y = 0;                            // на заставке шторки нет, даже если iOS пришлёт resize
   sheet.y = y;
   $('#sheet').style.transform = `translateY(${appH() - y}px)`;
   placeMapCtl();
