@@ -422,3 +422,9 @@ body.empty #tiles .tile:not(.on) { opacity: .5; }
 #splash .intro-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 #splash .wm, #splash .tagline { position: relative; z-index: 1; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
 #splash::before { transition: opacity .6s var(--ease); }
+/* шапка ниже системной зоны затемнения iOS, без теней у текста */
+#topbar { padding-top: calc(var(--sat) + 22px); }
+#topbar .acts { top: calc(var(--sat) + 22px); }
+#stats .n, #stats .u, #stats .facts { text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+.icon-btn.primary { box-shadow: none; }
+#splash.hide { transform: none; transition: opacity .5s var(--ease); }

@@ -139,6 +139,8 @@ const BOOT_T0 = performance.now();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 // ——— заставка: вращается спутниковый глобус, из дома вырастают маршруты с названиями городов (~2,6 с)
 const INTRO_FALLBACK = [['Париж', 2.35, 48.86], ['Рим', 12.5, 41.9], ['Дубай', 55.27, 25.2], ['Токио', 139.69, 35.69], ['Стамбул', 28.98, 41.01], ['Барселона', 2.17, 41.39]];
+// мир за пределами ваших стран: Америки, Африка, Австралия
+const INTRO_WORLD = [['Нью-Йорк', -74.0, 40.71], ['Рио-де-Жанейро', -43.2, -22.9], ['Мехико', -99.13, 19.43], ['Кейптаун', 18.42, -33.92], ['Сидней', 151.21, -33.87], ['Буэнос-Айрес', -58.38, -34.6], ['Лос-Анджелес', -118.24, 34.05], ['Найроби', 36.82, -1.29], ['Каир', 31.24, 30.04], ['Сингапур', 103.82, 1.35]];
 function introRoutes() {
   const home = store.data.home;
   const mine = [];
@@ -148,11 +150,16 @@ function introRoutes() {
   const sorted = pool.map(p => ({ p, d: angularDistance(home.lon, home.lat, p[1], p[2]) })).filter(o => o.d > 0.05).sort((a, b) => b.d - a.d);
   const pick = [];
   for (const o of sorted) { if (pick.every(q => angularDistance(q[1], q[2], o.p[1], o.p[2]) > 0.18)) pick.push(o.p); if (pick.length >= 6) break; }
-  return pick.map((p, i) => ({ name: p[0], b: toVec(p[1], p[2]), a: toVec(home.lon, home.lat), t0: 350 + i * 230 }));
+  for (const p of INTRO_WORLD) { if (pick.length >= 12) break; if (pick.every(q => angularDistance(q[1], q[2], p[1], p[2]) > 0.15)) pick.push(p); }
+  // вперемешку: свои и дальние маршруты
+  const order = pick.map((p, i) => ({ p, k: (i * 7) % pick.length })).sort((a, b) => a.k - b.k).map(o => o.p);
+  return order.map((p, i) => ({ name: p[0], b: toVec(p[1], p[2]), a: toVec(home.lon, home.lat), t0: 250 + i * 140 }));
 }
-function drawIntroArcs(ctx, routes, t, dpr) {
+function drawIntroArcs(ctx, routes, t, dpr, fade = 1) {
   const w = globe.w, hgt = globe.h, R = globe.R, cx = globe.cx, cy = globe.cy;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, hgt);
+  if (fade <= 0) return;
+  ctx.globalAlpha = fade;
   globe.frame();
   for (const r of routes) {
     const g = Math.max(0, Math.min(1, (t - r.t0) / 700)); if (!g) continue;
@@ -162,8 +169,8 @@ function drawIntroArcs(ctx, routes, t, dpr) {
     for (let i = 0; i <= N * e; i++) {
       const s = i / N, k1 = Math.sin((1 - s) * om) / so, k2 = Math.sin(s * om) / so;
       const v = [r.a[0] * k1 + r.b[0] * k2, r.a[1] * k1 + r.b[1] * k2, r.a[2] * k1 + r.b[2] * k2];
-      const q = globe.view(v[0], v[1], v[2]), lift = 1 + Math.min(0.22, om * 0.12) * Math.sin(Math.PI * s);
-      pts.push([cx + R * lift * q[0], cy - R * lift * q[1], q[2] > -0.15]);
+      const q = globe.view(v[0], v[1], v[2]), lift = 1 + Math.min(0.07, om * 0.035) * Math.sin(Math.PI * s);
+      pts.push([cx + R * lift * q[0], cy - R * lift * q[1], q[2] > 0.04]);
     }
     ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(251,191,82,0.95)'; ctx.shadowColor = 'rgba(251,191,82,0.6)'; ctx.shadowBlur = 8;
     ctx.beginPath(); let pen = false;
@@ -174,14 +181,15 @@ function drawIntroArcs(ctx, routes, t, dpr) {
       ctx.fillStyle = '#FBBF52'; ctx.beginPath(); ctx.arc(last[0], last[1], 3.2, 0, 7); ctx.fill();
       if (g >= 1) {
         const a = Math.min(1, (t - r.t0 - 700) / 250);
-        ctx.globalAlpha = a; ctx.font = '600 13px Onest, -apple-system, sans-serif'; ctx.textBaseline = 'middle';
+        ctx.globalAlpha = a * fade; ctx.font = '600 13px Onest, -apple-system, sans-serif'; ctx.textBaseline = 'middle';
         const tw = ctx.measureText(r.name).width, lx = last[0] + 7 + tw > w - 8 ? last[0] - 7 - tw : last[0] + 7;
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,7,14,0.85)'; ctx.strokeText(r.name, lx, last[1]);
-        ctx.fillStyle = '#EEF0F5'; ctx.fillText(r.name, lx, last[1]); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#EEF0F5'; ctx.fillText(r.name, lx, last[1]); ctx.globalAlpha = fade;
       }
     }
   }
   const hp = globe.project(store.data.home.lon, store.data.home.lat);
+  ctx.globalAlpha = fade;
   if (hp.visible) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#F2777B'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 3.5, 0, 7); ctx.fill(); }
 }
 async function runIntro() {
@@ -192,35 +200,50 @@ async function runIntro() {
   let skip; const skipped = new Promise(r => { skip = r; });
   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
   const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(appH() * dpr);
-  // ждём снимок Земли, но не дольше 0,9 с
-  await Promise.race([Promise.all([Promise.race([earthReady, wait(900)]), wait(300)]), skipped]);
-  sp.classList.add('clear');                            // фон уходит — видна Земля
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = appH();
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  // большой глобус низко — видна верхняя часть, как горизонт на иконке
+  const I = { cx: W / 2, cy: H * 0.97, baseR: Math.max(W * 0.8, H * 0.4) };
+  introLayout = I; applyGlobeLayout();
   const home = store.data.home;
   const routes = reduce ? [] : introRoutes();
-  // глобус докручивается так, чтобы дом и маршруты оказались в центре
   let vx = Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
   for (const r of routes) { vx += r.b[0]; vy += r.b[1]; }
   const endLon = Math.atan2(vy, vx) * 180 / Math.PI;
-  globe.k = 0.86; globe.lon0 = endLon + 70; globe.lat0 = Math.max(-20, Math.min(40, home.lat - 14));
-  if (!reduce) flyTo(endLon, globe.lat0 + 4, 1, 2600);
-  const t0 = performance.now(), DUR = 2600;
+  globe.k = 1; globe.lon0 = endLon + 50; globe.lat0 = Math.max(-40, home.lat - 30);
+  // ждём снимок Земли, но не дольше 0,9 с
+  await Promise.race([Promise.all([Promise.race([earthReady, wait(900)]), wait(250)]), skipped]);
+  sp.classList.add('clear');                            // фон уходит — видна Земля
+  const finalLat = Math.max(-35, Math.min(45, home.lat - 10));
+  const SPIN = 2300, MOVE = 750, t0 = performance.now();
+  const lat0i = globe.lat0;
+  if (!reduce) { anim = { t0, dur: SPIN + MOVE, lon: [globe.lon0, endLon], dlon: endLon - globe.lon0, lat: [lat0i, lat0i], k: [1, 1], dip: 0 }; }
   let done = false; skipped.then(() => { done = true; });
+  const L = globeLayout(sheet.snaps.peek);
+  const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   await new Promise(res => {
     const step = (t) => {
-      const el = t - t0;
-      if (!done && el < DUR) { drawIntroArcs(cv.getContext('2d'), routes, el, dpr); requestAnimationFrame(step); } else res();
+      const el = done ? SPIN + MOVE : t - t0;
+      const m = Math.max(0, Math.min(1, (el - SPIN) / MOVE)), e = ease(m);
+      // в конце глобус плавно переезжает на своё место в приложении, шторка выезжает снизу
+      introLayout = { cx: W / 2, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
+      if (m > 0) { const la = lat0i + (finalLat - lat0i) * e; globe.lat0 = la; if (anim) anim.lat = [la, la]; setSheetY(sheet.snaps.peek * e); sp.classList.add('hide'); document.body.classList.remove('intro'); }
+      applyGlobeLayout(); globe.dirty = true;
+      drawIntroArcs(cv.getContext('2d'), routes, Math.min(el, SPIN), dpr, 1 - e);
+      if (el < SPIN + MOVE) requestAnimationFrame(step); else res();
     };
     requestAnimationFrame(step);
   });
+  introLayout = null; anim = null;
+  globe.lat0 = finalLat;
   sp.style.pointerEvents = 'none';
   sp.classList.add('hide');
   document.body.classList.remove('intro');
   globe.noPins = false; globe.dirty = true;
-  if (wasFlat) { globe.flat = true; globe.dirty = true; flyOverview(); }
   statsShown = false; renderStats();
   snapTo(store.all.length ? 'peek' : 'mid');   // пустой старт — сразу видно, с чего начать
+  applyGlobeLayout();
+  if (wasFlat) { globe.flat = true; globe.dirty = true; flyOverview(); }
   setTimeout(() => sp.remove(), 800);
 }
 
@@ -720,7 +743,7 @@ function appH() {
 function layout() {
   const H = appH();
   document.documentElement.style.setProperty('--app-h', H + 'px');
-  sheet.snaps = { peek: 24 + 58 + Math.max(4, sheet.sab - 6), mid: Math.round(H * 0.5), full: H - sheet.sat - 66 };
+  sheet.snaps = { peek: 24 + 58 + Math.max(2, sheet.sab - 22), mid: Math.round(H * 0.5), full: H - sheet.sat - 66 };
   $('#sheet').style.height = sheet.snaps.full + 'px';
   setSheetY(sheet.snaps[sheet.snap] ?? sheet.snaps.peek);
 }
@@ -731,8 +754,9 @@ function globeLayout(v) {
   const avail = Math.max(120, sheetTop - top);
   return { cx: W / 2, cy: top + avail / 2, baseR: Math.min(W * 0.46, avail * 0.44), avail };
 }
+let introLayout = null;     // на заставке глобус большой и низко, как горизонт
 function applyGlobeLayout() {
-  const l = globeLayout(sheet.y);
+  const l = introLayout || globeLayout(sheet.y);
   globe.resize(innerWidth, appH(), l.cx, l.cy, l.baseR);
   if (earth) earth.resize(innerWidth, appH(), globe.dpr);
 }
