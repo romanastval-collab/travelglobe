@@ -27,8 +27,8 @@ void main() {
     if (r2 > 1.0) {
       // атмосфера: мягкий ореол за краем диска
       float d = (sqrt(r2) - 1.0) * R / dpr;
-      float a = exp(-d / 14.0) * 0.40 + exp(-d / 46.0) * 0.12;
-      vec3 ac = mode < 0.5 ? vec3(0.42, 0.58, 1.0) : vec3(0.45, 0.68, 1.0);
+      float a = exp(-d / 14.0) * 0.30 + exp(-d / 46.0) * 0.08;
+      vec3 ac = mode < 0.5 ? vec3(0.36, 0.66, 0.87) : vec3(0.36, 0.75, 0.87);
       gl_FragColor = vec4(ac * a, a);
       return;
     }
@@ -62,7 +62,7 @@ void main() {
     vec3 wished = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.75) * 0.82;
     col = mix(mix(other, wished, wish), lit, mine);
     col *= 0.84 + 0.28 * diff;
-    col = mix(col, vec3(0.28, 0.42, 0.92), rim * 0.45);
+    col = mix(col, vec3(0.3, 0.6, 0.82), rim * 0.35);
   } else {
     // спутник: ваши страны в полном цвете, чужая суша приглушена, океан не трогаем
     col *= 0.28 + 0.95 * diff;

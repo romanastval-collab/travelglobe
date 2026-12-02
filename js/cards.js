@@ -7,7 +7,7 @@ const SERIF = 'Cormorant, Georgia, serif';
 const SANS = 'Onest, -apple-system, system-ui, sans-serif';
 const MONO = '"SF Mono", ui-monospace, Menlo, monospace';
 // палитра карточек = палитра приложения (DESIGN.md)
-const C = { bg0: '#141A30', bg1: '#0B0D14', bg2: '#07080D', ink: '#EEF0F5', ink2: '#A3A9B8', ink3: '#7A8296', amber: '#FBBF52', pin: '#3B82F6', line: 'rgba(238,240,245,0.08)' };
+const C = { bg0: '#1C2541', bg1: '#0B132B', bg2: '#070D1F', ink: '#F3F0EA', sand: '#F4D6B0', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', pin: '#3B82F6', line: 'rgba(243, 240, 234,0.08)' };
 
 async function fontsReady() {
   try { await Promise.all(['500 64px Cormorant', '600 64px Cormorant', '400 32px Onest', '600 32px Onest'].map(f => document.fonts.load(f))); } catch { }
@@ -109,7 +109,7 @@ const translit = (s) => [...(s || '').toLowerCase()].map(ch => TR[ch] ?? (/[a-z0
 const mrz = (s) => (s + '<'.repeat(38)).slice(0, 38);
 
 function stat(ctx, x, y, v, l) {
-  text(ctx, String(v), x, y, { font: `600 64px ${SERIF}`, color: '#FCD34D' });
+  text(ctx, String(v), x, y, { font: `600 64px ${SERIF}`, color: '#F7C873' });
   text(ctx, l, x, y + 44, { font: `500 30px ${SANS}`, color: C.ink2 });
 }
 
@@ -166,12 +166,12 @@ export async function passportCard({ store, rings, owner, photo = null }) {
   ctx.restore();
   // мягкое затемнение снизу, чтобы флаги читались
   const fade = ctx.createLinearGradient(0, 1050, 0, 1920);
-  fade.addColorStop(0, 'rgba(11,13,20,0)'); fade.addColorStop(1, 'rgba(11,13,20,0.85)');
+  fade.addColorStop(0, 'rgba(11, 19, 43,0)'); fade.addColorStop(1, 'rgba(11, 19, 43,0.85)');
   ctx.fillStyle = fade; ctx.fillRect(0, 1050, W, 870);
 
   // вверху — главное: число стран
   const numY = 300;
-  text(ctx, String(n), 72, numY, { font: `600 260px ${SERIF}`, color: C.ink });
+  text(ctx, String(n), 72, numY, { font: `600 260px ${SERIF}`, color: C.sand });
   ctx.font = `600 260px ${SERIF}`;
   const nw = ctx.measureText(String(n)).width;
   text(ctx, plural(n, 'страна', 'страны', 'стран'), 72 + nw + 22, numY, { font: `500 56px ${SANS}`, color: C.ink2 });
@@ -182,10 +182,10 @@ export async function passportCard({ store, rings, owner, photo = null }) {
   ctx.font = `600 104px ${SERIF}`;
   const wy = topN + ctx.measureText('World').actualBoundingBoxAscent;
   text(ctx, 'World', W - 72, wy, { font: `600 104px ${SERIF}`, color: C.amber, align: 'right' });
-  text(ctx, 'карта ваших путешествий', W - 76, wy + 46, { font: `400 30px ${SANS}`, color: C.ink3, align: 'right' });
+  text(ctx, 'карта ваших путешествий', W - 76, wy + 38, { font: `400 23px ${SANS}`, color: C.ink3, align: 'right' });
   const cv = store.continentsVisited;
-  factLine(ctx, [[cities, plural(cities, 'город', 'города', 'городов')], [store.worldPercent + '%', 'мира'], [cv, plural(cv, 'континент', 'континента', 'континентов')]], 80, numY + 108);
-  if (owner) text(ctx, owner, 80, numY + 184, { font: `600 56px ${SERIF}`, color: C.ink });
+  factLine(ctx, [[cities, plural(cities, 'город', 'города', 'городов')], [store.worldPercent + '%', 'мира'], [cv, plural(cv, 'континент', 'континента', 'континентов')]], 78, numY + 92);
+  if (owner) text(ctx, owner, 80, numY + 168, { font: `600 56px ${SERIF}`, color: C.ink });
 
   // флаги: все страны, по континентам, внутри — по первой поездке; поверх нижней части глобуса
   const ordered = [...cs].sort((a, b) =>
@@ -213,7 +213,7 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob 
     ctx.drawImage(img, (W - img.width * s) / 2, Math.min(0, (top - img.height * s) / 3), img.width * s, img.height * s);
     ctx.restore();
     const g = ctx.createLinearGradient(0, top * 0.45, 0, top + 2);
-    g.addColorStop(0, 'rgba(11,13,20,0)'); g.addColorStop(1, C.bg1);
+    g.addColorStop(0, 'rgba(11, 19, 43,0)'); g.addColorStop(1, C.bg1);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, top + 2);
   } else {
     const rs = rings.get(co.id) || [];
@@ -234,7 +234,7 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob 
     }
     ctx.restore();
     const g = ctx.createLinearGradient(0, top * 0.7, 0, top + 2);
-    g.addColorStop(0, 'rgba(11,13,20,0)'); g.addColorStop(1, C.bg1);
+    g.addColorStop(0, 'rgba(11, 19, 43,0)'); g.addColorStop(1, C.bg1);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, top + 2);
   }
 
@@ -305,11 +305,11 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
     g.pins = []; g.render(); ctx.drawImage(cv, 0, 0);
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W / 2, cy, 18, 0, 7); ctx.fill();
     ctx.fillStyle = C.pin; ctx.beginPath(); ctx.arc(W / 2, cy, 13, 0, 7); ctx.fill();
-    ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(5,7,14,0.9)'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(5, 10, 25,0.9)'; ctx.lineJoin = 'round';
     ctx.strokeText(x.name, W / 2 + 30, cy + 12); ctx.fillStyle = C.ink; ctx.fillText(x.name, W / 2 + 30, cy + 12); ctx.restore();
   }
   const g = ctx.createLinearGradient(0, top * 0.55, 0, top + 2);
-  g.addColorStop(0, 'rgba(11,13,20,0)'); g.addColorStop(1, C.bg1);
+  g.addColorStop(0, 'rgba(11, 19, 43,0)'); g.addColorStop(1, C.bg1);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, top + 2);
 
   // штамп на шве фото и текста

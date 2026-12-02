@@ -6,9 +6,9 @@ export const CONTINENTS = {
   northAmerica: 'Северная Америка', southAmerica: 'Южная Америка', oceania: 'Океания',
 };
 export const STATUS = {
-  visited: { title: 'Были', color: '#F59E0B' },
-  lived: { title: 'Жили', color: '#FB923C' },
-  wish: { title: 'Хотим', color: '#A78BFA' },
+  visited: { title: 'Были', color: '#E8901F' },
+  lived: { title: 'Жили', color: '#F4D6B0' },
+  wish: { title: 'Хотим', color: '#5BC0DE' },
 };
 // Пол в профиле: «Был / Жил / Хочу», «Была / Жила / Хочу»; не указан — «Были / Жили / Хотим» (пара или «вы»)
 export function applyGender(g) {

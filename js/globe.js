@@ -236,7 +236,7 @@ export class Globe {
     };
     for (let lon = -180; lon < 180; lon += 30) { const pts = []; for (let la = -80; la <= 80; la += 4) pts.push([lon, la]); line(pts); }
     for (let lat = -60; lat <= 60; lat += 30) { const pts = []; for (let lo = -180; lo <= 180; lo += 4) pts.push([lo, lat]); line(pts); }
-    ctx.strokeStyle = 'rgba(120,150,255,0.10)';
+    ctx.strokeStyle = 'rgba(91, 170, 222,0.10)';
     ctx.lineWidth = 1;
     ctx.stroke();
   }
@@ -259,9 +259,9 @@ export class Globe {
       // свечение атмосферы
       if (!this.textured && !this.flat && R < 3 * Math.max(this.w, this.h)) {
         const g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.16);
-        g.addColorStop(0, 'rgba(122,162,255,0.45)');
-        g.addColorStop(0.35, 'rgba(122,162,255,0.16)');
-        g.addColorStop(1, 'rgba(122,162,255,0)');
+        g.addColorStop(0, 'rgba(91, 192, 222,0.34)');
+        g.addColorStop(0.35, 'rgba(91, 192, 222,0.11)');
+        g.addColorStop(1, 'rgba(91, 192, 222,0)');
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(cx, cy, R * 1.16, 0, 7); ctx.fill();
       }
@@ -271,7 +271,7 @@ export class Globe {
     const lx = cx - R * 0.3, ly = cy - R * 0.35;
     if (!T && !this.flat) {
       const og = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.5);
-      og.addColorStop(0, '#2A3F80'); og.addColorStop(1, '#0D1633');
+      og.addColorStop(0, '#3A506B'); og.addColorStop(1, '#0B132B');
       ctx.fillStyle = og;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
     }
@@ -281,7 +281,7 @@ export class Globe {
     if (FL) {
       const top = cy - (90 - this.lat0) * fk, bot = cy + (90 + this.lat0) * fk;
       ctx.beginPath(); ctx.rect(0, top, this.w, bot - top); ctx.clip();
-      if (!T) { ctx.fillStyle = '#16244F'; ctx.fillRect(0, top, this.w, bot - top); }
+      if (!T) { ctx.fillStyle = '#1C2541'; ctx.fillRect(0, top, this.w, bot - top); }
     } else {
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
       if (!T) this.graticule(ctx, R, cx, cy);
@@ -312,27 +312,27 @@ export class Globe {
         // «свет там, где вы были»: свечение своих стран делает шейдер (маска), здесь — только тонкие границы
         const night = this.textured === 'night';
         const lw = Math.min(1.5, 0.8 + R / 1500);
-        ctx.strokeStyle = night ? 'rgba(190,205,255,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
-        ctx.fillStyle = night ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.10)'; ctx.fill(paths.visited); ctx.fill(paths.lived);
-        ctx.strokeStyle = 'rgba(251,191,82,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
-        ctx.strokeStyle = '#FDBA74'; ctx.stroke(paths.lived);
-        ctx.fillStyle = 'rgba(167,139,250,0.12)'; ctx.fill(paths.wish);
-        ctx.setLineDash([3, 3]); ctx.strokeStyle = '#C4B5FD'; ctx.lineWidth = 1; ctx.stroke(paths.wish); ctx.setLineDash([]);
+        ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
+        ctx.fillStyle = night ? 'rgba(242, 165, 65,0.12)' : 'rgba(242, 165, 65,0.10)'; ctx.fill(paths.visited); ctx.fill(paths.lived);
+        ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
+        ctx.strokeStyle = '#F8E4C9'; ctx.stroke(paths.lived);
+        ctx.fillStyle = 'rgba(91, 192, 222,0.12)'; ctx.fill(paths.wish);
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = '#9ED8EA'; ctx.lineWidth = 1; ctx.stroke(paths.wish); ctx.setLineDash([]);
         const selSt = this.styles.get(this.selected);
-        ctx.fillStyle = selSt === 'wish' ? 'rgba(167,139,250,0.22)' : 'rgba(251,191,36,0.16)'; ctx.fill(paths.sel);
+        ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.22)' : 'rgba(242, 165, 65,0.16)'; ctx.fill(paths.sel);
         ctx.strokeStyle = '#FFF7E0'; ctx.lineWidth = 2; ctx.stroke(paths.sel);
       } else {
-      ctx.fillStyle = '#1F2B52'; ctx.fill(paths.base);
-      ctx.fillStyle = '#F59E0B'; ctx.fill(paths.visited);
-      ctx.fillStyle = '#FB923C'; ctx.fill(paths.lived);
-      ctx.fillStyle = 'rgba(167,139,250,0.22)'; ctx.fill(paths.wish);
+      ctx.fillStyle = '#243050'; ctx.fill(paths.base);
+      ctx.fillStyle = '#F2A541'; ctx.fill(paths.visited);
+      ctx.fillStyle = '#F4D6B0'; ctx.fill(paths.lived);
+      ctx.fillStyle = 'rgba(91, 192, 222,0.22)'; ctx.fill(paths.wish);
       const selSt = this.styles.get(this.selected);
-      ctx.fillStyle = selSt === 'wish' ? 'rgba(167,139,250,0.45)' : selSt === 'lived' ? '#FDBA74' : selSt ? '#FBBF24' : '#33407A';
+      ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.45)' : selSt === 'lived' ? '#F8E4C9' : selSt ? '#F2A541' : '#3A506B';
       ctx.fill(paths.sel);
       const bw = Math.min(1.2, 0.5 + R / 2000);
-      ctx.strokeStyle = 'rgba(11,16,32,0.85)'; ctx.lineWidth = bw;
+      ctx.strokeStyle = 'rgba(11, 19, 43,0.85)'; ctx.lineWidth = bw;
       ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived);
-      ctx.strokeStyle = 'rgba(167,139,250,0.9)'; ctx.lineWidth = 1; ctx.stroke(paths.wish);
+      ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1; ctx.stroke(paths.wish);
       ctx.strokeStyle = '#FFF7E0'; ctx.lineWidth = 1.6; ctx.stroke(paths.sel);
       }
     }
@@ -348,7 +348,7 @@ export class Globe {
 
     // ободок
     if (this.decor && !T && !FL) {
-      ctx.strokeStyle = 'rgba(122,162,255,0.55)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(91, 192, 222,0.55)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
     }
 
@@ -365,7 +365,7 @@ export class Globe {
     const font = (w, px, fam) => `${w} ${px}px ${fam === 'serif' ? 'Cormorant, Georgia, serif' : 'Onest, -apple-system, system-ui, sans-serif'}`;
     const label = (text, x, y, color, f, halo = 3) => {
       ctx.font = f; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = halo; ctx.strokeStyle = 'rgba(5,7,14,0.9)'; ctx.lineJoin = 'round';
+      ctx.lineWidth = halo; ctx.strokeStyle = 'rgba(5, 10, 25,0.9)'; ctx.lineJoin = 'round';
       ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
     };
 
@@ -408,7 +408,7 @@ export class Globe {
         drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
       } else {
         ctx.beginPath(); ctx.arc(it.x, it.y, size + 1.5, 0, 7);
-        ctx.fillStyle = it.pin.photo ? '#FCD34D' : '#FFFFFF'; ctx.fill();
+        ctx.fillStyle = it.pin.photo ? '#F7C873' : '#FFFFFF'; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, size, 0, 7); ctx.fillStyle = '#3B82F6'; ctx.fill();
         boxes.push([it.x - size - 2, it.y - size - 2, it.x + size + 2, it.y + size + 2]);
         drawn.push({ x: it.x, y: it.y, pin: it.pin });
@@ -420,7 +420,7 @@ export class Globe {
       const p = this.project(this.home.lon, this.home.lat);
       if (p.visible && p.z > 0.02) {
         const r = size + 2;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, 7); ctx.fillStyle = 'rgba(11,13,20,0.55)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.55)'; ctx.fill();
         ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
         drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
@@ -431,7 +431,7 @@ export class Globe {
       const p = this.project(m.lon, m.lat);
       if (!p.visible) continue;
       ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, 7);
-      ctx.fillStyle = '#0B0D14'; ctx.fill();
+      ctx.fillStyle = '#0B132B'; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = m.color; ctx.stroke();
       if (m.icon) {
         ctx.save(); ctx.translate(p.x - 7.5, p.y - 7.5); ctx.scale(15 / 24, 15 / 24);
@@ -457,7 +457,7 @@ export class Globe {
           if (hit(bx)) continue;
           boxes.push(bx);
           ctx.globalAlpha = 0.88;
-          label(cl.name, x - tw / 2, y, '#FBBF52', font(500, 15, 'serif'), 3);
+          label(cl.name, x - tw / 2, y, '#F2A541', font(500, 15, 'serif'), 3);
           ctx.globalAlpha = 1;
         }
       }

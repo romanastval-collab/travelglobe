@@ -1,3 +1,4 @@
+import { NAV } from './navicons.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, PLACE_KINDS, ICONS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
@@ -226,15 +227,15 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     const e = 1 - Math.pow(1 - g, 2.4);
     const pts = arcPoints(r, e, r.kind === 'world' ? 0.05 : cfg.lift);
     if (r.kind === 'world') {
-      ctx.globalAlpha = fade * 0.5; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(238,240,245,0.55)'; strokePts(ctx, pts);
+      ctx.globalAlpha = fade * 0.5; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(243, 240, 234,0.55)'; strokePts(ctx, pts);
       continue;
     }
     const core = r.kind === 'hop' ? 1.2 : 1.8;
     ctx.globalAlpha = fade;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.lineWidth = core * 4.5; ctx.strokeStyle = 'rgba(245,158,11,0.16)'; strokePts(ctx, pts);   // свечение
+    ctx.lineWidth = core * 4.5; ctx.strokeStyle = 'rgba(242, 165, 65,0.16)'; strokePts(ctx, pts);   // свечение
     ctx.globalCompositeOperation = 'source-over';
-    ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? 'rgba(251,191,82,0.75)' : 'rgba(255,210,128,0.95)'; strokePts(ctx, pts);
+    ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? 'rgba(242, 165, 65,0.75)' : 'rgba(255,210,128,0.95)'; strokePts(ctx, pts);
     const last = pts[pts.length - 1];
     if (!last || !last[2]) continue;
     if (g < 1) heads.push(last); else landed.push({ r, x: last[0], y: last[1], since: t - r.t0 - r.dur });
@@ -243,13 +244,13 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   // огонёк на конце растущего маршрута
   for (const [x, y] of heads) {
     const gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
-    gr.addColorStop(0, 'rgba(255,248,230,1)'); gr.addColorStop(0.3, 'rgba(251,191,82,0.75)'); gr.addColorStop(1, 'rgba(245,158,11,0)');
+    gr.addColorStop(0, 'rgba(255,248,230,1)'); gr.addColorStop(0.3, 'rgba(242, 165, 65,0.75)'); gr.addColorStop(1, 'rgba(242, 165, 65,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
   }
   // город вспыхивает: точка и расходящееся кольцо
   for (const L of landed) {
     const p = Math.min(1, L.since / 650);
-    if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = '#FBBF52'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
+    if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = '#F2A541'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
     ctx.globalAlpha = fade; ctx.fillStyle = '#FFE3A8'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill();
   }
   // дом
@@ -278,7 +279,7 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     if (lx == null) continue;
     boxes.push(bx);
     ctx.globalAlpha = fade * a;
-    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5,7,14,0.8)'; ctx.strokeText(L.r.name, lx, L.y);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5, 10, 25,0.8)'; ctx.strokeText(L.r.name, lx, L.y);
     ctx.fillStyle = '#F6F1E6'; ctx.fillText(L.r.name, lx, L.y);
   }
   ctx.globalAlpha = 1;
@@ -694,14 +695,14 @@ function pathView() {
     const cy = Math.min(P.Y1, Math.max(P.Y0, year)), n = cum[cy - P.Y0];
     let d = `M${X(P.Y0)},${Yc(0)}`, past = d;
     for (let y = P.Y0; y <= P.Y1; y++) { const seg = `L${X(y)},${Yc(cum[y - P.Y0 - 1] || 0)}L${X(y)},${Yc(cum[y - P.Y0])}`; d += seg; if (y <= cy) past += seg; }
-    const bands = lived.map((c, i) => { const x0 = X(Math.max(P.Y0, c.lived.from)), x1 = X(c.lived.to ?? P.Y1); return `<rect x="${x0}" y="92" width="${Math.max(2, x1 - x0)}" height="3" rx="1.5" fill="${i % 2 ? '#FBBF52' : '#FDBA74'}" opacity=".55"/><text x="${x0}" y="105" fill="#7A8296" font-size="9.5">${c.lived.from} · ${esc(c.name)}</text>`; }).join('');
-    curve.innerHTML = `<line x1="${X(P.Y0)}" x2="${X(P.Y1)}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="rgba(238,240,245,.08)" stroke-dasharray="3 4"/>
-      <text x="${X(P.Y0)}" y="${Yc(total) - 4}" fill="#7A8296" font-size="9.5">${total} — все ваши страны</text>${bands}
-      <text x="${X(P.Y1)}" y="105" fill="#7A8296" font-size="9.5" text-anchor="end">сейчас</text>
-      <path d="${d}" fill="none" stroke="rgba(238,240,245,.18)" stroke-width="2"/>
-      <path d="${past}" fill="none" stroke="#FBBF52" stroke-width="2.5" stroke-linejoin="round"/>
-      <line x1="${X(cy)}" x2="${X(cy)}" y1="10" y2="88" stroke="rgba(238,240,245,.25)"/>
-      <circle cx="${X(cy)}" cy="${Yc(n)}" r="6" fill="#0B0D14" stroke="#EEF0F5" stroke-width="2"/>`;
+    const bands = lived.map((c, i) => { const x0 = X(Math.max(P.Y0, c.lived.from)), x1 = X(c.lived.to ?? P.Y1); return `<rect x="${x0}" y="92" width="${Math.max(2, x1 - x0)}" height="3" rx="1.5" fill="#F4D6B0" opacity="${i % 2 ? '.4' : '.7'}"/><text x="${x0}" y="88" fill="#C9B89C" font-size="9.5">${c.lived.from} · ${esc(c.name)}</text>`; }).join('');
+    curve.innerHTML = `<line x1="${X(P.Y0)}" x2="${X(P.Y1)}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="rgba(243, 240, 234,.08)" stroke-dasharray="3 4"/>
+      <text x="${X(P.Y0)}" y="${Yc(total) - 4}" fill="#8A9AB3" font-size="9.5">${total} — все ваши страны</text>${bands}
+      <text x="${X(P.Y1)}" y="105" fill="#8A9AB3" font-size="9.5" text-anchor="end">сейчас</text>
+      <path d="${d}" fill="none" stroke="rgba(243, 240, 234,.18)" stroke-width="2"/>
+      <path d="${past}" fill="none" stroke="#5BC0DE" stroke-width="2.5" stroke-linejoin="round"/>
+      <line x1="${X(cy)}" x2="${X(cy)}" y1="10" y2="88" stroke="rgba(91, 192, 222,.45)"/>
+      <circle cx="${X(cy)}" cy="${Yc(n)}" r="6" fill="#0B132B" stroke="#F3F0EA" stroke-width="2"/>`;
   };
   const show = (year, focus = null, all = false) => { pathState = { year, focus: focus ? focus.id : null, all }; syncGlobe(); renderStats(); drawCurve(all ? P.Y1 : year); };
   const setPlaying = (v) => { pathPlaying = v; play.innerHTML = v ? PAUSE_SVG : PLAY_SVG; play.setAttribute('aria-label', v ? 'Пауза' : 'Проиграть путь'); };
@@ -959,7 +960,7 @@ function renderTiles() {
   el.replaceChildren(...TABS.map(([k, t, ic]) => {
     const on = ui.tab === k && sheet.snap !== 'peek';
     return h('button', { class: 'tile' + (on ? ' on' : '') + (on && ui.selected ? ' from' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => openTab(k) },
-      h('span', { class: 'ic' }, ico(ic, 22), k === 'profile' && backupOverdue() ? h('i', { class: 'dot' }) : null), h('span', { class: 'lb' }, t));
+      h('span', { class: 'ic', html: `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round">${NAV[k][on ? 'on' : 'off']}</svg>` }, k === 'profile' && backupOverdue() ? h('i', { class: 'dot' }) : null), h('span', { class: 'lb' }, t));
   }));
 }
 function openTab(k) {
@@ -1111,7 +1112,7 @@ function summaryView() {
   if (tab === 'plans') {
     const wl = store.wishlist;
     main.append(sec(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страна', onAct: () => openCountryPicker('wish'), id: 'wish-sec' }));
-    main.append(wl.length ? h('div', { class: 'list' }, wl.map(c => countryRow(c))) : h('div', { class: 'note' }, 'Страны, куда хотите поехать, подсветятся на глобусе фиолетовым.'));
+    main.append(wl.length ? h('div', { class: 'list' }, wl.map(c => countryRow(c))) : h('div', { class: 'note' }, 'Страны, куда хотите поехать, подсветятся на глобусе голубым.'));
   }
   return main;
 }
