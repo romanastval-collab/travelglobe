@@ -63,7 +63,7 @@ function stamp(c, year, word = 'ВПЕРВЫЕ') {
 
 // ————————————————————————————————— состояние
 let store, photos, globe, facts = {};
-const ui = { selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false };
+const ui = { selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
 
 // Лёгкий отклик: на iPhone (iOS 18+) — через системный переключатель, на Android — vibrate.
 function haptic() {
@@ -175,8 +175,24 @@ function setupEarth() {
   try { mode = localStorage.getItem('world-map') || 'day'; } catch { }
   try { earth = new Earth($('#earth')); } catch (e) { console.warn('webgl', e); earth = null; }
   if (!earth || !earth.ok) { earth = null; mode = 'scheme'; }
-  if (earth) earth.onchange = (restored) => { if (restored) setMapMode(earth.mode, false); globe.dirty = true; };
+  if (earth) earth.onchange = onEarthChange;
   globe.beforeRender = (g) => { if (earth) { earth.draw(g); g.textured = earth.active ? earth.mode : false; } };
+  setMapMode(mode, false);
+}
+function onEarthChange(restored) {
+  if (restored) setMapMode(earth.mode, false);
+  else setTimeout(() => { if (earth && !earth.ok) recreateEarth(); }, 1200);   // iOS не вернул контекст — создаём заново
+  globe.dirty = true;
+}
+function recreateEarth() {
+  const old = $('#earth'), cv = old.cloneNode(false);
+  old.replaceWith(cv);
+  const mode = earth ? earth.mode : 'day';
+  try { earth = new Earth(cv); } catch { earth = null; }
+  if (!earth || !earth.ok) { earth = null; globe.dirty = true; return; }
+  earth.onchange = onEarthChange;
+  earth.resize(innerWidth, appH(), globe.dpr);
+  if (maskCanvas) earth.setMask(maskCanvas);
   setMapMode(mode, false);
 }
 function setMapMode(mode, announce = true) {
@@ -218,7 +234,7 @@ function setView(k, quiet = false) {
   try { localStorage.setItem('world-view', flat ? 'flat' : 'globe'); } catch { }
   if (globe.flat === flat && !quiet) return;
   globe.flat = flat; globe.dirty = true; anim = null; inertia = null;
-  if (quiet) { if (flat) { globe.k = flatFitK() * 1.7; globe.lat0 = Math.max(-10, Math.min(40, globe.lat0)) * 0.6; } return; }
+  if (quiet) { if (flat) { globe.k = flatOverviewK(); globe.lat0 = 8; } return; }
   haptic();
   if (ui.selected) flyToCountry(ui.selected); else flyOverview();
 }
@@ -342,7 +358,7 @@ function flyOverview() {
     const fit = globe.fitFor([], cs.flatMap(c => c.cities));
     if (fit) { lon = fit.lon; lat = fit.lat; }
   }
-  if (globe.flat) { flyTo(lon, Math.max(-10, Math.min(40, lat)) * 0.6, flatFitK() * 1.7); return; }
+  if (globe.flat) { flyTo(lon, 8, flatOverviewK()); return; }
   flyTo(lon, Math.max(-35, Math.min(45, lat)), 1);
 }
 
@@ -410,6 +426,8 @@ function setupGestures() {
 }
 // на плоской карте весь мир помещается по ширине при k ≈ 0,37
 const flatFitK = () => globe.w / (2 * Math.PI * globe.baseR);
+// общий вид карты: мир по высоте свободной части экрана (между шапкой и шторкой)
+const flatOverviewK = () => Math.max(flatFitK(), (appH() - (sheet.snaps?.peek || 100) - 110) / (Math.PI * globe.baseR) * 0.98);
 const minK = () => globe.flat ? flatFitK() * 0.85 : 0.7;
 function degPerPx() {
   const d = 180 / Math.PI / globe.R;
@@ -589,7 +607,7 @@ function renderStats() {
     h('div', { class: 'facts' },
       fact(cc, plural(cc, 'город', 'города', 'городов')),
       fact(store.worldPercent + '%', 'мира'),
-      fact(store.continentsVisited, 'из 6 континентов')));
+      fact(store.continentsVisited, plural(store.continentsVisited, 'континент', 'континента', 'континентов'))));
   el.onclick = null;
   // один авторский момент: при первом показе число стран «набегает»
   if (!statsShown && n > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -739,17 +757,25 @@ function summaryView() {
         h('span', { class: 'ico' }, ico('camera', 20)),
         h('div', null, h('div', { class: 't' }, 'Разложить фото по городам'), h('div', { class: 's' }, 'Выберите фото — город определится по геометке'))));
     }
-    // страны и континенты вместе: под каждым континентом — его прогресс и ваши страны
+    // страны и континенты вместе: «Флаги» — значки по континентам, «Список» — континент → страны
     main.append(sec('Мои страны', { act: 'Страна', onAct: () => openCountryPicker() }));
     if (!store.countries.length) main.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
-    for (const [k, t] of Object.entries(CONTINENTS)) {
-      const cs = store.inContinent(k);
-      if (!cs.length) continue;
-      const un = cs.filter(c => c.un).length, tot = store.continentTotals[k] || 1;
-      main.append(h('div', { class: 'cont-head' },
-        h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`)),
-        h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(2, un / tot * 100)}%` }))));
-      main.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c))));
+    else {
+      const view = ui.countriesView || 'flags';
+      main.append(h('div', { class: 'seg two view-toggle', role: 'radiogroup', 'aria-label': 'Как показать страны' },
+        [['flags', 'Флаги'], ['list', 'Список']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': view === k ? 'true' : 'false', class: view === k ? 'on' : '',
+          onclick: () => { ui.countriesView = k; try { localStorage.setItem('world-countries-view', k); } catch { } renderSheet(); } }, t))));
+      for (const [k, t] of Object.entries(CONTINENTS)) {
+        const cs = store.inContinent(k);
+        if (!cs.length) continue;
+        const un = cs.filter(c => c.un).length, tot = store.continentTotals[k] || 1;
+        main.append(h('div', { class: 'cont-head' },
+          h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`)),
+          h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(2, un / tot * 100)}%` }))));
+        if (view === 'list') main.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c))));
+        else main.append(h('div', { class: 'flag-grid' }, [...cs].sort(byName).map(c =>
+          h('button', { onclick: () => select(c.id), 'aria-label': c.name, title: c.name, class: c.status === 'lived' ? 'lived' : '' }, h('span', { class: 'fl' }, flag(c.iso2))))));
+      }
     }
     const rest = Object.entries(CONTINENTS).filter(([k]) => !store.inContinent(k).length && ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 'oceania'].includes(k)).map(([, t]) => t);
     if (rest.length && store.countries.length) main.append(h('div', { class: 'note' }, `Ещё не были: ${rest.join(', ')}.`));
@@ -1439,26 +1465,25 @@ async function shareCanvas(canvas, filename, title) {
   }
 }
 // снимок спутниковой Земли для карточек (отдельный WebGL-контекст, сразу освобождается)
+// снимок спутниковой Земли для карточек: рисуем тем же WebGL, что и глобус (новые контексты iOS отбирает у глобуса)
 async function earthSnapshot() {
-  let e = null;
-  const drop = () => { try { const lc = e && e.gl && e.gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); } catch { } };
   try {
-    const cv = document.createElement('canvas');
-    e = new Earth(cv); if (!e.ok) { drop(); return null; }
-    e.mode = 'day';
-    await Promise.all([e.load('day', 'img/earth-day.jpg'), e.load('water', 'img/earth-water.png')]);
-    if (!e.ready.day) { drop(); return null; }
-    if (maskCanvas) e.setMask(maskCanvas);
+    if (!earth || !earth.ok) return null;
+    await earth.load('day', 'img/earth-day.jpg');
+    if (!earth.ready.day) return null;
     return (w, hh, R, lon, lat, cx = w / 2, cy = hh / 2) => {
+      const prevMode = earth.mode;
       try {
-        e.resize(w, hh, 1);
-        e.draw({ lon0: lon, lat0: lat, cx, cy, R });
+        earth.mode = 'day';
+        earth.resize(w, hh, 1);
+        earth.draw({ lon0: lon, lat0: lat, cx, cy, R, flat: false });
         const out = document.createElement('canvas'); out.width = w; out.height = hh;
-        out.getContext('2d').drawImage(cv, 0, 0);
+        out.getContext('2d').drawImage(earth.canvas, 0, 0);
         return out;
-      } catch { return null; } finally { drop(); }
+      } catch { return null; }
+      finally { earth.mode = prevMode; earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
     };
-  } catch { drop(); return null; }
+  } catch { return null; }
 }
 function openPassport() {
   if (!store.countries.length) { toast('Сначала добавьте страны'); return; }
@@ -1513,7 +1538,6 @@ function openSettings(inline = false) {
       h('span', { class: 'lead', style: 'color:var(--amber-ink)', html: svg.passport }),
       h('div', { class: 'main' }, h('div', { class: 't' }, 'Паспорт путешественника'), h('div', { class: 's' }, `${store.countries.length} ${plural(store.countries.length, 'страна', 'страны', 'стран')}, ${store.cityCount} ${plural(store.cityCount, 'город', 'города', 'городов')}`)),
       h('span', { class: 'chev', html: svg.chev })),
-    h('div', { class: 'field' }, h('label', null, 'Имя в паспорте'), name),
     h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openCitySearch({ mode: 'home' }) },
       h('span', { class: 'lead', style: 'color:var(--home)' }, ico('home', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Дом'), h('div', { class: 's' }, store.data.home.name)), h('span', { class: 'chev', html: svg.chev })),
     sec('Резервная копия'),

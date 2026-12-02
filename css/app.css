@@ -387,26 +387,17 @@ body.empty #tiles .tile:not(.on) { opacity: .5; }
 .cont-head .val { font-size: 14px; color: var(--ink-2); }
 .cont-head .bar { margin-top: 6px; }
 
-/* шапка — табличка (вариант B дизайнера, раунд 3) */
-/* Вариант B — плашка-табличка, не кликается */
-#topbar::before { display: none; }
-#topbar { padding-bottom: 0; }
-#stats { pointer-events: none; display: inline-flex; align-items: baseline; height: 40px; margin-top: 4px; padding: 0 14px 0 12px;
-  border-radius: 20px; background: rgba(26,30,40,.78); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,.06);
-  max-width: calc(100% - 104px); white-space: nowrap; overflow: hidden; }
-#stats .big, #stats .facts { display: inline-flex; align-items: baseline; margin: 0; line-height: 40px; }
-#stats .big { gap: 5px; }
+/* шапка: крупное число без нажатия */
+#stats { pointer-events: none; }
 #stats .big::after { display: none; }
-#stats .n { font-size: 26px; font-weight: 600; line-height: 40px; }
-#stats .u { font-size: 15px; font-weight: 500; color: var(--ink); }
-#stats .facts { font-size: 15px; color: var(--ink-2); max-height: none; opacity: 1; }
-#stats .facts::before { content: ','; color: var(--ink-3); margin-right: 5px; }
-#stats .facts b { font-size: 15px; font-weight: 600; margin-right: 3px; }
-#stats .facts > span:nth-child(n+2) { display: none; }      /* только города */
-#stats .n, #stats .u, #stats .facts { text-shadow: none; }
-#topbar.compact #stats .n { font-size: 26px; }              /* компактный вид = обычный */
-#topbar.compact #stats .u { font-size: 15px; }
-#topbar.compact #stats .facts { opacity: 1; max-height: none; }
-#stats.is-empty .n { font-family: var(--ui); font-size: 15px; }
-#stats.is-empty .facts::before { content: ','; }
+#stats.is-empty .n { font-size: 34px; }
+/* вкладка «Страны»: флаги по континентам */
+.view-toggle { grid-template-columns: 1fr 1fr; margin: 4px 0 6px; }
+.view-toggle button.on { background: var(--night-4); color: var(--ink); }
+.flag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 2px; margin: 4px 0 6px; }
+.flag-grid button { display: flex; align-items: center; justify-content: center; border-radius: 12px; min-height: 52px; }
+.flag-grid button.lived { box-shadow: inset 0 0 0 1.5px rgba(253,186,116,0.55); }
+.flag-grid button:active { background: var(--night-3); }
+.flag-grid .fl { font-size: 30px; line-height: 1; }
+.flag-grid .nm { font-size: 10.5px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+.flag-grid button.lived .nm { color: #FDBA74; }

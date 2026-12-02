@@ -152,33 +152,7 @@ export async function passportCard({ store, rings, owner, photo = null }) {
   const cs = store.countries;
   const n = cs.length, cities = store.cityCount;
 
-  // шапка: владелец и словесный знак
-  if (owner) text(ctx, owner, 80, 150, { font: `600 64px ${SERIF}`, color: C.ink });
-  text(ctx, 'World', W - 80, 146, { font: `500 52px ${SERIF}`, color: C.amber, align: 'right' });
-
-  // главное: число стран
-  const numY = 410;
-  text(ctx, String(n), 72, numY, { font: `600 260px ${SERIF}`, color: C.ink });
-  ctx.font = `600 260px ${SERIF}`;
-  const nw = ctx.measureText(String(n)).width;
-  text(ctx, plural(n, 'страна', 'страны', 'стран'), 72 + nw + 22, numY, { font: `500 56px ${SANS}`, color: C.ink2 });
-  factLine(ctx, [[cities, plural(cities, 'город', 'города', 'городов')], [store.worldPercent + '%', 'мира'], [`${store.continentsVisited} из 6`, 'континентов']], 80, numY + 84);
-
-  // флаги: все страны, по континентам, внутри — по первой поездке, потом по алфавиту
-  const ordered = [...cs].sort((a, b) =>
-    (CONT_ORDER.indexOf(a.continent) - CONT_ORDER.indexOf(b.continent)) ||
-    ((firstYear(a) || 9999) - (firstYear(b) || 9999)) ||
-    a.name.localeCompare(b.name, 'ru'));
-  const gridW = W - 140, bottom = 1700;
-  // высота под флаги растёт, пока ячейка меньше 104px, но глобусу остаётся не меньше 460px
-  let fh = 360;
-  while (fh < 760 && flagLayout(n, gridW, fh).s < 104) fh += 20;
-  const { rows, s } = flagLayout(n, gridW, fh);
-  const gridH = rows * s, gridTop = bottom - gridH;
-
-  // глобус между цифрами и флагами
-  const gTop = numY + 130, gBot = gridTop - 40;
-  const R = Math.max(200, Math.min(360, (gBot - gTop) / 2));
+  // фон: большой полупрозрачный спутниковый глобус по центру — на нём флаги
   let sx = 0, sy = 0, sz = 0;
   for (const co of cs) for (const x of co.cities) {
     const l = x.lon * Math.PI / 180, p = x.lat * Math.PI / 180;
@@ -187,14 +161,40 @@ export async function passportCard({ store, rings, owner, photo = null }) {
   const L = Math.hypot(sx, sy, sz) || 1;
   const lon = L > 0.01 ? Math.atan2(sy, sx) * 180 / Math.PI : store.data.home.lon;
   const lat = L > 0.01 ? Math.max(-30, Math.min(45, Math.asin(sz / L) * 180 / Math.PI)) : 30;
-  drawGlobe(ctx, { rings, store, cx: W / 2, cy: (gTop + gBot) / 2, R, lon, lat, photo });
+  ctx.save(); ctx.globalAlpha = 0.5;
+  drawGlobe(ctx, { rings, store, cx: W / 2, cy: 980, R: 500, lon, lat, photo, pins: false });
+  ctx.restore();
+  // мягкое затемнение снизу, чтобы флаги читались
+  const fade = ctx.createLinearGradient(0, 1050, 0, 1740);
+  fade.addColorStop(0, 'rgba(11,13,20,0)'); fade.addColorStop(1, 'rgba(11,13,20,0.85)');
+  ctx.fillStyle = fade; ctx.fillRect(0, 1050, W, 690);
 
-  flagGrid(ctx, ordered.map(co => co.iso2), { top: gridTop, maxW: gridW, maxH: fh });
+  // вверху — главное: число стран
+  const numY = 300;
+  text(ctx, String(n), 72, numY, { font: `600 260px ${SERIF}`, color: C.ink });
+  ctx.font = `600 260px ${SERIF}`;
+  const nw = ctx.measureText(String(n)).width;
+  text(ctx, plural(n, 'страна', 'страны', 'стран'), 72 + nw + 22, numY, { font: `500 56px ${SANS}`, color: C.ink2 });
+  text(ctx, 'World', W - 80, 120, { font: `500 52px ${SERIF}`, color: C.amber, align: 'right' });
+  const cv = store.continentsVisited;
+  factLine(ctx, [[cities, plural(cities, 'город', 'города', 'городов')], [store.worldPercent + '%', 'мира'], [cv, plural(cv, 'континент', 'континента', 'континентов')]], 80, numY + 84);
+  if (owner) text(ctx, owner, 80, numY + 160, { font: `600 56px ${SERIF}`, color: C.ink });
+
+  // флаги: все страны, по континентам, внутри — по первой поездке; поверх нижней части глобуса
+  const ordered = [...cs].sort((a, b) =>
+    (CONT_ORDER.indexOf(a.continent) - CONT_ORDER.indexOf(b.continent)) ||
+    ((firstYear(a) || 9999) - (firstYear(b) || 9999)) ||
+    a.name.localeCompare(b.name, 'ru'));
+  const gridW = W - 140, bottom = 1700;
+  let fh = 380;
+  while (fh < 900 && flagLayout(n, gridW, fh).s < 104) fh += 20;
+  const { rows, s: cell } = flagLayout(n, gridW, fh);
+  flagGrid(ctx, ordered.map(co => co.iso2), { top: bottom - rows * cell, maxW: gridW, maxH: fh });
 
   // машиночитаемая полоса: без года
   ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fillRect(0, 1740, W, 180);
   text(ctx, mrz(`P<WORLD<${translit(owner || 'TRAVELLER')}`), 80, 1812, { font: `500 36px ${MONO}`, color: C.ink3 });
-  text(ctx, mrz(`${n}CTR<${cities}CTY<${store.worldPercent}PCT<${store.continentsVisited}CNT`), 80, 1866, { font: `500 36px ${MONO}`, color: C.ink3 });
+  text(ctx, mrz(`${n}CTR<${cities}CTY<${store.worldPercent}PCT<${cv}CNT`), 80, 1866, { font: `500 36px ${MONO}`, color: C.ink3 });
   return c;
 }
 

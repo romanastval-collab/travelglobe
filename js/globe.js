@@ -269,7 +269,7 @@ export class Globe {
     const T = this.textured;
     // океан (в режиме «схема»; в фото-режимах под нами Земля на WebGL)
     const lx = cx - R * 0.3, ly = cy - R * 0.35;
-    if (!T) {
+    if (!T && !this.flat) {
       const og = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.5);
       og.addColorStop(0, '#2A3F80'); og.addColorStop(1, '#0D1633');
       ctx.fillStyle = og;
