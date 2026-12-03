@@ -1477,8 +1477,8 @@ function openAddMenu() {
   const c = ui.selected && store.country(ui.selected);
   // порядок пунктов всегда один и тот же
   actionSheet('Добавить', [
-    ['Город', () => openCitySearch(c ? { country: c } : {})],
     ['Страну', () => openCountryPicker()],
+    ['Город', () => openCitySearch(c ? { country: c } : {})],
     [c ? 'Место в этой стране' : 'Место', () => c ? openPlaceEditor(c) : (store.all.length ? openMyCountryPicker(openPlaceEditor) : toast('Сначала добавьте страну'))],
     ['Фото', importPhotos],
   ]);
