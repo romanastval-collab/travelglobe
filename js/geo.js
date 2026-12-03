@@ -166,11 +166,22 @@ const PROVIDERS = {
       // Если среди ответов нет ничего, что начинается с набранного, добавим запрос латиницей («Лиссабон» → lissabon = нем. Lissabon)
       const lq = q.toLowerCase();
       if (hasCyrillic(q) && q.length >= 3 && (res.length < 4 || !res.some(r => r.name.toLowerCase().startsWith(lq)))) {
-        try { res = res.concat(await photon(toLatin(q), { near, signal })); } catch (e) { if (isAbort(e)) throw e; }
+        try {
+          const lat = await photon(toLatin(q), { near, signal });
+          // русские ответы мимо (ни один не начинается с набранного) — латиница выше: «Бернабэу» → мадридский стадион, а не узбекский
+          res = res.some(r => r.name.toLowerCase().startsWith(lq)) ? res.concat(lat) : lat.concat(res);
+        } catch (e) { if (isAbort(e)) throw e; }
       }
       return res;
     },
-    search(q, { country, signal }) { return nominatim(q, { country, signal }); },
+    // v44: Nominatim не знает русских названий многих мест («Сантьяго Бернабэу» → пусто),
+    // поэтому по Enter ищем и там, и в подсказках Photon (с латиницей) — что нашлось при наборе, не пропадёт.
+    async search(q, { country, near, signal }) {
+      const [a, b] = await Promise.allSettled([nominatim(q, { country, signal }), this.suggest(q, { near, signal })]);
+      for (const r of [a, b]) if (r.status === 'rejected' && isAbort(r.reason)) throw r.reason;
+      if (a.status === 'rejected' && b.status === 'rejected') throw a.reason;
+      return [...(a.value || []), ...(b.value || [])];
+    },
     // координаты уже в подсказке; Photon не знает русских названий — уточняем у Nominatim
     resolve(item, { signal }) { return russianName(item, signal); },
   },
