@@ -2,6 +2,28 @@
 const D2R = Math.PI / 180;
 // синий пин чуть спокойнее (OKLCH 0.60 / 0.155 / 259): белые цифры кластера 4.0:1
 export const PIN = '#427EDB';
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// пин места — янтарная «капля» с тёмной точкой (макет «Места · А»); s — масштаб (1 = 28 pt высотой)
+export const PLACE = '#F2A541';
+export function placeDrop(ctx, x, y, s = 1) {
+  const r = 10 * s, cy = y - 18 * s;
+  const p = new Path2D();
+  p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 5 * s; ctx.shadowOffsetY = 1.5 * s; ctx.fillStyle = PLACE; ctx.fill(p); ctx.restore();
+  ctx.lineWidth = 1.4 * s; ctx.strokeStyle = 'rgba(11, 19, 43,0.9)'; ctx.stroke(p);
+  ctx.fillStyle = '#0B132B'; ctx.beginPath(); ctx.arc(x, cy, 3.6 * s, 0, 7); ctx.fill();
+}
+// с этого приближения места, которые всё ещё лежат друг на друге, раскрываются веером
+export const SPREAD_K = 60;
+// несколько мест рядом — кружок с числом над точкой
+export function placeCluster(ctx, x, y, n, font, s = 1) {
+  const cy = y - 14 * s;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 5 * s; ctx.shadowOffsetY = 1.5 * s;
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, cy, 14 * s, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = PLACE; ctx.beginPath(); ctx.arc(x, cy, 12 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = '#0B132B'; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(n), x, cy + 0.5 * s);
+}
 
 export function toVec(lon, lat) {
   const l = lon * D2R, p = lat * D2R, cp = Math.cos(p);
@@ -78,7 +100,7 @@ export class Globe {
     this.styles = new Map();          // id -> 'visited'|'lived'|'wish'
     this.selected = null;
     this.pins = [];                   // {lon,lat,kind,label,photo}
-    this.markers = [];                // места выбранной страны {lon,lat,icon,color}
+    this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
     this.interacting = false;
     this.dirty = true;
@@ -167,24 +189,28 @@ export class Globe {
 
   ringPath(path, r, R, cx, cy) {
     const { xyz, n } = r;
-    const out = [];   // [x,y,isCut]
+    // [x,y,isCut] — общий буфер на все контуры (без новых массивов на каждый кадр)
+    let out = this._out;
+    if (!out || out.length < n * 6 + 6) out = this._out = new Float64Array(Math.max(n * 6 + 6, out ? out.length * 2 : 4096));
+    let o = 0;
+    const c0 = this.c0, s0 = this.s0, cp = this.cp, sp = this.sp;
     let px, py, pz, qx, qy, qz;
-    let v = this.view(xyz[3 * (n - 1)], xyz[3 * (n - 1) + 1], xyz[3 * (n - 1) + 2]);
-    px = v[0]; py = v[1]; pz = v[2];
+    { const X = xyz[3 * (n - 1)], Y = xyz[3 * (n - 1) + 1], Z = xyz[3 * (n - 1) + 2], W = X * c0 + Y * s0;
+      px = Y * c0 - X * s0; py = cp * Z - sp * W; pz = sp * Z + cp * W; }
     for (let i = 0; i < n; i++) {
-      v = this.view(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
-      qx = v[0]; qy = v[1]; qz = v[2];
+      const X = xyz[3 * i], Y = xyz[3 * i + 1], Z = xyz[3 * i + 2], W = X * c0 + Y * s0;
+      qx = Y * c0 - X * s0; qy = cp * Z - sp * W; qz = sp * Z + cp * W;
       const pin = pz >= 0, qin = qz >= 0;
       if (pin !== qin) {
         const t = pz / (pz - qz);
-        let ix = px + t * (qx - px), iy = py + t * (qy - py);
+        const ix = px + t * (qx - px), iy = py + t * (qy - py);
         const L = Math.hypot(ix, iy) || 1;
-        out.push(ix / L, iy / L, 1);
+        out[o++] = ix / L; out[o++] = iy / L; out[o++] = 1;
       }
-      if (qin) out.push(qx, qy, 0);
+      if (qin) { out[o++] = qx; out[o++] = qy; out[o++] = 0; }
       px = qx; py = qy; pz = qz;
     }
-    const m = out.length / 3;
+    const m = o / 3;
     if (m < 3) return;
     path.moveTo(cx + R * out[0], cy - R * out[1]);
     for (let i = 1; i <= m; i++) {
@@ -294,9 +320,14 @@ export class Globe {
     const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
     if (ig && igP >= 1) this.ignite = null;
     if (src) {
-      const paths = { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), sel: new Path2D(), ign: new Path2D() };
-      const margin = Math.hypot(this.w, this.h);
-      for (const [id, rings] of src) {
+      // контуры кэшируются: если вид, данные и выделение не менялись (догрузилась картинка, сменилась подпись) — те же Path2D
+      const pk = this._pk || (this._pk = {});
+      const same = !(ig && igP < 1) && pk.src === src && pk.styles === this.styles && pk.sel === this.selected && pk.flat === FL &&
+        pk.lon === this.lon0 && pk.lat === this.lat0 && pk.R === R && pk.cx === cx && pk.cy === cy && pk.w === this.w && pk.h === this.h;
+      const paths = same ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), sel: new Path2D(), ign: new Path2D() };
+      if (!same) Object.assign(pk, { src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
+      if (ig && igP < 1) pk.src = null;     // кадры вспышки не кэшируем
+      if (!same) for (const [id, rings] of src) {
         let st = this.styles.get(id);
         const igHere = ig && igP < 1 && id === ig.id;
         if (igHere && igP < 0.45) st = null;                 // первая фаза: заливки ещё нет, только контур
@@ -375,7 +406,7 @@ export class Globe {
     }
 
     this.drawPins(ctx);
-    this.dirty = !!this.ignite;      // пока страна загорается — рисуем каждый кадр
+    this.dirty = !!this.ignite || !!this._ctr;   // пока страна загорается или кластеры сливаются — рисуем каждый кадр
   }
 
   drawPins(ctx) {
@@ -391,41 +422,68 @@ export class Globe {
       ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
     };
 
-    // 1) проекция городов
-    const pts = [];
-    const hp = this.home ? this.project(this.home.lon, this.home.lat) : null;
-    // города загорающейся страны появляются со вспышкой, а не рывком
-    const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
-    const pinFade = (pin) => ig && pin.country === ig.id ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1;
-    for (const pin of this.pins) {
-      if (pinFade(pin) <= 0) continue;
-      const p = this.project(pin.lon, pin.lat);
-      if (!p.visible || p.z < 0.02) continue;
-      if (p.x < -20 || p.y < -20 || p.x > this.w + 20 || p.y > this.h + 20) continue;
-      // город, совпадающий с домом, не рисуем отдельно: дом и так виден и не прячется в кластер
-      if (R < 900 && hp && hp.visible && (p.x - hp.x) ** 2 + (p.y - hp.y) ** 2 < 36 && !pin.photo) continue;
-      pts.push({ x: p.x, y: p.y, z: p.z, pin });
-    }
-    pts.sort((a, b) => a.y - b.y);
-    const size = Math.max(3, Math.min(5.5, 2 + R / 300));
+    // безопасные зоны интерфейса (шапка, «+», кнопки справа) — туда не ставим подписи и миниатюры
+    const avoid = this.avoid || [];
+    const blocked = (bx) => avoid.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]));
 
-    // 2) кластеры на общем виде: сетка 28 px
-    let items = pts.map(p => ({ ...p, n: 1, members: [p.pin] }));
-    if (R < 900) {
-      const cell = 34, grid = new Map();
-      for (const p of pts) {
-        const k = Math.floor(p.x / cell) + ':' + Math.floor(p.y / cell);
-        const g = grid.get(k);
-        if (g) { g.members.push(p.pin); g.sx += p.x; g.sy += p.y; g.n++; g.photo = g.photo || p.pin.photo; g.z = Math.max(g.z, p.z); }
-        else grid.set(k, { sx: p.x, sy: p.y, n: 1, members: [p.pin], pin: p.pin, photo: p.pin.photo, z: p.z });
+    // 1–2) города и кластеры. Кластеры — по сетке широта/долгота, привязанной к Земле для ступени зума:
+    // при повороте состав кружков не меняется (нет мерцания); наезжающие кружки раздвигаются
+    const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
+    // города загорающейся страны появляются со вспышкой, а не рывком
+    const pinFade = (pin) => ig && pin.country === ig.id ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1;
+    const size = Math.max(3, Math.min(5.5, 2 + R / 300));
+    const groups = this.clusterGroups(R, ig && igP < 1 ? pinFade : null);
+    const now = performance.now(), tr = this._ctr, trE = tr ? Math.min(1, (now - tr.t0) / tr.dur) : 1;
+    const ease = trE * trE * (3 - 2 * trE);
+    const items = [];
+    for (const g of groups) {
+      const p = this.project(g.lon, g.lat);
+      if (!p.visible || p.z < 0.02) continue;
+      let x = p.x, y = p.y;
+      if (trE < 1 && g.from) {   // плавное слияние/распад ~150 мс: от прежнего места кружка к новому
+        const q = this.project(g.from[0], g.from[1]);
+        if (q.visible) { x = q.x + (x - q.x) * ease; y = q.y + (y - q.y) * ease; }
       }
-      items = [...grid.values()].map(g => ({ x: g.sx / g.n, y: g.sy / g.n, n: g.n, members: g.members, pin: g.pin, z: g.z }));
+      if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 40) continue;
+      const n = g.members.length;
+      const r = n > 1 ? (n >= 50 ? 13 : n >= 10 ? 11 : 9) + 1.5 : size + (g.pin.photo ? 4.2 : 1.5);
+      items.push({ x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin });
     }
+    if (trE < 1) this.dirty = true;
+    else this._ctr = null;
+    // раздвигаем соседей (как в Apple Картах): несколько проходов «пружин», сдвиг не дальше ~1,6 радиуса
+    if (this._lvl != null && items.length > 1) {
+      // дом не двигается — кружки уступают ему место
+      const hp = this.home ? this.project(this.home.lon, this.home.lat) : null;
+      if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: size + 4.5, fixed: true });
+      for (let it = 0; it < 6; it++) {
+        let moved = false;
+        for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+          const a = items[i], b = items[j];
+          let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+          const need = a.r + b.r + 2;
+          if (d >= need) continue;
+          if (d < 0.01) { const ang = (i * 2.4 + j) % 6.283; dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }
+          if (a.fixed && b.fixed) continue;
+          const o = need - d, wa = a.fixed ? 0 : b.fixed ? 1 : b.r / (a.r + b.r), wb = 1 - wa;
+          a.x -= dx / d * o * wa; a.y -= dy / d * o * wa; b.x += dx / d * o * wb; b.y += dy / d * o * wb;
+          moved = true;
+        }
+        for (const t of items) {
+          const ox = t.x - t.ax, oy = t.y - t.ay, od = Math.hypot(ox, oy), mx = t.r * 1.6;
+          if (od > mx) { t.x = t.ax + ox / od * mx; t.y = t.ay + oy / od * mx; }
+        }
+        if (!moved) break;
+      }
+      if (items.length && items[items.length - 1].fixed) items.pop();
+    }
+    items.sort((a, b) => a.y - b.y);
+    const singles = [];
     for (const it of items) {
       const a = it.z < 0.25 ? 0.45 : 1;
       ctx.globalAlpha = a;
       if (it.n > 1) {
-        const r = it.n >= 50 ? 13 : it.n >= 10 ? 11 : 9;
+        const r = it.r - 1.5;
         ctx.beginPath(); ctx.arc(it.x, it.y, r + 1.5, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
         ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
@@ -435,14 +493,22 @@ export class Globe {
       } else {
         const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
         ctx.globalAlpha = a * f;
-        ctx.beginPath(); ctx.arc(it.x, it.y, sz + 1.5, 0, 7);
-        ctx.fillStyle = it.pin.photo ? '#F2A541' : '#FFFFFF'; ctx.fill();
+        // есть фото — белое двойное кольцо (янтарь занят статусом «Были»)
+        if (it.pin.photo) {
+          ctx.beginPath(); ctx.arc(it.x, it.y, sz + 4.2, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+          ctx.beginPath(); ctx.arc(it.x, it.y, sz + 2.8, 0, 7); ctx.fillStyle = '#0B132B'; ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(it.x, it.y, sz + 1.5, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, sz, 0, 7); ctx.fillStyle = PIN; ctx.fill();
-        boxes.push([it.x - size - 2, it.y - size - 2, it.x + size + 2, it.y + size + 2]);
+        const e = it.r + 0.5;
+        boxes.push([it.x - e, it.y - e, it.x + e, it.y + e]);
         drawn.push({ x: it.x, y: it.y, pin: it.pin });
+        if (f >= 1 && a === 1) singles.push(it);
       }
       ctx.globalAlpha = 1;
     }
+    // 2б) при приближении — круглые миниатюры фото над пинами (до 12, ближние к центру важнее)
+    if (this._lvl == null && R >= 900) this.drawThumbs(ctx, singles, boxes, blocked, drawn);
     // дом
     if (this.home) {
       const p = this.project(this.home.lon, this.home.lat);
@@ -454,57 +520,181 @@ export class Globe {
         drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
       }
     }
-    // места выбранной страны
+    // места выбранной страны: одинаковые янтарные «капли» (остриё — в точке места);
+    // места ближе 24 px сливаются в кружок с числом, при приближении раскрываются
+    const mp = [];
     for (const m of this.markers) {
       const p = this.project(m.lon, m.lat);
-      if (!p.visible) continue;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, 7);
-      ctx.fillStyle = '#0B132B'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = m.color; ctx.stroke();
-      if (m.icon) {
-        ctx.save(); ctx.translate(p.x - 7.5, p.y - 7.5); ctx.scale(15 / 24, 15 / 24);
-        ctx.strokeStyle = m.color; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.stroke(new Path2D(m.icon)); ctx.restore();
+      if (!p.visible || p.z < 0.02) continue;
+      const g = mp.find(g => Math.hypot(g.x - p.x, g.y - p.y) < 24);
+      if (g) g.m.push(m); else mp.push({ x: p.x, y: p.y, m: [m] });
+    }
+    for (const g of mp) {
+      if (g.m.length > 1 && this.k >= SPREAD_K) {
+        // приблизили до предела, а места всё ещё рядом (в одном квартале) — раскрываем веером вокруг точки
+        const n = g.m.length, rr = Math.max(30, n * 26 / (2 * Math.PI));
+        ctx.save(); ctx.strokeStyle = 'rgba(243, 240, 234,0.75)'; ctx.lineWidth = 1.2;
+        ctx.fillStyle = '#F3F0EA'; ctx.beginPath(); ctx.arc(g.x, g.y, 3, 0, 7); ctx.fill();
+        const at = g.m.map((m, i) => { const a = -Math.PI / 2 + (i / n) * 2 * Math.PI; return [g.x + rr * Math.cos(a), g.y + rr * Math.sin(a)]; });
+        for (const [x, y] of at) { ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(x, y); ctx.stroke(); }
+        ctx.restore();
+        at.forEach(([x, y], i) => {
+          placeDrop(ctx, x, y);
+          boxes.push([x - 11, y - 29, x + 11, y + 1]);
+          drawn.push({ x, y: y - 16, pin: { ...g.m[i], kind: 'place' } });
+        });
+      } else if (g.m.length > 1) {
+        placeCluster(ctx, g.x, g.y, g.m.length, font(700, 13));
+        boxes.push([g.x - 15, g.y - 29, g.x + 15, g.y + 1]);
+        drawn.push({ x: g.x, y: g.y - 14, pin: { kind: 'cluster', places: true, members: g.m } });
+      } else {
+        placeDrop(ctx, g.x, g.y);
+        boxes.push([g.x - 11, g.y - 29, g.x + 11, g.y + 1]);
+        drawn.push({ x: g.x, y: g.y - 16, pin: { ...g.m[0], kind: 'place' } });
       }
-      boxes.push([p.x - 13, p.y - 13, p.x + 13, p.y + 13]);
-      drawn.push({ x: p.x, y: p.y, pin: { ...m, kind: 'place' } });
     }
 
     if (this.showLabels) {
       // 3) атласный слой: названия своих стран
       if (this.countryLabels && R > 450 && R < 2600) {
+        ctx.font = font(600, 15, 'serif');
         for (const cl of this.countryLabels) {
-          const v = this.view(cl.v[0], cl.v[1], cl.v[2]);
-          if (v[2] < 0.35) continue;
           const w = R * Math.sin(cl.rad) * 2;
           if (w < 60) continue;
-          const x = this.cx + R * v[0], y = this.cy - R * v[1];
-          ctx.font = font(600, 15, 'serif');
-          const tw = ctx.measureText(cl.name).width;
-          const bx = [x - tw / 2 - 2, y - 9, x + tw / 2 + 2, y + 9];
-          if (hit(bx)) continue;
+          // точка «глубже всего внутри» страны (cl.lon/cl.lat), через project() — верно и на глобусе, и на плоской карте
+          const p = cl.lon != null ? this.project(cl.lon, cl.lat) : null;
+          if (!p || !p.visible || (!this.flat && p.z < 0.35)) continue;
+          const tw = cl.tw || (cl.tw = ctx.measureText(cl.name).width);
+          // не влезла в центр (пин, подпись, кнопки) — пробуем чуть выше или ниже
+          let bx = null;
+          for (const dy of [0, -15, 15]) {
+            const b = [p.x - tw / 2 - 2, p.y + dy - 9, p.x + tw / 2 + 2, p.y + dy + 9];
+            if (b[0] < 4 || b[2] > this.w - 4 || hit(b) || blocked(b)) continue;
+            bx = b; break;
+          }
+          if (!bx) continue;
           boxes.push(bx);
-          // на снимке — песок с тёмным ореолом; в «Схеме» страна залита янтарём/песком — тёмные буквы без ореола
-          if (this.textured) label(cl.name, x - tw / 2, y, '#F4D6B0', font(600, 15, 'serif'), 3);
-          else { ctx.font = font(600, 15, 'serif'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(11, 19, 43,0.82)'; ctx.fillText(cl.name, x - tw / 2, y); }
+          const x = bx[0] + 2, y = bx[1] + 9;
+          // на снимке — песок с тёмным ореолом; в «Схеме» страна залита янтарём/песком — тёмные буквы с песочным ореолом 3 px
+          if (this.textured) label(cl.name, x, y, '#F4D6B0', font(600, 15, 'serif'), 3);
+          else {
+            ctx.font = font(600, 15, 'serif'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+            ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(244, 214, 176,0.75)'; ctx.strokeText(cl.name, x, y);
+            ctx.fillStyle = '#0B132B'; ctx.fillText(cl.name, x, y);
+          }
         }
       }
       // 4) подписи городов по ступеням
       if (R >= 500) {
-        let cand = drawn.filter(d => d.pin.label);
+        const seen = new Set();   // у пина с миниатюрой две «точки тапа» — подписываем один раз, у пина
+        let cand = drawn.filter(d => d.pin.label && !seen.has(d.pin) && seen.add(d.pin));
         cand.sort((a, b) => (b.pin.prio || 0) - (a.pin.prio || 0) || (b.pin.photo ? 1 : 0) - (a.pin.photo ? 1 : 0));
         if (R < 1400) cand = cand.filter(d => d.pin.prio > 0 || d.pin.photo).slice(0, 12);
         ctx.font = font(500, 12);
         for (const d of cand) {
           const tw = ctx.measureText(d.pin.label).width;
-          const opts = [[d.x + 9, d.y - 8, d.x + 11 + tw, d.y + 8, d.x + 9], [d.x - 11 - tw, d.y - 8, d.x - 9, d.y + 8, d.x - 9 - tw], [d.x - tw / 2, d.y + 7, d.x + tw / 2, d.y + 23, d.x - tw / 2]];
-          const o = opts.find(o => !hit(o)); if (!o) continue;
+          const g = d.pin.photo ? 13 : 9;   // у пина с фото двойное кольцо — подпись чуть дальше
+          const opts = [[d.x + g, d.y - 8, d.x + g + 2 + tw, d.y + 8, d.x + g], [d.x - g - 2 - tw, d.y - 8, d.x - g, d.y + 8, d.x - g - tw], [d.x - tw / 2, d.y + g - 2, d.x + tw / 2, d.y + g + 14, d.x - tw / 2]];
+          const o = opts.find(o => o[0] >= 4 && o[2] <= this.w - 4 && !hit(o) && !blocked(o)); if (!o) continue;
           boxes.push(o);
           label(d.pin.label, o[4], o[1] + 8, '#F3F0EA', font(500, 12), this.textured === 'day' ? 3.5 : 3);
         }
       }
     }
     this._drawnPins = drawn;
+  }
+
+  // Группы городов для кластеров. Сетка в широте/долготе (привязана к Земле), ступень сетки — ячейка ~31–52 px;
+  // ступень меняется с «липкостью», группы пересчитываются только при смене ступени или набора городов, а не при повороте.
+  clusterGroups(R, fadeFn) {
+    let L = null;
+    if (R < (this._lvl != null ? 980 : 900)) {
+      const ideal = 2 * Math.log2(64 * R * D2R / 40);
+      L = this._lvl;
+      if (L == null || Math.abs(ideal - L) > 0.75) L = Math.round(ideal);
+    }
+    const prev = this._grp;
+    if (!fadeFn && prev && prev.pins === this.pins && prev.L === L && prev.home === this.home) return prev.list;
+    const pins = fadeFn ? this.pins.filter(p => fadeFn(p) > 0) : this.pins;
+    const list = [];
+    const ll = (x, y, z) => { const n = Math.hypot(x, y, z) || 1; return [Math.atan2(y, x) / D2R, Math.asin(Math.max(-1, Math.min(1, z / n))) / D2R]; };
+    if (L == null) {
+      for (const pin of pins) list.push({ lon: pin.lon, lat: pin.lat, members: [pin], pin });
+    } else {
+      const cd = 64 * Math.pow(2, -L / 2), grid = new Map();
+      // город у самого дома не рисуем отдельно: дом и так виден и не прячется в кластер
+      const hv = this.home ? toVec(this.home.lon, this.home.lat) : null, near = Math.cos(cd * 0.12 * D2R);
+      for (const pin of pins) {
+        const v = toVec(pin.lon, pin.lat);
+        if (hv && !pin.photo && v[0] * hv[0] + v[1] * hv[1] + v[2] * hv[2] > near) continue;
+        const row = Math.floor((pin.lat + 90) / cd), latC = Math.min(89, Math.abs(-90 + (row + 0.5) * cd));
+        const nLon = Math.max(1, Math.floor(360 * Math.cos(latC * D2R) / cd));
+        const col = Math.min(nLon - 1, Math.floor((this.wrapLon(pin.lon) + 180) / 360 * nLon));
+        const k = row * 100000 + col;
+        let g = grid.get(k);
+        if (!g) grid.set(k, g = { members: [], pin, sx: 0, sy: 0, sz: 0 });
+        g.members.push(pin); g.sx += v[0]; g.sy += v[1]; g.sz += v[2];
+      }
+      for (const g of grid.values()) { const [lon, lat] = ll(g.sx, g.sy, g.sz); list.push({ lon, lat, members: g.members, pin: g.pin }); }
+    }
+    // смена ступени при тех же данных — кружки плавно сливаются/распадаются ~150 мс
+    if (!fadeFn && prev && prev.pins === this.pins && prev.L !== L && !reducedMotion()) {
+      const was = new Map();
+      for (const g of prev.list) { const v = toVec(g.lon, g.lat); for (const m of g.members) was.set(m, v); }
+      for (const g of list) {
+        let sx = 0, sy = 0, sz = 0, n = 0;
+        for (const m of g.members) { const v = was.get(m); if (v) { sx += v[0]; sy += v[1]; sz += v[2]; n++; } }
+        if (n) g.from = ll(sx, sy, sz);
+      }
+      this._ctr = { t0: performance.now(), dur: 150 };
+    }
+    this._lvl = L;
+    if (!fadeFn) this._grp = { pins: this.pins, L, home: this.home, list };
+    return list;
+  }
+
+  // картинка миниатюры (кэш по адресу); пока не загрузилась — null, рисуем обычный пин
+  thumbImage(url) {
+    const m = this._imgs || (this._imgs = new Map());
+    let im = m.get(url);
+    if (!im) {
+      im = new Image();
+      im.onload = () => { this.dirty = true; };
+      im.onerror = () => { im.bad = true; };
+      im.src = url; m.set(url, im);
+      if (m.size > 64) m.delete(m.keys().next().value);
+    }
+    return im.complete && im.naturalWidth && !im.bad ? im : null;
+  }
+
+  // круглые миниатюры фото над пинами городов: белая обводка 2 px, хвостик к пину; не больше 12, без наложений
+  drawThumbs(ctx, singles, boxes, blocked, drawn) {
+    const cand = singles.filter(it => it.pin.thumb && it.z > 0.3);
+    if (!cand.length) return;
+    const cx = this.cx, cy = this.cy, D = 36, rr = D / 2, placed = [];
+    const over = (a, b) => !(a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
+    cand.sort((a, b) => ((a.x - cx) ** 2 + (a.y - cy) ** 2) - ((b.x - cx) ** 2 + (b.y - cy) ** 2));
+    for (const it of cand) {
+      if (placed.length >= 12) break;
+      const tx = it.x, ty = it.y - 14 - rr;
+      const bx = [tx - rr - 2, ty - rr - 2, tx + rr + 2, it.y - 10];
+      if (blocked(bx) || placed.some(b => over(b, bx))) continue;
+      const img = this.thumbImage(it.pin.thumb);
+      if (!img) continue;
+      placed.push(bx);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1.5; ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(tx, ty, rr + 2, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(tx - 5, ty + rr); ctx.lineTo(tx, ty + rr + 7); ctx.lineTo(tx + 5, ty + rr); ctx.closePath();
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(tx, ty, rr, 0, 7); ctx.clip();
+      const s = Math.max(D / img.naturalWidth, D / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
+      ctx.drawImage(img, tx - w / 2, ty - h / 2, w, h);
+      ctx.restore();
+      boxes.push(bx);
+      drawn.push({ x: tx, y: ty, pin: it.pin });   // тап по миниатюре — как по пину
+    }
   }
 
   // Подобрать вид для набора точек/контуров: центр и зум.

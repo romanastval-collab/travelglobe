@@ -43,6 +43,7 @@ export const ICONS = {
   compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
   pin: 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 };
+// типы мест — только для совместимости со старыми данными (поле kind читается и сохраняется, в интерфейсе не показывается)
 export const PLACE_KINDS = {
   restaurant: { title: 'Ресторан', color: '#F28058' },
   cafe: { title: 'Кафе', color: '#A77445' },
@@ -173,7 +174,8 @@ export class Store {
   setCityYears(id, name, years) { const x = this.city(id, name); if (x) { x.years = uniq(years); this.save(); } }
   setCityNote(id, name, note) { const x = this.city(id, name); if (x) { x.note = note || undefined; this.save(); } }
   renameCity(id, name, newName) { const x = this.city(id, name); if (x) { x.name = newName; this.save(); } }
-  deleteCity(id, name) { const c = this.country(id); if (c) { c.cities = c.cities.filter(x => x.name !== name); this.save(); } }
+  // места удалённого города остаются в стране «без города» — без ссылки на несуществующий город
+  deleteCity(id, name) { const c = this.country(id); if (c) { c.cities = c.cities.filter(x => x.name !== name); for (const p of c.places) if (p.city === name) p.city = undefined; this.save(); } }
   deleteCountry(id) { this.data.countries = this.data.countries.filter(c => c.id !== id); this.save(); }
   city(id, name) { return this.country(id)?.cities.find(x => x.name === name); }
   savePlace(countryId, place) {
@@ -301,6 +303,9 @@ function normalize(d) {
         ...(coord(p.lat, p.lon) || {}),
       })),
     });
+    // место со ссылкой на город, которого в стране нет (город удалили раньше), — «без города»
+    const co = out.countries[out.countries.length - 1], names = new Set(co.cities.map(x => x.name));
+    for (const p of co.places) if (p.city && !names.has(p.city)) p.city = undefined;
   }
   return out;
 }

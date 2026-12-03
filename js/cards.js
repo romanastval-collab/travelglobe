@@ -1,6 +1,6 @@
-// Карточки для «Поделиться»: паспорт и страна. Рисуем на canvas 1080×1920.
-import { Globe, PIN } from './globe.js';
-import { flag, allYears, firstYear, plural, PLACE_KINDS, CONTINENTS } from './store.js';
+// Карточки для «Поделиться»: паспорт, страна, город и «Советы другу». Рисуем на canvas 1080×1920.
+import { Globe, PIN, placeDrop, placeCluster } from './globe.js';
+import { flag, allYears, firstYear, plural, CONTINENTS } from './store.js';
 
 const W = 1080, H = 1920;
 const SERIF = 'Cormorant, Georgia, serif';
@@ -397,8 +397,7 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
     y = wrap(ctx, cityStr, 74, y, W - 148, 48, 3, `500 36px ${SANS}`, C.ink) + 14;
   }
   for (const p of places) {
-    ctx.fillStyle = PLACE_KINDS[p.kind]?.color || C.pin;
-    ctx.beginPath(); ctx.arc(84, y - 3, 9, 0, 7); ctx.fill();
+    placeDrop(ctx, 84, y + 12, 1.1);
     text(ctx, `${p.name}${p.city ? ', ' + p.city : ''}`, 110, y + 8, { font: `500 34px ${SANS}`, color: C.ink });
     y += 54;
   }
@@ -464,12 +463,140 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
   if (sts.length) { factLine(ctx, sts, 74, y + 40); y += 90; }
   if (x.note) y = wrap(ctx, `«${x.note}»`, 74, y + 20, W - 148, 48, 2, `italic 500 40px ${SERIF}`, C.ink) + 20;
   for (const p of pl) {
-    ctx.fillStyle = PLACE_KINDS[p.kind]?.color || C.pin;
-    ctx.beginPath(); ctx.arc(84, y - 3, 9, 0, 7); ctx.fill();
+    placeDrop(ctx, 84, y + 12, 1.1);
     text(ctx, p.name, 110, y + 8, { font: `500 34px ${SANS}`, color: C.ink });
     y += 54;
   }
   const latS = `${Math.abs(x.lat).toFixed(1)}°${x.lat >= 0 ? 'N' : 'S'}`, lonS = `${Math.abs(x.lon).toFixed(1)}°${x.lon >= 0 ? 'E' : 'W'}`;
   footer(ctx, `${latS}  ${lonS}`);
+  return c;
+}
+
+// ————— «Советы другу»: места города на спутниковой карте — карточка в стиле паспорта г2 (глянец Wallet) —————
+// Те же размеры, что у паспорта: карточка 1000×1400 в сторис 1080×1920 или ленту 1080×1350.
+function ellipsis(ctx, s, font, maxW) {
+  ctx.font = font; if (ctx.measureText(s).width <= maxW) return s;
+  let t = s; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t.trimEnd().replace(/[ ,.;:—-]+$/, '') + '…';
+}
+// раскладка списка: строка с заметкой выше; что не влезло — «и ещё N»
+const ROW = (p) => (p.note ? 76 : 56);
+function tipsRows(ps, avail) {
+  const out = []; let used = 0;
+  for (let i = 0; i < ps.length && i < 10; i++) {
+    const hgt = ROW(ps[i]), rest = ps.length - i - 1;
+    if (used + hgt + (rest ? 48 : 0) > avail && out.length) break;
+    out.push(ps[i]); used += hgt;
+  }
+  return { rows: out, used, more: ps.length - out.length };
+}
+// пин с номером: номер в головке «капли» совпадает с номером в списке
+function numDrop(ctx, x, y, n, s) {
+  placeDrop(ctx, x, y, s);
+  ctx.fillStyle = '#F2A541'; ctx.beginPath(); ctx.arc(x, y - 18 * s, 4.2 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = PC.n0; ctx.font = `700 ${Math.round((n > 9 ? 10 : 12) * s)}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(n), x, y - 17.6 * s); ctx.textBaseline = 'alphabetic';
+}
+// спутниковая карта вокруг мест; места, что лежат рядом, раскрываются веером с тонкой линией к своей точке
+function tipsMap(ctx, { co, city, places, store, rings, photo, s, MH }) {
+  const pts = places.map((p, i) => ({ p, i })).filter(o => o.p.lat != null);
+  const tmp = new Globe(document.createElement('canvas'), { maxDpr: 1 });
+  const fit = (pts.length ? tmp.fitFor([], pts.map(o => o.p)) : null) || { lon: city.lon, lat: city.lat, rad: 0.02 };
+  // снимок Земли 4096 px: крупнее R ≈ 10 000 он превращается в пятна — дальше не приближаем, а раздвигаем пины
+  const half = Math.min(PW / 2 - 150, MH / 2 - 150);
+  const R = Math.max(4000, Math.min(10000, half / Math.sin(Math.max(fit.rad, 0.0005))));
+  const cx = PW / 2, cy = MH / 2 + 40;
+  const mw = Math.round(PW * s), mh = Math.round(MH * s);
+  const snap = photo ? photo(mw, mh, R * s, fit.lon, fit.lat, cx * s, cy * s) : null;
+  const cv = document.createElement('canvas');
+  const g = new Globe(cv, { maxDpr: 1, decor: false, lon0: fit.lon, lat0: fit.lat });
+  g.lo = rings; g.hi = rings; g.resize(mw, mh, cx * s, cy * s, R * s); g.k = 1;
+  g.styles = new Map(store.all.filter(o => o.id !== co.id).map(o => [o.id, o.status])); g.showLabels = false; g.noPins = true;
+  if (snap) g.textured = 'day';
+  g.render();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, MH); ctx.clip();
+  if (snap) ctx.drawImage(snap, 0, 0, PW, MH);
+  ctx.drawImage(cv, 0, 0, PW, MH);
+  ctx.fillStyle = 'rgba(11, 19, 43,0.12)'; ctx.fillRect(0, 0, PW, MH);
+  ctx.restore();
+  // группы ближе 60 px — веер вокруг центра группы, порядок по направлению к своей точке
+  const S = 2.2, groups = [];
+  for (const o of pts) {
+    const q = g.project(o.p.lon, o.p.lat); if (!q.visible) continue;
+    o.x = q.x / s; o.y = q.y / s;
+    const gr = groups.find(G => G.m.some(m => Math.hypot(m.x - o.x, m.y - o.y) < 60));
+    if (gr) gr.m.push(o); else groups.push({ m: [o] });
+  }
+  const pins = [];
+  for (const G of groups) {
+    if (G.m.length === 1) { pins.push({ o: G.m[0], x: G.m[0].x, y: G.m[0].y }); continue; }
+    const mx = G.m.reduce((a, o) => a + o.x, 0) / G.m.length, my = G.m.reduce((a, o) => a + o.y, 0) / G.m.length;
+    const n = G.m.length, r = Math.max(100, n * 66 / (2 * Math.PI));
+    const ord = G.m.map(o => ({ o, a: Math.atan2(o.y - my, o.x - mx) })).sort((a, b) => a.a - b.a);
+    const a0 = ord[0].a;
+    ord.forEach((e, k) => { const a = a0 + (k / n) * 2 * Math.PI; pins.push({ o: e.o, x: mx + r * Math.cos(a), y: my + 24 + r * Math.sin(a), fan: true }); });
+  }
+  ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(243, 240, 234,0.7)';
+  for (const P of pins) if (P.fan) { ctx.beginPath(); ctx.moveTo(P.o.x, P.o.y); ctx.lineTo(P.x, P.y); ctx.stroke(); }
+  for (const P of pins) if (P.fan) { ctx.fillStyle = PC.n0; ctx.beginPath(); ctx.arc(P.o.x, P.o.y, 5.5, 0, 7); ctx.fill(); ctx.fillStyle = '#F2A541'; ctx.beginPath(); ctx.arc(P.o.x, P.o.y, 3.6, 0, 7); ctx.fill(); }
+  ctx.restore();
+  pins.sort((a, b) => a.y - b.y).forEach(P => numDrop(ctx, P.x, P.y, P.o.i + 1, S));
+}
+export async function tipsCard({ country: co, city, places, store, rings, photo = null, owner = '', format = 'story' }) {
+  await fontsReady();
+  const F = FORMATS[format] || FORMATS.story, s = F.cw / PW;
+  const c = document.createElement('canvas'); c.width = F.w; c.height = F.h;
+  const ctx = c.getContext('2d');
+  night(ctx, F.w, F.h, F.seed + 3);
+  const ps = places.slice(0, 10);   // на карте и в списке — первые 10, номера совпадают
+  // мест мало — карта больше; много — список получает место
+  const probe = tipsRows(ps, 99999);
+  const MH = Math.max(460, Math.min(880, PH - 196 - 56 - probe.used));
+  const N = MH + 196;   // перфорация под названием города
+  const { rows } = tipsRows(ps, PH - N - 56);
+  const more = places.length - rows.length;
+  const ch = F.cw * PH / PW, x0 = (F.w - F.cw) / 2, y0 = format === 'feed' ? (F.h - ch) / 2 - 10 : 960 - ch / 2 + 10;
+  ctx.save(); ctx.translate(x0, y0); ctx.scale(s, s);
+  pshadow(ctx, N); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
+  let g = ctx.createLinearGradient(0, 0, 0, PH);
+  g.addColorStop(0, '#2B3A63'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  try { tipsMap(ctx, { co, city, places: rows.length < ps.length ? ps.slice(0, rows.length) : ps, store, rings, photo, s, MH }); } catch (e) { console.warn(e); }
+  // карта гаснет в ночь к названию города
+  g = ctx.createLinearGradient(0, MH - 170, 0, MH + 30);
+  g.addColorStop(0, 'rgba(22,31,62,0)'); g.addColorStop(0.6, 'rgba(22,31,62,0.8)'); g.addColorStop(1, 'rgba(22,31,62,0.97)');
+  ctx.fillStyle = g; ctx.fillRect(0, MH - 170, PW, 200);
+  g = ctx.createLinearGradient(0, MH + 30, 0, PH); g.addColorStop(0, 'rgba(22,31,62,0.97)'); g.addColorStop(1, PC.n0);
+  ctx.fillStyle = g; ctx.fillRect(0, MH + 30, PW, PH - MH - 30);
+  // шапка как у паспорта: World + подпись слева; справа — кто советует (если имя задано)
+  g = ctx.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(22,31,62,0.9)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 260);
+  pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, PC.amber);
+  pt(ctx, 'советы по городу', 66, 172, `400 27px ${SANS}`, PC.ink2);
+  const who = (owner || '').trim();
+  if (who) {
+    let fs = 50; while (fs > 30 && pwidth(ctx, who, `600 ${fs}px ${SERIF}`) > 380) fs -= 2;
+    pt(ctx, 'советует', PW - 64, 92, `500 25px ${SANS}`, PC.ink3, 'right');
+    pt(ctx, ellipsis(ctx, who, `600 ${fs}px ${SERIF}`, 380), PW - 64, 140, `600 ${fs}px ${SERIF}`, PC.ink, 'right');
+  }
+  // флаг и страна, название города антиквой, число мест
+  ctx.save(); ctx.shadowColor = 'rgba(5,9,24,0.85)'; ctx.shadowBlur = 20;
+  pt(ctx, `${flag(co.iso2)}  ${co.name}`, 64, MH - 12, `500 32px ${SANS}`, PC.ink2);
+  let fs = 100; while (fs > 60 && pwidth(ctx, city.name, `600 ${fs}px ${SERIF}`) > PW - 128) fs -= 4;
+  pt(ctx, ellipsis(ctx, city.name, `600 ${fs}px ${SERIF}`, PW - 128), 60, MH + 84, `600 ${fs}px ${SERIF}`, PC.ink);
+  ctx.restore();
+  const np = places.length;
+  pt(ctx, `${np} ${plural(np, 'место', 'места', 'мест')}, которые стоит увидеть`, 64, MH + 138, `500 29px ${SANS}`, PC.sand);
+  perf(ctx, N);
+  // список: номер-капля, название, короткая заметка в одну строку
+  let y = N + 26;
+  rows.forEach((p, i) => {
+    numDrop(ctx, 86, y + 46, i + 1, 1.45);
+    pt(ctx, ellipsis(ctx, p.name, `600 34px ${SANS}`, PW - 190), 128, y + 38, `600 34px ${SANS}`, PC.ink);
+    if (p.note) pt(ctx, ellipsis(ctx, p.note.replace(/\s+/g, ' '), `400 27px ${SANS}`, PW - 190), 128, y + 74, `400 27px ${SANS}`, PC.ink2);
+    y += ROW(p);
+  });
+  if (more > 0) pt(ctx, `и ещё ${more} ${plural(more, 'место', 'места', 'мест')}`, 128, y + 34, `500 27px ${SANS}`, PC.ink3);
+  gloss(ctx, N); ctx.restore();
+  ctx.restore();
   return c;
 }

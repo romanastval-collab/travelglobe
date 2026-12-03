@@ -1,16 +1,16 @@
 import { NAV } from './navicons.js';
-import { Globe, prepareRings, zoomForRadius, angularDistance, toVec } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
 import {
-  Store, Photos, CONTINENTS, STATUS, PLACE_KINDS, ICONS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
+  Store, Photos, CONTINENTS, STATUS, ICONS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
   applyGender,
 } from './store.js';
-import { passportCard, countryCard, cityCard } from './cards.js';
+import { passportCard, countryCard, cityCard, tipsCard } from './cards.js';
 import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '37';
+const VERSION = '38';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -408,6 +408,8 @@ function setMapMode(mode, announce = true) {
     earth.mode = mode;
     const url = { night: 'img/earth-night.jpg', day: 'img/earth-day.jpg' }[mode];
     if (url) earthReady = earth.load(mode, url).then(() => { globe.dirty = true; });
+    // второй снимок не держим в памяти (≈32 МБ видеопамяти каждый) — при возврате догрузится из кэша
+    for (const m of ['night', 'day']) if (m !== mode) earth.release(m);
     earth.load('water', 'img/earth-water.png').then(() => { globe.dirty = true; });
   }
   const b = $('#btn-map'); if (b) b.setAttribute('aria-label', 'Вид глобуса: ' + MAP_MODES[mode]);
@@ -463,11 +465,15 @@ function visibleStatus(c) {
 }
 function syncGlobe() {
   globe.styles = new Map(store.all.map(c => [c.id, visibleStatus(c)]).filter(e => e[1]));
+  // первое фото города — миниатюра над пином при приближении (один проход по фото, а не поиск на каждый город)
+  const firstPhoto = new Map();
+  for (const p of photos.cache) { const k = p.country + '\u0001' + p.city, q = firstPhoto.get(k); if (!q || (p.added || 0) < (q.added || 0)) firstPhoto.set(k, p); }
   const pins = [];
   for (const c of store.all) {
     if (c.status === 'wish' || !visibleStatus(c)) continue;
     for (const x of c.cities) {
-      pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: photos.forCity(c.id, x.name).length > 0, always: c.id === ui.selected, prio: c.id === ui.selected ? 2 : 0 });
+      const ph = firstPhoto.get(c.id + '\u0001' + x.name);
+      pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: c.id === ui.selected, prio: c.id === ui.selected ? 2 : 0 });
     }
   }
   globe.pins = pins;
@@ -478,24 +484,54 @@ function syncGlobe() {
   globe.countryLabels = store.all.filter(c => c.status !== 'wish' && visibleStatus(c)).map(c => {
     const rs = src.get(c.id); if (!rs || !rs.length) return null;
     const main = rs.reduce((a, b) => (b.area > a.area ? b : a));
-    return { name: c.name, v: main.c, rad: main.rad };
+    const [lon, lat] = labelPoint(main);
+    return { name: c.name, rad: main.rad, lon, lat };
   }).filter(Boolean);
   buildMask();
   const sc = ui.selected && store.country(ui.selected);
-  globe.markers = sc ? sc.places.filter(p => p.lat != null).map(p => ({ lon: p.lon, lat: p.lat, icon: Object.hasOwn(ICONS, p.kind) ? ICONS[p.kind] : ICONS.pin, color: (Object.hasOwn(PLACE_KINDS, p.kind) ? PLACE_KINDS[p.kind].color : '#6E9BF5'), place: p.id })) : [];
+  // места — все одинаковые янтарные пины (тип места в данных остаётся, но не показывается)
+  globe.markers = sc ? sc.places.filter(p => p.lat != null).map(p => ({ lon: p.lon, lat: p.lat, name: p.name, place: p.id })) : [];
   globe.dirty = true;
 }
 
-let maskCanvas = null;
+// точка «глубже всего внутри» контура (упрощённый polylabel по сетке 24×24) — для подписи страны;
+// у вытянутых стран (Чили, Норвегия, Хорватия) середина контура лежит снаружи. Считается один раз на контур.
+function labelPoint(r) {
+  if (r._lab) return r._lab;
+  const f = r.flat, n = r.n, [x0, y0, x1, y1] = r.bbox;
+  const inside = (X, Y) => { let o = false; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = f[2 * i], yi = f[2 * i + 1], xj = f[2 * j], yj = f[2 * j + 1]; if ((yi > Y) !== (yj > Y) && X < (xj - xi) * (Y - yi) / (yj - yi) + xi) o = !o; } return o; };
+  const step = Math.max(1, Math.floor(n / 300));
+  let best = null, bd = -1;
+  for (let a = 1; a < 24; a++) for (let b = 1; b < 24; b++) {
+    const X = x0 + (x1 - x0) * a / 24, Y = y0 + (y1 - y0) * b / 24;
+    if (!inside(X, Y)) continue;
+    const cl = Math.cos(Y * Math.PI / 180);
+    let d = 1e9; for (let i = 0; i < n; i += step) { const dx = (f[2 * i] - X) * cl * 1.6, dy = f[2 * i + 1] - Y; const q = dx * dx + dy * dy; if (q < d) d = q; }
+    if (d > bd) { bd = d; best = [X, Y]; }
+  }
+  r._lab = best ? [best[0] > 180 ? best[0] - 360 : best[0], best[1]] : [Math.atan2(r.c[1], r.c[0]) * 180 / Math.PI, Math.asin(r.c[2]) * 180 / Math.PI];
+  return r._lab;
+}
+
+// маска перерисовывается только при смене набора стран/статусов (не на каждый syncGlobe и не на каждое движение «Дат»),
+// и не чаще раза за кадр
+let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf = 0;
 function buildMask() {
+  if (!earth || maskRaf) return;
+  maskRaf = requestAnimationFrame(() => { maskRaf = 0; drawMask(); });
+}
+function drawMask() {
   if (!earth) return;
+  const src = globe.hi || globe.lo;
+  const key = store.all.map(c => { const v = visibleStatus(c); return v ? c.id + (v === 'wish' ? 'w' : 'm') : ''; }).join(',');
+  if (key === maskKey && src === maskSrc && earth === maskEarth) return;
+  maskKey = key; maskSrc = src; maskEarth = earth;
   const W = 2048, H = 1024;
   if (!maskCanvas) { maskCanvas = document.createElement('canvas'); maskCanvas.width = W; maskCanvas.height = H; }
   const ctx = maskCanvas.getContext('2d');
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'lighter';
-  const src = globe.hi || globe.lo;
   for (const c of store.all) {
     const vs = visibleStatus(c); if (!vs) continue;
     const rs = src.get(c.id); if (!rs) continue;
@@ -513,17 +549,25 @@ function buildMask() {
   }
   ctx.globalCompositeOperation = 'source-over';
   earth.setMask(maskCanvas);
+  globe.dirty = true;
 }
 
 let anim = null, inertia = null, lastT = 0;
+// «уменьшение движения»: без самовращения, камера и шторка — сразу
+const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+function rm() { return !!(RMQ && RMQ.matches); }
 function loop(t) {
   const dt = Math.min(50, t - (lastT || t)); lastT = t;
   if (anim) {
     const p = Math.min(1, (t - anim.t0) / anim.dur), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-    globe.lon0 = anim.lon[0] + anim.dlon * e;
-    globe.lat0 = anim.lat[0] + (anim.lat[1] - anim.lat[0]) * e;
-    const lk = Math.log(anim.k[0]) + (Math.log(anim.k[1]) - Math.log(anim.k[0])) * e;
-    globe.k = Math.exp(lk) * (1 - anim.dip * Math.sin(Math.PI * e));
+    // дальний перелёт с приближенной карты: сначала отдаляемся, поворачиваем на «высоте», потом приближаемся
+    const em = anim.bump ? Math.max(0, Math.min(1, (e - 0.18) / 0.64)) : e, ep = anim.bump ? em * em * (3 - 2 * em) : e;
+    globe.lon0 = anim.lon[0] + anim.dlon * ep;
+    globe.lat0 = anim.lat[0] + (anim.lat[1] - anim.lat[0]) * ep;
+    if (anim.bump) {   // зум: до «высоты» kMid и обратно, без провала ниже цели
+      const h = p < 0.5 ? p * 2 : p * 2 - 1, sh = h * h * (3 - 2 * h);
+      globe.k = Math.exp(p < 0.5 ? Math.log(anim.k[0]) + (Math.log(anim.km) - Math.log(anim.k[0])) * sh : Math.log(anim.km) + (Math.log(anim.k[1]) - Math.log(anim.km)) * sh);
+    } else globe.k = Math.exp(Math.log(anim.k[0]) + (Math.log(anim.k[1]) - Math.log(anim.k[0])) * e);
     globe.dirty = true;
     globe.interacting = p < 1;
     if (p >= 1) { anim = null; globe.interacting = false; }
@@ -532,13 +576,13 @@ function loop(t) {
     inertia.vx *= Math.pow(0.94, dt / 16); inertia.vy *= Math.pow(0.94, dt / 16);
     globe.dirty = true;
     if (Math.abs(inertia.vx) + Math.abs(inertia.vy) < 0.0005) { inertia = null; globe.interacting = false; }
-  } else if (!ui.touched && !ui.selected && !globe.flat && !introRunning) {
+  } else if (!ui.touched && !ui.selected && !globe.flat && !introRunning && !rm()) {
     globe.lon0 -= 0.0012 * dt;   // медленное вращение до первого касания
     globe.dirty = true;
   }
   if (sheet.animating) stepSheet(t);
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
-  const moving = introRunning || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected && !globe.flat);
+  const moving = introRunning || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected && !globe.flat && !rm());
   if (moving) { globe.moving = true; loop.still = 0; }
   else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { globe.moving = false; globe.dirty = true; } }
   if (globe.flat) {
@@ -558,11 +602,15 @@ function flyTo(lon, lat, k, dur) {
   inertia = null;
   const dlon = norm180(lon - globe.lon0);
   const far = angularDistance(globe.lon0, globe.lat0, lon, lat);
+  // «нырок»: в середине пути карта отдаляется так, чтобы обе точки были на экране (Япония → Португалия — целая Земля),
+  // иначе приближенная карта «размазывается» на тысячи пикселей в секунду
+  const kFit = Math.max(minK(), zoomForRadius(Math.max(0.01, far * 0.6), globe.baseR, availHalf()));
+  const kMid = Math.min(globe.k, k, kFit);
+  const bump = far > 0.12 ? Math.max(0, (Math.log(globe.k) + Math.log(k)) / 2 - Math.log(kMid)) : 0;
   anim = {
     // «уменьшение движения»: камера переходит сразу, без полёта
-    t0: performance.now(), dur: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : dur || 900 + far * 250,
-    lon: [globe.lon0], dlon, lat: [globe.lat0, clampLat(lat)], k: [globe.k, k],
-    dip: far > 0.35 && (globe.k > 1.6 || k > 1.6) ? 0.45 : 0,
+    t0: performance.now(), dur: rm() ? 1 : dur || Math.min(2000, 900 + far * 250 + 250 * Math.min(2.5, bump)),
+    lon: [globe.lon0], dlon, lat: [globe.lat0, clampLat(lat)], k: [globe.k, k], bump: bump > 0.05 ? bump : 0, km: kMid,
   };
 }
 function availHalf() { const l = globeLayout(sheet.snaps.mid); return Math.min(innerWidth, l.avail) * 0.36; }
@@ -670,7 +718,15 @@ function onTap(x, y) {
   const pin = globe.pinAt(x, y, 14);
   if (pin && pin.kind === 'cluster') {
     const fit = globe.fitFor([], pin.members);
-    if (fit) flyTo(fit.lon, fit.lat, Math.min(60, zoomForRadius(Math.max(fit.rad * 1.3, 0.02), globe.baseR, availHalf())));
+    // места рядом: приближаем, пока не разойдутся (с SPREAD_K слипшиеся раскрываются веером); если уже ближе некуда — список мест
+    const fk = fit ? zoomForRadius(Math.max(fit.rad * 1.3, pin.places ? 0.0015 : 0.02), globe.baseR, availHalf()) : 0;
+    const k = pin.places ? Math.min(90, Math.max(SPREAD_K, fk)) : Math.min(60, fk);
+    if (pin.places && (!fit || globe.k >= k * 0.85)) {
+      const c = store.country(ui.selected);
+      if (c) actionSheet(`${pin.members.length} ${plural(pin.members.length, 'место', 'места', 'мест')}`, pin.members.map(m => [m.name, () => { const p = c.places.find(p => p.id === m.place); if (p) openPlaceEditor(c, p); }]));
+      return;
+    }
+    if (fit) flyTo(fit.lon, fit.lat, k);
     return;
   }
   if (pin && pin.kind === 'place') { const c = store.country(ui.selected); const p = c?.places.find(p => p.id === pin.place); if (p) openPlaceEditor(c, p); return; }
@@ -906,7 +962,7 @@ function snapTo(name, animate = true) {
   if ($('#tiles')) renderTiles();
   if (name === 'peek') { const b = $('#sheet-body'); if (b) b.scrollTop = 0; }
   const target = sheet.snaps[name];
-  if (!animate) { setSheetY(target); return; }
+  if (!animate || rm()) { sheet.animating = false; setSheetY(target); return; }
   sheet.animating = { from: sheet.y, to: target, t0: performance.now(), dur: 380 };
 }
 function stepSheet(t) {
@@ -922,11 +978,21 @@ function placeMapCtl() {
   const top = appH() - sheet.y - 12 - mc.offsetHeight;
   mc.style.transform = `translateY(${Math.max(sheet.sat + 120, top)}px)`;
   mc.classList.toggle('hidden', sheet.y > sheet.snaps.mid + 10);
+  safeZones();
+}
+// безопасные зоны для подписей и миниатюр на карте: шапка со счётчиком сверху, полоса ~60 px справа («+» и кнопки камеры)
+function safeZones() {
+  const mc = $('#mapctl'), st = $('#stats'), W = innerWidth;
+  const hdr = st ? st.offsetTop + st.offsetHeight + 6 : sheet.sat + 60;
+  let right = sheet.sat + 64;
+  if (mc && !mc.classList.contains('hidden')) right = Math.max(sheet.sat + 120, appH() - sheet.y - 12 - mc.offsetHeight) + mc.offsetHeight + 6;
+  const a = globe.avoid, n = [[0, 0, W, hdr], [W - 60, 0, W, right]];
+  if (!a || a.some((b, i) => b.some((v, j) => v !== n[i][j]))) { globe.avoid = n; globe.dirty = true; }
 }
 let lastCompact = null, lastOverview = null, lastZoomed = null;
 function updateChrome() {
   const compact = sheet.y > sheet.snaps.mid + 20 || !!ui.selected || globe.k > 1.6;
-  if (compact !== lastCompact) { $('#topbar').classList.toggle('compact', compact); lastCompact = compact; }
+  if (compact !== lastCompact) { $('#topbar').classList.toggle('compact', compact); lastCompact = compact; safeZones(); setTimeout(safeZones, 320); }
   // мягкое затемнение под шапкой — только когда карта приближена (светлая суша под текстом); на общем виде без тени
   const zoomed = globe.k > (globe.flat ? flatOverviewK() : 1) * 1.25;
   if (zoomed !== lastZoomed) { $('#topbar').classList.toggle('zoomed', zoomed); lastZoomed = zoomed; }
@@ -1120,10 +1186,10 @@ function summaryView() {
   return main;
 }
 
-function kindDot(kind) {
-  const k = PLACE_KINDS[kind] || PLACE_KINDS.sight;
-  return h('span', { class: 'kind', style: `background:${k.color}1F;color:${k.color}` }, ico(Object.hasOwn(ICONS, kind) ? kind : 'pin', 17));
-}
+// значок места в списках: одна янтарная «капля», как пин на глобусе (типы мест не показываем)
+const DROP_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22.5s-7.5-6.9-7.5-12.6a7.5 7.5 0 0 1 15 0c0 5.7-7.5 12.6-7.5 12.6z" fill="#F2A541"/><circle cx="12" cy="10" r="2.7" fill="#0B132B"/></svg>';
+const appleMapsUrl = (p) => `https://maps.apple.com/?q=${encodeURIComponent(p.name)}&ll=${(+p.lat).toFixed(5)},${(+p.lon).toFixed(5)}`;
+function placeDot() { return h('span', { class: 'kind place', html: DROP_SVG }); }
 
 // ————————————————————————————————— карточка страны
 function countryView(c) {
@@ -1206,8 +1272,8 @@ function countryView(c) {
   if (c.places.length) {
     const list = h('div', { class: 'list' });
     for (const p of [...c.places].sort((a, b) => (a.city || 'я').localeCompare(b.city || 'я', 'ru') || byName(a, b))) {
-      list.append(h('button', { class: 'row', onclick: () => openPlaceEditor(c, p) }, h('span', { class: 'lead' }, kindDot(p.kind)),
-        h('div', { class: 'main' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, [p.city, p.note].filter(Boolean).join(', ') || PLACE_KINDS[p.kind]?.title)),
+      list.append(h('button', { class: 'row', onclick: () => openPlaceEditor(c, p) }, h('span', { class: 'lead' }, placeDot()),
+        h('div', { class: 'main' }, h('div', { class: 't' }, p.name), [p.city, p.note].some(Boolean) ? h('div', { class: 's' }, [p.city, p.note].filter(Boolean).join(', ')) : null),
         h('span', { class: 'chev', html: svg.chev })));
     }
     wrap.append(list);
@@ -1274,10 +1340,61 @@ function cityView(c, x) {
 
   const ps = c.places.filter(p => p.city === x.name);
   wrap.append(sec('Места', { act: 'Место', onAct: () => { ui.focusCity = x.name; openPlaceEditor(c); } }));
-  if (ps.length) wrap.append(h('div', { class: 'list' }, ps.sort(byName).map(p => h('button', { class: 'row', onclick: () => openPlaceEditor(c, p) }, h('span', { class: 'lead' }, kindDot(p.kind)),
-    h('div', { class: 'main' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, p.note || PLACE_KINDS[p.kind]?.title)), h('span', { class: 'chev', html: svg.chev })))));
+  if (ps.length) wrap.append(h('div', { class: 'list' }, ps.sort(byName).map(p => h('button', { class: 'row', onclick: () => openPlaceEditor(c, p) }, h('span', { class: 'lead' }, placeDot()),
+    h('div', { class: 'main' }, h('div', { class: 't' }, p.name), p.note ? h('div', { class: 's' }, p.note) : null), h('span', { class: 'chev', html: svg.chev })))));
   else wrap.append(h('div', { class: 'note' }, 'Рестораны, виды и советы в этом городе.'));
+  // «Советы другу»: картинка или текст со списком мест — только если места есть
+  if (ps.length) wrap.append(h('button', { class: 'btn secondary', onclick: () => openCityTips(c, x) }, icon('share'), 'Советы другу'));
   return wrap;
+}
+// Склонение для «Мои места в …»: только надёжные случаи, иначе «Мои места — Город»
+function cityIn(name) {
+  const n = name.trim();
+  if (!/^[А-ЯЁ][а-яё-]+$/.test(n) || /-/.test(n)) return null;
+  if (/[оуеиыэю]$/.test(n)) return n;                        // Порту, Сочи, Осло — не склоняются
+  if (/ия$/.test(n)) return n.slice(0, -1) + 'и';            // Валенсия → Валенсии
+  if (/[ая]$/.test(n)) return n.slice(0, -1) + 'е';          // Москва → Москве, Прага → Праге
+  if (/й$/.test(n)) return n.slice(0, -1) + 'е';             // Шанхай → Шанхае
+  if (/[бвгджзклмнпрстфхцчшщ]$/.test(n)) return n + 'е';     // Лиссабон → Лиссабоне, Рим → Риме
+  return null;
+}
+function tipsText(c, x, ps) {
+  const where = cityIn(x.name);
+  const head = where ? `Мои места в ${where}:` : `Мои места — ${x.name}:`;
+  const lines = ps.map((p, i) => {
+    const t = [`${i + 1}. ${p.name}${p.note ? ' — ' + p.note.replace(/\s+/g, ' ').trim() : ''}`];
+    if (p.lat != null) t.push(appleMapsUrl(p));
+    if (safeUrl(p.url)) t.push(safeUrl(p.url));
+    return t.join('\n');
+  });
+  return `${head}\n\n${lines.join('\n\n')}`;
+}
+function openCityTips(c, x) {
+  const ps = c.places.filter(p => p.city === x.name).sort(byName);
+  if (!ps.length) return;
+  const prev = h('div', { class: 'share-prev' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));
+  // оба формата готовим заранее: после выбора «Сторис / Лента» картинка уходит сразу (iOS требует быстрый отклик)
+  const cards = {};
+  const file = `${c.iso2}-${x.name}-sovety`;
+  const shareText = async () => {
+    const text = tipsText(c, x, ps);
+    if (navigator.share) { try { await navigator.share({ title: x.name, text }); } catch { } return; }
+    try { await navigator.clipboard.writeText(text); toast('Список скопирован — вставьте в сообщение'); } catch { toast('Не удалось поделиться текстом'); }
+  };
+  modal({ title: 'Советы другу', full: true, content: [prev,
+    h('button', { class: 'btn', onclick: () => actionSheet('Поделиться картинкой', [
+      ['Сторис — 9:16', () => shareCanvas(cards.story, file + '-story.png', x.name)],
+      ['Лента — 4:5', () => shareCanvas(cards.feed, file + '-feed.png', x.name)],
+    ]) }, icon('share'), 'Поделиться картинкой'),
+    h('button', { class: 'btn secondary', onclick: shareText }, 'Поделиться текстом'),
+    h('div', { class: 'note' }, 'Текстом — список со ссылками на Apple Карты: другу останется нажать.')] });
+  (async () => {
+    try {
+      const args = { country: c, city: x, places: ps, store, rings: globe.hi || globe.lo, owner: store.data.ownerName || '', photo: await earthSnapshot() };
+      cards.story = await tipsCard({ ...args, format: 'story' }); prev.replaceChildren(cards.story);
+      cards.feed = await tipsCard({ ...args, format: 'feed' });
+    } catch (e) { console.warn(e); if (!cards.story) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить карточку. Попробуйте ещё раз')); }
+  })();
 }
 function openCityShare(c, x) {
   const prev = h('div', { class: 'share-prev' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));
@@ -1631,13 +1748,13 @@ function openAdd(opts = {}) {
   const plusMark = () => h('span', { class: 'ibtn add-plus', 'aria-hidden': 'true' }, ico('plus', 18, 2));
   const haveMark = () => h('span', { class: 'have' }, ico('check', 15, 2.4), 'есть');
   const chev = () => h('span', { class: 'chev', html: svg.chev });
-  const neutral = (k) => h('span', { class: 'kind plain' }, ico(k === 'address' ? 'home' : 'pin', 17));
+  const neutral = (k) => k === 'place' ? placeDot() : h('span', { class: 'kind plain' }, ico(k === 'address' ? 'home' : 'pin', 17));
   const STATUS_WORD = { visited: () => gw('были', 'был', 'была'), lived: () => gw('жили', 'жил', 'жила'), wish: () => 'в планах' };
   const mineRow = (it) => {
     const { c } = it, q = S.q;
     if (it.type === 'country') return option(() => pickMine(it), flag(c.iso2), hl(c.name, q), `Страна · ${STATUS_WORD[c.status]?.() || ''}`, chev());
     if (it.type === 'city') return option(() => pickMine(it), flag(c.iso2), hl(it.x.name, q), `Город · ${c.name}`, chev());
-    return option(() => pickMine(it), kindDot(it.p.kind), hl(it.p.name, q), ['Место', [it.p.city, c.name].filter(Boolean).join(', ')].join(' · '), chev());
+    return option(() => pickMine(it), placeDot(), hl(it.p.name, q), ['Место', [it.p.city, c.name].filter(Boolean).join(', ')].join(' · '), chev());
   };
   const worldRow = (r) => {
     const have = !isHome && mineFor(r);
@@ -1715,7 +1832,7 @@ function openConfirmPlace(item) {
   const useTyped = !item.manual && typed.length >= 3 && hasCyrillic(typed) && !hasCyrillic(item.name) && item.kind !== 'address';
   const name = h('input', { value: useTyped ? cap(typed) : item.name || '', autocomplete: 'off', placeholder: 'Например, Пляж у маяка' });
   const alt = useTyped ? h('button', { type: 'button', class: 'link alt-name', onclick: () => { name.value = item.name; alt.remove(); } }, `Как в каталоге: ${item.name}`) : null;
-  const card = h('div', { class: 'row single' }, h('span', { class: 'lead' }, h('span', { class: 'kind plain' }, ico(item.kind === 'address' ? 'home' : 'pin', 17))),
+  const card = h('div', { class: 'row single' }, h('span', { class: 'lead' }, item.kind === 'address' ? h('span', { class: 'kind plain' }, ico('home', 17)) : placeDot()),
     h('div', { class: 'main' }, h('div', { class: 't' }, item.manual ? 'Точка без поиска' : item.name), h('div', { class: 's' }, item.manual ? `Поставим ${item.manual}` : item.sub || '')));
   let city = null, addCity = false;
   const near = () => { const c = cat && store.country(cat.id); return c ? c.cities.map(x => ({ x, d: distanceKm(x, item) })).sort((a, b) => a.d - b.d) : []; };
@@ -1754,7 +1871,7 @@ function openConfirmPlace(item) {
     } }, 'Город')) : null;
   const m = modal({
     title: 'Новое место', left: 'Отмена', right: 'Добавить', full: true,
-    content: [asCity, card, h('div', { class: 'field' }, h('label', null, 'Название'), name), alt, countryBox, cityBox, h('div', { class: 'field' }, h('label', null, 'Заметка (необязательно)'), note)],
+    content: [asCity, card, labeled('Название', name), alt, countryBox, cityBox, labeled('Заметка (необязательно)', note)],
     onRight: (close) => {
       const n = name.value.trim().slice(0, 120);
       if (!n) { toast('Введите название места'); name.focus(); return; }
@@ -1977,31 +2094,36 @@ function openFirstRun() {
 }
 
 // ——— места
-// Новое место — через поиск «Добавить»; здесь — правка сохранённого (тип, название, город, заметка, ссылка)
+// поле с подписью: подпись связана с полем (нажатие на подпись ставит курсор)
+let fieldSeq = 0;
+function labeled(label, input) {
+  if (!input.id) input.id = 'fld-' + (++fieldSeq);
+  return h('div', { class: 'field' }, h('label', { for: input.id }, label), input);
+}
+// Новое место — через поиск «Добавить»; здесь — правка сохранённого (название, город, заметка, ссылка).
+// Тип места не выбираем и не показываем: старое поле kind остаётся в данных как было.
 function openPlaceEditor(c, place) {
   if (!place) { openAdd({ country: c, only: 'place' }); return; }
   const p = { ...place };
-  const kinds = h('div', { class: 'kinds' });
-  const drawKinds = () => kinds.replaceChildren(...Object.entries(PLACE_KINDS).map(([k, v]) => h('button', { class: p.kind === k ? 'on' : '', onclick: () => { p.kind = k; drawKinds(); } }, h('span', { style: `color:${v.color}` }, ico(k, 20)), v.title)));
-  drawKinds();
   const name = h('input', { value: p.name || '', placeholder: 'Например, Osteria Francescana', autocomplete: 'off' });
   const located = p.lat == null ? h('div', { class: 'note', style: 'padding-top:0' }, 'Это место без точки на\u00A0глобусе.') : null;
-  const cities = h('div', { class: 'chips' });
-  const drawCities = () => cities.replaceChildren(...[...c.cities.map(x => x.name), null].map(n => h('button', { class: (p.city || null) === n ? 'on' : '', onclick: () => { p.city = n; drawCities(); } }, n || 'Без города')));
+  const cities = h('div', { class: 'chips', role: 'group', 'aria-label': 'Город' });
+  // город, которого уже нет в стране (старые данные), показываем как «Без города»
+  if (p.city && !c.cities.some(x => x.name === p.city)) p.city = undefined;
+  const drawCities = () => cities.replaceChildren(...[...c.cities.map(x => x.name), null].map(n => h('button', { type: 'button', class: (p.city || null) === n ? 'on' : '', 'aria-pressed': (p.city || null) === n ? 'true' : 'false', onclick: () => { p.city = n; drawCities(); } }, n || 'Без города')));
   drawCities();
   const note = h('textarea', { rows: 3, placeholder: 'Что заказать, когда идти, кому советовать…' }); note.value = p.note || '';
-  const url = h('input', { type: 'url', placeholder: 'https://', value: p.url || '' });
+  const url = h('input', { type: 'url', inputmode: 'url', autocomplete: 'off', placeholder: 'https://', value: p.url || '' });
   const content = [
-    kinds,
-    h('div', { class: 'field' }, h('label', null, 'Название'), name), located,
+    labeled('Название', name), located,
     c.cities.length ? [sec('Город'), cities] : null,
-    h('div', { class: 'field' }, h('label', null, 'Заметка'), note),
-    h('div', { class: 'field' }, h('label', null, 'Ссылка'), url),
+    labeled('Заметка', note),
+    labeled('Ссылка', url),
   ];
   let m;
   if (place) {
     content.push(
-      p.lat != null ? h('a', { class: 'btn secondary', style: 'text-decoration:none', href: `https://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.name)}`, target: '_blank' }, 'Открыть в Картах') : null,
+      p.lat != null ? h('a', { class: 'btn secondary', style: 'text-decoration:none', href: appleMapsUrl(p), target: '_blank', rel: 'noopener' }, 'Открыть в Картах') : null,
       safeUrl(p.url) ? h('a', { class: 'btn secondary', style: 'text-decoration:none', href: safeUrl(p.url), target: '_blank', rel: 'noopener' }, 'Открыть ссылку') : null,
       h('button', { class: 'btn danger', onclick: () => confirmBox(`Удалить место «${place.name}»?`, '', 'Удалить место', () => { store.deletePlace(c.id, place.id); m.close(); toast('Место удалено'); }) }, 'Удалить место'));
   }
@@ -2115,7 +2237,7 @@ async function earthSnapshot() {
         out.getContext('2d').drawImage(earth.canvas, 0, 0);
         return out;
       } catch { return null; }
-      finally { earth.mode = prevMode; earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
+      finally { earth.mode = prevMode; if (prevMode !== 'day') earth.release('day'); earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
     };
   } catch { return null; }
 }

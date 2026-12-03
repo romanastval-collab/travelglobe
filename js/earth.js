@@ -85,11 +85,12 @@ export class Earth {
     this.gl = gl;
     this.ok = !!gl;
     this.tex = {}; this.ready = {};
+    this.gen = 0;            // «поколение» контекста: картинка, догрузившаяся после потери контекста, не попадёт в новый
     this.mode = 'night';
     if (!gl) return;
     // iOS может отобрать WebGL при нехватке памяти или в фоне — тогда рисуем «схему», а после возврата перезагружаем
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ok = false; this.tex = {}; this.ready = {}; this.maskTex = null; this.onchange && this.onchange(); });
-    canvas.addEventListener('webglcontextrestored', () => { this.ok = true; this.init(); this.onchange && this.onchange(true); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gen++; this.ok = false; this.tex = {}; this.ready = {}; this.maskTex = null; this.onchange && this.onchange(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.gen++; this.ok = true; try { this.init(); } catch { this.ok = false; } this.onchange && this.onchange(true); });
     this.init();
   }
 
@@ -98,7 +99,9 @@ export class Earth {
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { Earth.lastError = 'shader: ' + (gl.getShaderInfoLog(s) || '').slice(0, 160); throw new Error(Earth.lastError); } return s; };
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(pr); gl.useProgram(pr);
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS) && !gl.isContextLost()) { Earth.lastError = 'link: ' + (gl.getProgramInfoLog(pr) || '').slice(0, 160); throw new Error(Earth.lastError); }
+    gl.useProgram(pr);
     this.pr = pr;
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -110,12 +113,17 @@ export class Earth {
   }
 
   load(name, url) {
-    if (!this.ok || this.tex[name]) return Promise.resolve();
-    this.tex[name] = 'loading';
-    return new Promise((res) => {
+    if (!this.ok || this.tex[name]) return this.pending?.[name] || Promise.resolve();
+    const token = {}, gen = this.gen;
+    this.tex[name] = token;
+    this.pending = this.pending || {};
+    return (this.pending[name] = new Promise((res) => {
       const img = new Image();
       img.onload = () => {
+        // контекст потерян/пересоздан или текстуру уже отпустили (сменили режим) — не создаём её
+        if (gen !== this.gen || this.tex[name] !== token || !this.ok) { if (this.tex[name] === token) delete this.tex[name]; res(); return; }
         const gl = this.gl, t = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -124,9 +132,16 @@ export class Earth {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         this.tex[name] = t; this.ready[name] = true; res();
       };
-      img.onerror = () => { this.tex[name] = null; res(); };
+      img.onerror = () => { if (this.tex[name] === token) this.tex[name] = null; res(); };
       img.src = url;
-    });
+    }).finally(() => { if (this.pending[name]) delete this.pending[name]; }));
+  }
+
+  // отпустить текстуру неактивного режима (снимок 4096×2048 ≈ 32 МБ видеопамяти): iOS отбирает WebGL при нехватке памяти
+  release(name) {
+    const t = this.tex[name];
+    delete this.tex[name]; delete this.ready[name];
+    if (t && this.ok && t instanceof WebGLTexture) this.gl.deleteTexture(t);
   }
 
   // маска своих стран (равнопромежуточная проекция, canvas 2048×1024)
