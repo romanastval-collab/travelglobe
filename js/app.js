@@ -2,7 +2,7 @@ import { NAV } from './navicons.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, PLACE_KINDS, ICONS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
-  processImage, makeBackupBlob, restoreBackup, safeUrl, coord,
+  processImage, makeBackupBlob, restoreBackup, previewBackup, safeUrl, coord,
   applyGender,
 } from './store.js';
 import { passportCard, countryCard, cityCard } from './cards.js';
@@ -94,6 +94,7 @@ async function boot() {
   ]);
   facts = catJson.facts;
   store = new Store(catJson.catalog);
+  if (store.loadError) setTimeout(() => toast('Сохранённые данные не прочитались. Мы отложили их отдельно и ничего не удалили — восстановите копию в Профиле', 9000), 4000);
   applyGender(store.data?.gender);
   photos = new Photos();
   try { await photos.init(); } catch (e) { console.warn('photos', e); }
@@ -1861,21 +1862,30 @@ function openSettings(inline = false) {
   restoreInput.onchange = async () => {
     const f = restoreInput.files[0]; restoreInput.value = ''; if (!f) return;
     if (f.size > 400 * 1024 * 1024) { toast('Файл слишком большой для восстановления'); return; }
-    try {
-      const json = JSON.parse(await f.text());
-      const n = (json.data || json).countries?.length || 0;
-      if (!n) { toast('В этом файле нет стран. Выберите копию World', 5000); return; }
-      confirmBox(`Восстановить копию: ${n} ${plural(n, 'страна', 'страны', 'стран')}?`, 'Всё, что сейчас в World, заменится данными из копии.', 'Восстановить', async () => {
-        toast('Восстановление…', 60000);
-        try {
-          await restoreBackup(json, store, photos, (i, t) => toast(`Восстановление фото: ${i} из ${t}`, 60000));
-          m.close(); select(null); syncGlobe(); renderSheet(); flyOverview();
-          const srcCities = ((json.data || json).countries || []).reduce((a, c) => a + ((c && c.cities) || []).length, 0);
-          const lost = srcCities - store.all.reduce((a, c) => a + c.cities.length, 0);
-          toast('Копия восстановлена: ' + store.countries.length + ' ' + plural(store.countries.length, 'страна', 'страны', 'стран') + (lost > 0 ? `. Пропущено городов без координат: ${lost}` : ''), lost > 0 ? 6000 : 2500);
-        } catch (e) { console.warn(e); toast('Не удалось восстановить копию. Ваши данные не изменились. Проверьте, что выбран файл World, и попробуйте ещё раз', 6000); }
-      });
-    } catch (e) { toast('Не удалось прочитать файл. Выберите копию World — файл вида world-2026-12-02.json', 5000); }
+    let json;
+    try { json = JSON.parse(await f.text()); }
+    catch (e) { toast('Не удалось прочитать файл. Выберите копию World — файл вида world-2026-12-02.json', 5000); return; }
+    const pv = previewBackup(json, store);
+    if (!pv || !(pv.countries + pv.wish)) { toast('Это не копия World — в файле нет стран. Ваши данные не изменились', 5000); return; }
+    // Честное сравнение: что сейчас и что будет после восстановления
+    const S = (n, a, b, c) => `${n}\u00A0${plural(n, a, b, c)}`;
+    const cur = { countries: store.countries.length, cities: store.all.reduce((a, c) => a + c.cities.length, 0), places: store.all.reduce((a, c) => a + c.places.length, 0), photos: photos.count() };
+    const line = (o) => [S(o.countries, 'страна', 'страны', 'стран'), S(o.cities, 'город', 'города', 'городов'), o.places ? S(o.places, 'место', 'места', 'мест') : null, o.photos ? S(o.photos, 'фото', 'фото', 'фото') : null].filter(Boolean).join(', ');
+    const fewer = pv.countries < cur.countries || pv.cities < cur.cities || pv.places < cur.places || (pv.photos > 0 && pv.photos < cur.photos);
+    const run = async () => {
+      toast('Восстановление…', 60000);
+      try {
+        await restoreBackup(json, store, photos, (i, t) => toast(`Восстановление фото: ${i} из ${t}`, 60000));
+        try { localStorage.setItem('moy-globus-last-backup', String(Date.now())); } catch { }
+        m.close(); select(null); syncGlobe(); renderSheet(); flyOverview();
+        toast('Копия восстановлена: ' + line({ ...pv, photos: pv.photos }) + '. Вернуть прежние данные можно в Профиле', 6000);
+      } catch (e) { console.warn(e); toast((e && e.message && /World|место|памяти|фото/.test(e.message) ? e.message + '. ' : '') + 'Ваши данные не изменились', 6000); }
+    };
+    confirmBox('Заменить данные копией?', `Сейчас: ${line(cur)}.\nВ файле: ${line(pv)}${pv.wish ? ` и ${S(pv.wish, 'страна', 'страны', 'стран')} в планах` : ''}.\nПрежние данные можно будет вернуть в Профиле.`, 'Заменить', () => {
+      if (!fewer) return run();
+      // В файле меньше, чем сейчас, — спрашиваем второй раз
+      setTimeout(() => confirmBox('В файле меньше данных', `После замены пропадут: ${[cur.countries > pv.countries ? S(cur.countries - pv.countries, 'страна', 'страны', 'стран') : null, cur.cities > pv.cities ? S(cur.cities - pv.cities, 'город', 'города', 'городов') : null, cur.places > pv.places ? S(cur.places - pv.places, 'место', 'места', 'мест') : null].filter(Boolean).join(', ') || 'часть фото'}. Точно заменить?`, 'Да, заменить', run), 350);
+    });
   };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const gseg = h('div', { class: 'seg three gender', role: 'radiogroup', 'aria-label': 'Пол' },
@@ -1915,9 +1925,20 @@ function openSettings(inline = false) {
     } }, 'Сохранить копию'),
     restoreInput,
     h('button', { class: 'btn secondary', onclick: () => restoreInput.click() }, 'Восстановить из копии'),
+    (() => {
+      const u = store.undoInfo; if (!u) return null;
+      const when = new Date(u.at).toLocaleString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      const n = (u.data.countries || []).filter(c => c.status !== 'wish').length;
+      const what = u.reason === 'clear' ? 'до удаления' : u.reason === 'undo' ? 'которые были до возврата' : 'до восстановления копии';
+      return h('button', { class: 'btn secondary', style: 'margin-top:10px', onclick: () => confirmBox('Вернуть прежние данные?', `Данные ${what} (${when}): ${n}\u00A0${plural(n, 'страна', 'страны', 'стран')}. Текущие данные не пропадут — их тоже можно будет вернуть этой кнопкой.`, 'Вернуть', async () => {
+        try { await photos.swapTrash(); store.undo(); m.close(); select(null); syncGlobe(); renderSheet(); flyOverview(); toast('Данные возвращены: ' + store.countries.length + '\u00A0' + plural(store.countries.length, 'страна', 'страны', 'стран'), 4000); }
+        catch (e) { console.warn(e); toast('Не удалось вернуть данные. Текущие данные не изменились', 5000); }
+      }) }, `Вернуть данные ${what}`);
+    })(),
     standalone ? null : [sec('На экран «Домой»'), h('div', { class: 'note', style: 'padding-top:0' }, 'В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.')],
     h('button', { class: 'btn danger', style: 'margin-top:28px', onclick: () => confirmBox('Удалить все данные?', 'Страны, города, места и фото удалятся с этого телефона. Сначала сохраните копию.', 'Удалить всё', async () => {
-      await photos.clear(); store.replace({ home: store.data.home, countries: [] }); m.close(); select(null); toast('Все данные удалены');
+      store.remember('clear'); await photos.stash();
+      await photos.clear(); store.replace({ home: store.data.home, countries: [] }); m.close(); select(null); toast('Все данные удалены. Вернуть можно в Профиле', 5000);
     }) }, 'Удалить все данные'),
     h('div', { class: 'note', style: 'text-align:center;margin-top:16px' }, `World ${VERSION} · графика: ${earth ? (earth.active ? 'спутник работает' : earth.ok ? 'снимок загружается (' + earth.mode + ')' : 'контекст потерян') : 'нет WebGL' + (earthErr ? ' — ' + earthErr : '')} · границы — Natural Earth · снимки — NASA · поиск — © участники OpenStreetMap`),
   ];

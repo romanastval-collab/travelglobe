@@ -1,5 +1,6 @@
 // Данные: путешествия в localStorage (формат совместим с travel-data.json из iOS-версии), фото в IndexedDB.
 const KEY = 'moy-globus-data-v1';
+const UNDO_KEY = 'world-undo-v1';   // данные до последнего восстановления или удаления — чтобы можно было вернуть
 
 export const CONTINENTS = {
   europe: 'Европа', asia: 'Азия', africa: 'Африка',
@@ -79,7 +80,15 @@ export class Store {
   load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) return normalize(JSON.parse(raw));
+      if (raw) {
+        try { return normalize(JSON.parse(raw)); }
+        catch (e) {
+          // Данные не прочитались: не теряем их — откладываем сырую строку отдельно и предупреждаем
+          console.warn(e);
+          try { localStorage.setItem(KEY + '-corrupt-' + new Date().toISOString().slice(0, 10), raw); } catch { }
+          this.loadError = true;
+        }
+      }
     } catch (e) { console.warn(e); }
     return { home: { name: 'Москва', lat: 55.7558, lon: 37.6173 }, ownerName: null, countries: [] };
   }
@@ -89,6 +98,23 @@ export class Store {
   }
   onChange(f) { this.listeners.add(f); }
   emit() { for (const f of this.listeners) f(); }
+
+  // ——— «Вернуть как было»: перед восстановлением копии или удалением всего запоминаем текущие данные
+  remember(reason) {
+    try { localStorage.setItem(UNDO_KEY, JSON.stringify({ at: Date.now(), reason, data: this.data })); return true; }
+    catch (e) { console.warn(e); return false; }
+  }
+  get undoInfo() {
+    try { const u = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null'); return u && u.data && Array.isArray(u.data.countries) ? u : null; } catch { return null; }
+  }
+  // Меняем местами текущие данные и запомненные — так «вернуть» тоже можно отменить
+  undo() {
+    const u = this.undoInfo; if (!u) return false;
+    const cur = this.data;
+    this.replace(u.data);
+    try { localStorage.setItem(UNDO_KEY, JSON.stringify({ at: Date.now(), reason: 'undo', data: cur })); } catch { }
+    return true;
+  }
 
   // Сначала пишем в localStorage, и только если удалось — меняем данные в памяти.
   replace(data) {
@@ -237,7 +263,9 @@ function normalize(d) {
   const seen = new Set();
   for (const c of Array.isArray(d.countries) ? d.countries : []) {
     if (!c || typeof c !== 'object') continue;
-    const id = String(c.id ?? '').replace(/\D/g, '').padStart(3, '0').slice(-3);
+    const rawId = String(c.id ?? '').replace(/\D/g, '');
+    if (!rawId) continue;                                   // без настоящего кода страны — не страна
+    const id = rawId.padStart(3, '0').slice(-3);
     if (!/^\d{3}$/.test(id) || seen.has(id)) continue;
     seen.add(id);
     out.countries.push({
@@ -261,10 +289,11 @@ function normalize(d) {
 export class Photos {
   constructor() {
     this.ready = new Promise((res, rej) => {
-      const r = indexedDB.open('moy-globus', 1);
-      r.onupgradeneeded = () => {
-        const s = r.result.createObjectStore('photos', { keyPath: 'id' });
-        s.createIndex('country', 'country');
+      const r = indexedDB.open('moy-globus', 2);
+      r.onupgradeneeded = (ev) => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains('photos')) { const s = db.createObjectStore('photos', { keyPath: 'id' }); s.createIndex('country', 'country'); }
+        if (!db.objectStoreNames.contains('trash')) db.createObjectStore('trash', { keyPath: 'id' });   // фото до восстановления копии
       };
       r.onsuccess = () => { this.db = r.result; res(); };
       r.onerror = () => rej(r.error);
@@ -285,7 +314,7 @@ export class Photos {
       let t;
       try { t = this.db.transaction('photos', mode); }
       catch (e) {   // iOS иногда теряет соединение после фона — переоткрываем один раз
-        const r = indexedDB.open('moy-globus', 1);
+        const r = indexedDB.open('moy-globus', 2);
         r.onsuccess = () => { this.db = r.result; this.tx(mode, f).then(res, rej); };
         r.onerror = () => rej(e);
         return;
@@ -330,6 +359,26 @@ export class Photos {
     }
   }
   async snapshot() { return this.tx('readonly', s => s.getAll()); }
+  // Отложить все текущие фото в «корзину» (одна транзакция) — перед заменой из копии
+  stash() {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(['photos', 'trash'], 'readwrite'), src = t.objectStore('photos'), dst = t.objectStore('trash');
+      dst.clear(); const q = src.getAll(); q.onsuccess = () => { for (const r of q.result) dst.put(r); };
+      t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Не хватает места на телефоне'));
+    });
+  }
+  // Поменять местами текущие фото и отложенные (для «Вернуть как было»)
+  swapTrash() {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(['photos', 'trash'], 'readwrite'), a = t.objectStore('photos'), b = t.objectStore('trash');
+      const qa = a.getAll(), qb = b.getAll(); let n = 0, cur, old;
+      const go = () => { if (++n < 2) return; a.clear(); b.clear(); for (const r of old) a.put(r); for (const r of cur) b.put(r);
+        this.cache = old.map(({ blob, thumb, ...m }) => m); this._thumbs = new Map(old.map(p => [p.id, p.thumb])); this._blobs = new Map(old.map(p => [p.id, p.blob]));
+        for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); };
+      qa.onsuccess = () => { cur = qa.result; go(); }; qb.onsuccess = () => { old = qb.result; go(); };
+      t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Не хватает места на телефоне'));
+    });
+  }
   // Замена всех фото ОДНОЙ транзакцией IndexedDB: при нехватке места откатывается целиком.
   async replaceAll(items, raw = false) {
     const recs = raw ? items : items.map(r => ({ id: uuid(), country: r.country, city: r.city, added: Date.now(), ...r.meta, blob: r.blob, thumb: r.thumb }));
@@ -457,6 +506,8 @@ export async function restoreBackup(json, store, photos, onProgress) {
   const data = json && json.app === 'moy-globus' ? json.data : json;   // поддерживаем и travel-data.json из iOS
   if (!data || !Array.isArray(data.countries)) throw new Error('Это не копия World. Выберите файл вида world-2026-12-02.json');
   const clean = normalize(data);
+  clean.countries = clean.countries.filter(c => store.byId.has(c.id));        // только настоящие страны из каталога
+  if (!clean.countries.length) throw new Error('В этом файле нет стран World. Ваши данные не изменились');
   const ids = new Set(clean.countries.map(c => c.id));
   const list = Array.isArray(json.photos) ? json.photos : [];
   if (list.length > MAX_PHOTOS) throw new Error('В файле слишком много фото');
@@ -476,10 +527,21 @@ export async function restoreBackup(json, store, photos, onProgress) {
     ready.push({ country, city: str(p.city, 80), blob, thumb, meta: { ...(coord(p.lat, p.lon) || {}), year: yearsOf([p.year])[0], added: num(p.added) ?? Date.now() } });
     onProgress && onProgress(i + 1, list.length);
   }
+  // 0) запоминаем, что было, — чтобы в Профиле можно было «Вернуть как было»
+  store.remember('restore');
+  await photos.stash();   // всегда: тогда «Вернуть как было» вернёт ровно те фото, что были
   // 1) фото — одной транзакцией; 2) данные; если данные не записались — возвращаем старые фото.
   const old = list.length ? await photos.snapshot() : null;
   if (list.length) await photos.replaceAll(ready);
   try { store.replace(clean); }
   catch (e) { if (old) await photos.replaceAll(old, true); throw e; }
 }
-function blobToDataURL(b) { return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); }); }
+function blobToDataURL(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error || new Error('Не удалось прочитать фото')); r.readAsDataURL(b); }); }
+// Что в файле копии — для честного окна подтверждения (то же, что реально восстановится)
+export function previewBackup(json, store) {
+  const data = json && json.app === 'moy-globus' ? json.data : json;
+  if (!data || !Array.isArray(data.countries)) return null;
+  const cs = normalize(data).countries.filter(c => store.byId.has(c.id));
+  const been = cs.filter(c => c.status !== 'wish');
+  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: Array.isArray(json.photos) ? json.photos.length : 0 };
+}
