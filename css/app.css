@@ -408,18 +408,62 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .flag-grid button.lived .nm { color: #F4D6B0; }
 
 /* вкладка «Даты»: путь по годам */
-.path-card { display: flex; align-items: center; gap: 12px; min-height: 76px; margin-top: 4px; }
-.path-card .info { flex: 1; min-width: 0; }
-.path-card .kick { font-size: 12.5px; font-weight: 600; color: var(--amber-ink); }
+.path-card { display: flex; align-items: center; gap: 12px; height: 84px; margin-top: 4px; }   /* высота постоянная: три строки, каждая в одну строку */
+.path-card .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.path-card .kick { height: 17px; line-height: 17px; font-size: 12.5px; font-weight: 600; color: var(--amber-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .path-card .kick.lived { color: #F4D6B0; }
-.path-card .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.05; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path-card .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 30px; font-weight: 600; height: 36px; line-height: 36px; margin-top: 2px; white-space: nowrap; overflow: hidden; }
+.path-card .name > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 360px) { .path-card .name { font-size: 26px; } .path-card .name .fl { font-size: 23px; } }
 .path-card .name .fl { font-family: -apple-system, system-ui, sans-serif; font-size: 26px; }
-.path-card .sub { font-size: 13px; color: var(--ink-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path-card .sub { height: 18px; line-height: 18px; font-size: 13px; color: var(--ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .path-card .ctl { display: flex; gap: 8px; align-items: center; }
 .path-card .ctl button { width: 44px; height: 44px; border-radius: 22px; background: var(--night-3); color: var(--ink); display: grid; place-items: center; }
 .path-card .ctl button.play { width: 56px; height: 56px; border-radius: 28px; background: var(--amber); color: #0B132B; }
-.path .curve { display: block; width: 100%; height: 108px; margin-top: 10px; touch-action: none; font-family: var(--ui); }
-.path .hint { font-size: 12px; color: var(--ink-3); text-align: center; margin: 2px 0 12px; }
+.path .curve { display: block; width: 100%; height: 164px; margin: 6px 0 4px; touch-action: none; overflow: visible; font-family: var(--ui); }
+.path .curve:focus { outline: none; }
+.path .curve.kb:focus { outline: 2px solid var(--sky); outline-offset: 4px; border-radius: 8px; }   /* рамка — только с клавиатуры */
+.path .curve .yr { font-family: var(--display); }
+.path .curve .fl { font-family: -apple-system, system-ui, sans-serif; }
+.path .curve .bead.pop { transform-box: fill-box; transform-origin: center; animation: bead-pop .32s var(--ease) both; }
+@keyframes bead-pop { from { transform: translateY(8px) scale(.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .path .curve .bead.pop { animation: none; } }
+/* «Рекорды»: до трёх плиток, только осмысленные */
+.path-recs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 14px 0 26px; }
+.path-recs.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.path-recs.n1 { grid-template-columns: 1fr; }
+.path-recs .rec { padding: 12px 8px 12px 12px; border-left: 1px solid var(--line); min-width: 0; }
+.path-recs .rec:first-child { border-left: 0; padding-left: 0; }
+.path-recs .v { font-family: var(--display); font-size: 32px; font-weight: 600; color: var(--sand); line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums; }
+.path-recs .v small { font-size: 17px; }
+.path-recs .t { font-size: 13px; line-height: 1.3; margin-top: 6px; }
+.path-recs .em { font-size: 12px; line-height: 1.3; color: var(--ink-3); margin-top: 3px; overflow-wrap: anywhere; }
+/* лента «Год за годом» */
+.path-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 18px 0 10px; }
+.path-recs + .path-h { margin-top: 0; }
+.path-h h3 { margin: 0; font-family: var(--display); font-size: 24px; font-weight: 600; color: var(--sand); white-space: nowrap; }
+.path-h span { font-size: 12.5px; color: var(--ink-3); text-align: right; }
+.ribbon { position: relative; margin: 0 -6px; }
+.ribbon .spine { position: absolute; left: 68px; width: 2px; top: 18px; bottom: 18px; background: rgba(91, 192, 222, 0.28); border-radius: 1px; }
+.yr-row { position: relative; display: grid; grid-template-columns: 58px 22px minmax(0, 1fr); align-items: start; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; border-radius: 12px; }
+.yr-row.cur { background: var(--night-4); }
+button.yr-row:active { background: var(--night-3); }
+.yr-row .y { font-family: var(--display); font-size: 23px; font-weight: 600; color: var(--sand); text-align: right; line-height: 24px; font-variant-numeric: lining-nums; }
+.yr-row .node { justify-self: center; margin-top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px var(--night-0); position: relative; z-index: 1; }
+.yr-row.cur .node { box-shadow: 0 0 0 3px var(--night-4); background: var(--sky); }
+.yr-row .what { display: block; min-width: 0; padding-right: 8px; }
+.yr-row .cs { display: block; font-size: 15px; line-height: 22px; color: var(--ink); }
+.yr-row .cn { white-space: nowrap; margin-right: 12px; }
+.yr-row .cn:last-child { margin-right: 0; }
+.yr-row .cs .fl { font-family: -apple-system, system-ui, sans-serif; margin-right: 5px; }
+.yr-row .lv { color: var(--sand); font-size: 12.5px; }
+.yr-row .ci { display: block; font-size: 12.5px; line-height: 17px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yr-row.pause { min-height: 30px; padding: 6px 0; }
+.yr-row.pause .y { font-size: 15px; line-height: 18px; color: var(--ink-3); }
+.yr-row.pause .node { width: 5px; height: 5px; margin-top: 7px; background: var(--slate); }
+.yr-row.pause .ci { line-height: 18px; }
+.yr-row.next .y { font-family: var(--ui); font-size: 15px; font-weight: 600; line-height: 22px; color: var(--sky); }
+.yr-row.next .node { width: 11px; height: 11px; margin-top: 6px; background: var(--night-0); border: 2px solid var(--sky); }
 /* раунд 4: без тени сверху — читаемость держит лёгкая тень у текста */
 #topbar::before, #topbar.compact::before { display: none; }
 #stats .n, #stats .u, #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.35); }
@@ -463,7 +507,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
    #0B132B и #1C2541 — холст: фон и карточки, акцентами не считаются. */
 :root { --sand: #F4D6B0; --slate: #3A506B; --frame: #3A506B; --track: #3A506B; }
 /* песок: антиква */
-#stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .city-head h2, .empty h2, .year .y, .facts-row .f .v, .path-card .name { color: var(--sand); }
+#stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .city-head h2, .empty h2, .year .y, .facts-row .f .v, .path-card .name { color: var(--lived); }
 #splash .wm { color: var(--amber-ink); }
 /* сланец: каркас */
 .list, .row.single, .visa, .prompt-row, .field, .seg, .search input, .yeargrid button, .chips button, .qy-chips button { box-shadow: inset 0 0 0 1px var(--frame); }
@@ -516,7 +560,6 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .empty .home .link::after { content: ''; position: absolute; inset: -13px -10px; }
 /* «Даты»: ▶ — сланцевая кнопка с янтарной иконкой (сплошной янтарь остаётся у «+») */
 .path-card .ctl button.play { background: var(--slate); color: var(--amber-ink); }
-.path-card .kick:empty { display: none; }
 /* тост «рекорд года»: тонкая янтарная рамка, число песком антиквой, в одну строку */
 #toast.record { box-shadow: 0 0 0 1px var(--amber), 0 12px 32px rgba(0,0,0,0.45); white-space: nowrap; max-width: none; }
 #toast.record b { font-family: var(--display); font-size: 21px; font-weight: 600; line-height: 1; color: var(--sand); font-variant-numeric: lining-nums; }
@@ -568,7 +611,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 
 /* ——— шаг 3: длинное имя страны не залезает под кнопки (320px: «Центральноафриканская Республика») */
 /* подзаголовок «Дат» на узком экране переносится на вторую строку, а не обрезается многоточием */
-.path-card .sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+/* v41: «Даты» — подзаголовок снова в одну строку с многоточием: карточка фиксированной высоты 84px не прыгает */
 .ch h2 { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 @media (max-width: 380px) { .ch h2 { font-size: 30px; } .ch .fl { font-size: 34px; } }
 @media (max-width: 340px) { .ch h2 { font-size: 26px; } }

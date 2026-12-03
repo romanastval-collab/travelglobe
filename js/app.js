@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '40';
+const VERSION = '41';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -141,7 +141,7 @@ async function boot() {
   $('#btn-add').onclick = () => openAdd(ui.selected ? { country: store.country(ui.selected) } : {});
   $('#btn-map').onclick = openMapPopover;
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
-  window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); });
+  window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); pathRedraw?.(); });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const hadController = !!navigator.serviceWorker.controller;
@@ -768,44 +768,117 @@ function pathData() {
   const Y0 = dated.length ? pathFirst(dated[0]) : nowYear, Y1 = nowYear;
   const byYear = new Map(); for (const c of dated) { const y = pathFirst(c); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(c); }
   let rec = null, recN = 1; for (const [y, a] of byYear) if (a.length > recN) { recN = a.length; rec = y; }
-  return { dated, undated, Y0, Y1, byYear, rec };
+  return { dated, undated, Y0, Y1, byYear, rec, recN };
 }
+// «Рекорды» под графиком — только осмысленные: мало данных — меньше плиток или ни одной
+function pathRecords(P) {
+  const out = [];
+  if (P.dated.length < 3) return out;
+  if (P.rec && P.recN >= 2) { const a = P.byYear.get(P.rec); out.push({ v: String(P.rec), t: `Рекорд: ${a.length} ${plural(a.length, 'страна', 'страны', 'стран')}`, em: a.map(c => c.name).join(', ') }); }
+  let best = 0, bs = 0, run = 0, rs = 0;
+  for (let y = P.Y0; y <= P.Y1; y++) { if (P.byYear.has(y)) { if (!run) rs = y; run++; if (run > best) { best = run; bs = rs; } } else run = 0; }
+  if (best >= 3) out.push({ v: String(best), small: plural(best, 'год', 'года', 'лет'), t: 'подряд с новой страной', em: `${bs} — ${bs + best - 1}` });
+  const firstC = new Map(); for (const c of P.dated) if (c.continent && !firstC.has(c.continent)) firstC.set(c.continent, pathFirst(c));
+  if (firstC.size >= 2) {
+    const rest = [...firstC].slice(1);
+    out.push({ v: String(firstC.size), t: plural(firstC.size, 'континент', 'континента', 'континентов'), em: rest.slice(0, 3).map(([k, y]) => `${CONTINENTS[k] || k} с ${y}`).join(', ') + (rest.length > 3 ? ` и ещё ${rest.length - 3}` : '') });
+  }
+  return out;
+}
+let pathRedraw = null;       // перерисовать график «Дат» под новую ширину (поворот, смена окна)
 function pathView() {
   const P = pathData();
+  pathRedraw = null;
   const wrap = h('div', { class: 'path' });
   const kick = h('div', { class: 'kick' }), name = h('div', { class: 'name' }), sub = h('div', { class: 'sub' });
   const play = h('button', { class: 'play', 'aria-label': 'Проиграть путь', html: PLAY_SVG });
   const restart = h('button', { 'aria-label': 'С начала', html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg>' });
   const curve = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  curve.setAttribute('viewBox', '0 0 360 108'); curve.setAttribute('preserveAspectRatio', 'none'); curve.classList.add('curve');
+  curve.classList.add('curve');
   const setCard = (k, n, iso, t, lived) => { kick.textContent = k; kick.className = 'kick' + (lived ? ' lived' : ''); name.replaceChildren(iso ? h('span', { class: 'fl' }, flag(iso)) : '', h('span', null, n)); sub.textContent = t; };
   const order = new Map(P.dated.map((c, i) => [c.id, i + 1]));
   const eventCard = (c) => {
     const y = pathFirst(c), cities = c.cities.slice(0, 3).map(x => x.name).join(', ');
-    if (c.status === 'lived') return setCard(`${y} · ${order.get(c.id) === 1 ? 'начало пути' : 'переезд'}`, c.name, c.iso2, c.lived?.to ? `${gw('Жили', 'Жил', 'Жила')} здесь с ${c.lived.from} по ${c.lived.to} год` : `${gw('Живёте', 'Живу', 'Живу')} здесь с ${c.lived.from} года`, true);
+    if (c.status === 'lived') return setCard(`${y} · ${order.get(c.id) === 1 ? 'начало пути' : 'переезд'}`, c.name, c.iso2, c.lived?.to ? `${gw('Жили', 'Жил', 'Жила')} здесь ${c.lived.from}–${c.lived.to}` : `${gw('Живём', 'Живу', 'Живу')} здесь с ${c.lived.from} года`, true);
     setCard(`${order.get(c.id)}-я страна · впервые в ${y}`, c.name, c.iso2, cities || c.region);
   };
-  // кривая роста
-  const total = store.countries.length, span = Math.max(1, P.Y1 - P.Y0);
-  const cum = []; { let n = 0; for (let y = P.Y0; y <= P.Y1; y++) { n += (P.byYear.get(y) || []).length; cum.push(n); } }
-  const X = y => 14 + (y - P.Y0) / span * 332, Yc = n => 84 - n / Math.max(1, total) * 70;
-  const lived = store.countries.filter(c => c.status === 'lived' && c.lived).sort((a, b) => a.lived.from - b.lived.from);
-  const drawCurve = (year) => {
-    const cy = Math.min(P.Y1, Math.max(P.Y0, year)), n = cum[cy - P.Y0];
-    let d = `M${X(P.Y0)},${Yc(0)}`, past = d;
-    for (let y = P.Y0; y <= P.Y1; y++) { const seg = `L${X(y)},${Yc(cum[y - P.Y0 - 1] || 0)}L${X(y)},${Yc(cum[y - P.Y0])}`; d += seg; if (y <= cy) past += seg; }
-    const bands = lived.map((c, i) => { const x0 = X(Math.max(P.Y0, c.lived.from)), x1 = X(c.lived.to ?? P.Y1); return `<rect x="${x0}" y="92" width="${Math.max(2, x1 - x0)}" height="3" rx="1.5" fill="#F4D6B0" opacity="${i % 2 ? '.4' : '.7'}"/><text x="${x0}" y="88" fill="#F4D6B0" font-size="11">${c.lived.from} · ${esc(c.name)}</text>`; }).join('');
-    curve.innerHTML = `<line x1="${X(P.Y0)}" x2="${X(P.Y1)}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="rgba(243, 240, 234,.08)" stroke-dasharray="3 4"/>
-      <text x="${X(P.Y0)}" y="${Yc(total) - 4}" fill="#8A9AB3" font-size="11">${total} — все ваши страны</text>${bands}
-      <text x="${X(P.Y1)}" y="105" fill="#8A9AB3" font-size="11" text-anchor="end">сейчас</text>
-      <path d="${d}" fill="none" stroke="rgba(243, 240, 234,.18)" stroke-width="2"/>
-      <path d="${past}" fill="none" stroke="#5BC0DE" stroke-width="2.5" stroke-linejoin="round"/>
-      <line x1="${X(cy)}" x2="${X(cy)}" y1="10" y2="88" stroke="rgba(91, 192, 222,.45)"/>
-      <circle cx="${X(cy)}" cy="${Yc(n)}" r="6" fill="#0B132B" stroke="#F3F0EA" stroke-width="2"/>`;
+  // ——— «Река времени»: накопительная площадь «сколько стран к этому году»; viewBox в настоящих пикселях — надписи не тянутся
+  const total = Math.max(1, store.countries.length);
+  const CH = 164, L = 10, R = 10, TOP = 34, BASE = CH - 30;
+  const A0 = Math.min(P.Y0, P.Y1 - 3), span = Math.max(1, P.Y1 - A0);   // у новичка ось хотя бы на 4 года
+  const cum = new Map(); { let n = 0; for (let y = A0; y <= P.Y1; y++) { n += (P.byYear.get(y) || []).length; cum.set(y, n); } }
+  const cumAt = y => y < A0 ? 0 : cum.get(Math.min(y, P.Y1));
+  let W = 320;
+  const X = y => L + (y - A0) / span * (W - L - R), Yc = n => BASE - n / total * (BASE - TOP);
+  const livedC = store.countries.filter(c => c.status === 'lived' && c.lived).sort((a, b) => a.lived.from - b.lived.from);
+  const bead = (x, y, iso, pop) => `<g class="bead${pop ? ' pop' : ''}"><circle cx="${x}" cy="${y}" r="11" fill="#1C2541" stroke="#0B132B" stroke-width="2"/><text x="${x}" y="${y + 4.6}" text-anchor="middle" font-size="12.6" class="fl">${flag(iso)}</text></g>`;
+  let drawn = '';
+  curve.setAttribute('role', 'slider'); curve.setAttribute('tabindex', '0'); curve.setAttribute('aria-label', 'Год на глобусе');
+  curve.setAttribute('aria-valuemin', String(A0)); curve.setAttribute('aria-valuemax', String(P.Y1));
+  const drawCurve = (year, all) => {
+    W = Math.round(curve.getBoundingClientRect().width) || Math.max(260, (($('#sheet-body')?.clientWidth) || innerWidth) - 32);
+    curve.setAttribute('viewBox', `0 0 ${W} ${CH}`); curve.setAttribute('width', W); curve.setAttribute('height', CH);
+    const cy = Math.min(P.Y1, Math.max(A0, year)), n = cumAt(year), xc = X(cy), yc = Yc(n);
+    let S = `<defs><linearGradient id="reka-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5BC0DE" stop-opacity=".42"/><stop offset="1" stop-color="#5BC0DE" stop-opacity=".03"/></linearGradient></defs>`;
+    // новые страны выбранного года — флаги над ступенькой (при ▶ — по очереди, до текущей)
+    let news = all ? [] : (P.byYear.get(year) || []);
+    const fi = pathState?.focus ? news.findIndex(c => c.id === pathState.focus) : -1;
+    if (fi >= 0) news = news.slice(0, fi + 1);
+    const labW = (String(total).length + 19) * 6.2;
+    const labLeft = xc + news.length * 11 > W - R - labW - 8 && (news.length > 0 || yc - Yc(total) < 16);   // бегунок или флаги под подписью — подпись влево
+    S += `<line x1="${L}" x2="${W - R}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="#F3F0EA" stroke-opacity=".1" stroke-dasharray="3 4"/>`;
+    S += `<text x="${labLeft ? L : W - R}" y="${Yc(total) - 6}" fill="#8A9AB3" font-size="11.5" text-anchor="${labLeft ? 'start' : 'end'}">${total} — все ваши страны</text>`;
+    S += `<line x1="${L}" x2="${W - R}" y1="${BASE}" y2="${BASE}" stroke="#F3F0EA" stroke-opacity=".1"/>`;
+    let d = `M${X(A0)},${Yc(0)}`, past = d;
+    for (let y = A0; y <= P.Y1; y++) { const s = `L${X(y)},${Yc(cumAt(y - 1))}L${X(y)},${Yc(cumAt(y))}`; d += s; if (y <= year) past += s; }
+    // дальше бегунка — тонкая пунктирная, до бегунка — голубая река
+    S += `<path d="${d}" fill="none" stroke="#F3F0EA" stroke-opacity=".22" stroke-width="1.3" stroke-dasharray="3 3"/>`;
+    if (year >= A0) S += `<path d="${past}L${xc},${yc}L${xc},${BASE}L${X(A0)},${BASE}Z" fill="url(#reka-g)"/><path d="${past}" fill="none" stroke="#5BC0DE" stroke-width="2" stroke-linejoin="round"/>`;
+    // жили: песочная полоса по основанию + подпись (форма и слово, не только цвет)
+    let labEnd = -Infinity;
+    for (const c of livedC) {
+      const from = c.lived.from, to = c.lived.to ?? P.Y1, on = from <= year;
+      const x0 = X(Math.max(A0, from)), x1 = X(Math.min(P.Y1, Math.max(from, to)));
+      S += `<rect x="${x0}" y="${BASE - 7}" width="${Math.max(4, x1 - x0)}" height="4" rx="2" fill="#F4D6B0" fill-opacity="${on ? .9 : .3}"/>`;
+      if (!on) continue;
+      const t = `${gw('жили', 'жил', 'жила')} · ${c.name}`, tw = t.length * 6;
+      const left = x0 - 4 - tw >= L, tx = left ? x0 - 4 : x1 + 4, ts = left ? tx - tw : tx;
+      if (ts < labEnd + 6 || (!left && ts + tw > W - R)) continue;
+      labEnd = ts + tw;
+      S += `<text x="${tx}" y="${BASE - 3}" fill="#F4D6B0" font-size="11" text-anchor="${left ? 'end' : 'start'}">${esc(t)}</text>`;
+    }
+    // бусины прошлых лет с новыми странами
+    for (const y of P.byYear.keys()) if (y <= year && !(y === cy && !all)) S += `<circle cx="${X(y)}" cy="${Yc(cumAt(y))}" r="2.6" fill="#F2A541"/>`;
+    // ось годов: шаг подбирается по ширине; у бегунка и у «сейчас» подписи не наезжают
+    const ppy = (W - L - R) / span, st = [1, 2, 5, 10, 20, 50].find(s => s * ppy >= 70) || 50;
+    const plaque = Math.max(23, Math.min(W - 23, xc));
+    for (let y = A0; y <= P.Y1; y += st) {
+      if (X(P.Y1) - X(y) < 54 || Math.abs(X(y) - plaque) < 40) continue;
+      S += `<text class="yr" x="${X(y)}" y="${CH - 5}" fill="#8A9AB3" font-size="14" text-anchor="${y === A0 ? 'start' : 'middle'}">${y}</text>`;
+    }
+    if (X(P.Y1) - plaque > 56) S += `<text x="${X(P.Y1)}" y="${CH - 5}" fill="#8A9AB3" font-size="11.5" text-anchor="end">сейчас</text>`;
+    // бегунок: линия, кружок на реке, плашка «выбрано» с годом антиквой
+    S += `<line x1="${xc}" x2="${xc}" y1="${all ? Yc(total) : yc}" y2="${BASE}" stroke="#5BC0DE" stroke-opacity=".55" stroke-width="1.5"/>`;
+    const key = `${year}:${news.length}`, pop = key !== drawn && drawn.split(':')[0] !== '';
+    if (news.length) {
+      const shown = news.length > 6 ? news.slice(0, 5) : news, more = news.length - shown.length, k = shown.length + (more ? 1 : 0);
+      let bx = Math.max(14, Math.min(W - 14 - (k - 1) * 22, xc - (k - 1) * 11));
+      shown.forEach((c, i) => { S += bead(bx + i * 22, yc - 22, c.iso2, pop && (i === shown.length - 1 || key.split(':')[0] !== drawn.split(':')[0])); });
+      if (more) S += `<text x="${bx + shown.length * 22}" y="${yc - 18}" fill="#AAB7CA" font-size="11.5" text-anchor="middle">+${more}</text>`;
+    }
+    drawn = key;
+    S += `<circle cx="${xc}" cy="${yc}" r="5.5" fill="#0B132B" stroke="#F3F0EA" stroke-width="2"/>`;
+    S += `<rect x="${plaque - 23}" y="${CH - 21}" width="46" height="21" rx="10.5" fill="#314462"/><text class="yr" x="${plaque}" y="${CH - 5}" fill="#F3F0EA" font-size="16" font-weight="600" text-anchor="middle">${cy}</text>`;
+    curve.innerHTML = S;
+    curve.setAttribute('aria-valuenow', String(cy));
+    curve.setAttribute('aria-valuetext', `${cy}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
   };
+  // ——— лента «Год за годом»
+  const rows = [];
+  const markRibbon = (y, all) => { for (const r of rows) { const on = !all && y >= r.y0 && y <= r.y1; r.el.classList.toggle('cur', on); if (on) r.el.setAttribute('aria-current', 'true'); else r.el.removeAttribute('aria-current'); } };
   const show = (year, focus = null, all = false) => {
     const was = focus && pathState ? visibleStatus(focus) : null;
-    pathState = { year, focus: focus ? focus.id : null, all }; syncGlobe(); renderStats(); drawCurve(all ? P.Y1 : year);
+    pathState = { year, focus: focus ? focus.id : null, all }; syncGlobe(); renderStats(); drawCurve(all ? P.Y1 : year, all); markRibbon(year, all);
     // страна загорается ~0,7 с (с «уменьшением движения» — сразу)
     if (focus && !was && visibleStatus(focus) && !matchMedia('(prefers-reduced-motion: reduce)').matches) { globe.ignite = { id: focus.id, t0: performance.now(), dur: 700 }; globe.dirty = true; }
   };
@@ -823,7 +896,7 @@ function pathView() {
     for (; yi <= P.Y1; yi++, ei = 0) {
       const evs = P.byYear.get(yi) || [];
       if (!evs.length) { show(yi); await wait(160); if (my !== pathRun) return; continue; }
-      if (yi === P.rec && ei === 0) toast(h('span', null, `${yi} — рекорд: `, h('b', null, String(evs.length)), ` ${plural(evs.length, 'новая страна', 'новые страны', 'новых стран')}`), 1600, 'record');
+      if (yi === P.rec && ei === 0) toast(h('span', null, `${yi} — рекорд: `, h('b', null, String(evs.length)), ` ${plural(evs.length, 'новая страна', 'новые страны', 'новых стран')}`), 1600, 'record');
       for (; ei < evs.length; ei++) {
         const c = evs[ei];
         show(yi - 1, c); eventCard(c);
@@ -840,19 +913,27 @@ function pathView() {
   };
   play.onclick = () => { if (pathPlaying) { setPlaying(false); pathRun++; } else { setPlaying(true); run(); } };
   restart.onclick = () => { pathRun++; yi = P.Y0; ei = 0; setPlaying(true); run(); };
-  const scrub = (clientX) => {
-    const r = curve.getBoundingClientRect();
-    const y = Math.round(P.Y0 + Math.max(0, Math.min(1, ((clientX - r.left) / r.width * 360 - 14) / 332)) * span);
+  // выбрать год: протяжка по графику, клавиши, тап по году в ленте
+  const pick = (y) => {
+    y = Math.max(A0, Math.min(P.Y1, y));
+    if (!pathPlaying && pathState && !pathState.all && pathState.year === y) return;
     pathRun++; setPlaying(false);
     const evs = P.dated.filter(c => pathFirst(c) <= y), last = evs[evs.length - 1];
     show(y, last && pathFirst(last) === y ? last : null);
-    if (last) { eventCard(last); if (pathFirst(last) !== y) kick.textContent = `${y} · новых стран не было`; }
-    else setCard(String(y), 'Пока ни одной', null, '');
+    if (last) { eventCard(last); if (pathFirst(last) !== y) { kick.textContent = `${y} · новых стран не было`; kick.className = 'kick'; } }
+    else setCard(`${y} · ещё до первой поездки`, 'Пока ни одной', null, `Первая страна — в ${P.Y0}`);
     yi = y + 1; ei = 0;
   };
-  curve.addEventListener('pointerdown', e => { curve.setPointerCapture(e.pointerId); scrub(e.clientX); });
+  const flyToYear = () => { const evs = P.dated.filter(c => pathFirst(c) <= (pathState?.year ?? P.Y1)); const fit = evs.length && globe.fitFor([], evs.flatMap(c => c.cities)); if (fit) flyTo(fit.lon, Math.max(-30, Math.min(50, fit.lat)), globe.flat ? flatOverviewK() : 1); };
+  const scrub = (clientX) => { const r = curve.getBoundingClientRect(); pick(Math.round(A0 + Math.max(0, Math.min(1, (clientX - r.left - L) / Math.max(1, r.width - L - R))) * span)); };
+  curve.addEventListener('pointerdown', e => { curve.classList.remove('kb'); curve.setPointerCapture(e.pointerId); scrub(e.clientX); });
   curve.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') scrub(e.clientX); });
-  curve.addEventListener('pointerup', () => { const evs = P.dated.filter(c => pathFirst(c) <= (pathState?.year ?? P.Y1)); const fit = evs.length && globe.fitFor([], evs.flatMap(c => c.cities)); if (fit) flyTo(fit.lon, Math.max(-30, Math.min(50, fit.lat)), globe.flat ? flatOverviewK() : 1); });
+  curve.addEventListener('pointerup', flyToYear);
+  curve.addEventListener('keydown', e => {
+    const cur = pathState && !pathState.all ? pathState.year : P.Y1;
+    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+    if (d) { e.preventDefault(); curve.classList.add('kb'); pick(cur + d); flyToYear(); }
+  });
 
   if (!P.dated.length) {
     wrap.append(h('div', { class: 'empty' }, h('h2', null, 'Ваш путь по годам'),
@@ -860,15 +941,45 @@ function pathView() {
       h('button', { class: 'btn', onclick: openQuickYears }, ico('calendar', 18), 'Отметить годы')));
     return wrap;
   }
-  wrap.append(h('div', { class: 'path-card' }, h('div', { class: 'info' }, kick, name, sub), h('div', { class: 'ctl' }, restart, play)), curve,
-    h('div', { class: 'hint' }, 'Ведите пальцем по кривой — глобус покажет мир в тот год'));
+  wrap.append(h('div', { class: 'path-card' }, h('div', { class: 'info' }, kick, name, sub), h('div', { class: 'ctl' }, restart, play)), curve);
   if (P.undated.length) wrap.append(h('button', { class: 'prompt-row', onclick: openQuickYears },
     h('span', { class: 'ico' }, ico('calendar', 20)),
     h('div', null, h('div', { class: 't' }, `${P.undated.length} ${plural(P.undated.length, 'страна', 'страны', 'стран')} без года`),
       h('div', { class: 's' }, `${P.undated.slice(0, 3).map(c => c.name).join(', ')}${P.undated.length > 3 ? ' и ещё ' + (P.undated.length - 3) : ''} — загорятся в конце`))));
+  // ——— «Рекорды»: считаются из данных; у новичка их нет
+  const recs = pathRecords(P);
+  if (recs.length) wrap.append(h('div', { class: 'path-recs n' + recs.length }, ...recs.map(r => h('div', { class: 'rec' },
+    h('div', { class: 'v' }, r.v, r.small ? h('small', null, ' ' + r.small) : null), h('div', { class: 't' }, r.t), h('div', { class: 'em' }, r.em)))));
+  const tap = (y) => () => { haptic(); pick(y); flyToYear(); };
+  const rib = h('div', { class: 'ribbon' }, h('div', { class: 'spine', 'aria-hidden': 'true' }));
+  for (let y = P.Y0; y <= P.Y1; y++) {
+    const a = P.byYear.get(y);
+    if (!a) {   // годы без новых стран свёрнуты в тонкую строку; несколько подряд — одной строкой
+      let e = y; while (e + 1 <= P.Y1 && !P.byYear.get(e + 1)) e++;
+      const txt = e === P.Y1 ? 'пока без новых стран' : 'без новых стран';
+      const el = h('button', { class: 'yr-row pause', 'aria-label': `${e > y ? `${y}–${e}` : y} — ${txt}`, onclick: tap(y) },
+        h('span', { class: 'y' }, e > y ? `${y}–${String(e).slice(2)}` : String(y)), h('span', { class: 'node' }), h('span', { class: 'what' }, h('span', { class: 'ci' }, txt)));
+      rows.push({ el, y0: y, y1: e }); rib.append(el); y = e; continue;
+    }
+    const cs = [];
+    for (const c of [...a, ...store.countries.filter(c => !a.includes(c))]) for (const x of c.cities) if ((x.years || []).includes(y) || (a.includes(c) && !(x.years || []).length)) cs.push(x.name);
+    const cities = [...new Set(cs)];
+    const names = h('span', { class: 'cs' }, ...a.map(c => h('span', { class: 'cn' }, h('span', { class: 'fl' }, flag(c.iso2)), c.name,
+      c.status === 'lived' && c.lived ? h('span', { class: 'lv' }, c.lived.to ? ` · ${gw('жили', 'жил', 'жила')} до ${c.lived.to}` : ` · ${gw('живём', 'живу', 'живу')} здесь`) : null)));
+    const el = h('button', { class: 'yr-row', onclick: tap(y) }, h('span', { class: 'y' }, String(y)), h('span', { class: 'node' }),
+      h('span', { class: 'what' }, names, cities.length ? h('span', { class: 'ci' }, cities.slice(0, 6).join(', ') + (cities.length > 6 ? ` и ещё ${cities.length - 6}` : '')) : null));
+    rows.push({ el, y0: y, y1: y }); rib.append(el);
+  }
+  const wishes = store.all.filter(c => c.status === 'wish');
+  if (wishes.length) rib.append(h('div', { class: 'yr-row next' }, h('span', { class: 'y' }, gw('Хотим', 'Хочу', 'Хочу')), h('span', { class: 'node' }),
+    h('span', { class: 'what' }, h('span', { class: 'cs' }, wishes.slice(0, 3).map(c => c.name).join(', ') + (wishes.length > 3 ? ` и ещё ${wishes.length - 3}` : '')), h('span', { class: 'ci' }, 'следующая страна загорится здесь'))));
+  wrap.append(h('div', { class: 'path-h' }, h('h3', null, 'Год за годом'), h('span', null, 'нажмите год — глобус покажет его')), rib);
   // 12А: «С 1998 года» — год первой страны; всегда правда и не повторяет число стран сверху
-  setCard('', P.Y0 >= nowYear ? 'В этом году' : `С ${P.Y0} года`, null, '▶ — страны загорятся по годам');
-  drawCurve(pathState && !pathState.all ? pathState.year : P.Y1);
+  setCard('Путь по годам', P.Y0 >= nowYear ? 'В этом году' : `С ${P.Y0} года`, null, '▶ — страны загорятся по годам');
+  const redraw = () => { const all = !pathState || pathState.all; drawCurve(all ? P.Y1 : pathState.year, all); };
+  pathRedraw = () => { if (curve.isConnected) redraw(); };
+  redraw(); markRibbon(pathState?.year ?? P.Y1, !pathState || pathState.all);
+  requestAnimationFrame(() => pathRedraw?.());   // после вставки в шторку — точная ширина
   return wrap;
 }
 function stopPath() { pathRun++; pathPlaying = false; pathState = null; syncGlobe(); renderStats(); }
@@ -2064,6 +2175,8 @@ function openConfirmCountry(cat, defaultStatus) {
 function openManyCountries(status = 'visited') {
   const wish = status === 'wish';
   const picked = new Set();
+  // в «Планах» по умолчанию прячем страны, где уже были или жили
+  let hideBeen = (() => { try { return localStorage.getItem('world-hide-been') !== '0'; } catch { return true; } })();
   const input = h('input', { type: 'search', placeholder: 'Найти страну', 'aria-label': 'Найти страну', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
   const grid = h('div');
   const count = h('div', { class: 'many-count', 'aria-live': 'polite' });
@@ -2087,7 +2200,8 @@ function openManyCountries(status = 'visited') {
     const q = input.value.trim().toLowerCase();
     const out = [];
     for (const [k, t] of Object.entries(CONTINENTS)) {
-      const cs = store.catalog.filter(c => c.continent === k && (!q || c.name.toLowerCase().includes(q))).sort(byName);
+      const cs = store.catalog.filter(c => c.continent === k && (!q || c.name.toLowerCase().includes(q))
+        && !(wish && hideBeen && store.country(c.id) && store.country(c.id).status !== 'wish')).sort(byName);
       if (!cs.length) continue;
       out.push(sec(t), h('div', { class: 'many-grid' }, cs.map(cell)));
     }
@@ -2096,7 +2210,11 @@ function openManyCountries(status = 'visited') {
   input.addEventListener('input', draw);
   const m = modal({ title: wish ? 'Куда хотите поехать' : 'Где вы были', left: 'Отмена', full: true,
     content: [h('div', { class: 'search many-search' }, h('span', { class: 'ico', html: svg.search }), input),
-      h('div', { class: 'note', style: 'padding-top:0' }, wish ? 'Отметьте страны мечты\u00A0— они подсветятся на глобусе голубым.' : 'Отметьте все страны сразу\u00A0— годы, города и фото можно добавить потом.'), grid] });
+      h('div', { class: 'note', style: 'padding-top:0' }, wish ? 'Отметьте страны мечты\u00A0— они подсветятся на глобусе голубым.' : 'Отметьте все страны сразу\u00A0— годы, города и фото можно добавить потом.'),
+      wish ? h('label', { class: 'check-row' },
+        h('input', { type: 'checkbox', checked: hideBeen, onchange: (e) => { hideBeen = e.target.checked; try { localStorage.setItem('world-hide-been', hideBeen ? '1' : '0'); } catch { } draw(); } }),
+        h('span', null, gw('Скрыть страны, где уже были', 'Скрыть страны, где уже был', 'Скрыть страны, где уже была'))) : null,
+      grid] });
   m.root.classList.add('many');
   addBtn.onclick = () => {
     const n = store.addCountries([...picked].map(id => store.byId.get(id)).filter(Boolean), status); if (!n) return;
