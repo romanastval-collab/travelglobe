@@ -43,15 +43,15 @@ export const ICONS = {
   pin: 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 };
 export const PLACE_KINDS = {
-  restaurant: { title: 'Ресторан', color: '#F08A4B' },
-  cafe: { title: 'Кафе', color: '#C9A06B' },
-  bar: { title: 'Бар', color: '#E06C9F' },
-  sight: { title: 'Музей', color: '#6E9BF5' },
-  nature: { title: 'Природа', color: '#5DBE8A' },
-  beach: { title: 'Пляж', color: '#4FB7D3' },
-  hotel: { title: 'Отель', color: '#A48BF0' },
-  shop: { title: 'Магазин', color: '#E7A0C4' },
-  tip: { title: 'Совет', color: '#E9C46A' },
+  restaurant: { title: 'Ресторан', color: '#F28058' },
+  cafe: { title: 'Кафе', color: '#A77445' },
+  bar: { title: 'Бар', color: '#D9639C' },
+  sight: { title: 'Музей', color: '#CEC1FA' },
+  nature: { title: 'Природа', color: '#67C377' },
+  beach: { title: 'Пляж', color: '#94E5E2' },
+  hotel: { title: 'Отель', color: '#9B6BCE' },
+  shop: { title: 'Магазин', color: '#F6A3AF' },
+  tip: { title: 'Совет', color: '#EBD96E' },
 };
 
 export const flag = (iso2) => iso2 ? String.fromCodePoint(...[...iso2.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : '🏳️';

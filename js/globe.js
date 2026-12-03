@@ -1,5 +1,7 @@
 // Ночной глобус: ортографическая проекция на canvas с отсечением по горизонту.
 const D2R = Math.PI / 180;
+// синий пин чуть спокойнее (OKLCH 0.60 / 0.155 / 259): белые цифры кластера 4.0:1
+export const PIN = '#427EDB';
 
 export function toVec(lon, lat) {
   const l = lon * D2R, p = lat * D2R, cp = Math.cos(p);
@@ -271,7 +273,7 @@ export class Globe {
     const lx = cx - R * 0.3, ly = cy - R * 0.35;
     if (!T && !this.flat) {
       const og = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.5);
-      og.addColorStop(0, '#3A506B'); og.addColorStop(1, '#0B132B');
+      og.addColorStop(0, '#223050'); og.addColorStop(1, '#0B132B');   // «Схема»: вода темнее суши #2E3D5E, как на плоской карте
       ctx.fillStyle = og;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
     }
@@ -281,20 +283,26 @@ export class Globe {
     if (FL) {
       const top = cy - (90 - this.lat0) * fk, bot = cy + (90 + this.lat0) * fk;
       ctx.beginPath(); ctx.rect(0, top, this.w, bot - top); ctx.clip();
-      if (!T) { ctx.fillStyle = '#1C2541'; ctx.fillRect(0, top, this.w, bot - top); }
+      if (!T) { ctx.fillStyle = '#121B33'; ctx.fillRect(0, top, this.w, bot - top); }
     } else {
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
       if (!T) this.graticule(ctx, R, cx, cy);
     }
 
     const src = ((this.interacting || this.moving) && this.lo) ? this.lo : (this.hi || this.lo);
+    // «Даты»: страна загорается ~0,7 с — обводка песком → заливка янтарём со вспышкой → обычный вид
+    const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
+    if (ig && igP >= 1) this.ignite = null;
     if (src) {
-      const paths = { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), sel: new Path2D() };
+      const paths = { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), sel: new Path2D(), ign: new Path2D() };
       const margin = Math.hypot(this.w, this.h);
       for (const [id, rings] of src) {
-        const st = this.styles.get(id);
-        const key = id === this.selected ? 'sel' : (st || 'base');
+        let st = this.styles.get(id);
+        const igHere = ig && igP < 1 && id === ig.id;
+        if (igHere && igP < 0.45) st = null;                 // первая фаза: заливки ещё нет, только контур
+        const key = id === this.selected && !(igHere && igP < 0.45) ? 'sel' : (st || 'base');
         for (const r of rings) {
+          if (igHere) { if (FL) this.ringPathFlat(paths.ign, r); else this.ringPath(paths.ign, r, R, cx, cy); }
           if (FL) { if (fk * r.rad / D2R < 0.35 && key === 'base') continue; this.ringPathFlat(paths[key], r); continue; }
           const c = r.c, v = this.view(c[0], c[1], c[2]);
           if (v[2] < -r.sinRad) continue;                   // целиком за горизонтом
@@ -311,29 +319,43 @@ export class Globe {
         // фото-режим: свои страны светятся поверх снимка, чужие — только тонкая граница
         // «свет там, где вы были»: свечение своих стран делает шейдер (маска), здесь — только тонкие границы
         const night = this.textured === 'night';
-        const lw = Math.min(1.5, 0.8 + R / 1500);
+        // обводки ~2 px и заметная заливка — карта читается и на солнце
+        const lw = Math.min(2, 1.3 + R / 1200);
         ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
-        ctx.fillStyle = night ? 'rgba(242, 165, 65,0.12)' : 'rgba(242, 165, 65,0.10)'; ctx.fill(paths.visited); ctx.fill(paths.lived);
+        ctx.fillStyle = night ? 'rgba(242, 165, 65,0.14)' : 'rgba(242, 165, 65,0.18)'; ctx.fill(paths.visited);
         ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
-        ctx.strokeStyle = '#F4D6B0'; ctx.stroke(paths.lived);
-        ctx.fillStyle = 'rgba(91, 192, 222,0.12)'; ctx.fill(paths.wish);
-        ctx.setLineDash([3, 3]); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 1; ctx.stroke(paths.wish); ctx.setLineDash([]);
+        // «Жили» — песок: своя заливка, а не янтарная, как у «Были»
+        ctx.fillStyle = 'rgba(244, 214, 176,0.22)'; ctx.fill(paths.lived);
+        ctx.strokeStyle = '#F4D6B0'; ctx.lineWidth = lw; ctx.stroke(paths.lived);
+        // «Хочу»: голубая заливка и пунктир на тёмной подложке — виден и на океане
+        ctx.fillStyle = 'rgba(91, 192, 222,0.20)'; ctx.fill(paths.wish);
+        ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = lw + 2; ctx.stroke(paths.wish);
+        ctx.setLineDash([5, 4]); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 2; ctx.stroke(paths.wish); ctx.setLineDash([]);
+        // выбранная: заливка цветом статуса, белая обводка 3 px без свечения
         const selSt = this.styles.get(this.selected);
-        ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.22)' : 'rgba(242, 165, 65,0.16)'; ctx.fill(paths.sel);
-        ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 2; ctx.stroke(paths.sel);
+        ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.22)' : selSt === 'lived' ? 'rgba(244, 214, 176,0.22)' : selSt ? 'rgba(242, 165, 65,0.18)' : 'rgba(243, 240, 234,0.08)'; ctx.fill(paths.sel);
+        ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 3; ctx.stroke(paths.sel);
       } else {
-      ctx.fillStyle = '#243050'; ctx.fill(paths.base);
+      ctx.fillStyle = '#2E3D5E'; ctx.fill(paths.base);
       ctx.fillStyle = '#F2A541'; ctx.fill(paths.visited);
       ctx.fillStyle = '#F4D6B0'; ctx.fill(paths.lived);
-      ctx.fillStyle = 'rgba(91, 192, 222,0.22)'; ctx.fill(paths.wish);
+      ctx.fillStyle = 'rgba(91, 192, 222,0.38)'; ctx.fill(paths.wish);
       const selSt = this.styles.get(this.selected);
       ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.45)' : selSt === 'lived' ? '#F4D6B0' : selSt ? '#F2A541' : '#3A506B';
       ctx.fill(paths.sel);
       const bw = Math.min(1.2, 0.5 + R / 2000);
       ctx.strokeStyle = 'rgba(11, 19, 43,0.85)'; ctx.lineWidth = bw;
       ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived);
-      ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1; ctx.stroke(paths.wish);
-      ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 1.6; ctx.stroke(paths.sel);
+      ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(paths.wish);
+      ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
+      }
+      if (ig && igP < 1) {
+        const ss = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+        const a1 = ss(0, 0.3, igP), flash = igP < 0.45 ? 0 : Math.sin(Math.PI * ss(0.45, 1, igP)) * (1 - ss(0.75, 1, igP) * 0.4);
+        // снимок под страной уже «проснулся» (маска) — прикрываем его и открываем вместе со вспышкой
+        if (T && igP < 0.6) { ctx.fillStyle = `rgba(11, 19, 43,${0.45 * (1 - ss(0.3, 0.6, igP))})`; ctx.fill(paths.ign); }
+        if (flash > 0) { ctx.fillStyle = `rgba(242, 165, 65,${(0.5 * flash).toFixed(3)})`; ctx.fill(paths.ign); }
+        ctx.strokeStyle = `rgba(244, 214, 176,${(a1 * (1 - ss(0.7, 1, igP))).toFixed(3)})`; ctx.lineWidth = 2.5; ctx.stroke(paths.ign);
       }
     }
 
@@ -353,7 +375,7 @@ export class Globe {
     }
 
     this.drawPins(ctx);
-    this.dirty = false;
+    this.dirty = !!this.ignite;      // пока страна загорается — рисуем каждый кадр
   }
 
   drawPins(ctx) {
@@ -372,7 +394,11 @@ export class Globe {
     // 1) проекция городов
     const pts = [];
     const hp = this.home ? this.project(this.home.lon, this.home.lat) : null;
+    // города загорающейся страны появляются со вспышкой, а не рывком
+    const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
+    const pinFade = (pin) => ig && pin.country === ig.id ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1;
     for (const pin of this.pins) {
+      if (pinFade(pin) <= 0) continue;
       const p = this.project(pin.lon, pin.lat);
       if (!p.visible || p.z < 0.02) continue;
       if (p.x < -20 || p.y < -20 || p.x > this.w + 20 || p.y > this.h + 20) continue;
@@ -401,15 +427,17 @@ export class Globe {
       if (it.n > 1) {
         const r = it.n >= 50 ? 13 : it.n >= 10 ? 11 : 9;
         ctx.beginPath(); ctx.arc(it.x, it.y, r + 1.5, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-        ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = '#3B82F6'; ctx.fill();
+        ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
         ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
         ctx.fillText(String(it.n), it.x, it.y + 0.5);
         boxes.push([it.x - r - 2, it.y - r - 2, it.x + r + 2, it.y + r + 2]);
         drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
       } else {
-        ctx.beginPath(); ctx.arc(it.x, it.y, size + 1.5, 0, 7);
+        const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
+        ctx.globalAlpha = a * f;
+        ctx.beginPath(); ctx.arc(it.x, it.y, sz + 1.5, 0, 7);
         ctx.fillStyle = it.pin.photo ? '#F2A541' : '#FFFFFF'; ctx.fill();
-        ctx.beginPath(); ctx.arc(it.x, it.y, size, 0, 7); ctx.fillStyle = '#3B82F6'; ctx.fill();
+        ctx.beginPath(); ctx.arc(it.x, it.y, sz, 0, 7); ctx.fillStyle = PIN; ctx.fill();
         boxes.push([it.x - size - 2, it.y - size - 2, it.x + size + 2, it.y + size + 2]);
         drawn.push({ x: it.x, y: it.y, pin: it.pin });
       }
@@ -451,14 +479,14 @@ export class Globe {
           const w = R * Math.sin(cl.rad) * 2;
           if (w < 60) continue;
           const x = this.cx + R * v[0], y = this.cy - R * v[1];
-          ctx.font = font(500, 15, 'serif');
+          ctx.font = font(600, 15, 'serif');
           const tw = ctx.measureText(cl.name).width;
           const bx = [x - tw / 2 - 2, y - 9, x + tw / 2 + 2, y + 9];
           if (hit(bx)) continue;
           boxes.push(bx);
-          ctx.globalAlpha = 0.88;
-          label(cl.name, x - tw / 2, y, '#F2A541', font(500, 15, 'serif'), 3);
-          ctx.globalAlpha = 1;
+          // на снимке — песок с тёмным ореолом; в «Схеме» страна залита янтарём/песком — тёмные буквы без ореола
+          if (this.textured) label(cl.name, x - tw / 2, y, '#F4D6B0', font(600, 15, 'serif'), 3);
+          else { ctx.font = font(600, 15, 'serif'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(11, 19, 43,0.82)'; ctx.fillText(cl.name, x - tw / 2, y); }
         }
       }
       // 4) подписи городов по ступеням

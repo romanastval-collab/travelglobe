@@ -67,11 +67,13 @@ void main() {
     // спутник: ваши страны в полном цвете, чужая суша приглушена, океан не трогаем
     col *= 0.28 + 0.95 * diff;
     vec3 grey = vec3(dot(col, vec3(0.3, 0.59, 0.11)));
-    vec3 other = mix(col, grey, 0.75) * 0.5;
+    vec3 other = mix(col, grey, 0.6) * 0.62;
     col = mix(col, mix(other, col, max(mine, wish * 0.6)), land);
     vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
-    col += (1.0 - flat1) * water * pow(max(dot(n, H), 0.0), 60.0) * 0.55 * vec3(0.9, 0.95, 1.0);
-    col = mix(col, vec3(0.45, 0.65, 1.0), rim * 0.6);
+    // блик воды вдвое слабее и гаснет при приближении (иначе — огромное белое пятно)
+    col += (1.0 - flat1) * water * pow(max(dot(n, H), 0.0), 60.0) * 0.275 * clamp(1.6 - R / (dpr * 300.0), 0.0, 1.0) * vec3(0.9, 0.95, 1.0);
+    // кайма — голубой палитры #5BC0DE
+    col = mix(col, vec3(0.357, 0.753, 0.871), rim * 0.6);
   }
   gl_FragColor = vec4(col, 1.0);
 }`;

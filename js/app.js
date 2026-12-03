@@ -55,7 +55,7 @@ function stamp(c, year, word = 'ВПЕРВЫЕ') {
   const code = /^[A-Za-z]{2}$/.test(c.iso2 || '') ? c.iso2.toUpperCase() : '';
   year = Number.isInteger(+year) ? +year : null;
   if (!year) return h('span', { class: 'stamp blank', html: `<svg viewBox="0 0 80 80" fill="none" stroke="currentColor"><circle cx="40" cy="40" r="36" stroke-width="1.6" stroke-dasharray="4 4"/><text x="40" y="49" text-anchor="middle" font-family="Cormorant, serif" font-size="30" fill="currentColor" stroke="none">?</text></svg>` });
-  return h('span', { class: 'stamp', html: `<svg viewBox="0 0 80 80" fill="none" stroke="currentColor">
+  return h('span', { class: 'stamp', style: word === 'ЖИЛИ' ? 'color:var(--lived)' : null, html: `<svg viewBox="0 0 80 80" fill="none" stroke="currentColor">
     <defs><path id="arc-${code}" d="M8.6 40a31.4 31.4 0 0 1 62.8 0"/></defs>
     <circle cx="40" cy="40" r="38" stroke-width="2"/><circle cx="40" cy="40" r="28" stroke-width="0.9"/>
     <text font-family="Onest, sans-serif" font-size="7" font-weight="600" letter-spacing="1.4" fill="currentColor" stroke="none"><textPath href="#arc-${code}" startOffset="50%" text-anchor="middle">${word} · ${code}</textPath></text>
@@ -78,9 +78,10 @@ function haptic() {
   } catch { }
 }
 
-function toast(msg, ms = 2200) {
+// msg — строка или узел; cls — вариант оформления (например, 'record')
+function toast(msg, ms = 2200, cls = '') {
   const t = $('#toast');
-  t.textContent = msg; t.classList.add('show');
+  t.className = cls; t.replaceChildren(msg); t.classList.add('show');
   clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('show'), ms);
 }
 
@@ -148,12 +149,14 @@ const INTRO_V = INTRO_Q.get('intro') || 'B';                       // заста
 const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
 const INTRO_CFG = {
   // A — «Планета»: глобус целиком, 30 маршрутов высокими дугами, часть уходит за край Земли
-  A: { own: 20, n: 30, labels: 9, lift: 0.22, spin: 70, latOff: 22, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
+  A: { own: 14, n: 19, labels: 9, lift: 0.2, spin: 70, latOff: 22, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
   // B — «Горизонт»: как на иконке — большой край Земли, северные маршруты взлетают над горизонтом в небо
-  B: { own: 20, n: 30, labels: 9, lift: 0.12, spin: 35, latOff: 40, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.98, baseR: W * 1.08 }) },
+  // 19 маршрутов, а не 30: веер не сливается в сплошное золото, подписи городов читаются
+  B: { own: 16, n: 19, labels: 9, lift: 0.15, spin: 35, latOff: 40, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.98, baseR: W * 1.08 }) },
   // C — «Сеть»: глобус целиком; из дома, между своими городами и тонкий трафик мира
   C: { own: 16, n: 22, labels: 7, lift: 0.18, spin: 70, latOff: 22, net: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
 };
+const INTRO_HOME = '#FB7185';   // дом — тот же розовый, что на глобусе (--home)
 let introRunning = false;
 function introRoutes(cfg) {
   const home = store.data.home;
@@ -176,7 +179,7 @@ function introRoutes(cfg) {
   // подписи: самые дальние в своих направлениях, не больше cfg.labels
   const byFar = [...list].sort((x, y) => y.d - x.d), lab = new Set();
   for (const o of byFar) { if (lab.size >= cfg.labels) break; if (o.own && [...lab].every(q => Math.abs(Math.sin((q.br - o.br) / 2)) > 0.12)) lab.add(o); }
-  const routes = list.map((o, i) => ({ name: o.p[0], a, b: toVec(o.p[1], o.p[2]), t0: 150 + i * step, dur: 560 + o.d * 140, kind: 'home', label: lab.has(o) }));
+  const routes = list.map((o, i) => ({ name: o.p[0], a, b: toVec(o.p[1], o.p[2]), t0: 150 + i * step, dur: 560 + o.d * 140, kind: 'home', label: lab.has(o), own: o.own }));
   if (cfg.net) {
     // перелёты между своими городами — после того, как веер раскрылся
     const own = pick.slice(0, nOwn), used = new Set();
@@ -233,9 +236,9 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     const core = r.kind === 'hop' ? 1.2 : 1.8;
     ctx.globalAlpha = fade;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.lineWidth = core * 4.5; ctx.strokeStyle = 'rgba(242, 165, 65,0.16)'; strokePts(ctx, pts);   // свечение
+    ctx.lineWidth = core * 4.5; ctx.strokeStyle = 'rgba(217, 119, 6,0.22)'; strokePts(ctx, pts);   // свечение #D97706
     ctx.globalCompositeOperation = 'source-over';
-    ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? 'rgba(242, 165, 65,0.75)' : 'rgba(255,210,128,0.95)'; strokePts(ctx, pts);
+    ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? 'rgba(242, 165, 65,0.75)' : 'rgba(244, 214, 176,0.95)'; strokePts(ctx, pts);   // ядро — песок #F4D6B0
     const last = pts[pts.length - 1];
     if (!last || !last[2]) continue;
     if (g < 1) heads.push(last); else landed.push({ r, x: last[0], y: last[1], since: t - r.t0 - r.dur });
@@ -244,29 +247,31 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   // огонёк на конце растущего маршрута
   for (const [x, y] of heads) {
     const gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
-    gr.addColorStop(0, 'rgba(255,248,230,1)'); gr.addColorStop(0.3, 'rgba(242, 165, 65,0.75)'); gr.addColorStop(1, 'rgba(242, 165, 65,0)');
+    gr.addColorStop(0, 'rgba(243, 240, 234,1)'); gr.addColorStop(0.3, 'rgba(217, 119, 6,0.75)'); gr.addColorStop(1, 'rgba(217, 119, 6,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
   }
-  // город вспыхивает: точка и расходящееся кольцо
+  // город вспыхивает: точка и расходящееся голубое кольцо
   for (const L of landed) {
     const p = Math.min(1, L.since / 650);
-    if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = '#F2A541'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
-    ctx.globalAlpha = fade; ctx.fillStyle = '#F3F0EA'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill();
+    if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
+    ctx.globalAlpha = fade; ctx.fillStyle = '#F4D6B0'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill();
   }
   // дом
   const hp = globe.project(store.data.home.lon, store.data.home.lat);
   const boxes = [];
   if (hp.visible) {
     const pulse = 0.5 + 0.5 * Math.sin(t / 180);
-    ctx.globalAlpha = fade * (0.25 + 0.2 * pulse); ctx.fillStyle = '#F2777B'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 10 + 3 * pulse, 0, 7); ctx.fill();
+    ctx.globalAlpha = fade * (0.25 + 0.2 * pulse); ctx.fillStyle = INTRO_HOME; ctx.beginPath(); ctx.arc(hp.x, hp.y, 10 + 3 * pulse, 0, 7); ctx.fill();
     ctx.globalAlpha = fade; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 5.5, 0, 7); ctx.fill();
-    ctx.fillStyle = '#F2777B'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 3.8, 0, 7); ctx.fill();
+    ctx.fillStyle = INTRO_HOME; ctx.beginPath(); ctx.arc(hp.x, hp.y, 3.8, 0, 7); ctx.fill();
     boxes.push([hp.x - 12, hp.y - 12, hp.x + 12, hp.y + 12]);
   }
   // подписи городов — антиква, как в атласе; только те, что целиком на экране и ни с чем не спорят
   ctx.font = 'italic 600 17px Cormorant, Georgia, serif'; ctx.textBaseline = 'middle';
-  for (const L of landed) {
-    if (!L.r.label) continue;
+  // подписываем свои города в порядке прилёта: кто сел раньше, тот и держит место (без мигания)
+  let nLab = 0;
+  for (const L of [...landed].sort((a, b) => b.since - a.since)) {
+    if (!L.r.own || nLab >= (cfg.labels || 9)) continue;
     const a = Math.min(1, L.since / 300); if (a <= 0) continue;
     const tw = ctx.measureText(L.r.name).width;
     let lx = null, bx;
@@ -277,10 +282,10 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
       lx = cand; break;
     }
     if (lx == null) continue;
-    boxes.push(bx);
+    boxes.push(bx); nLab++;
     ctx.globalAlpha = fade * a;
     ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5, 10, 25,0.8)'; ctx.strokeText(L.r.name, lx, L.y);
-    ctx.fillStyle = '#F3F0EA'; ctx.fillText(L.r.name, lx, L.y);
+    ctx.fillStyle = '#F4D6B0'; ctx.fillText(L.r.name, lx, L.y);
   }
   ctx.globalAlpha = 1;
 }
@@ -534,7 +539,8 @@ function flyTo(lon, lat, k, dur) {
   const dlon = norm180(lon - globe.lon0);
   const far = angularDistance(globe.lon0, globe.lat0, lon, lat);
   anim = {
-    t0: performance.now(), dur: dur || 900 + far * 250,
+    // «уменьшение движения»: камера переходит сразу, без полёта
+    t0: performance.now(), dur: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : dur || 900 + far * 250,
     lon: [globe.lon0], dlon, lat: [globe.lat0, clampLat(lat)], k: [globe.k, k],
     dip: far > 0.35 && (globe.k > 1.6 || k > 1.6) ? 0.45 : 0,
   };
@@ -695,16 +701,21 @@ function pathView() {
     const cy = Math.min(P.Y1, Math.max(P.Y0, year)), n = cum[cy - P.Y0];
     let d = `M${X(P.Y0)},${Yc(0)}`, past = d;
     for (let y = P.Y0; y <= P.Y1; y++) { const seg = `L${X(y)},${Yc(cum[y - P.Y0 - 1] || 0)}L${X(y)},${Yc(cum[y - P.Y0])}`; d += seg; if (y <= cy) past += seg; }
-    const bands = lived.map((c, i) => { const x0 = X(Math.max(P.Y0, c.lived.from)), x1 = X(c.lived.to ?? P.Y1); return `<rect x="${x0}" y="92" width="${Math.max(2, x1 - x0)}" height="3" rx="1.5" fill="#F4D6B0" opacity="${i % 2 ? '.4' : '.7'}"/><text x="${x0}" y="88" fill="#F4D6B0" font-size="9.5">${c.lived.from} · ${esc(c.name)}</text>`; }).join('');
+    const bands = lived.map((c, i) => { const x0 = X(Math.max(P.Y0, c.lived.from)), x1 = X(c.lived.to ?? P.Y1); return `<rect x="${x0}" y="92" width="${Math.max(2, x1 - x0)}" height="3" rx="1.5" fill="#F4D6B0" opacity="${i % 2 ? '.4' : '.7'}"/><text x="${x0}" y="88" fill="#F4D6B0" font-size="11">${c.lived.from} · ${esc(c.name)}</text>`; }).join('');
     curve.innerHTML = `<line x1="${X(P.Y0)}" x2="${X(P.Y1)}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="rgba(243, 240, 234,.08)" stroke-dasharray="3 4"/>
-      <text x="${X(P.Y0)}" y="${Yc(total) - 4}" fill="#8A9AB3" font-size="9.5">${total} — все ваши страны</text>${bands}
-      <text x="${X(P.Y1)}" y="105" fill="#8A9AB3" font-size="9.5" text-anchor="end">сейчас</text>
+      <text x="${X(P.Y0)}" y="${Yc(total) - 4}" fill="#8A9AB3" font-size="11">${total} — все ваши страны</text>${bands}
+      <text x="${X(P.Y1)}" y="105" fill="#8A9AB3" font-size="11" text-anchor="end">сейчас</text>
       <path d="${d}" fill="none" stroke="rgba(243, 240, 234,.18)" stroke-width="2"/>
       <path d="${past}" fill="none" stroke="#5BC0DE" stroke-width="2.5" stroke-linejoin="round"/>
       <line x1="${X(cy)}" x2="${X(cy)}" y1="10" y2="88" stroke="rgba(91, 192, 222,.45)"/>
       <circle cx="${X(cy)}" cy="${Yc(n)}" r="6" fill="#0B132B" stroke="#F3F0EA" stroke-width="2"/>`;
   };
-  const show = (year, focus = null, all = false) => { pathState = { year, focus: focus ? focus.id : null, all }; syncGlobe(); renderStats(); drawCurve(all ? P.Y1 : year); };
+  const show = (year, focus = null, all = false) => {
+    const was = focus && pathState ? visibleStatus(focus) : null;
+    pathState = { year, focus: focus ? focus.id : null, all }; syncGlobe(); renderStats(); drawCurve(all ? P.Y1 : year);
+    // страна загорается ~0,7 с (с «уменьшением движения» — сразу)
+    if (focus && !was && visibleStatus(focus) && !matchMedia('(prefers-reduced-motion: reduce)').matches) { globe.ignite = { id: focus.id, t0: performance.now(), dur: 700 }; globe.dirty = true; }
+  };
   const setPlaying = (v) => { pathPlaying = v; play.innerHTML = v ? PAUSE_SVG : PLAY_SVG; play.setAttribute('aria-label', v ? 'Пауза' : 'Проиграть путь'); };
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   let yi = P.Y0, ei = 0;
@@ -719,7 +730,7 @@ function pathView() {
     for (; yi <= P.Y1; yi++, ei = 0) {
       const evs = P.byYear.get(yi) || [];
       if (!evs.length) { show(yi); await wait(160); if (my !== pathRun) return; continue; }
-      if (yi === P.rec && ei === 0) toast(`${yi} — рекорд: ${evs.length} ${plural(evs.length, 'новая страна', 'новые страны', 'новых стран')}`, 1600);
+      if (yi === P.rec && ei === 0) toast(h('span', null, `${yi} — рекорд: `, h('b', null, String(evs.length)), ` ${plural(evs.length, 'новая страна', 'новые страны', 'новых стран')}`), 1600, 'record');
       for (; ei < evs.length; ei++) {
         const c = evs[ei];
         show(yi - 1, c); eventCard(c);
@@ -762,7 +773,7 @@ function pathView() {
     h('span', { class: 'ico' }, ico('calendar', 20)),
     h('div', null, h('div', { class: 't' }, `${P.undated.length} ${plural(P.undated.length, 'страна', 'страны', 'стран')} без года`),
       h('div', { class: 's' }, `${P.undated.slice(0, 3).map(c => c.name).join(', ')}${P.undated.length > 3 ? ' и ещё ' + (P.undated.length - 3) : ''} — загорятся в конце`))));
-  setCard('Ваш путь', `${P.Y1 - P.Y0} ${plural(P.Y1 - P.Y0, 'год', 'года', 'лет')} в пути`, null, 'Нажмите ▶ — страны загорятся по годам');
+  setCard('', `${P.Y1 - P.Y0} ${plural(P.Y1 - P.Y0, 'год', 'года', 'лет')} в пути`, null, 'Нажмите ▶ — страны загорятся по годам');
   drawCurve(pathState && !pathState.all ? pathState.year : P.Y1);
   return wrap;
 }
@@ -890,17 +901,28 @@ function placeMapCtl() {
   mc.style.transform = `translateY(${Math.max(sheet.sat + 120, top)}px)`;
   mc.classList.toggle('hidden', sheet.y > sheet.snaps.mid + 10);
 }
-let lastCompact = null, lastOverview = null;
+let lastCompact = null, lastOverview = null, lastZoomed = null;
 function updateChrome() {
   const compact = sheet.y > sheet.snaps.mid + 20 || !!ui.selected || globe.k > 1.6;
   if (compact !== lastCompact) { $('#topbar').classList.toggle('compact', compact); lastCompact = compact; }
+  // мягкое затемнение под шапкой — только когда карта приближена (светлая суша под текстом); на общем виде без тени
+  const zoomed = globe.k > (globe.flat ? flatOverviewK() : 1) * 1.25;
+  if (zoomed !== lastZoomed) { $('#topbar').classList.toggle('zoomed', zoomed); lastZoomed = zoomed; }
   const showOv = !!ui.selected || globe.k > 1.2;
   if (showOv !== lastOverview) { $('#btn-overview').classList.toggle('off', !showOv); lastOverview = showOv; placeMapCtl(); }
 }
 
 // ————————————————————————————————— содержимое шторки
 var statsShown = false;
+// подпись глобуса для экранного диктора: обновляется при каждом изменении данных
+function globeLabel() {
+  const cnt = (s) => store.all.filter(c => c.status === s).length;
+  const v = cnt('visited'), l = cnt('lived'), w = cnt('wish');
+  const g = $('#globe'); if (!g) return;
+  g.setAttribute('aria-label', `Глобус: ${v} ${plural(v, 'страна', 'страны', 'стран')} ${gw('были', 'был', 'была')}, ${l} ${gw('жили', 'жил', 'жила')}, ${w} хотите посетить`);
+}
 function renderStats() {
+  globeLabel();
   const el = $('#stats');
   if (pathState && store.countries.length) {
     const vis = store.countries.filter(c => visibleStatus(c));
@@ -916,7 +938,7 @@ function renderStats() {
   document.body.classList.toggle('empty', !store.all.length);
   el.classList.toggle('is-empty', n === 0);
   if (n === 0) {
-    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Ваш глобус')));
+    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Ваш мир')));
     el.onclick = null;
     return;
   }
@@ -1620,7 +1642,8 @@ function openConfirmCountry(cat, defaultStatus) {
   const segBox = h('div');
   const yearsBox = h('div');
   const draw = () => {
-    segBox.replaceChildren(h('div', { class: 'seg' }, Object.entries(STATUS).map(([k, s]) => h('button', { class: (status === k ? 'on ' : '') + k, onclick: () => { status = k; draw(); } }, s.title))));
+    // выбранный статус: плашка #314462, рамка и квадратик цветом статуса (у «Хочу» — контур)
+    segBox.replaceChildren(h('div', { class: 'seg pick', role: 'group', 'aria-label': 'Статус' }, Object.entries(STATUS).map(([k, s]) => h('button', { class: (status === k ? 'on ' : '') + k, 'aria-pressed': status === k ? 'true' : 'false', onclick: () => { status = k; draw(); } }, h('i', { class: 'sw', 'aria-hidden': 'true' }), s.title))));
     yearsBox.replaceChildren(...(ex || status === 'wish' ? [] : status === 'lived' ? [sec('Когда жили'), periodPicker(lived, v => { lived = v; })] : [sec('Годы поездок'), yearGrid(years, v => { years = v; })]));
   };
   draw();
@@ -1630,6 +1653,7 @@ function openConfirmCountry(cat, defaultStatus) {
     onRight: (close) => {
       if (ex) store.setStatus(cat.id, status); else { store.addCountry(cat, status, status === 'visited' ? years : []); if (status === 'lived' && lived) store.setLived(cat.id, lived); }
       close(); select(cat.id);
+      if (!ex) { haptic(); toast(`Добавлено: ${cat.name}`); }
     },
     content: [
       h('div', { class: 'ch' }, h('span', { class: 'fl' }, flag(cat.iso2)), h('div', { class: 'main' }, h('h2', null, cat.name), h('div', { class: 's' }, cat.region))),
@@ -1821,8 +1845,9 @@ function openCountryShare(c) {
   let canvas;
   modal({ title: c.name, full: true, content: [prev, h('button', { class: 'btn', onclick: () => shareCanvas(canvas, `${c.iso2}.png`, c.name) }, icon('share'), 'Поделиться')] });
   const ph = photos.forCountry(c.id).sort((a, b) => (a.city === ui.focusCity ? -1 : 0) - (b.city === ui.focusCity ? -1 : 0))[0];
-  countryCard({ country: c, store, rings: globe.hi || globe.lo, facts: facts[c.iso2] || [], photoBlob: ph ? photos.blob(ph.id) : null })
-    .catch(() => countryCard({ country: c, store, rings: globe.hi || globe.lo, facts: facts[c.iso2] || [], photoBlob: null }))
+  // без своего фото — спутниковый снимок тем же WebGL, что и глобус (новый контекст iOS отберёт у глобуса)
+  earthSnapshot().then(photo => countryCard({ country: c, store, rings: globe.hi || globe.lo, facts: facts[c.iso2] || [], photoBlob: ph ? photos.blob(ph.id) : null, photo })
+    .catch(() => countryCard({ country: c, store, rings: globe.hi || globe.lo, facts: facts[c.iso2] || [], photoBlob: null, photo })))
     .then(cv => { canvas = cv; prev.replaceChildren(cv); }).catch(() => prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить карточку. Попробуйте ещё раз')));
 }
 
