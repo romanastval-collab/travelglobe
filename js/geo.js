@@ -134,7 +134,9 @@ async function russianName(item, signal) {
   try {
     // не дольше 3,5 с вместе с очередью Nominatim: строка не должна «висеть» после нажатия — иначе кажется, что добавление не работает
     const [r] = await Promise.race([nomQueue('lookup', { osm_ids: m[1] + m[2] }, signal, 3500), sleep(3500, signal).then(() => [])]);
-    if (!r || !hasCyrillic(r.name)) return item;
+    if (!r) return item;
+    // у места нет русского названия (стадион «Bernabéu»), но город и страна по-русски есть — берём хотя бы их
+    if (!hasCyrillic(r.name)) return hasCyrillic(r.city || '') ? { ...item, sub: r.sub || item.sub, city: item.kind === 'city' ? item.city : r.city } : item;
     return { ...item, name: item.kind === 'address' ? item.name : r.name, sub: r.sub || item.sub, city: item.kind === 'city' ? r.name : r.city || item.city, provider: 'photon+nominatim' };
   } catch (e) { if (isAbort(e)) throw e; return item; }   // не ответил — оставляем как есть
 }
