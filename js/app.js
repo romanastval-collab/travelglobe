@@ -2,11 +2,12 @@ import { NAV } from './navicons.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, PLACE_KINDS, ICONS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
-  processImage, makeBackupBlob, restoreBackup, previewBackup, safeUrl, coord,
+  processImage, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
   applyGender,
 } from './store.js';
 import { passportCard, countryCard, cityCard } from './cards.js';
 import { Earth } from './earth.js';
+import { geo, toLatin, hasCyrillic } from './geo.js';
 
 const VERSION = '1.0';
 const $ = (s, el = document) => el.querySelector(s);
@@ -119,7 +120,7 @@ async function boot() {
 
   fetch('data/borders-hi.json').then(r => r.json()).then(hi => { globe.hi = prepareRings(hi); syncGlobe(); });
 
-  $('#btn-add').onclick = openAddMenu;
+  $('#btn-add').onclick = () => openAdd(ui.selected ? { country: store.country(ui.selected) } : {});
   $('#btn-map').onclick = openMapPopover;
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); });
@@ -1001,52 +1002,6 @@ function openTab(k) {
   renderTiles();
 }
 
-// ——— поиск (лупа вверху)
-function openSearch() {
-  ui.query = '';
-  const results = h('div', { id: 'results' });
-  const input = h('input', { type: 'search', placeholder: 'Страна, город, место', enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off' });
-  const hint = h('div', { class: 'note' }, 'Ваши страны, города и места, а также все страны мира. Можно латиницей: Italy.');
-  input.addEventListener('input', () => { ui.query = input.value; results.replaceChildren(...searchResults()); hint.style.display = ui.query.trim() ? 'none' : ''; });
-  const m = modal({ title: 'Поиск', full: true, onClose: () => { ui.query = ''; },
-    content: [h('div', { class: 'searchrow' }, h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input)), hint, results] });
-  results.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => m.close(), 0); });
-  input.focus({ preventScroll: true });
-  setTimeout(() => { if (document.activeElement !== input) input.focus(); }, 350);
-}
-
-function searchResults() {
-  const q = ui.query.trim().toLowerCase();
-  if (!q) return [];
-  const out = [];
-  const mine = store.all.filter(c => c.name.toLowerCase().includes(q));
-  const cities = [], places = [];
-  for (const c of store.all) {
-    for (const x of c.cities) if (x.name.toLowerCase().includes(q)) cities.push({ c, x });
-    for (const p of c.places) if ((p.name + ' ' + (p.note || '') + ' ' + (p.city || '')).toLowerCase().includes(q)) places.push({ c, p });
-  }
-  const ALIAS = { 'беларусь': 'BY', 'белоруссия': 'BY', 'сша': 'US', 'америка': 'US', 'англия': 'GB', 'британия': 'GB', 'голландия': 'NL', 'чехия': 'CZ', 'корея': 'KR', 'эмираты': 'AE', 'дубай': 'AE' };
-  const aliasIso = Object.entries(ALIAS).filter(([k]) => k.startsWith(q)).map(([, v]) => v);
-  let en = null; try { en = new Intl.DisplayNames(['en'], { type: 'region' }); } catch { }
-  const enName = (c) => { try { return en ? (en.of(c.iso2) || '').toLowerCase() : ''; } catch { return ''; } };
-  const latin = /^[a-z][a-z .'-]*$/.test(q);
-  if (latin) for (const c of store.all) if (enName(c).includes(q) && !mine.includes(c)) mine.push(c);
-  const other = store.catalog.filter(c => !store.country(c.id) && (c.name.toLowerCase().includes(q) || aliasIso.includes(c.iso2) || (latin && enName(c).includes(q)))).slice(0, 8);
-  if (mine.length) out.push(sec('Мои страны'), h('div', { class: 'list' }, mine.map(c => countryRow(c))));
-  if (cities.length) out.push(sec('Города'), h('div', { class: 'list' }, cities.slice(0, 20).map(({ c, x }) =>
-    h('button', { class: 'row', onclick: () => select(c.id, x.name) }, h('span', { class: 'lead' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, c.name)), h('span', { class: 'chev', html: svg.chev }))
-  )));
-  if (places.length) out.push(sec('Места'), h('div', { class: 'list' }, places.slice(0, 20).map(({ c, p }) =>
-    h('button', { class: 'row', onclick: () => { select(c.id); openPlaceEditor(c, p); } }, h('span', { class: 'lead' }, kindDot(p.kind)), h('div', { class: 'main' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, [c.name, p.city].filter(Boolean).join(', '))))
-  )));
-  if (other.length) out.push(sec('Другие страны'), h('div', { class: 'list' }, other.map(c =>
-    h('button', { class: 'row', onclick: () => openConfirmCountry(c) }, h('span', { class: 'lead' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, c.region)), h('span', { class: 'ibtn', style: 'color:var(--amber-ink)' }, ico('plus', 18, 2)))
-  )));
-  if (!out.length) out.push(h('div', { class: 'note' }, `Среди ваших стран и городов «${ui.query.trim()}» нет. Найдите город на карте:`));
-  out.push(h('button', { class: 'btn secondary', style: 'margin-top:16px', onclick: () => openCitySearch({ query: ui.query }) }, ico('pin', 18), `Искать «${ui.query.trim()}» в\u00A0OpenStreetMap`));
-  return out;
-}
-
 function countryRow(c, right) {
   const n = c.cities.length;
   const status = c.status === 'lived' ? h('span', { class: 'tag' }, h('i', { style: 'background:var(--lived)' }), gw('жили', 'жил', 'жила')) : c.status === 'wish' ? h('span', { class: 'tag' }, h('i', { style: 'background:var(--wish)' }), 'хотим') : null;
@@ -1065,9 +1020,9 @@ function summaryView() {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Где вы уже были?'),
       h('p', null, 'Добавьте город, и страна сама отметится на глобусе. Годы, фото и любимые места можно добавить потом.'),
-      h('button', { class: 'btn', onclick: () => openCitySearch({}) }, ico('pin', 18), 'Добавить первый город'),
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город'),
       h('button', { class: 'link big', onclick: () => openCountryPicker() }, 'или выберите страну из списка'),
-      h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openCitySearch({ mode: 'home' }) }, 'Изменить'))));
+      h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить'))));
     return main;
   }
   const tab = ui.tab || 'countries';
@@ -1197,7 +1152,7 @@ function countryView(c) {
 
   // города
   if (c.status !== 'wish' || c.cities.length) {
-    wrap.append(sec('Города', { act: 'Город', onAct: () => openCitySearch({ country: c }) }));
+    wrap.append(sec('Города', { act: 'Город', onAct: () => openAdd({ country: c, only: 'city' }) }));
     if (c.cities.length) {
       const list = h('div', { class: 'list' });
       for (const x of [...c.cities].sort((a, b) => (b.name === ui.focusCity) - (a.name === ui.focusCity) || a.name.localeCompare(b.name, 'ru'))) {
@@ -1217,7 +1172,7 @@ function countryView(c) {
       }
       wrap.append(list);
     } else {
-      wrap.append(h('button', { class: 'btn secondary', onclick: () => openCitySearch({ country: c }) }, 'Добавить первый город'));
+      wrap.append(h('button', { class: 'btn secondary', onclick: () => openAdd({ country: c, only: 'city' }) }, 'Добавить первый город'));
     }
   }
 
@@ -1315,7 +1270,7 @@ function openCityShare(c, x) {
 
 function countryMenu(c) {
   actionSheet(c.name, [
-    ['Добавить город', () => openCitySearch({ country: c })],
+    ['Добавить город', () => openAdd({ country: c, only: 'city' })],
     ['Добавить место', () => openPlaceEditor(c)],
     [c.status === 'lived' ? 'Годы жизни' : 'Годы поездок', () => editYears(c)],
     ['Поделиться', () => openCountryShare(c)],
@@ -1473,105 +1428,318 @@ function openQuickYears() {
     content: [h('div', { class: 'note', style: 'padding-top:0' }, 'Не помните точно — отметьте примерный год, потом поправите.'), ...rows] });
 }
 
-// ——— меню «+»
-function openAddMenu() {
-  const c = ui.selected && store.country(ui.selected);
-  // порядок пунктов всегда один и тот же
-  actionSheet('Добавить', [
-    ['Страну', () => openCountryPicker()],
-    ['Город', () => openCitySearch(c ? { country: c } : {})],
-    [c ? 'Место в этой стране' : 'Место', () => c ? openPlaceEditor(c) : (store.all.length ? openMyCountryPicker(openPlaceEditor) : toast('Сначала добавьте страну'))],
-    ['Фото', importPhotos],
-  ]);
+// ——— «+»: одна строка «Город, место или адрес»
+// Сверху «У вас» — свои страны, города и места (без интернета, мгновенно), ниже — найденное в мире: Места → Города → Страны.
+// opts: { country — страна-контекст, only: 'city' | 'place', mode: 'home' (выбор дома) }
+const T = {
+  ph: 'Город, место или адрес',
+  loading: 'Ищем…',
+  empty: 'Ничего не нашлось. Проверьте название или попробуйте по-английски',
+  offline: ['Нет интернета', 'Свои страны и города ищутся и без него'],
+  down: ['Поиск сейчас не отвечает', 'Попробуйте через минуту'],
+};
+const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+function countryCenter(id) {
+  const c = store.country(id);
+  const f = globe.fitFor((globe.hi || globe.lo).get(id) || [], c ? c.cities : []);
+  return f ? { lon: f.lon, lat: f.lat } : null;
 }
-
-function openMyCountryPicker(then) {
-  const m = modal({ title: 'В какой стране', full: true, content: h('div', { class: 'list' }, [...store.all].sort(byName).map(c =>
-    h('button', { class: 'row', onclick: () => { m.close(); select(c.id); setTimeout(() => then(c), 300); } }, h('span', { class: 'lead' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, c.name)), h('span', { class: 'chev', html: svg.chev })))) });
+// совпадение — полужирным
+function hl(text, q) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  return i < 0 ? text : [text.slice(0, i), h('b', null, text.slice(i, i + q.length)), text.slice(i + q.length)];
 }
-
-// ——— поиск городов (OpenStreetMap / Nominatim)
-async function geocode(q, { countrycodes, settlement } = {}) {
-  const u = new URL('https://nominatim.openstreetmap.org/search');
-  u.search = new URLSearchParams({ q, format: 'jsonv2', addressdetails: '1', 'accept-language': 'ru', limit: '10', ...(countrycodes ? { countrycodes } : {}), ...(settlement ? { featureType: 'settlement' } : {}) });
-  const r = await fetch(u);
-  if (!r.ok) throw new Error('Поиск недоступен');
-  return r.json();
-}
-// Поиск мест: OpenStreetMap (Nominatim) + Photon — второй терпимее к опечаткам; кириллицу дублируем латиницей.
-const LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
-const toLatin = (s) => [...s.toLowerCase()].map(ch => LAT[ch] ?? ch).join('');
-async function photon(q, near) {
-  const u = new URL('https://photon.komoot.io/api/');
-  u.searchParams.set('q', q); u.searchParams.set('limit', '10');
-  if (near) { u.searchParams.set('lat', near.lat); u.searchParams.set('lon', near.lon); }
-  const r = await fetch(u); if (!r.ok) return [];
-  return (await r.json()).features || [];
-}
-async function findPlaces(q, c, near) {
-  const cc = c.iso2.toLowerCase();
-  const jobs = [geocode(q, { countrycodes: cc }).catch(() => []), photon(q, near).catch(() => [])];
-  if (/[а-яё]/i.test(q)) jobs.push(photon(toLatin(q), near).catch(() => []), geocode(toLatin(q), { countrycodes: cc }).catch(() => []));
-  const [nom, ph1, ph2 = [], nom2 = []] = await Promise.all(jobs);
-  const out = [];
-  for (const r of [...nom, ...nom2]) { const k = coord(r?.lat, r?.lon); if (k && typeof r.display_name === 'string') out.push({ name: String(placeName(r)).slice(0, 120), sub: r.display_name.slice(0, 200), ...k }); }
-  for (const f of [...ph1, ...ph2]) {
-    const pr = f.properties || {};
-    if (pr.countrycode && pr.countrycode.toLowerCase() !== cc) continue;
-    const k = coord(f.geometry?.coordinates?.[1], f.geometry?.coordinates?.[0]);
-    if (!pr.name || typeof pr.name !== 'string' || !k) continue;
-    out.push({ name: pr.name.slice(0, 120), sub: [pr.street && (pr.street + (pr.housenumber ? ' ' + pr.housenumber : '')), pr.city || pr.county, pr.country].filter(Boolean).join(', '), ...k });
+// поиск по своим данным и по списку стран — без сети
+const ALIAS = { 'беларусь': 'BY', 'белоруссия': 'BY', 'сша': 'US', 'америка': 'US', 'англия': 'GB', 'британия': 'GB', 'голландия': 'NL', 'чехия': 'CZ', 'корея': 'KR', 'эмираты': 'AE', 'дубай': 'AE' };
+let enNames = null;
+function localMatches(query, only) {
+  const q = query.trim().toLowerCase();
+  if (!q) return { mine: [], countries: [] };
+  try { enNames ||= new Intl.DisplayNames(['en'], { type: 'region' }); } catch { }
+  const en = (c) => { try { return enNames ? (enNames.of(c.iso2) || '').toLowerCase() : ''; } catch { return ''; } };
+  const latin = /^[a-z][a-z .'-]*$/.test(q);
+  const hit = (s) => !!s && s.toLowerCase().includes(q);
+  const score = (s) => (s.toLowerCase().startsWith(q) ? 0 : 1);
+  const aliasIso = Object.entries(ALIAS).filter(([k]) => k.startsWith(q)).map(([, v]) => v);
+  const isCountry = (c) => hit(c.name) || aliasIso.includes(c.iso2) || (latin && en(c).includes(q));
+  const mine = [];
+  for (const c of store.all) {
+    if (!only && isCountry(c)) mine.push({ type: 'country', c, name: c.name });
+    if (only !== 'place') for (const x of c.cities) if (hit(x.name)) mine.push({ type: 'city', c, x, name: x.name });
+    if (only !== 'city') for (const p of c.places) if (hit(p.name)) mine.push({ type: 'place', c, p, name: p.name });
   }
-  const seen = new Set(), uniqd = [];
-  for (const r of out) { const k = r.name.toLowerCase() + Math.round(r.lat * 100) + Math.round(r.lon * 100); if (!seen.has(k)) { seen.add(k); uniqd.push(r); } }
-  if (near) uniqd.sort((a, b) => distanceKm(a, near) - distanceKm(b, near));
-  return uniqd;
+  mine.sort((a, b) => score(a.name) - score(b.name));
+  const countries = only ? [] : store.catalog.filter(c => !store.country(c.id) && isCountry(c)).sort((a, b) => score(a.name) - score(b.name) || byName(a, b));
+  return { mine: mine.slice(0, 8), countries: countries.slice(0, 4) };
+}
+// результат из мира уже есть у вас?
+function mineFor(r) {
+  const c = store.all.find(c => c.iso2 && c.iso2 === r.iso2);
+  if (!c) return null;
+  if (r.kind === 'country') return { type: 'country', c };
+  const n = r.name.toLowerCase();
+  if (r.kind === 'city') { const x = c.cities.find(x => x.name.toLowerCase() === n || distanceKm(x, r) < 3); return x ? { type: 'city', c, x } : null; }
+  const p = c.places.find(p => p.name.toLowerCase() === n || (p.lat != null && distanceKm(p, r) < 0.08));
+  return p ? { type: 'place', c, p } : null;
+}
+// открыть своё, а не добавлять второй раз
+function openMine(it) {
+  if (it.type === 'country') select(it.c.id);
+  else if (it.type === 'city') select(it.c.id, it.x.name);
+  else { select(it.c.id); if (it.p.lat != null) flyToCity(it.p); }
 }
 
-function placeName(r) {
-  const a = r.address || {};
-  return r.name || a.city || a.town || a.village || a.hamlet || r.display_name.split(',')[0];
-}
-function isoOf(r) {
-  let cc = (r.address?.country_code || '').toUpperCase();
-  if (cc === 'XK') cc = 'XK';
-  return cc;
-}
+function openAdd(opts = {}) {
+  const isHome = opts.mode === 'home';
+  const only = isHome ? 'city' : opts.only || null;
+  const ctx = opts.country || null;
+  const S = { q: '', local: { mine: [], countries: [] }, world: null, status: 'idle', source: 'suggest', seq: 0, ac: null, tm: 0, active: -1 };
+  const title = isHome ? 'Дом' : only === 'city' ? 'Новый город' : only === 'place' ? 'Новое место' : 'Добавить';
+  const input = h('input', { type: 'search', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'add-results',
+    'aria-label': title + ': поиск', placeholder: isHome ? 'Город' : only === 'city' ? (ctx ? `Город · ${ctx.name}` : 'Город') : only === 'place' ? 'Место или адрес' : T.ph,
+    enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
+  const clear = h('button', { class: 'clear', type: 'button', 'aria-label': 'Стереть', hidden: true, onclick: () => { input.value = ''; onInput(); input.focus(); } }, icon('close'));
+  const findBtn = h('button', { class: 'find', type: 'button', hidden: true, onclick: () => find() }, 'Найти');
+  const results = h('div', { id: 'add-results', role: 'listbox', 'aria-label': 'Результаты поиска' });
+  const live = h('div', { class: 'sr-only', 'aria-live': 'polite' });
+  const chip = (ic, t, f) => h('button', { type: 'button', onclick: f }, ico(ic, 16, 1.8), t);
+  const chips = isHome ? null : h('div', { class: 'chips add-chips' },
+    only ? null : chip('flag', 'Страну из списка', () => { m.close(); openCountryPicker(); }),
+    only ? null : chip('camera', 'Фото', () => { m.close(); importPhotos(); }),
+    chip('pin', 'Добавить без поиска', () => manual()));
+  const m = modal({ title, full: true, onClose: () => { S.seq++; S.ac?.abort(); clearTimeout(S.tm); removeEventListener('online', onOnline); },
+    content: [h('div', { class: 'add-top' }, h('div', { class: 'searchrow', role: 'search' }, h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input, clear), findBtn), chips), results, live] });
+  m.root.classList.add('add');
+  // iOS открывает клавиатуру, только если фокус поставлен прямо в обработчике нажатия
+  input.focus({ preventScroll: true });
 
-function openCitySearch({ country, mode, query = '' }) {
-  const isHome = mode === 'home';
-  const input = h('input', { type: 'search', placeholder: isHome ? 'Город' : country ? `Город · ${country.name}` : 'Город или посёлок', value: query, enterkeyhint: 'search', autocomplete: 'off' });
-  const list = h('div');
-  const m = modal({ title: isHome ? 'Дом' : 'Новый город', full: true, content: [h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input), list] });
-  let tm, seq = 0;
-  const run = async () => {
-    const q = input.value.trim();
-    if (q.length < 2) { list.replaceChildren(h('div', { class: 'note' }, 'Введите название города.')); return; }
-    const my = ++seq;
-    list.replaceChildren(h('div', { class: 'loading' }, 'Поиск…'));
-    try {
-      let res = await geocode(q, { countrycodes: country?.iso2?.toLowerCase(), settlement: true });
-      if (!res.length && country) res = await geocode(q, { settlement: true });   // не нашли в стране — ищем по всему миру
-      if (!res.length) res = await geocode(q, {});
-      if (my !== seq) return;
-      if (!res.length) { list.replaceChildren(h('div', { class: 'note' }, 'Ничего не нашлось. Проверьте название или введите его латиницей.')); return; }
-      const seen = new Set();
-      list.replaceChildren(h('div', { class: 'list' }, res.filter(r => { const k = placeName(r) + isoOf(r); if (seen.has(k)) return false; seen.add(k); return true; }).map(r => {
-        const iso = isoOf(r), a = r.address || {};
-        return h('button', { class: 'row', onclick: () => {
-          const k = coord(r.lat, r.lon); if (!k) { toast('У этого результата нет координат'); return; }
-          const item = { name: String(placeName(r)).slice(0, 80), ...k, iso2: iso };
-          if (isHome) { store.setHome({ name: item.name, lat: item.lat, lon: item.lon }); m.close(); toast('Дом: ' + item.name); return; }
-          m.close(); setTimeout(() => openConfirmCity(item, country), 200);
-        } }, h('span', { class: 'lead' }, flag(iso)), h('div', { class: 'main' }, h('div', { class: 't' }, placeName(r)), h('div', { class: 's' }, [a.state || a.region, a.country].filter(Boolean).join(', '))));
-      })), h('div', { class: 'note' }, 'Данные © участники OpenStreetMap'));
-    } catch (e) {
-      if (my === seq) list.replaceChildren(h('div', { class: 'note' }, 'Поиск не отвечает. Проверьте интернет или попробуйте позже.'));
-    }
+  const near = () => {
+    if (ctx) { const x = (ui.focusCity && store.city(ctx.id, ui.focusCity)) || store.country(ctx.id)?.cities[0]; return x ? { lat: x.lat, lon: x.lon } : countryCenter(ctx.id); }
+    if (ui.selected) { const x = ui.focusCity && store.city(ui.selected, ui.focusCity); return x ? { lat: x.lat, lon: x.lon } : countryCenter(ui.selected); }
+    return globe.k > 1.6 ? { lat: globe.lat0, lon: globe.lon0 } : null;
   };
-  input.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(run, 650); });
-  run();
-  setTimeout(() => input.focus(), 400);
+  const onlyKinds = (list) => list.filter(r => only === 'city' ? r.kind === 'city' : only === 'place' ? r.kind === 'place' || r.kind === 'address' : true);
+
+  const runWorld = async (method, q) => {
+    clearTimeout(S.tm); S.ac?.abort();
+    const my = ++S.seq, ac = S.ac = new AbortController();
+    S.status = 'loading'; S.source = method; render();
+    try {
+      const res = await geo[method](q, { near: near(), country: ctx?.iso2, signal: ac.signal });
+      if (my !== S.seq) return;
+      S.world = onlyKinds(res); S.status = 'done';
+    } catch (e) {
+      if (my !== S.seq || (e && e.name === 'AbortError')) return;
+      console.warn(e);
+      S.world = null; S.status = e && e.code === 'offline' ? 'offline' : 'error';
+    }
+    render();
+  };
+  function onInput() {
+    S.q = input.value.trim(); S.active = -1;
+    clearTimeout(S.tm); S.ac?.abort(); S.seq++;
+    clear.hidden = !input.value; findBtn.hidden = S.q.length < 2;
+    S.local = localMatches(S.q, only);
+    S.world = null;
+    if (S.q.length < 2) S.status = 'idle';
+    else if (!navigator.onLine) S.status = 'offline';
+    else { S.status = 'loading'; S.source = 'suggest'; const q = S.q; S.tm = setTimeout(() => runWorld('suggest', q), 300); }
+    render();
+  }
+  function find(q = S.q) {
+    if (q.length < 2) return;
+    if (!navigator.onLine) { S.status = 'offline'; S.world = null; render(); return; }
+    runWorld('search', q);
+  }
+  const retry = () => { if (!navigator.onLine) { S.status = 'offline'; render(); return; } runWorld(S.source, S.q); };
+  const onOnline = () => { if (S.status === 'offline' && S.q.length >= 2) runWorld(S.source, S.q); };
+  addEventListener('online', onOnline);
+  const searchLatin = () => { input.value = toLatin(S.q); onInput(); clearTimeout(S.tm); runWorld('suggest', S.q); input.focus(); };
+
+  function pickMine(it) {
+    if (isHome) { if (it.type !== 'city') return; store.setHome({ name: it.x.name, lat: it.x.lat, lon: it.x.lon }); m.close(); toast('Дом: ' + it.x.name); return; }
+    m.close(); openMine(it);
+  }
+  async function pickWorld(r, row) {
+    if (S.picking) return;
+    let item = r;
+    S.picking = true; row?.setAttribute('aria-busy', 'true');
+    try { item = await geo.resolve(r, { signal: S.ac?.signal }); }
+    catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); toast(T.down.join('. '), 4000); return; }
+    finally { S.picking = false; row?.removeAttribute('aria-busy'); }
+    if (isHome) { store.setHome({ name: item.name, lat: item.lat, lon: item.lon }); m.close(); toast('Дом: ' + item.name); return; }
+    const have = mineFor(item);
+    if (have) { m.close(); openMine(have); return; }
+    m.close();
+    if (item.kind === 'country') { const cat = store.byIso.get(item.iso2); if (cat) setTimeout(() => openConfirmCountry(cat), 200); return; }
+    if (item.kind === 'city') { setTimeout(() => openConfirmCity({ name: item.name.slice(0, 80), lat: item.lat, lon: item.lon, iso2: item.iso2 }, ctx), 200); return; }
+    setTimeout(() => openConfirmPlace({ ...item, typed: S.q }), 200);
+  }
+  function manual() {
+    const name = S.q;
+    const cid = ctx?.id || ui.selected;
+    if (cid) {
+      const cat = store.country(cid) || store.byId.get(cid);
+      const x = ui.focusCity && store.city(cid, ui.focusCity);
+      const pt = x || countryCenter(cid);
+      if (cat && pt) { m.close(); setTimeout(() => openConfirmPlace({ name, lat: pt.lat, lon: pt.lon, iso2: cat.iso2, city: x ? x.name : undefined, manual: x ? `в городе ${x.name}` : `в центре страны «${cat.name}»`, only }), 200); return; }
+    }
+    // центр видимой области карты
+    const id = globe.hitTest(globe.cx, globe.cy), cat = id && store.byId.get(id);
+    if (cat) { m.close(); setTimeout(() => openConfirmPlace({ name, lat: globe.lat0, lon: globe.lon0, iso2: cat.iso2, manual: 'в центре карты', only }), 200); return; }
+    // в центре карты океан — сначала страна
+    m.close();
+    openCountryPicker(null, (c) => { const pt = countryCenter(c.id); if (pt) setTimeout(() => openConfirmPlace({ name, ...pt, iso2: c.iso2, manual: `в центре страны «${c.name}»`, only }), 200); });
+  }
+
+  // ——— отрисовка
+  let opts_ = [];
+  const option = (onPick, lead, t, s, right) => {
+    const el = h('button', { type: 'button', class: 'row', role: 'option', id: 'opt-' + opts_.length, 'aria-selected': 'false', onclick: onPick },
+      h('span', { class: 'lead' }, lead), h('div', { class: 'main' }, h('div', { class: 't' }, t), s ? h('div', { class: 's' }, s) : null), right);
+    opts_.push(el); return el;
+  };
+  const group = (t, rows, aside) => rows.length ? h('div', { role: 'group', 'aria-label': t }, sec(t, { aside }), h('div', { class: 'list' }, rows)) : null;
+  const plusMark = () => h('span', { class: 'ibtn add-plus', 'aria-hidden': 'true' }, ico('plus', 18, 2));
+  const haveMark = () => h('span', { class: 'have' }, ico('check', 15, 2.4), 'есть');
+  const chev = () => h('span', { class: 'chev', html: svg.chev });
+  const neutral = (k) => h('span', { class: 'kind plain' }, ico(k === 'address' ? 'home' : 'pin', 17));
+  const STATUS_WORD = { visited: () => gw('были', 'был', 'была'), lived: () => gw('жили', 'жил', 'жила'), wish: () => 'в планах' };
+  const mineRow = (it) => {
+    const { c } = it, q = S.q;
+    if (it.type === 'country') return option(() => pickMine(it), flag(c.iso2), hl(c.name, q), `Страна · ${STATUS_WORD[c.status]?.() || ''}`, chev());
+    if (it.type === 'city') return option(() => pickMine(it), flag(c.iso2), hl(it.x.name, q), `Город · ${c.name}`, chev());
+    return option(() => pickMine(it), kindDot(it.p.kind), hl(it.p.name, q), ['Место', [it.p.city, c.name].filter(Boolean).join(', ')].join(' · '), chev());
+  };
+  const worldRow = (r) => {
+    const have = !isHome && mineFor(r);
+    const lead = r.kind === 'city' || r.kind === 'country' ? flag(r.iso2) : neutral(r.kind);
+    const word = { city: 'Город', place: 'Место', address: 'Адрес', country: 'Страна' }[r.kind];
+    return option((e) => pickWorld(r, e.currentTarget), lead, hl(r.name, S.q), [word, r.sub].filter(Boolean).join(' · '), have ? haveMark() : plusMark());
+  };
+  const msg = ([t, s], retryBtn) => h('div', { class: 'search-msg', role: 'status' }, h('span', { class: 'ico' }, ico('globe', 20)),
+    h('div', null, h('div', { class: 't' }, t), h('div', { class: 's' }, s), retryBtn ? h('button', { type: 'button', class: 'btn secondary', onclick: retry }, 'Повторить') : null));
+  const skeleton = () => h('div', { class: 'list skel', 'aria-hidden': 'true' }, [0, 1, 2].map(() => h('div', { class: 'row' }, h('span', { class: 'lead' }, h('i')), h('div', { class: 'main' }, h('i', { class: 'a' }), h('i', { class: 'b' })))));
+  const exit = (ic, t, s, f) => option(f, h('span', { class: 'kind plain' }, ico(ic, 17)), t, s, chev());
+
+  function render() {
+    opts_ = [];
+    const q = S.q, out = [];
+    if (!q) {
+      out.push(h('div', { class: 'note' }, isHome ? 'Город, где вы живёте.' : only === 'city' ? 'Найдите город — страна отметится сама.' : 'Свои страны, города и места найдутся сразу, даже без интернета.'));
+    } else {
+      const { mine, countries } = S.local;
+      if (S.status === 'offline') out.push(msg(T.offline, true));
+      if (S.status === 'error') out.push(msg(T.down, true));
+      out.push(group('У вас', (isHome ? mine.filter(it => it.type === 'city') : mine).map(mineRow), S.status === 'offline' ? 'без интернета' : null));
+      const w = S.world || [];
+      const fresh = w.filter(r => r.kind !== 'country');
+      if (S.status === 'loading') out.push(h('div', { role: 'group', 'aria-label': T.loading }, sec(T.loading), skeleton()));
+      else {
+        out.push(group('Места', fresh.filter(r => r.kind === 'place' || r.kind === 'address').slice(0, 6).map(worldRow)));
+        out.push(group('Города', fresh.filter(r => r.kind === 'city').slice(0, 5).map(worldRow)));
+      }
+      // страны: свой список работает без сети, Photon добавляет страны по латинским названиям
+      const cs = [...countries];
+      for (const r of w) if (r.kind === 'country') { const cat = store.byIso.get(r.iso2); if (cat && !store.country(cat.id) && !cs.includes(cat)) cs.push(cat); }
+      out.push(group('Страны', cs.slice(0, 4).map(cat => option(() => { m.close(); setTimeout(() => openConfirmCountry(cat), 200); }, flag(cat.iso2), hl(cat.name, q), `Страна · ${cat.region}`, plusMark()))));
+      if (S.status === 'done' || S.status === 'offline' || S.status === 'error') {
+        const nothing = S.status === 'done' && !fresh.length;
+        if (nothing && !mine.length && !cs.length) out.push(h('div', { class: 'note empty-note' }, T.empty));
+        const exits = [];
+        if (nothing && hasCyrillic(q)) exits.push(exit('search', 'Искать латиницей', `«${toLatin(q)}»`, searchLatin));
+        if (nothing && S.source === 'suggest') exits.push(exit('search', 'Искать подробнее', 'по всему каталогу OpenStreetMap', () => find()));
+        if (nothing && !isHome) exits.push(exit('pin', 'Добавить без поиска', 'точка — в\u00A0центре карты или выбранной страны', manual));
+        if (exits.length) out.push(h('div', { role: 'group', 'aria-label': 'Другие способы' }, h('div', { class: 'list' }, exits)));
+      }
+      if (S.status !== 'offline' && q.length >= 2) out.push(h('div', { class: 'attrib' }, geo.attribution));
+    }
+    results.replaceChildren(...out.filter(Boolean));
+    input.setAttribute('aria-expanded', opts_.length ? 'true' : 'false');
+    input.removeAttribute('aria-activedescendant');
+    live.textContent = !q ? '' : S.status === 'loading' ? T.loading : S.status === 'offline' ? T.offline.join('. ') : S.status === 'error' ? T.down.join('. ')
+      : S.status === 'done' ? (opts_.length ? `Найдено: ${opts_.length}` : T.empty) : '';
+  }
+  // стрелки — по строкам (выбранная — плашка #314462), Enter — выбрать строку или искать подробнее
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!opts_.length) return;
+      e.preventDefault();
+      if (opts_[S.active]) opts_[S.active].setAttribute('aria-selected', 'false');
+      S.active = (S.active + (e.key === 'ArrowDown' ? 1 : -1) + opts_.length) % opts_.length;
+      const el = opts_[S.active]; el.setAttribute('aria-selected', 'true'); input.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (opts_[S.active]) opts_[S.active].click(); else { find(); input.blur(); }
+    }
+  });
+  input.addEventListener('input', onInput);
+  if (opts.query) { input.value = opts.query; }
+  onInput();
+  return m;
+}
+
+// ——— подтверждение места (из поиска или «без поиска»): название, город, заметка. Тип не спрашиваем — потом можно поменять.
+function openConfirmPlace(item) {
+  let cat = (item.iso2 && store.byIso.get(item.iso2)) || null;
+  const typed = (item.typed || '').trim();
+  // не затираем русское название латиницей из каталога
+  const useTyped = !item.manual && typed.length >= 3 && hasCyrillic(typed) && !hasCyrillic(item.name) && item.kind !== 'address';
+  const name = h('input', { value: useTyped ? cap(typed) : item.name || '', autocomplete: 'off', placeholder: 'Например, Пляж у маяка' });
+  const alt = useTyped ? h('button', { type: 'button', class: 'link alt-name', onclick: () => { name.value = item.name; alt.remove(); } }, `Как в каталоге: ${item.name}`) : null;
+  const card = h('div', { class: 'row single' }, h('span', { class: 'lead' }, h('span', { class: 'kind plain' }, ico(item.kind === 'address' ? 'home' : 'pin', 17))),
+    h('div', { class: 'main' }, h('div', { class: 't' }, item.manual ? 'Точка без поиска' : item.name), h('div', { class: 's' }, item.manual ? `Поставим ${item.manual}` : item.sub || '')));
+  let city = null, addCity = false;
+  const near = () => { const c = cat && store.country(cat.id); return c ? c.cities.map(x => ({ x, d: distanceKm(x, item) })).sort((a, b) => a.d - b.d) : []; };
+  const initCity = () => {
+    const own = near();
+    if (item.manual && item.city) { city = item.city; addCity = false; return; }
+    const same = item.city && own.find(o => o.x.name.toLowerCase() === item.city.toLowerCase());
+    if (same) { city = same.x.name; addCity = false; }
+    else if (own[0] && own[0].d < 50) { city = own[0].x.name; addCity = false; }
+    else { city = null; addCity = !!item.city && !(own[0] && own[0].d < 15); }
+  };
+  const cityBox = h('div'), countryBox = h('div');
+  const drawCity = () => {
+    const own = near().slice(0, 8);
+    // свой город рядом (< 15 км) — это он же, даже если названия разные (Лиссабон / Lisboa)
+    const offerNew = item.city && !own.some(o => o.x.name.toLowerCase() === item.city.toLowerCase() || o.d < 15);
+    cityBox.replaceChildren(...(own.length || offerNew ? [sec('Город'),
+      own.length ? h('div', { class: 'chips' }, [...own.map(o => o.x.name), null].map(n => h('button', { type: 'button', class: !addCity && city === n ? 'on' : '', 'aria-pressed': !addCity && city === n ? 'true' : 'false', onclick: () => { city = n; addCity = false; drawCity(); } }, n || 'Без города'))) : null,
+      offerNew ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: addCity, onchange: (e) => { addCity = e.target.checked; if (addCity) city = null; drawCity(); } }), h('span', null, `И добавить город «${item.city}»`)) : null].filter(Boolean) : []));
+  };
+  const drawCountry = () => {
+    const ex = cat && store.country(cat.id);
+    countryBox.replaceChildren(
+      !cat || item.manual ? h('button', { type: 'button', class: 'row single', onclick: () => openCountryPicker(null, (c) => { cat = c; if (item.manual) { const pt = countryCenter(c.id); if (pt) Object.assign(item, pt, { manual: `в центре страны «${c.name}»`, city: undefined }); card.querySelector('.s').textContent = `Поставим ${item.manual}`; } initCity(); drawCountry(); drawCity(); }) },
+        h('span', { class: 'lead' }, cat ? flag(cat.iso2) : ico('flag', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, cat ? cat.name : 'Выберите страну'), h('div', { class: 's' }, cat ? (ex ? 'уже есть' : 'новая страна') : 'страну не узнали')), h('span', { class: 'link' }, 'Изменить')) : '',
+      cat && !ex ? h('div', { class: 'note' }, `Страна «${cat.name}» тоже добавится — как «${STATUS.visited.title}».`) : '');
+  };
+  initCity(); drawCountry(); drawCity();
+  const note = h('textarea', { rows: 2, placeholder: 'Что заказать, кому советовать…' });
+  // «без поиска» можно добавить и город
+  const asCity = item.manual && item.only !== 'place' ? h('div', { class: 'seg two view-toggle', role: 'radiogroup', 'aria-label': 'Что добавить' },
+    h('button', { type: 'button', role: 'radio', 'aria-checked': 'true', class: 'on' }, 'Место'),
+    h('button', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: () => {
+      const n = name.value.trim(); if (!cat) { toast('Выберите страну'); return; }
+      m.close(); setTimeout(() => openConfirmCity({ name: n, lat: item.lat, lon: item.lon, iso2: cat.iso2 }, cat), 200);
+    } }, 'Город')) : null;
+  const m = modal({
+    title: 'Новое место', left: 'Отмена', right: 'Добавить', full: true,
+    content: [asCity, card, h('div', { class: 'field' }, h('label', null, 'Название'), name), alt, countryBox, cityBox, h('div', { class: 'field' }, h('label', null, 'Заметка (необязательно)'), note)],
+    onRight: (close) => {
+      const n = name.value.trim().slice(0, 120);
+      if (!n) { toast('Введите название места'); name.focus(); return; }
+      if (!cat) { toast('Выберите страну'); return; }
+      if (!store.country(cat.id)) store.addCountry(cat, 'visited', []);
+      if (addCity && item.city) store.addCity(cat.id, { name: item.city.slice(0, 80), lat: item.lat, lon: item.lon, years: [] });
+      store.savePlace(cat.id, { kind: 'sight', name: n, city: (addCity ? item.city : city) || undefined, lat: item.lat, lon: item.lon, note: note.value.trim() || undefined });
+      close(); haptic();
+      select(cat.id); flyToCity(item);
+      toast(`Добавлено: ${n}`);
+    },
+  });
+  if (!name.value) name.focus({ preventScroll: true });
 }
 
 function openConfirmCity(item, presetCountry) {
@@ -1593,7 +1761,7 @@ function openConfirmCity(item, presetCountry) {
     const ex = cat && store.country(cat.id);
     statusBox.replaceChildren(ex && ex.status !== 'wish' ? '' : h('div', null,
       h('div', { class: 'note' }, ex ? 'Вы хотели сюда поехать. Теперь вы здесь…' : 'Вы здесь…'),
-      h('div', { class: 'seg' }, ['visited', 'lived'].map(k => h('button', { class: (status === k ? 'on ' : '') + k, 'aria-pressed': status === k ? 'true' : 'false', onclick: () => { status = k; drawStatus(); } }, STATUS[k].title)))));
+      h('div', { class: 'seg pick two', role: 'group', 'aria-label': 'Статус' }, ['visited', 'lived'].map(k => h('button', { class: (status === k ? 'on ' : '') + k, 'aria-pressed': status === k ? 'true' : 'false', onclick: () => { status = k; drawStatus(); } }, h('i', { class: 'sw', 'aria-hidden': 'true' }), STATUS[k].title)))));
     const eff = ex && ex.status !== 'wish' ? ex.status : status;
     yearsBox.replaceChildren(...(eff === 'lived'
       ? [sec('Когда жили'), periodPicker(lived, v => { lived = v; })]
@@ -1666,36 +1834,15 @@ function openConfirmCountry(cat, defaultStatus) {
 }
 
 // ——— места
+// Новое место — через поиск «Добавить»; здесь — правка сохранённого (тип, название, город, заметка, ссылка)
 function openPlaceEditor(c, place) {
-  const p = place ? { ...place } : { kind: 'sight', name: '', city: ui.focusCity || c.cities[0]?.name || null, note: '', url: '' };
+  if (!place) { openAdd({ country: c, only: 'place' }); return; }
+  const p = { ...place };
   const kinds = h('div', { class: 'kinds' });
   const drawKinds = () => kinds.replaceChildren(...Object.entries(PLACE_KINDS).map(([k, v]) => h('button', { class: p.kind === k ? 'on' : '', onclick: () => { p.kind = k; drawKinds(); } }, h('span', { style: `color:${v.color}` }, ico(k, 20)), v.title)));
   drawKinds();
   const name = h('input', { value: p.name || '', placeholder: 'Например, Osteria Francescana', autocomplete: 'off' });
-  const sugg = h('div');
-  const located = h('div', { class: 'note', style: 'padding-top:0' });
-  const drawLoc = () => located.textContent = p.lat != null ? 'Место отмечено на глобусе' : 'Выберите вариант из поиска, чтобы место появилось на глобусе.';
-  drawLoc();
-  let tm, seq = 0;
-  name.addEventListener('input', () => {
-    clearTimeout(tm);
-    const q = name.value.trim();
-    if (q.length < 3) { sugg.replaceChildren(); return; }
-    sugg.replaceChildren(h('div', { class: 'loading', style: 'padding:8px' }, 'Поиск…'));
-    tm = setTimeout(async () => {
-      const my = ++seq;
-      const near = c.cities.find(x => x.name === p.city) || c.cities[0] || null;
-      let res; try { res = await findPlaces(q, c, near); } catch { res = []; }
-      if (my !== seq) return;
-      sugg.replaceChildren(res.length ? h('div', { class: 'list', style: 'margin-bottom:10px' }, res.slice(0, 6).map(r => h('button', { class: 'row', onclick: () => {
-        p.name = r.name; name.value = p.name; p.lat = r.lat; p.lon = r.lon;
-        const nc = c.cities.map(x => ({ x, d: distanceKm(x, p) })).sort((a, b) => a.d - b.d)[0];
-        if (nc && nc.d < 50) { p.city = nc.x.name; drawCities(); }
-        sugg.replaceChildren(); drawLoc();
-      } }, h('div', { class: 'main' }, h('div', { class: 't' }, r.name), h('div', { class: 's' }, r.sub))))) :
-        h('div', { class: 'note' }, 'Не нашлось. Попробуйте короче или латиницей — или сохраните место без отметки на глобусе.'));
-    }, 700);
-  });
+  const located = p.lat == null ? h('div', { class: 'note', style: 'padding-top:0' }, 'Это место без точки на\u00A0глобусе.') : null;
   const cities = h('div', { class: 'chips' });
   const drawCities = () => cities.replaceChildren(...[...c.cities.map(x => x.name), null].map(n => h('button', { class: (p.city || null) === n ? 'on' : '', onclick: () => { p.city = n; drawCities(); } }, n || 'Без города')));
   drawCities();
@@ -1703,7 +1850,7 @@ function openPlaceEditor(c, place) {
   const url = h('input', { type: 'url', placeholder: 'https://', value: p.url || '' });
   const content = [
     kinds,
-    h('div', { class: 'field' }, h('label', null, 'Название'), name), sugg, located,
+    h('div', { class: 'field' }, h('label', null, 'Название'), name), located,
     c.cities.length ? [sec('Город'), cities] : null,
     h('div', { class: 'field' }, h('label', null, 'Заметка'), note),
     h('div', { class: 'field' }, h('label', null, 'Ссылка'), url),
@@ -1724,7 +1871,6 @@ function openPlaceEditor(c, place) {
       store.savePlace(c.id, p); close(); haptic(); toast('Место сохранено');
     },
   });
-  if (!place) setTimeout(() => name.focus(), 400);
 }
 
 // ——— фото
@@ -1896,7 +2042,7 @@ function openSettings(inline = false) {
       h('span', { class: 'lead', style: 'color:var(--amber-ink)', html: svg.passport }),
       h('div', { class: 'main' }, h('div', { class: 't' }, 'Паспорт путешественника'), h('div', { class: 's' }, `${store.countries.length} ${plural(store.countries.length, 'страна', 'страны', 'стран')}, ${store.cityCount} ${plural(store.cityCount, 'город', 'города', 'городов')}`)),
       h('span', { class: 'chev', html: svg.chev })),
-    h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openCitySearch({ mode: 'home' }) },
+    h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openAdd({ mode: 'home' }) },
       h('span', { class: 'lead', style: 'color:var(--home)' }, ico('home', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Дом'), h('div', { class: 's' }, store.data.home.name)), h('span', { class: 'chev', html: svg.chev })),
     sec('Пол'), gseg,
     sec('Резервная копия'),

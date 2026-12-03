@@ -1,0 +1,199 @@
+// Поиск городов, мест, адресов и стран в мире. app.js знает только geo.suggest / geo.search / geo.resolve —
+// провайдер можно поменять или добавить (например, Apple MapKit JS) без правок экрана поиска.
+//
+// Единый формат результата:
+// { id, provider, name, sub, iso2, lat, lon, kind: 'city'|'place'|'country'|'address', city?, cat? }
+//
+// Сейчас: OpenStreetMap.
+//  • suggest — подсказки при наборе: Photon (photon.komoot.io), он сделан для автодополнения;
+//  • search  — по Enter / «Найти»: Nominatim. Правила Nominatim запрещают автодополнение, поэтому
+//    только по явному действию, одна очередь, не чаще 1 запроса в 1,1 с.
+// Ошибки — GeoError с кодом: 'offline' (нет интернета), 'timeout' / 'unavailable' (поиск не отвечает).
+
+export class GeoError extends Error { constructor(code) { super(code); this.name = 'GeoError'; this.code = code; } }
+const TIMEOUT = 8000;
+const isAbort = (e) => e && e.name === 'AbortError';
+
+// fetch с таймаутом и внешней отменой; сетевую ошибку переводим в понятный код
+async function getJSON(url, signal, timeout = TIMEOUT) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new GeoError('offline');
+  const ac = new AbortController();
+  let timedOut = false;
+  const tm = setTimeout(() => { timedOut = true; ac.abort(); }, timeout);
+  const onAbort = () => ac.abort();
+  if (signal) { if (signal.aborted) ac.abort(); else signal.addEventListener('abort', onAbort, { once: true }); }
+  try {
+    const r = await fetch(url, { signal: ac.signal });
+    if (!r.ok) throw new GeoError(r.status === 429 ? 'busy' : 'unavailable');
+    return await r.json();
+  } catch (e) {
+    if (e instanceof GeoError) throw e;
+    if (timedOut) throw new GeoError('timeout');
+    if (isAbort(e)) throw e;                                   // отменили мы сами — это не ошибка поиска
+    throw new GeoError(navigator.onLine === false ? 'offline' : 'unavailable');
+  } finally { clearTimeout(tm); if (signal) signal.removeEventListener('abort', onAbort); }
+}
+const abortError = () => { try { return new DOMException('Aborted', 'AbortError'); } catch { const e = new Error('Aborted'); e.name = 'AbortError'; return e; } };
+const sleep = (ms, signal) => new Promise((res, rej) => {
+  if (signal?.aborted) { rej(abortError()); return; }
+  const t = setTimeout(res, ms);
+  signal?.addEventListener('abort', () => { clearTimeout(t); rej(abortError()); }, { once: true });
+});
+
+const num = (v) => { const n = typeof v === 'string' ? parseFloat(v) : v; return Number.isFinite(n) ? n : null; };
+const okLL = (lat, lon) => lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+const cut = (s, n) => typeof s === 'string' ? s.trim().slice(0, n) : '';
+const CITY_TYPES = /^(city|town|village|hamlet|municipality)$/;
+
+// Кириллицу — латиницей (для «Искать латиницей» и запасного запроса в Photon)
+const LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
+export const toLatin = (s) => [...String(s).toLowerCase()].map(ch => LAT[ch] ?? ch).join('');
+export const hasCyrillic = (s) => /[а-яё]/i.test(s);
+
+// ——————————————————————————— Photon: подсказки при наборе
+// Публичный Photon понимает только lang=default|en|de|fr — русского нет, поэтому default (местные названия).
+const PHOTON_LANG = null;
+function fromPhoton(f) {
+  const p = f && f.properties || {};
+  const lon = num(f?.geometry?.coordinates?.[0]), lat = num(f?.geometry?.coordinates?.[1]);
+  if (!okLL(lat, lon)) return null;
+  const iso2 = cut(p.countrycode, 2).toUpperCase();
+  const street = cut(p.street, 100), house = cut(p.housenumber, 20);
+  const city = cut(p.city || p.town || p.village || (p.type === 'city' ? '' : p.county), 80);
+  let kind = 'place', name = cut(p.name, 120);
+  if (p.type === 'country' || (p.osm_key === 'place' && p.osm_value === 'country')) kind = 'country';
+  else if (p.type === 'city' || (p.osm_key === 'place' && CITY_TYPES.test(p.osm_value || ''))) kind = 'city';
+  else if (!name && (street || p.type === 'house' || p.type === 'street')) { kind = 'address'; name = [street, house].filter(Boolean).join(' '); }
+  else if (p.type === 'street' || p.osm_key === 'highway' && !p.name) kind = 'address';
+  if (!name) return null;
+  const sub = kind === 'city' ? [p.state, p.country] : kind === 'country' ? [] : kind === 'address' ? [city, p.country] : [street && [street, house].filter(Boolean).join(' '), city, p.country];
+  return {
+    id: p.osm_type && p.osm_id != null ? `osm:${String(p.osm_type)[0].toUpperCase()}${p.osm_id}` : `ph:${lat.toFixed(5)},${lon.toFixed(5)}`,
+    provider: 'photon', kind, name, sub: sub.filter(Boolean).map(s => cut(s, 80)).join(', '), iso2, lat, lon,
+    city: kind === 'city' ? name : city || undefined, cat: [p.osm_key, p.osm_value].filter(Boolean).join(':'),
+  };
+}
+async function photon(q, { near, signal } = {}) {
+  const u = new URL('https://photon.komoot.io/api/');
+  u.searchParams.set('q', q); u.searchParams.set('limit', '12');
+  if (PHOTON_LANG) u.searchParams.set('lang', PHOTON_LANG);
+  if (near && okLL(near.lat, near.lon)) { u.searchParams.set('lat', near.lat.toFixed(4)); u.searchParams.set('lon', near.lon.toFixed(4)); }
+  const j = await getJSON(u, signal);
+  return (Array.isArray(j?.features) ? j.features : []).map(fromPhoton).filter(Boolean);
+}
+
+// ——————————————————————————— Nominatim: поиск по кнопке, одна очередь
+let nomChain = Promise.resolve(), nomLast = 0;
+const NOM_GAP = 1100;
+function fromNominatim(r) {
+  const lat = num(r?.lat), lon = num(r?.lon);
+  if (!okLL(lat, lon) || typeof r.display_name !== 'string') return null;
+  const a = r.address || {};
+  const iso2 = cut(a.country_code, 2).toUpperCase();
+  const at = r.addresstype || r.type || '';
+  const city = cut(a.city || a.town || a.village || a.hamlet || a.municipality, 80);
+  const street = cut(a.road || a.pedestrian || a.footway, 100), house = cut(a.house_number, 20);
+  let kind = 'place', name = cut(r.name, 120);
+  if (at === 'country') kind = 'country';
+  else if (CITY_TYPES.test(at)) kind = 'city';
+  else if (!name && (street || house) || r.category === 'building' && !name || at === 'road' || at === 'house' || at === 'building') { kind = 'address'; name = [street || name, house].filter(Boolean).join(' '); }
+  if (!name) name = cut(r.display_name.split(',')[0], 120);
+  if (!name) return null;
+  const sub = kind === 'city' ? [a.state || a.region, a.country] : kind === 'country' ? [] : kind === 'address' ? [city, a.country] : [street && [street, house].filter(Boolean).join(' '), city, a.country];
+  return {
+    id: r.osm_type && r.osm_id != null ? `osm:${String(r.osm_type)[0].toUpperCase()}${r.osm_id}` : `nm:${r.place_id}`,
+    provider: 'nominatim', kind, name, sub: sub.filter(Boolean).map(s => cut(s, 80)).join(', '), iso2, lat, lon,
+    city: kind === 'city' ? name : city || undefined, cat: [r.category, r.type].filter(Boolean).join(':'),
+  };
+}
+// все запросы к Nominatim идут по одному, с паузой ≥ 1,1 с между ними
+function nomQueue(path, params, signal, timeout) {
+  const run = async () => {
+    const wait = nomLast + NOM_GAP - Date.now();
+    if (wait > 0) await sleep(wait, signal);
+    if (signal?.aborted) throw abortError();
+    const u = new URL('https://nominatim.openstreetmap.org/' + path);
+    u.search = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', 'accept-language': 'ru', ...params });
+    nomLast = Date.now();
+    const j = await getJSON(u, signal, timeout);
+    return (Array.isArray(j) ? j : []).map(fromNominatim).filter(Boolean);
+  };
+  const p = nomChain.then(run, run);
+  nomChain = p.catch(() => { });
+  return p;
+}
+const nominatim = (q, { country, signal } = {}) => nomQueue('search', { q, limit: '12', ...(country ? { countrycodes: country.toLowerCase() } : {}) }, signal);
+// выбранная подсказка Photon → русское название из Nominatim (один запрос по нажатию, не при наборе)
+async function russianName(item, signal) {
+  const m = /^osm:([NWR])(\d+)$/.exec(item.id || '');
+  if (!m || item.provider !== 'photon' || hasCyrillic(item.name)) return item;
+  try {
+    const [r] = await nomQueue('lookup', { osm_ids: m[1] + m[2] }, signal, 4000);
+    if (!r || !hasCyrillic(r.name)) return item;
+    return { ...item, name: item.kind === 'address' ? item.name : r.name, sub: r.sub || item.sub, city: item.kind === 'city' ? r.name : r.city || item.city, provider: 'photon+nominatim' };
+  } catch (e) { if (isAbort(e)) throw e; return item; }   // не ответил — оставляем как есть
+}
+
+// убираем дубли: одинаковый объект OSM или то же название в той же точке
+function dedupe(list) {
+  const seen = new Set(), out = [];
+  for (const r of list) {
+    const k1 = r.id, k2 = r.kind + '|' + r.name.toLowerCase() + '|' + Math.round(r.lat * 50) + '|' + Math.round(r.lon * 50);
+    if (seen.has(k1) || seen.has(k2)) continue;
+    seen.add(k1); seen.add(k2); out.push(r);
+  }
+  return out;
+}
+
+// ——————————————————————————— провайдеры
+// Чтобы подключить Apple: geo.use('apple', { suggest, search, resolve, attribution }) и geo.order = ['apple', 'osm'].
+const PROVIDERS = {
+  osm: {
+    attribution: 'Поиск — © OpenStreetMap, Photon',
+    async suggest(q, { near, signal }) {
+      let res = await photon(q, { near, signal });
+      // Photon плохо знает русские названия чужих городов — добавим запрос латиницей
+      if (hasCyrillic(q) && res.length < 4 && q.length >= 3) {
+        try { res = res.concat(await photon(toLatin(q), { near, signal })); } catch (e) { if (isAbort(e)) throw e; }
+      }
+      return res;
+    },
+    search(q, { country, signal }) { return nominatim(q, { country, signal }); },
+    // координаты уже в подсказке; Photon не знает русских названий — уточняем у Nominatim
+    resolve(item, { signal }) { return russianName(item, signal); },
+  },
+};
+
+export const geo = {
+  order: ['osm'],
+  use(name, impl) { PROVIDERS[name] = impl; },
+  get attribution() { return PROVIDERS[this.order[0]]?.attribution || ''; },
+  async _run(method, q, opts) {
+    q = String(q || '').trim();
+    if (!q) return [];
+    if (navigator.onLine === false) throw new GeoError('offline');
+    let last = null;
+    for (const name of this.order) {
+      const p = PROVIDERS[name];
+      if (!p || !p[method]) continue;
+      try { return sortNear(dedupe(await p[method](q, opts || {})), opts); }
+      catch (e) { if (isAbort(e) || (e instanceof GeoError && e.code === 'offline')) throw e; last = e; }
+    }
+    throw last instanceof GeoError ? last : new GeoError('unavailable');
+  },
+  // подсказки при наборе (пауза ввода — на стороне экрана)
+  suggest(q, opts) { return this._run('suggest', q, opts); },
+  // полный поиск по Enter / «Найти»
+  search(q, opts) { return this._run('search', q, opts); },
+  // выбранная строка → окончательные координаты (Apple/Google тут делают второй запрос)
+  async resolve(item, opts) {
+    const p = PROVIDERS[item.provider] || PROVIDERS[this.order[0]];
+    if (!p || !p.resolve || navigator.onLine === false) return item;
+    return p.resolve(item, opts || {});
+  },
+};
+// своя страна — выше; остальное в порядке провайдера
+function sortNear(list, opts) {
+  const cc = opts?.country && opts.country.toUpperCase();
+  return cc ? [...list].sort((a, b) => (b.iso2 === cc) - (a.iso2 === cc)) : list;
+}
