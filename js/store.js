@@ -95,7 +95,7 @@ export class Store {
     return { home: null, ownerName: null, countries: [] };
   }
   save() {
-    try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в настройках' })); }
+    try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в Профиле' })); }
     this.emit();
   }
   onChange(f) { this.listeners.add(f); }
@@ -326,12 +326,17 @@ export class Photos {
     this.cache = [];   // метаданные без blob
     this.urls = new Map();
   }
+  // При запуске держим в памяти только метаданные и превью; большие фото читаются по одному, когда нужны (fullBlob/fullSrc)
   async init() {
     await this.ready;
-    const all = await this.tx('readonly', s => s.getAll());
-    this.cache = all.map(({ blob, thumb, ...m }) => m);
-    this._thumbs = new Map(all.map(p => [p.id, p.thumb]));
-    this._blobs = new Map(all.map(p => [p.id, p.blob]));
+    const cache = [], thumbs = new Map();
+    await this.tx('readonly', s => { const q = s.openCursor(); q.onsuccess = () => { const cur = q.result; if (!cur) return; const { blob, thumb, ...m } = cur.value; cache.push(m); thumbs.set(m.id, thumb); cur.continue(); }; });
+    this.cache = cache; this._thumbs = thumbs;
+  }
+  _reset(recs) {
+    this.cache = recs.map(({ blob, thumb, ...m }) => m);
+    this._thumbs = new Map(recs.map(p => [p.id, p.thumb]));
+    for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear();
   }
   tx(mode, f) {
     return new Promise((res, rej) => {
@@ -353,35 +358,42 @@ export class Photos {
   forCity(country, city) { return this.cache.filter(p => p.country === country && p.city === city).sort((a, b) => (a.added || 0) - (b.added || 0)); }
   forCountry(country) { return this.cache.filter(p => p.country === country); }
   count() { return this.cache.length; }
-  thumbURL(id) { return this.url(id, 'thumb'); }
-  fullURL(id) { return this.url(id, 'full'); }
-  url(id, kind) {
-    const k = id + kind;
-    if (!this.urls.has(k)) {
-      const b = kind === 'thumb' ? this._thumbs.get(id) : this._blobs.get(id);
-      if (!b) return '';
-      this.urls.set(k, URL.createObjectURL(b));
-    }
+  thumbURL(id) {
+    const k = id + 'thumb';
+    if (!this.urls.has(k)) { const b = this._thumbs.get(id); if (!b) return ''; this.urls.set(k, URL.createObjectURL(b)); }
     return this.urls.get(k);
   }
-  blob(id) { return this._blobs.get(id); }
+  // большое фото — из IndexedDB по запросу
+  async fullBlob(id) {
+    const r = await this.tx('readonly', s => s.get(id));
+    return r ? r.blob : null;
+  }
+  async fullURL(id) {
+    const k = id + 'full';
+    if (!this.urls.has(k)) { const b = await this.fullBlob(id); if (!b) return ''; if (!this.urls.has(k)) this.urls.set(k, URL.createObjectURL(b)); }
+    return this.urls.get(k);
+  }
+  // <img>: сразу превью, большое фото — подменяем, когда прочитается
+  fullSrc(img, id) { img.src = this.thumbURL(id); this.fullURL(id).then(u => { if (u) img.src = u; }).catch(e => console.warn(e)); return img; }
   async add(country, city, blob, thumb, meta = {}) {
     const rec = { id: uuid(), country, city, added: Date.now(), ...meta };
     await this.tx('readwrite', s => s.put({ ...rec, blob, thumb }));
-    this.cache.push(rec); this._thumbs.set(rec.id, thumb); this._blobs.set(rec.id, blob);
+    this.cache.push(rec); this._thumbs.set(rec.id, thumb);
     return rec;
   }
   async remove(id) {
     await this.tx('readwrite', s => s.delete(id));
     this.cache = this.cache.filter(p => p.id !== id);
     for (const k of ['thumb', 'full']) { const u = this.urls.get(id + k); if (u) { URL.revokeObjectURL(u); this.urls.delete(id + k); } }
-    this._thumbs.delete(id); this._blobs.delete(id);
+    this._thumbs.delete(id);
   }
+  // переименование города: все фото — одной транзакцией (либо все перенеслись, либо ни одно)
   async move(country, from, to) {
-    for (const p of this.cache.filter(p => p.country === country && p.city === from)) {
-      p.city = to;
-      await this.tx('readwrite', s => s.put({ ...p, blob: this._blobs.get(p.id), thumb: this._thumbs.get(p.id) }));
-    }
+    await this.tx('readwrite', s => {
+      const q = s.index('country').openCursor(IDBKeyRange.only(country));
+      q.onsuccess = () => { const cur = q.result; if (!cur) return; if (cur.value.city === from) cur.update({ ...cur.value, city: to }); cur.continue(); };
+    });
+    for (const p of this.cache) if (p.country === country && p.city === from) p.city = to;
   }
   async snapshot() { return this.tx('readonly', s => s.getAll()); }
   // Отложить все текущие фото в «корзину» (одна транзакция) — перед заменой из копии
@@ -398,8 +410,7 @@ export class Photos {
       const t = this.db.transaction(['photos', 'trash'], 'readwrite'), a = t.objectStore('photos'), b = t.objectStore('trash');
       const qa = a.getAll(), qb = b.getAll(); let n = 0, cur, old;
       const go = () => { if (++n < 2) return; a.clear(); b.clear(); for (const r of old) a.put(r); for (const r of cur) b.put(r);
-        this.cache = old.map(({ blob, thumb, ...m }) => m); this._thumbs = new Map(old.map(p => [p.id, p.thumb])); this._blobs = new Map(old.map(p => [p.id, p.blob]));
-        for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); };
+        this._reset(old); };
       qa.onsuccess = () => { cur = qa.result; go(); }; qb.onsuccess = () => { old = qb.result; go(); };
       t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Не хватает места на телефоне'));
     });
@@ -408,12 +419,17 @@ export class Photos {
   async replaceAll(items, raw = false) {
     const recs = raw ? items : items.map(r => ({ id: uuid(), country: r.country, city: r.city, added: Date.now(), ...r.meta, blob: r.blob, thumb: r.thumb }));
     await this.tx('readwrite', s => { s.clear(); for (const r of recs) s.put(r); });
-    this.cache = recs.map(({ blob, thumb, ...m }) => m);
-    this._thumbs = new Map(recs.map(p => [p.id, p.thumb])); this._blobs = new Map(recs.map(p => [p.id, p.blob]));
-    for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear();
+    this._reset(recs);
   }
-  async removeWhere(f) { for (const p of this.cache.filter(f)) await this.remove(p.id); }
-  async clear() { await this.tx('readwrite', s => s.clear()); this.cache = []; this._thumbs = new Map(); this._blobs = new Map(); for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); }
+  // удаление многих фото — одной транзакцией
+  async removeWhere(f) {
+    const ids = this.cache.filter(f).map(p => p.id); if (!ids.length) return;
+    await this.tx('readwrite', s => { for (const id of ids) s.delete(id); });
+    const gone = new Set(ids);
+    this.cache = this.cache.filter(p => !gone.has(p.id));
+    for (const id of ids) { for (const k of ['thumb', 'full']) { const u = this.urls.get(id + k); if (u) { URL.revokeObjectURL(u); this.urls.delete(id + k); } } this._thumbs.delete(id); }
+  }
+  async clear() { await this.tx('readwrite', s => s.clear()); this._reset([]); }
 }
 
 // ——— обработка изображений
@@ -493,9 +509,10 @@ export async function makeBackupBlob(store, photos) {
   const parts = [`{"app":"moy-globus","version":1,"created":${JSON.stringify(new Date().toISOString())},"data":${JSON.stringify(store.data)},"photos":[`];
   let first = true;
   for (const p of photos.cache) {
-    const b = photos.blob(p.id); if (!b) continue;
+    const b = await photos.fullBlob(p.id); if (!b) continue;
     const meta = JSON.stringify({ country: p.country, city: p.city, lat: p.lat, lon: p.lon, year: p.year, added: p.added });
-    parts.push((first ? '' : ',') + meta.slice(0, -1) + ',"data":"' + await blobToDataURL(b) + '"}');
+    // каждое фото — отдельным Blob: длинные строки base64 не копятся в памяти
+    parts.push(new Blob([(first ? '' : ',') + meta.slice(0, -1) + ',"data":"' + await blobToDataURL(b) + '"}']));
     first = false;
   }
   parts.push(']}');
@@ -556,10 +573,12 @@ export async function restoreBackup(json, store, photos, onProgress) {
   store.remember('restore');
   await photos.stash();   // всегда: тогда «Вернуть как было» вернёт ровно те фото, что были
   // 1) фото — одной транзакцией; 2) данные; если данные не записались — возвращаем старые фото.
-  const old = list.length ? await photos.snapshot() : null;
+  const old = await photos.snapshot();
+  // в копии есть фото — заменяем все; нет — оставляем фото только тех стран, что есть в копии (иначе остались бы «сироты»)
   if (list.length) await photos.replaceAll(ready);
+  else await photos.removeWhere(p => !ids.has(p.country));
   try { store.replace(clean); }
-  catch (e) { if (old) await photos.replaceAll(old, true); throw e; }
+  catch (e) { await photos.replaceAll(old, true); throw e; }
 }
 function blobToDataURL(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error || new Error('Не удалось прочитать фото')); r.readAsDataURL(b); }); }
 // Что в файле копии — для честного окна подтверждения (то же, что реально восстановится)
@@ -567,6 +586,8 @@ export function previewBackup(json, store) {
   const data = json && json.app === 'moy-globus' ? json.data : json;
   if (!data || !Array.isArray(data.countries)) return null;
   const cs = normalize(data).countries.filter(c => store.byId.has(c.id));
-  const been = cs.filter(c => c.status !== 'wish');
-  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: Array.isArray(json.photos) ? json.photos.length : 0 };
+  const been = cs.filter(c => c.status !== 'wish'), ids = new Set(cs.map(c => c.id));
+  // фото считаем так же, как их возьмёт восстановление: только к странам из копии
+  const photos = Array.isArray(json.photos) ? json.photos.filter(p => p && ids.has(String(p.country ?? ''))).length : 0;
+  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos, ids };
 }

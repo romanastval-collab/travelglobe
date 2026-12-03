@@ -8,6 +8,10 @@ const SANS = 'Onest, -apple-system, system-ui, sans-serif';
 // палитра карточек = палитра приложения (DESIGN.md)
 const C = { bg0: '#1C2541', bg1: '#0B132B', bg2: '#0B132B', ink: '#F3F0EA', sand: '#F4D6B0', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', pin: PIN, line: 'rgba(243, 240, 234,0.08)' };
 
+// временные холсты обнуляем сразу после использования: iOS держит их память до сборки мусора и после нескольких «Поделиться» рисует пустые карточки
+export const freeCanvas = (...cs) => { for (const c of cs) if (c && 'width' in c) { try { c.width = c.height = 0; } catch { } } };
+// фото из IndexedDB → картинка для canvas; закрываем сразу после рисования
+async function drawPhoto(ctx, blob, f) { const img = await createImageBitmap(blob); try { f(img); } finally { if (img.close) img.close(); } }
 async function fontsReady() {
   try { await Promise.all(['500 64px Cormorant', '600 64px Cormorant', '400 32px Onest', '600 32px Onest'].map(f => document.fonts.load(f))); } catch { }
 }
@@ -83,8 +87,9 @@ function drawGlobe(ctx, { rings, store, cx, cy, R, lon, lat, k = 1, selected = n
     for (const c of store.all) if (c.status !== 'wish') for (const x of c.cities) g.pins.push({ lon: x.lon, lat: x.lat });
   }
   g.render();
-  if (ph) { ctx.drawImage(ph, cx - size / 2, cy - size / 2); ctx.drawImage(cv, cx - size / 2, cy - size / 2); return; }
+  if (ph) ctx.drawImage(ph, cx - size / 2, cy - size / 2);
   ctx.drawImage(cv, cx - size / 2, cy - size / 2);
+  freeCanvas(ph, cv);
 }
 
 function text(ctx, s, x, y, { font, color = C.ink, align = 'left', spacing = 0 } = {}) {
@@ -134,6 +139,7 @@ function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small, 
   g.render();
   if (snap) ctx.drawImage(snap, 0, 0);
   ctx.drawImage(cv, 0, 0);
+  freeCanvas(snap, cv);
   // всё, кроме главной страны, — под лёгкой вуалью: соседи-«Были» не спорят с ней
   g.frame();
   const main = new Path2D();
@@ -351,6 +357,7 @@ export async function passportCard({ store, rings, owner, photo = null, format =
   if (!F.card) night(ctx, F.w, F.h, F.seed);
   const ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = cardY(format, F, ch);
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s); passG2(ctx, d, gc, !!F.card); ctx.restore();
+  freeCanvas(gc);
   return c;
 }
 
@@ -369,11 +376,12 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   const textTop = y0 - 110;
 
   if (photoBlob) {
-    const img = await createImageBitmap(photoBlob);
-    const ph = textTop + 320, s = Math.max(W / img.width, ph / img.height);
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ph); ctx.clip();
-    ctx.drawImage(img, (W - img.width * s) / 2, Math.min(0, (ph - img.height * s) / 3), img.width * s, img.height * s);
-    ctx.restore();
+    await drawPhoto(ctx, photoBlob, (img) => {
+      const ph = textTop + 320, s = Math.max(W / img.width, ph / img.height);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ph); ctx.clip();
+      ctx.drawImage(img, (W - img.width * s) / 2, Math.min(0, (ph - img.height * s) / 3), img.width * s, img.height * s);
+      ctx.restore();
+    });
   } else {
     const rs = rings.get(co.id) || [];
     const tmp = new Globe(document.createElement('canvas'), { maxDpr: 1 });
@@ -439,11 +447,12 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
   const top = rich >= 3 ? 1080 : 1300;
   ctx.fillStyle = C.bg1; ctx.fillRect(0, 0, W, H);
   if (photoBlob) {
-    const img = await createImageBitmap(photoBlob);
-    const s = Math.max(W / img.width, top / img.height);
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, top); ctx.clip();
-    ctx.drawImage(img, (W - img.width * s) / 2, Math.min(0, (top - img.height * s) / 3), img.width * s, img.height * s);
-    ctx.restore();
+    await drawPhoto(ctx, photoBlob, (img) => {
+      const s = Math.max(W / img.width, top / img.height);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, top); ctx.clip();
+      ctx.drawImage(img, (W - img.width * s) / 2, Math.min(0, (top - img.height * s) / 3), img.width * s, img.height * s);
+      ctx.restore();
+    });
   } else {
     // крупно: около 2 000 км в кадре, город в центре
     const R = 3000, cy = Math.round(top * 0.48);
@@ -454,7 +463,7 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
     g.lo = rings; g.hi = rings; g.resize(W, top, W / 2, cy, R); g.k = 1;
     g.styles = new Map(store.all.map(o => [o.id, o.status])); g.selected = co.id; g.showLabels = false;
     if (snap) g.textured = 'day';
-    g.pins = []; g.render(); ctx.drawImage(cv, 0, 0);
+    g.pins = []; g.render(); ctx.drawImage(cv, 0, 0); freeCanvas(snap, cv);
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W / 2, cy, 18, 0, 7); ctx.fill();
     ctx.fillStyle = C.pin; ctx.beginPath(); ctx.arc(W / 2, cy, 13, 0, 7); ctx.fill();
     ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(5, 10, 25,0.9)'; ctx.lineJoin = 'round';
@@ -534,6 +543,7 @@ function tipsMap(ctx, { co, city, places, store, rings, photo, s, MH }) {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, MH); ctx.clip();
   if (snap) ctx.drawImage(snap, 0, 0, PW, MH);
   ctx.drawImage(cv, 0, 0, PW, MH);
+  freeCanvas(snap, cv);
   ctx.fillStyle = 'rgba(11, 19, 43,0.12)'; ctx.fillRect(0, 0, PW, MH);
   ctx.restore();
   // группы ближе 60 px — веер вокруг центра группы, порядок по направлению к своей точке

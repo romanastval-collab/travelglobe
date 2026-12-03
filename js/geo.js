@@ -149,7 +149,7 @@ function dedupe(list) {
 // Чтобы подключить Apple: geo.use('apple', { suggest, search, resolve, attribution }) и geo.order = ['apple', 'osm'].
 const PROVIDERS = {
   osm: {
-    attribution: 'Поиск — © OpenStreetMap, Photon',
+    attribution: 'Поиск\u00A0— © OpenStreetMap, Photon',
     async suggest(q, { near, signal }) {
       let res = await photon(q, { near, signal });
       // Photon плохо знает русские названия чужих городов — добавим запрос латиницей

@@ -1,6 +1,8 @@
-// Офлайн-кэш World. Оболочка приложения — сначала из кэша (мгновенный запуск даже при плохой связи),
-// в фоне — проверка обновлений. Страница — сеть с таймаутом 2,5 с, иначе кэш.
-const VERSION = 'world-v39';
+// Офлайн-кэш World. Вся оболочка (и сама страница index.html) — из кэша ОДНОЙ версии: страница и скрипты
+// всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
+// обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
+// приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
+const VERSION = 'world-v40';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js',
   'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 
   'manifest.webmanifest', 'fonts/onest.woff', 'fonts/cormorant.woff',
@@ -14,12 +16,12 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms));
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (url.origin !== location.origin || req.method !== 'GET') return;
   if (req.mode === 'navigate') {
-    e.respondWith(Promise.race([fetch(req), timeout(2500)]).catch(() => caches.match('index.html', { cacheName: VERSION })));
+    // страница — из кэша своей версии; сеть — только если кэша ещё нет (первый запуск)
+    e.respondWith(caches.match('index.html', { cacheName: VERSION }).then(hit => hit || fetch(req)));
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true, cacheName: VERSION }).then(hit => hit || fetch(req)));

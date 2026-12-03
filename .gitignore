@@ -8,3 +8,8 @@ data/*.jpeg
 data/*.png
 data/sample*.json
 .DS_Store
+# любые JSON (копии, выгрузки) — кроме справочников приложения
+*.json
+!data/catalog.json
+!data/borders-lo.json
+!data/borders-hi.json
