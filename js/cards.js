@@ -5,7 +5,6 @@ import { flag, allYears, firstYear, plural, PLACE_KINDS, CONTINENTS } from './st
 const W = 1080, H = 1920;
 const SERIF = 'Cormorant, Georgia, serif';
 const SANS = 'Onest, -apple-system, system-ui, sans-serif';
-const MONO = '"SF Mono", ui-monospace, Menlo, monospace';
 // палитра карточек = палитра приложения (DESIGN.md)
 const C = { bg0: '#1C2541', bg1: '#0B132B', bg2: '#0B132B', ink: '#F3F0EA', sand: '#F4D6B0', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', pin: PIN, line: 'rgba(243, 240, 234,0.08)' };
 
@@ -37,10 +36,15 @@ function factLine(ctx, items, x, y, size = 38) {
   });
   return x;
 }
+// единый нижний колонтитул карточек «Поделиться»: «World» антиквой янтарём слева, справа год или координаты
 function footer(ctx, right) {
-  ctx.fillStyle = C.line; ctx.fillRect(0, 1790, W, 1);
-  text(ctx, 'World', 74, 1872, { font: `500 48px ${SERIF}`, color: C.amber });
-  if (right) text(ctx, right, W - 74, 1866, { font: `500 30px ${MONO}`, color: C.ink3, align: 'right' });
+  ctx.fillStyle = C.line; ctx.fillRect(74, 1790, W - 148, 1);
+  text(ctx, 'World', 74, 1868, { font: `600 52px ${SERIF}`, color: C.amber });
+  if (right) {
+    ctx.save(); ctx.fontVariantNumeric = 'tabular-nums';
+    text(ctx, right, W - 74, 1862, { font: `500 30px ${SANS}`, color: C.ink2, align: 'right' });
+    ctx.restore();
+  }
 }
 // штамп как в приложении: дуга «СЛОВО · КОД», в центре год (или название города)
 function stampAt(ctx, x, y, r, word, code, center, rot = -0.17) {
@@ -104,12 +108,6 @@ function wrap(ctx, s, x, y, maxW, lh, maxLines, font, color) {
   return y;
 }
 
-const TR = { а: 'A', б: 'B', в: 'V', г: 'G', д: 'D', е: 'E', ё: 'E', ж: 'ZH', з: 'Z', и: 'I', й: 'I', к: 'K', л: 'L', м: 'M', н: 'N', о: 'O', п: 'P', р: 'R', с: 'S', т: 'T', у: 'U', ф: 'F', х: 'KH', ц: 'TS', ч: 'CH', ш: 'SH', щ: 'SHCH', ъ: '', ы: 'Y', ь: '', э: 'E', ю: 'IU', я: 'IA' };
-const translit = (s) => [...(s || '').toLowerCase()].map(ch => TR[ch] ?? (/[a-z0-9]/.test(ch) ? ch.toUpperCase() : '<')).join('').replace(/<+/g, '<');
-const mrz = (s) => (s + '<'.repeat(38)).slice(0, 38);
-const EN = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch { return null; } })();
-const enName = (iso2) => { try { return EN && /^[A-Z]{2}$/.test(iso2 || '') ? EN.of(iso2) : ''; } catch { return ''; } };
-const mrzName = (s) => s && !/^[A-Z]{2}$/.test(s) ? s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '<').replace(/^<|<$/g, '') : '';
 // сколько строк займёт текст в wrap() — для раскладки снизу вверх
 function countLines(ctx, s, maxW, maxLines, font) {
   ctx.font = font;
@@ -117,10 +115,15 @@ function countLines(ctx, s, maxW, maxLines, font) {
   for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { if (++n > maxLines) return maxLines; line = w; } else line = t; }
   return n;
 }
-const STATUS_RGB = { visited: '242, 165, 65', lived: '244, 214, 176', wish: '91, 192, 222' };
+// цвета статуса как на глобусе: Были — янтарный край, Жили — песочный край и заливка 16%, Хочу — голубой
+const STATUS = {
+  visited: { edge: '#F2A541', fill: 'rgba(242, 165, 65,0.18)' },
+  lived: { edge: '#F4D6B0', fill: 'rgba(244, 214, 176,0.16)' },
+  wish: { edge: '#5BC0DE', fill: 'rgba(91, 192, 222,0.20)', dash: [16, 11] },
+};
 
 // Карта страны для «Поделиться»: спутник как в приложении; главная страна — самое заметное пятно, остальное приглушено
-function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small }) {
+function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small, mark }) {
   const snap = photo ? photo(W, H, R, lon, lat, cx, cy) : null;
   const cv = document.createElement('canvas');
   const g = new Globe(cv, { maxDpr: 1, decor: false, lon0: lon, lat0: lat });
@@ -137,16 +140,15 @@ function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small }
   for (const r of rings.get(co.id) || []) g.ringPath(main, r, R, cx, cy);
   const veil = new Path2D(); veil.rect(0, 0, W, H); veil.addPath(main);
   ctx.fillStyle = snap ? 'rgba(11, 19, 43,0.42)' : 'rgba(11, 19, 43,0.35)'; ctx.fill(veil, 'evenodd');
-  const rgb = STATUS_RGB[co.status] || STATUS_RGB.visited;
-  const edge = co.status === 'visited' ? C.sand : C.ink;
+  const st = STATUS[co.status] || STATUS.visited;
   ctx.lineJoin = 'round';
-  ctx.fillStyle = `rgba(${rgb},${co.status === 'wish' ? 0.32 : 0.36})`; ctx.fill(main);
+  ctx.fillStyle = st.fill; ctx.fill(main);
   ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = 10; ctx.stroke(main);   // тёмная подложка: контур читается на любой земле
-  ctx.strokeStyle = edge; ctx.lineWidth = 4.5; ctx.stroke(main);
-  if (small) {   // страна меньше пальца (Ватикан, Монако) — обводим кружком
-    const p = g.project(co.cities[0]?.lon ?? lon, co.cities[0]?.lat ?? lat);
-    ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(p.x, p.y, 40, 0, 7); ctx.stroke();
-    ctx.strokeStyle = edge; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = st.edge; ctx.lineWidth = 4.5; if (st.dash) ctx.setLineDash(st.dash); ctx.stroke(main); ctx.setLineDash([]);
+  if (small) {   // контур страны меньше пальца (Ватикан, Монако) — обводим кружком по центру контура
+    const p = g.project(mark?.lon ?? lon, mark?.lat ?? lat);
+    ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(p.x, p.y, 42, 0, 7); ctx.stroke();
+    ctx.strokeStyle = st.edge; ctx.lineWidth = 4.5; if (st.dash) ctx.setLineDash([12, 9]); ctx.stroke(); ctx.setLineDash([]);
   }
   // города — синие пины с белым кольцом, как на глобусе
   if (co.status !== 'wish' && co.cities.length <= 60) for (const x of co.cities) {
@@ -156,97 +158,182 @@ function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small }
   }
 }
 
-function stat(ctx, x, y, v, l) {
-  text(ctx, String(v), x, y, { font: `600 64px ${SERIF}`, color: '#F2A541' });
-  text(ctx, l, x, y + 44, { font: `500 30px ${SANS}`, color: C.ink2 });
+// центр и угловой радиус самого контура страны (fitFor не годится: он не даёт радиус меньше 0,006 и учитывает города)
+function contour(rs) {
+  let sx = 0, sy = 0, sz = 0, n = 0;
+  for (const r of rs) for (let i = 0; i < r.n; i++) { sx += r.xyz[3 * i]; sy += r.xyz[3 * i + 1]; sz += r.xyz[3 * i + 2]; n++; }
+  if (!n) return null;
+  const L = Math.hypot(sx, sy, sz) || 1, c = [sx / L, sy / L, sz / L];
+  let rad = 0;
+  for (const r of rs) for (let i = 0; i < r.n; i++) rad = Math.max(rad, Math.acos(Math.max(-1, Math.min(1, r.xyz[3 * i] * c[0] + r.xyz[3 * i + 1] * c[1] + r.xyz[3 * i + 2] * c[2]))));
+  return { lon: Math.atan2(c[1], c[0]) * 180 / Math.PI, lat: Math.asin(c[2]) * 180 / Math.PI, rad };
 }
 
 const CONT_ORDER = ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 'oceania'];
 
-// Самая крупная квадратная ячейка, при которой n флагов помещаются в прямоугольник maxW×maxH
-function flagLayout(n, maxW, maxH) {
-  let best = { cols: 1, rows: n, s: 0 };
-  for (let cols = 1; cols <= n; cols++) {
-    const rows = Math.ceil(n / cols);
-    const s = Math.min(maxW / cols, maxH / rows, 150);
-    if (s > best.s + 0.5) best = { cols, rows, s };
-  }
-  return best;
+// ————— Паспорт: карточка в стиле Apple Wallet, вариант «г2 Корешок внизу» —————
+// Карточка рисуется в своих координатах 1000×1400 (PW×PH) и масштабируется в сторис 1080×1920 или ленту 1080×1350.
+const PW = 1000, PH = 1400, PRAD = 56;
+const PC = { n0: '#0B132B', n1: '#1C2541', ink: '#F3F0EA', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', sand: '#F4D6B0' };
+const prnd = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
+let noiseCv = null;
+function noise() {   // тонкая «бумажная» фактура пластика
+  if (noiseCv) return noiseCv;
+  noiseCv = document.createElement('canvas'); noiseCv.width = noiseCv.height = 256;
+  const x = noiseCv.getContext('2d'), id = x.createImageData(256, 256), r = prnd(7);
+  for (let i = 0; i < id.data.length; i += 4) { const v = r() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  x.putImageData(id, 0, 0); return noiseCv;
 }
-
-// Рисует флаги сеткой; неполный последний ряд по центру. Возвращает фактическую высоту сетки.
-function flagGrid(ctx, iso2s, { top, maxW, maxH }) {
-  const n = iso2s.length;
-  if (!n) return 0;
-  const { cols, rows, s } = flagLayout(n, maxW, maxH);
-  // эмодзи-флаг шире кегля (Apple ≈1.15, Noto ≈1.2): подбираем кегль по реальной ширине
-  let fs = Math.round(s * 0.8);
-  ctx.font = `${fs}px ${SANS}`;
-  const wRef = ctx.measureText(flag('FR')).width || fs;
-  fs = Math.floor(fs * Math.min(1, (s * 0.84) / wRef));
-  ctx.font = `${fs}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.ink;
+// форма карточки; notch — вырезы-«перфорация» по краям на высоте y (как у посадочного)
+function cardPath(notch) {
+  const p = new Path2D();
+  if (p.roundRect) p.roundRect(0, 0, PW, PH, PRAD);
+  else { p.moveTo(PRAD, 0); p.arcTo(PW, 0, PW, PH, PRAD); p.arcTo(PW, PH, 0, PH, PRAD); p.arcTo(0, PH, 0, 0, PRAD); p.arcTo(0, 0, PW, 0, PRAD); p.closePath(); }
+  if (notch) { p.moveTo(22, notch); p.arc(0, notch, 22, 0, Math.PI * 2); p.moveTo(PW + 22, notch); p.arc(PW, notch, 22, 0, Math.PI * 2); }
+  return p;
+}
+function pt(ctx, s, x, y, font, color, align = 'left') { text(ctx, s, x, y, { font, color, align }); }
+function pwidth(ctx, s, font) { ctx.font = font; return ctx.measureText(s).width; }
+// флаги сеткой с центровкой неполного ряда
+function pflags(ctx, list, cx, top, cols, cell) {
+  let fs = Math.round(cell * 0.8); ctx.font = `${fs}px ${SANS}`;
+  const wRef = ctx.measureText(flag('FR')).width || fs; fs = Math.floor(fs * Math.min(1, (cell * 0.86) / wRef));
+  ctx.font = `${fs}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  const rows = Math.ceil(list.length / cols);
   for (let r = 0; r < rows; r++) {
-    const inRow = Math.min(cols, n - r * cols);
-    const x0 = (W - inRow * s) / 2;
-    for (let i = 0; i < inRow; i++) ctx.fillText(flag(iso2s[r * cols + i]), x0 + (i + 0.5) * s, top + (r + 0.5) * s);
+    const inRow = Math.min(cols, list.length - r * cols), x0 = cx - inRow * cell / 2;
+    for (let i = 0; i < inRow; i++) ctx.fillText(flag(list[r * cols + i]), x0 + (i + 0.5) * cell, top + (r + 0.5) * cell);
   }
   ctx.textBaseline = 'alphabetic';
-  return rows * s;
+  return rows * cell;
 }
+// сетка флагов по их числу: ячейка как на эталоне (54, 17 в ряд), при большом числе — мельче, чтобы влезть в корешок
+function flagCells(n, maxW, maxH) {
+  let cell = n <= 10 ? 76 : 54;   // мало стран — флаги крупнее, одной строкой
+  if (n > 10 && n <= 15) cell = Math.min(60, Math.floor(maxW / n));
+  while (cell > 26) { const cols = Math.max(1, Math.floor(maxW / cell)), rows = Math.ceil(n / cols); if (rows * cell <= maxH) break; cell -= 1; }
+  const cols = Math.max(1, Math.floor(maxW / cell));
+  return { cols, cell, rows: Math.ceil(n / cols) };
+}
+// факты строкой: числа светлые, слова приглушённые; нули не пишем
+function pfacts(ctx, items, x, y, size) {
+  const parts = []; items.forEach(([v, l], i) => { if (i) parts.push([' · ', PC.ink3, 500]); parts.push([v + ' ', PC.ink, 600]); parts.push([l, PC.ink2, 500]); });
+  let w = 0; for (const [t, , fw] of parts) w += pwidth(ctx, t, `${fw} ${size}px ${SANS}`);
+  let cx = x - w / 2;
+  for (const [t, col, fw] of parts) { pt(ctx, t, cx, y, `${fw} ${size}px ${SANS}`, col); cx += pwidth(ctx, t, `${fw} ${size}px ${SANS}`); }
+}
+function gloss(ctx, notch) {
+  let g = ctx.createLinearGradient(0, 0, PW * 0.8, PH * 0.75);   // широкий свет из левого верхнего угла
+  g.addColorStop(0, 'rgba(255,255,255,0.11)'); g.addColorStop(0.3, 'rgba(255,255,255,0.03)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  ctx.save(); ctx.globalCompositeOperation = 'screen';   // узкий блик по диагонали
+  g = ctx.createLinearGradient(PW * 0.1, 0, PW * 0.9, PH * 0.62);
+  [[0.30, 0], [0.42, 0.05], [0.47, 0.12], [0.5, 0.16], [0.53, 0.1], [0.58, 0.04], [0.7, 0]].forEach(([o, a]) => g.addColorStop(o, `rgba(255,248,235,${a})`));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH); ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.05; ctx.globalCompositeOperation = 'overlay';   // фактура
+  ctx.fillStyle = ctx.createPattern(noise(), 'repeat'); ctx.fillRect(0, 0, PW, PH); ctx.restore();
+  g = ctx.createLinearGradient(0, 0, 0, PH);   // кромка: светлая сверху, гаснет книзу
+  g.addColorStop(0, 'rgba(255,255,255,0.32)'); g.addColorStop(0.12, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(255,255,255,0.04)');
+  ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.stroke(cardPath(notch));
+}
+function pshadow(ctx, notch) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 90; ctx.shadowOffsetY = 50; ctx.fillStyle = PC.n0; ctx.fill(cardPath(notch), 'evenodd');
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; ctx.fill(cardPath(notch), 'evenodd');
+  ctx.restore();
+}
+function perf(ctx, N) {
+  ctx.strokeStyle = 'rgba(243,240,234,0.24)'; ctx.lineWidth = 3; ctx.setLineDash([2, 13]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(44, N); ctx.lineTo(PW - 44, N); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
+}
+// растворение снизу: глобус гаснет в ночь от y0 до y1
+function dissolve(ctx, y0, y1, a = 0.94) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, 'rgba(11,19,43,0)'); g.addColorStop(0.45, `rgba(11,19,43,${a * 0.6})`); g.addColorStop(1, `rgba(11,19,43,${a})`);
+  ctx.fillStyle = g; ctx.fillRect(0, y0, PW, y1 - y0); ctx.fillStyle = `rgba(11,19,43,${a})`; ctx.fillRect(0, y1, PW, PH - y1);
+}
+// г2: перфорация у самого низа — отрывной корешок только с флагами; глобус проходит через всю верхнюю часть
+function passG2(ctx, d, globe) {
+  const fc = flagCells(d.flags.length, PW - 82, 3 * 54);
+  const N = Math.min(1212, PH - 26 - fc.rows * fc.cell - 26), dy = N - 1212;   // много флагов — корешок выше
+  const gx = 500, gy = 650, gR = 540;
+  pshadow(ctx, N); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
+  let g = ctx.createLinearGradient(0, 0, 0, PH);
+  g.addColorStop(0, '#2B3A63'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  g = ctx.createRadialGradient(gx, gy, 40, gx, gy, gR * 1.6); g.addColorStop(0, 'rgba(217,119,6,0.15)'); g.addColorStop(1, 'rgba(217,119,6,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  if (globe) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, N); ctx.clip(); ctx.drawImage(globe, gx - 1.3 * gR, gy - 1.3 * gR, 2.6 * gR, 2.6 * gR); ctx.restore(); }
+  dissolve(ctx, 860 + dy, 1200 + dy, 0.86);
+  // шапка: World + слоган слева, «паспорт / имя» справа; вуаль сверху для читаемости
+  g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, 'rgba(22,31,62,0.92)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 300);
+  pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, PC.amber);
+  pt(ctx, 'карта ваших путешествий', 66, 172, `400 27px ${SANS}`, PC.ink2);
+  if (d.owner) {
+    let fs = 50; while (fs > 30 && pwidth(ctx, d.owner, `600 ${fs}px ${SERIF}`) > 380) fs -= 2;
+    pt(ctx, 'паспорт', PW - 64, 92, `500 25px ${SANS}`, PC.ink3, 'right');
+    ctx.save(); ctx.font = `600 ${fs}px ${SERIF}`; let o = d.owner; while (o.length > 1 && ctx.measureText(o).width > 380) o = o.slice(0, -1); if (o !== d.owner) o = o.trimEnd() + '…'; ctx.restore();
+    pt(ctx, o, PW - 64, 140, `600 ${fs}px ${SERIF}`, PC.ink, 'right');
+  }
+  // «34 страны» по центру + строка фактов
+  const y = 1094 + dy, nF = `600 180px ${SERIF}`, wF = `500 50px ${SANS}`, ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран');
+  const x0 = 500 - (pwidth(ctx, ns, nF) + 18 + pwidth(ctx, ws, wF)) / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(5,9,24,0.85)'; ctx.shadowBlur = 30;   // тень, чтобы цифра держалась на глобусе
+  pt(ctx, ns, x0, y, nF, PC.sand); pt(ctx, ws, x0 + pwidth(ctx, ns, nF) + 18, y, wF, PC.ink2);
+  ctx.shadowBlur = 16; if (d.facts.length) pfacts(ctx, d.facts, 500, y + 60, 32); ctx.restore();
+  g = ctx.createLinearGradient(0, N, 0, PH); g.addColorStop(0, '#141C3A'); g.addColorStop(1, PC.n0);
+  ctx.fillStyle = g; ctx.fillRect(0, N, PW, PH - N);
+  perf(ctx, N);
+  pflags(ctx, d.flags, PW / 2, N + Math.max(20, (PH - N - fc.rows * fc.cell) / 2 - 14), fc.cols, fc.cell);   // по центру корешка (на эталоне: 34 флага — отступ 26)
+  gloss(ctx, N); ctx.restore();
+}
+// фон-«ночь» для сторис/ленты: свет сверху, звёзды
+function night(ctx, W_, H_, seed) {
+  const g = ctx.createRadialGradient(W_ / 2, H_ * 0.35, 0, W_ / 2, H_ * 0.4, H_ * 0.85);
+  g.addColorStop(0, '#26335A'); g.addColorStop(0.5, '#141C3A'); g.addColorStop(1, PC.n0);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W_, H_);
+  const r = prnd(seed);
+  for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgba(255,255,255,${0.1 + r() * 0.35})`; ctx.beginPath(); ctx.arc(r() * W_, r() * H_, r() * 2 + 0.5, 0, 7); ctx.fill(); }
+}
+// сторис 1080×1920: карточка 900×1260 в безопасной зоне Instagram (свободно ≥250px сверху и снизу)
+// лента 1080×1350 (4:5): карточка высотой 1190 по центру
+const FORMATS = { story: { w: 1080, h: 1920, cw: 900, seed: 11 }, feed: { w: 1080, h: 1350, cw: 1190 * PW / PH, seed: 5 } };
 
-export async function passportCard({ store, rings, owner, photo = null }) {
+export async function passportCard({ store, rings, owner, photo = null, format = 'story' }) {
   await fontsReady();
-  const { c, ctx } = base();
-  const cs = store.countries;
-  const n = cs.length, cities = store.cityCount;
-
-  // фон: большой полупрозрачный спутниковый глобус по центру — на нём флаги
+  const F = FORMATS[format] || FORMATS.story;
+  const c = document.createElement('canvas'); c.width = F.w; c.height = F.h;
+  const ctx = c.getContext('2d');
+  const cs = store.countries, n = cs.length, cities = store.cityCount, cont = store.continentsVisited, pct = store.worldPercent;
+  // центр глобуса — «центр тяжести» своих городов
   let sx = 0, sy = 0, sz = 0;
   for (const co of cs) for (const x of co.cities) {
     const l = x.lon * Math.PI / 180, p = x.lat * Math.PI / 180;
     sx += Math.cos(p) * Math.cos(l); sy += Math.cos(p) * Math.sin(l); sz += Math.sin(p);
   }
-  const L = Math.hypot(sx, sy, sz) || 1;
-  const lon = L > 0.01 ? Math.atan2(sy, sx) * 180 / Math.PI : store.data.home.lon;
+  // стран без городов — по центрам их контуров; дом — только если он задан (у нового пользователя его нет)
+  if (Math.hypot(sx, sy, sz) < 0.01) for (const co of cs) {
+    const k = contour(rings?.get?.(co.id) || []); if (!k) continue;
+    const l = k.lon * Math.PI / 180, p = k.lat * Math.PI / 180;
+    sx += Math.cos(p) * Math.cos(l); sy += Math.cos(p) * Math.sin(l); sz += Math.sin(p);
+  }
+  const L = Math.hypot(sx, sy, sz) || 1, home = store.data?.home;
+  const lon = L > 0.01 ? Math.atan2(sy, sx) * 180 / Math.PI : (home && Number.isFinite(home.lon) ? home.lon : 30);
   const lat = L > 0.01 ? Math.max(-30, Math.min(45, Math.asin(sz / L) * 180 / Math.PI)) : 30;
-  // свои страны на глобусе видны: снимок с маской «свои цветные, чужие приглушены», как на главном, и янтарный контур
-  ctx.save(); ctx.globalAlpha = photo ? 0.92 : 0.6;
-  drawGlobe(ctx, { rings, store, cx: W / 2, cy: 980, R: 500, lon, lat, photo, pins: false });
-  ctx.restore();
-  // мягкое затемнение снизу, чтобы флаги читались
-  const fade = ctx.createLinearGradient(0, 1050, 0, 1920);
-  fade.addColorStop(0, 'rgba(11, 19, 43,0)'); fade.addColorStop(1, 'rgba(11, 19, 43,0.85)');
-  ctx.fillStyle = fade; ctx.fillRect(0, 1050, W, 870);
-
-  // вверху — главное: число стран
-  const numY = 300;
-  text(ctx, String(n), 72, numY, { font: `600 260px ${SERIF}`, color: C.sand });
-  ctx.font = `600 260px ${SERIF}`;
-  const nw = ctx.measureText(String(n)).width;
-  text(ctx, plural(n, 'страна', 'страны', 'стран'), 72 + nw + 22, numY, { font: `500 56px ${SANS}`, color: C.ink2 });
-  // «World» — на одной линии с «34 страны», под ним слоган, как на заставке
-  // верх «World» = верх цифр: считаем по реальной высоте букв
-  ctx.font = `600 260px ${SERIF}`;
-  const topN = numY - ctx.measureText(String(n)).actualBoundingBoxAscent;
-  ctx.font = `600 104px ${SERIF}`;
-  const wy = topN + ctx.measureText('World').actualBoundingBoxAscent;
-  text(ctx, 'World', W - 72, wy, { font: `600 104px ${SERIF}`, color: C.amber, align: 'right' });
-  text(ctx, 'карта ваших путешествий', W - 76, wy + 44, { font: `400 28px ${SANS}`, color: C.ink2, align: 'right' });
-  const cv = store.continentsVisited;
-  factLine(ctx, [[cities, plural(cities, 'город', 'города', 'городов')], [store.worldPercent + '%', 'мира'], [cv, plural(cv, 'континент', 'континента', 'континентов')]], 78, numY + 92);
-  if (owner) text(ctx, owner, 80, numY + 168, { font: `600 56px ${SERIF}`, color: C.ink });
-
-  // флаги: все страны, по континентам, внутри — по первой поездке; поверх нижней части глобуса
+  // глобус тем же механизмом, что и раньше (снимок Земли + свои страны цветом), в точном пиксельном размере
+  const s = F.cw / PW, R = Math.round(540 * s), size = Math.ceil(R * 2.6);
+  const gc = document.createElement('canvas'); gc.width = gc.height = size;
+  try { drawGlobe(gc.getContext('2d'), { rings, store, cx: size / 2, cy: size / 2, R, lon, lat, photo, pins: false }); } catch (e) { console.warn(e); }
   const ordered = [...cs].sort((a, b) =>
     (CONT_ORDER.indexOf(a.continent) - CONT_ORDER.indexOf(b.continent)) ||
     ((firstYear(a) || 9999) - (firstYear(b) || 9999)) ||
     a.name.localeCompare(b.name, 'ru'));
-  const gridW = W - 140, bottom = 1820;
-  let fh = 380;
-  while (fh < 900 && flagLayout(n, gridW, fh).s < 104) fh += 20;
-  const { rows, s: cell } = flagLayout(n, gridW, fh);
-  flagGrid(ctx, ordered.map(co => co.iso2), { top: bottom - rows * cell, maxW: gridW, maxH: fh });
-
+  const facts = [[cities, plural(cities, 'город', 'города', 'городов')], [pct + '%', 'мира'], [cont, plural(cont, 'континент', 'континента', 'континентов')]]
+    .filter(([v]) => parseInt(v, 10) > 0);
+  const d = { n, owner: (owner || '').trim(), facts, flags: ordered.map(co => co.iso2) };
+  night(ctx, F.w, F.h, F.seed);
+  const ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = format === 'feed' ? (F.h - ch) / 2 - 10 : 960 - ch / 2 + 10;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); passG2(ctx, d, gc); ctx.restore();
   return c;
 }
 
@@ -274,10 +361,13 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
     const rs = rings.get(co.id) || [];
     const tmp = new Globe(document.createElement('canvas'), { maxDpr: 1 });
     const fit = tmp.fitFor(rs, co.cities) || { lon: 0, lat: 0, rad: 0.3 };
+    const shape = contour(rs);   // только контур, без городов: по нему решаем, нужен ли кружок
     const half = Math.min(W / 2 - 120, textTop / 2 - 80);
     // R — пикселей на радиан; больше 7000 снимок NASA уже размыт
     const R = Math.min(7000, half / Math.sin(Math.min(1.3, Math.max(fit.rad, 0.008))));
-    countryMap(ctx, { co, store, rings, R, lon: fit.lon, lat: fit.lat, cx: W / 2, cy: Math.round(textTop * 0.5) + 40, photo, small: fit.rad * R < 18 });
+    const small = !shape || shape.rad * R < 18;
+    const mark = shape || (co.cities[0] ? { lon: co.cities[0].lon, lat: co.cities[0].lat } : null);
+    countryMap(ctx, { co, store, rings, R, lon: fit.lon, lat: fit.lat, cx: W / 2, cy: Math.round(textTop * 0.5) + 40, photo, small, mark });
   }
   // мягкое затемнение под текстом — без перелома: несколько ступеней, карта уходит в ночь плавно
   const gy = textTop - 380, gr = ctx.createLinearGradient(0, gy, 0, H);
@@ -317,8 +407,9 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
     if (y > 1720) break;
     y = wrap(ctx, f, 74, y + 10, W - 148, 44, 3, `400 32px ${SANS}`, C.ink2) + 10;
   }
-  // MRZ — английское имя страны (PORTUGAL), а не транслит (PORTUGALIIA)
-  footer(ctx, mrz(`V<${co.iso2}<${mrzName(enName(co.iso2)) || translit(co.name)}`).slice(0, 26));
+  // справа в колонтитуле — год: первая поездка или годы жизни; у «Хочу» — ничего
+  const yr = co.status === 'wish' ? '' : co.status === 'lived' && co.lived ? (co.lived.to == null ? `с ${co.lived.from}` : `${co.lived.from}–${co.lived.to}`) : (fy ? String(fy) : '');
+  footer(ctx, yr);
   return c;
 }
 

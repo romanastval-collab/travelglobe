@@ -1,11 +1,11 @@
 // Офлайн-кэш World. Оболочка приложения — сначала из кэша (мгновенный запуск даже при плохой связи),
 // в фоне — проверка обновлений. Страница — сеть с таймаутом 2,5 с, иначе кэш.
-const VERSION = 'world-v36';
+const VERSION = 'world-v37';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js',
   'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 
   'manifest.webmanifest', 'fonts/onest.woff', 'fonts/cormorant.woff',
   'img/earth-night.jpg', 'img/earth-day.jpg', 'img/earth-water.png',
-  'icons/apple-touch-icon-4.png', 'icons/icon-192-4.png', 'icons/icon-512-4.png', 'icons/icon-512-maskable-4.png', 'icons/favicon-32-4.png'];
+  'icons/apple-touch-icon-5.png', 'icons/icon-192-5.png', 'icons/icon-512-5.png', 'icons/icon-512-maskable-5.png', 'icons/favicon-32-5.png'];
 
 self.addEventListener('install', e => {
   // новая версия ставится целиком, одним набором файлов

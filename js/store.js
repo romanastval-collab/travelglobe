@@ -90,7 +90,8 @@ export class Store {
         }
       }
     } catch (e) { console.warn(e); }
-    return { home: { name: 'Москва', lat: 55.7558, lon: 37.6173 }, ownerName: null, countries: [] };
+    // новый пользователь: дома нет, пока сам не укажет (раньше подставлялась Москва)
+    return { home: null, ownerName: null, countries: [] };
   }
   save() {
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в настройках' })); }
@@ -142,6 +143,17 @@ export class Store {
     this.save();
     return c;
   }
+  // много стран за раз (сетка флагов): статус «Были», без годов; «Хочу» становится «Были»; одно сохранение
+  addCountries(cats) {
+    let n = 0;
+    for (const cat of cats) {
+      const c = this.country(cat.id);
+      if (!c) { this.data.countries.push({ id: cat.id, iso2: cat.iso2, name: cat.name, continent: cat.continent, region: cat.region, un: cat.un, status: 'visited', years: [], cities: [], places: [] }); n++; }
+      else if (c.status === 'wish') { c.status = 'visited'; n++; }
+    }
+    if (n) this.save();
+    return n;
+  }
   addCity(countryId, city, status = 'visited') {
     let c = this.country(countryId);
     if (!c) {
@@ -174,6 +186,9 @@ export class Store {
   deletePlace(countryId, pid) { const c = this.country(countryId); if (c) { c.places = c.places.filter(p => p.id !== pid); this.save(); } }
   setHome(h) { this.data.home = h; this.save(); }
   setOwnerName(n) { this.data.ownerName = n || null; this.save(); }
+  // первый запуск: вопрос «Где ваш дом? / я или мы» задаём один раз
+  get needsIntro() { return !this.data.home && !this.data.introAsked; }
+  setIntroAsked() { this.data.introAsked = true; this.save(); }
   setGender(g) { this.data.gender = g === 'm' || g === 'f' ? g : null; applyGender(this.data.gender); this.save(); }
 
   // ——— статистика
@@ -182,7 +197,7 @@ export class Store {
   get cityCount() { return this.countries.reduce((s, c) => s + c.cities.length, 0); }
   get continentsVisited() { return new Set(this.countries.map(c => c.continent)).size; }
   inContinent(k) { return this.countries.filter(c => c.continent === k).sort(byName); }
-  isHome(city) { return distanceKm(city, this.data.home) < 25; }
+  isHome(city) { return !!this.data.home && distanceKm(city, this.data.home) < 25; }
   get awayCities() {
     const out = [];
     for (const c of this.countries) for (const x of c.cities) if (!this.isHome(x)) out.push({ ...x, country: c });
@@ -203,11 +218,13 @@ export class Store {
   }
   get farthest() {
     let best = null, d = 0;
+    if (!this.data.home) return null;
     for (const x of this.awayCities) { const k = distanceKm(x, this.data.home); if (k > d) { d = k; best = x; } }
     return best ? { city: best, km: d } : null;
   }
   get topByCities() { return this.countries.filter(c => c.cities.length).sort((a, b) => b.cities.length - a.cities.length).slice(0, 5); }
   distanceText(c) {
+    if (!this.data.home) return '—';
     const ds = c.cities.filter(x => !this.isHome(x)).map(x => distanceKm(x, this.data.home));
     if (!ds.length) return c.cities.length ? 'дом' : '—';
     return `${fmtNum(Math.max(...ds))}\u00A0км`;   // одно число: самый дальний город страны
@@ -222,6 +239,7 @@ export class Store {
   get undated() { return this.countries.filter(c => !allYears(c).length); }
   homeCountryId() {
     let best = null, d = Infinity;
+    if (!this.data.home) return null;
     for (const c of this.data.countries) for (const x of c.cities) { const k = distanceKm(x, this.data.home); if (k < d) { d = k; best = c.id; } }
     return d < 30 ? best : null;
   }
@@ -255,7 +273,9 @@ function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
   const h = d.home || {};
   const out = {
-    home: coord(h.lat, h.lon) ? { name: str(h.name, 80) || 'Дом', ...coord(h.lat, h.lon) } : { name: 'Москва', lat: 55.7558, lon: 37.6173 },
+    // дом сохраняется как есть; если его нет — null (не Москва): новый пользователь укажет сам
+    home: coord(h.lat, h.lon) ? { name: str(h.name, 80) || 'Дом', ...coord(h.lat, h.lon) } : null,
+    introAsked: d.introAsked === true || undefined,
     ownerName: str(d.ownerName, 60) || null,
     gender: d.gender === 'm' || d.gender === 'f' ? d.gender : null,
     countries: [],

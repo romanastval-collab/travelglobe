@@ -557,3 +557,45 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .add-chips button { flex: none; white-space: nowrap; }
 .seg.pick.two { grid-template-columns: 1fr 1fr; }
 #add-results .row[aria-busy="true"] { background: var(--night-4); opacity: .7; }
+
+/* ——— шаг 3: длинное имя страны не залезает под кнопки (320px: «Центральноафриканская Республика») */
+/* подзаголовок «Дат» на узком экране переносится на вторую строку, а не обрезается многоточием */
+.path-card .sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+.ch h2 { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+@media (max-width: 380px) { .ch h2 { font-size: 30px; } .ch .fl { font-size: 34px; } }
+@media (max-width: 340px) { .ch h2 { font-size: 26px; } }
+.ch h2.long { font-size: 26px; line-height: 1.05; }
+@media (max-width: 380px) { .ch h2.long { font-size: 22px; } }
+
+/* «Отметить много стран»: строка во вкладке и кнопка в пустом состоянии */
+.many-row > div { flex: 1; min-width: 0; }
+.many-row .chev { color: var(--ink-3); }
+.empty .many-btn { margin-top: 6px; }
+/* окно-сетка флагов: выбрано — плашка #314462, янтарная рамка и галочка; уже есть — приглушено, «есть» */
+.modal.many .mb { flex: 1; padding-bottom: 16px; }
+.many-search { margin-bottom: 4px; }
+.many-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 2px; }
+.many-grid button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 76px; padding: 8px 2px 6px; border-radius: 12px; transition: background-color .15s; }
+.many-grid .fl { font-size: 30px; line-height: 1; }
+.many-grid .nm { font-size: 10.5px; line-height: 1.2; color: var(--ink-2); text-align: center; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; hyphens: auto; -webkit-hyphens: auto; }
+.many-grid .tick { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 9px; background: var(--amber); color: #0B132B; display: none; align-items: center; justify-content: center; }
+.many-grid button.on { background: #314462; box-shadow: inset 0 0 0 2px var(--amber-ink); }
+.many-grid button.on .nm { color: var(--amber-ink); font-weight: 600; }
+.many-grid button.on .tick { display: inline-flex; }
+.many-grid button.have { opacity: .5; }
+.many-grid button.have .tick.have-t { display: inline-flex; width: auto; padding: 0 5px 0 3px; gap: 1px; font-size: 10px; font-weight: 600; background: var(--night-4); color: var(--ink-2); }
+.many-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(var(--sab) + 12px); background: var(--night-1); box-shadow: 0 -1px 0 var(--line); }
+.many-count { flex: 1; font-size: 14px; color: var(--ink-2); }
+.many-foot .btn { width: auto; flex: none; margin: 0; padding: 0 20px; height: 48px; }
+.many-foot .btn:disabled { opacity: .4; }
+/* первый запуск: «Где ваш дом?» и «я или мы» */
+.first-run .fr-results .list { margin-top: 8px; }
+.first-run .row.on { background: #314462; }
+.first-run .seg.gender button { font-size: 14px; }
+
+/* ——— «+» (шаг 5): на заполненном глобусе — янтарный контур, у нового пользователя — заливка янтарём */
+#btn-add { width: 44px; height: 44px; border-radius: 22px; background: rgba(11, 19, 43, 0.55); color: var(--amber-ink);
+  box-shadow: inset 0 0 0 2px var(--amber-ink); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+#btn-add:active { background: rgba(49, 68, 98, 0.9); }
+body.is-new #btn-add { background: var(--amber); color: #0B132B; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.is-new #btn-add:active { background: #B86405; }
