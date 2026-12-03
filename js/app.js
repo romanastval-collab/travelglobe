@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '38';
+const VERSION = '39';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -921,7 +921,8 @@ function setupSheet() {
   el.addEventListener('touchend', onEnd); el.addEventListener('touchcancel', onEnd);
   // мышь (компьютер): тянем за ручку
   grab.addEventListener('mousedown', e => { onStart(e.clientY, false); const mm = ev => onMove(ev.clientY, ev); const mu = () => { onEnd(); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); });
-  grab.addEventListener('click', () => { if (!drag) snapTo(sheet.snap === 'peek' ? 'mid' : sheet.snap === 'mid' ? 'full' : 'peek'); });
+  // «полностью» совпадает с серединой (мало содержимого в «Планах»/«Датах») — из середины сразу вниз
+  grab.addEventListener('click', () => { if (!drag) { fitFull(); snapTo(sheet.snap === 'peek' ? 'mid' : sheet.snap === 'mid' && sheet.snaps.full > sheet.snaps.mid + 4 ? 'full' : 'peek'); } });
 }
 // В приложении с экрана «Домой» iOS занижает innerHeight на высоту статус-бара — берём реальную высоту экрана.
 function appH() {
@@ -932,8 +933,10 @@ function appH() {
 function layout() {
   const H = appH();
   document.documentElement.style.setProperty('--app-h', H + 'px');
-  sheet.snaps = { peek: 24 + 58 + Math.max(2, sheet.sab - 22), mid: Math.round(H * 0.5), full: H - sheet.sat - 66 };
-  $('#sheet').style.height = sheet.snaps.full + 'px';
+  sheet.fullMax = H - sheet.sat - 66;
+  sheet.snaps = { peek: 24 + 58 + Math.max(2, sheet.sab - 22), mid: Math.round(H * 0.5), full: sheet.fullMax };
+  $('#sheet').style.height = sheet.fullMax + 'px';
+  fitFull();
   setSheetY(sheet.snaps[sheet.snap] ?? sheet.snaps.peek);
 }
 function globeLayout(v) {
@@ -956,8 +959,22 @@ function setSheetY(y) {
   placeMapCtl();
   applyGlobeLayout();
 }
+// «Планы» и «Даты»: шторка поднимается не выше своего содержимого (без пустой простыни); остальные вкладки — до верха
+function fitFull() {
+  if (!sheet.fullMax) return;
+  let f = sheet.fullMax;
+  const body = $('#sheet-body'), inner = body?.firstElementChild;
+  if (!ui.selected && (ui.tab === 'plans' || ui.tab === 'years') && inner) {
+    const cs = getComputedStyle(body);
+    const content = inner.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const head = ($('#grab')?.offsetHeight || 0) + ($('#tiles')?.offsetHeight || 0);
+    f = Math.min(f, Math.max(sheet.snaps.mid, Math.ceil(head + content + 8)));
+  }
+  sheet.snaps.full = f;
+}
 function snapTo(name, animate = true) {
   sheet.snap = name;
+  fitFull();
   const sb = $('#sheet-body'); if (sb) { if (name === 'peek') sb.setAttribute('inert', ''); else sb.removeAttribute('inert'); }
   if ($('#tiles')) renderTiles();
   if (name === 'peek') { const b = $('#sheet-body'); if (b) b.scrollTop = 0; }
@@ -1058,6 +1075,9 @@ function renderSheet() {
   const x = c && ui.cityView && store.city(c.id, ui.cityView);
   body.replaceChildren(x ? cityView(c, x) : c ? countryView(c) : summaryView());
   body.scrollTop = st;
+  // содержимое поменялось — пересчитать верхнюю точку шторки; если шторка поднята до верха, подстроить её
+  fitFull();
+  if (sheet.snap === 'full' && !sheet.dragging && Math.abs(sheet.y - sheet.snaps.full) > 1) snapTo('full');
 }
 
 // ——— плитки разделов внизу
@@ -1108,8 +1128,7 @@ function summaryView() {
       h('h2', null, 'Где вы уже были?'),
       h('p', null, 'Добавьте город, и страна сама отметится на глобусе. Годы, фото и любимые места можно добавить потом.'),
       h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город'),
-      h('button', { class: 'link big', onclick: () => openCountryPicker() }, 'или выберите страну из списка'),
-      h('button', { class: 'btn secondary many-btn', onclick: () => openManyCountries() }, ico('flag', 18), 'Отметить много стран'),
+      h('button', { class: 'btn secondary many-btn', onclick: () => openManyCountries() }, ico('flag', 18), 'Отметить страны'),
       store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null));
     return main;
   }
@@ -1118,24 +1137,14 @@ function summaryView() {
   if (tab === 'years') { main.append(pathView()); return main; }
 
   if (tab === 'countries') {
-    if (backupOverdue()) {
-      const lastB = +localStorage.getItem('moy-globus-last-backup') || 0;
-      const daysB = lastB ? Math.floor((Date.now() - lastB) / 864e5) : null;
-      main.append(h('button', { class: 'prompt-row', onclick: () => openTab('profile') },
-        h('span', { class: 'ico' }, ico('save', 20)),
-        h('div', null, h('div', { class: 't' }, 'Сохраните копию'),
-          h('div', { class: 's' }, daysB === null ? 'Копии ещё не было. Если телефон потеряется, всё пропадёт' : `Последняя копия ${daysB} ${plural(daysB, 'день', 'дня', 'дней')} назад`))));
-    }
-    else if (photos.count() === 0 && store.cityCount > 0) {
+    // напоминание о копии — только в Профиле (и точка на вкладке «Профиль»)
+    if (photos.count() === 0 && store.cityCount > 0) {
       main.append(h('button', { class: 'prompt-row', onclick: importPhotos },
         h('span', { class: 'ico' }, ico('camera', 20)),
         h('div', null, h('div', { class: 't' }, 'Разложить фото по городам'), h('div', { class: 's' }, 'Выберите фото — город определится по геометке'))));
     }
     // страны и континенты вместе: «Флаги» — значки по континентам, «Список» — континент → страны
-    main.append(sec('Мои страны', { act: 'Страна', onAct: () => openCountryPicker() }));
-    main.append(h('button', { class: 'prompt-row many-row', onclick: () => openManyCountries() },
-      h('span', { class: 'ico' }, ico('flag', 20)),
-      h('div', null, h('div', { class: 't' }, 'Отметить много стран'), h('div', { class: 's' }, 'Все флаги на одном экране — касание отмечает')), h('span', { class: 'chev', html: svg.chev })));
+    main.append(sec('Мои страны', { act: 'Страны', onAct: () => openManyCountries() }));
     if (!store.countries.length) main.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
     else {
       const view = ui.countriesView || 'flags';
@@ -1180,7 +1189,7 @@ function summaryView() {
 
   if (tab === 'plans') {
     const wl = store.wishlist;
-    main.append(sec(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страна', onAct: () => openCountryPicker('wish'), id: 'wish-sec' }));
+    main.append(sec(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
     main.append(wl.length ? h('div', { class: 'list' }, wl.map(c => countryRow(c))) : h('div', { class: 'note' }, 'Страны, куда хотите поехать, подсветятся на глобусе голубым.'));
   }
   return main;
@@ -1372,8 +1381,8 @@ function tipsText(c, x, ps) {
 function openCityTips(c, x) {
   const ps = c.places.filter(p => p.city === x.name).sort(byName);
   if (!ps.length) return;
-  const prev = h('div', { class: 'share-prev' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));
-  // оба формата готовим заранее: после выбора «Сторис / Лента» картинка уходит сразу (iOS требует быстрый отклик)
+  const prev = h('div', { class: 'share-prev card' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));
+  // одна картинка — сама карточка на прозрачном фоне; готовим заранее, чтобы по нажатию она ушла сразу (iOS требует быстрый отклик)
   const cards = {};
   const file = `${c.iso2}-${x.name}-sovety`;
   const shareText = async () => {
@@ -1382,18 +1391,14 @@ function openCityTips(c, x) {
     try { await navigator.clipboard.writeText(text); toast('Список скопирован — вставьте в сообщение'); } catch { toast('Не удалось поделиться текстом'); }
   };
   modal({ title: 'Советы другу', full: true, content: [prev,
-    h('button', { class: 'btn', onclick: () => actionSheet('Поделиться картинкой', [
-      ['Сторис — 9:16', () => shareCanvas(cards.story, file + '-story.png', x.name)],
-      ['Лента — 4:5', () => shareCanvas(cards.feed, file + '-feed.png', x.name)],
-    ]) }, icon('share'), 'Поделиться картинкой'),
+    h('button', { class: 'btn', onclick: () => shareCanvas(cards.card, file + '.png', x.name) }, icon('share'), 'Поделиться картинкой'),
     h('button', { class: 'btn secondary', onclick: shareText }, 'Поделиться текстом'),
     h('div', { class: 'note' }, 'Текстом — список со ссылками на Apple Карты: другу останется нажать.')] });
   (async () => {
     try {
       const args = { country: c, city: x, places: ps, store, rings: globe.hi || globe.lo, owner: store.data.ownerName || '', photo: await earthSnapshot() };
-      cards.story = await tipsCard({ ...args, format: 'story' }); prev.replaceChildren(cards.story);
-      cards.feed = await tipsCard({ ...args, format: 'feed' });
-    } catch (e) { console.warn(e); if (!cards.story) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить карточку. Попробуйте ещё раз')); }
+      cards.card = await tipsCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card);
+    } catch (e) { console.warn(e); if (!cards.card) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить карточку. Попробуйте ещё раз')); }
   })();
 }
 function openCityShare(c, x) {
@@ -1648,7 +1653,7 @@ function openAdd(opts = {}) {
   const live = h('div', { class: 'sr-only', 'aria-live': 'polite' });
   const chip = (ic, t, f) => h('button', { type: 'button', onclick: f }, ico(ic, 16, 1.8), t);
   const chips = isHome ? null : h('div', { class: 'chips add-chips' },
-    only ? null : chip('flag', 'Страну из списка', () => { m.close(); openCountryPicker(); }),
+    only ? null : chip('flag', 'Страны из списка', () => { m.close(); openManyCountries(); }),
     // без городов «Фото» не закрывает поиск: подсказываем и оставляем в строке поиска (не тупик)
     only ? null : chip('camera', 'Фото', () => { if (!store.countries.some(c => c.cities.length)) { toast('Сначала найдите город — фото разложатся по городам', 3000); input.focus(); return; } m.close(); importPhotos(); }),
     chip('pin', 'Добавить без поиска', () => manual()));
@@ -1981,7 +1986,9 @@ function openConfirmCountry(cat, defaultStatus) {
 }
 
 // ——— 10А: «Отметить много стран» — все флаги по континентам, касание отмечает, внизу «Добавить N стран»
-function openManyCountries() {
+// status 'wish' — из «Планов»: отмеченные добавляются как «Хочу», уже добавленные (любой статус) показаны «есть»
+function openManyCountries(status = 'visited') {
+  const wish = status === 'wish';
   const picked = new Set();
   const input = h('input', { type: 'search', placeholder: 'Найти страну', 'aria-label': 'Найти страну', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
   const grid = h('div');
@@ -1990,12 +1997,12 @@ function openManyCountries() {
   const word = (n) => plural(n, 'страну', 'страны', 'стран');
   const drawFoot = () => {
     const n = picked.size;
-    count.textContent = n ? `Выбрано: ${n}` : 'Коснитесь флагов, где вы были';
-    addBtn.textContent = n ? `Добавить ${n} ${word(n)}` : 'Добавить';
+    count.textContent = n ? `Выбрано: ${n}` : wish ? 'Коснитесь флагов, куда хотите поехать' : 'Коснитесь флагов, где вы были';
+    addBtn.textContent = n ? `Добавить ${n} ${word(n)}${wish ? ' в планы' : ''}` : 'Добавить';
     addBtn.disabled = !n;
   };
   const cell = (c) => {
-    const have = store.country(c.id) && store.country(c.id).status !== 'wish', on = picked.has(c.id);   // «Хочу» можно отметить как «Были»
+    const have = store.country(c.id) && (wish || store.country(c.id).status !== 'wish'), on = picked.has(c.id);   // «Хочу» можно отметить как «Были»
     const b = h('button', { type: 'button', class: (have ? 'have' : '') + (on ? ' on' : ''), disabled: !!have, 'aria-pressed': have || on ? 'true' : 'false', 'aria-label': c.name + (have ? ' — уже есть' : ''),
       onclick: () => { picked.has(c.id) ? picked.delete(c.id) : picked.add(c.id); haptic(); b.classList.toggle('on', picked.has(c.id)); b.setAttribute('aria-pressed', picked.has(c.id) ? 'true' : 'false'); drawFoot(); } },
       h('span', { class: 'fl' }, flag(c.iso2)), h('span', { class: 'nm' }, c.name),
@@ -2013,14 +2020,14 @@ function openManyCountries() {
     grid.replaceChildren(...(out.length ? out : [h('div', { class: 'note' }, 'Такой страны нет в списке')]));
   };
   input.addEventListener('input', draw);
-  const m = modal({ title: 'Где вы были', left: 'Отмена', full: true,
+  const m = modal({ title: wish ? 'Куда хотите поехать' : 'Где вы были', left: 'Отмена', full: true,
     content: [h('div', { class: 'search many-search' }, h('span', { class: 'ico', html: svg.search }), input),
-      h('div', { class: 'note', style: 'padding-top:0' }, 'Отметьте все страны сразу — годы, города и фото можно добавить потом.'), grid] });
+      h('div', { class: 'note', style: 'padding-top:0' }, wish ? 'Отметьте страны мечты — они подсветятся на глобусе голубым.' : 'Отметьте все страны сразу — годы, города и фото можно добавить потом.'), grid] });
   m.root.classList.add('many');
   addBtn.onclick = () => {
-    const n = store.addCountries([...picked].map(id => store.byId.get(id)).filter(Boolean)); if (!n) return;
+    const n = store.addCountries([...picked].map(id => store.byId.get(id)).filter(Boolean), status); if (!n) return;
     m.close(); haptic(); select(null); flyOverview();
-    toast(`Добавлено: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
+    toast(`${wish ? 'В планах' : 'Добавлено'}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
     maybeFirstRun();
   };
   $('.panel', m.root).append(h('div', { class: 'many-foot' }, count, addBtn));
@@ -2243,24 +2250,20 @@ async function earthSnapshot() {
 }
 function openPassport() {
   if (!store.countries.length) { toast('Сначала добавьте страны'); return; }
-  const prev = h('div', { class: 'share-prev' });
+  const prev = h('div', { class: 'share-prev card' });
   const name = h('input', { value: store.data.ownerName || '', placeholder: 'Необязательно' });
-  // оба формата готовим заранее: после выбора «Сторис / Лента» картинка уходит сразу (iOS требует быстрый отклик на нажатие)
+  // одна картинка — сама карточка паспорта на прозрачном фоне; готовим заранее (iOS требует быстрый отклик на нажатие)
   const cards = {};
   const draw = async () => {
-    cards.story = cards.feed = null;
+    cards.card = null;
     try {
       const photo = await earthSnapshot(), args = { store, rings: globe.hi || globe.lo, owner: (store.data.ownerName || '').trim(), photo };
-      cards.story = await passportCard({ ...args, format: 'story' }); prev.replaceChildren(cards.story);
-      cards.feed = await passportCard({ ...args, format: 'feed' });
-    } catch (e) { console.warn(e); if (!cards.story) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить паспорт. Попробуйте ещё раз')); }
+      cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card);
+    } catch (e) { console.warn(e); if (!cards.card) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить паспорт. Попробуйте ещё раз')); }
   };
   name.addEventListener('change', () => { store.setOwnerName(name.value.trim()); draw(); });
   modal({ title: 'Паспорт', full: true, content: [prev, h('div', { class: 'field' }, h('label', null, 'Имя в паспорте'), name),
-    h('button', { class: 'btn', onclick: () => actionSheet('Поделиться паспортом', [
-      ['Сторис — 9:16', () => shareCanvas(cards.story, 'world-passport-story.png', 'World')],
-      ['Лента — 4:5', () => shareCanvas(cards.feed, 'world-passport-feed.png', 'World')],
-    ]) }, icon('share'), 'Поделиться')] });
+    h('button', { class: 'btn', onclick: () => shareCanvas(cards.card, 'world-passport.png', 'World') }, icon('share'), 'Поделиться')] });
   draw();
 }
 function openCountryShare(c) {

@@ -144,13 +144,13 @@ export class Store {
     this.save();
     return c;
   }
-  // много стран за раз (сетка флагов): статус «Были», без годов; «Хочу» становится «Были»; одно сохранение
-  addCountries(cats) {
+  // много стран за раз (сетка флагов): статус «Были» (или «Хочу» из «Планов»), без годов; «Хочу» становится «Были»; одно сохранение
+  addCountries(cats, status = 'visited') {
     let n = 0;
     for (const cat of cats) {
       const c = this.country(cat.id);
-      if (!c) { this.data.countries.push({ id: cat.id, iso2: cat.iso2, name: cat.name, continent: cat.continent, region: cat.region, un: cat.un, status: 'visited', years: [], cities: [], places: [] }); n++; }
-      else if (c.status === 'wish') { c.status = 'visited'; n++; }
+      if (!c) { this.data.countries.push({ id: cat.id, iso2: cat.iso2, name: cat.name, continent: cat.continent, region: cat.region, un: cat.un, status, years: [], cities: [], places: [] }); n++; }
+      else if (status !== 'wish' && c.status === 'wish') { c.status = status; n++; }
     }
     if (n) this.save();
     return n;

@@ -187,9 +187,18 @@ function noise() {   // тонкая «бумажная» фактура пла�
 // форма карточки; notch — вырезы-«перфорация» по краям на высоте y (как у посадочного)
 function cardPath(notch) {
   const p = new Path2D();
+  // вырезы — частью контура (полукруги внутрь): снаружи карточки ничего не выступает, на прозрачном фоне чисто
+  if (notch) {
+    const R = PRAD, n = 22;
+    p.moveTo(R, 0); p.lineTo(PW - R, 0); p.arcTo(PW, 0, PW, R, R);
+    p.lineTo(PW, notch - n); p.arc(PW, notch, n, -Math.PI / 2, Math.PI / 2, true);
+    p.lineTo(PW, PH - R); p.arcTo(PW, PH, PW - R, PH, R); p.lineTo(R, PH); p.arcTo(0, PH, 0, PH - R, R);
+    p.lineTo(0, notch + n); p.arc(0, notch, n, Math.PI / 2, -Math.PI / 2, true);
+    p.lineTo(0, R); p.arcTo(0, 0, R, 0, R); p.closePath();
+    return p;
+  }
   if (p.roundRect) p.roundRect(0, 0, PW, PH, PRAD);
   else { p.moveTo(PRAD, 0); p.arcTo(PW, 0, PW, PH, PRAD); p.arcTo(PW, PH, 0, PH, PRAD); p.arcTo(0, PH, 0, 0, PRAD); p.arcTo(0, 0, PW, 0, PRAD); p.closePath(); }
-  if (notch) { p.moveTo(22, notch); p.arc(0, notch, 22, 0, Math.PI * 2); p.moveTo(PW + 22, notch); p.arc(PW, notch, 22, 0, Math.PI * 2); }
   return p;
 }
 function pt(ctx, s, x, y, font, color, align = 'left') { text(ctx, s, x, y, { font, color, align }); }
@@ -236,8 +245,13 @@ function gloss(ctx, notch) {
   g.addColorStop(0, 'rgba(255,255,255,0.32)'); g.addColorStop(0.12, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(255,255,255,0.04)');
   ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.stroke(cardPath(notch));
 }
-function pshadow(ctx, notch) {
+// soft — для формата «только карточка»: короткая мягкая тень, помещается в прозрачные поля 40px
+function pshadow(ctx, notch, soft = false) {
   ctx.save();
+  if (soft) {
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = PC.n0; ctx.fill(cardPath(notch), 'evenodd');
+    ctx.restore(); return;
+  }
   ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 90; ctx.shadowOffsetY = 50; ctx.fillStyle = PC.n0; ctx.fill(cardPath(notch), 'evenodd');
   ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; ctx.fill(cardPath(notch), 'evenodd');
   ctx.restore();
@@ -253,11 +267,11 @@ function dissolve(ctx, y0, y1, a = 0.94) {
   ctx.fillStyle = g; ctx.fillRect(0, y0, PW, y1 - y0); ctx.fillStyle = `rgba(11,19,43,${a})`; ctx.fillRect(0, y1, PW, PH - y1);
 }
 // г2: перфорация у самого низа — отрывной корешок только с флагами; глобус проходит через всю верхнюю часть
-function passG2(ctx, d, globe) {
+function passG2(ctx, d, globe, soft = false) {
   const fc = flagCells(d.flags.length, PW - 82, 3 * 54);
   const N = Math.min(1212, PH - 26 - fc.rows * fc.cell - 26), dy = N - 1212;   // много флагов — корешок выше
   const gx = 500, gy = 650, gR = 540;
-  pshadow(ctx, N); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
+  pshadow(ctx, N, soft); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   let g = ctx.createLinearGradient(0, 0, 0, PH);
   g.addColorStop(0, '#2B3A63'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
@@ -297,7 +311,10 @@ function night(ctx, W_, H_, seed) {
 }
 // сторис 1080×1920: карточка 900×1260 в безопасной зоне Instagram (свободно ≥250px сверху и снизу)
 // лента 1080×1350 (4:5): карточка высотой 1190 по центру
-const FORMATS = { story: { w: 1080, h: 1920, cw: 900, seed: 11 }, feed: { w: 1080, h: 1350, cw: 1190 * PW / PH, seed: 5 } };
+// card — только сама карточка 1000×1400 на прозрачном фоне (поля 40px под мягкую тень), без ночного поля вокруг
+const CARD_PAD = 40;
+const FORMATS = { story: { w: 1080, h: 1920, cw: 900, seed: 11 }, feed: { w: 1080, h: 1350, cw: 1190 * PW / PH, seed: 5 }, card: { w: PW + CARD_PAD * 2, h: PH + CARD_PAD * 2, cw: PW, seed: 0, card: true } };
+const cardY = (format, F, ch) => F.card ? CARD_PAD : format === 'feed' ? (F.h - ch) / 2 - 10 : 960 - ch / 2 + 10;
 
 export async function passportCard({ store, rings, owner, photo = null, format = 'story' }) {
   await fontsReady();
@@ -331,9 +348,9 @@ export async function passportCard({ store, rings, owner, photo = null, format =
   const facts = [[cities, plural(cities, 'город', 'города', 'городов')], [pct + '%', 'мира'], [cont, plural(cont, 'континент', 'континента', 'континентов')]]
     .filter(([v]) => parseInt(v, 10) > 0);
   const d = { n, owner: (owner || '').trim(), facts, flags: ordered.map(co => co.iso2) };
-  night(ctx, F.w, F.h, F.seed);
-  const ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = format === 'feed' ? (F.h - ch) / 2 - 10 : 960 - ch / 2 + 10;
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); passG2(ctx, d, gc); ctx.restore();
+  if (!F.card) night(ctx, F.w, F.h, F.seed);
+  const ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = cardY(format, F, ch);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); passG2(ctx, d, gc, !!F.card); ctx.restore();
   return c;
 }
 
@@ -547,7 +564,7 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   const F = FORMATS[format] || FORMATS.story, s = F.cw / PW;
   const c = document.createElement('canvas'); c.width = F.w; c.height = F.h;
   const ctx = c.getContext('2d');
-  night(ctx, F.w, F.h, F.seed + 3);
+  if (!F.card) night(ctx, F.w, F.h, F.seed + 3);
   const ps = places.slice(0, 10);   // на карте и в списке — первые 10, номера совпадают
   // мест мало — карта больше; много — список получает место
   const probe = tipsRows(ps, 99999);
@@ -555,9 +572,9 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   const N = MH + 196;   // перфорация под названием города
   const { rows } = tipsRows(ps, PH - N - 56);
   const more = places.length - rows.length;
-  const ch = F.cw * PH / PW, x0 = (F.w - F.cw) / 2, y0 = format === 'feed' ? (F.h - ch) / 2 - 10 : 960 - ch / 2 + 10;
+  const ch = F.cw * PH / PW, x0 = (F.w - F.cw) / 2, y0 = cardY(format, F, ch);
   ctx.save(); ctx.translate(x0, y0); ctx.scale(s, s);
-  pshadow(ctx, N); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
+  pshadow(ctx, N, !!F.card); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   let g = ctx.createLinearGradient(0, 0, 0, PH);
   g.addColorStop(0, '#2B3A63'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
