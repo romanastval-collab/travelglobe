@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '46';
+const VERSION = '47';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -575,12 +575,13 @@ function drawMask() {
 
 let anim = null, inertia = null, spin = null, lastT = 0;
 // v46: шторку смахнули вниз до конца — глобус делает пару быстрых оборотов и плавно останавливается
-const SPIN = { turns: 2, dur: 1400 };
+const SPIN = { turns: 2, dur: 1800, ramp: 0.07 };   // параметры от моушн-дизайнера: пик ~20°/кадр, разгон 120 мс
 function startSpin() {
   if (rm() || globe.flat || ui.selected || anim || globe.k > 1.35) return;
   inertia = null;
   spin = { t0: performance.now(), from: globe.lon0, total: -360 * SPIN.turns, dur: SPIN.dur };
   globe.interacting = true;
+  haptic();
 }
 // «уменьшение движения»: без самовращения, камера и шторка — сразу
 const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -588,7 +589,8 @@ function rm() { return !!(RMQ && RMQ.matches); }
 function loop(t) {
   const dt = Math.min(50, t - (lastT || t)); lastT = t;
   if (spin) {
-    const p = Math.min(1, Math.max(0, (t - spin.t0) / spin.dur)), e = 1 - Math.pow(1 - p, 4);   // резкий старт, долгое замедление
+    const p = Math.min(1, Math.max(0, (t - spin.t0) / spin.dur)), a = SPIN.ramp;
+    const q = (p < a ? p * p / (2 * a) : p - a / 2) / (1 - a / 2), e = 1 - Math.pow(1 - q, 3);   // плавный разгон, потом долгое замедление
     globe.lon0 = spin.from + spin.total * e; globe.dirty = true;
     if (p >= 1) { spin = null; globe.interacting = false; }
   } else if (anim) {
