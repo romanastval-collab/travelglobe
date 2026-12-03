@@ -7,7 +7,7 @@ const SERIF = 'Cormorant, Georgia, serif';
 const SANS = 'Onest, -apple-system, system-ui, sans-serif';
 const MONO = '"SF Mono", ui-monospace, Menlo, monospace';
 // палитра карточек = палитра приложения (DESIGN.md)
-const C = { bg0: '#1C2541', bg1: '#0B132B', bg2: '#070D1F', ink: '#F3F0EA', sand: '#F4D6B0', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', pin: '#3B82F6', line: 'rgba(243, 240, 234,0.08)' };
+const C = { bg0: '#1C2541', bg1: '#0B132B', bg2: '#0B132B', ink: '#F3F0EA', sand: '#F4D6B0', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', pin: '#3B82F6', line: 'rgba(243, 240, 234,0.08)' };
 
 async function fontsReady() {
   try { await Promise.all(['500 64px Cormorant', '600 64px Cormorant', '400 32px Onest', '600 32px Onest'].map(f => document.fonts.load(f))); } catch { }
@@ -109,7 +109,7 @@ const translit = (s) => [...(s || '').toLowerCase()].map(ch => TR[ch] ?? (/[a-z0
 const mrz = (s) => (s + '<'.repeat(38)).slice(0, 38);
 
 function stat(ctx, x, y, v, l) {
-  text(ctx, String(v), x, y, { font: `600 64px ${SERIF}`, color: '#F7C873' });
+  text(ctx, String(v), x, y, { font: `600 64px ${SERIF}`, color: '#F2A541' });
   text(ctx, l, x, y + 44, { font: `500 30px ${SANS}`, color: C.ink2 });
 }
 

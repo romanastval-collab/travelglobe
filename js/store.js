@@ -6,7 +6,7 @@ export const CONTINENTS = {
   northAmerica: 'Северная Америка', southAmerica: 'Южная Америка', oceania: 'Океания',
 };
 export const STATUS = {
-  visited: { title: 'Были', color: '#E8901F' },
+  visited: { title: 'Были', color: '#D97706' },
   lived: { title: 'Жили', color: '#F4D6B0' },
   wish: { title: 'Хотим', color: '#5BC0DE' },
 };

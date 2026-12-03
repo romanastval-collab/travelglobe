@@ -251,7 +251,7 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   for (const L of landed) {
     const p = Math.min(1, L.since / 650);
     if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = '#F2A541'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
-    ctx.globalAlpha = fade; ctx.fillStyle = '#FFE3A8'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill();
+    ctx.globalAlpha = fade; ctx.fillStyle = '#F3F0EA'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill();
   }
   // дом
   const hp = globe.project(store.data.home.lon, store.data.home.lat);
@@ -280,7 +280,7 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     boxes.push(bx);
     ctx.globalAlpha = fade * a;
     ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5, 10, 25,0.8)'; ctx.strokeText(L.r.name, lx, L.y);
-    ctx.fillStyle = '#F6F1E6'; ctx.fillText(L.r.name, lx, L.y);
+    ctx.fillStyle = '#F3F0EA'; ctx.fillText(L.r.name, lx, L.y);
   }
   ctx.globalAlpha = 1;
 }
@@ -695,7 +695,7 @@ function pathView() {
     const cy = Math.min(P.Y1, Math.max(P.Y0, year)), n = cum[cy - P.Y0];
     let d = `M${X(P.Y0)},${Yc(0)}`, past = d;
     for (let y = P.Y0; y <= P.Y1; y++) { const seg = `L${X(y)},${Yc(cum[y - P.Y0 - 1] || 0)}L${X(y)},${Yc(cum[y - P.Y0])}`; d += seg; if (y <= cy) past += seg; }
-    const bands = lived.map((c, i) => { const x0 = X(Math.max(P.Y0, c.lived.from)), x1 = X(c.lived.to ?? P.Y1); return `<rect x="${x0}" y="92" width="${Math.max(2, x1 - x0)}" height="3" rx="1.5" fill="#F4D6B0" opacity="${i % 2 ? '.4' : '.7'}"/><text x="${x0}" y="88" fill="#C9B89C" font-size="9.5">${c.lived.from} · ${esc(c.name)}</text>`; }).join('');
+    const bands = lived.map((c, i) => { const x0 = X(Math.max(P.Y0, c.lived.from)), x1 = X(c.lived.to ?? P.Y1); return `<rect x="${x0}" y="92" width="${Math.max(2, x1 - x0)}" height="3" rx="1.5" fill="#F4D6B0" opacity="${i % 2 ? '.4' : '.7'}"/><text x="${x0}" y="88" fill="#F4D6B0" font-size="9.5">${c.lived.from} · ${esc(c.name)}</text>`; }).join('');
     curve.innerHTML = `<line x1="${X(P.Y0)}" x2="${X(P.Y1)}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="rgba(243, 240, 234,.08)" stroke-dasharray="3 4"/>
       <text x="${X(P.Y0)}" y="${Yc(total) - 4}" fill="#8A9AB3" font-size="9.5">${total} — все ваши страны</text>${bands}
       <text x="${X(P.Y1)}" y="105" fill="#8A9AB3" font-size="9.5" text-anchor="end">сейчас</text>

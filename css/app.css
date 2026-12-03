@@ -5,7 +5,7 @@
 
 :root {
   /* нейтрали «ночное небо»: чуть синие, но не цветные */
-  --night-0: #070D1F; --night-1: #0B132B; --night-2: #1C2541; --night-3: #243050; --night-4: #314462;
+  --night-0: #0B132B; --night-1: #0B132B; --night-2: #1C2541; --night-3: #243050; --night-4: #314462;
   --ink: #F3F0EA; --ink-2: #AAB7CA; --ink-3: #8A9AB3; --line: rgba(122, 146, 178, 0.18);
   /* огни: свет городов ночью */
   --amber: #D97706; --amber-ink: #F2A541; --amber-soft: rgba(217, 119, 6, 0.22);
@@ -30,7 +30,7 @@ svg { display: block; }
 
 /* ——— верх: главная статистика и две кнопки */
 #topbar { position: fixed; left: 0; right: 0; top: 0; z-index: 5; padding: calc(var(--sat) + 10px) 16px 28px; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(7, 13, 31, 0.92) 0%, rgba(7, 13, 31, 0.55) 62%, rgba(7, 13, 31, 0) 100%); }
+  background: linear-gradient(to bottom, rgba(11, 19, 43, 0.92) 0%, rgba(11, 19, 43, 0.55) 62%, rgba(11, 19, 43, 0) 100%); }
 #topbar .row1 { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #topbar .acts { position: absolute; right: 16px; top: calc(var(--sat) + 14px); display: flex; gap: 8px; pointer-events: auto; }
 #topbar { transition: opacity .2s; }
@@ -154,7 +154,7 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .ibtn { width: 36px; height: 36px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-3); flex: none; }
 .ibtn:active { background: var(--night-4); }
 .citydot { width: 11px; height: 11px; border-radius: 6px; background: var(--pin); box-shadow: 0 0 0 2px #fff; }
-.citydot.photo { box-shadow: 0 0 0 2px #F7C873; }
+.citydot.photo { box-shadow: 0 0 0 2px #F2A541; }
 .citydot.home { background: var(--home); }
 .row.focus { background: rgba(59,130,246,0.07); }
 .kind { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -162,7 +162,7 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .fact + .fact::before { content: ''; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--line); }
 .fact:first-child { color: var(--ink); }
 .wishcard { margin-top: 16px; padding: 16px; border-radius: var(--r-card); background: rgba(91, 192, 222,0.08); box-shadow: inset 0 0 0 1px rgba(91, 192, 222,0.22); }
-.wishcard .t { font-weight: 500; color: #9ED8EA; }
+.wishcard .t { font-weight: 500; color: #5BC0DE; }
 .wishcard .s { font-size: 14px; color: var(--ink-2); margin-top: 4px; line-height: 1.45; }
 
 /* ——— модальные окна */
@@ -246,7 +246,7 @@ body.intro #topbar *, body.intro #globe { pointer-events: none; }
 #stats .u { color: var(--ink-2); transition: font-size .3s var(--ease); }
 #stats .facts { color: var(--ink-2); transition: opacity .25s, max-height .3s var(--ease); max-height: 30px; overflow: hidden; }
 #topbar { transition: padding .3s var(--ease), background .3s; }
-#topbar.compact { padding-bottom: 14px; background: linear-gradient(to bottom, rgba(7, 13, 31,0.96) 0%, rgba(7, 13, 31,0.85) 70%, rgba(7, 13, 31,0) 100%); }
+#topbar.compact { padding-bottom: 14px; background: linear-gradient(to bottom, rgba(11, 19, 43,0.96) 0%, rgba(11, 19, 43,0.85) 70%, rgba(11, 19, 43,0) 100%); }
 #topbar.compact #stats .n { font-size: 26px; }
 #topbar.compact #stats .u { font-size: 15px; }
 #topbar.compact #stats .facts { opacity: 0; max-height: 0; margin-top: 0; }
@@ -317,7 +317,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 #topbar, #topbar.compact { background: none; }
 #topbar { padding-bottom: 20px; }
 #topbar::before { height: calc(var(--sat) + 132px);
-  background: linear-gradient(to bottom, rgba(7, 13, 31,.84) 0%, rgba(7, 13, 31,.76) 22%, rgba(7, 13, 31,.58) 44%, rgba(7, 13, 31,.34) 66%, rgba(7, 13, 31,.12) 86%, rgba(7, 13, 31,0) 100%); }
+  background: linear-gradient(to bottom, rgba(11, 19, 43,.84) 0%, rgba(11, 19, 43,.76) 22%, rgba(11, 19, 43,.58) 44%, rgba(11, 19, 43,.34) 66%, rgba(11, 19, 43,.12) 86%, rgba(11, 19, 43,0) 100%); }
 #topbar.compact::before { height: calc(var(--sat) + 76px); }
 #stats .n, #stats .u, #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.55); }
 #stats .facts { gap: 0; }
@@ -396,17 +396,17 @@ body.empty #tiles .tile:not(.on) { opacity: .5; }
 .view-toggle button.on { background: var(--night-4); color: var(--ink); }
 .flag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 2px; margin: 4px 0 6px; }
 .flag-grid button { display: flex; align-items: center; justify-content: center; border-radius: 12px; min-height: 52px; }
-.flag-grid button.lived { box-shadow: inset 0 0 0 1.5px rgba(248, 228, 201,0.55); }
+.flag-grid button.lived { box-shadow: inset 0 0 0 1.5px rgba(244, 214, 176,0.55); }
 .flag-grid button:active { background: var(--night-3); }
 .flag-grid .fl { font-size: 30px; line-height: 1; }
 .flag-grid .nm { font-size: 10.5px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
-.flag-grid button.lived .nm { color: #F8E4C9; }
+.flag-grid button.lived .nm { color: #F4D6B0; }
 
 /* вкладка «Даты»: путь по годам */
 .path-card { display: flex; align-items: center; gap: 12px; min-height: 76px; margin-top: 4px; }
 .path-card .info { flex: 1; min-width: 0; }
 .path-card .kick { font-size: 12.5px; font-weight: 600; color: var(--amber-ink); }
-.path-card .kick.lived { color: #F8E4C9; }
+.path-card .kick.lived { color: #F4D6B0; }
 .path-card .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.05; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .path-card .name .fl { font-family: -apple-system, system-ui, sans-serif; font-size: 26px; }
 .path-card .sub { font-size: 13px; color: var(--ink-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -454,14 +454,14 @@ body.empty #tiles .tile:not(.on) { opacity: .5; }
    янтарь #D97706 / #F2A541 — действие и «Были»; песок #F4D6B0 — антиква (числа, названия, заголовки) и «Жили»;
    голубой #5BC0DE — время и планы («Хочу», «Даты», подсказки); сланец #3A506B — каркас (рамки, плашки, выбранное, полосы).
    #0B132B и #1C2541 — холст: фон и карточки, акцентами не считаются. */
-:root { --sand: #F4D6B0; --slate: #3A506B; --frame: rgba(58, 80, 107, 0.9); --track: #3A506B; --sky-ink: #7FD0E6; }
+:root { --sand: #F4D6B0; --slate: #3A506B; --frame: rgba(58, 80, 107, 0.9); --track: #3A506B; }
 /* песок: антиква */
 #stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .city-head h2, .empty h2, .year .y, .facts-row .f .v, .path-card .name, #splash .wm { color: var(--sand); }
 /* сланец: каркас */
 .list, .row.single, .visa, .prompt-row, .field, .seg, .search input, .yeargrid button, .chips button, .qy-chips button { box-shadow: inset 0 0 0 1px var(--frame); }
 .sec .act { background: var(--slate); color: var(--ink); }
-.seg .thumb, .view-toggle button.on { background: var(--slate); }
-.seg button.on.visited { color: #F7BC6E; } .seg button.on.wish { color: var(--sky-ink); }
+.seg .thumb, .view-toggle button.on { background: var(--night-4); }
+.seg button.on.visited { color: var(--amber-ink); } .seg button.on.wish { color: var(--sky); }
 .ch .icon-btn, .city-top .icon-btn { background: var(--slate); color: var(--ink); }
 #mapctl, .icon-btn:not(.primary) { background: rgba(58, 80, 107, 0.72); }
 .handle { background: rgba(170, 183, 202, 0.5); }
@@ -471,3 +471,7 @@ body.empty #tiles .tile:not(.on) { opacity: .5; }
 .check-row input { accent-color: var(--sky); }
 /* шапка: строка фактов ближе к числу, тот же зазор, что на паспорте (0,4 высоты цифр) */
 #stats .facts { margin-top: 1px; line-height: 1.2; }
+
+/* v32: меню — невыбранные плитки серые, янтарь только у выбранной (плашка + сплошная иконка) */
+#tiles .tile:not(.on), #tiles .tile:not(.on) .ic, #tiles .tile:not(.on) .lb { color: var(--ink-2); opacity: 1; }
+/* выбранный сегмент на #314462: на нём оригинальные #F2A541 (4,8) и #5BC0DE (4,7) читаются без производных */

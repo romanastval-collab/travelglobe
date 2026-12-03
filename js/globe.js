@@ -315,25 +315,25 @@ export class Globe {
         ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
         ctx.fillStyle = night ? 'rgba(242, 165, 65,0.12)' : 'rgba(242, 165, 65,0.10)'; ctx.fill(paths.visited); ctx.fill(paths.lived);
         ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
-        ctx.strokeStyle = '#F8E4C9'; ctx.stroke(paths.lived);
+        ctx.strokeStyle = '#F4D6B0'; ctx.stroke(paths.lived);
         ctx.fillStyle = 'rgba(91, 192, 222,0.12)'; ctx.fill(paths.wish);
-        ctx.setLineDash([3, 3]); ctx.strokeStyle = '#9ED8EA'; ctx.lineWidth = 1; ctx.stroke(paths.wish); ctx.setLineDash([]);
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 1; ctx.stroke(paths.wish); ctx.setLineDash([]);
         const selSt = this.styles.get(this.selected);
         ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.22)' : 'rgba(242, 165, 65,0.16)'; ctx.fill(paths.sel);
-        ctx.strokeStyle = '#FFF7E0'; ctx.lineWidth = 2; ctx.stroke(paths.sel);
+        ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 2; ctx.stroke(paths.sel);
       } else {
       ctx.fillStyle = '#243050'; ctx.fill(paths.base);
       ctx.fillStyle = '#F2A541'; ctx.fill(paths.visited);
       ctx.fillStyle = '#F4D6B0'; ctx.fill(paths.lived);
       ctx.fillStyle = 'rgba(91, 192, 222,0.22)'; ctx.fill(paths.wish);
       const selSt = this.styles.get(this.selected);
-      ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.45)' : selSt === 'lived' ? '#F8E4C9' : selSt ? '#F2A541' : '#3A506B';
+      ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.45)' : selSt === 'lived' ? '#F4D6B0' : selSt ? '#F2A541' : '#3A506B';
       ctx.fill(paths.sel);
       const bw = Math.min(1.2, 0.5 + R / 2000);
       ctx.strokeStyle = 'rgba(11, 19, 43,0.85)'; ctx.lineWidth = bw;
       ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived);
       ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1; ctx.stroke(paths.wish);
-      ctx.strokeStyle = '#FFF7E0'; ctx.lineWidth = 1.6; ctx.stroke(paths.sel);
+      ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 1.6; ctx.stroke(paths.sel);
       }
     }
 
@@ -408,7 +408,7 @@ export class Globe {
         drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
       } else {
         ctx.beginPath(); ctx.arc(it.x, it.y, size + 1.5, 0, 7);
-        ctx.fillStyle = it.pin.photo ? '#F7C873' : '#FFFFFF'; ctx.fill();
+        ctx.fillStyle = it.pin.photo ? '#F2A541' : '#FFFFFF'; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, size, 0, 7); ctx.fillStyle = '#3B82F6'; ctx.fill();
         boxes.push([it.x - size - 2, it.y - size - 2, it.x + size + 2, it.y + size + 2]);
         drawn.push({ x: it.x, y: it.y, pin: it.pin });
@@ -472,7 +472,7 @@ export class Globe {
           const opts = [[d.x + 9, d.y - 8, d.x + 11 + tw, d.y + 8, d.x + 9], [d.x - 11 - tw, d.y - 8, d.x - 9, d.y + 8, d.x - 9 - tw], [d.x - tw / 2, d.y + 7, d.x + tw / 2, d.y + 23, d.x - tw / 2]];
           const o = opts.find(o => !hit(o)); if (!o) continue;
           boxes.push(o);
-          label(d.pin.label, o[4], o[1] + 8, '#F2F4FA', font(500, 12), this.textured === 'day' ? 3.5 : 3);
+          label(d.pin.label, o[4], o[1] + 8, '#F3F0EA', font(500, 12), this.textured === 'day' ? 3.5 : 3);
         }
       }
     }
