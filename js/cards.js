@@ -70,6 +70,9 @@ function stampAt(ctx, x, y, r, word, code, center, rot = -0.17) {
   ctx.restore();
 }
 
+// статусы на карте карточек — как на глобусе: «Хочу» не рисуем, «Жили» — янтарём, как «Были» (v42)
+const mapStyles = (list) => new Map(list.filter(c => c.status !== 'wish').map(c => [c.id, 'visited']));
+
 function drawGlobe(ctx, { rings, store, cx, cy, R, lon, lat, k = 1, selected = null, pins = true, photo = null }) {
   const size = Math.ceil(R * 2.6);
   const ph = photo ? photo(size, size, R, lon, lat) : null;
@@ -78,7 +81,7 @@ function drawGlobe(ctx, { rings, store, cx, cy, R, lon, lat, k = 1, selected = n
   g.lo = rings; g.hi = rings;
   g.resize(size, size, size / 2, size / 2, R);
   g.k = k;
-  g.styles = new Map(store.all.map(c => [c.id, c.status]));
+  g.styles = mapStyles(store.all);
   g.selected = selected;
   g.showLabels = false;
   if (ph) g.textured = 'day';
@@ -120,10 +123,10 @@ function countLines(ctx, s, maxW, maxLines, font) {
   for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { if (++n > maxLines) return maxLines; line = w; } else line = t; }
   return n;
 }
-// цвета статуса как на глобусе: Были — янтарный край, Жили — песочный край и заливка 16%, Хочу — голубой
+// цвета главной страны карточки: Были и Жили — янтарь (как на глобусе), Хочу — голубой пунктир (это сама «хочу»-страна)
 const STATUS = {
   visited: { edge: '#F2A541', fill: 'rgba(242, 165, 65,0.18)' },
-  lived: { edge: '#F4D6B0', fill: 'rgba(244, 214, 176,0.16)' },
+  lived: { edge: '#F2A541', fill: 'rgba(242, 165, 65,0.18)' },
   wish: { edge: '#5BC0DE', fill: 'rgba(91, 192, 222,0.20)', dash: [16, 11] },
 };
 
@@ -133,7 +136,7 @@ function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small, 
   const cv = document.createElement('canvas');
   const g = new Globe(cv, { maxDpr: 1, decor: false, lon0: lon, lat0: lat });
   g.lo = rings; g.hi = rings; g.resize(W, H, cx, cy, R); g.k = 1;
-  g.styles = new Map(store.all.filter(x => x.id !== co.id).map(x => [x.id, x.status]));
+  g.styles = mapStyles(store.all.filter(x => x.id !== co.id));
   g.showLabels = false; g.noPins = true;
   if (snap) g.textured = 'day';
   g.render();
@@ -178,8 +181,11 @@ function contour(rs) {
 const CONT_ORDER = ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 'oceania'];
 
 // ————— Паспорт: карточка в стиле Apple Wallet, вариант «г2 Корешок внизу» —————
-// Карточка рисуется в своих координатах 1000×1400 (PW×PH) и масштабируется в сторис 1080×1920 или ленту 1080×1350.
-const PW = 1000, PH = 1400, PRAD = 56;
+// Карточка рисуется в своих координатах 1000×1520 (PW×PH; v42: +120 к 1400 — глобус крупнее) и масштабируется в сторис 1080×1920 или ленту 1080×1350.
+// Формат «card» (Поделиться) — v42: холст ровно по карточке, без прозрачных полей и углов: Telegram и Instagram показывают прозрачность белым.
+// Тогда карточка прямоугольная, скругление — только кромкой внутри, вырезы-перфорация — тёмные «пробитые» полукруги.
+const PW = 1000, PH = 1520, PRAD = 56, PEX = PH - 1400;
+let SQ = false;   // рисуем «квадратную» карточку (формат card)
 const PC = { n0: '#0B132B', n1: '#1C2541', ink: '#F3F0EA', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', sand: '#F4D6B0' };
 const prnd = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
 let noiseCv = null;
@@ -193,6 +199,7 @@ function noise() {   // тонкая «бумажная» фактура пла�
 // форма карточки; notch — вырезы-«перфорация» по краям на высоте y (как у посадочного)
 function cardPath(notch) {
   const p = new Path2D();
+  if (SQ) { p.rect(0, 0, PW, PH); return p; }
   // вырезы — частью контура (полукруги внутрь): снаружи карточки ничего не выступает, на прозрачном фоне чисто
   if (notch) {
     const R = PRAD, n = 22;
@@ -237,22 +244,49 @@ function pfacts(ctx, items, x, y, size) {
   let cx = x - w / 2;
   for (const [t, col, fw] of parts) { pt(ctx, t, cx, y, `${fw} ${size}px ${SANS}`, col); cx += pwidth(ctx, t, `${fw} ${size}px ${SANS}`); }
 }
+// v42: глянец сильнее — широкий свет, два диагональных блика (яркий и тонкий), глубина по краям, кромка ярче; текст лежит вне пика блика
 function gloss(ctx, notch) {
   let g = ctx.createLinearGradient(0, 0, PW * 0.8, PH * 0.75);   // широкий свет из левого верхнего угла
-  g.addColorStop(0, 'rgba(255,255,255,0.11)'); g.addColorStop(0.3, 'rgba(255,255,255,0.03)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  g.addColorStop(0, 'rgba(255,255,255,0.17)'); g.addColorStop(0.28, 'rgba(255,255,255,0.05)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
   ctx.save(); ctx.globalCompositeOperation = 'screen';   // узкий блик по диагонали
-  g = ctx.createLinearGradient(PW * 0.1, 0, PW * 0.9, PH * 0.62);
-  [[0.30, 0], [0.42, 0.05], [0.47, 0.12], [0.5, 0.16], [0.53, 0.1], [0.58, 0.04], [0.7, 0]].forEach(([o, a]) => g.addColorStop(o, `rgba(255,248,235,${a})`));
+  g = ctx.createLinearGradient(PW * 0.1, 0, PW * 0.9, PH * 0.6);
+  [[0.30, 0], [0.42, 0.07], [0.47, 0.17], [0.5, 0.24], [0.53, 0.15], [0.58, 0.05], [0.7, 0]].forEach(([o, a]) => g.addColorStop(o, `rgba(255,248,235,${a})`));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  g = ctx.createLinearGradient(PW * 0.1, 0, PW * 0.9, PH * 0.6);   // второй, тонкий блик — «лак»
+  [[0.6, 0], [0.625, 0.09], [0.64, 0], [1, 0]].forEach(([o, a]) => g.addColorStop(o, `rgba(255,250,240,${a})`));
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH); ctx.restore();
   ctx.save(); ctx.globalAlpha = 0.05; ctx.globalCompositeOperation = 'overlay';   // фактура
   ctx.fillStyle = ctx.createPattern(noise(), 'repeat'); ctx.fillRect(0, 0, PW, PH); ctx.restore();
+  // глубина: края чуть темнее середины — карточка «выпуклая»
+  g = ctx.createRadialGradient(PW / 2, PH * 0.42, PW * 0.45, PW / 2, PH * 0.5, PH * 0.78);
+  g.addColorStop(0, 'rgba(4,8,22,0)'); g.addColorStop(1, 'rgba(4,8,22,0.28)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  if (SQ) punches(ctx, notch);
   g = ctx.createLinearGradient(0, 0, 0, PH);   // кромка: светлая сверху, гаснет книзу
-  g.addColorStop(0, 'rgba(255,255,255,0.32)'); g.addColorStop(0.12, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(255,255,255,0.04)');
-  ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.stroke(cardPath(notch));
+  g.addColorStop(0, 'rgba(255,255,255,0.45)'); g.addColorStop(0.12, 'rgba(255,255,255,0.14)'); g.addColorStop(1, 'rgba(255,255,255,0.06)');
+  ctx.strokeStyle = g; ctx.lineWidth = 3;
+  if (SQ) {   // прямоугольная картинка: скругление — тонкой кромкой внутри, как край пластика
+    const p = new Path2D(), i = 14, r = PRAD - 10;
+    if (p.roundRect) p.roundRect(i, i, PW - 2 * i, PH - 2 * i, r); else p.rect(i, i, PW - 2 * i, PH - 2 * i);
+    ctx.stroke(p);
+  } else ctx.stroke(cardPath(notch));
+}
+// «пробитые» вырезы перфорации для прямоугольной карточки: тёмный полукруг с тенью внутрь
+function punches(ctx, N) {
+  if (!N) return;
+  for (const x of [0, PW]) {
+    ctx.save(); ctx.beginPath(); ctx.arc(x, N, 22, 0, 7); ctx.clip();
+    ctx.fillStyle = '#060A1A'; ctx.fillRect(x - 24, N - 24, 48, 48);
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 8; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(x, N, 26, 0, 7); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, N, 22, x ? Math.PI / 2 : -Math.PI / 2, x ? Math.PI * 1.5 : Math.PI / 2); ctx.stroke();
+  }
 }
 // soft — для формата «только карточка»: короткая мягкая тень, помещается в прозрачные поля 40px
 function pshadow(ctx, notch, soft = false) {
+  if (SQ) return;   // прямоугольная карточка — без внешней тени и полей
   ctx.save();
   if (soft) {
     ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = PC.n0; ctx.fill(cardPath(notch), 'evenodd');
@@ -275,8 +309,8 @@ function dissolve(ctx, y0, y1, a = 0.94) {
 // г2: перфорация у самого низа — отрывной корешок только с флагами; глобус проходит через всю верхнюю часть
 function passG2(ctx, d, globe, soft = false) {
   const fc = flagCells(d.flags.length, PW - 82, 3 * 54);
-  const N = Math.min(1212, PH - 26 - fc.rows * fc.cell - 26), dy = N - 1212;   // много флагов — корешок выше
-  const gx = 500, gy = 650, gR = 540;
+  const N = Math.min(1212 + PEX, PH - 26 - fc.rows * fc.cell - 26), dy = N - 1212 - PEX;   // много флагов — корешок выше
+  const gx = 500, gy = 650 + PEX * 0.55, gR = GR;   // v42: карточка выше на PEX — глобус крупнее и ниже
   pshadow(ctx, N, soft); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   let g = ctx.createLinearGradient(0, 0, 0, PH);
   g.addColorStop(0, '#2B3A63'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
@@ -284,7 +318,7 @@ function passG2(ctx, d, globe, soft = false) {
   g = ctx.createRadialGradient(gx, gy, 40, gx, gy, gR * 1.6); g.addColorStop(0, 'rgba(217,119,6,0.15)'); g.addColorStop(1, 'rgba(217,119,6,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
   if (globe) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, N); ctx.clip(); ctx.drawImage(globe, gx - 1.3 * gR, gy - 1.3 * gR, 2.6 * gR, 2.6 * gR); ctx.restore(); }
-  dissolve(ctx, 860 + dy, 1200 + dy, 0.86);
+  dissolve(ctx, 860 + PEX + dy, 1200 + PEX + dy, 0.86);
   // шапка: World + слоган слева, «паспорт / имя» справа; вуаль сверху для читаемости
   g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, 'rgba(22,31,62,0.92)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 300);
   pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, PC.amber);
@@ -296,7 +330,7 @@ function passG2(ctx, d, globe, soft = false) {
     pt(ctx, o, PW - 64, 140, `600 ${fs}px ${SERIF}`, PC.ink, 'right');
   }
   // «34 страны» по центру + строка фактов
-  const y = 1094 + dy, nF = `600 180px ${SERIF}`, wF = `500 50px ${SANS}`, ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран');
+  const y = 1094 + PEX + dy, nF = `600 180px ${SERIF}`, wF = `500 50px ${SANS}`, ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран');
   const x0 = 500 - (pwidth(ctx, ns, nF) + 18 + pwidth(ctx, ws, wF)) / 2;
   ctx.save(); ctx.shadowColor = 'rgba(5,9,24,0.85)'; ctx.shadowBlur = 30;   // тень, чтобы цифра держалась на глобусе
   pt(ctx, ns, x0, y, nF, PC.sand); pt(ctx, ws, x0 + pwidth(ctx, ns, nF) + 18, y, wF, PC.ink2);
@@ -318,9 +352,10 @@ function night(ctx, W_, H_, seed) {
 // сторис 1080×1920: карточка 900×1260 в безопасной зоне Instagram (свободно ≥250px сверху и снизу)
 // лента 1080×1350 (4:5): карточка высотой 1190 по центру
 // card — только сама карточка 1000×1400 на прозрачном фоне (поля 40px под мягкую тень), без ночного поля вокруг
-const CARD_PAD = 40;
-const FORMATS = { story: { w: 1080, h: 1920, cw: 900, seed: 11 }, feed: { w: 1080, h: 1350, cw: 1190 * PW / PH, seed: 5 }, card: { w: PW + CARD_PAD * 2, h: PH + CARD_PAD * 2, cw: PW, seed: 0, card: true } };
-const cardY = (format, F, ch) => F.card ? CARD_PAD : format === 'feed' ? (F.h - ch) / 2 - 10 : 960 - ch / 2 + 10;
+// v42: card — холст ровно 1000×1520, без прозрачных полей (мессенджеры заливают прозрачность белым)
+const GR = 575;   // радиус глобуса паспорта (было 540; карточка выше — глобус крупнее, край Земли ещё виден)
+const FORMATS = { story: { w: 1080, h: 1920, cw: 860, seed: 11 }, feed: { w: 1080, h: 1350, cw: 1190 * PW / PH, seed: 5 }, card: { w: PW, h: PH, cw: PW, seed: 0, card: true } };
+const cardY = (format, F, ch) => F.card ? 0 : format === 'feed' ? (F.h - ch) / 2 - 10 : 960 - ch / 2 + 10;
 
 export async function passportCard({ store, rings, owner, photo = null, format = 'story' }) {
   await fontsReady();
@@ -344,7 +379,7 @@ export async function passportCard({ store, rings, owner, photo = null, format =
   const lon = L > 0.01 ? Math.atan2(sy, sx) * 180 / Math.PI : (home && Number.isFinite(home.lon) ? home.lon : 30);
   const lat = L > 0.01 ? Math.max(-30, Math.min(45, Math.asin(sz / L) * 180 / Math.PI)) : 30;
   // глобус тем же механизмом, что и раньше (снимок Земли + свои страны цветом), в точном пиксельном размере
-  const s = F.cw / PW, R = Math.round(540 * s), size = Math.ceil(R * 2.6);
+  const s = F.cw / PW, R = Math.round(GR * s), size = Math.ceil(R * 2.6);
   const gc = document.createElement('canvas'); gc.width = gc.height = size;
   try { drawGlobe(gc.getContext('2d'), { rings, store, cx: size / 2, cy: size / 2, R, lon, lat, photo, pins: false }); } catch (e) { console.warn(e); }
   const ordered = [...cs].sort((a, b) =>
@@ -356,7 +391,8 @@ export async function passportCard({ store, rings, owner, photo = null, format =
   const d = { n, owner: (owner || '').trim(), facts, flags: ordered.map(co => co.iso2) };
   if (!F.card) night(ctx, F.w, F.h, F.seed);
   const ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = cardY(format, F, ch);
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); passG2(ctx, d, gc, !!F.card); ctx.restore();
+  SQ = !!F.card;
+  try { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); passG2(ctx, d, gc, !!F.card); ctx.restore(); } finally { SQ = false; }
   freeCanvas(gc);
   return c;
 }
@@ -461,7 +497,7 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
     const cv = document.createElement('canvas');
     const g = new Globe(cv, { maxDpr: 1, decor: false, lon0: x.lon, lat0: x.lat });
     g.lo = rings; g.hi = rings; g.resize(W, top, W / 2, cy, R); g.k = 1;
-    g.styles = new Map(store.all.map(o => [o.id, o.status])); g.selected = co.id; g.showLabels = false;
+    g.styles = mapStyles(store.all); g.selected = co.id; g.showLabels = false;
     if (snap) g.textured = 'day';
     g.pins = []; g.render(); ctx.drawImage(cv, 0, 0); freeCanvas(snap, cv);
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W / 2, cy, 18, 0, 7); ctx.fill();
@@ -537,7 +573,7 @@ function tipsMap(ctx, { co, city, places, store, rings, photo, s, MH }) {
   const cv = document.createElement('canvas');
   const g = new Globe(cv, { maxDpr: 1, decor: false, lon0: fit.lon, lat0: fit.lat });
   g.lo = rings; g.hi = rings; g.resize(mw, mh, cx * s, cy * s, R * s); g.k = 1;
-  g.styles = new Map(store.all.filter(o => o.id !== co.id).map(o => [o.id, o.status])); g.showLabels = false; g.noPins = true;
+  g.styles = mapStyles(store.all.filter(o => o.id !== co.id)); g.showLabels = false; g.noPins = true;
   if (snap) g.textured = 'day';
   g.render();
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, MH); ctx.clip();
@@ -578,11 +614,12 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   const ps = places.slice(0, 10);   // на карте и в списке — первые 10, номера совпадают
   // мест мало — карта больше; много — список получает место
   const probe = tipsRows(ps, 99999);
-  const MH = Math.max(460, Math.min(880, PH - 196 - 56 - probe.used));
+  const MH = Math.max(460, Math.min(880 + PEX, PH - 196 - 56 - probe.used));   // v42: карточка выше — запас уходит карте
   const N = MH + 196;   // перфорация под названием города
   const { rows } = tipsRows(ps, PH - N - 56);
   const more = places.length - rows.length;
   const ch = F.cw * PH / PW, x0 = (F.w - F.cw) / 2, y0 = cardY(format, F, ch);
+  SQ = !!F.card;
   ctx.save(); ctx.translate(x0, y0); ctx.scale(s, s);
   pshadow(ctx, N, !!F.card); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   let g = ctx.createLinearGradient(0, 0, 0, PH);
@@ -625,5 +662,6 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   if (more > 0) pt(ctx, `и ещё ${more} ${plural(more, 'место', 'места', 'мест')}`, 128, y + 34, `500 27px ${SANS}`, PC.ink3);
   gloss(ctx, N); ctx.restore();
   ctx.restore();
+  SQ = false;
   return c;
 }

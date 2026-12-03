@@ -134,7 +134,8 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .seg button { position: relative; z-index: 1; height: 36px; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--ink-3); transition: color .2s; }
 .seg .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9px; background: var(--night-4); box-shadow: 0 1px 3px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); transition: transform .32s var(--ease); }
 .seg button.on { color: var(--ink); }
-.seg button.on.visited { color: var(--amber-ink); } .seg button.on.lived { color: var(--lived); } .seg button.on.wish { color: var(--wish); }
+/* v42: статусы Были/Жили/Хочу выбираются одинаково — плашка #314462 и янтарный текст */
+.seg button.on.visited, .seg button.on.lived, .seg button.on.wish { color: var(--amber-ink); }
 .facts-row { display: flex; gap: 22px; margin: 18px 2px 4px; }
 .facts-row .f .v { font-family: var(--display); font-size: 30px; font-weight: 500; line-height: 1; font-variant-numeric: lining-nums; white-space: nowrap; }
 .facts-row .f .l { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
@@ -207,7 +208,7 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .sheet-actions .cancel { font-weight: 600; }
 .share-prev { display: flex; justify-content: center; padding: 6px 0 16px; }
 .share-prev canvas { width: min(70vw, 300px); height: auto; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px var(--line); }
-.share-prev.card canvas { width: min(76vw, 320px); border-radius: 0; box-shadow: none; }   /* карточка уже со скруглением и тенью, вокруг прозрачно */
+.share-prev.card canvas { width: min(76vw, 320px); border-radius: 14px; box-shadow: 0 18px 44px rgba(0,0,0,0.5); }   /* v42: картинка без прозрачных полей — скругляем, как мессенджер */
 .viewer { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 80; background: #000; display: flex; flex-direction: column; }
 .viewer .strip { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .viewer .strip::-webkit-scrollbar { display: none; }
@@ -385,6 +386,21 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .popover .view-seg button { height: 36px; }
 .popover .view-seg button.on { background: var(--night-4); color: var(--amber-ink); }
 .popover .pop-sep { height: 1px; background: var(--line); margin: 8px 0 4px; }
+/* v42: меню слоёв по сетке 4 — выбранный слой плашкой #314462 на всю строку, название янтарём (как «Были»), без галочки */
+.popover { width: 240px; padding: 8px; }
+.popover .view-seg { margin: 0; padding: 4px; gap: 0; height: auto; }
+.popover .view-seg button { height: 36px; padding: 0; justify-content: center; border-radius: 9px; color: var(--ink-2); font-weight: 500; font-size: 15px; }
+.popover .view-seg button.on { font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+.popover .pop-sep { margin: 8px 0; }
+.popover button[role=menuitemradio] { gap: 12px; padding: 8px; min-height: 60px; border-radius: 12px; }
+.popover button[role=menuitemradio] + button[role=menuitemradio] { margin-top: 4px; }
+.popover button[role=menuitemradio].on { background: var(--night-4); }
+.popover button[role=menuitemradio].on .t { color: var(--amber-ink); font-weight: 600; }
+.popover .thumb { width: 64px; height: 44px; }
+.popover .tx { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.popover .t { font-size: 16px; line-height: 20px; }
+.popover .s { font-size: 12px; line-height: 16px; margin-top: 0; color: var(--ink-3); }
+.popover button.on .s { color: var(--ink-2); }
 /* страны по континентам */
 .cont-head { margin: 18px 2px 8px; }
 .cont-head .cont-top { display: flex; justify-content: space-between; align-items: baseline; }
@@ -420,7 +436,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .path-card .ctl { display: flex; gap: 8px; align-items: center; }
 .path-card .ctl button { width: 44px; height: 44px; border-radius: 22px; background: var(--night-3); color: var(--ink); display: grid; place-items: center; }
 .path-card .ctl button.play { width: 56px; height: 56px; border-radius: 28px; background: var(--amber); color: #0B132B; }
-.path .curve { display: block; width: 100%; height: 164px; margin: 6px 0 4px; touch-action: none; overflow: visible; font-family: var(--ui); }
+.path .curve { display: block; width: 100%; height: 240px; margin: 6px 0 4px; touch-action: none; overflow: visible; font-family: var(--ui); }
 .path .curve:focus { outline: none; }
 .path .curve.kb:focus { outline: 2px solid var(--sky); outline-offset: 4px; border-radius: 8px; }   /* рамка — только с клавиатуры */
 .path .curve .yr { font-family: var(--display); }
@@ -513,7 +529,7 @@ button.yr-row:active { background: var(--night-3); }
 .list, .row.single, .visa, .prompt-row, .field, .seg, .search input, .yeargrid button, .chips button, .qy-chips button { box-shadow: inset 0 0 0 1px var(--frame); }
 .sec .act { background: var(--slate); color: var(--ink); }
 .seg .thumb, .view-toggle button.on { background: var(--night-4); }
-.seg button.on.visited { color: var(--amber-ink); } .seg button.on.wish { color: var(--sky); }
+.seg button.on.visited, .seg button.on.lived, .seg button.on.wish { color: var(--amber-ink); }
 .ch .icon-btn, .city-top .icon-btn { background: var(--slate); color: var(--ink); }
 #mapctl, .icon-btn:not(.primary) { background: rgba(58, 80, 107, 0.72); }
 .handle { background: rgba(170, 183, 202, 0.5); }
@@ -538,16 +554,12 @@ button.yr-row:active { background: var(--night-3); }
 #topbar::before, #topbar.compact::before { display: block; height: calc(var(--sat) + 120px); opacity: 0; transition: opacity .35s var(--ease);
   background: linear-gradient(to bottom, rgba(11, 19, 43, .75) 0%, rgba(11, 19, 43, .62) 45%, rgba(11, 19, 43, 0) 100%); }
 #topbar.zoomed::before { opacity: 1; }
-/* окно «Новая страна»: выбранный статус — плашка, рамка 1px и квадратик цветом статуса */
-.seg.pick button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: var(--ink-2); transition: color .2s, background-color .2s, box-shadow .2s; }
-.seg.pick .sw { width: 9px; height: 9px; border-radius: 2px; flex: none; }
-.seg.pick .visited .sw { background: var(--amber-ink); }
-.seg.pick .lived .sw { background: var(--lived); }
-.seg.pick .wish .sw { box-shadow: inset 0 0 0 1.5px var(--wish); }
-.seg.pick button.on { background: var(--night-4); font-weight: 600; }
-.seg.pick button.on.visited { color: var(--amber-ink); box-shadow: inset 0 0 0 1px var(--amber-ink); }
-.seg.pick button.on.lived { color: var(--lived); box-shadow: inset 0 0 0 1px var(--lived); }
-.seg.pick button.on.wish { color: var(--wish); box-shadow: inset 0 0 0 1px var(--wish); }
+/* окна «Новая страна» / «Новый город»: v42 — все статусы одним правилом: выбранный — плашка #314462, текст и квадратик янтарём;
+   невыбранный — квадратик-контур цвета текста */
+.seg.pick button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-2); transition: color .2s, background-color .2s; }
+.seg.pick .sw { width: 9px; height: 9px; border-radius: 2px; flex: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+.seg.pick button.on { background: var(--night-4); font-weight: 600; color: var(--amber-ink); box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+.seg.pick button.on .sw { background: var(--amber-ink); box-shadow: none; }
 /* отдельные карточки-строки не рисуют разделитель между собой */
 .row.single + .row.single::before { display: none; }
 /* карточка страны: 12px между статусом и строкой «N городов, N км» */
@@ -646,3 +658,13 @@ button.yr-row:active { background: var(--night-3); }
 #btn-add { width: 44px; height: 44px; border-radius: 14px; background: rgba(58, 80, 107, 0.72); color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 #btn-add:active { background: var(--night-4); }
+
+/* v42: окно «Добавить» — три равные плитки вместо прокручиваемой ленты чипов; стиль нижнего меню, сетка 4 */
+.add-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 4px; }
+.add-tile { min-height: 64px; padding: 8px 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); color: var(--ink-2); transition: background-color .2s; }
+.add-tile .lb { font-size: 13px; font-weight: 500; line-height: 16px; text-align: center; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.add-tile:active { background: var(--night-4); }
+.add-tile:active, .add-tile:active .lb { color: var(--amber-ink); }
+.add-tiles.one { grid-template-columns: 1fr; }
+.add-tiles.one .add-tile { flex-direction: row; min-height: 48px; justify-content: flex-start; gap: 12px; padding: 0 16px; }

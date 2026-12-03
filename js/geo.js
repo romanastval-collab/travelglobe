@@ -122,13 +122,18 @@ function nomQueue(path, params, signal, timeout) {
   nomChain = p.catch(() => { });
   return p;
 }
-const nominatim = (q, { country, signal } = {}) => nomQueue('search', { q, limit: '12', ...(country ? { countrycodes: country.toLowerCase() } : {}) }, signal);
+// в своей стране ничего не нашлось — повторяем по всему миру (город мог оказаться в соседней стране)
+async function nominatim(q, { country, signal } = {}) {
+  const res = await nomQueue('search', { q, limit: '12', ...(country ? { countrycodes: country.toLowerCase() } : {}) }, signal);
+  return res.length || !country ? res : nomQueue('search', { q, limit: '12' }, signal);
+}
 // выбранная подсказка Photon → русское название из Nominatim (один запрос по нажатию, не при наборе)
 async function russianName(item, signal) {
   const m = /^osm:([NWR])(\d+)$/.exec(item.id || '');
   if (!m || item.provider !== 'photon' || hasCyrillic(item.name)) return item;
   try {
-    const [r] = await nomQueue('lookup', { osm_ids: m[1] + m[2] }, signal, 4000);
+    // не дольше 3,5 с вместе с очередью Nominatim: строка не должна «висеть» после нажатия — иначе кажется, что добавление не работает
+    const [r] = await Promise.race([nomQueue('lookup', { osm_ids: m[1] + m[2] }, signal, 3500), sleep(3500, signal).then(() => [])]);
     if (!r || !hasCyrillic(r.name)) return item;
     return { ...item, name: item.kind === 'address' ? item.name : r.name, sub: r.sub || item.sub, city: item.kind === 'city' ? r.name : r.city || item.city, provider: 'photon+nominatim' };
   } catch (e) { if (isAbort(e)) throw e; return item; }   // не ответил — оставляем как есть
@@ -142,7 +147,12 @@ function dedupe(list) {
     if (seen.has(k1) || seen.has(k2)) continue;
     seen.add(k1); seen.add(k2); out.push(r);
   }
-  return out;
+  // v42: Photon часто отдаёт город дважды — как place=city и как административную границу («Казань · Место · Россия»).
+  // Такой «двойник» города среди мест уводил в «Новое место» вместо «Новый город» — убираем его.
+  const cities = out.filter(r => r.kind === 'city');
+  const twin = (r) => r.kind === 'place' && /^boundary:|^place:(county|state|region|district|municipality)/.test(r.cat || '') &&
+    cities.some(c => c.name.toLowerCase() === r.name.toLowerCase() && c.iso2 === r.iso2 && Math.abs(c.lat - r.lat) < 0.5 && Math.abs(c.lon - r.lon) < 0.8);
+  return out.filter(r => !twin(r));
 }
 
 // ——————————————————————————— провайдеры
@@ -152,8 +162,10 @@ const PROVIDERS = {
     attribution: 'Поиск\u00A0— © OpenStreetMap, Photon',
     async suggest(q, { near, signal }) {
       let res = await photon(q, { near, signal });
-      // Photon плохо знает русские названия чужих городов — добавим запрос латиницей
-      if (hasCyrillic(q) && res.length < 4 && q.length >= 3) {
+      // Photon ищет только по местным, английским, немецким и французским названиям — русского «Рим» он не знает.
+      // Если среди ответов нет ничего, что начинается с набранного, добавим запрос латиницей («Лиссабон» → lissabon = нем. Lissabon)
+      const lq = q.toLowerCase();
+      if (hasCyrillic(q) && q.length >= 3 && (res.length < 4 || !res.some(r => r.name.toLowerCase().startsWith(lq)))) {
         try { res = res.concat(await photon(toLatin(q), { near, signal })); } catch (e) { if (isAbort(e)) throw e; }
       }
       return res;
@@ -194,6 +206,6 @@ export const geo = {
 };
 // своя страна — выше; остальное в порядке провайдера
 function sortNear(list, opts) {
-  const cc = opts?.country && opts.country.toUpperCase();
+  const cc = (opts?.prefer || opts?.country || '').toUpperCase();
   return cc ? [...list].sort((a, b) => (b.iso2 === cc) - (a.iso2 === cc)) : list;
 }
