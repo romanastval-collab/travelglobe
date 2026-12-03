@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '45';
+const VERSION = '46';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -457,7 +457,7 @@ function setView(k, quiet = false) {
   const flat = k === 'flat';
   try { localStorage.setItem('world-view', flat ? 'flat' : 'globe'); } catch { }
   if (globe.flat === flat && !quiet) return;
-  globe.flat = flat; globe.dirty = true; anim = null; inertia = null;
+  globe.flat = flat; globe.dirty = true; anim = null; inertia = null; spin = null;
   if (quiet) { if (flat) { globe.k = flatOverviewK(); globe.lat0 = 8; } return; }
   haptic();
   if (ui.selected) flyToCountry(ui.selected); else flyOverview();
@@ -573,13 +573,25 @@ function drawMask() {
   globe.dirty = true;
 }
 
-let anim = null, inertia = null, lastT = 0;
+let anim = null, inertia = null, spin = null, lastT = 0;
+// v46: шторку смахнули вниз до конца — глобус делает пару быстрых оборотов и плавно останавливается
+const SPIN = { turns: 2, dur: 1400 };
+function startSpin() {
+  if (rm() || globe.flat || ui.selected || anim || globe.k > 1.35) return;
+  inertia = null;
+  spin = { t0: performance.now(), from: globe.lon0, total: -360 * SPIN.turns, dur: SPIN.dur };
+  globe.interacting = true;
+}
 // «уменьшение движения»: без самовращения, камера и шторка — сразу
 const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 function rm() { return !!(RMQ && RMQ.matches); }
 function loop(t) {
   const dt = Math.min(50, t - (lastT || t)); lastT = t;
-  if (anim) {
+  if (spin) {
+    const p = Math.min(1, Math.max(0, (t - spin.t0) / spin.dur)), e = 1 - Math.pow(1 - p, 4);   // резкий старт, долгое замедление
+    globe.lon0 = spin.from + spin.total * e; globe.dirty = true;
+    if (p >= 1) { spin = null; globe.interacting = false; }
+  } else if (anim) {
     const p = Math.min(1, (t - anim.t0) / anim.dur), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
     // дальний перелёт с приближенной карты: сначала отдаляемся, поворачиваем на «высоте», потом приближаемся
     const em = anim.bump ? Math.max(0, Math.min(1, (e - 0.18) / 0.64)) : e, ep = anim.bump ? em * em * (3 - 2 * em) : e;
@@ -603,7 +615,7 @@ function loop(t) {
   }
   if (sheet.animating) stepSheet(t);
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
-  const moving = introRunning || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected && !globe.flat && !rm());
+  const moving = introRunning || !!spin || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || (!ui.touched && !ui.selected && !globe.flat && !rm());
   if (moving) { globe.moving = true; loop.still = 0; }
   else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { globe.moving = false; globe.dirty = true; } }
   if (globe.flat) {
@@ -629,6 +641,7 @@ function flyTo(lon, lat, k, dur) {
   const kFit = Math.max(minK(), zoomForRadius(Math.max(0.01, far * 0.6), globe.baseR, availHalf()));
   const kMid = Math.min(globe.k, k, kFit);
   const bump = far > 0.12 ? Math.max(0, (Math.log(globe.k) + Math.log(k)) / 2 - Math.log(kMid)) : 0;
+  spin = null;
   anim = {
     // «уменьшение движения»: камера переходит сразу, без полёта
     t0: performance.now(), dur: rm() ? 1 : dur || Math.min(2000, 900 + far * 250 + 250 * Math.min(2.5, bump)),
@@ -670,7 +683,7 @@ function setupGestures() {
     try { cv.setPointerCapture(e.pointerId); } catch { }
     if (e.isPrimary) { pts.clear(); pinch = null; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    ui.touched = true; anim = null; inertia = null;
+    ui.touched = true; anim = null; inertia = null; spin = null;
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = false; last = { x: e.clientX, y: e.clientY }; samples = []; }
     lpCancel(); lpFired = false;
     if (pts.size === 1 && !aim && !document.querySelector('#modals .modal')) {
@@ -733,7 +746,7 @@ function setupGestures() {
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', (e) => {
-    e.preventDefault(); ui.touched = true; anim = null;
+    e.preventDefault(); ui.touched = true; anim = null; spin = null;
     globe.k = Math.max(minK(), Math.min(90, globe.k * Math.exp(-e.deltaY * 0.0015)));
     globe.dirty = true;
   }, { passive: false });
@@ -1064,7 +1077,9 @@ function setupSheet() {
       const order = ['peek', 'mid', 'full'];
       let best = 'peek', bd = Infinity;
       for (const s of order) { const d = Math.abs(sheet.snaps[s] - v); if (d < bd) { bd = d; best = s; } }
+      const wasOpen = sheet.snap !== 'peek';
       snapTo(best);
+      if (best === 'peek' && wasOpen) startSpin();
     }
     drag = null; sheet.dragging = false;
   };
