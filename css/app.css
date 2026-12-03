@@ -659,12 +659,34 @@ button.yr-row:active { background: var(--night-3); }
   box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 #btn-add:active { background: var(--night-4); }
 
-/* v42: окно «Добавить» — три равные плитки вместо прокручиваемой ленты чипов; стиль нижнего меню, сетка 4 */
-.add-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 4px; }
-.add-tile { min-height: 64px; padding: 8px 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); color: var(--ink-2); transition: background-color .2s; }
-.add-tile .lb { font-size: 13px; font-weight: 500; line-height: 16px; text-align: center; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.add-tile:active { background: var(--night-4); }
-.add-tile:active, .add-tile:active .lb { color: var(--amber-ink); }
-.add-tiles.one { grid-template-columns: 1fr; }
-.add-tiles.one .add-tile { flex-direction: row; min-height: 48px; justify-content: flex-start; gap: 12px; padding: 0 16px; }
+
+/* ——— v43: «Точка на карте» — прицел над картой. Шапка и кнопки камеры прячутся, шторка уезжает вниз.
+   Капля как у мест (#F2A541), тень-«посадка» отмечает точное место; пока карта движется, капля приподнята. */
+body.aiming #topbar, body.aiming #mapctl { opacity: 0 !important; pointer-events: none !important; }
+body.aiming #topbar * { pointer-events: none !important; }
+#aim { position: fixed; inset: 0; height: var(--app-h, 100%); z-index: 40; pointer-events: none; }
+#aim .aim-hint { position: absolute; left: 50%; top: calc(var(--sat) + 14px); transform: translate(-50%, -8px); max-width: calc(100% - 32px); width: max-content;
+  padding: 11px 16px; border-radius: 14px; background: rgba(28, 37, 65, 0.94); box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0,0,0,0.4);
+  font-size: 14px; font-weight: 500; color: var(--ink); text-align: center; opacity: 0; transition: opacity .22s var(--ease), transform .22s var(--ease); }
+#aim .aim-at, #aim .aim-where { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#aim .aim-drop { position: absolute; left: -20px; top: -51px; width: 40px; height: 52px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); transition: transform .18s var(--ease); }
+#aim .aim-shadow { position: absolute; left: -7px; top: -3.5px; width: 14px; height: 7px; border-radius: 50%; background: rgba(3, 7, 18, 0.55); box-shadow: 0 0 0 1.5px rgba(242, 165, 65, 0.9); transition: transform .18s var(--ease), opacity .18s; }
+#aim .aim-at.lift .aim-drop { transform: translateY(-10px); }
+#aim .aim-at.lift .aim-shadow { transform: scale(1.5); opacity: 0.6; }
+#aim .aim-where .lbl { position: absolute; left: 0; top: 12px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 5px 10px; border-radius: 10px; background: rgba(11, 19, 43, 0.84); box-shadow: 0 0 0 1px var(--line); font-size: 13px; font-weight: 500; color: var(--ink); transition: opacity .15s; }
+#aim .aim-where .lbl .fl { font-size: 15px; line-height: 1; }
+#aim .aim-where.dim .lbl { opacity: 0.45; }
+#aim .aim-bar { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sab) + 16px); display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; pointer-events: auto;
+  opacity: 0; transform: translateY(12px); transition: opacity .22s var(--ease), transform .22s var(--ease); }
+#aim .aim-bar .btn { margin-top: 0; height: 52px; }
+#aim .aim-bar .btn.sec { background: rgba(36, 48, 80, 0.96); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); }
+#aim .aim-bar .btn:not(.sec) { box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.35); }
+#aim.show .aim-hint { opacity: 1; transform: translate(-50%, 0); }
+#aim.show .aim-bar { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  #aim .aim-at.lift .aim-drop, #aim .aim-at.lift .aim-shadow { transform: none; }
+}
+.modal.point .point-where { margin: 4px 0 0; }
+.modal.point .point-where .main .t { font-weight: 500; }
+.note.lp-hint { padding-top: 0; color: var(--ink-3); }

@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '42';
+const VERSION = '43';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -613,6 +613,7 @@ function loop(t) {
     if (lat !== globe.lat0) { globe.lat0 = lat; globe.dirty = true; }
   }
   updateChrome();
+  if (aim) aimFrame();
   if (globe.dirty) globe.render();
   requestAnimationFrame(loop);
 }
@@ -661,13 +662,30 @@ function setupGestures() {
   const cv = $('#globe');
   const pts = new Map();
   let start = null, pinch = null, moved = false, last = null, samples = [];
+  // v43: долгое нажатие (~500 мс) — «Точка на карте» прямо здесь: лёгкая вибрация и прицел в этой точке
+  let lp = 0, lpFired = false;
+  const lpCancel = () => { clearTimeout(lp); lp = 0; };
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('pointerdown', (e) => {
     try { cv.setPointerCapture(e.pointerId); } catch { }
     if (e.isPrimary) { pts.clear(); pinch = null; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     ui.touched = true; anim = null; inertia = null;
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = false; last = { x: e.clientX, y: e.clientY }; samples = []; }
+    lpCancel(); lpFired = false;
+    if (pts.size === 1 && !aim && !document.querySelector('#modals .modal')) {
+      const x0 = e.clientX, y0 = e.clientY;
+      lp = setTimeout(() => {
+        lp = 0;
+        if (moved || pts.size !== 1 || aim) return;
+        const ll = globe.invert(x0, y0); if (!ll) return;
+        lpFired = true; haptic();
+        try { localStorage.setItem('world-longpress', '1'); } catch { }
+        startAim({ at: { lon: ll[0], lat: ll[1] } });
+      }, 500);
+    }
     if (pts.size === 2) {
+      lpCancel();
       const [a, b] = [...pts.values()];
       pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: globe.k, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       moved = true;
@@ -689,7 +707,7 @@ function setupGestures() {
     if (pts.size !== 1) return;
     const dx = e.clientX - last.x, dy = e.clientY - last.y;
     if (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
-    moved = true;
+    moved = true; lpCancel();
     rotateBy(dx, dy);
     samples.push({ dx, dy, t: performance.now() }); if (samples.length > 5) samples.shift();
     last = { x: e.clientX, y: e.clientY };
@@ -698,6 +716,8 @@ function setupGestures() {
   const end = (e) => {
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
+    lpCancel();
+    if (lpFired) { if (!pts.size) { lpFired = false; pinch = null; globe.interacting = false; globe.dirty = true; } return; }   // долгое нажатие уже открыло прицел — не тап
     if (pts.size === 1) { const p = [...pts.values()][0]; last = { x: p.x, y: p.y }; pinch = null; return; }
     if (pts.size > 0) return;
     pinch = null;
@@ -736,6 +756,7 @@ function rotateBy(dx, dy) {
 }
 
 function onTap(x, y) {
+  if (aim) return;   // в режиме прицела тап по карте ничего не открывает — точку ставит кнопка
   const pin = globe.pinAt(x, y, 14);
   if (pin && pin.kind === 'cluster') {
     const fit = globe.fitFor([], pin.members);
@@ -1074,7 +1095,7 @@ function layout() {
   sheet.snaps = { peek: 24 + 58 + Math.max(2, sheet.sab - 22), mid: sheet.midBase, full: sheet.fullMax };
   $('#sheet').style.height = sheet.fullMax + 'px';
   fitFull();
-  setSheetY(sheet.snaps[sheet.snap] ?? sheet.snaps.peek);
+  setSheetY(aim ? 0 : sheet.snaps[sheet.snap] ?? sheet.snaps.peek);   // прицел «Точки на карте»: шторка спрятана
 }
 function globeLayout(v) {
   const H = appH(), W = innerWidth;
@@ -1712,6 +1733,18 @@ function openYears(current, title, save) {
     content: [h('div', { class: 'note' }, 'Отметьте все годы, когда вы здесь были.'), yearGrid(ys, v => { ys = v; })] });
 }
 
+// быстрые чипы годов поездок: последние 12 лет + «Другой год…» (как в «Годах поездок»); onChange([годы])
+function yearChips(onChange) {
+  const sel = new Set();
+  const recent = []; for (let y = nowYear; y > nowYear - 12; y--) recent.push(y);
+  const chips = h('div', { class: 'qy-chips', role: 'group', 'aria-label': 'Когда были' });
+  const draw = () => chips.replaceChildren(...[...new Set([...recent, ...sel])].sort((a, b) => b - a).map(y =>
+    h('button', { type: 'button', class: sel.has(y) ? 'on' : '', 'aria-pressed': sel.has(y) ? 'true' : 'false', onclick: () => { sel.has(y) ? sel.delete(y) : sel.add(y); haptic(); onChange([...sel]); draw(); } }, y)),
+    h('button', { type: 'button', class: 'more', onclick: () => openYears([...sel], 'Когда были', ys => { sel.clear(); ys.forEach(y => sel.add(y)); onChange([...sel]); draw(); }) }, 'Другой год…'));
+  draw();
+  return chips;
+}
+
 // ——— «Жили»: период «с — по», хранится отдельно от поездок: c.lived = { from, to | null (сейчас) }
 function periodText(l) {
   if (!l || !l.from) return 'Когда вы здесь жили?';
@@ -1791,7 +1824,7 @@ const T = {
   down: ['Поиск сейчас не отвечает', 'Попробуйте через минуту'],
 };
 const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
-// точка «без поиска» в стране: дом (если он в этой стране) → первый свой город → «самая середина» контура (не море у вытянутых стран)
+// куда навести прицел «Точки на карте» в открытой стране: дом (если он в этой стране) → первый свой город → «самая середина» контура (не море у вытянутых стран)
 function countryPoint(id) {
   const c = store.country(id), home = store.data.home;
   if (c && home && store.homeCountryId() === id) { const x = c.cities.reduce((a, b) => (distanceKm(b, home) < distanceKm(a, home) ? b : a)); return { lat: x.lat, lon: x.lon, city: x.name }; }
@@ -1800,7 +1833,6 @@ function countryPoint(id) {
   if (rs && rs.length) { const [lon, lat] = labelPoint(rs.reduce((a, b) => (b.area > a.area ? b : a))); return { lat, lon }; }
   return countryCenter(id);
 }
-const manualWhere = (cat, pt) => pt.city ? `в городе ${pt.city}` : `в центре страны «${cat.name}»`;
 function countryCenter(id) {
   const c = store.country(id);
   const f = globe.fitFor((globe.hi || globe.lo).get(id) || [], c ? c.cities : []);
@@ -1864,15 +1896,10 @@ function openAdd(opts = {}) {
   const findBtn = h('button', { class: 'find', type: 'button', hidden: true, onclick: () => find() }, 'Найти');
   const results = h('div', { id: 'add-results', role: 'listbox', 'aria-label': 'Результаты поиска' });
   const live = h('div', { class: 'sr-only', 'aria-live': 'polite' });
-  // v42: вместо ленты чипов с прокруткой — три равные плитки в ряд (иконка сверху, подпись снизу), как нижнее меню
-  const tile = (ic, t, f) => h('button', { type: 'button', class: 'add-tile', onclick: f }, ico(ic, 24, 1.7), h('span', { class: 'lb' }, t));
-  const chips = isHome ? null : h('div', { class: 'add-tiles' + (only ? ' one' : '') },
-    only ? null : tile('flag', 'Страны', () => { m.close(); openManyCountries(); }),
-    // без городов «Фото» не закрывает поиск: подсказываем и оставляем в строке поиска (не тупик)
-    only ? null : tile('camera', 'Фото', () => { if (!store.countries.some(c => c.cities.length)) { toast('Сначала найдите город — фото разложатся по городам', 3000); input.focus(); return; } m.close(); importPhotos(); }),
-    tile('pin', only ? 'Точка без поиска' : 'Точка на карте', () => manual()));
+  // v43: только строка поиска — без плиток «Страны / Фото / Точка». Страны пачкой — «+ Страны» во вкладках «Страны» и «Планы»,
+  // фото по геометкам — в Профиле, точка — долгое нажатие на карту или строка «Поставить точку на карте» (startAim)
   const m = modal({ title, full: true, onClose: () => { S.seq++; S.ac?.abort(); clearTimeout(S.tm); removeEventListener('online', onOnline); },
-    content: [h('div', { class: 'add-top' }, h('div', { class: 'searchrow', role: 'search' }, h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input, clear), findBtn), chips), results, live] });
+    content: [h('div', { class: 'add-top' }, h('div', { class: 'searchrow', role: 'search' }, h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input, clear), findBtn)), results, live] });
   m.root.classList.add('add');
   // iOS открывает клавиатуру, только если фокус поставлен прямо в обработчике нажатия
   input.focus({ preventScroll: true });
@@ -1941,19 +1968,8 @@ function openAdd(opts = {}) {
     if (item.kind === 'city') { setTimeout(() => openConfirmCity({ name: item.name.slice(0, 80), lat: item.lat, lon: item.lon, iso2: item.iso2 }, ctx), 200); return; }
     setTimeout(() => openConfirmPlace({ ...item, typed: S.q }), 200);
   }
-  // «Точка без поиска». Страна — НЕ из центра видимой карты (глобус смотрит на Африку → «Мали», баг v41):
-  // открытая страна/город → страна дома → последняя добавленная → иначе спросить страну. Точка — в своём городе или в центре страны.
-  function manual() {
-    const name = S.q;
-    const last = [...store.all].reverse().find(c => c.status !== 'wish');
-    const cid = ctx?.id || ui.selected || store.homeCountryId() || last?.id || null;
-    const cat = cid && (store.byId.get(cid) || store.country(cid));
-    const x = cat && ui.focusCity && store.city(cid, ui.focusCity);
-    const pt = cat && (x ? { lat: x.lat, lon: x.lon, city: x.name } : countryPoint(cid));
-    m.close();
-    if (cat && pt) { setTimeout(() => openConfirmPlace({ name, lat: pt.lat, lon: pt.lon, iso2: cat.iso2, city: pt.city, manual: manualWhere(cat, pt), only }), 200); return; }
-    openCountryPicker(null, (c) => { const p = countryPoint(c.id); if (p) setTimeout(() => openConfirmPlace({ name, lat: p.lat, lon: p.lon, iso2: c.iso2, city: p.city, manual: manualWhere(c, p), only }), 200); });
-  }
+  // «Точка на карте» (v43): окно уезжает, над картой — прицел; страна — по контуру под точкой (startAim)
+  function manual() { const name = S.q; m.close(); startAim({ name, country: ctx }); }
 
   // ——— отрисовка
   let opts_ = [];
@@ -1990,6 +2006,8 @@ function openAdd(opts = {}) {
     const q = S.q, out = [];
     if (!q) {
       out.push(h('div', { class: 'note' }, isHome ? 'Город, где вы живёте.' : only === 'city' ? 'Найдите город\u00A0— страна отметится сама.' : 'Свои страны, города и места найдутся сразу, даже без интернета.'));
+      if (only === 'place') out.push(h('div', { role: 'group', 'aria-label': 'Другие способы' }, h('div', { class: 'list' }, exit('pin', 'Поставить точку на карте', 'подвиньте карту\u00A0— точка встанет в\u00A0центр', manual))));
+      else if (!isHome && only !== 'city' && !longPressKnown()) out.push(h('div', { class: 'note lp-hint' }, 'Нажмите и\u00A0подержите на\u00A0карте, чтобы поставить точку'));
     } else {
       const { mine, countries } = S.local;
       if (S.status === 'offline') out.push(msg(T.offline, true));
@@ -2018,7 +2036,7 @@ function openAdd(opts = {}) {
         const exits = [];
         if (nothing && hasCyrillic(q)) exits.push(exit('search', 'Искать латиницей', `«${toLatin(q)}»`, searchLatin));
         if (nothing && S.source === 'suggest') exits.push(exit('search', 'Искать подробнее', 'по всему каталогу OpenStreetMap', () => find()));
-        if (nothing && !isHome) exits.push(exit('pin', 'Добавить без поиска', 'точка\u00A0— в\u00A0выбранной стране или своём городе', manual));
+        if (nothing && !isHome && only !== 'city') exits.push(exit('pin', 'Поставить точку на карте', 'подвиньте карту\u00A0— точка встанет в\u00A0центр', manual));
         if (exits.length) out.push(h('div', { role: 'group', 'aria-label': 'Другие способы' }, h('div', { class: 'list' }, exits)));
       }
       if (S.status !== 'offline' && q.length >= 2) out.push(h('div', { class: 'attrib' }, geo.attribution));
@@ -2048,21 +2066,20 @@ function openAdd(opts = {}) {
   return m;
 }
 
-// ——— подтверждение места (из поиска или «без поиска»): название, город, заметка. Тип не спрашиваем — потом можно поменять.
+// ——— подтверждение места из поиска: название, город, заметка. Тип не спрашиваем — потом можно поменять. Точка с карты — openPointPlace.
 function openConfirmPlace(item) {
   let cat = (item.iso2 && store.byIso.get(item.iso2)) || null;
   const typed = (item.typed || '').trim();
   // не затираем русское название латиницей из каталога
-  const useTyped = !item.manual && typed.length >= 3 && hasCyrillic(typed) && !hasCyrillic(item.name) && item.kind !== 'address';
+  const useTyped = typed.length >= 3 && hasCyrillic(typed) && !hasCyrillic(item.name) && item.kind !== 'address';
   const name = h('input', { value: useTyped ? cap(typed) : item.name || '', autocomplete: 'off', placeholder: 'Например, Пляж у маяка' });
   const alt = useTyped ? h('button', { type: 'button', class: 'link alt-name', onclick: () => { name.value = item.name; alt.remove(); } }, `Как в каталоге: ${item.name}`) : null;
   const card = h('div', { class: 'row single' }, h('span', { class: 'lead' }, item.kind === 'address' ? h('span', { class: 'kind plain' }, ico('home', 17)) : placeDot()),
-    h('div', { class: 'main' }, h('div', { class: 't' }, item.manual ? 'Точка без поиска' : item.name), h('div', { class: 's' }, item.manual ? `Поставим ${item.manual}` : item.sub || '')));
+    h('div', { class: 'main' }, h('div', { class: 't' }, item.name), h('div', { class: 's' }, item.sub || '')));
   let city = null, addCity = false;
   const near = () => { const c = cat && store.country(cat.id); return c ? c.cities.map(x => ({ x, d: distanceKm(x, item) })).sort((a, b) => a.d - b.d) : []; };
   const initCity = () => {
     const own = near();
-    if (item.manual && item.city) { city = item.city; addCity = false; return; }
     const same = item.city && own.find(o => o.x.name.toLowerCase() === item.city.toLowerCase());
     if (same) { city = same.x.name; addCity = false; }
     else if (own[0] && own[0].d < 50) { city = own[0].x.name; addCity = false; }
@@ -2080,22 +2097,15 @@ function openConfirmPlace(item) {
   const drawCountry = () => {
     const ex = cat && store.country(cat.id);
     countryBox.replaceChildren(
-      !cat || item.manual ? h('button', { type: 'button', class: 'row single', onclick: () => openCountryPicker(null, (c) => { cat = c; if (item.manual) { const pt = countryPoint(c.id); if (pt) Object.assign(item, { lat: pt.lat, lon: pt.lon, city: pt.city, manual: manualWhere(c, pt) }); card.querySelector('.s').textContent = `Поставим ${item.manual}`; } initCity(); drawCountry(); drawCity(); }) },
+      !cat ? h('button', { type: 'button', class: 'row single', onclick: () => openCountryPicker(null, (c) => { cat = c; initCity(); drawCountry(); drawCity(); }) },
         h('span', { class: 'lead' }, cat ? flag(cat.iso2) : ico('flag', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, cat ? cat.name : 'Выберите страну'), h('div', { class: 's' }, cat ? (ex ? 'уже есть' : 'новая страна') : 'страну не узнали')), h('span', { class: 'link' }, 'Изменить')) : '',
       cat && !ex ? h('div', { class: 'note' }, `Страна «${cat.name}» тоже добавится\u00A0— как «${STATUS.visited.title}».`) : '');
   };
   initCity(); drawCountry(); drawCity();
   const note = h('textarea', { rows: 2, placeholder: 'Что заказать, кому советовать…' });
-  // «без поиска» можно добавить и город
-  const asCity = item.manual && item.only !== 'place' ? h('div', { class: 'seg two view-toggle', role: 'radiogroup', 'aria-label': 'Что добавить' },
-    h('button', { type: 'button', role: 'radio', 'aria-checked': 'true', class: 'on' }, 'Место'),
-    h('button', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: () => {
-      const n = name.value.trim(); if (!cat) { toast('Выберите страну'); return; }
-      m.close(); setTimeout(() => openConfirmCity({ name: n, lat: item.lat, lon: item.lon, iso2: cat.iso2 }, cat), 200);
-    } }, 'Город')) : null;
-  const m = modal({
+  modal({
     title: 'Новое место', left: 'Отмена', right: 'Добавить', full: true,
-    content: [asCity, card, labeled('Название', name), alt, countryBox, cityBox, labeled('Заметка (необязательно)', note)],
+    content: [card, labeled('Название', name), alt, countryBox, cityBox, labeled('Заметка (необязательно)', note)],
     onRight: (close) => {
       const n = name.value.trim().slice(0, 120);
       if (!n) { toast('Введите название места'); name.focus(); return; }
@@ -2112,32 +2122,156 @@ function openConfirmPlace(item) {
   if (!name.value) name.focus({ preventScroll: true });
 }
 
+// ——— «Точка на карте» (v43): настоящая точка. Окно и шторка уезжают, в центре карты — янтарная капля-прицел;
+// пользователь двигает и приближает карту как обычно, «Поставить здесь» берёт центр. Страна — по контуру под точкой (офлайн).
+let aim = null;
+const AIM_SVG = '<svg viewBox="0 0 40 52" width="40" height="52" aria-hidden="true"><path d="M20 50.5S3 35.2 3 20.2a17 17 0 0 1 34 0C37 35.2 20 50.5 20 50.5z" fill="#F2A541" stroke="rgba(11,19,43,.9)" stroke-width="1.6"/><circle cx="20" cy="20" r="6" fill="#0B132B"/></svg>';
+function aimTarget(cid) {
+  if (!cid) return null;
+  const x = ui.focusCity && ui.selected === cid && store.city(cid, ui.focusCity);
+  if (x) return { lon: x.lon, lat: x.lat };
+  // уже смотрим на эту страну крупно — остаёмся там же
+  if (globe.k >= 8 && globe.hitTest(globe.cx, globe.cy) === cid) return null;
+  return countryPoint(cid);
+}
+// ближайший свой город этой страны не дальше 50 км
+function nearCity(cid, pt, km = 50) {
+  const c = store.country(cid); if (!c) return null;
+  let best = null, bd = km;
+  for (const x of c.cities) { const d = distanceKm(x, pt); if (d <= bd) { bd = d; best = x; } }
+  return best;
+}
+// страна под прицелом — по контуру; у берега контуры упрощены (Лиссабон «в реке»), поэтому если под точкой вода —
+// свой город ≤ 15 км, затем ближайший контур в радиусе ~8 км (по кругу на экране). Всё офлайн.
+function countryUnderAim() {
+  const byHit = (x, y) => { const id = globe.hitTest(x, y); return id ? store.byId.get(id) || null : null; };
+  const c0 = byHit(globe.cx, globe.cy); if (c0) return c0;
+  const pt = { lon: globe.lon0, lat: globe.lat0 };
+  for (const c of store.all) for (const x of c.cities) if (distanceKm(x, pt) <= 15) return store.byId.get(c.id) || null;
+  const px = globe.R / 6371;
+  for (const km of [3, 8]) for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6, r = Math.max(3, km * px);
+    const c = byHit(globe.cx + r * Math.cos(a), globe.cy + r * Math.sin(a)); if (c) return c;
+  }
+  return null;
+}
+const longPressKnown = () => { try { return localStorage.getItem('world-longpress') === '1'; } catch { return false; } };
+function startAim(o = {}) {
+  if (aim) return;
+  if (pathState) stopPath();
+  const reduce = rm();
+  const tgt = o.at || aimTarget(o.country?.id || ui.selected) || { lon: globe.lon0, lat: globe.lat0 };
+  const k = globe.k >= 40 ? Math.min(90, globe.k) : 45;      // уровень города
+  const at = h('div', { class: 'aim-at', 'aria-hidden': 'true' }, h('span', { class: 'aim-shadow' }), h('span', { class: 'aim-drop', html: AIM_SVG }));
+  const where = h('div', { class: 'aim-where' });
+  const placeBtn = h('button', { type: 'button', class: 'btn', onclick: () => place() }, 'Поставить здесь');
+  const bar = h('div', { class: 'aim-bar' }, h('button', { type: 'button', class: 'btn sec', onclick: () => end(true) }, 'Отмена'), placeBtn);
+  const root = h('div', { id: 'aim', role: 'dialog', 'aria-label': 'Точка на карте', 'aria-describedby': 'aim-hint' },
+    h('div', { class: 'aim-hint', id: 'aim-hint' }, 'Подвиньте карту — точка встанет в центр'), at, where, bar);
+  aim = { o, at, where, root, prevSnap: sheet.snap, key: '', t: 0 };
+  document.body.append(root);
+  document.body.classList.add('aiming');
+  $('#sheet').inert = true;
+  // шторка уезжает вниз совсем; при «уменьшении движения» — сразу
+  sheet.snap = 'peek';
+  if (reduce) { sheet.animating = false; setSheetY(0); } else sheet.animating = { from: sheet.y, to: 0, t0: performance.now(), dur: 320 };
+  ui.touched = true; inertia = null;
+  flyTo(tgt.lon, tgt.lat, k, reduce ? 1 : 900);
+  requestAnimationFrame(() => { root.classList.add('show'); placeBtn.focus({ preventScroll: true }); });
+  const onKey = (e) => {
+    if (document.querySelector('#modals .modal')) return;
+    if (e.key === 'Escape') { e.preventDefault(); end(true); return; }
+    if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); place(); return; }
+    const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
+    if (step) { e.preventDefault(); anim = null; rotateBy(step[0], step[1]); globe.dirty = true; return; }
+    if (e.key === '+' || e.key === '=' || e.key === '-') { e.preventDefault(); anim = null; globe.k = Math.max(minK(), Math.min(90, globe.k * (e.key === '-' ? 0.8 : 1.25))); globe.dirty = true; }
+  };
+  addEventListener('keydown', onKey);
+  // свайп вниз по панели с кнопками — отмена (как у окон)
+  let sy = null;
+  bar.addEventListener('touchstart', (e) => { sy = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  bar.addEventListener('touchmove', (e) => { if (sy != null && e.touches[0].clientY - sy > 60) { sy = null; end(true); } }, { passive: true });
+  function end(cancel) {
+    if (!aim) return;
+    removeEventListener('keydown', onKey);
+    const prev = aim.prevSnap;
+    aim = null;
+    document.body.classList.remove('aiming');
+    $('#sheet').inert = false;
+    root.classList.remove('show');
+    setTimeout(() => root.remove(), reduce ? 0 : 220);
+    if (cancel) { snapTo(prev); try { $('#btn-add').focus({ preventScroll: true }); } catch { } }
+    else { sheet.snap = prev; }
+  }
+  function place() {
+    if (!aim) return;
+    const lon = norm180(globe.lon0), lat = globe.lat0;
+    const cat = countryUnderAim();
+    if (!cat) { toast('Здесь нет страны — подвиньте точку на сушу', 3000, 'error'); return; }
+    end(false);
+    openPointPlace({ lon, lat, cat, name: o.name || '' });
+  }
+}
+// каждый кадр: капля — в центре карты (он сдвигается, пока уезжает шторка), «приподнята», пока карта движется;
+// под ней — страна и свой город рядом (считаем, когда карта остановилась)
+function aimFrame() {
+  const a = aim;
+  a.at.style.transform = a.where.style.transform = `translate3d(${globe.cx}px, ${globe.cy}px, 0)`;
+  const moving = !!anim || !!inertia || globe.interacting;
+  a.at.classList.toggle('lift', moving);
+  const key = `${globe.lon0.toFixed(4)},${globe.lat0.toFixed(4)}`;
+  if (moving) { if (a.where.textContent) a.where.classList.add('dim'); return; }
+  if (key === a.key) return;
+  a.key = key;
+  const cat = countryUnderAim();
+  const x = cat && nearCity(cat.id, { lon: globe.lon0, lat: globe.lat0 });
+  a.where.classList.remove('dim');
+  a.where.replaceChildren(...(cat ? [h('span', { class: 'lbl' }, h('span', { class: 'fl' }, flag(cat.iso2)), h('span', null, [cat.name, x?.name].filter(Boolean).join(' · ')))] : []));
+  a.where.hidden = !cat;
+}
+// компактное «Новое место» для точки с карты: название и заметка необязательны, страна и город — уже известны
+function openPointPlace({ lon, lat, cat, name: typed }) {
+  const ex = store.country(cat.id);
+  const x = nearCity(cat.id, { lon, lat });
+  const fallback = x ? `${x.name} · точка` : 'Точка на карте';
+  const name = h('input', { value: typed || '', autocomplete: 'off', placeholder: fallback, maxlength: 120 });
+  const note = h('textarea', { rows: 2, placeholder: 'Что здесь, кому советовать…' });
+  const line = h('div', { class: 'row single point-where' }, h('span', { class: 'lead' }, flag(cat.iso2)),
+    h('div', { class: 'main' }, h('div', { class: 't' }, [cat.name, x?.name].filter(Boolean).join(' · ')),
+      !ex ? h('div', { class: 's' }, 'Страна добавится') : null));
+  const add = (close) => {
+    const n = name.value.trim().slice(0, 120) || fallback;
+    if (!store.country(cat.id)) store.addCountry(cat, 'visited', []);
+    store.savePlace(cat.id, { kind: 'sight', name: n, city: x?.name || undefined, lat, lon, note: note.value.trim() || undefined });
+    close(); haptic();
+    const k = globe.k;
+    select(cat.id);
+    flyTo(lon, lat, k);              // остаёмся там, где поставили: точка видна на карте
+    toast(`Добавлено: ${n}`);
+    maybeFirstRun();
+  };
+  const m = modal({ title: 'Новое место', left: 'Отмена', right: 'Добавить', onRight: add,
+    onClose: () => { if (!document.body.classList.contains('aiming')) snapTo(sheet.snap); },
+    content: [labeled('Название (необязательно)', name), labeled('Заметка (необязательно)', note), line] });
+  m.root.classList.add('point');
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(m.close); } });
+}
+
+// v43: «Новый город» — только из поиска. Без «Годов жизни» и выбора статуса: период «Жили» правится в карточке страны,
+// здесь — необязательные чипы «Когда были». Новая страна (или из «Хочу») становится «Были».
 function openConfirmCity(item, presetCountry) {
   let cat = store.byIso.get(item.iso2) || (presetCountry ? store.byId.get(presetCountry.id) : null);
-  if (!presetCountry && item.iso2 && cat && presetCountry == null) { /* ok */ }
-  const existing = cat && store.country(cat.id);
-  let status = existing ? existing.status : 'visited';
-  if (existing && existing.status === 'wish') status = 'visited';
-  let years = [], lived = null;
-  const yearsBox = h('div');
+  let years = [];
   const name = h('input', { value: item.name || '', placeholder: 'Например, Казань', autocomplete: 'off' });
   const countryBox = h('div');
-  const drawCountry = () => countryBox.replaceChildren(h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openCountryPicker(null, (c) => { cat = c; drawCountry(); drawStatus(); }) },
-    h('span', { class: 'lead' }, cat ? flag(cat.iso2) : '🏳️'),
-    h('div', { class: 'main' }, h('div', { class: 't' }, cat ? cat.name : 'Выберите страну'), h('div', { class: 's' }, cat ? (store.country(cat.id) ? 'уже есть' : 'новая страна') : 'выберите вручную')),
-    h('span', { class: 'link' }, 'Изменить')));
-  const statusBox = h('div');
-  const drawStatus = () => {
+  const drawCountry = () => {
     const ex = cat && store.country(cat.id);
-    statusBox.replaceChildren(ex && ex.status !== 'wish' ? '' : h('div', null,
-      h('div', { class: 'note' }, ex ? 'Вы хотели сюда поехать. Теперь вы здесь…' : 'Вы здесь…'),
-      h('div', { class: 'seg pick two', role: 'group', 'aria-label': 'Статус' }, ['visited', 'lived'].map(k => h('button', { class: (status === k ? 'on ' : '') + k, 'aria-pressed': status === k ? 'true' : 'false', onclick: () => { status = k; drawStatus(); } }, h('i', { class: 'sw', 'aria-hidden': 'true' }), STATUS[k].title)))));
-    const eff = ex && ex.status !== 'wish' ? ex.status : status;
-    yearsBox.replaceChildren(...(eff === 'lived'
-      ? [sec('Годы жизни'), periodPicker(lived, v => { lived = v; })]
-      : [sec('Годы поездок'), yearGrid(years, v => { years = v; })]));
+    countryBox.replaceChildren(h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openCountryPicker(null, (c) => { cat = c; drawCountry(); }) },
+      h('span', { class: 'lead' }, cat ? flag(cat.iso2) : ico('flag', 20)),
+      h('div', { class: 'main' }, h('div', { class: 't' }, cat ? cat.name : 'Выберите страну'), h('div', { class: 's' }, !cat ? 'выберите вручную' : !ex ? `добавится как «${STATUS.visited.title}»` : ex.status === 'wish' ? `из планов\u00A0— в\u00A0«${STATUS.visited.title}»` : 'уже есть')),
+      h('span', { class: 'link' }, 'Изменить')));
   };
-  drawCountry(); drawStatus();
+  drawCountry();
   if (!item.name) setTimeout(() => name.focus({ preventScroll: true }), 60);
   modal({
     title: 'Новый город', left: 'Отмена', right: 'Добавить', full: true,
@@ -2146,17 +2280,16 @@ function openConfirmCity(item, presetCountry) {
       // пустое название раньше молча ничего не делало («Добавить» не работает) — v42: подсказка и фокус
       const n = name.value.trim().slice(0, 80); if (!n) { toast('Введите название города'); name.focus(); return; }
       const ex = store.country(cat.id);
-      if (ex && ex.status === 'wish') store.setStatus(cat.id, status);
-      store.addCity(cat.id, { name: n, lat: item.lat, lon: item.lon, years: (store.country(cat.id)?.status || status) === 'lived' ? [] : years }, status);
-      const cc = store.country(cat.id);
-      if (cc && cc.status === 'lived' && lived && !cc.lived) store.setLived(cat.id, lived);
+      if (ex && ex.status === 'wish') store.setStatus(cat.id, 'visited');
+      store.addCity(cat.id, { name: n, lat: item.lat, lon: item.lon, years }, 'visited');
       close(); haptic(); toast(`Добавлено: ${n}`);
       select(cat.id, n);
       maybeFirstRun();
     },
     content: [
       h('div', { class: 'field' }, h('label', null, 'Название'), name),
-      countryBox, statusBox, yearsBox,
+      countryBox,
+      sec('Когда были', { aside: 'необязательно' }), yearChips(v => { years = v; }),
     ],
   });
 }
@@ -2570,6 +2703,9 @@ function openSettings(inline = false) {
       h('span', { class: 'chev', html: svg.chev })),
     h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openAdd({ mode: 'home' }) },
       h('span', { class: 'lead', style: 'color:var(--home)' }, ico('home', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Дом'), h('div', { class: 's' }, store.data.home ? store.data.home.name : 'Не указан')), h('span', { class: 'chev', html: svg.chev })),
+    // v43: импорт фото по геометкам переехал сюда из окна «Добавить»; раскладка по городам — как раньше
+    h('button', { class: 'row single', onclick: importPhotos },
+      h('span', { class: 'lead', style: 'color:var(--amber-ink)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Загрузить фото из поездок'), h('div', { class: 's' }, 'Город определится по\u00A0геометке')), h('span', { class: 'chev', html: svg.chev })),
     sec('Пол'), gseg,
     sec('Резервная копия'),
     h('div', { class: 'note', style: 'padding-top:0' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive\u00A0— из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),
