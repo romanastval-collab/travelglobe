@@ -421,7 +421,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .flag-grid .fl { font-size: 30px; line-height: 1; }
 .flag-grid .nm { font-size: 10.5px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 
-/* вкладка «Даты»: путь по годам */
+/* вкладка «Путь»: путь по годам */
 .path-card { display: flex; align-items: center; gap: 12px; height: 84px; margin-top: 4px; }   /* высота постоянная: три строки, каждая в одну строку */
 .path-card .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .path-card .kick { height: 17px; line-height: 17px; font-size: 12.5px; font-weight: 600; color: var(--amber-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -516,7 +516,7 @@ button.yr-row:active { background: var(--night-3); }
 
 /* v31b: четыре заметных цвета, у каждого своя работа.
    янтарь #D97706 / #F2A541 — действие, «Были» и «Жили» (v58: один цвет); песок #F4D6B0 — только антиква (числа, названия, заголовки);
-   голубой #5BC0DE — время и планы («Хочу», «Даты», подсказки); сланец #3A506B — каркас (рамки, плашки, выбранное, полосы).
+   голубой #5BC0DE — время и планы («Хочу», «Путь», подсказки); сланец #3A506B — каркас (рамки, плашки, выбранное, полосы).
    #0B132B и #1C2541 — холст: фон и карточки, акцентами не считаются. */
 :root { --sand: #F4D6B0; --slate: #3A506B; --frame: #3A506B; --track: #3A506B; }
 /* песок: антиква */
@@ -532,7 +532,7 @@ button.yr-row:active { background: var(--night-3); }
 .handle { background: rgba(170, 183, 202, 0.5); }
 /* голубой: время и планы */
 .path-card .kick { color: var(--sky); }
-/* значок баннера нейтральный; голубой — только «Хочу» и «Даты» */
+/* значок баннера нейтральный; голубой — только «Хочу» и «Путь» */
 .prompt-row .ico { color: var(--ink-2); }
 .path .prompt-row .ico { color: var(--sky); }
 /* шапка: строка фактов ближе к числу, тот же зазор, что на паспорте (0,4 высоты цифр) */
@@ -567,7 +567,7 @@ button.yr-row:active { background: var(--night-3); }
 .ch .acts .icon-btn::after { inset: -4px; }
 .empty .home .link { position: relative; }
 .empty .home .link::after { content: ''; position: absolute; inset: -13px -10px; }
-/* «Даты»: ▶ — сланцевая кнопка с янтарной иконкой (сплошной янтарь остаётся у «+») */
+/* «Путь»: ▶ — сланцевая кнопка с янтарной иконкой (сплошной янтарь остаётся у «+») */
 .path-card .ctl button.play { background: var(--slate); color: var(--amber-ink); }
 /* тост «рекорд года»: тонкая янтарная рамка, число песком антиквой, в одну строку */
 #toast.record { box-shadow: 0 0 0 1px var(--amber), 0 12px 32px rgba(0,0,0,0.45); white-space: nowrap; max-width: none; }
@@ -619,8 +619,8 @@ button.yr-row:active { background: var(--night-3); }
 #add-results .row[aria-busy="true"] { background: var(--night-4); opacity: .7; }
 
 /* ——— шаг 3: длинное имя страны не залезает под кнопки (320px: «Центральноафриканская Республика») */
-/* подзаголовок «Дат» на узком экране переносится на вторую строку, а не обрезается многоточием */
-/* v41: «Даты» — подзаголовок снова в одну строку с многоточием: карточка фиксированной высоты 84px не прыгает */
+/* подзаголовок «Пути» на узком экране переносится на вторую строку, а не обрезается многоточием */
+/* v41: «Путь» — подзаголовок снова в одну строку с многоточием: карточка фиксированной высоты 84px не прыгает */
 .ch h2 { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 @media (max-width: 380px) { .ch h2 { font-size: 30px; } .ch .fl { font-size: 34px; } }
 @media (max-width: 340px) { .ch h2 { font-size: 26px; } }
@@ -707,7 +707,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 .prof-row { min-height: 52px; gap: 12px; }
 .prof-row .main { padding: 0; flex: 1 0 auto; max-width: 100%; }
 .prof-row .val { flex: 0 1 auto; min-width: 0; }
-.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: var(--amber-ink); color: var(--night-4); }
+.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: #314462; color: #F2A541; }   /* v59 (решение Романа, вариант Б): плашка как у выбранной вкладки меню #314462, рисунок янтарный #F2A541 */
 .prof-row .lead.chip svg { width: 22px; height: 22px; }
 /* v57: квадратик — ровно как активная иконка «Профиль» в меню (NAV.profile.on: фигура залита currentColor = #F2A541,
    рисунок — вырез маской, сквозь него видна плашка выбранной вкладки #314462): заливка #F2A541, рисунок #314462 (4,8:1).

@@ -1,8 +1,14 @@
-// Карточки для «Поделиться»: паспорт, страна, город и «Советы другу». Рисуем на canvas 1080×1920.
+// Карточки для «Поделиться»: паспорт, страна, город и «Советы другу».
+// v59 (решение Романа, вопрос 5 Б): все четыре — одно семейство по образцу паспорта: холст 1000×1520 «документ в рамке»
+// (кромка-пластик, глянец, перфорация), без прозрачных полей (Telegram заливает прозрачность белым — v42).
+// Страна, город и «Советы» — с общим подвалом: линия, янтарное «World» антиквой слева, справа год / координаты / кто советует.
 import { Globe, PIN, placeDrop, placeCluster } from './globe.js';
 import { flag, allYears, firstYear, plural, CONTINENTS } from './store.js';
 
-const W = 1080, H = 1920;
+const W = 1000, H = 1520;   // = PW×PH паспорта
+const X0 = 64;               // левое поле текста — как у паспорта
+const FOOT = H - 132;        // линия (перфорация) подвала
+const TB = FOOT - 44;        // нижняя граница текстового блока
 const SERIF = 'Cormorant, Georgia, serif';
 const SANS = 'Onest, -apple-system, system-ui, sans-serif';
 // палитра карточек = палитра приложения (DESIGN.md)
@@ -26,7 +32,7 @@ function base() {
   let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 60; i++) {
     ctx.fillStyle = `rgba(255,255,255,${0.12 + rnd() * 0.33})`;
-    ctx.beginPath(); ctx.arc(rnd() * W, rnd() * 1050, rnd() * 2 + 0.6, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H * 0.55, rnd() * 2 + 0.6, 0, 7); ctx.fill();
   }
   return { c, ctx };
 }
@@ -40,16 +46,23 @@ function factLine(ctx, items, x, y, size = 38) {
   });
   return x;
 }
-// единый нижний колонтитул карточек «Поделиться»: «World» антиквой янтарём слева, справа год или координаты
-function footer(ctx, right) {
-  ctx.fillStyle = C.line; ctx.fillRect(74, 1790, W - 148, 1);
-  text(ctx, 'World', 74, 1868, { font: `600 52px ${SERIF}`, color: C.amber });
+// v59: общий подвал карточек «Поделиться»: линия (у страны и города — перфорация), «World» антиквой янтарём слева,
+// справа — год, координаты или «советует Имя». Тот же кегль и цвет «World», что у паспорта, но в подвале.
+function footer(ctx, right, { perfLine = false } = {}) {
+  if (perfLine) perf(ctx, FOOT);
+  else { ctx.fillStyle = 'rgba(243, 240, 234,0.14)'; ctx.fillRect(X0 - 4, FOOT, W - 2 * (X0 - 4), 1.5); }
+  text(ctx, 'World', X0 - 2, H - 50, { font: `600 72px ${SERIF}`, color: C.amber });
   if (right) {
     ctx.save(); ctx.fontVariantNumeric = 'tabular-nums';
-    text(ctx, right, W - 74, 1862, { font: `500 30px ${SANS}`, color: C.ink2, align: 'right' });
+    text(ctx, right, W - X0, H - 64, { font: `500 28px ${SANS}`, color: C.ink2, align: 'right' });
     ctx.restore();
   }
 }
+// рамка-«документ» поверх готовой картинки: глянец, фактура, кромка, «пробитая» перфорация у подвала — как у паспорта
+function docFrame(ctx, notch = FOOT) { SQ = true; try { gloss(ctx, notch); } finally { SQ = false; } }
+// координаты по-русски: «38,7° с. ш. · 9,1° з. д.» (brand.md п.5 — без латиницы)
+const coordRu = (lat, lon) => `${Math.abs(lat).toFixed(1).replace('.', ',')}°\u00A0${lat >= 0 ? 'с.' : 'ю.'}\u00A0ш. · ${Math.abs(lon).toFixed(1).replace('.', ',')}°\u00A0${lon >= 0 ? 'в.' : 'з.'}\u00A0д.`;
+
 // штамп как в приложении: дуга «СЛОВО · КОД», в центре год (или название города)
 function stampAt(ctx, x, y, r, word, code, center, rot = -0.17) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -405,11 +418,13 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   const fs = (facts.length > 1 ? facts.slice(1) : facts).slice(0, 2);
   const places = co.places.slice(0, 3);
   const cityStr = co.cities.map(x => x.name).join(', ');
-  const nL = countLines(ctx, co.name, W - 140, 2, `600 92px ${SERIF}`);
-  const cL = co.cities.length ? countLines(ctx, cityStr, W - 148, 3, `500 36px ${SANS}`) : 0;
-  const fL = fs.reduce((s, f) => s + 20 + countLines(ctx, f, W - 148, 3, `400 32px ${SANS}`) * 44, 0);
-  const block = 120 + nL * 96 - 40 + 160 + (cL ? cL * 48 + 14 : 0) + places.length * 54 + (places.length ? 16 : 0) + fL;
-  const y0 = Math.round(Math.min(1180, Math.max(820, 1735 - block)));   // базовая линия флага
+  const TW = W - 2 * X0;
+  const nL = countLines(ctx, co.name, TW, 2, `600 88px ${SERIF}`);
+  const cL = co.cities.length ? countLines(ctx, cityStr, TW, 3, `500 34px ${SANS}`) : 0;
+  const fL = fs.reduce((s, f) => s + 20 + countLines(ctx, f, TW, 3, `400 30px ${SANS}`) * 42, 0);
+  const block = 110 + nL * 92 - 40 + 150 + (cL ? cL * 46 + 14 : 0) + places.length * 52 + (places.length ? 16 : 0) + fL;
+  // v59: холст 1000×1520 — текст прижат к подвалу; карта получает не меньше ~40% высоты
+  const y0 = Math.round(Math.min(TB - 540, Math.max(TB - 760, TB - block)));   // базовая линия флага
   const textTop = y0 - 110;
 
   if (photoBlob) {
@@ -437,12 +452,11 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   ctx.fillStyle = gr; ctx.fillRect(0, gy, W, H - gy);
 
   let y = y0;
-  ctx.font = `120px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText(flag(co.iso2), 70, y);
-  y += 120;
-  ctx.font = `600 92px ${SERIF}`;
-  y = wrap(ctx, co.name, 72, y, W - 140, 96, 2, `600 92px ${SERIF}`, C.ink) - 40;
-  text(ctx, co.region || CONTINENTS[co.continent], 74, y + 10, { font: `500 32px ${SANS}`, color: C.ink2 });
+  ctx.font = `110px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText(flag(co.iso2), X0 - 4, y);
   y += 110;
+  y = wrap(ctx, co.name, X0 - 2, y, TW, 92, 2, `600 88px ${SERIF}`, C.ink) - 40;
+  text(ctx, co.region || CONTINENTS[co.continent], X0, y + 10, { font: `500 30px ${SANS}`, color: C.ink2 });
+  y += 100;
 
   const fy = firstYear(co);
   const sts = [];
@@ -452,25 +466,28 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   else if (fy) sts.push(['', `впервые в ${fy}`]);
   if (co.cities.length) sts.push([co.cities.length, plural(co.cities.length, 'город', 'города', 'городов')]);
   if (co.places.length) sts.push([co.places.length, plural(co.places.length, 'место', 'места', 'мест')]);
-  factLine(ctx, sts.slice(0, 3), 74, y - 20);
+  factLine(ctx, sts.slice(0, 3), X0, y - 20, 36);
   y += 50;
 
   if (co.cities.length) {
-    y = wrap(ctx, cityStr, 74, y, W - 148, 48, 3, `500 36px ${SANS}`, C.ink) + 14;
+    y = wrap(ctx, cityStr, X0, y, TW, 46, 3, `500 34px ${SANS}`, C.ink) + 14;
   }
   for (const p of places) {
-    placeDrop(ctx, 84, y + 12, 1.1);
-    text(ctx, `${p.name}${p.city ? ', ' + p.city : ''}`, 110, y + 8, { font: `500 34px ${SANS}`, color: C.ink });
-    y += 54;
+    if (y > TB - 10) break;
+    placeDrop(ctx, X0 + 10, y + 12, 1.1);
+    text(ctx, ellipsis(ctx, `${p.name}${p.city ? ', ' + p.city : ''}`, `500 32px ${SANS}`, TW - 40), X0 + 36, y + 8, { font: `500 32px ${SANS}`, color: C.ink });
+    y += 52;
   }
   if (places.length) y += 16;
   for (const f of fs) {
-    if (y > 1720) break;
-    y = wrap(ctx, f, 74, y + 10, W - 148, 44, 3, `400 32px ${SANS}`, C.ink2) + 10;
+    const room = Math.floor((TB + 8 - (y + 10)) / 42) + 1;   // сколько строк ещё влезает над подвалом
+    if (room < 1) break;
+    y = wrap(ctx, f, X0, y + 10, TW, 42, Math.min(3, room), `400 30px ${SANS}`, C.ink2) + 10;
   }
   // справа в колонтитуле — год: первая поездка или годы жизни; у «Хочу» — ничего
   const yr = co.status === 'wish' ? '' : co.status === 'lived' && co.lived ? (co.lived.to == null ? `с ${co.lived.from}` : `${co.lived.from}–${co.lived.to}`) : (fy ? String(fy) : '');
-  footer(ctx, yr);
+  footer(ctx, yr, { perfLine: true });
+  docFrame(ctx);
   return c;
 }
 
@@ -481,7 +498,7 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
   const ys = x.years || [];
   const places = co.places.filter(p => p.city === x.name);
   const rich = (ys.length ? 1 : 0) + (photosCount ? 1 : 0) + places.length + (x.note ? 2 : 0);
-  const top = rich >= 3 ? 1080 : 1300;
+  const top = rich >= 3 ? 760 : 900;   // v59: холст 1000×1520
   ctx.fillStyle = C.bg1; ctx.fillRect(0, 0, W, H);
   if (photoBlob) {
     await drawPhoto(ctx, photoBlob, (img) => {
@@ -512,7 +529,7 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
 
   // штамп на шве фото и текста
   // v58: без года штамп не рисуем (раньше — «ГОРОД · PT» с названием, повторявшим заголовок)
-  if (ys.length) stampAt(ctx, W - 200, top, 110, 'ВПЕРВЫЕ', co.iso2, ys[0], -0.17);
+  if (ys.length) stampAt(ctx, W - 180, top, 100, 'ВПЕРВЫЕ', co.iso2, ys[0], -0.17);
 
   // текстовый блок прижат к подвалу
   const sts = [];
@@ -520,19 +537,21 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
   if (photosCount) sts.push([photosCount, 'фото']);
   if (places.length) sts.push([places.length, plural(places.length, 'место', 'места', 'мест')]);
   const pl = places.slice(0, 3);
-  const blockH = 60 + 120 + (sts.length ? 70 : 0) + (x.note ? 110 : 0) + pl.length * 54;
-  let y = Math.max(top + 70, 1740 - blockH);
-  text(ctx, `${flag(co.iso2)}  ${co.name}`, 74, y, { font: `500 38px ${SANS}`, color: C.ink2 });
-  y = wrap(ctx, x.name, 72, y + 120, W - 140, 110, 2, `600 112px ${SERIF}`, C.ink) - 20;
-  if (sts.length) { factLine(ctx, sts, 74, y + 40); y += 90; }
-  if (x.note) y = wrap(ctx, `«${x.note}»`, 74, y + 20, W - 148, 48, 2, `italic 500 40px ${SERIF}`, C.ink) + 20;
+  const nL = countLines(ctx, x.name, W - 2 * X0, 2, `600 104px ${SERIF}`);
+  const blockH = 50 + nL * 104 + (sts.length ? 70 : 0) + (x.note ? 110 : 0) + pl.length * 52;
+  let y = Math.max(top + 60, TB - blockH);
+  text(ctx, `${flag(co.iso2)}  ${co.name}`, X0, y, { font: `500 36px ${SANS}`, color: C.ink2 });
+  y = wrap(ctx, x.name, X0 - 2, y + 110, W - 2 * X0, 104, 2, `600 104px ${SERIF}`, C.ink) - 20;
+  if (sts.length) { factLine(ctx, sts, X0, y + 40, 36); y += 90; }
+  if (x.note) y = wrap(ctx, `«${x.note}»`, X0, y + 20, W - 2 * X0, 46, 2, `italic 500 38px ${SERIF}`, C.ink) + 20;
   for (const p of pl) {
-    placeDrop(ctx, 84, y + 12, 1.1);
-    text(ctx, p.name, 110, y + 8, { font: `500 34px ${SANS}`, color: C.ink });
-    y += 54;
+    if (y > TB - 10) break;
+    placeDrop(ctx, X0 + 10, y + 12, 1.1);
+    text(ctx, ellipsis(ctx, p.name, `500 32px ${SANS}`, W - 2 * X0 - 40), X0 + 36, y + 8, { font: `500 32px ${SANS}`, color: C.ink });
+    y += 52;
   }
-  const latS = `${Math.abs(x.lat).toFixed(1)}°${x.lat >= 0 ? 'N' : 'S'}`, lonS = `${Math.abs(x.lon).toFixed(1)}°${x.lon >= 0 ? 'E' : 'W'}`;
-  footer(ctx, `${latS}  ${lonS}`);
+  footer(ctx, coordRu(x.lat, x.lon), { perfLine: true });
+  docFrame(ctx);
   return c;
 }
 
@@ -616,9 +635,9 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   const ps = places.slice(0, 10);   // на карте и в списке — первые 10, номера совпадают
   // мест мало — карта больше; много — список получает место
   const probe = tipsRows(ps, 99999);
-  const MH = Math.max(460, Math.min(880 + PEX, PH - 196 - 56 - probe.used));   // v42: карточка выше — запас уходит карте
+  const MH = Math.max(460, Math.min(880 + PEX, FOOT - 196 - 60 - probe.used));   // v42: карточка выше — запас уходит карте; v59: под списком — подвал
   const N = MH + 196;   // перфорация под названием города
-  const { rows } = tipsRows(ps, PH - N - 56);
+  const { rows } = tipsRows(ps, FOOT - N - 60);
   const more = places.length - rows.length;
   const ch = F.cw * PH / PW, x0 = (F.w - F.cw) / 2, y0 = cardY(format, F, ch);
   SQ = !!F.card;
@@ -634,16 +653,8 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   ctx.fillStyle = g; ctx.fillRect(0, MH - 170, PW, 200);
   g = ctx.createLinearGradient(0, MH + 30, 0, PH); g.addColorStop(0, 'rgba(22,31,62,0.97)'); g.addColorStop(1, PC.n0);
   ctx.fillStyle = g; ctx.fillRect(0, MH + 30, PW, PH - MH - 30);
-  // шапка как у паспорта: World + подпись слева; справа — кто советует (если имя задано)
-  g = ctx.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(22,31,62,0.9)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 260);
-  pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, PC.amber);
-  pt(ctx, 'советы по городу', 66, 172, `400 27px ${SANS}`, PC.ink2);
-  const who = (owner || '').trim();
-  if (who) {
-    let fs = 50; while (fs > 30 && pwidth(ctx, who, `600 ${fs}px ${SERIF}`) > 380) fs -= 2;
-    pt(ctx, 'советует', PW - 64, 92, `500 25px ${SANS}`, PC.ink3, 'right');
-    pt(ctx, ellipsis(ctx, who, `600 ${fs}px ${SERIF}`, 380), PW - 64, 140, `600 ${fs}px ${SERIF}`, PC.ink, 'right');
-  }
+  // v59: «World» — в общем подвале внизу (как у карточек страны и города), «советует Имя» — справа в подвале
+  g = ctx.createLinearGradient(0, 0, 0, 160); g.addColorStop(0, 'rgba(22,31,62,0.35)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 160);
   // флаг и страна, название города антиквой, число мест
   ctx.save(); ctx.shadowColor = 'rgba(5,9,24,0.85)'; ctx.shadowBlur = 20;
   pt(ctx, `${flag(co.iso2)}  ${co.name}`, 64, MH - 12, `500 32px ${SANS}`, PC.ink2);
@@ -662,6 +673,8 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
     y += ROW(p);
   });
   if (more > 0) pt(ctx, `и ещё ${more} ${plural(more, 'место', 'места', 'мест')}`, 128, y + 34, `500 27px ${SANS}`, PC.ink3);
+  const who = (owner || '').trim();
+  footer(ctx, who ? ellipsis(ctx, `советует ${who}`, `500 28px ${SANS}`, 520) : '');
   gloss(ctx, N); ctx.restore();
   ctx.restore();
   SQ = false;

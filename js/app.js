@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '58';
+const VERSION = '59';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -568,8 +568,8 @@ function cycleMapMode() {
 }
 
 // ————————————————————————————————— глобус: данные, цикл, анимации
-// ——— «Путь»: мир на выбранный год (вкладка «Даты»)
-let pathState = null;        // { year, focus, all } — пока открыта вкладка «Даты»
+// ——— «Путь»: мир на выбранный год (вкладка «Путь», до v59 — «Даты»)
+let pathState = null;        // { year, focus, all } — пока открыта вкладка «Путь»
 const pathFirst = (c) => (c.status === 'lived' && c.lived ? c.lived.from : firstYear(c)) || null;
 function visibleStatus(c) {
   if (!pathState) return c.status;
@@ -769,7 +769,7 @@ function labelPoint(r) {
   return r._lab;
 }
 
-// маска перерисовывается только при смене набора стран/статусов (не на каждый syncGlobe и не на каждое движение «Дат»),
+// маска перерисовывается только при смене набора стран/статусов (не на каждый syncGlobe и не на каждое движение «Пути»),
 // и не чаще раза за кадр
 let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf = 0;
 function buildMask() {
@@ -809,14 +809,28 @@ function drawMask() {
 }
 
 let anim = null, inertia = null, spin = null, lastT = 0;
-// v46: шторку смахнули вниз до конца — глобус делает пару быстрых оборотов и плавно останавливается
-const SPIN = { turns: 2, dur: 1800, ramp: 0.07 };   // параметры от моушн-дизайнера: пик ~20°/кадр, разгон 120 мс
-function startSpin() {
+// v46: шторку смахнули вниз до конца — глобус делает оборот и плавно останавливается.
+// v59 (решение Романа, вариант Б): крутим только от БЫСТРОГО смахивания и с силой по скорости пальца:
+// скорость у отпускания > 1,2 px/мс → от 0,3 до 2 оборотов за 1,2–1,8 с; медленно стянули — вращения нет.
+// Пик скорости не больше 20°/кадр (1200°/с, motion.md п.3–4): при «потолке» число оборотов урезается.
+const SPIN = { vMin: 1.2, vMax: 4, tMin: 0.3, tMax: 2, dMin: 1200, dMax: 1800, ramp: 0.07, peak: 1200 };
+function spinFor(v) {   // v — скорость пальца вниз, px/мс → { total°, dur } или null
+  if (!(v > SPIN.vMin)) return null;
+  const f = Math.min(1, (v - SPIN.vMin) / (SPIN.vMax - SPIN.vMin));
+  const dur = SPIN.dMin + (SPIN.dMax - SPIN.dMin) * f;
+  // пик кривой ниже (конец разгона): 3·(1 − q)² / (1 − ramp/2) от средней скорости, q = (ramp/2) / (1 − ramp/2) → ≈ 2,89
+  const qa = (SPIN.ramp / 2) / (1 - SPIN.ramp / 2), k = 3 * (1 - qa) ** 2 / (1 - SPIN.ramp / 2);
+  const cap = SPIN.peak * (dur / 1000) / k;
+  const deg = Math.min(cap, 360 * (SPIN.tMin + (SPIN.tMax - SPIN.tMin) * f));
+  return { total: -deg, dur };
+}
+function startSpin(v) {
   if (rm() || globe.flat || ui.selected || anim || globe.k > 1.35) return;
+  const s = spinFor(v); if (!s) return;
   inertia = null;
-  spin = { t0: performance.now(), from: globe.lon0, total: -360 * SPIN.turns, dur: SPIN.dur };
+  spin = { t0: performance.now(), from: globe.lon0, total: s.total, dur: s.dur };
   globe.interacting = true;
-  haptic();
+  haptic();   // вибрация — только когда вращение действительно есть
 }
 // «уменьшение движения»: без самовращения, камера и шторка — сразу
 const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -1037,7 +1051,7 @@ function onTap(x, y) {
   if (cat) openConfirmCountry(cat);
 }
 
-// ——— вкладка «Даты»: путь по годам — проигрывание и промотка по кривой
+// ——— вкладка «Путь» (v59: была «Даты»): путь по годам — проигрывание и промотка по кривой
 let pathRun = 0, pathPlaying = false;
 const PLAY_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
 const PAUSE_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>';
@@ -1065,7 +1079,7 @@ function pathRecords(P) {
   }
   return out;
 }
-let pathRedraw = null;       // перерисовать график «Дат» под новую ширину (поворот, смена окна)
+let pathRedraw = null;       // перерисовать график «Пути» под новую ширину (поворот, смена окна)
 function pathView() {
   const P = pathData();
   pathRedraw = null;
@@ -1318,7 +1332,8 @@ function setupSheet() {
     }
     ev.preventDefault();
     const now = performance.now();
-    drag.vel = (y - drag.last) / Math.max(1, now - drag.t); drag.last = y; drag.t = now;
+    // v59: скорость сглаженная (один замер шумит), px/мс, вниз — плюс
+    const vi = (y - drag.last) / Math.max(1, now - drag.t); drag.vel = drag.vel ? drag.vel * 0.4 + vi * 0.6 : vi; drag.last = y; drag.t = now;
     setSheetY(Math.max(sheet.snaps.peek - 40, Math.min(sheet.snaps.full + 20, drag.v0 - (y - drag.y0))));
   };
   const onEnd = () => {
@@ -1330,7 +1345,9 @@ function setupSheet() {
       for (const s of order) { const d = Math.abs(sheet.snaps[s] - v); if (d < bd) { bd = d; best = s; } }
       const wasOpen = sheet.snap !== 'peek';
       snapTo(best);
-      if (best === 'peek' && wasOpen) startSpin();
+      // палец остановился перед отпусканием (>90 мс без движения) — это не смахивание
+      const vEnd = performance.now() - drag.t > 90 ? 0 : drag.vel;
+      if (best === 'peek' && wasOpen) startSpin(vEnd);
     }
     drag = null; sheet.dragging = false;
   };
@@ -1344,7 +1361,7 @@ function setupSheet() {
   el.addEventListener('touchend', onEnd); el.addEventListener('touchcancel', onEnd);
   // мышь (компьютер): тянем за ручку
   grab.addEventListener('mousedown', e => { onStart(e.clientY, false); const mm = ev => onMove(ev.clientY, ev); const mu = () => { onEnd(); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); });
-  // «полностью» совпадает с серединой (мало содержимого в «Планах»/«Датах») — из середины сразу вниз
+  // «полностью» совпадает с серединой (мало содержимого в «Планах»/«Пути») — из середины сразу вниз
   grab.addEventListener('click', () => { if (!drag) { fitFull(); snapTo(sheet.snap === 'peek' ? 'mid' : sheet.snap === 'mid' && sheet.snaps.full > sheet.snaps.mid + 4 ? 'full' : 'peek'); } });
 }
 // В приложении с экрана «Домой» iOS занижает innerHeight на высоту статус-бара — берём реальную высоту экрана.
@@ -1383,12 +1400,12 @@ function setSheetY(y) {
   placeMapCtl();
   applyGlobeLayout();
 }
-// «Планы» и «Даты»: шторка поднимается не выше своего содержимого (без пустой простыни); остальные вкладки — до верха
+// «Планы» и «Путь»: шторка поднимается не выше своего содержимого (без пустой простыни); остальные вкладки — до верха
 function fitFull() {
   if (!sheet.fullMax) return;
   let f = sheet.fullMax;
   const body = $('#sheet-body'), inner = body?.firstElementChild;
-  // v52: середина шторки одна для всех вкладок (раньше «Даты» поднимались выше под график)
+  // v52: середина шторки одна для всех вкладок (раньше «Путь» поднимался выше под график)
   const mid = sheet.midBase || sheet.snaps.mid;
   sheet.snaps.mid = mid;
   if (!ui.selected && (ui.tab === 'plans' || ui.tab === 'years') && inner) {
@@ -1472,7 +1489,7 @@ function renderStats() {
   // v55: после смены текста шапки пересчитать её рамку для глобуса (раньше это делал класс compact, убранный в v52)
   if (globe) requestAnimationFrame(safeZones);
   const el = $('#stats');
-  // v51: в «Датах» без проигрывания — обычная строка «118 городов, 16% мира…», а не «весь путь»
+  // v51: в «Пути» без проигрывания — обычная строка «118 городов, 16% мира…», а не «весь путь»
   if (pathState && !pathState.all && store.countries.length) {
     const vis = store.countries.filter(c => visibleStatus(c));
     const nw = pathState.all ? 0 : store.countries.filter(c => pathFirst(c) === pathState.year).length;
@@ -1527,7 +1544,7 @@ function renderSheet() {
 }
 
 // ——— плитки разделов внизу
-const TABS = [['countries', 'Страны', 'flag'], ['years', 'Даты', 'calendar'], ['plans', 'Планы', 'plane'], ['profile', 'Профиль', 'user']];
+const TABS = [['countries', 'Страны', 'flag'], ['years', 'Путь', 'calendar'], ['plans', 'Планы', 'plane'], ['profile', 'Профиль', 'user']];
 function backupOverdue() {
   const lastB = +localStorage.getItem('moy-globus-last-backup') || 0;
   return store.all.length > 0 && (!lastB || Date.now() - lastB > 14 * 864e5);
@@ -1596,10 +1613,10 @@ function summaryView() {
   if (tab === 'countries') {
     main.append(tabHead('Мои страны', { act: 'Страны', onAct: () => openManyCountries() }));
     // напоминание о копии — только в Профиле (и точка на вкладке «Профиль»)
-    if (photos.count() === 0 && store.cityCount > 0) {
+    if (photos.count() === 0 && store.countries.length > 0) {
       main.append(h('button', { class: 'prompt-row', onclick: importPhotos },
         h('span', { class: 'ico' }, ico('camera', 20)),
-        h('div', null, h('div', { class: 't' }, 'Разложить фото по городам'), h('div', { class: 's' }, 'Выберите фото\u00A0— город определится по геометке'))));
+        h('div', null, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Выберите фото\u00A0— страна и\u00A0город определятся по\u00A0геометке'))));
     }
     // страны и континенты вместе: «Флаги» — значки по континентам, «Список» — континент → страны
     if (!store.countries.length) main.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
@@ -1634,8 +1651,8 @@ function summaryView() {
       }
     }
     // v48: массовый импорт фото переехал из Профиля сюда; когда фото уже есть — тихой строкой в конце вкладки
-    const morePhotos = photos.count() > 0 && store.cityCount > 0 ? [sec('Фото'), h('button', { class: 'row single', onclick: importPhotos },
-      h('span', { class: 'lead', style: 'color:var(--ink-2)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Разложить фото по городам'), h('div', { class: 's' }, 'Город определится по\u00A0геометке')), h('span', { class: 'chev', html: svg.chev }))] : null;
+    const morePhotos = photos.count() > 0 && store.countries.length > 0 ? [sec('Фото'), h('button', { class: 'row single', onclick: importPhotos },
+      h('span', { class: 'lead', style: 'color:var(--ink-2)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Страна и\u00A0город определятся по\u00A0геометке')), h('span', { class: 'chev', html: svg.chev }))] : null;
     const ex = store.extremes;
     if (ex.length) {
       main.append(sec('Крайние точки'));
@@ -1875,7 +1892,7 @@ function openCityTips(c, x) {
   })();
 }
 function openCityShare(c, x) {
-  const prev = h('div', { class: 'share-prev' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));
+  const prev = h('div', { class: 'share-prev card' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));   // v59: карточка 1000×1520, как паспорт
   let canvas;
   modal({ title: x.name, full: true, onClose: () => freeCanvas(canvas), content: [prev, h('button', { class: 'btn', onclick: () => shareCanvas(canvas, `${c.iso2}-${x.name}.png`, x.name) }, icon('share'), 'Поделиться')] });
   const ph = photos.forCity(c.id, x.name)[0];
@@ -2829,41 +2846,90 @@ async function addPhotosTo(c, x, files) {
   else toast('Не удалось открыть фото. Попробуйте другие\u00A0— например, в\u00A0формате JPEG', 5000, 'error');
   syncGlobe(); renderSheet();
 }
+// v59 (решение Романа, вопрос 6 Б; pm.md В1–В2): фото рядом (≤ 60 км) со своим городом — в город; дальнее фото — в страну,
+// где оно снято (страна по контурам, без сети). Такой страны нет — добавляем её «Были», без городов. Фото дальше не кладём
+// в чужой город. Год из EXIF добавляется в годы страны. Итог — одним окном.
+function countryOfPoint(lat, lon) {
+  const at = (la, lo) => { const id = globe.countryAt(((lo + 540) % 360) - 180, Math.max(-89.9, Math.min(89.9, la))); return id && store.byId.has(id) ? id : null; };
+  const id0 = at(lat, lon); if (id0) return id0;
+  // у берега контуры упрощены (снято с набережной — «в море»): ищем по кругу 5 и 15 км
+  for (const km of [5, 15]) for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6, dLat = km / 111 * Math.sin(a), dLon = km / (111 * Math.max(0.2, Math.cos(lat * Math.PI / 180))) * Math.cos(a);
+    const id = at(lat + dLat, lon + dLon); if (id) return id;
+  }
+  return null;
+}
 function importPhotos() {
-  if (!store.countries.some(c => c.cities.length)) { toast('Сначала добавьте город\u00A0— фото разложатся по городам'); return; }
   const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
   input.onchange = async () => {
     const files = [...input.files]; if (!files.length) return;
     const cities = [];
     for (const c of store.countries) for (const x of c.cities) cities.push({ c, x });
-    if (!cities.length) { toast('Сначала добавьте города'); return; }
-    let placed = 0, bad = 0; const noGps = [], far = [];
+    let placed = 0, inCountry = 0, bad = 0; const noGps = [], nowhere = [];
+    const added = [], fromWish = [], yearsBy = new Map();   // id → Set(годы из EXIF)
     toast(`Обработка фото: ${files.length}…`, 60000);
     for (const f of files) {
       let r; try { r = await processImage(f); } catch { bad++; continue; }
       if (r.lat == null) { noGps.push(r); continue; }
+      const meta = { lat: r.lat, lon: r.lon, year: r.year };
       let best = null, bd = Infinity;
       for (const it of cities) { const d = distanceKm(it.x, r); if (d < bd) { bd = d; best = it; } }
-      if (bd <= 60) { await photos.add(best.c.id, best.x.name, r.blob, r.thumb, { lat: r.lat, lon: r.lon, year: r.year }); placed++; }
-      else far.push(r);
+      let cid;
+      if (best && bd <= 60) { cid = best.c.id; await photos.add(cid, best.x.name, r.blob, r.thumb, meta); placed++; }
+      else {
+        cid = countryOfPoint(r.lat, r.lon);
+        if (!cid) { nowhere.push(r); continue; }
+        const was = store.country(cid);
+        if (!was) { store.addCountries([store.byId.get(cid)], 'visited'); added.push(cid); }
+        else if (was.status === 'wish') { store.setStatus(cid, 'visited'); fromWish.push(cid); }
+        await photos.add(cid, null, r.blob, r.thumb, meta); inCountry++;
+      }
+      if (r.year) { if (!yearsBy.has(cid)) yearsBy.set(cid, new Set()); yearsBy.get(cid).add(r.year); }
     }
-    syncGlobe(); renderSheet();
-    const rest = [...noGps, ...far];
-    const msg = [placed ? `По городам: ${placed}` : null, noGps.length ? `без геометки: ${noGps.length}` : null, far.length ? `не рядом с вашими городами: ${far.length}` : null, bad ? `не удалось открыть: ${bad}` : null].filter(Boolean).join(', ');
-    if (!placed && !rest.length && bad) toast('Не удалось открыть фото. Попробуйте другие\u00A0— например, в\u00A0формате JPEG', 5000, 'error');
-    else toast(cap(msg), bad ? 4000 : 3000);
-    if (rest.length) {
-      const urls = rest.slice(0, 10).map(r => URL.createObjectURL(r.thumb));
-      modal({ title: 'Фото без города', onClose: () => urls.forEach(u => URL.revokeObjectURL(u)), content: [
-        h('div', { class: 'note' }, `Для ${rest.length} фото город не определился. Выберите город\u00A0— все они попадут туда.` + (noGps.length ? ' В следующий раз: в окне выбора фото нажмите «Параметры» и включите «Геопозиция».' : '')),
-        h('div', { class: 'cover', style: 'margin:0 0 10px' }, urls.map(u => h('img', { src: u, alt: '', style: 'height:90px' }))),
-        h('div', { class: 'list' }, cities.sort((a, b) => a.x.name.localeCompare(b.x.name, 'ru')).map(({ c, x }) => h('button', { class: 'row', onclick: async (e) => {
-          e.currentTarget.closest('.modal').querySelector('.scrim').click();
-          for (const r of rest) await photos.add(c.id, x.name, r.blob, r.thumb, { lat: r.lat, lon: r.lon, year: r.year });
-          syncGlobe(); renderSheet(); toast(`Добавлено: ${rest.length}\u00A0фото в\u00A0«${x.name}»`);
-        } }, h('span', { class: 'lead' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, c.name))))),
-      ] });
+    // годы из EXIF — в годы страны (новые годы показываем в итоге)
+    const newYears = [];
+    for (const [id, ys] of yearsBy) {
+      const c = store.country(id); if (!c) continue;
+      const fresh = [...ys].filter(y => !(c.years || []).includes(y)).sort((a, b) => a - b);
+      if (fresh.length) { store.setCountryYears(id, [...(c.years || []), ...fresh]); newYears.push([c, fresh]); }
     }
+    clearTimeout(toast.tm); $('#toast').classList.remove('show');
+    syncGlobe(); renderSheet(); renderStats();
+    const total = placed + inCountry;
+    if (!total && !noGps.length && !nowhere.length && bad) { toast('Не удалось открыть фото. Попробуйте другие — например, в формате JPEG', 5000, 'error'); return; }
+    if (total) haptic();
+    const nm = (id) => store.byId.get(id)?.name || id;
+    const names = (ids) => ids.map(nm).join(', ');
+    const nAdd = added.length;
+    const line = (t) => h('div', { class: 'note', style: 'padding:4px 4px' }, t);
+    const lines = [
+      nAdd ? h('div', { style: 'font-weight:600;padding:4px 4px 2px' }, `${plural(nAdd, 'Добавлена', 'Добавлено', 'Добавлено')} ${nAdd} ${plural(nAdd, 'страна', 'страны', 'стран')}: ${names(added)}`) : null,
+      fromWish.length ? line(`Отмечены «Были» вместо «Хочу»: ${names(fromWish)}`) : null,
+      placed ? line(`В ваши города: ${placed} фото`) : null,
+      inCountry ? line(`В страны, без города: ${inCountry} фото`) : null,
+      newYears.length ? line(`Годы по фото: ${newYears.map(([c, ys]) => `${c.name} — ${ys.join(', ')}`).join('; ')}`) : null,
+      bad ? line(`Не удалось открыть: ${bad}`) : null,
+    ].filter(Boolean);
+    const rest = [...noGps, ...nowhere];
+    const urls = rest.slice(0, 10).map(r => URL.createObjectURL(r.thumb));
+    const targets = [];   // куда положить фото без геометки: свой город или страна целиком
+    for (const c of [...store.countries].sort(byName)) {
+      for (const x of [...c.cities].sort((a, b) => a.name.localeCompare(b.name, 'ru'))) targets.push({ c, x });
+      if (!c.cities.length) targets.push({ c, x: null });
+    }
+    const restBlock = rest.length ? [
+      h('div', { class: 'note' }, (!nowhere.length ? `У ${rest.length} фото нет геометки` : !noGps.length ? `Для ${rest.length} фото страна не определилась: сняты в море или у самой границы` :
+        `Для ${rest.length} фото место не определилось: у ${noGps.length} нет геометки, ${nowhere.length} — в море или у самой границы`) + '. Выберите, куда их положить.' +
+        (noGps.length ? ' В следующий раз: в окне выбора фото нажмите «Параметры» и включите «Геопозиция».' : '')),
+      h('div', { class: 'cover', style: 'margin:0 0 10px' }, urls.map(u => h('img', { src: u, alt: '', style: 'height:90px' }))),
+      h('div', { class: 'list' }, targets.map(({ c, x }) => h('button', { class: 'row', onclick: async (e) => {
+        e.currentTarget.closest('.modal').querySelector('.scrim').click();
+        for (const r of rest) await photos.add(c.id, x ? x.name : null, r.blob, r.thumb, { lat: r.lat, lon: r.lon, year: r.year });
+        syncGlobe(); renderSheet(); toast(`Добавлено: ${rest.length} фото в «${x ? x.name : c.name}»`);
+      } }, h('span', { class: 'lead' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, x ? x.name : c.name), h('div', { class: 's' }, x ? c.name : 'вся страна'))))),
+    ] : [];
+    if (!lines.length && !rest.length) return;
+    modal({ title: total ? 'Фото разложены' : 'Фото без места', onClose: () => urls.forEach(u => URL.revokeObjectURL(u)), content: [...lines, ...restBlock] });
   };
   input.click();
 }
@@ -2873,7 +2939,7 @@ function openViewer(list, index) {
   const loadNear = () => { const i = cur(); for (const j of [i, i - 1, i + 1]) { const im = strip.children[j]?.firstChild; if (im && !im.dataset.full) { im.dataset.full = '1'; photos.fullSrc(im, list[j].id); } } };
   const label = h('div', { style: 'font-weight:600;align-self:center' });
   const cur = () => Math.round(strip.scrollLeft / strip.clientWidth);
-  const upd = () => { const p = list[cur()]; label.textContent = p ? p.city : ''; };
+  const upd = () => { const p = list[cur()]; label.textContent = p ? (p.city || store.byId.get(p.country)?.name || '') : ''; };
   // v58: закрыли просмотрщик — большие фото освобождаем (в памяти их держит не больше 12, см. Photos.fullURL)
   const close = () => { root.remove(); removeEventListener('keydown', onKey); photos.releaseFull(); };
   const root = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Фото' }, strip, h('div', { class: 'bar2' },
@@ -2945,7 +3011,7 @@ function openPassport() {
   draw();
 }
 function openCountryShare(c) {
-  const prev = h('div', { class: 'share-prev' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));
+  const prev = h('div', { class: 'share-prev card' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));   // v59: карточка 1000×1520, как паспорт
   let canvas;
   modal({ title: c.name, full: true, onClose: () => freeCanvas(canvas), content: [prev, h('button', { class: 'btn', onclick: () => shareCanvas(canvas, `${c.iso2}.png`, c.name) }, icon('share'), 'Поделиться')] });
   const ph = photos.forCountry(c.id).sort((a, b) => (a.city === ui.focusCity ? -1 : 0) - (b.city === ui.focusCity ? -1 : 0))[0];

@@ -184,8 +184,12 @@ export class Globe {
   hitTest(sx, sy, ids) {
     const ll = this.invert(sx, sy);
     if (!ll) return null;
-    const [lon, lat] = ll;
+    return this.countryAt(ll[0], ll[1], ids);
+  }
+  // страна по координатам — по контурам, без сети (v59: и для импорта фото по геометкам)
+  countryAt(lon, lat, ids) {
     const src = this.hi || this.lo;
+    if (!src) return null;
     let best = null, bestArea = Infinity;
     for (const [id, rings] of src) {
       if (ids && !ids.has(id)) continue;
@@ -338,7 +342,7 @@ export class Globe {
     }
 
     const src = ((this.interacting || this.moving) && this.lo) ? this.lo : (this.hi || this.lo);
-    // «Даты»: страна загорается ~0,7 с — обводка песком → заливка янтарём со вспышкой → обычный вид
+    // «Путь»: страна загорается ~0,7 с — обводка песком → заливка янтарём со вспышкой → обычный вид
     const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
     if (ig && igP >= 1) this.ignite = null;
     if (src) {
