@@ -170,7 +170,12 @@ const PROVIDERS = {
       const lq = q.toLowerCase();
       if (hasCyrillic(q) && q.length >= 3 && (res.length < 4 || !res.some(r => r.name.toLowerCase().startsWith(lq)))) {
         try {
-          const lat = await photon(toLatin(q), { near, signal });
+          let lat = await photon(toLatin(q), { near, signal });
+          // v61: «стадион бернабэу» → stadion → Photon цепляет «Station…» по всему миру. Если есть ответы со «своим» словом
+          // (самое длинное из набранных, «bernabeu»), показываем только их — без «Gas Station» и «Station de lavage»
+          const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+          const key = toLatin(q).split(/\s+/).sort((a, b) => b.length - a.length)[0] || '';
+          if (key.length >= 5) { const hit = lat.filter(r => plain(r.name + ' ' + (r.sub || '')).includes(key)); if (hit.length) lat = hit; }
           // русские ответы мимо (ни один не начинается с набранного) — латиница выше: «Бернабэу» → мадридский стадион, а не узбекский
           res = res.some(r => r.name.toLowerCase().startsWith(lq)) ? res.concat(lat) : lat.concat(res);
         } catch (e) { if (isAbort(e)) throw e; }
