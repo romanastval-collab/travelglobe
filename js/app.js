@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '64';
+const VERSION = '65';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -133,7 +133,7 @@ async function boot() {
   { const c0 = introHub() || NO_HUB;
     globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) }); }
   globe.lo = prepareRings(lo);
-  globe.drawArcs = drawWishArcs;
+  globe.drawArcs = (ctx) => { drawWishArcs(ctx); drawPathRoutes(ctx); };   // v65: + маршруты «Пути»
   setupEarth();
   setupSheet();
   layout();
@@ -699,6 +699,118 @@ function drawWishArcs(ctx) {
   }
   ctx.restore();
 }
+// ——— v65: «Показать маршруты» во вкладке «Путь». Дуга вылетает из дома (без дома — от предыдущей страны, цепочкой)
+// в страну, когда та загорается: растёт ~0,7 с янтарём с ярким «кометным» концом, потом остаётся тонкой и полупрозрачной.
+// Прошлые дуги остаются — к концу веер всех маршрутов. Вне проигрывания — все дуги до выбранного года, статично.
+// Подъём и «за шаром» — как у маршрутов «Планов» (wishArcSamples); точки дуги в мире считаются один раз на маршрут,
+// на кадр — только поворот к камере, и только если камера сдвинулась или дуга растёт.
+const ROUTE_GROW = 700, ROUTE_HOT = 600, ROUTE_FADE = 350;
+const pathRoutes = { on: (() => { try { return localStorage.getItem('world-path-routes') === '1'; } catch { return false; } })(), map: new Map(), fade: null, busy: 0 };
+const ID_VIEW = (X, Y, Z) => [X, Y, Z];
+function routeTarget(c) {
+  const x = c.cities[0]; if (x) return [x.lon, x.lat];
+  const rs = (globe.hi || globe.lo)?.get(c.id);
+  return rs && rs.length ? labelPoint(rs.reduce((a, b) => (b.area > a.area ? b : a))) : null;
+}
+function setPathRoutes(on) {
+  pathRoutes.on = on;
+  try { localStorage.setItem('world-path-routes', on ? '1' : ''); } catch { }
+  syncPathRoutes();
+}
+// какие дуги должны быть сейчас: страны «Пути» по порядку, до текущей загорающейся; новая растёт только при проигрывании
+function syncPathRoutes() {
+  const M = pathRoutes.map, now = performance.now();
+  if (!pathRoutes.on || !pathState || !globe) {
+    if (M.size) { pathRoutes.fade = { t0: now, list: [...M.values()] }; pathRoutes.busy = now + ROUTE_FADE; M.clear(); globe.dirty = true; }
+    return;
+  }
+  const dated = store.countries.filter(c => pathFirst(c)).sort((a, b) => pathFirst(a) - pathFirst(b) || (a.status === 'lived' ? -1 : 0) || byName(a, b));
+  const fi = pathState.focus && !pathState.all ? dated.findIndex(c => c.id === pathState.focus) : -1;
+  const hm = store.data.home, home = hm ? toVec(hm.lon, hm.lat) : null;
+  const keep = new Set(); let prev = null;
+  for (let i = 0; i < dated.length; i++) {
+    const c = dated[i];
+    if (fi >= 0 && i > fi) break;
+    const tg = routeTarget(c); if (!tg) continue;
+    const b = toVec(tg[0], tg[1]), a = home || prev; prev = b;
+    if (!a || !visibleStatus(c)) continue;
+    if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > 0.9998) continue;   // дом в той же точке (~100 км) — дуги нет
+    const key = a.join() + '|' + b.join();
+    let r = M.get(c.id);
+    if (!r || r.key !== key) {
+      const grow = pathPlaying && c.id === pathState.focus && !rm();
+      r = { key, a, b, lived: c.status === 'lived', world: wishArcSamples(a, b, 1, ID_VIEW), t0: grow ? now : 0, tf: null, cam: '', xy: null };
+      M.set(c.id, r);
+      if (grow) pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_GROW + ROUTE_HOT);
+    } else if (r.tf != null && pathPlaying) { r.t0 += now - r.tf; r.tf = null; pathRoutes.busy = Math.max(pathRoutes.busy, r.t0 + ROUTE_GROW + ROUTE_HOT); }   // пауза снята — дуга продолжает с того же места
+    keep.add(c.id);
+  }
+  for (const id of [...M.keys()]) if (!keep.has(id)) M.delete(id);
+  if (!M.size) pathRoutes.fade = null;
+  globe.dirty = true;
+}
+// пауза: растущие дуги и их «горячий» хвост замирают
+function freezePathRoutes() { const now = performance.now(); for (const r of pathRoutes.map.values()) if (r.t0 && r.tf == null && now - r.t0 < ROUTE_GROW + ROUTE_HOT) r.tf = now; pathRoutes.busy = 0; }
+// экранные точки дуги до доли e: [x, y, за шаром]; кэш по положению камеры и e
+function routeXY(r, e) {
+  const cam = `${globe.lon0},${globe.lat0},${globe.R},${globe.cx},${globe.cy},${globe.flat ? 1 : 0},${e}`;
+  if (r.cam === cam) return r.xy;
+  let xy;
+  if (globe.flat) xy = wishArcFlat(r.a, r.b, e).map(p => [p[0], p[1], !p[2]]);
+  else {
+    const W = r.world, N = W.length - 1, f = e * N, n = Math.floor(f), R = globe.R, cx = globe.cx, cy = globe.cy;
+    const pt = (x, y, z) => { const q = globe.view(x, y, z); return [cx + R * q[0], cy - R * q[1], q[0] * q[0] + q[1] * q[1] < 1 && q[2] < 0]; };
+    xy = [];
+    for (let i = 0; i <= Math.min(n, N); i++) xy.push(pt(W[i][0], W[i][1], W[i][2]));
+    if (n < N && f > n) { const u = f - n, p = W[n], q = W[n + 1]; xy.push(pt(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u)); }
+  }
+  r.cam = cam; r.xy = xy;
+  return xy;
+}
+function drawPathRoutes(ctx) {
+  const PR = pathRoutes, now = performance.now();
+  let list = [...PR.map.values()], fadeA = 1;
+  if (!list.length && PR.fade) {
+    fadeA = 1 - (now - PR.fade.t0) / ROUTE_FADE;
+    if (fadeA <= 0) { PR.fade = null; return; }
+    list = PR.fade.list;
+  }
+  if (!list.length) return;
+  globe.frame();
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const heads = [];
+  for (const r of list) {
+    const t = r.tf ?? now, g = r.t0 ? Math.max(0, Math.min(1, (t - r.t0) / ROUTE_GROW)) : 1;
+    const e = Math.max(0.001, 1 - Math.pow(1 - g, 2.4));
+    const hot = r.t0 ? (g < 1 ? 1 : Math.max(0, 1 - (t - r.t0 - ROUTE_GROW) / ROUTE_HOT)) : 0;   // только что прилетела — ещё горит
+    const xy = routeXY(r, g < 1 ? Math.round(e * 400) / 400 : 1);
+    const core = r.lived ? 2.4 : 1.7;
+    // за шаром — тонко и тускло (как в «Планах»)
+    ctx.globalAlpha = fadeA * (0.22 + 0.2 * hot); ctx.lineWidth = 1; ctx.strokeStyle = '#F2A541';
+    strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
+    const front = xy.map(p => [p[0], p[1], !p[2]]);
+    ctx.globalAlpha = fadeA; ctx.lineWidth = core + 3; ctx.strokeStyle = 'rgba(11, 19, 43,0.5)'; strokePts(ctx, front);   // подложка: читается на снимке и на янтарной заливке своих стран
+    if (hot > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fadeA * hot; ctx.lineWidth = core * 4.5; ctx.strokeStyle = 'rgba(217, 119, 6,0.3)'; strokePts(ctx, front);   // свечение #D97706
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = fadeA * (0.7 + 0.3 * hot); ctx.lineWidth = core + 0.6 * hot; ctx.strokeStyle = hot > 0 ? '#F2A541' : '#F5BC6A'; strokePts(ctx, front);   // остывшая — чуть светлее янтаря: видна на своих (янтарных) странах
+    // «кометный» конец: последняя пятая часть — светлее и толще, на конце — яркая голова
+    if (g < 1) {
+      const tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
+      ctx.globalAlpha = fadeA; ctx.lineWidth = core + 1; ctx.strokeStyle = '#F4D6B0'; strokePts(ctx, tail);
+      const hd = xy[xy.length - 1]; if (!hd[2]) heads.push(hd);
+    } else if (hot > 0) { const hd = xy[xy.length - 1]; if (!hd[2]) heads.push([hd[0], hd[1], hot]); }
+  }
+  for (const [x, y, k] of heads) {
+    const a = fadeA * (typeof k === 'number' ? k : 1), gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
+    gr.addColorStop(0, 'rgba(255, 240, 214,0.95)'); gr.addColorStop(0.35, 'rgba(242, 165, 65,0.55)'); gr.addColorStop(1, 'rgba(217, 119, 6,0)');
+    ctx.globalAlpha = a; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = '#FFF6E8'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
 function flyToWish() {
   flyToWish.ok = false;
   const pts = store.all.filter(c => c.status === 'wish').map(c => countryCenter(c.id)).filter(Boolean);
@@ -745,6 +857,7 @@ function syncGlobe() {
   const sc = ui.selected && store.country(ui.selected);
   // места — все одинаковые янтарные пины (тип места в данных остаётся, но не показывается)
   globe.markers = sc ? sc.places.filter(p => p.lat != null).map(p => ({ lon: p.lon, lat: p.lat, name: p.name, place: p.id })) : [];
+  syncPathRoutes();
   globe.dirty = true;
 }
 
@@ -863,6 +976,7 @@ function loop(t) {
     globe.dirty = true;
   }
   if (globe.arcT0 && globe._plansTo === 1 && t < globe.arcT0 + 600 + 60 * globe.wishMarks.length) globe.dirty = true;
+  if (pathRoutes.busy && t < pathRoutes.busy) globe.dirty = true;   // v65: дуги «Пути» растут или гаснут
   if (sheet.animating) stepSheet(t);
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
   const moving = introRunning || !!spin || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin();
@@ -1245,7 +1359,9 @@ function pathView() {
       for (; ei < evs.length; ei++) {
         const c = evs[ei];
         show(yi - 1, c); eventCard(c);
-        { const fit = globe.fitFor((globe.hi || globe.lo).get(c.id) || [], c.cities);   // умеренное приближение: видно соседей
+        { // v65: с маршрутами в кадр берётся и начало дуги (дом или предыдущая страна) — видно, откуда она вылетает
+          const from = pathRoutes.on ? (store.data.home || P.dated[P.dated.indexOf(c) - 1]?.cities[0]) : null;
+          const fit = globe.fitFor((globe.hi || globe.lo).get(c.id) || [], from ? [...c.cities, from] : c.cities);   // умеренное приближение: видно соседей
           if (fit) flyTo(fit.lon, Math.max(-40, Math.min(60, fit.lat)), Math.max(globe.flat ? flatOverviewK() : 1.1, Math.min(3.2, zoomForRadius(Math.max(fit.rad * 1.6, 0.12), globe.baseR, availHalf())))); }
         await wait(anim ? Math.min(1600, anim.dur) : 900);
         if (my !== pathRun) return;
@@ -1256,7 +1372,7 @@ function pathView() {
     }
     setPlaying(false); yi = P.Y0; ei = 0; finale();
   };
-  play.onclick = () => { if (pathPlaying) { setPlaying(false); pathRun++; } else { setPlaying(true); run(); } };
+  play.onclick = () => { if (pathPlaying) { setPlaying(false); pathRun++; freezePathRoutes(); globe.dirty = true; } else { setPlaying(true); run(); } };
   restart.onclick = () => { pathRun++; yi = P.Y0; ei = 0; setPlaying(true); run(); };
   // выбрать год: протяжка по графику, клавиши, тап по году в ленте
   const pick = (y) => {
@@ -1287,6 +1403,10 @@ function pathView() {
     return wrap;
   }
   wrap.append(h('div', { class: 'path-card' }, h('div', { class: 'info' }, kick, name, sub), h('div', { class: 'ctl' }, restart, play)), curve);
+  // v65: маршруты на глобусе — дуги из дома к странам по мере загорания (по умолчанию выключено, запоминается)
+  wrap.append(h('label', { class: 'check-row path-routes' },
+    h('input', { type: 'checkbox', checked: pathRoutes.on, onchange: e => setPathRoutes(e.target.checked) }),
+    h('span', null, 'Показать маршруты')));
   if (P.undated.length) wrap.append(h('button', { class: 'prompt-row', onclick: openQuickYears },
     h('span', { class: 'ico' }, ico('calendar', 20)),
     h('div', null, h('div', { class: 't' }, `${P.undated.length} ${plural(P.undated.length, 'страна', 'страны', 'стран')} без года`),
