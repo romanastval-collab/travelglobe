@@ -5,7 +5,8 @@ const FS = `
 precision highp float;
 uniform sampler2D tex; uniform sampler2D water; uniform sampler2D mask;
 uniform float hasMask;
-uniform float plans;     // v48: 0 — свои страны, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
+uniform float plans;
+uniform vec4 glow;       // v52: свечение — x: сила ореола, y: ширина, z: кайма по краю диска, w: «холоднее» (0…1)     // v48: 0 — свои страны, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
 uniform vec2 center; uniform float R; uniform float dpr;
 uniform vec4 rot;          // c0, s0, cp, sp
 uniform float mode;        // 0 — ночь, 1 — спутник
@@ -28,8 +29,8 @@ void main() {
     if (r2 > 1.0) {
       // атмосфера: мягкий ореол за краем диска
       float d = (sqrt(r2) - 1.0) * R / dpr;
-      float a = exp(-d / 14.0) * 0.30 + exp(-d / 46.0) * 0.08;
-      vec3 ac = mode < 0.5 ? vec3(0.36, 0.66, 0.87) : vec3(0.36, 0.75, 0.87);
+      float a = (exp(-d / (14.0 * glow.y)) * 0.30 + exp(-d / (46.0 * glow.y)) * 0.08) * glow.x;
+      vec3 ac = mix(mode < 0.5 ? vec3(0.36, 0.66, 0.87) : vec3(0.36, 0.75, 0.87), vec3(0.62, 0.80, 1.0), glow.w);
       gl_FragColor = vec4(ac * a, a);
       return;
     }
@@ -63,7 +64,7 @@ void main() {
     vec3 wished = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.75) * 0.82;
     col = mix(mix(other, wished, wish), lit, mine);
     col *= 0.84 + 0.28 * diff;
-    col = mix(col, vec3(0.3, 0.6, 0.82), rim * 0.35);
+    col = mix(col, vec3(0.3, 0.6, 0.82), rim * 0.35 * glow.z / 0.6);
   } else {
     // спутник: ваши страны в полном цвете, чужая суша приглушена, океан не трогаем
     col *= 0.28 + 0.95 * diff;
@@ -74,7 +75,7 @@ void main() {
     // блик воды вдвое слабее и гаснет при приближении (иначе — огромное белое пятно)
     col += (1.0 - flat1) * water * pow(max(dot(n, H), 0.0), 60.0) * 0.275 * clamp(1.6 - R / (dpr * 300.0), 0.0, 1.0) * vec3(0.9, 0.95, 1.0);
     // кайма — голубой палитры #5BC0DE
-    col = mix(col, vec3(0.357, 0.753, 0.871), rim * 0.6);
+    col = mix(col, mix(vec3(0.357, 0.753, 0.871), vec3(0.62, 0.80, 1.0), glow.w), rim * glow.z);
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -88,6 +89,8 @@ export class Earth {
     this.tex = {}; this.ready = {};
     this.gen = 0;            // «поколение» контекста: картинка, догрузившаяся после потери контекста, не попадёт в новый
     this.mode = 'night';
+    // v52: параметры свечения (ореол, ширина, кайма, холоднее); по умолчанию — как было. Варианты для Романа — в отчёте
+    this.glow = { a: 1, w: 1, rim: 0.6, cool: 0 };
     if (!gl) return;
     // iOS может отобрать WebGL при нехватке памяти или в фоне — тогда рисуем «схему», а после возврата перезагружаем
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gen++; this.ok = false; this.tex = {}; this.ready = {}; this.maskTex = null; this.onchange && this.onchange(); });
@@ -108,7 +111,7 @@ export class Earth {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll']) this.u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll']) this.u[n] = gl.getUniformLocation(pr, n);
     gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2);
     if (this.maskCanvas) this.setMask(this.maskCanvas);
   }
@@ -182,6 +185,7 @@ export class Earth {
     if (this.maskTex) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex); }
     gl.uniform1f(this.u.hasMask, this.maskTex ? 1 : 0);
     gl.uniform1f(this.u.plans, g.plans || 0);
+    { const G = this.glow; gl.uniform4f(this.u.glow, G.a, G.w, G.rim, G.cool); }
     gl.uniform2f(this.u.center, g.cx * d, (this.h - g.cy) * d);
     gl.uniform1f(this.u.R, g.R * d);
     gl.uniform1f(this.u.dpr, d);

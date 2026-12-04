@@ -445,6 +445,7 @@ export class Globe {
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
     }
 
+    if (this.drawArcs) this.drawArcs(ctx);   // v52: маршруты «Планов» — под пинами и каплями
     this.drawPins(ctx);
     this.dirty = !!this.ignite || !!this._ctr || !!this._plansAnim;   // пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
   }

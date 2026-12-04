@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '51';
+const VERSION = '52';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -126,6 +126,7 @@ async function boot() {
   { const c0 = introHub() || NO_HUB;
     globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) }); }
   globe.lo = prepareRings(lo);
+  globe.drawArcs = drawWishArcs;
   setupEarth();
   setupSheet();
   layout();
@@ -135,7 +136,7 @@ async function boot() {
   store.onChange(() => { syncGlobe(); renderSheet(); });
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, photos, ui, select };
+  window._dbg = { globe, store, photos, ui, select, get earth() { return earth; } };
   try { if (localStorage.getItem('world-view') === 'flat') { globe.flat = true; } } catch { }
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
@@ -446,7 +447,9 @@ function openMapPopover() {
   const cur = earth ? earth.mode : 'scheme';
   const mc = $('#mapctl').getBoundingClientRect();
   const opts = [['night', 'Ночь', 'Огни городов', 'img/earth-night.jpg'], ['day', 'Спутник', 'Снимок NASA', 'img/earth-day.jpg'], ['scheme', 'Схема', 'Контрастные границы', null]].filter(o => earth || o[0] === 'scheme');
-  const pop = h('div', { class: 'popover', role: 'menu', style: `bottom:${appH() - mc.bottom}px` }, opts.map(([k, t, sub, img]) =>
+  // v52: меню — над кнопкой, по её правому краю, с зазором 8 px
+  const bm = $('#btn-map').getBoundingClientRect();
+  const pop = h('div', { class: 'popover', role: 'menu', style: `bottom:${appH() - bm.top + 8}px;right:${innerWidth - mc.right}px` }, opts.map(([k, t, sub, img]) =>
     // выбранный слой — как «Были»: плашка #314462 на всю строку, название янтарём; без галочки (v42)
     h('button', { role: 'menuitemradio', class: k === cur ? 'on' : null, 'aria-checked': k === cur ? 'true' : 'false', onclick: () => { close(); if (k !== cur) setMapMode(k); } },
       h('span', { class: 'thumb' + (img ? '' : ' scheme'), style: img ? `background-image:url(${img})` : '' }),
@@ -459,6 +462,8 @@ function openMapPopover() {
       onclick: () => { close(); setView(k); } }, t)));
   pop.prepend(seg, h('div', { class: 'pop-sep' }));
   document.body.append(pop);
+  // не влезло над кнопкой (шторка опущена низко не бывает, но экран маленький) — прижимаем к верху, под шапку
+  { const r = pop.getBoundingClientRect(), minTop = (sheet.sat || 0) + 8; if (r.top < minTop) pop.style.bottom = `${appH() - minTop - r.height}px`; }
   requestAnimationFrame(() => pop.classList.add('show'));
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
 }
@@ -499,10 +504,60 @@ function syncPlans() {
   const on = !introRunning && ui.tab === 'plans' && sheet.snap !== 'peek' && !pathState;
   if (globe && (globe._plansTo === 1) !== on) {
     globe.setPlans(on); globeLabel();
-    // v49: глобус поворачивается к странам «Хочу», а при уходе с «Планов» — обратно к своим
-    if (!ui.selected) { if (on) flyToWish(); else if (syncPlans.flew) flyOverview(); }
-    syncPlans.flew = on && !ui.selected && !!flyToWish.ok;
+    // v52: в «Планах» глобус встаёт домом в центр (k = 1 — видно все маршруты); без дома — к странам «Хочу», как в v49.
+    // При уходе с «Планов» — обратно к своим
+    if (!ui.selected) { if (on) { if (!flyToHome()) flyToWish(); } else if (syncPlans.flew) flyOverview(); }
+    syncPlans.flew = on && !ui.selected && (!!flyToHome.ok || !!flyToWish.ok);
   }
+}
+function flyToHome() {
+  const hm = store.data.home;
+  flyToHome.ok = !!hm && store.all.some(c => c.status === 'wish');
+  if (!flyToHome.ok) return false;
+  if (globe.flat) flyTo(hm.lon, 8, flatOverviewK()); else flyTo(hm.lon, Math.max(-60, Math.min(60, hm.lat)), 1);
+  return true;
+}
+// v52: маршруты «Планов» — от дома к каждой стране «Хочу» по большому кругу, приподнятые над Землёй (как на заставке).
+// Только в «Планах» (решение Романа): голубые, растут из дома вместе с кроссфейдом, при уходе — гаснут.
+function wishArcPts(a, b, e) {
+  const dot0 = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+  if (!globe.flat) {
+    // как дуги заставки (arcPoints), но строже с горизонтом: на обратной стороне Земли маршрут прячется, а не уходит в небо
+    const om = Math.acos(dot0), so = Math.sin(om) || 1, N = Math.max(14, Math.round(om * 40)), pts = [];
+    const hmax = 0.18 * Math.min(1, om / 1.0), w = globe.R;
+    for (let i = 0; i <= N; i++) {
+      const t = Math.min(e, i / N), k1 = Math.sin((1 - t) * om) / so, k2 = Math.sin(t * om) / so;
+      const q = globe.view(a[0] * k1 + b[0] * k2, a[1] * k1 + b[1] * k2, a[2] * k1 + b[2] * k2), L = Math.min(1 + hmax * Math.sin(Math.PI * t), 0.995 / Math.sqrt(Math.max(1e-6, 1 - q[2] * q[2])));   // не выходит за край диска: у горизонта ложится на Землю
+      pts.push([globe.cx + w * L * q[0], globe.cy - w * L * q[1], q[2] > 0.02]);
+      if (t >= e) break;
+    }
+    return pts;
+  }
+  const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
+  const N = Math.max(14, Math.round(om * 36)), pts = [];
+  let px = null;
+  for (let i = 0; i <= N; i++) {
+    const t = Math.min(e, i / N), k1 = Math.sin((1 - t) * om) / so, k2 = Math.sin(t * om) / so;
+    const x = a[0] * k1 + b[0] * k2, y = a[1] * k1 + b[1] * k2, z = a[2] * k1 + b[2] * k2;
+    const p = globe.project(Math.atan2(y, x) * 180 / Math.PI, Math.asin(Math.max(-1, Math.min(1, z))) * 180 / Math.PI);
+    if (px != null && Math.abs(p.x - px) > globe.w / 2) pts.push([p.x, p.y, false]);   // переход через край карты
+    pts.push([p.x, p.y, true]); px = p.x;
+    if (t >= e) break;
+  }
+  return pts;
+}
+function drawWishArcs(ctx) {
+  const m = globe.plans, hm = store.data.home;
+  if (m <= 0 || !hm || !globe.wishMarks.length) return;
+  const a = toVec(hm.lon, hm.lat);
+  const g = globe._plansTo === 1 ? m : 1, e = 1 - Math.pow(1 - g, 2);   // появляются — растут из дома; уходят — просто гаснут
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const w of globe.wishMarks) {
+    const pts = wishArcPts(a, toVec(w.lon, w.lat), Math.max(0.001, e));
+    ctx.globalAlpha = m; ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(11, 19, 43,0.45)'; strokePts(ctx, pts);   // тёмная подложка: линия читается на снимке
+    ctx.lineWidth = 2; ctx.strokeStyle = '#5BC0DE'; strokePts(ctx, pts);
+  }
+  ctx.restore();
 }
 function flyToWish() {
   flyToWish.ok = false;
@@ -1178,13 +1233,8 @@ function fitFull() {
   if (!sheet.fullMax) return;
   let f = sheet.fullMax;
   const body = $('#sheet-body'), inner = body?.firstElementChild;
-  // v42: «Даты» — середина шторки выше: карточка года и весь график «Река времени» видны целиком (высота графика постоянная — не прыгает)
-  let mid = sheet.midBase || sheet.snaps.mid;
-  const cv = !ui.selected && ui.tab === 'years' && body ? body.querySelector('.path .curve') : null;
-  if (cv && cv.getBoundingClientRect().height) {   // у SVG нет offsetHeight
-    const need = Math.ceil(cv.getBoundingClientRect().bottom - $('#sheet').getBoundingClientRect().top + body.scrollTop + 12 + sheet.sab);
-    mid = Math.max(mid, Math.min(sheet.fullMax - 48, need));
-  }
+  // v52: середина шторки одна для всех вкладок (раньше «Даты» поднимались выше под график)
+  const mid = sheet.midBase || sheet.snaps.mid;
   sheet.snaps.mid = mid;
   if (!ui.selected && (ui.tab === 'plans' || ui.tab === 'years') && inner) {
     const cs = getComputedStyle(body);
@@ -1230,8 +1280,8 @@ function safeZones() {
 }
 let lastCompact = null, lastOverview = null, lastZoomed = null;
 function updateChrome() {
-  const compact = sheet.y > sheet.snaps.mid + 20 || !!ui.selected || globe.k > 1.6;
-  if (compact !== lastCompact) { $('#topbar').classList.toggle('compact', compact); lastCompact = compact; safeZones(); setTimeout(safeZones, 320); }
+  // v52: шапка «34 страны / 118 городов…» никогда не меняет размер и место (раньше класс compact уменьшал её при поднятой
+  // шторке, выбранной стране и приближении — отсюда «прыжки» при смене вкладок). Высокая шторка просто перекрывает её.
   // мягкое затемнение под шапкой — только когда карта приближена (светлая суша под текстом); на общем виде без тени
   const zoomed = globe.k > (globe.flat ? flatOverviewK() : 1) * 1.25;
   if (zoomed !== lastZoomed) { $('#topbar').classList.toggle('zoomed', zoomed); lastZoomed = zoomed; }
@@ -2800,14 +2850,14 @@ function openSettings(inline = false) {
     });
   };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  // v50: верх Профиля — четыре строки-плашки (как до v48): иконка слева, название, значение под ним, шеврон
+  // v52: верх Профиля — одна карточка из четырёх строк, как в Настройках iPhone: общий фон, разделители от текста
   const G_WORD = { m: 'Мужской · «был»', f: 'Женский · «была»' };
-  const tile = (k, title, value, onclick) => h('button', { class: 'row single prof-row', onclick, 'aria-label': `${title}: ${value}` },
+  const tile = (k, title, value, onclick) => h('button', { class: 'row prof-row', onclick, 'aria-label': `${title}: ${value}` },
     h('span', { class: 'lead', html: uiSvg(k) }),
     h('div', { class: 'main' }, h('div', { class: 't' }, title), h('div', { class: 's' }, value)),
     h('span', { class: 'chev', html: svg.chev }));
   const nC = store.countries.length;
-  const tiles = h('div', { class: 'prof-rows' },
+  const tiles = h('div', { class: 'list prof-rows' },
     tile('name', 'Имя', (store.data.ownerName || '').trim() || 'Не указано', openNameEditor),
     tile('gender', 'Пол', G_WORD[store.data.gender] || 'Не указан · «были»', openGenderPicker),
     tile('home', 'Дом', store.data.home ? store.data.home.name : 'Не указан', () => openAdd({ mode: 'home' })),
