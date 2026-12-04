@@ -740,3 +740,8 @@ body.aiming #topbar * { pointer-events: none !important; }
 /* v54: заголовок вкладки на одной высоте везде — строка заголовка 36 px независимо от кнопки справа (+ Страны, ▶ ⏮) */
 .tab-head { height: 36px; }
 .path-card .name { height: 36px; line-height: 36px; }
+/* v56: при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
+#topbar { transition: opacity .3s var(--ease); }
+#topbar.zoom-hide { opacity: 0; }
+#topbar.zoom-hide, #topbar.zoom-hide * { pointer-events: none !important; }
+@media (prefers-reduced-motion: reduce) { #topbar { transition: none; } }

@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '55';
+const VERSION = '56';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -1333,18 +1333,22 @@ function safeZones() {
   if (st) {   // рамка #stats уже строки фактов — берём объединение всех её строк
     let l = Infinity, rr = -Infinity, b = 0;
     for (const el of [st, ...st.children]) { const r = el.getBoundingClientRect(); if (!r.width) continue; l = Math.min(l, r.left); rr = Math.max(rr, r.right); b = Math.max(b, r.bottom); }
-    if (b) globe.headerBox = [l - 8, 0, rr + 8, b + 6];
+    globe.headerBox = b && !lastHideTop ? [l - 8, 0, rr + 8, b + 6] : null;   // шапка скрыта при приближении — метки «Хочу» под ней можно рисовать
   }
   const a = globe.avoid, n = [[0, 0, W, hdr], [W - 60, 0, W, right]];
   if (!a || a.some((b, i) => b.some((v, j) => v !== n[i][j]))) { globe.avoid = n; globe.dirty = true; }
 }
-let lastCompact = null, lastOverview = null, lastZoomed = null;
+let lastCompact = null, lastOverview = null, lastZoomed = null, lastHideTop = null;
 function updateChrome() {
   // v52: шапка «34 страны / 118 городов…» никогда не меняет размер и место (раньше класс compact уменьшал её при поднятой
   // шторке, выбранной стране и приближении — отсюда «прыжки» при смене вкладок). Высокая шторка просто перекрывает её.
   // мягкое затемнение под шапкой — только когда карта приближена (светлая суша под текстом); на общем виде без тени
   const zoomed = globe.k > (globe.flat ? flatOverviewK() : 1) * 1.25;
   if (zoomed !== lastZoomed) { $('#topbar').classList.toggle('zoomed', zoomed); lastZoomed = zoomed; }
+  // v56: карта приближена (k заметно больше обзорного) или выбрана страна/город — шапка «34 страны…», «+» и тень плавно уходят
+  // (только прозрачность, без сдвига и масштаба — правило v52); вернулись к обзору — плавно возвращаются
+  const hideTop = !aim && (globe.k > (globe.flat ? flatOverviewK() : 1) * 1.6 || !!ui.selected);
+  if (hideTop !== lastHideTop) { $('#topbar').classList.toggle('zoom-hide', hideTop); lastHideTop = hideTop; safeZones(); }
   const showOv = !!ui.selected || globe.k > 1.2;
   if (showOv !== lastOverview) { $('#btn-overview').classList.toggle('off', !showOv); lastOverview = showOv; placeMapCtl(); }
 }
