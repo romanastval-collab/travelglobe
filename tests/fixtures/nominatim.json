@@ -1,0 +1,649 @@
+{
+ "_note": "СИНТЕТИКА: ответы составлены вручную по формату API (сеть из шелла закрыта), координаты и названия — правдоподобные, не записаны с сервера.",
+ "эйфелева башня": [
+  {
+   "place_id": 1009,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1010,
+   "lat": "48.8582599",
+   "lon": "2.2945006",
+   "category": "man_made",
+   "type": "tower",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "man_made",
+   "name": "Эйфелева башня",
+   "display_name": "Эйфелева башня, Авеню Анатоль Франс, Париж, Франция",
+   "address": {
+    "country": "Франция",
+    "country_code": "fr",
+    "city": "Париж",
+    "road": "Авеню Анатоль Франс"
+   }
+  }
+ ],
+ "колизей": [
+  {
+   "place_id": 1013,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1014,
+   "lat": "41.8902142",
+   "lon": "12.4923261",
+   "category": "tourism",
+   "type": "attraction",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "tourism",
+   "name": "Колизей",
+   "display_name": "Колизей, Пьяцца дель Колоссео, Рим, Италия",
+   "address": {
+    "country": "Италия",
+    "country_code": "it",
+    "city": "Рим",
+    "road": "Пьяцца дель Колоссео"
+   }
+  }
+ ],
+ "эрмитаж": [
+  {
+   "place_id": 1025,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1026,
+   "lat": "59.9398000",
+   "lon": "30.3146000",
+   "category": "tourism",
+   "type": "museum",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "tourism",
+   "name": "Государственный Эрмитаж",
+   "display_name": "Государственный Эрмитаж, Дворцовая набережная, Санкт-Петербург, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Санкт-Петербург",
+    "road": "Дворцовая набережная"
+   }
+  },
+  {
+   "place_id": 1027,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1028,
+   "lat": "55.7708000",
+   "lon": "37.6102000",
+   "category": "leisure",
+   "type": "park",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "leisure",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Каретный Ряд, Москва, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Москва",
+    "road": "Каретный Ряд"
+   }
+  },
+  {
+   "place_id": 1029,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1030,
+   "lat": "55.0300000",
+   "lon": "82.9200000",
+   "category": "shop",
+   "type": "clothes",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "shop",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Новосибирск, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Новосибирск"
+   }
+  }
+ ],
+ "красная площадь": [
+  {
+   "place_id": 1034,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1035,
+   "lat": "55.7539303",
+   "lon": "37.6207950",
+   "category": "place",
+   "type": "square",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "square",
+   "name": "Красная площадь",
+   "display_name": "Красная площадь, Москва, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Москва"
+   }
+  },
+  {
+   "place_id": 1036,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1037,
+   "lat": "57.6265000",
+   "lon": "39.8938000",
+   "category": "place",
+   "type": "square",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "square",
+   "name": "Красная площадь",
+   "display_name": "Красная площадь, Ярославль, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Ярославль"
+   }
+  }
+ ],
+ "рим": [
+  {
+   "place_id": 1040,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1041,
+   "lat": "41.8933203",
+   "lon": "12.4829321",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Рим",
+   "display_name": "Рим, Лацио, Италия",
+   "address": {
+    "country": "Италия",
+    "country_code": "it",
+    "state": "Лацио"
+   }
+  },
+  {
+   "place_id": 1042,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1043,
+   "lat": "46.3300000",
+   "lon": "18.9500000",
+   "category": "place",
+   "type": "village",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "village",
+   "name": "Рим",
+   "display_name": "Рим, Венгрия",
+   "address": {
+    "country": "Венгрия",
+    "country_code": "hu"
+   }
+  }
+ ],
+ "париж": [
+  {
+   "place_id": 1047,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1048,
+   "lat": "48.8534951",
+   "lon": "2.3483915",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Париж",
+   "display_name": "Париж, Иль-де-Франс, Франция",
+   "address": {
+    "country": "Франция",
+    "country_code": "fr",
+    "state": "Иль-де-Франс"
+   }
+  },
+  {
+   "place_id": 1049,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1050,
+   "lat": "33.6600000",
+   "lon": "-95.5500000",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Париж",
+   "display_name": "Париж, Техас, США",
+   "address": {
+    "country": "США",
+    "country_code": "us",
+    "state": "Техас"
+   }
+  }
+ ],
+ "мадрид": [
+  {
+   "place_id": 1054,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1055,
+   "lat": "40.4167047",
+   "lon": "-3.7035825",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Мадрид",
+   "display_name": "Мадрид, Мадрид, Испания",
+   "address": {
+    "country": "Испания",
+    "country_code": "es",
+    "state": "Мадрид"
+   }
+  }
+ ],
+ "тбилиси": [
+  {
+   "place_id": 1059,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1060,
+   "lat": "41.6934591",
+   "lon": "44.8014495",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Тбилиси",
+   "display_name": "Тбилиси, Грузия",
+   "address": {
+    "country": "Грузия",
+    "country_code": "ge"
+   }
+  }
+ ],
+ "нью-йорк": [
+  {
+   "place_id": 1063,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1064,
+   "lat": "40.7127281",
+   "lon": "-74.0060152",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Нью-Йорк",
+   "display_name": "Нью-Йорк, Нью-Йорк, США",
+   "address": {
+    "country": "США",
+    "country_code": "us",
+    "state": "Нью-Йорк"
+   }
+  }
+ ],
+ "франция": [
+  {
+   "place_id": 1067,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1068,
+   "lat": "46.6033540",
+   "lon": "1.8883335",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "country",
+   "name": "Франция",
+   "display_name": "Франция, Франция",
+   "address": {
+    "country": "Франция",
+    "country_code": "fr"
+   }
+  }
+ ],
+ "барселона": [
+  {
+   "place_id": 1070,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1071,
+   "lat": "41.3828939",
+   "lon": "2.1774322",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Барселона",
+   "display_name": "Барселона, Каталония, Испания",
+   "address": {
+    "country": "Испания",
+    "country_code": "es",
+    "state": "Каталония"
+   }
+  }
+ ],
+ "стамбул": [
+  {
+   "place_id": 1075,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1076,
+   "lat": "41.0091982",
+   "lon": "28.9662187",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Стамбул",
+   "display_name": "Стамбул, Турция",
+   "address": {
+    "country": "Турция",
+    "country_code": "tr"
+   }
+  }
+ ],
+ "дубай": [
+  {
+   "place_id": 1078,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1079,
+   "lat": "25.2653471",
+   "lon": "55.2924914",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "city",
+   "name": "Дубай",
+   "display_name": "Дубай, ОАЭ",
+   "address": {
+    "country": "ОАЭ",
+    "country_code": "ae"
+   }
+  }
+ ],
+ "лувр": [
+  {
+   "place_id": 1084,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1085,
+   "lat": "48.8611473",
+   "lon": "2.3380277",
+   "category": "tourism",
+   "type": "museum",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "tourism",
+   "name": "Лувр",
+   "display_name": "Лувр, Rue de Rivoli, Париж, Франция",
+   "address": {
+    "country": "Франция",
+    "country_code": "fr",
+    "city": "Париж",
+    "road": "Rue de Rivoli"
+   }
+  }
+ ],
+ "статуя свободы": [
+  {
+   "place_id": 1096,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1097,
+   "lat": "40.6892534",
+   "lon": "-74.0445405",
+   "category": "tourism",
+   "type": "attraction",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "tourism",
+   "name": "Статуя Свободы",
+   "display_name": "Статуя Свободы, Нью-Йорк, США",
+   "address": {
+    "country": "США",
+    "country_code": "us",
+    "city": "Нью-Йорк"
+   }
+  }
+ ],
+ "акрополь": [
+  {
+   "place_id": 1100,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1101,
+   "lat": "37.9715000",
+   "lon": "23.7257000",
+   "category": "historic",
+   "type": "archaeological_site",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "historic",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Афины, Греция",
+   "address": {
+    "country": "Греция",
+    "country_code": "gr",
+    "city": "Афины"
+   }
+  }
+ ],
+ "мачу-пикчу": [
+  {
+   "place_id": 1105,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1106,
+   "lat": "-13.1631000",
+   "lon": "-72.5450000",
+   "category": "historic",
+   "type": "archaeological_site",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "historic",
+   "name": "Мачу-Пикчу",
+   "display_name": "Мачу-Пикчу, Перу",
+   "address": {
+    "country": "Перу",
+    "country_code": "pe"
+   }
+  }
+ ],
+ "петергоф": [
+  {
+   "place_id": 1108,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "relation",
+   "osm_id": 1109,
+   "lat": "59.8833000",
+   "lon": "29.9000000",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.5,
+   "addresstype": "town",
+   "name": "Петергоф",
+   "display_name": "Петергоф, Санкт-Петербург, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "state": "Санкт-Петербург"
+   }
+  }
+ ],
+ "стадион лужники": [
+  {
+   "place_id": 1112,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1113,
+   "lat": "55.7158000",
+   "lon": "37.5537000",
+   "category": "leisure",
+   "type": "stadium",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "leisure",
+   "name": "Лужники",
+   "display_name": "Лужники, улица Лужники, Москва, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Москва",
+    "road": "улица Лужники"
+   }
+  }
+ ],
+ "собор святого петра": [
+  {
+   "place_id": 1123,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1124,
+   "lat": "41.9022000",
+   "lon": "12.4539000",
+   "category": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "amenity",
+   "name": "Собор Святого Петра",
+   "display_name": "Собор Святого Петра, Ватикан, Ватикан",
+   "address": {
+    "country": "Ватикан",
+    "country_code": "va",
+    "city": "Ватикан"
+   }
+  },
+  {
+   "place_id": 1125,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1126,
+   "lat": "46.2011000",
+   "lon": "6.1484000",
+   "category": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "amenity",
+   "name": "Собор Святого Петра",
+   "display_name": "Собор Святого Петра, Женева, Швейцария",
+   "address": {
+    "country": "Швейцария",
+    "country_code": "ch",
+    "city": "Женева"
+   }
+  }
+ ],
+ "кремль": [
+  {
+   "place_id": 1132,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1133,
+   "lat": "55.7520000",
+   "lon": "37.6175000",
+   "category": "historic",
+   "type": "castle",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "historic",
+   "name": "Московский Кремль",
+   "display_name": "Московский Кремль, Москва, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Москва"
+   }
+  },
+  {
+   "place_id": 1134,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1135,
+   "lat": "55.7996000",
+   "lon": "49.1064000",
+   "category": "historic",
+   "type": "castle",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "historic",
+   "name": "Казанский Кремль",
+   "display_name": "Казанский Кремль, Казань, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Казань"
+   }
+  }
+ ],
+ "собор василия блаженного": [
+  {
+   "place_id": 1138,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1139,
+   "lat": "55.7525300",
+   "lon": "37.6230800",
+   "category": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "amenity",
+   "name": "Покровский собор",
+   "display_name": "Покровский собор, Москва, Россия",
+   "address": {
+    "country": "Россия",
+    "country_code": "ru",
+    "city": "Москва"
+   }
+  }
+ ],
+ "пражский град": [
+  {
+   "place_id": 1142,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "osm_type": "way",
+   "osm_id": 1143,
+   "lat": "50.0906000",
+   "lon": "14.4006000",
+   "category": "historic",
+   "type": "castle",
+   "place_rank": 30,
+   "importance": 0.5,
+   "addresstype": "historic",
+   "name": "Пражский Град",
+   "display_name": "Пражский Град, Прага, Чехия",
+   "address": {
+    "country": "Чехия",
+    "country_code": "cz",
+    "city": "Прага"
+   }
+  }
+ ]
+}

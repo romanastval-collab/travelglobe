@@ -1,0 +1,466 @@
+{
+ "_note": "СИНТЕТИКА: ответы составлены вручную по формату API (сеть из шелла закрыта), координаты и названия — правдоподобные, не записаны с сервера.",
+ "stadion bernabeu": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      8.6,
+      50.1
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1002,
+     "osm_key": "amenity",
+     "osm_value": "fuel",
+     "name": "Gas Station Stadion",
+     "countrycode": "DE",
+     "country": "Deutschland",
+     "type": "house",
+     "city": "Frankfurt"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.3,
+      48.8
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1003,
+     "osm_key": "amenity",
+     "osm_value": "car_wash",
+     "name": "Station de lavage",
+     "countrycode": "FR",
+     "country": "France",
+     "type": "house",
+     "city": "Paris"
+    }
+   }
+  ]
+ },
+ "bernabeu": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.68827,
+      40.45304
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1001,
+     "osm_key": "leisure",
+     "osm_value": "stadium",
+     "name": "Estadio Santiago Bernabéu",
+     "countrycode": "ES",
+     "country": "España",
+     "type": "house",
+     "city": "Madrid",
+     "street": "Paseo de la Castellana"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -0.481,
+      38.3452
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1004,
+     "osm_key": "amenity",
+     "osm_value": "dentist",
+     "name": "Clínica Dental Bernabeu",
+     "countrycode": "ES",
+     "country": "España",
+     "type": "house",
+     "city": "Alicante"
+    }
+   }
+  ]
+ },
+ "sagrada familiya": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.17436,
+      41.40363
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1018,
+     "osm_key": "amenity",
+     "osm_value": "place_of_worship",
+     "name": "Sagrada Família",
+     "countrycode": "ES",
+     "country": "España",
+     "type": "house",
+     "city": "Barcelona",
+     "street": "Carrer de Mallorca"
+    }
+   }
+  ]
+ },
+ "park guel": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.1527,
+      41.4139
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1021,
+     "osm_key": "leisure",
+     "osm_value": "park",
+     "name": "Park Güell",
+     "countrycode": "ES",
+     "country": "España",
+     "type": "house",
+     "city": "Barcelona"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.12,
+      41.38
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1022,
+     "osm_key": "amenity",
+     "osm_value": "pharmacy",
+     "name": "Güell",
+     "countrycode": "ES",
+     "country": "España",
+     "type": "house",
+     "city": "Barcelona"
+    }
+   }
+  ]
+ },
+ "muzey prado": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.69212,
+      40.4138
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1082,
+     "osm_key": "tourism",
+     "osm_value": "museum",
+     "name": "Museo Nacional del Prado",
+     "countrycode": "ES",
+     "country": "España",
+     "type": "house",
+     "city": "Madrid",
+     "street": "Paseo del Prado"
+    }
+   }
+  ]
+ },
+ "notr-dam": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.3499,
+      48.85296
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1088,
+     "osm_key": "amenity",
+     "osm_value": "place_of_worship",
+     "name": "Cathédrale Notre-Dame de Paris",
+     "countrycode": "FR",
+     "country": "France",
+     "type": "house",
+     "city": "Paris"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.3283,
+      48.8451
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1089,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "name": "Notre-Dame-des-Champs",
+     "countrycode": "FR",
+     "country": "France",
+     "type": "house",
+     "city": "Paris"
+    }
+   }
+  ]
+ },
+ "big ben": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -0.12462,
+      51.50072
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1093,
+     "osm_key": "tourism",
+     "osm_value": "attraction",
+     "name": "Big Ben",
+     "countrycode": "GB",
+     "country": "United Kingdom",
+     "type": "house",
+     "city": "London"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      0.12,
+      52.2
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1094,
+     "osm_key": "amenity",
+     "osm_value": "cafe",
+     "name": "Big Ben Café",
+     "countrycode": "GB",
+     "country": "United Kingdom",
+     "type": "house",
+     "city": "Cambridge"
+    }
+   }
+  ]
+ },
+ "stadion kamp nou": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.12282,
+      41.3809
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1116,
+     "osm_key": "leisure",
+     "osm_value": "stadium",
+     "name": "Spotify Camp Nou",
+     "countrycode": "ES",
+     "country": "España",
+     "type": "house",
+     "city": "Barcelona"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      4.8,
+      45.7
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1117,
+     "osm_key": "amenity",
+     "osm_value": "fuel",
+     "name": "Station Service",
+     "countrycode": "FR",
+     "country": "France",
+     "type": "house",
+     "city": "Lyon"
+    }
+   }
+  ]
+ },
+ "stadion": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      7.4646,
+      46.9632
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1118,
+     "osm_key": "leisure",
+     "osm_value": "stadium",
+     "name": "Stadion Wankdorf",
+     "countrycode": "CH",
+     "country": "Schweiz",
+     "type": "house",
+     "city": "Bern"
+    }
+   }
+  ]
+ },
+ "muzey van goga": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      4.88108,
+      52.3584
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1120,
+     "osm_key": "tourism",
+     "osm_value": "museum",
+     "name": "Van Gogh Museum",
+     "countrycode": "NL",
+     "country": "Nederland",
+     "type": "house",
+     "city": "Amsterdam",
+     "street": "Museumplein"
+    }
+   }
+  ]
+ },
+ "lissabon": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -9.1365919,
+      38.7077507
+     ]
+    },
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1130,
+     "osm_key": "place",
+     "osm_value": "city",
+     "name": "Lisboa",
+     "countrycode": "PT",
+     "country": "Portugal",
+     "type": "city",
+     "state": "Lisboa"
+    }
+   }
+  ]
+ },
+ "golden geyt": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -122.4786,
+      37.8197
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1145,
+     "osm_key": "man_made",
+     "osm_value": "bridge",
+     "name": "Golden Gate Bridge",
+     "countrycode": "US",
+     "country": "United States",
+     "type": "house",
+     "city": "San Francisco"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -122.4862,
+      37.7694
+     ]
+    },
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1146,
+     "osm_key": "leisure",
+     "osm_value": "park",
+     "name": "Golden Gate Park",
+     "countrycode": "US",
+     "country": "United States",
+     "type": "house",
+     "city": "San Francisco"
+    }
+   }
+  ]
+ }
+}

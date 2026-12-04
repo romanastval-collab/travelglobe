@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '67';
+const VERSION = '68';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -2468,7 +2468,7 @@ function openAdd(opts = {}) {
     const have = mineFor(item);
     if (have) { m.close(); openMine(have); return; }
     m.close();
-    if (item.kind === 'country') { const cat = store.byIso.get(item.iso2); if (cat) setTimeout(() => openConfirmCountry(cat, plansDefault(cat)), 200); return; }
+    if (item.kind === 'country') { const cat = store.byIso.get(item.iso2); if (cat) setTimeout(() => openConfirmCountry(cat), 200); return; }
     if (item.kind === 'city') { setTimeout(() => openConfirmCity({ name: item.name.slice(0, 80), lat: item.lat, lon: item.lon, iso2: item.iso2 }, ctx), 200); return; }
     setTimeout(() => openConfirmPlace({ ...item, typed: S.q }), 200);
   }
@@ -2497,7 +2497,7 @@ function openAdd(opts = {}) {
   const worldRow = (r) => {
     const have = !isHome && mineFor(r);
     const lead = r.kind === 'city' || r.kind === 'country' ? flag(r.iso2) : neutral(r.kind);
-    const word = r.kind === 'place' ? placeWord(r.cat) : { city: 'Город', address: 'Адрес', country: 'Страна' }[r.kind];
+    const word = r.kind === 'place' ? placeWord(r.cat, r.word) : { city: 'Город', address: 'Адрес', country: 'Страна' }[r.kind];
     return option((e) => pickWorld(r, e.currentTarget), lead, hl(r.name, S.q), [word, r.sub].filter(Boolean).join(' · '), have ? haveMark() : plusMark());
   };
   const msg = ([t, s], retryBtn) => h('div', { class: 'search-msg', role: 'status' }, h('span', { class: 'ico' }, ico('globe', 20)),
@@ -2534,7 +2534,7 @@ function openAdd(opts = {}) {
       // страны: свой список работает без сети, Photon добавляет страны по латинским названиям
       const cs = [...countries];
       for (const r of w) if (r.kind === 'country') { const cat = store.byIso.get(r.iso2); if (cat && !store.country(cat.id) && !cs.includes(cat)) cs.push(cat); }
-      out.push(group('Страны', cs.slice(0, 4).map(cat => option(() => { m.close(); setTimeout(() => openConfirmCountry(cat, plansDefault(cat)), 200); }, flag(cat.iso2), hl(cat.name, q), `Страна · ${cat.region}`, plusMark()))));
+      out.push(group('Страны', cs.slice(0, 4).map(cat => option(() => { m.close(); setTimeout(() => openConfirmCountry(cat), 200); }, flag(cat.iso2), hl(cat.name, q), `Страна · ${cat.region}`, plusMark()))));
       if (S.status === 'done' || S.status === 'offline' || S.status === 'error') {
         const nothing = S.status === 'done' && !fresh.length;
         if (nothing && !mine.length && !cs.length) out.push(h('div', { class: 'note empty-note' }, T.empty));
@@ -2818,8 +2818,6 @@ function openCountryPicker(defaultStatus, onPick) {
   draw();
 }
 
-// v67: во вкладке «Планы» новая страна из поиска «+» предлагается сразу как «Хочу» (уже отмеченные — со своим статусом)
-const plansDefault = (cat) => ui.tab === 'plans' && !store.country(cat.id) ? 'wish' : undefined;
 function openConfirmCountry(cat, defaultStatus) {
   const ex = store.country(cat.id);
   let status = defaultStatus || (ex ? ex.status : 'visited');
@@ -3071,6 +3069,13 @@ function addPhotoYears(c, x, years) {
 // v59 (решение Романа, вопрос 6 Б; pm.md В1–В2): фото рядом (≤ 60 км) со своим городом — в город; дальнее фото — в страну,
 // где оно снято (страна по контурам, без сети). Такой страны нет — добавляем её «Были», без городов. Фото дальше не кладём
 // в чужой город. Год из EXIF добавляется в годы страны. Итог — одним окном.
+// v68: места из Википедии приходят без страны — страна по контурам (как у фото), иначе по коду из статьи
+geo.locate = (lat, lon, iso2) => {
+  let c = null;
+  try { const id = globe && countryOfPoint(lat, lon); c = id ? store.byId.get(id) : null; } catch { }
+  c = c || (iso2 && store.byIso.get(iso2)) || null;
+  return c ? { iso2: c.iso2, country: c.name } : null;
+};
 function countryOfPoint(lat, lon) {
   const at = (la, lo) => { const id = globe.countryAt(((lo + 540) % 360) - 180, Math.max(-89.9, Math.min(89.9, la))); return id && store.byId.has(id) ? id : null; };
   const id0 = at(lat, lon); if (id0) return id0;

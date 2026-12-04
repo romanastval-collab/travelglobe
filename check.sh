@@ -4,7 +4,9 @@ set -e
 for f in js/*.js sw.js; do node --input-type=module --check < "$f" || { echo "Ошибка в $f"; exit 1; }; done
 for f in data/*.json manifest.webmanifest; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"; done
 # личные файлы: в корне — только белый список, в data/ только справочники, картинки только из img/ и icons/
-bad=$(git ls-files 2>/dev/null | grep -Ev '^(data/(catalog|borders-lo|borders-hi)\.json|(img|icons|fonts|js|css)/[^/]+|\.github/workflows/[^/]+\.yml|index\.html|sw\.js|manifest\.webmanifest|README\.md|DESIGN\.md|check\.sh|\.gitignore|\.nojekyll)$' || true)
+bad=$(git ls-files 2>/dev/null | grep -Ev '^(data/(catalog|borders-lo|borders-hi)\.json|(img|icons|fonts|js|css)/[^/]+|tests/[^/]+|tests/fixtures/[^/]+\.json|\.github/workflows/[^/]+\.yml|index\.html|sw\.js|manifest\.webmanifest|README\.md|DESIGN\.md|check\.sh|\.gitignore|\.nojekyll)$' || true)
 pics=$(git ls-files 2>/dev/null | grep -Ei '\.(jpe?g|heic|png|webp)$' | grep -Ev '^(img|icons)/' || true)
 if [ -n "$bad$pics" ]; then echo "Личные или лишние файлы в репозитории:"; echo "$bad $pics"; exit 1; fi
+# v68: поиск (js/geo.js) на записанных ответах tests/fixtures — без сети, ~2 с
+python3 tests/search_check.py > /dev/null || { python3 tests/search_check.py | grep -v '^ok'; exit 1; }
 echo "ok"

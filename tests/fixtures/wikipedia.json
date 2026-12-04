@@ -1,0 +1,1572 @@
+{
+ "_note": "СИНТЕТИКА: ответы составлены вручную по формату API (сеть из шелла закрыта), координаты и названия — правдоподобные, не записаны с сервера. Живая сверка 05.12: «бернабэу» в Википедии пусто (ищется «бернабеу»); у «Бурдж-Халифы» тип координат city.",
+ "стадион бернабэу": {
+  "batchcomplete": true
+ },
+ "бернабэу": {
+  "batchcomplete": true
+ },
+ "эйфелева башня": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1011,
+     "ns": 0,
+     "title": "Эйфелева башня",
+     "coordinates": [
+      {
+       "lat": 48.858222,
+       "lon": 2.2945,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ],
+     "description": "металлическая башня в центре Парижа",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1012,
+     "ns": 0,
+     "title": "Эйфель, Гюстав",
+     "description": "французский инженер",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "колизей": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1015,
+     "ns": 0,
+     "title": "Колизей",
+     "coordinates": [
+      {
+       "lat": 41.890278,
+       "lon": 12.492222,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ],
+     "description": "амфитеатр, памятник архитектуры Древнего Рима",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1016,
+     "ns": 0,
+     "title": "Колизей (кинотеатр)",
+     "coordinates": [
+      {
+       "lat": 59.9327,
+       "lon": 30.3514,
+       "primary": true,
+       "globe": "earth",
+       "country": "RU"
+      }
+     ],
+     "description": "кинотеатр в Санкт-Петербурге",
+     "descriptionsource": "local",
+     "index": 2
+    },
+    {
+     "pageid": 1017,
+     "ns": 0,
+     "title": "Колизей (значения)",
+     "pageprops": {
+      "disambiguation": ""
+     },
+     "index": 3
+    }
+   ]
+  }
+ },
+ "саграда фамилия": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1019,
+     "ns": 0,
+     "title": "Саграда Фамилия",
+     "coordinates": [
+      {
+       "lat": 41.403611,
+       "lon": 2.174444,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ],
+     "description": "храм в Барселоне",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1020,
+     "ns": 0,
+     "title": "Гауди, Антонио",
+     "description": "испанский архитектор",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "парк гуэль": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1023,
+     "ns": 0,
+     "title": "Парк Гуэль",
+     "coordinates": [
+      {
+       "lat": 41.414495,
+       "lon": 2.152695,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ],
+     "description": "парк в Барселоне",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1024,
+     "ns": 0,
+     "title": "Дворец Гуэль",
+     "coordinates": [
+      {
+       "lat": 41.378889,
+       "lon": 2.174167,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ],
+     "description": "дворец в Барселоне",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "эрмитаж": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1031,
+     "ns": 0,
+     "title": "Государственный Эрмитаж",
+     "coordinates": [
+      {
+       "lat": 59.939864,
+       "lon": 30.314566,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ],
+     "description": "музей изобразительного и декоративно-прикладного искусства в Санкт-Петербурге",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1032,
+     "ns": 0,
+     "title": "Эрмитаж (сад)",
+     "coordinates": [
+      {
+       "lat": 55.770833,
+       "lon": 37.610556,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ],
+     "description": "сад в Москве",
+     "descriptionsource": "local",
+     "index": 2
+    },
+    {
+     "pageid": 1033,
+     "ns": 0,
+     "title": "Эрмитаж (значения)",
+     "pageprops": {
+      "disambiguation": ""
+     },
+     "index": 3
+    }
+   ]
+  }
+ },
+ "красная площадь": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1038,
+     "ns": 0,
+     "title": "Красная площадь",
+     "coordinates": [
+      {
+       "lat": 55.75393,
+       "lon": 37.620795,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ],
+     "description": "главная площадь Москвы",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1039,
+     "ns": 0,
+     "title": "Красная площадь (Ярославль)",
+     "coordinates": [
+      {
+       "lat": 57.6266,
+       "lon": 39.8937,
+       "primary": true,
+       "globe": "earth",
+       "country": "RU"
+      }
+     ],
+     "description": "площадь в Ярославле",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "рим": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1044,
+     "ns": 0,
+     "title": "Рим",
+     "coordinates": [
+      {
+       "lat": 41.893333,
+       "lon": 12.482778,
+       "primary": true,
+       "globe": "earth",
+       "type": "city(2873000)",
+       "country": "IT"
+      }
+     ],
+     "description": "столица Италии",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1045,
+     "ns": 0,
+     "title": "Римская империя",
+     "description": "государство",
+     "descriptionsource": "local",
+     "index": 2
+    },
+    {
+     "pageid": 1046,
+     "ns": 0,
+     "title": "Рим (значения)",
+     "pageprops": {
+      "disambiguation": ""
+     },
+     "index": 3
+    }
+   ]
+  }
+ },
+ "париж": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1051,
+     "ns": 0,
+     "title": "Париж",
+     "coordinates": [
+      {
+       "lat": 48.856667,
+       "lon": 2.351667,
+       "primary": true,
+       "globe": "earth",
+       "type": "city(2148000)",
+       "country": "FR"
+      }
+     ],
+     "description": "столица и крупнейший город Франции",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1052,
+     "ns": 0,
+     "title": "Париж (Техас)",
+     "coordinates": [
+      {
+       "lat": 33.66,
+       "lon": -95.55,
+       "primary": true,
+       "globe": "earth",
+       "country": "US"
+      }
+     ],
+     "description": "город в США",
+     "descriptionsource": "local",
+     "index": 2
+    },
+    {
+     "pageid": 1053,
+     "ns": 0,
+     "title": "Парижская коммуна",
+     "description": "революционное правительство Парижа",
+     "descriptionsource": "local",
+     "index": 3
+    }
+   ]
+  }
+ },
+ "мадрид": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1056,
+     "ns": 0,
+     "title": "Мадрид",
+     "coordinates": [
+      {
+       "lat": 40.4167,
+       "lon": -3.7033,
+       "primary": true,
+       "globe": "earth",
+       "type": "city(3305000)",
+       "country": "ES"
+      }
+     ],
+     "description": "столица Испании",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1057,
+     "ns": 0,
+     "title": "Реал Мадрид",
+     "coordinates": [
+      {
+       "lat": 40.453,
+       "lon": -3.688,
+       "primary": true,
+       "globe": "earth",
+       "country": "ES"
+      }
+     ],
+     "description": "испанский футбольный клуб",
+     "descriptionsource": "local",
+     "index": 2
+    },
+    {
+     "pageid": 1058,
+     "ns": 0,
+     "title": "Мадрид-Барахас",
+     "coordinates": [
+      {
+       "lat": 40.472222,
+       "lon": -3.560833,
+       "primary": true,
+       "globe": "earth",
+       "type": "airport",
+       "country": "ES"
+      }
+     ],
+     "description": "международный аэропорт Мадрида",
+     "descriptionsource": "local",
+     "index": 3
+    }
+   ]
+  }
+ },
+ "тбилиси": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1061,
+     "ns": 0,
+     "title": "Тбилиси",
+     "coordinates": [
+      {
+       "lat": 41.7225,
+       "lon": 44.7925,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "GE"
+      }
+     ],
+     "description": "столица Грузии",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1062,
+     "ns": 0,
+     "title": "Тбилисское море",
+     "coordinates": [
+      {
+       "lat": 41.7578,
+       "lon": 44.8336,
+       "primary": true,
+       "globe": "earth",
+       "type": "waterbody",
+       "country": "GE"
+      }
+     ],
+     "description": "водохранилище в Тбилиси",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "нью-йорк": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1065,
+     "ns": 0,
+     "title": "Нью-Йорк",
+     "coordinates": [
+      {
+       "lat": 40.712778,
+       "lon": -74.006111,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "US"
+      }
+     ],
+     "description": "крупнейший город США",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1066,
+     "ns": 0,
+     "title": "Нью-Йорк (штат)",
+     "coordinates": [
+      {
+       "lat": 43,
+       "lon": -75,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm1st",
+       "country": "US"
+      }
+     ],
+     "description": "штат на северо-востоке США",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "франция": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1069,
+     "ns": 0,
+     "title": "Франция",
+     "coordinates": [
+      {
+       "lat": 47,
+       "lon": 2,
+       "primary": true,
+       "globe": "earth",
+       "type": "country",
+       "country": "FR"
+      }
+     ],
+     "description": "государство в Западной Европе",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "барселона": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1072,
+     "ns": 0,
+     "title": "Барселона",
+     "coordinates": [
+      {
+       "lat": 41.383333,
+       "lon": 2.183333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city(1620000)",
+       "country": "ES"
+      }
+     ],
+     "description": "город в Испании",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1073,
+     "ns": 0,
+     "title": "Барселона (футбольный клуб)",
+     "coordinates": [
+      {
+       "lat": 41.38,
+       "lon": 2.12,
+       "primary": true,
+       "globe": "earth",
+       "country": "ES"
+      }
+     ],
+     "description": "испанский футбольный клуб",
+     "descriptionsource": "local",
+     "index": 2
+    },
+    {
+     "pageid": 1074,
+     "ns": 0,
+     "title": "Барселона (аэропорт)",
+     "coordinates": [
+      {
+       "lat": 41.297078,
+       "lon": 2.078464,
+       "primary": true,
+       "globe": "earth",
+       "type": "airport",
+       "country": "ES"
+      }
+     ],
+     "description": "международный аэропорт",
+     "descriptionsource": "local",
+     "index": 3
+    }
+   ]
+  }
+ },
+ "стамбул": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1077,
+     "ns": 0,
+     "title": "Стамбул",
+     "coordinates": [
+      {
+       "lat": 41.01,
+       "lon": 28.96,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "TR"
+      }
+     ],
+     "description": "крупнейший город Турции",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "дубай": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1080,
+     "ns": 0,
+     "title": "Дубай",
+     "coordinates": [
+      {
+       "lat": 25.263056,
+       "lon": 55.297222,
+       "primary": true,
+       "globe": "earth",
+       "country": "AE"
+      }
+     ],
+     "description": "город в ОАЭ",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1081,
+     "ns": 0,
+     "title": "Дубай (эмират)",
+     "coordinates": [
+      {
+       "lat": 25.0,
+       "lon": 55.5,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm1st",
+       "country": "AE"
+      }
+     ],
+     "description": "эмират в ОАЭ",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "музей прадо": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1083,
+     "ns": 0,
+     "title": "Музей Прадо",
+     "coordinates": [
+      {
+       "lat": 40.413889,
+       "lon": -3.6925,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ],
+     "description": "художественный музей в Мадриде",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "лувр": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1086,
+     "ns": 0,
+     "title": "Лувр",
+     "coordinates": [
+      {
+       "lat": 48.860833,
+       "lon": 2.336389,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ],
+     "description": "художественный музей в Париже",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1087,
+     "ns": 0,
+     "title": "Абу-Даби Лувр",
+     "coordinates": [
+      {
+       "lat": 24.533611,
+       "lon": 54.398333,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "AE"
+      }
+     ],
+     "description": "музей в Абу-Даби",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "нотр-дам": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1090,
+     "ns": 0,
+     "title": "Собор Парижской Богоматери",
+     "coordinates": [
+      {
+       "lat": 48.852968,
+       "lon": 2.349902,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ],
+     "description": "католический собор в Париже",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1091,
+     "ns": 0,
+     "title": "Нотр-Дам (Монреаль)",
+     "coordinates": [
+      {
+       "lat": 45.504444,
+       "lon": -73.556111,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "CA"
+      }
+     ],
+     "description": "базилика в Монреале",
+     "descriptionsource": "local",
+     "index": 2
+    },
+    {
+     "pageid": 1092,
+     "ns": 0,
+     "title": "Нотр-Дам-де-ла-Гард",
+     "coordinates": [
+      {
+       "lat": 43.283889,
+       "lon": 5.371111,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ],
+     "description": "базилика в Марселе",
+     "descriptionsource": "local",
+     "index": 3
+    }
+   ]
+  }
+ },
+ "биг бен": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1095,
+     "ns": 0,
+     "title": "Биг-Бен",
+     "coordinates": [
+      {
+       "lat": 51.500611,
+       "lon": -0.124611,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "GB"
+      }
+     ],
+     "description": "часовая башня Вестминстерского дворца в Лондоне",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "статуя свободы": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1098,
+     "ns": 0,
+     "title": "Статуя Свободы",
+     "coordinates": [
+      {
+       "lat": 40.689167,
+       "lon": -74.044444,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "US"
+      }
+     ],
+     "description": "колоссальная скульптура в Нью-Йорке",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "бурдж халифа": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1099,
+     "ns": 0,
+     "title": "Бурдж-Халифа",
+     "coordinates": [
+      {
+       "lat": 25.197139,
+       "lon": 55.274111,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AE"
+      }
+     ],
+     "description": "небоскрёб в Дубае",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "акрополь": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1102,
+     "ns": 0,
+     "title": "Афинский Акрополь",
+     "coordinates": [
+      {
+       "lat": 37.971421,
+       "lon": 23.726166,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "GR"
+      }
+     ],
+     "description": "акрополь в Афинах",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1103,
+     "ns": 0,
+     "title": "Акрополь",
+     "description": "укреплённая часть древнегреческого города",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "тадж-махал": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1104,
+     "ns": 0,
+     "title": "Тадж-Махал",
+     "coordinates": [
+      {
+       "lat": 27.175,
+       "lon": 78.041944,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IN"
+      }
+     ],
+     "description": "мавзолей-мечеть в Агре",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "мачу-пикчу": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1107,
+     "ns": 0,
+     "title": "Мачу-Пикчу",
+     "coordinates": [
+      {
+       "lat": -13.163333,
+       "lon": -72.545556,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "PE"
+      }
+     ],
+     "description": "город инков в Перу",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "петергоф": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1110,
+     "ns": 0,
+     "title": "Петергоф",
+     "coordinates": [
+      {
+       "lat": 59.8833,
+       "lon": 29.9,
+       "primary": true,
+       "globe": "earth",
+       "type": "city(80000)",
+       "country": "RU"
+      }
+     ],
+     "description": "город в составе Петродворцового района Санкт-Петербурга",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1111,
+     "ns": 0,
+     "title": "Петергоф (дворцово-парковый ансамбль)",
+     "coordinates": [
+      {
+       "lat": 59.885278,
+       "lon": 29.908611,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ],
+     "description": "дворцово-парковый ансамбль на южном берегу Финского залива",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "стадион лужники": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1114,
+     "ns": 0,
+     "title": "Лужники (стадион)",
+     "coordinates": [
+      {
+       "lat": 55.715765,
+       "lon": 37.553634,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ],
+     "description": "многофункциональный стадион в Москве",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1115,
+     "ns": 0,
+     "title": "Лужники",
+     "coordinates": [
+      {
+       "lat": 55.72,
+       "lon": 37.56,
+       "primary": true,
+       "globe": "earth",
+       "country": "RU"
+      }
+     ],
+     "description": "местность в Москве",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "стадион камп ноу": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1119,
+     "ns": 0,
+     "title": "Камп Ноу",
+     "coordinates": [
+      {
+       "lat": 41.380896,
+       "lon": 2.12282,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ],
+     "description": "футбольный стадион в Барселоне",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "музей ван гога": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1121,
+     "ns": 0,
+     "title": "Музей Винсента Ван Гога",
+     "coordinates": [
+      {
+       "lat": 52.358416,
+       "lon": 4.881077,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "NL"
+      }
+     ],
+     "description": "художественный музей в Амстердаме",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1122,
+     "ns": 0,
+     "title": "Ван Гог, Винсент",
+     "description": "нидерландский художник",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "собор святого петра": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1127,
+     "ns": 0,
+     "title": "Собор Святого Петра",
+     "coordinates": [
+      {
+       "lat": 41.902222,
+       "lon": 12.453333,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "VA"
+      }
+     ],
+     "description": "католический собор в Ватикане",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1128,
+     "ns": 0,
+     "title": "Собор Святого Петра (Женева)",
+     "coordinates": [
+      {
+       "lat": 46.201111,
+       "lon": 6.148333,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "CH"
+      }
+     ],
+     "description": "собор в Женеве",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "площадь святого марка": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1129,
+     "ns": 0,
+     "title": "Площадь Сан-Марко",
+     "coordinates": [
+      {
+       "lat": 45.434167,
+       "lon": 12.338333,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ],
+     "description": "главная площадь Венеции",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "лиссабон": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1131,
+     "ns": 0,
+     "title": "Лиссабон",
+     "coordinates": [
+      {
+       "lat": 38.708,
+       "lon": -9.139,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "PT"
+      }
+     ],
+     "description": "столица Португалии",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "кремль": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1136,
+     "ns": 0,
+     "title": "Московский Кремль",
+     "coordinates": [
+      {
+       "lat": 55.751667,
+       "lon": 37.617778,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ],
+     "description": "крепость в центре Москвы",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1137,
+     "ns": 0,
+     "title": "Казанский кремль",
+     "coordinates": [
+      {
+       "lat": 55.798889,
+       "lon": 49.105833,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ],
+     "description": "крепость в Казани",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "собор василия блаженного": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1140,
+     "ns": 0,
+     "title": "Храм Василия Блаженного",
+     "coordinates": [
+      {
+       "lat": 55.7525,
+       "lon": 37.623056,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ],
+     "description": "православный храм на Красной площади",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "гора фудзи": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1141,
+     "ns": 0,
+     "title": "Фудзияма",
+     "coordinates": [
+      {
+       "lat": 35.360556,
+       "lon": 138.7275,
+       "primary": true,
+       "globe": "earth",
+       "type": "mountain",
+       "country": "JP"
+      }
+     ],
+     "description": "вулкан на острове Хонсю",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "пражский град": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1144,
+     "ns": 0,
+     "title": "Пражский Град",
+     "coordinates": [
+      {
+       "lat": 50.090556,
+       "lon": 14.400556,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "CZ"
+      }
+     ],
+     "description": "замковый комплекс в Праге",
+     "descriptionsource": "local",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "голден гейт": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1147,
+     "ns": 0,
+     "title": "Золотые Ворота (мост)",
+     "coordinates": [
+      {
+       "lat": 37.819722,
+       "lon": -122.478611,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "US"
+      }
+     ],
+     "description": "висячий мост в Сан-Франциско",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1148,
+     "ns": 0,
+     "title": "Голден Гейт (парк)",
+     "coordinates": [
+      {
+       "lat": 37.769421,
+       "lon": -122.486214,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "US"
+      }
+     ],
+     "description": "парк в Сан-Франциско",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "стадион бернабеу": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1005,
+     "ns": 0,
+     "title": "Сантьяго Бернабеу (стадион)",
+     "coordinates": [
+      {
+       "lat": 40.453056,
+       "lon": -3.688333,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ],
+     "description": "футбольный стадион в Мадриде",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1006,
+     "ns": 0,
+     "title": "Реал Мадрид",
+     "coordinates": [
+      {
+       "lat": 40.453,
+       "lon": -3.688,
+       "primary": true,
+       "globe": "earth",
+       "country": "ES"
+      }
+     ],
+     "description": "испанский футбольный клуб из Мадрида",
+     "descriptionsource": "local",
+     "index": 2
+    },
+    {
+     "pageid": 1007,
+     "ns": 0,
+     "title": "Бернабеу, Сантьяго",
+     "description": "испанский футболист и президент «Реал Мадрида»",
+     "descriptionsource": "local",
+     "index": 3
+    }
+   ]
+  }
+ },
+ "бернабеу": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 10,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1005,
+     "ns": 0,
+     "title": "Сантьяго Бернабеу (стадион)",
+     "coordinates": [
+      {
+       "lat": 40.453056,
+       "lon": -3.688333,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ],
+     "description": "футбольный стадион в Мадриде",
+     "descriptionsource": "local",
+     "index": 1
+    },
+    {
+     "pageid": 1008,
+     "ns": 0,
+     "title": "Бернабеу, Сантьяго",
+     "description": "испанский футболист и президент «Реал Мадрида»",
+     "descriptionsource": "local",
+     "index": 2
+    }
+   ]
+  }
+ }
+}

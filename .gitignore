@@ -13,3 +13,6 @@ data/sample*.json
 !data/catalog.json
 !data/borders-lo.json
 !data/borders-hi.json
+# v68: ожидания и записанные ответы для tests/search_check.py
+!tests/search-cases.json
+!tests/fixtures/*.json
