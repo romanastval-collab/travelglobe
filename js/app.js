@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '61';
+const VERSION = '62';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();

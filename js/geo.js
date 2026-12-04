@@ -175,7 +175,18 @@ const PROVIDERS = {
           // (самое длинное из набранных, «bernabeu»), показываем только их — без «Gas Station» и «Station de lavage»
           const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
           const key = toLatin(q).split(/\s+/).sort((a, b) => b.length - a.length)[0] || '';
-          if (key.length >= 5) { const hit = lat.filter(r => plain(r.name + ' ' + (r.sub || '')).includes(key)); if (hit.length) lat = hit; }
+          const withKey = (list) => list.filter(r => plain(r.name + ' ' + (r.sub || '')).includes(key));
+          if (key.length >= 5) {
+            let hit = withKey(lat);
+            // «stadion bernabeu» Photon понимает как «станция…» и стадион не отдаёт — тогда ищем по одному главному слову
+            if (!hit.length && key !== toLatin(q)) { try { hit = withKey(await photon(key, { near, signal })); } catch (e) { if (isAbort(e)) throw e; } }
+            if (hit.length) lat = hit;
+          }
+          // «стадион …», «парк …», «музей …» — ответы этого типа наверх (стадион Bernabéu выше зубного «Bernabeu»)
+          const TYPES = { стадион: /stadium/, парк: /park|garden/, музей: /museum|gallery/, собор: /cathedral|place_of_worship|church/, храм: /place_of_worship|church|temple/,
+            церковь: /place_of_worship|church/, площадь: /square|plaza/, замок: /castle/, мост: /bridge/, пляж: /beach/, театр: /theatre/, вокзал: /station/, аэропорт: /aerodrome|airport/ };
+          const tw = Object.keys(TYPES).find(w => lq.split(/\s+/).includes(w));
+          if (tw) lat = [...lat].sort((a, b) => TYPES[tw].test(b.cat || '') - TYPES[tw].test(a.cat || ''));
           // русские ответы мимо (ни один не начинается с набранного) — латиница выше: «Бернабэу» → мадридский стадион, а не узбекский
           res = res.some(r => r.name.toLowerCase().startsWith(lq)) ? res.concat(lat) : lat.concat(res);
         } catch (e) { if (isAbort(e)) throw e; }
