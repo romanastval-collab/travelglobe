@@ -176,8 +176,8 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .modal.full .panel { height: calc(100% - var(--sat) - 12px); }
 .modal.show .scrim { opacity: 1; }
 .modal.show .panel { transform: none; }
-.mh { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 12px 6px; flex: none; }
-.mh h2 { margin: 0; font-size: 17px; font-weight: 600; text-align: center; }
+.mh { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); column-gap: 8px; align-items: center; padding: 10px 12px 6px; flex: none; }
+.mh h2 { margin: 0; font-size: 17px; font-weight: 600; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* v58: на 320 px «Пропустить» не налезает на заголовок */
 .mh .x { color: var(--ink-2); font-size: 16px; text-align: left; height: 44px; min-width: 44px; padding: 0 4px; justify-self: start; }
 .mh .x.r { justify-self: end; }
 .mh .x.r { text-align: right; color: var(--amber-ink); font-weight: 600; }
@@ -417,17 +417,14 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .view-toggle button.on { background: var(--night-4); color: var(--amber-ink); }
 .flag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 2px; margin: 4px 0 6px; }
 .flag-grid button { display: flex; align-items: center; justify-content: center; border-radius: 12px; min-height: 52px; }
-.flag-grid button.lived { box-shadow: inset 0 0 0 1.5px rgba(244, 214, 176,0.55); }
 .flag-grid button:active { background: var(--night-3); }
 .flag-grid .fl { font-size: 30px; line-height: 1; }
 .flag-grid .nm { font-size: 10.5px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
-.flag-grid button.lived .nm { color: #F4D6B0; }
 
 /* вкладка «Даты»: путь по годам */
 .path-card { display: flex; align-items: center; gap: 12px; height: 84px; margin-top: 4px; }   /* высота постоянная: три строки, каждая в одну строку */
 .path-card .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .path-card .kick { height: 17px; line-height: 17px; font-size: 12.5px; font-weight: 600; color: var(--amber-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.path-card .kick.lived { color: #F4D6B0; }
 .path-card .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 30px; font-weight: 600; height: 36px; line-height: 36px; margin-top: 2px; white-space: nowrap; overflow: hidden; }
 .path-card .name > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 360px) { .path-card .name { font-size: 26px; } .path-card .name .fl { font-size: 23px; } }
@@ -472,7 +469,7 @@ button.yr-row:active { background: var(--night-3); }
 .yr-row .cn { white-space: nowrap; margin-right: 12px; }
 .yr-row .cn:last-child { margin-right: 0; }
 .yr-row .cs .fl { font-family: -apple-system, system-ui, sans-serif; margin-right: 5px; }
-.yr-row .lv { color: var(--sand); font-size: 12.5px; }
+.yr-row .lv { color: var(--amber-ink); font-size: 12.5px; }   /* v58: «Жили» — тот же янтарь, что «Были» */
 .yr-row .ci { display: block; font-size: 12.5px; line-height: 17px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yr-row.pause { min-height: 30px; padding: 6px 0; }
 .yr-row.pause .y { font-size: 15px; line-height: 18px; color: var(--ink-3); }
@@ -518,7 +515,7 @@ button.yr-row:active { background: var(--night-3); }
 #stats .facts { margin-top: 3px; }
 
 /* v31b: четыре заметных цвета, у каждого своя работа.
-   янтарь #D97706 / #F2A541 — действие и «Были»; песок #F4D6B0 — антиква (числа, названия, заголовки) и «Жили»;
+   янтарь #D97706 / #F2A541 — действие, «Были» и «Жили» (v58: один цвет); песок #F4D6B0 — только антиква (числа, названия, заголовки);
    голубой #5BC0DE — время и планы («Хочу», «Даты», подсказки); сланец #3A506B — каркас (рамки, плашки, выбранное, полосы).
    #0B132B и #1C2541 — холст: фон и карточки, акцентами не считаются. */
 :root { --sand: #F4D6B0; --slate: #3A506B; --frame: #3A506B; --track: #3A506B; }
@@ -747,3 +744,8 @@ body.aiming #topbar * { pointer-events: none !important; }
 #topbar.zoom-hide { opacity: 0; }
 #topbar.zoom-hide, #topbar.zoom-hide * { pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) { #topbar { transition: none; } }
+
+/* v58 */
+.empty .restore-empty { margin-top: 14px; }
+.note.big-backup { color: var(--ink-2); padding-top: 8px; }
+@media (max-width: 359px) { .mh { padding-left: 8px; padding-right: 8px; column-gap: 6px; } .mh h2, .mh .x { font-size: 15px; } }

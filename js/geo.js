@@ -77,7 +77,8 @@ async function photon(q, { near, signal } = {}) {
   const u = new URL('https://photon.komoot.io/api/');
   u.searchParams.set('q', q); u.searchParams.set('limit', '12');
   if (PHOTON_LANG) u.searchParams.set('lang', PHOTON_LANG);
-  if (near && okLL(near.lat, near.lon)) { u.searchParams.set('lat', near.lat.toFixed(4)); u.searchParams.set('lon', near.lon.toFixed(4)); }
+  // v58: «рядом» — с точностью 0,1° (~10 км): для порядка выдачи хватает, точные координаты наружу не уходят
+  if (near && okLL(near.lat, near.lon)) { u.searchParams.set('lat', near.lat.toFixed(1)); u.searchParams.set('lon', near.lon.toFixed(1)); }
   const j = await getJSON(u, signal);
   return (Array.isArray(j?.features) ? j.features : []).map(fromPhoton).filter(Boolean);
 }

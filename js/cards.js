@@ -322,7 +322,8 @@ function passG2(ctx, d, globe, soft = false) {
   // шапка: World + слоган слева, «паспорт / имя» справа; вуаль сверху для читаемости
   g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, 'rgba(22,31,62,0.92)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 300);
   pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, PC.amber);
-  pt(ctx, 'карта ваших путешествий', 66, 172, `400 27px ${SANS}`, PC.ink2);
+  pt(ctx, 'карта путешествий', 66, 172,   // v58: карточку смотрит друг — без «ваших»
+     `400 27px ${SANS}`, PC.ink2);
   if (d.owner) {
     let fs = 50; while (fs > 30 && pwidth(ctx, d.owner, `600 ${fs}px ${SERIF}`) > 380) fs -= 2;
     pt(ctx, 'паспорт', PW - 64, 92, `500 25px ${SANS}`, PC.ink3, 'right');
@@ -510,7 +511,8 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, top + 2);
 
   // штамп на шве фото и текста
-  stampAt(ctx, W - 200, top, 110, ys.length ? 'ВПЕРВЫЕ' : 'ГОРОД', co.iso2, ys.length ? ys[0] : x.name, -0.17);
+  // v58: без года штамп не рисуем (раньше — «ГОРОД · PT» с названием, повторявшим заголовок)
+  if (ys.length) stampAt(ctx, W - 200, top, 110, 'ВПЕРВЫЕ', co.iso2, ys[0], -0.17);
 
   // текстовый блок прижат к подвалу
   const sts = [];
@@ -649,7 +651,7 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   pt(ctx, ellipsis(ctx, city.name, `600 ${fs}px ${SERIF}`, PW - 128), 60, MH + 84, `600 ${fs}px ${SERIF}`, PC.ink);
   ctx.restore();
   const np = places.length;
-  pt(ctx, `${np} ${plural(np, 'место', 'места', 'мест')}, которые стоит увидеть`, 64, MH + 138, `500 29px ${SANS}`, PC.sand);
+  pt(ctx, `${np} ${plural(np, 'место, которое', 'места, которые', 'мест, которые')} стоит увидеть`, 64, MH + 138, `500 29px ${SANS}`, PC.sand);
   perf(ctx, N);
   // список: номер-капля, название, короткая заметка в одну строку
   let y = N + 26;
