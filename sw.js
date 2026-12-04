@@ -2,12 +2,12 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v65';
+const VERSION = 'world-v66';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js',
   'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 
   'manifest.webmanifest', 'fonts/onest.woff', 'fonts/cormorant.woff',
   'img/earth-night.jpg', 'img/earth-day.jpg', 'img/earth-water.png', 'img/earth-night-2k.jpg',
-  'icons/apple-touch-icon-8.png', 'icons/icon-192-8.png', 'icons/icon-512-8.png', 'icons/icon-512-maskable-8.png', 'icons/favicon-32-8.png'];
+  'icons/apple-touch-icon-9.png', 'icons/icon-192-9.png', 'icons/icon-512-9.png', 'icons/icon-512-maskable-9.png', 'icons/favicon-32-9.png'];
 
 self.addEventListener('install', e => {
   // новая версия ставится целиком, одним набором файлов
