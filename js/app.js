@@ -1,4 +1,4 @@
-import { NAV } from './navicons.js';
+import { NAV, uiSvg } from './navicons.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, ICONS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '47';
+const VERSION = '48';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -138,8 +138,12 @@ async function boot() {
 
   getJSON('data/borders-hi.json').then(hi => { globe.hi = prepareRings(hi); syncGlobe(); }).catch(e => console.warn(e));   // подробные границы — не обязательны
 
+  $('#btn-add').innerHTML = uiSvg('add');
+  $('#btn-overview').innerHTML = uiSvg('overview');
   $('#btn-add').onclick = () => openAdd(ui.selected ? { country: store.country(ui.selected) } : {});
-  $('#btn-map').onclick = openMapPopover;
+  // v48: одно нажатие — глобус ↔ плоская карта (без всплывающего меню); снимок Земли выбирается в Профиле
+  $('#btn-map').onclick = () => setView(globe.flat ? 'globe' : 'flat');
+  drawMapBtn();
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); pathRedraw?.(); });
 
@@ -385,6 +389,7 @@ async function runIntro() {
   snapTo(target);                                       // шторка с плитками появляется только после заставки
   setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
   if (wasFlat) { globe.flat = true; globe.dirty = true; setTimeout(flyOverview, 430); }
+  drawMapBtn();
   setTimeout(() => sp.remove(), 800);
 }
 
@@ -428,36 +433,25 @@ function setMapMode(mode, announce = true) {
     for (const m of ['night', 'day']) if (m !== mode) earth.release(m);
     earth.load('water', 'img/earth-water.png').then(() => { globe.dirty = true; });
   }
-  const b = $('#btn-map'); if (b) b.setAttribute('aria-label', 'Вид карты: ' + MAP_MODES[mode]);
   globe.dirty = true;
   if (announce) haptic();
 }
-function openMapPopover() {
-  const old = $('.popover'); if (old) { old.remove(); return; }
-  const cur = earth ? earth.mode : 'scheme';
-  const mc = $('#mapctl').getBoundingClientRect();
-  const opts = [['night', 'Ночь', 'Огни городов', 'img/earth-night.jpg'], ['day', 'Спутник', 'Снимок NASA', 'img/earth-day.jpg'], ['scheme', 'Схема', 'Контрастные границы', null]].filter(o => earth || o[0] === 'scheme');
-  const pop = h('div', { class: 'popover', role: 'menu', style: `bottom:${appH() - mc.bottom}px` }, opts.map(([k, t, sub, img]) =>
-    // выбранный слой — как «Были»: плашка #314462 на всю строку, название янтарём; без галочки (v42)
-    h('button', { role: 'menuitemradio', class: k === cur ? 'on' : null, 'aria-checked': k === cur ? 'true' : 'false', onclick: () => { close(); if (k !== cur) setMapMode(k); } },
-      h('span', { class: 'thumb' + (img ? '' : ' scheme'), style: img ? `background-image:url(${img})` : '' }),
-      h('div', { class: 'tx' }, h('div', { class: 't' }, t), h('div', { class: 's' }, sub)))));
-  const close = () => { pop.classList.remove('show'); setTimeout(() => pop.remove(), 200); document.removeEventListener('pointerdown', outside, true); };
-  const outside = (e) => { if (!pop.contains(e.target) && !$('#btn-map').contains(e.target)) close(); };
-  // вид: глобус или плоская карта
-  const seg = h('div', { class: 'seg view-seg', role: 'radiogroup', 'aria-label': 'Вид' },
-    [['globe', 'Глобус'], ['flat', 'Карта']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': (globe.flat ? 'flat' : 'globe') === k ? 'true' : 'false', class: (globe.flat ? 'flat' : 'globe') === k ? 'on' : '',
-      onclick: () => { close(); setView(k); } }, t)));
-  pop.prepend(seg, h('div', { class: 'pop-sep' }));
-  document.body.append(pop);
-  requestAnimationFrame(() => pop.classList.add('show'));
-  setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+// кнопка «вид карты» показывает, во что переключит: на глобусе — развёртку («Карта»), на карте — сферу («Глобус»)
+function drawMapBtn() {
+  const b = $('#btn-map'); if (!b || !globe) return;
+  let flat = globe.flat;
+  if (introRunning) try { flat = localStorage.getItem('world-view') === 'flat'; } catch { }
+  const k = flat ? 'toGlobe' : 'toFlat';
+  if (b.dataset.k === k) return;
+  b.dataset.k = k; b.innerHTML = uiSvg(k);
+  b.setAttribute('aria-label', flat ? 'Показать глобус' : 'Показать плоскую карту');
 }
 function setView(k, quiet = false) {
   const flat = k === 'flat';
   try { localStorage.setItem('world-view', flat ? 'flat' : 'globe'); } catch { }
   if (globe.flat === flat && !quiet) return;
   globe.flat = flat; globe.dirty = true; anim = null; inertia = null; spin = null;
+  drawMapBtn();
   if (quiet) { if (flat) { globe.k = flatOverviewK(); globe.lat0 = 8; } return; }
   haptic();
   if (ui.selected) flyToCountry(ui.selected); else flyOverview();
@@ -479,10 +473,16 @@ function visibleStatus(c) {
   if (f == null) return pathState.all ? c.status : null;
   return f <= pathState.year ? c.status : null;
 }
-// что рисуется на глобусе: «Хочу» не показываем вовсе, «Жили» — тем же янтарём, что «Были» (v42, решение Романа)
+// что рисуется на глобусе: «Жили» — тем же янтарём, что «Были» (v42, решение Романа).
+// «Хочу» — свой слой: виден только во вкладке «Планах» (globe.plans), вне её не рисуется (v48)
 function globeStatus(c) {
   const v = visibleStatus(c);
-  return v === 'wish' ? null : v ? 'visited' : null;
+  return v === 'wish' ? 'wish' : v ? 'visited' : null;
+}
+// вкладка «Планы» открыта — глобус показывает «Хочу» вместо своих стран (кроссфейд в globe.setPlans)
+function syncPlans() {
+  const on = !introRunning && ui.tab === 'plans' && sheet.snap !== 'peek' && !pathState;
+  if (globe && (globe._plansTo === 1) !== on) { globe.setPlans(on); globeLabel(); }
 }
 function syncGlobe() {
   globe.styles = new Map(store.all.map(c => [c.id, globeStatus(c)]).filter(e => e[1]));
@@ -507,6 +507,12 @@ function syncGlobe() {
     const main = rs.reduce((a, b) => (b.area > a.area ? b : a));
     const [lon, lat] = labelPoint(main);
     return { name: c.name, rad: main.rad, lon, lat };
+  }).filter(Boolean);
+  // v48: метки стран «Хочу» для «Планов» — капля в глубине основного контура
+  globe.wishMarks = store.all.filter(c => globeStatus(c) === 'wish').map(c => {
+    const rs = src.get(c.id); if (!rs || !rs.length) return null;
+    const [lon, lat] = labelPoint(rs.reduce((a, b) => (b.area > a.area ? b : a)));
+    return { name: c.name, lon, lat, country: c.id };
   }).filter(Boolean);
   buildMask();
   const sc = ui.selected && store.country(ui.selected);
@@ -544,7 +550,7 @@ function buildMask() {
 function drawMask() {
   if (!earth) return;
   const src = globe.hi || globe.lo;
-  const key = store.all.map(c => globeStatus(c) ? c.id : '').join(',');
+  const key = store.all.map(c => (globeStatus(c) || '')[0] + c.id).join(',');
   if (key === maskKey && src === maskSrc && earth === maskEarth) return;
   maskKey = key; maskSrc = src; maskEarth = earth;
   const W = 2048, H = 1024;
@@ -554,9 +560,9 @@ function drawMask() {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'lighter';
   for (const c of store.all) {
-    if (!globeStatus(c)) continue;
+    const gs = globeStatus(c); if (!gs) continue;
     const rs = src.get(c.id); if (!rs) continue;
-    ctx.fillStyle = '#FF0000';
+    ctx.fillStyle = gs === 'wish' ? '#00FF00' : '#FF0000';   // r — свои страны, g — «Хочу» (шейдер смешивает их по globe.plans)
     for (const r of rs) {
       for (const shift of r.wrap ? [0, -W] : [0]) {
         ctx.beginPath();
@@ -1209,8 +1215,9 @@ function globeLabel() {
   const g = $('#globe'); if (!g) return;
   // «Глобус. Были в 5 странах, жили в 1, хотим поехать в 3» — предложный падеж, без «5 стран был»
   const v2 = (n) => `${n}\u00A0${plural(n, 'стране', 'странах', 'странах')}`;
-  const parts = [v ? `${gw('Были', 'Был', 'Была')} в\u00A0${v2(v)}` : gw('Пока нигде не были', 'Пока нигде не был', 'Пока нигде не была'), l ? `${gw('жили', 'жил', 'жила')} в\u00A0${v2(l)}` : null].filter(Boolean);   // «Хочу» на глобусе не показываем (v42)
-  g.setAttribute('aria-label', 'Глобус. ' + parts.join(', '));
+  const parts = [v ? `${gw('Были', 'Был', 'Была')} в\u00A0${v2(v)}` : gw('Пока нигде не были', 'Пока нигде не был', 'Пока нигде не была'), l ? `${gw('жили', 'жил', 'жила')} в\u00A0${v2(l)}` : null].filter(Boolean);   // «Хочу» на глобусе — только в «Планах» (v48)
+  const w = cnt('wish');
+  g.setAttribute('aria-label', globe && globe._plansTo === 1 ? `Глобус, планы: ${w ? `${gw('хотим', 'хочу', 'хочу')} поехать в\u00A0${v2(w)}` : 'стран в планах пока нет'}` : 'Глобус. ' + parts.join(', '));
 }
 function renderStats() {
   globeLabel();
@@ -1275,6 +1282,7 @@ function backupOverdue() {
   return store.all.length > 0 && (!lastB || Date.now() - lastB > 14 * 864e5);
 }
 function renderTiles() {
+  syncPlans();
   const el = $('#tiles'); if (!el) return;
   el.replaceChildren(...TABS.map(([k, t, ic]) => {
     const on = ui.tab === k && sheet.snap !== 'peek';
@@ -1301,7 +1309,7 @@ function countryRow(c, right) {
   const n = c.cities.length;
   const status = c.status === 'lived' ? h('span', { class: 'tag' }, h('i', { style: 'background:var(--amber-ink)' }), gw('жили', 'жил', 'жила')) : c.status === 'wish' ? h('span', { class: 'tag' }, h('i', { style: 'background:var(--wish)' }), gw('хотим', 'хочу', 'хочу')) : null;
   return h('button', { class: 'row', onclick: () => select(c.id) },
-    h('span', { class: 'lead' }, flag(c.iso2)),
+    h('span', { class: 'lead fl30' }, flag(c.iso2)),
     h('div', { class: 'main' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, n ? `${n} ${plural(n, 'город', 'города', 'городов')}` : c.region)),
     right ?? status,
     h('span', { class: 'chev', html: svg.chev }));
@@ -1356,7 +1364,7 @@ function summaryView() {
         if (view === 'list') {
           main.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c)),
             [...others].sort(byName).map(c => h('button', { class: 'row no', onclick: () => openConfirmCountry(c) },
-              h('span', { class: 'lead' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, c.name))))));
+              h('span', { class: 'lead fl30' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, c.name))))));
         } else {
           const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
           main.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
@@ -1364,6 +1372,9 @@ function summaryView() {
         }
       }
     }
+    // v48: массовый импорт фото переехал из Профиля сюда; когда фото уже есть — тихой строкой в конце вкладки
+    const morePhotos = photos.count() > 0 && store.cityCount > 0 ? [sec('Фото'), h('button', { class: 'row single', onclick: importPhotos },
+      h('span', { class: 'lead', style: 'color:var(--ink-2)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Разложить фото по городам'), h('div', { class: 's' }, 'Город определится по\u00A0геометке')), h('span', { class: 'chev', html: svg.chev }))] : null;
     const ex = store.extremes;
     if (ex.length) {
       main.append(sec('Крайние точки'));
@@ -1373,6 +1384,7 @@ function summaryView() {
           h('div', { class: 'main' }, h('div', { class: 't' }, e.city.country.name), h('div', { class: 's' }, `${e.city.name} · ${e.title}`)),
           h('span', { class: 'val' }, e.value)))));
     }
+    if (morePhotos) main.append(...morePhotos);
   }
 
   if (tab === 'plans') {
@@ -2635,7 +2647,6 @@ async function earthSnapshot() {
 function openPassport() {
   if (!store.countries.length) { toast('Сначала добавьте страны'); return; }
   const prev = h('div', { class: 'share-prev card' });
-  const name = h('input', { value: store.data.ownerName || '', placeholder: 'Необязательно' });
   // одна картинка — сама карточка паспорта на прозрачном фоне; готовим заранее (iOS требует быстрый отклик на нажатие)
   const cards = {};
   const draw = async () => {
@@ -2645,8 +2656,8 @@ function openPassport() {
       cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card);
     } catch (e) { console.warn(e); if (!cards.card) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить паспорт. Попробуйте ещё раз')); }
   };
-  name.addEventListener('change', () => { store.setOwnerName(name.value.trim()); draw(); });
-  modal({ title: 'Паспорт', full: true, onClose: () => freeCanvas(cards.card), content: [prev, h('div', { class: 'field' }, h('label', null, 'Имя в паспорте'), name),
+  // v48: имя задаётся в Профиле (плитка «Имя»), здесь — только паспорт и «Поделиться»
+  modal({ title: 'Паспорт', full: true, onClose: () => freeCanvas(cards.card), content: [prev,
     h('button', { class: 'btn', onclick: () => shareCanvas(cards.card, 'world-passport.png', 'World') }, icon('share'), 'Поделиться')] });
   draw();
 }
@@ -2672,10 +2683,52 @@ function restoreReason(e) {
   if (/[а-яё]/i.test(msg)) return msg.replace(/\.\s*Ваши данные не изменились$/, '');
   return 'Не удалось восстановить копию' + (msg ? ` (${msg.slice(0, 80)})` : '');
 }
+// v48: плитка Профиля «Имя» — имя для паспорта путешественника
+function openNameEditor() {
+  const input = h('input', { value: store.data.ownerName || '', placeholder: 'Например, Роман', autocomplete: 'name', enterkeyhint: 'done', maxlength: 60 });
+  const save = (close) => { store.setOwnerName(input.value.trim()); close(); renderSheet(); };
+  const m = modal({ title: 'Имя', left: 'Отмена', right: 'Готово', onRight: save,
+    content: [labeled('Ваше имя', input), h('div', { class: 'note' }, 'Будет на паспорте путешественника. Можно оставить пустым.')] });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(m.close); } });
+  setTimeout(() => { try { input.focus({ preventScroll: true }); } catch { } }, 420);
+}
+// v48: плитка Профиля «Пол» — от него формы «Был», «Была» или «Были»
+function openGenderPicker() {
+  const seg = h('div', { class: 'seg three gender', role: 'radiogroup', 'aria-label': 'Пол' });
+  const draw = () => seg.replaceChildren(...[[null, 'Не указан'], ['m', 'Мужской'], ['f', 'Женский']].map(([k, t]) => {
+    const on = (store.data.gender || null) === k;
+    return h('button', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', class: on ? 'on' : '',
+      onclick: () => { if (on) return; store.setGender(k); haptic(); draw(); renderSheet(); toast(k === 'm' ? 'Теперь: «Был», «Жил», «Хочу»' : k === 'f' ? 'Теперь: «Была», «Жила», «Хочу»' : 'Теперь: «Были», «Жили», «Хотим»'); } }, on ? ico('check', 16, 2.4) : null, t);
+  }));
+  draw();
+  modal({ title: 'Пол', right: 'Готово', onRight: (close) => close(),
+    content: [h('div', { class: 'note', style: 'padding-top:0' }, 'Так подписаны страны: «Был», «Была» или\u00A0«Были» (не указан\u00A0— «мы»).'), seg] });
+}
+// v48: перед восстановлением из файла — копия текущих данных. Молча писать в «Файлы» iPhone не даёт,
+// поэтому копию отдаём так же, как кнопка «Сохранить копию» (окно «Поделиться» или загрузка), и только потом восстанавливаем.
+async function copyBeforeRestore(next) {
+  const noCopy = (why) => setTimeout(() => confirmBox('Восстановить без копии?', `${why ? why + ' ' : ''}Тогда то, что сейчас на телефоне, заменится данными из файла, и вернуть это будет нельзя.`, 'Восстановить без копии', next), 350);
+  toast('Готовим копию того, что сейчас на телефоне…', 60000);
+  let blob;
+  try { blob = await makeBackupBlob(store, photos); }
+  catch (e) { console.warn(e); toast('Не получилось сделать копию', 3000, 'error'); noCopy('Копию текущих данных сделать не получилось.'); return; }
+  $('#toast').classList.remove('show');
+  const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+  const fn = `world-до-восстановления-${d.toLocaleDateString('sv-SE')}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+  const file = new File([blob], fn, { type: 'application/json' });
+  const mb = Math.max(0.1, blob.size / 1048576).toFixed(1).replace('.', ',');
+  const saved = () => { try { localStorage.setItem('moy-globus-last-backup', String(Date.now())); } catch { } toast('Копия сохранена. Восстанавливаем…', 3000); next(); };
+  const download = () => { const u = URL.createObjectURL(blob); h('a', { href: u, download: fn }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); saved(); };
+  // отдельное нажатие: iPhone открывает окно «Поделиться» только сразу после касания
+  actionSheet(`Копия готова · ${mb}\u00A0МБ\nЭто то, что сейчас на телефоне. Нажмите «Сохранить в\u00A0Файлы» и выберите место\u00A0— потом начнём восстановление.`, [['Сохранить в «Файлы»', async () => {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); saved(); }
+      catch (e) { if (e && e.name === 'AbortError') noCopy('Копия не сохранена.'); else download(); }
+    } else download();
+  }, 'save-copy']]);
+}
 function openSettings(inline = false) {
   let m = { close() { renderSheet(); } };
-  const name = h('input', { value: store.data.ownerName || '', placeholder: 'Например, Роман' });
-  name.addEventListener('change', () => store.setOwnerName(name.value.trim()));
   const lastB = localStorage.getItem('moy-globus-last-backup');
   const restoreInput = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
   restoreInput.onchange = async () => {
@@ -2700,30 +2753,38 @@ function openSettings(inline = false) {
         await restoreBackup(json, store, photos, (i, t) => toast(`Восстановление фото: ${i} из ${t}`, 60000));
         try { localStorage.setItem('moy-globus-last-backup', String(Date.now())); } catch { }
         m.close(); select(null); syncGlobe(); renderSheet(); flyOverview();
-        toast('Копия восстановлена: ' + line({ ...pv, photos: pv.photos }) + '. Вернуть прежние данные можно в Профиле', 6000);
+        toast('Копия восстановлена: ' + line({ ...pv, photos: pv.photos }), 6000);
       } catch (e) { console.warn(e); toast(restoreReason(e) + '. Ваши данные не изменились', 7000, 'error'); }
     };
-    confirmBox('Заменить данные копией?', `Сейчас: ${line(cur)}.\nВ файле: ${line(pv)}${pv.wish ? ` и ${S(pv.wish, 'страна', 'страны', 'стран')} в планах` : ''}.${pv.photos || !cur.photos ? '' : keptPhotos(pv) === cur.photos ? '\nВ файле нет фото: фото на телефоне останутся.' : keptPhotos(pv) ? `\nВ файле нет фото: ${S(keptPhotos(pv), 'фото', 'фото', 'фото')} стран из копии останутся, остальные уберутся.` : '\nВ файле нет фото: фото на телефоне уберутся.'}\nПрежние данные можно будет вернуть в Профиле.`, 'Заменить', () => {
-      if (!fewer) return run();
+    // v48: перед восстановлением — копия того, что сейчас на телефоне (если там что-то есть)
+    const hasData = store.all.length > 0 || photos.count() > 0;
+    const go = () => hasData ? copyBeforeRestore(run) : run();
+    confirmBox('Заменить данные копией?', `Сейчас: ${line(cur)}.\nВ файле: ${line(pv)}${pv.wish ? ` и ${S(pv.wish, 'страна', 'страны', 'стран')} в планах` : ''}.${pv.photos || !cur.photos ? '' : keptPhotos(pv) === cur.photos ? '\nВ файле нет фото: фото на телефоне останутся.' : keptPhotos(pv) ? `\nВ файле нет фото: ${S(keptPhotos(pv), 'фото', 'фото', 'фото')} стран из копии останутся, остальные уберутся.` : '\nВ файле нет фото: фото на телефоне уберутся.'}${hasData ? '\nСначала сохраним копию того, что сейчас на телефоне\u00A0— выберите «Сохранить в\u00A0Файлы».' : ''}`, 'Заменить', () => {
+      if (!fewer) return go();
       // В файле меньше, чем сейчас, — спрашиваем второй раз
-      setTimeout(() => confirmBox('В файле меньше данных', `После замены пропадут: ${[cur.countries > pv.countries ? S(cur.countries - pv.countries, 'страна', 'страны', 'стран') : null, cur.cities > pv.cities ? S(cur.cities - pv.cities, 'город', 'города', 'городов') : null, cur.places > pv.places ? S(cur.places - pv.places, 'место', 'места', 'мест') : null].filter(Boolean).join(', ') || 'часть фото'}. Точно заменить?`, 'Да, заменить', run), 350);
+      setTimeout(() => confirmBox('В файле меньше данных', `После замены пропадут: ${[cur.countries > pv.countries ? S(cur.countries - pv.countries, 'страна', 'страны', 'стран') : null, cur.cities > pv.cities ? S(cur.cities - pv.cities, 'город', 'города', 'городов') : null, cur.places > pv.places ? S(cur.places - pv.places, 'место', 'места', 'мест') : null].filter(Boolean).join(', ') || 'часть фото'}. Точно заменить?`, 'Да, заменить', go), 350);
     });
   };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const gseg = h('div', { class: 'seg three gender', role: 'radiogroup', 'aria-label': 'Пол' },
-    [[null, 'Не указан'], ['m', 'Мужской'], ['f', 'Женский']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': (store.data.gender || null) === k ? 'true' : 'false', class: (store.data.gender || null) === k ? 'on' : '',
-      onclick: () => { store.setGender(k); haptic(); renderSheet(); toast(k === 'm' ? 'Теперь: «Был», «Жил», «Хочу»' : k === 'f' ? 'Теперь: «Была», «Жила», «Хочу»' : 'Теперь: «Были», «Жили», «Хотим»'); } }, (store.data.gender || null) === k ? ico('check', 16, 2.4) : null, t)));
+  // v48: верх Профиля — четыре плитки 2×2; каждая открывает свою настройку
+  const G_WORD = { m: 'Мужской · «был»', f: 'Женский · «была»' };
+  const tile = (icon, title, value, onclick, color) => h('button', { class: 'prof-tile', onclick, 'aria-label': `${title}: ${value}` },
+    h('span', { class: 'pi', style: color ? `color:${color}` : null }, icon),
+    h('span', { class: 'tx' }, h('div', { class: 'pt' }, title), h('div', { class: 'pv' }, value)));
+  const nC = store.countries.length;
+  const tiles = h('div', { class: 'prof-tiles' },
+    tile(h('span', { html: uiSvg('name') }), 'Имя', (store.data.ownerName || '').trim() || 'Не указано', openNameEditor),
+    tile(h('span', { html: uiSvg('gender') }), 'Пол', G_WORD[store.data.gender] || 'Не указан · «были»', openGenderPicker),
+    tile(h('span', { html: uiSvg('home') }), 'Дом', store.data.home ? store.data.home.name : 'Не указан', () => openAdd({ mode: 'home' }), 'var(--home)'),
+    tile(h('span', { html: uiSvg('passport') }), 'Паспорт путешественника', nC ? `${nC}\u00A0${plural(nC, 'страна', 'страны', 'стран')}` : 'Пока пустой', () => { m.close(); setTimeout(openPassport, inline ? 0 : 250); }));
+  // снимок Земли (раньше — во всплывающем меню у кнопки «слои»): Спутник / Ночь / Схема
+  const curMap = earth ? earth.mode : 'scheme';
+  const mapSeg = earth ? h('div', { class: 'seg three', role: 'radiogroup', 'aria-label': 'Снимок Земли' },
+    [['day', 'Спутник'], ['night', 'Ночь'], ['scheme', 'Схема']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': curMap === k ? 'true' : 'false', class: curMap === k ? 'on' : '',
+      onclick: () => { if (k !== curMap) { setMapMode(k); renderSheet(); } } }, t))) : null;
   const content = [
-    h('button', { class: 'row single', onclick: () => { m.close(); setTimeout(openPassport, 250); } },
-      h('span', { class: 'lead', style: 'color:var(--amber-ink)', html: svg.passport }),
-      h('div', { class: 'main' }, h('div', { class: 't' }, 'Паспорт путешественника'), h('div', { class: 's' }, `${store.countries.length} ${plural(store.countries.length, 'страна', 'страны', 'стран')}, ${store.cityCount} ${plural(store.cityCount, 'город', 'города', 'городов')}`)),
-      h('span', { class: 'chev', html: svg.chev })),
-    h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openAdd({ mode: 'home' }) },
-      h('span', { class: 'lead', style: 'color:var(--home)' }, ico('home', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Дом'), h('div', { class: 's' }, store.data.home ? store.data.home.name : 'Не указан')), h('span', { class: 'chev', html: svg.chev })),
-    // v43: импорт фото по геометкам переехал сюда из окна «Добавить»; раскладка по городам — как раньше
-    h('button', { class: 'row single', onclick: importPhotos },
-      h('span', { class: 'lead', style: 'color:var(--amber-ink)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Загрузить фото из поездок'), h('div', { class: 's' }, 'Город определится по\u00A0геометке')), h('span', { class: 'chev', html: svg.chev })),
-    sec('Пол'), gseg,
+    tiles,
+    mapSeg ? [sec('Снимок Земли'), mapSeg] : null,
     sec('Резервная копия'),
     h('div', { class: 'note', style: 'padding-top:0' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive\u00A0— из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),
     h('button', { class: 'btn', onclick: async (ev) => {
@@ -2750,20 +2811,10 @@ function openSettings(inline = false) {
     } }, 'Сохранить копию'),
     restoreInput,
     h('button', { class: 'btn secondary', onclick: () => restoreInput.click() }, 'Восстановить из копии'),
-    (() => {
-      const u = store.undoInfo; if (!u) return null;
-      const when = new Date(u.at).toLocaleString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-      const n = (u.data.countries || []).filter(c => c.status !== 'wish').length;
-      const what = u.reason === 'clear' ? 'до удаления' : u.reason === 'undo' ? 'которые были до возврата' : 'до восстановления копии';
-      return h('button', { class: 'btn secondary', style: 'margin-top:10px', onclick: () => confirmBox('Вернуть прежние данные?', `Данные ${what} (${when}): ${n}\u00A0${plural(n, 'страна', 'страны', 'стран')}. Текущие данные не пропадут\u00A0— их тоже можно будет вернуть этой кнопкой.`, 'Вернуть', async () => {
-        try { await photos.swapTrash(); store.undo(); m.close(); select(null); syncGlobe(); renderSheet(); flyOverview(); toast('Данные возвращены: ' + store.countries.length + '\u00A0' + plural(store.countries.length, 'страна', 'страны', 'стран'), 4000); }
-        catch (e) { console.warn(e); toast('Не удалось вернуть данные. Текущие данные не изменились', 5000); }
-      }) }, `Вернуть данные ${what}`);
-    })(),
     standalone ? null : [sec('На экран «Домой»'), h('div', { class: 'note', style: 'padding-top:0' }, 'В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.')],
     h('button', { class: 'btn danger', style: 'margin-top:28px', onclick: () => confirmBox('Удалить все данные?', 'Страны, города, места и фото удалятся с этого телефона. Сначала сохраните копию.', 'Удалить всё', async () => {
       store.remember('clear'); await photos.stash();
-      await photos.clear(); store.replace({ home: store.data.home, introAsked: store.data.introAsked, gender: store.data.gender, countries: [] }); m.close(); select(null); toast('Все данные удалены. Вернуть можно в Профиле', 5000);
+      await photos.clear(); store.replace({ home: store.data.home, introAsked: store.data.introAsked, gender: store.data.gender, countries: [] }); m.close(); select(null); toast('Все данные удалены', 4000);
     }) }, 'Удалить все данные'),
     // диагностика — только если спутниковый глобус не работает, простыми словами
     !earth || !earth.ok ? h('div', { class: 'note', style: 'text-align:center;margin-top:16px', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,

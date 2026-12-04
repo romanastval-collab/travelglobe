@@ -5,6 +5,7 @@ const FS = `
 precision highp float;
 uniform sampler2D tex; uniform sampler2D water; uniform sampler2D mask;
 uniform float hasMask;
+uniform float plans;     // v48: 0 — свои страны, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
 uniform vec2 center; uniform float R; uniform float dpr;
 uniform vec4 rot;          // c0, s0, cp, sp
 uniform float mode;        // 0 — ночь, 1 — спутник
@@ -46,10 +47,10 @@ void main() {
   vec3 col = texture2D(tex, uv).rgb;
   vec3 L = normalize(vec3(-0.45, 0.55, 0.7));
   float diff = mix(max(dot(n, L), 0.0), 0.82, flat1);
-  // маска: r — ваши страны («Были», «Жили»), g — «Хотим»
+  // маска: r — ваши страны («Были», «Жили»), g — «Хочу» (видны только в «Планах»)
   vec4 mk = hasMask > 0.5 ? texture2D(mask, uv) : vec4(1.0, 0.0, 0.0, 1.0);
-  float mine = mk.r;
-  float wish = mk.g;
+  float mine = mk.r * (1.0 - plans);
+  float wish = mk.g * plans;
   float water = hasWater > 0.5 ? texture2D(water, uv).r : 0.0;
   float land = 1.0 - water;
   if (mode < 0.5) {
@@ -68,7 +69,7 @@ void main() {
     col *= 0.28 + 0.95 * diff;
     vec3 grey = vec3(dot(col, vec3(0.3, 0.59, 0.11)));
     vec3 other = mix(col, grey, 0.6) * 0.62;
-    col = mix(col, mix(other, col, max(mine, wish * 0.6)), land);
+    col = mix(col, mix(other, col, max(mine, wish * 0.85)), land);
     vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
     // блик воды вдвое слабее и гаснет при приближении (иначе — огромное белое пятно)
     col += (1.0 - flat1) * water * pow(max(dot(n, H), 0.0), 60.0) * 0.275 * clamp(1.6 - R / (dpr * 300.0), 0.0, 1.0) * vec3(0.9, 0.95, 1.0);
@@ -107,7 +108,7 @@ export class Earth {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['tex', 'water', 'mask', 'hasMask', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll']) this.u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll']) this.u[n] = gl.getUniformLocation(pr, n);
     gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2);
     if (this.maskCanvas) this.setMask(this.maskCanvas);
   }
@@ -180,6 +181,7 @@ export class Earth {
     if (hasW) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.water); }
     if (this.maskTex) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex); }
     gl.uniform1f(this.u.hasMask, this.maskTex ? 1 : 0);
+    gl.uniform1f(this.u.plans, g.plans || 0);
     gl.uniform2f(this.u.center, g.cx * d, (this.h - g.cy) * d);
     gl.uniform1f(this.u.R, g.R * d);
     gl.uniform1f(this.u.dpr, d);

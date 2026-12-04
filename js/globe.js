@@ -5,11 +5,13 @@ export const PIN = '#427EDB';
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // пин места — янтарная «капля» с тёмной точкой (макет «Места · А»); s — масштаб (1 = 28 pt высотой)
 export const PLACE = '#F2A541';
-export function placeDrop(ctx, x, y, s = 1) {
+// v48: метка страны «Хочу» во вкладке «Планы» — та же капля, голубая #5BC0DE (цвет планов), меньше места
+export const WISH = '#5BC0DE';
+export function placeDrop(ctx, x, y, s = 1, color = PLACE) {
   const r = 10 * s, cy = y - 18 * s;
   const p = new Path2D();
   p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 5 * s; ctx.shadowOffsetY = 1.5 * s; ctx.fillStyle = PLACE; ctx.fill(p); ctx.restore();
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 5 * s; ctx.shadowOffsetY = 1.5 * s; ctx.fillStyle = color; ctx.fill(p); ctx.restore();
   ctx.lineWidth = 1.4 * s; ctx.strokeStyle = 'rgba(11, 19, 43,0.9)'; ctx.stroke(p);
   ctx.fillStyle = '#0B132B'; ctx.beginPath(); ctx.arc(x, cy, 3.6 * s, 0, 7); ctx.fill();
 }
@@ -102,6 +104,9 @@ export class Globe {
     this.pins = [];                   // {lon,lat,kind,label,photo}
     this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
+    this.wishMarks = [];              // v48: метки стран «Хочу» {lon,lat,name,country} — видны только в «Планах»
+    this.plans = 0;                   // 0 — свои страны и города, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
+    this._plansTo = 0; this._plansAnim = null;
     this.interacting = false;
     this.dirty = true;
     this.stars = [];
@@ -113,6 +118,22 @@ export class Globe {
   }
 
   get R() { return this.baseR * this.k; }
+
+  // v48: «Планы» — свои страны и города плавно гаснут, «Хочу» проявляются (~450 мс); «уменьшение движения» — сразу
+  setPlans(on) {
+    const to = on ? 1 : 0;
+    if (this._plansTo === to) return;
+    this._plansTo = to;
+    if (reducedMotion()) { this.plans = to; this._plansAnim = null; }
+    else this._plansAnim = { from: this.plans, t0: performance.now(), dur: 450 };
+    this.dirty = true;
+  }
+  stepPlans() {
+    const a = this._plansAnim; if (!a) return;
+    const p = Math.min(1, (performance.now() - a.t0) / a.dur), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    this.plans = a.from + (this._plansTo - a.from) * e;
+    if (p >= 1) { this.plans = this._plansTo; this._plansAnim = null; }
+  }
 
   resize(w, h, cx, cy, baseR) {
     this.w = w; this.h = h; this.cx = cx; this.cy = cy; this.baseR = baseR;
@@ -270,6 +291,7 @@ export class Globe {
   }
 
   render() {
+    this.stepPlans();
     if (this.beforeRender) this.beforeRender(this);
     const ctx = this.ctx, dpr = this.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -346,6 +368,11 @@ export class Globe {
         }
       }
       ctx.lineJoin = 'round';
+      // v48: доля «Планов» — свои страны (visited/lived) видны на 1−m, «Хочу» — на m; при m = 0 «Хочу» не рисуется вовсе
+      const m = this.plans, aMine = 1 - m, aWish = m;
+      // выбранная страна: заливка цветом статуса, только если этот слой сейчас виден
+      const selSt0 = this.styles.get(this.selected);
+      const selSt = selSt0 === 'wish' ? (m >= 0.5 ? 'wish' : null) : selSt0 && m >= 0.5 ? null : selSt0;
       if (T) {
         // фото-режим: свои страны светятся поверх снимка, чужие — только тонкая граница
         // «свет там, где вы были»: свечение своих стран делает шейдер (маска), здесь — только тонкие границы
@@ -353,31 +380,44 @@ export class Globe {
         // обводки ~2 px и заметная заливка — карта читается и на солнце
         const lw = Math.min(2, 1.3 + R / 1200);
         ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
-        ctx.fillStyle = night ? 'rgba(242, 165, 65,0.14)' : 'rgba(242, 165, 65,0.18)'; ctx.fill(paths.visited);
-        ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
-        // «Жили» — песок: своя заливка, а не янтарная, как у «Были»
-        ctx.fillStyle = 'rgba(244, 214, 176,0.22)'; ctx.fill(paths.lived);
-        ctx.strokeStyle = '#F4D6B0'; ctx.lineWidth = lw; ctx.stroke(paths.lived);
-        // «Хочу»: голубая заливка и пунктир на тёмной подложке — виден и на океане
-        ctx.fillStyle = 'rgba(91, 192, 222,0.20)'; ctx.fill(paths.wish);
-        ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = lw + 2; ctx.stroke(paths.wish);
-        ctx.setLineDash([5, 4]); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 2; ctx.stroke(paths.wish); ctx.setLineDash([]);
+        // свои страны гаснут в «Планах»: их обводка уходит в тонкую границу, как у чужих
+        if (aMine < 1) { ctx.globalAlpha = 1 - aMine; ctx.stroke(paths.visited); ctx.stroke(paths.lived); }
+        if (aMine > 0) {
+          ctx.globalAlpha = aMine;
+          ctx.fillStyle = night ? 'rgba(242, 165, 65,0.14)' : 'rgba(242, 165, 65,0.18)'; ctx.fill(paths.visited);
+          ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
+          // «Жили» — песок: своя заливка, а не янтарная, как у «Были»
+          ctx.fillStyle = 'rgba(244, 214, 176,0.22)'; ctx.fill(paths.lived);
+          ctx.strokeStyle = '#F4D6B0'; ctx.lineWidth = lw; ctx.stroke(paths.lived);
+        }
+        // «Хочу» (только в «Планах»): голубая заливка и пунктир на тёмной подложке — виден и на океане
+        ctx.globalAlpha = 1 - aWish;
+        ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.wish);
+        if (aWish > 0) {
+          ctx.globalAlpha = aWish;
+          ctx.fillStyle = 'rgba(91, 192, 222,0.22)'; ctx.fill(paths.wish);
+          ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = lw + 2; ctx.stroke(paths.wish);
+          ctx.setLineDash([5, 4]); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 2; ctx.stroke(paths.wish); ctx.setLineDash([]);
+        }
+        ctx.globalAlpha = 1;
         // выбранная: заливка цветом статуса, белая обводка 3 px без свечения
-        const selSt = this.styles.get(this.selected);
         ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.22)' : selSt === 'lived' ? 'rgba(244, 214, 176,0.22)' : selSt ? 'rgba(242, 165, 65,0.18)' : 'rgba(243, 240, 234,0.08)'; ctx.fill(paths.sel);
         ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 3; ctx.stroke(paths.sel);
       } else {
-      ctx.fillStyle = '#2E3D5E'; ctx.fill(paths.base);
-      ctx.fillStyle = '#F2A541'; ctx.fill(paths.visited);
-      ctx.fillStyle = '#F4D6B0'; ctx.fill(paths.lived);
-      ctx.fillStyle = 'rgba(91, 192, 222,0.38)'; ctx.fill(paths.wish);
-      const selSt = this.styles.get(this.selected);
+      ctx.fillStyle = '#2E3D5E'; ctx.fill(paths.base); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
+      if (aMine > 0) {
+        ctx.globalAlpha = aMine;
+        ctx.fillStyle = '#F2A541'; ctx.fill(paths.visited);
+        ctx.fillStyle = '#F4D6B0'; ctx.fill(paths.lived);
+      }
+      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.fillStyle = 'rgba(91, 192, 222,0.38)'; ctx.fill(paths.wish); }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.45)' : selSt === 'lived' ? '#F4D6B0' : selSt ? '#F2A541' : '#3A506B';
       ctx.fill(paths.sel);
       const bw = Math.min(1.2, 0.5 + R / 2000);
       ctx.strokeStyle = 'rgba(11, 19, 43,0.85)'; ctx.lineWidth = bw;
-      ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived);
-      ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(paths.wish);
+      ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish);
+      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       }
       if (ig && igP < 1) {
@@ -406,7 +446,7 @@ export class Globe {
     }
 
     this.drawPins(ctx);
-    this.dirty = !!this.ignite || !!this._ctr;   // пока страна загорается или кластеры сливаются — рисуем каждый кадр
+    this.dirty = !!this.ignite || !!this._ctr || !!this._plansAnim;   // пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
   }
 
   drawPins(ctx) {
@@ -478,9 +518,11 @@ export class Globe {
       if (items.length && items[items.length - 1].fixed) items.pop();
     }
     items.sort((a, b) => a.y - b.y);
-    const singles = [];
-    for (const it of items) {
-      const a = it.z < 0.25 ? 0.45 : 1;
+    const singles = [], lab = [];
+    // v48: в «Планах» города гаснут вместе со своими странами; погасшие (меньше половины) не ловят касание
+    const aMine = 1 - this.plans, aWish = this.plans;
+    for (const it of (aMine > 0 ? items : [])) {
+      const a = (it.z < 0.25 ? 0.45 : 1) * aMine, live = aMine >= 0.5;
       ctx.globalAlpha = a;
       if (it.n > 1) {
         const r = it.r - 1.5;
@@ -488,8 +530,10 @@ export class Globe {
         ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
         ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
         ctx.fillText(String(it.n), it.x, it.y + 0.5);
-        boxes.push([it.x - r - 2, it.y - r - 2, it.x + r + 2, it.y + r + 2]);
-        drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
+        if (live) {
+          boxes.push([it.x - r - 2, it.y - r - 2, it.x + r + 2, it.y + r + 2]);
+          drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
+        }
       } else {
         const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
         ctx.globalAlpha = a * f;
@@ -501,14 +545,33 @@ export class Globe {
         ctx.beginPath(); ctx.arc(it.x, it.y, sz + 1.5, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, sz, 0, 7); ctx.fillStyle = PIN; ctx.fill();
         const e = it.r + 0.5;
-        boxes.push([it.x - e, it.y - e, it.x + e, it.y + e]);
-        drawn.push({ x: it.x, y: it.y, pin: it.pin });
-        if (f >= 1 && a === 1) singles.push(it);
+        if (live) {
+          boxes.push([it.x - e, it.y - e, it.x + e, it.y + e]);
+          drawn.push({ x: it.x, y: it.y, pin: it.pin });
+        }
+        lab.push({ x: it.x, y: it.y, pin: it.pin });
+        if (f >= 1 && it.z >= 0.25) singles.push(it);
+      }
+      ctx.globalAlpha = 1;
+    }
+    // v48: «Планы» — у каждой страны «Хочу» голубая капля в глубине контура; тап — открыть страну
+    const wishAt = [];
+    if (aWish > 0) {
+      ctx.globalAlpha = aWish;
+      for (const w of this.wishMarks) {
+        const p = this.project(w.lon, w.lat);
+        if (!p.visible || p.z < 0.05 || p.x < -20 || p.x > this.w + 20 || p.y < -20 || p.y > this.h + 40) continue;
+        placeDrop(ctx, p.x, p.y, 0.85, WISH);
+        wishAt.push({ x: p.x, y: p.y, w });
+        if (aWish >= 0.5) {
+          boxes.push([p.x - 10, p.y - 26, p.x + 10, p.y + 1]);
+          drawn.push({ x: p.x, y: p.y - 14, pin: { kind: 'wish', country: w.country, label: w.name, wish: true } });
+        }
       }
       ctx.globalAlpha = 1;
     }
     // 2б) при приближении — круглые миниатюры фото над пинами (до 12, ближние к центру важнее)
-    if (this._lvl == null && R >= 900) this.drawThumbs(ctx, singles, boxes, blocked, drawn);
+    if (this._lvl == null && R >= 900 && aMine > 0) this.drawThumbs(ctx, singles, boxes, blocked, drawn, aMine);
     // дом
     if (this.home) {
       const p = this.project(this.home.lon, this.home.lat);
@@ -555,8 +618,22 @@ export class Globe {
     }
 
     if (this.showLabels) {
-      // 3) атласный слой: названия своих стран
-      if (this.countryLabels && R > 450 && R < 2600) {
+      // 2в) «Планы»: название страны «Хочу» антиквой справа от капли (слева, если справа тесно)
+      if (aWish > 0) {
+        ctx.globalAlpha = aWish;
+        const f = font(600, 15, 'serif'); ctx.font = f;
+        for (const { x, y, w } of wishAt) {
+          const tw = w.tw || (w.tw = ctx.measureText(w.name).width), cy = y - 15;
+          const opts = [[x + 11, cy - 9, x + 13 + tw, cy + 9, x + 12], [x - 13 - tw, cy - 9, x - 11, cy + 9, x - 12 - tw]];
+          const o = opts.find(o => o[0] >= 4 && o[2] <= this.w - 4 && !hit(o) && !blocked(o)); if (!o) continue;
+          boxes.push(o);
+          label(w.name, o[4], cy, '#F4D6B0', f, 3);
+        }
+        ctx.globalAlpha = 1;
+      }
+      // 3) атласный слой: названия своих стран (гаснут в «Планах» вместе со странами)
+      if (aMine > 0) ctx.globalAlpha = aMine;
+      if (aMine > 0 && this.countryLabels && R > 450 && R < 2600) {
         ctx.font = font(600, 15, 'serif');
         for (const cl of this.countryLabels) {
           const w = R * Math.sin(cl.rad) * 2;
@@ -587,7 +664,7 @@ export class Globe {
       // 4) подписи городов по ступеням
       if (R >= 500) {
         const seen = new Set();   // у пина с миниатюрой две «точки тапа» — подписываем один раз, у пина
-        let cand = drawn.filter(d => d.pin.label && !seen.has(d.pin) && seen.add(d.pin));
+        let cand = lab.filter(d => d.pin.label && !seen.has(d.pin) && seen.add(d.pin));
         cand.sort((a, b) => (b.pin.prio || 0) - (a.pin.prio || 0) || (b.pin.photo ? 1 : 0) - (a.pin.photo ? 1 : 0));
         if (R < 1400) cand = cand.filter(d => d.pin.prio > 0 || d.pin.photo).slice(0, 12);
         ctx.font = font(500, 12);
@@ -600,6 +677,7 @@ export class Globe {
           label(d.pin.label, o[4], o[1] + 8, '#F3F0EA', font(500, 12), this.textured === 'day' ? 3.5 : 3);
         }
       }
+      ctx.globalAlpha = 1;
     }
     this._drawnPins = drawn;
   }
@@ -668,7 +746,7 @@ export class Globe {
   }
 
   // круглые миниатюры фото над пинами городов: белая обводка 2 px, хвостик к пину; не больше 12, без наложений
-  drawThumbs(ctx, singles, boxes, blocked, drawn) {
+  drawThumbs(ctx, singles, boxes, blocked, drawn, alpha = 1) {
     const cand = singles.filter(it => it.pin.thumb && it.z > 0.3);
     if (!cand.length) return;
     const cx = this.cx, cy = this.cy, D = 36, rr = D / 2, placed = [];
@@ -683,17 +761,18 @@ export class Globe {
       if (!img) continue;
       placed.push(bx);
       ctx.save();
+      ctx.globalAlpha = alpha;
       ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1.5; ctx.fillStyle = '#FFFFFF';
       ctx.beginPath(); ctx.arc(tx, ty, rr + 2, 0, 7); ctx.fill();
       ctx.restore();
       ctx.beginPath(); ctx.moveTo(tx - 5, ty + rr); ctx.lineTo(tx, ty + rr + 7); ctx.lineTo(tx + 5, ty + rr); ctx.closePath();
-      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.globalAlpha = alpha; ctx.fillStyle = '#FFFFFF'; ctx.fill();
       ctx.save(); ctx.beginPath(); ctx.arc(tx, ty, rr, 0, 7); ctx.clip();
       const s = Math.max(D / img.naturalWidth, D / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
       ctx.drawImage(img, tx - w / 2, ty - h / 2, w, h);
-      ctx.restore();
+      ctx.restore(); ctx.globalAlpha = 1;
       boxes.push(bx);
-      drawn.push({ x: tx, y: ty, pin: it.pin });   // тап по миниатюре — как по пину
+      if (alpha >= 0.5) drawn.push({ x: tx, y: ty, pin: it.pin });   // тап по миниатюре — как по пину
     }
   }
 

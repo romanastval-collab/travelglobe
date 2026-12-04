@@ -690,3 +690,31 @@ body.aiming #topbar * { pointer-events: none !important; }
 .modal.point .point-where { margin: 4px 0 0; }
 .modal.point .point-where .main .t { font-weight: 500; }
 .note.lp-hint { padding-top: 0; color: var(--ink-3); }
+
+/* ——— v48: под меню без линии-разделителя; контент вкладки на 8 px ниже плиток (сетка 4/8): 6 px поля плиток + 8 px —
+   первый элемент вкладки без собственного верхнего отступа (заголовок раздела, баннер, «Профиль», пустое состояние) */
+#tiles { box-shadow: none; border-bottom: 0; }
+#sheet-body { padding-top: 8px; }
+#sheet-body > div > :first-child, #sheet-body > div > .path > :first-child { margin-top: 0; }
+#sheet-body > div > .empty:first-child { padding-top: 8px; }
+
+/* ——— v48: кнопки над картой — один почерк с меню: иконка 26 px в поле 44 px, линия 1,8, серая #AAB7CA, нажатая — янтарь #F2A541 */
+#btn-add, #mapctl button { color: var(--ink-2); transition: color .15s, background-color .15s; }
+#btn-add:active, #mapctl button:active { color: var(--amber-ink); background: var(--night-4); }
+#btn-add svg, #mapctl button svg { width: 26px; height: 26px; }
+
+/* ——— v48: Профиль — четыре плитки 2×2: имя, пол, дом, паспорт */
+.prof-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; margin-bottom: 8px; }
+.prof-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 96px; padding: 14px 14px 12px; border-radius: var(--r-card);
+  background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); text-align: left; min-width: 0; }
+.prof-tile:active { background: var(--night-4); }
+.prof-tile .pi { display: inline-flex; color: var(--ink-2); }
+.prof-tile .pt { font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.25; }
+.prof-tile .pv { font-size: 13px; color: var(--ink-3); line-height: 1.3; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-tile .tx { min-width: 0; max-width: 100%; margin-top: auto; }
+/* v48: флаги в списках «Стран» и «Планов» — того же размера, что в сетке флагов (30 px) */
+.row .lead.fl30 { width: 36px; font-size: 30px; }
+/* v48: иконки плиток Профиля — 26 px, как в нижнем меню */
+.prof-tile .pi svg { width: 26px; height: 26px; }
+/* v48: шаг «Копия перед восстановлением» — действие янтарём (сохранить — не опасно) */
+.sheet-actions .grp button.save-copy { color: var(--amber-ink); font-weight: 600; }
