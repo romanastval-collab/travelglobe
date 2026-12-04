@@ -203,9 +203,13 @@ async function wikiOnce(q, signal, timeout) {
   return Array.isArray(j?.query?.pages) ? j.query.pages : Object.values(j?.query?.pages || {});   // formatversion 2 — массив, 1 — объект
 }
 async function wikipedia(q, { signal, timeout = 4000 } = {}) {
-  let pages = await wikiOnce(q, signal, timeout);
-  if (!pages.length && wikiQ(q) !== q) pages = await wikiOnce(wikiQ(q), signal, timeout);
-  return pages.map(fromWiki).filter(Boolean).sort((a, b) => a.rank - b.rank);
+  // живая проверка: по «стадион бернабэу» Википедия отдаёт другие стадионы, а сам — только по «бернабеу». Поэтому
+  // при «э» внутри слова или «ё» спрашиваем оба написания сразу; статьи второго — первыми, дубли по pageid убираем
+  const q2 = wikiQ(q);
+  const [a, b] = await Promise.all([wikiOnce(q, signal, timeout), q2 !== q ? wikiOnce(q2, signal, timeout).catch(e => { if (isAbort(e)) throw e; return []; }) : []]);
+  const seen = new Set(), pages = [];
+  for (const [list, off] of [[b, 0], [a, b.length ? 0.5 : 0]]) for (const pg of list) if (!seen.has(pg.pageid)) { seen.add(pg.pageid); pages.push({ ...pg, index: (num(pg.index) ?? 99) + off }); }
+  return pages.map(fromWiki).filter(Boolean).sort((x, y) => x.rank - y.rank);
 }
 // Википедия — дополнение: ошибка, таймаут, офлайн → пустой список (отмену пробрасываем). Короткие запросы не шлём.
 async function wikiSafe(q, opts) {
@@ -351,7 +355,7 @@ export const geo = {
     for (const name of this.order) {
       const p = PROVIDERS[name];
       if (!p || !p[method]) continue;
-      try { return typeFirst(sortNear(dedupe(await p[method](q, opts || {})), opts), q); }
+      try { return relevant(typeFirst(sortNear(dedupe(await p[method](q, opts || {})), opts), q), q); }
       catch (e) { if (isAbort(e) || (e instanceof GeoError && e.code === 'offline')) throw e; last = e; }
     }
     throw last instanceof GeoError ? last : new GeoError('unavailable');
@@ -379,6 +383,26 @@ const typeWord = (q) => { const words = String(q).toLowerCase().split(/\s+/); re
 function typeFirst(list, q) {
   const tw = typeWord(q);
   return tw ? [...list].sort((a, b) => TYPES[tw].test(b.cat || '') - TYPES[tw].test(a.cat || '')) : list;
+}
+// v68, живая проверка: последний шаг — «похоже ли название на набранное». Слова запроса без слов-типов («стадион»…),
+// «э»/«ё» → «е», латиница через toLatin. Все слова в названии — 2, часть — 1; статья Википедии с совпадением +0,5
+// («Колизей» в Риме выше кинотеатров «Колизей»), нужный тип +0,3. Статьи Википедии без совпадения выкидываем
+// («стадион бернабэу» → не «Висенте Кальдерон»). Точный город/страна — первым, как и раньше.
+const ruPlain = (s) => plain(s).replace(/э/g, 'е');
+function relevant(list, q) {
+  const tw = typeWord(q), ql = ruPlain(q);
+  const words = ql.split(/[\s-]+/).filter(w => w.length >= 3 && !TYPES[w]);
+  if (!words.length) return list;
+  const hit = (name, w) => { const n = ruPlain(name); return n.includes(w) || w.length >= 5 && n.includes(w.slice(0, -1)) || n.includes(plain(toLatin(w))); };
+  const score = (r) => {
+    if ((r.kind === 'city' || r.kind === 'country') && ruPlain(r.name) === ql) return 9;
+    const n = words.filter(w => hit(r.name, w)).length;
+    // первая статья поиска Википедии («нотр-дам» → «Собор Парижской Богоматери») — как полное совпадение и чуть выше
+    const base = n === words.length || r.wtop ? 2 : n ? 1 : 0;
+    return base + (base === 2 && (r.wiki || r.provider === 'wikipedia') ? 0.5 : 0) + (r.wtop ? 0.2 : 0) + (tw && TYPES[tw].test(r.cat || '') ? 0.3 : 0);
+  };
+  return list.map((r, i) => ({ r, i, s: score(r) })).filter(x => x.s >= 1 || x.r.provider !== 'wikipedia')
+    .sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.r);
 }
 // v63: тип места по-русски — по категории OSM (osm_key:osm_value): «Bernabéu · Стадион · Мадрид», а не «· Место ·»
 const PLACE_WORD = { stadium: 'Стадион', museum: 'Музей', gallery: 'Галерея', park: 'Парк', garden: 'Сад', national_park: 'Парк',
