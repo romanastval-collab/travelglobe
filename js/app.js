@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '54';
+const VERSION = '55';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -136,7 +136,7 @@ async function boot() {
   store.onChange(() => { syncGlobe(); renderSheet(); });
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, photos, ui, select, wishCamera, get earth() { return earth; } };
+  window._dbg = { globe, store, photos, ui, select, wishCamera, safeZones, get earth() { return earth; } };
   try { if (localStorage.getItem('world-view') === 'flat') { globe.flat = true; } } catch { }
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
@@ -306,12 +306,12 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   // дом (розовая точка — только если дом указан)
   const hp = store.data.home ? globe.project(store.data.home.lon, store.data.home.lat) : { visible: false };
   const boxes = [];
+  // v55: саму точку дома рисует глобус (тот же объект до и после заставки — не мигает); здесь — только место под неё
   if (hp.visible) {
-    const pulse = 0.5 + 0.5 * Math.sin(t / 180);
-    ctx.globalAlpha = fade * (0.25 + 0.2 * pulse); ctx.fillStyle = INTRO_HOME; ctx.beginPath(); ctx.arc(hp.x, hp.y, 10 + 3 * pulse, 0, 7); ctx.fill();
-    ctx.globalAlpha = fade; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hp.x, hp.y, 5.5, 0, 7); ctx.fill();
-    ctx.fillStyle = INTRO_HOME; ctx.beginPath(); ctx.arc(hp.x, hp.y, 3.8, 0, 7); ctx.fill();
     boxes.push([hp.x - 12, hp.y - 12, hp.x + 12, hp.y + 12]);
+    // маршруты не закрывают точку дома: в слое заставки вырезаем кружок — сквозь него видна точка глобуса
+    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(hp.x, hp.y, Math.max(3, Math.min(5.5, 2 + globe.R / 300)) + 4.5, 0, 7); ctx.fill(); ctx.restore();
   }
   // подписи городов — антиква, как в атласе; только те, что целиком на экране и ни с чем не спорят
   ctx.font = 'italic 600 17px Cormorant, Georgia, serif'; ctx.textBaseline = 'middle';
@@ -342,7 +342,8 @@ async function runIntro() {
   const sp = $('#splash');
   sp.dataset.v = INTRO_V;
   const wasFlat = globe.flat;
-  globe.flat = false; globe.noPins = true;              // заставка — всегда глобус, без кружков городов
+  globe.flat = false; globe.noPins = true;              // заставка — всегда глобус, без кружков городов (дом — есть)
+  globe.home = store.data.home; globe.homePulse = 1;
   let skip; const skipped = new Promise(r => { skip = r; });
   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
   const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
@@ -379,6 +380,7 @@ async function runIntro() {
       introLayout = { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
       globe.lat0 = lat0i + (finalLat - lat0i) * e;
       if (m > 0) { sp.classList.add('hide'); document.body.classList.remove('intro'); }
+      globe.homePulse = 1 - e;                          // ореол дома гаснет вместе с маршрутами, сама точка остаётся
       applyGlobeLayout(); globe.dirty = true;
       drawIntroArcs(cv.getContext('2d'), routes, Math.min(el, SPIN), dpr, 1 - e, cfg);
       if (INTRO_AT != null || el < SPIN + MOVE) requestAnimationFrame(step); else res();
@@ -391,7 +393,7 @@ async function runIntro() {
   sp.style.pointerEvents = 'none';
   sp.classList.add('hide');
   document.body.classList.remove('intro');
-  globe.noPins = false; globe.dirty = true;
+  globe.noPins = false; globe.homePulse = 0; globe.dirty = true;
   statsShown = false; renderStats();
   snapTo(target);                                       // шторка с плитками появляется только после заставки
   setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
@@ -1327,6 +1329,12 @@ function safeZones() {
   const hdr = st ? st.offsetTop + st.offsetHeight + 6 : sheet.sat + 60;
   let right = sheet.sat + 64;
   if (mc && !mc.classList.contains('hidden')) right = Math.max(sheet.sat + 120, appH() - sheet.y - 12 - mc.offsetHeight) + mc.offsetHeight + 6;
+  // v55: точная рамка шапки «34 страны / 118 городов…» (+ запас) — под ней не рисуем метки «Хочу»
+  if (st) {   // рамка #stats уже строки фактов — берём объединение всех её строк
+    let l = Infinity, rr = -Infinity, b = 0;
+    for (const el of [st, ...st.children]) { const r = el.getBoundingClientRect(); if (!r.width) continue; l = Math.min(l, r.left); rr = Math.max(rr, r.right); b = Math.max(b, r.bottom); }
+    if (b) globe.headerBox = [l - 8, 0, rr + 8, b + 6];
+  }
   const a = globe.avoid, n = [[0, 0, W, hdr], [W - 60, 0, W, right]];
   if (!a || a.some((b, i) => b.some((v, j) => v !== n[i][j]))) { globe.avoid = n; globe.dirty = true; }
 }
@@ -1356,6 +1364,8 @@ function globeLabel() {
 }
 function renderStats() {
   globeLabel();
+  // v55: после смены текста шапки пересчитать её рамку для глобуса (раньше это делал класс compact, убранный в v52)
+  if (globe) requestAnimationFrame(safeZones);
   const el = $('#stats');
   // v51: в «Датах» без проигрывания — обычная строка «118 городов, 16% мира…», а не «весь путь»
   if (pathState && !pathState.all && store.countries.length) {

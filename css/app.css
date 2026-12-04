@@ -231,7 +231,7 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 #splash .wm span { display: inline-block; opacity: 0; transform: translateY(14px); filter: blur(8px); animation: wm-in 1s var(--ease) forwards; }
 #splash .wm span:nth-child(2) { animation-delay: .08s; } #splash .wm span:nth-child(3) { animation-delay: .16s; }
 #splash .wm span:nth-child(4) { animation-delay: .24s; } #splash .wm span:nth-child(5) { animation-delay: .32s; }
-#splash .tagline { margin-top: 14px; font-size: 14px; letter-spacing: 0.02em; color: var(--ink-2); opacity: 0; animation: wm-in 1s var(--ease) .55s forwards; }
+/* v55: подпись «карта ваших путешествий» убрана — на заставке только «World» */
 @keyframes wm-in { to { opacity: 1; transform: none; filter: none; } }
 body.intro #topbar { opacity: 0 !important; pointer-events: none; }
 body.intro #topbar *, body.intro #globe { pointer-events: none; }
@@ -485,7 +485,7 @@ button.yr-row:active { background: var(--night-3); }
 #stats .n, #stats .u, #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.35); }
 /* заставка: маршруты поверх вращающегося глобуса */
 #splash .intro-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-#splash .wm, #splash .tagline { position: relative; z-index: 1; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
+#splash .wm { position: relative; z-index: 1; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
 #splash::before { transition: opacity .6s var(--ease); }
 /* шапка ниже системной зоны затемнения iOS, без теней у текста */
 #topbar { padding-top: calc(var(--sat) + 22px); }
@@ -706,13 +706,15 @@ body.aiming #topbar * { pointer-events: none !important; }
 /* ——— v52: Профиль — одна карточка (.list) из четырёх строк, как в Настройках iPhone; разделитель от текста (58 px);
    иконка 26 px из набора меню, серая (и у «Дома»), название, значение под ним, шеврон */
 /* v54: строки как в Настройках iPhone — одна строка 52 px; значок в квадратике 32 px со скруглением 10 px
-   (форма кнопки «+» 44/14 в уменьшенном виде), плашка #314462 и янтарный значок #F2A541 — ровно как выбранная вкладка
-   «Профиль» в меню (правило «выбранное»: плашка #314462, цвет роли — у значка); значение справа — тихий серый */
+   (форма кнопки «+» 44/14 в уменьшенном виде); цвета — см. v55 ниже; значение справа — тихий серый */
 .prof-row { min-height: 52px; gap: 12px; }
 .prof-row .main { padding: 0; flex: 1 0 auto; max-width: 100%; }
 .prof-row .val { flex: 0 1 auto; min-width: 0; }
-.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: var(--night-4); color: var(--amber-ink); }
+.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: var(--amber); color: var(--night-1); }
 .prof-row .lead.chip svg { width: 22px; height: 22px; }
+/* v55: квадратик — заливочный янтарь #D97706, рисунок — тёмный #0B132B (контраст 5,8:1; серый #AAB7CA на янтаре — 1,6:1, не читается).
+   Линия на экране та же, что у меню и кнопок: 1,8 в сетке 28 при 26 px = 1,67 px; при 22 px это 2,13 в сетке */
+.prof-row .lead.chip svg path { stroke-width: 2.13; }
 .prof-row .val { color: var(--ink-3); max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prof-rows .row + .row::before { left: 60px; }
 /* v48: флаги в списках «Стран» и «Планов» — того же размера, что в сетке флагов (30 px) */

@@ -451,7 +451,8 @@ export class Globe {
   }
 
   drawPins(ctx) {
-    if (this.noPins) { this._drawnPins = []; return; }
+    // v55: на заставке кружков городов нет, но дом рисуется тем же объектом, что и потом, — точка не мигает при переходе
+    if (this.noPins) { this._drawnPins = []; if (this.home) this.drawHome(ctx, Math.max(3, Math.min(5.5, 2 + this.R / 300)), []); return; }
     const drawn = [];
     const R = this.R;
     const boxes = [];                       // занятые места: пины и подписи
@@ -562,9 +563,15 @@ export class Globe {
       for (const w of this.wishMarks) {
         const p = this.project(w.lon, w.lat);
         if (!p.visible || p.z < 0.05 || p.x < -20 || p.x > this.w + 20 || p.y < -20 || p.y > this.h + 40) continue;
+        // v55: под шапкой со счётчиком метку не рисуем — плавно гаснет за 16 px до неё (дуга остаётся)
+        const hb = this.headerBox; let ha = 1;
+        if (hb && p.x + 10 > hb[0] && p.x - 10 < hb[2]) ha = Math.max(0, Math.min(1, (p.y - 26 - hb[3]) / 16));
+        if (ha <= 0) continue;
+        ctx.globalAlpha = aWish * ha;
         placeDrop(ctx, p.x, p.y, 0.85, WISH);
-        wishAt.push({ x: p.x, y: p.y, w });
-        if (aWish >= 0.5) {
+        ctx.globalAlpha = aWish;
+        if (ha >= 1) wishAt.push({ x: p.x, y: p.y, w });
+        if (aWish >= 0.5 && ha >= 0.5) {
           boxes.push([p.x - 10, p.y - 26, p.x + 10, p.y + 1]);
           drawn.push({ x: p.x, y: p.y - 14, pin: { kind: 'wish', country: w.country, label: w.name, wish: true } });
         }
@@ -574,16 +581,7 @@ export class Globe {
     // 2б) при приближении — круглые миниатюры фото над пинами (до 12, ближние к центру важнее)
     if (this._lvl == null && R >= 900 && aMine > 0) this.drawThumbs(ctx, singles, boxes, blocked, drawn, aMine);
     // дом
-    if (this.home) {
-      const p = this.project(this.home.lon, this.home.lat);
-      if (p.visible && p.z > 0.02) {
-        const r = size + 2;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.55)'; ctx.fill();
-        ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
-        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
-        drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
-      }
-    }
+    if (this.home) this.drawHome(ctx, size, drawn);
     // места выбранной страны: одинаковые янтарные «капли» (остриё — в точке места);
     // места ближе 24 px сливаются в кружок с числом, при приближении раскрываются
     const mp = [];
@@ -681,6 +679,22 @@ export class Globe {
       ctx.globalAlpha = 1;
     }
     this._drawnPins = drawn;
+  }
+
+  // дом: розовая точка в белом кольце; homePulse (0…1) — мягкий пульсирующий ореол заставки, гаснет к концу перехода
+  drawHome(ctx, size, drawn) {
+    const p = this.project(this.home.lon, this.home.lat);
+    if (!p.visible || p.z <= 0.02) return;
+    const r = size + 2, hp = this.homePulse || 0;
+    if (hp > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
+      ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = '#FB7185';
+      ctx.beginPath(); ctx.arc(p.x, p.y, r + 5 + 3 * pulse, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.55)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
+    drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
   }
 
   // Группы городов для кластеров. Сетка в широте/долготе (привязана к Земле), ступень сетки — ячейка ~31–52 px;
