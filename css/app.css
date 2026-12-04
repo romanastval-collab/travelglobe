@@ -703,18 +703,26 @@ body.aiming #topbar * { pointer-events: none !important; }
 #btn-add:active, #mapctl button:active { color: var(--amber-ink); background: var(--night-4); }
 #btn-add svg, #mapctl button svg { width: 26px; height: 26px; }
 
-/* ——— v48: Профиль — четыре плитки 2×2: имя, пол, дом, паспорт */
-.prof-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; margin-bottom: 8px; }
-.prof-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 96px; padding: 14px 14px 12px; border-radius: var(--r-card);
-  background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); text-align: left; min-width: 0; }
-.prof-tile:active { background: var(--night-4); }
-.prof-tile .pi { display: inline-flex; color: var(--ink-2); }
-.prof-tile .pt { font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.25; }
-.prof-tile .pv { font-size: 13px; color: var(--ink-3); line-height: 1.3; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.prof-tile .tx { min-width: 0; max-width: 100%; margin-top: auto; }
+/* ——— v50: Профиль — четыре строки-плашки: иконка 26 px из набора меню, серая (и у «Дома»), название, значение под ним, шеврон */
+.prof-rows { display: flex; flex-direction: column; gap: 8px; }
+.prof-row .lead { color: var(--ink-2); }
+.prof-row .lead svg { width: 26px; height: 26px; }
 /* v48: флаги в списках «Стран» и «Планов» — того же размера, что в сетке флагов (30 px) */
 .row .lead.fl30 { width: 36px; font-size: 30px; }
-/* v48: иконки плиток Профиля — 26 px, как в нижнем меню */
-.prof-tile .pi svg { width: 26px; height: 26px; }
 /* v48: шаг «Копия перед восстановлением» — действие янтарём (сохранить — не опасно) */
 .sheet-actions .grp button.save-copy { color: var(--amber-ink); font-weight: 600; }
+
+/* ——— v50: один образец для всех вкладок. Отступ от меню — 8 px (поле шторки), первый элемент без своего отступа.
+   Заголовок вкладки — антиква 500, 30 px, песок; действие («+ Страны», ▶) — справа, по центру строки.
+   Заголовки разделов внутри — антиква 500, 25 px, песок («Европа», «Год за годом», «Резервная копия»).
+   Подписи — Onest 13 px, тихий #8A9AB3. */
+.tab-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; }
+.tab-head .tab-title, .tab-title { font-family: var(--display); font-weight: 500; font-size: 30px; line-height: 1.1; letter-spacing: -0.005em; margin: 0; color: var(--lived); }
+#sheet-body > div > h2.tab-title { margin: 0 2px 12px; }
+.cont-head .t, .path-h h3 { font-size: 25px; font-weight: 500; letter-spacing: -0.005em; }
+.path-h span { font-size: 13px; }
+.path-card { align-items: flex-start; }
+.path-card .info { justify-content: flex-start; }
+.path-card .name { order: -1; font-weight: 500; margin-top: 0; height: 33px; line-height: 33px; }
+.path-card .kick { margin-top: 4px; }
+.prompt-row + .view-toggle { margin-top: 16px; }

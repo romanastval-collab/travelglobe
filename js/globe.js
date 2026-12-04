@@ -390,14 +390,14 @@ export class Globe {
           ctx.fillStyle = 'rgba(244, 214, 176,0.22)'; ctx.fill(paths.lived);
           ctx.strokeStyle = '#F4D6B0'; ctx.lineWidth = lw; ctx.stroke(paths.lived);
         }
-        // «Хочу» (только в «Планах»): голубая заливка и пунктир на тёмной подложке — виден и на океане
+        // «Хочу» (только в «Планах»): голубая заливка и сплошная граница на тёмной подложке — видна и на океане
         ctx.globalAlpha = 1 - aWish;
         ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.wish);
         if (aWish > 0) {
           ctx.globalAlpha = aWish;
           ctx.fillStyle = 'rgba(91, 192, 222,0.22)'; ctx.fill(paths.wish);
           ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = lw + 2; ctx.stroke(paths.wish);
-          ctx.setLineDash([5, 4]); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 2; ctx.stroke(paths.wish); ctx.setLineDash([]);
+          ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 2; ctx.stroke(paths.wish);   // v50: сплошная граница (решение Романа)
         }
         ctx.globalAlpha = 1;
         // выбранная: заливка цветом статуса, белая обводка 3 px без свечения

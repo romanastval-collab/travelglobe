@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '49';
+const VERSION = '50';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -47,6 +47,11 @@ const svg = {
 const icon = (name) => h('span', { html: svg[name], style: 'display:inline-flex' });
 // линейная иконка из общего набора
 const ico = (name, size = 18, sw = 1.6) => h('span', { style: 'display:inline-flex', html: `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>` });
+// v50: заголовок вкладки — один образец на всех вкладках (антиква 30 px; действие справа)
+function tabHead(title, { act, onAct, id } = {}) {
+  return h('div', { class: 'sec tab-head', id }, h('h2', { class: 'tab-title' }, title),
+    act ? h('button', { class: 'act', onclick: onAct }, ico('plus', 15, 2), act) : null);
+}
 function sec(title, { aside, act, onAct, id } = {}) {
   return h('div', { class: 'sec', id },
     h('h3', null, title),
@@ -141,9 +146,10 @@ async function boot() {
   $('#btn-add').innerHTML = uiSvg('add');
   $('#btn-overview').innerHTML = uiSvg('overview');
   $('#btn-add').onclick = () => openAdd(ui.selected ? { country: store.country(ui.selected) } : {});
-  // v48: одно нажатие — глобус ↔ плоская карта (без всплывающего меню); снимок Земли выбирается в Профиле
-  $('#btn-map').onclick = () => setView(globe.flat ? 'globe' : 'flat');
-  drawMapBtn();
+  // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
+  $('#btn-map').innerHTML = uiSvg('layers');
+  $('#btn-map').setAttribute('aria-label', 'Настройки карты');
+  $('#btn-map').onclick = openMapPopover;
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); pathRedraw?.(); });
 
@@ -389,7 +395,6 @@ async function runIntro() {
   snapTo(target);                                       // шторка с плитками появляется только после заставки
   setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
   if (wasFlat) { globe.flat = true; globe.dirty = true; setTimeout(flyOverview, 430); }
-  drawMapBtn();
   setTimeout(() => sp.remove(), 800);
 }
 
@@ -436,22 +441,32 @@ function setMapMode(mode, announce = true) {
   globe.dirty = true;
   if (announce) haptic();
 }
-// кнопка «вид карты» показывает, во что переключит: на глобусе — развёртку («Карта»), на карте — сферу («Глобус»)
-function drawMapBtn() {
-  const b = $('#btn-map'); if (!b || !globe) return;
-  let flat = globe.flat;
-  if (introRunning) try { flat = localStorage.getItem('world-view') === 'flat'; } catch { }
-  const k = flat ? 'toGlobe' : 'toFlat';
-  if (b.dataset.k === k) return;
-  b.dataset.k = k; b.innerHTML = uiSvg(k);
-  b.setAttribute('aria-label', flat ? 'Показать глобус' : 'Показать плоскую карту');
+function openMapPopover() {
+  const old = $('.popover'); if (old) { old.remove(); return; }
+  const cur = earth ? earth.mode : 'scheme';
+  const mc = $('#mapctl').getBoundingClientRect();
+  const opts = [['night', 'Ночь', 'Огни городов', 'img/earth-night.jpg'], ['day', 'Спутник', 'Снимок NASA', 'img/earth-day.jpg'], ['scheme', 'Схема', 'Контрастные границы', null]].filter(o => earth || o[0] === 'scheme');
+  const pop = h('div', { class: 'popover', role: 'menu', style: `bottom:${appH() - mc.bottom}px` }, opts.map(([k, t, sub, img]) =>
+    // выбранный слой — как «Были»: плашка #314462 на всю строку, название янтарём; без галочки (v42)
+    h('button', { role: 'menuitemradio', class: k === cur ? 'on' : null, 'aria-checked': k === cur ? 'true' : 'false', onclick: () => { close(); if (k !== cur) setMapMode(k); } },
+      h('span', { class: 'thumb' + (img ? '' : ' scheme'), style: img ? `background-image:url(${img})` : '' }),
+      h('div', { class: 'tx' }, h('div', { class: 't' }, t), h('div', { class: 's' }, sub)))));
+  const close = () => { pop.classList.remove('show'); setTimeout(() => pop.remove(), 200); document.removeEventListener('pointerdown', outside, true); };
+  const outside = (e) => { if (!pop.contains(e.target) && !$('#btn-map').contains(e.target)) close(); };
+  // вид: глобус или плоская карта
+  const seg = h('div', { class: 'seg view-seg', role: 'radiogroup', 'aria-label': 'Вид' },
+    [['globe', 'Глобус'], ['flat', 'Карта']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': (globe.flat ? 'flat' : 'globe') === k ? 'true' : 'false', class: (globe.flat ? 'flat' : 'globe') === k ? 'on' : '',
+      onclick: () => { close(); setView(k); } }, t)));
+  pop.prepend(seg, h('div', { class: 'pop-sep' }));
+  document.body.append(pop);
+  requestAnimationFrame(() => pop.classList.add('show'));
+  setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
 }
 function setView(k, quiet = false) {
   const flat = k === 'flat';
   try { localStorage.setItem('world-view', flat ? 'flat' : 'globe'); } catch { }
   if (globe.flat === flat && !quiet) return;
   globe.flat = flat; globe.dirty = true; anim = null; inertia = null; spin = null;
-  drawMapBtn();
   if (quiet) { if (flat) { globe.k = flatOverviewK(); globe.lat0 = 8; } return; }
   haptic();
   if (ui.selected) flyToCountry(ui.selected); else flyOverview();
@@ -1043,7 +1058,8 @@ function pathView() {
     h('span', { class: 'what' }, h('span', { class: 'cs' }, wishes.slice(0, 3).map(c => c.name).join(', ') + (wishes.length > 3 ? ` и ещё ${wishes.length - 3}` : '')), h('span', { class: 'ci' }, 'следующая страна загорится здесь'))));
   wrap.append(h('div', { class: 'path-h' }, h('h3', null, 'Год за годом'), h('span', null, 'нажмите год — глобус покажет его')), rib);
   // 12А: «С 1998 года» — год первой страны; всегда правда и не повторяет число стран сверху
-  setCard('Путь по годам', P.Y0 >= nowYear ? 'В этом году' : `С ${P.Y0} года`, null, '▶ — страны загорятся по годам');
+  // v50: заголовок вкладки «Путь по годам» — тем же образцом, что у других вкладок; год начала — строкой под ним
+  setCard(P.Y0 >= nowYear ? 'В этом году' : `С ${P.Y0} года`, 'Путь по годам', null, '▶ — страны загорятся по годам');
   const redraw = () => { const all = !pathState || pathState.all; drawCurve(all ? P.Y1 : pathState.year, all); };
   pathRedraw = () => { if (curve.isConnected) redraw(); };
   redraw(); markRibbon(pathState?.year ?? P.Y1, !pathState || pathState.all);
@@ -1334,7 +1350,7 @@ function countryRow(c, right) {
 
 function summaryView() {
   const main = h('div', { id: 'summary-main' });
-  if (ui.tab === 'profile') { main.append(h('h2', { class: 'tab-title' }, 'Профиль'), ...openSettings(true).flat().filter(Boolean)); return main; }
+  if (ui.tab === 'profile') { main.append(tabHead('Профиль'), ...openSettings(true).flat().filter(Boolean)); return main; }
 
   if (!store.all.length) {
     main.append(h('div', { class: 'empty' },
@@ -1350,6 +1366,7 @@ function summaryView() {
   if (tab === 'years') { main.append(pathView()); return main; }
 
   if (tab === 'countries') {
+    main.append(tabHead('Мои страны', { act: 'Страны', onAct: () => openManyCountries() }));
     // напоминание о копии — только в Профиле (и точка на вкладке «Профиль»)
     if (photos.count() === 0 && store.cityCount > 0) {
       main.append(h('button', { class: 'prompt-row', onclick: importPhotos },
@@ -1357,7 +1374,6 @@ function summaryView() {
         h('div', null, h('div', { class: 't' }, 'Разложить фото по городам'), h('div', { class: 's' }, 'Выберите фото\u00A0— город определится по геометке'))));
     }
     // страны и континенты вместе: «Флаги» — значки по континентам, «Список» — континент → страны
-    main.append(sec('Мои страны', { act: 'Страны', onAct: () => openManyCountries() }));
     if (!store.countries.length) main.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
     else {
       const view = ui.countriesView || 'flags';
@@ -1406,7 +1422,7 @@ function summaryView() {
 
   if (tab === 'plans') {
     const wl = store.wishlist;
-    main.append(sec(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
+    main.append(tabHead(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
     main.append(wl.length ? h('div', { class: 'list' }, wl.map(c => countryRow(c))) : h('div', { class: 'note' }, 'Страны, куда хотите поехать, подсветятся на глобусе голубым.'));
   }
   return main;
@@ -2783,25 +2799,20 @@ function openSettings(inline = false) {
     });
   };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  // v48: верх Профиля — четыре плитки 2×2; каждая открывает свою настройку
+  // v50: верх Профиля — четыре строки-плашки (как до v48): иконка слева, название, значение под ним, шеврон
   const G_WORD = { m: 'Мужской · «был»', f: 'Женский · «была»' };
-  const tile = (icon, title, value, onclick, color) => h('button', { class: 'prof-tile', onclick, 'aria-label': `${title}: ${value}` },
-    h('span', { class: 'pi', style: color ? `color:${color}` : null }, icon),
-    h('span', { class: 'tx' }, h('div', { class: 'pt' }, title), h('div', { class: 'pv' }, value)));
+  const tile = (k, title, value, onclick) => h('button', { class: 'row single prof-row', onclick, 'aria-label': `${title}: ${value}` },
+    h('span', { class: 'lead', html: uiSvg(k) }),
+    h('div', { class: 'main' }, h('div', { class: 't' }, title), h('div', { class: 's' }, value)),
+    h('span', { class: 'chev', html: svg.chev }));
   const nC = store.countries.length;
-  const tiles = h('div', { class: 'prof-tiles' },
-    tile(h('span', { html: uiSvg('name') }), 'Имя', (store.data.ownerName || '').trim() || 'Не указано', openNameEditor),
-    tile(h('span', { html: uiSvg('gender') }), 'Пол', G_WORD[store.data.gender] || 'Не указан · «были»', openGenderPicker),
-    tile(h('span', { html: uiSvg('home') }), 'Дом', store.data.home ? store.data.home.name : 'Не указан', () => openAdd({ mode: 'home' }), 'var(--home)'),
-    tile(h('span', { html: uiSvg('passport') }), 'Паспорт путешественника', nC ? `${nC}\u00A0${plural(nC, 'страна', 'страны', 'стран')}` : 'Пока пустой', () => { m.close(); setTimeout(openPassport, inline ? 0 : 250); }));
-  // снимок Земли (раньше — во всплывающем меню у кнопки «слои»): Спутник / Ночь / Схема
-  const curMap = earth ? earth.mode : 'scheme';
-  const mapSeg = earth ? h('div', { class: 'seg three', role: 'radiogroup', 'aria-label': 'Снимок Земли' },
-    [['day', 'Спутник'], ['night', 'Ночь'], ['scheme', 'Схема']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': curMap === k ? 'true' : 'false', class: curMap === k ? 'on' : '',
-      onclick: () => { if (k !== curMap) { setMapMode(k); renderSheet(); } } }, t))) : null;
+  const tiles = h('div', { class: 'prof-rows' },
+    tile('name', 'Имя', (store.data.ownerName || '').trim() || 'Не указано', openNameEditor),
+    tile('gender', 'Пол', G_WORD[store.data.gender] || 'Не указан · «были»', openGenderPicker),
+    tile('home', 'Дом', store.data.home ? store.data.home.name : 'Не указан', () => openAdd({ mode: 'home' })),
+    tile('passport', 'Паспорт путешественника', nC ? `${nC}\u00A0${plural(nC, 'страна', 'страны', 'стран')}, ${store.cityCount}\u00A0${plural(store.cityCount, 'город', 'города', 'городов')}` : 'Пока пустой', () => { m.close(); setTimeout(openPassport, inline ? 0 : 250); }));
   const content = [
     tiles,
-    mapSeg ? [sec('Снимок Земли'), mapSeg] : null,
     sec('Резервная копия'),
     h('div', { class: 'note', style: 'padding-top:0' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive\u00A0— из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),
     h('button', { class: 'btn', onclick: async (ev) => {
