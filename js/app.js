@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '52';
+const VERSION = '53';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -244,7 +244,7 @@ function introRoutes(cfg) {
   }
   return routes;
 }
-function arcPoints(r, e, lift) {
+function arcPoints(r, e, lift, frontOnly) {
   const dot = Math.max(-1, Math.min(1, r.a[0] * r.b[0] + r.a[1] * r.b[1] + r.a[2] * r.b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
   const N = Math.max(14, Math.round(om * 36)), pts = [];
   const w = globe.R, cx = globe.cx, cy = globe.cy;
@@ -254,7 +254,7 @@ function arcPoints(r, e, lift) {
     const q = globe.view(r.a[0] * k1 + r.b[0] * k2, r.a[1] * k1 + r.b[1] * k2, r.a[2] * k1 + r.b[2] * k2);
     const L = 1 + hmax * Math.sin(Math.PI * s);
     // точка видна, если она на ближней стороне или поднята над краем диска
-    const vis = q[2] > 0.02 || L * L * (q[0] * q[0] + q[1] * q[1]) > 1.002;
+    const vis = q[2] > 0.02 || !frontOnly && L * L * (q[0] * q[0] + q[1] * q[1]) > 1.002;
     pts.push([cx + w * L * q[0], cy - w * L * q[1], vis]);
     if (s >= e) break;
   }
@@ -514,14 +514,15 @@ function flyToHome() {
   const hm = store.data.home;
   flyToHome.ok = !!hm && store.all.some(c => c.status === 'wish');
   if (!flyToHome.ok) return false;
-  if (globe.flat) flyTo(hm.lon, 8, flatOverviewK()); else flyTo(hm.lon, Math.max(-60, Math.min(60, hm.lat)), 1);
+  if (globe.flat) flyTo(hm.lon, 8, flatOverviewK()); else flyTo(hm.lon, Math.max(-60, Math.min(70, hm.lat + 12)), 1);   // v53: дом ниже центра, как на заставке, — дуги видны сбоку и красиво изгибаются
   return true;
 }
 // v52: маршруты «Планов» — от дома к каждой стране «Хочу» по большому кругу, приподнятые над Землёй (как на заставке).
 // Только в «Планах» (решение Романа): голубые, растут из дома вместе с кроссфейдом, при уходе — гаснут.
 function wishArcPts(a, b, e) {
   const dot0 = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
-  if (!globe.flat) {
+  if (!globe.flat) return arcPoints({ a, b }, e, 0.2, true);   // v53: ровно как на заставке — высокие дуги, могут подниматься над краем Земли
+  if (false) {
     // как дуги заставки (arcPoints), но строже с горизонтом: на обратной стороне Земли маршрут прячется, а не уходит в небо
     const om = Math.acos(dot0), so = Math.sin(om) || 1, N = Math.max(14, Math.round(om * 40)), pts = [];
     const hmax = 0.18 * Math.min(1, om / 1.0), w = globe.R;
