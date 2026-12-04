@@ -5,6 +5,8 @@ const FS = `
 precision highp float;
 uniform sampler2D tex; uniform sampler2D water; uniform sampler2D mask;
 uniform float hasMask;
+uniform sampler2D texN;   // v57: заставка «Восход» — ночной снимок 2048 (только на время заставки)
+uniform vec4 sunrise;     // x: 1 — включено, y,z: направление рассвета по экрану, w: сдвиг линии рассвета (день, где dot(p, yz) + w > 0)
 uniform float plans;
 uniform vec4 glow;       // v52: свечение — x: сила ореола, y: ширина, z: кайма по краю диска, w: «холоднее» (0…1)     // v48: 0 — свои страны, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
 uniform vec2 center; uniform float R; uniform float dpr;
@@ -54,6 +56,20 @@ void main() {
   float wish = mk.g * plans;
   float water = hasWater > 0.5 ? texture2D(water, uv).r : 0.0;
   float land = 1.0 - water;
+  // v57: заставка «Восход»: ночная сторона — ночной снимок; день наступает за линией рассвета, с тёплой кромкой
+  float dayF = 1.0, dawn = 0.0;
+  vec3 nightPart = vec3(0.0);
+  if (sunrise.x > 0.5 && mode > 0.5) {
+    float dl = dot(p, sunrise.yz) + sunrise.w;
+    dayF = smoothstep(0.0, 0.28, dl);
+    dawn = exp(-pow((dl - 0.1) / 0.06, 2.0)) * step(-2.0, sunrise.w);
+    vec3 cn = texture2D(texN, uv).rgb;
+    float lumN = dot(cn, vec3(0.3, 0.59, 0.11));
+    vec3 oth = cn * 0.5; oth = mix(vec3(dot(oth, vec3(0.3, 0.59, 0.11))), oth, 0.55);
+    vec3 litN = cn * 1.2 + smoothstep(0.2, 0.55, lumN) * vec3(1.0, 0.72, 0.36) * 1.4 + vec3(0.13, 0.085, 0.02) * land;
+    vec3 nightC = mix(oth, litN, mine) * (0.84 + 0.28 * diff);
+    nightPart = nightC;    // ночная часть; дневную считаем ниже как обычно и смешиваем
+  }
   if (mode < 0.5) {
     // ночь: «свет загорается там, где вы были»; остальной мир спит
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
@@ -77,6 +93,7 @@ void main() {
     // кайма — голубой палитры #5BC0DE
     col = mix(col, mix(vec3(0.357, 0.753, 0.871), vec3(0.62, 0.80, 1.0), glow.w), rim * glow.z);
   }
+  if (sunrise.x > 0.5 && mode > 0.5) col = mix(nightPart, col, dayF) + vec3(1.0, 0.55, 0.2) * 0.16 * dawn;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -111,8 +128,8 @@ export class Earth {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll']) this.u[n] = gl.getUniformLocation(pr, n);
-    gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2);
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll']) this.u[n] = gl.getUniformLocation(pr, n);
+    gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2); gl.uniform1i(this.u.texN, 3);
     if (this.maskCanvas) this.setMask(this.maskCanvas);
   }
 
@@ -185,6 +202,10 @@ export class Earth {
     if (this.maskTex) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex); }
     gl.uniform1f(this.u.hasMask, this.maskTex ? 1 : 0);
     gl.uniform1f(this.u.plans, g.plans || 0);
+    // v57: заставка «Восход» — ночной снимок (2048) и линия рассвета; вне заставки выключено
+    const sr = this.sunrise, nOk = sr && this.ready.night2k;
+    if (nOk) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.night2k); }
+    gl.uniform4f(this.u.sunrise, nOk ? 1 : 0, sr ? sr[0] : 0, sr ? sr[1] : 0, sr ? sr[2] : 0);
     { const G = this.glow; gl.uniform4f(this.u.glow, G.a, G.w, G.rim, G.cool); }
     gl.uniform2f(this.u.center, g.cx * d, (this.h - g.cy) * d);
     gl.uniform1f(this.u.R, g.R * d);

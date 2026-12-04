@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '56';
+const VERSION = '57';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -336,6 +336,36 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   }
   ctx.globalAlpha = 1;
 }
+// v57: заставка «Восход над горизонтом» (прототип big-2, выбор Романа), 4,5 с.
+// Огромный край Земли и «World»; из-за горизонта встаёт солнце, свет катится по Земле; дойдя до дома, дом вспыхивает
+// и из него вылетают маршруты; затем Земля переезжает на место, «World» уходит, на его месте шапка, число набегает.
+// Точку дома рисует сам глобус (v55) — она не исчезает ни на кадр. «Уменьшение движения»: только дом, затем за 0,4 с — главный экран.
+const IT = { END: 4500, M0: 2925, M1: 3975 };   // прототип 3,0 с × 1,5: переезд на место — 2,93…3,98 с, хвост — выезд шторки и счёт
+const seg01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const eOut = (x, p = 3) => 1 - Math.pow(1 - x, p);
+const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+function drawSunrise(ctx, t, dpr) {
+  const R = globe.R, cx = globe.cx, cy = globe.cy;
+  const sunA = -Math.PI / 2 + 0.62 - 0.1 * eOut(seg01(t, 0, 2250));
+  const rise = eOut(seg01(t, 120, 1650), 2), set = 1 - eOut(seg01(t, IT.M0 - 150, IT.M0 + 675)), A = rise * set;
+  if (A <= 0) return;
+  const sx = cx + R * Math.cos(sunA), sy = cy + R * Math.sin(sunA) - 6 * rise;
+  ctx.save();
+  // свечение солнца и тёплая кромка атмосферы — только за краем Земли (солнце позади неё)
+  ctx.beginPath(); ctx.rect(0, 0, globe.w, globe.h); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 0, Math.PI * 2, true); ctx.clip('evenodd');
+  ctx.globalCompositeOperation = 'lighter';
+  const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, 260);
+  gr.addColorStop(0, `rgba(255,200,130,${0.55 * A})`); gr.addColorStop(0.25, `rgba(242,140,50,${0.25 * A})`); gr.addColorStop(1, 'rgba(217,119,6,0)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, globe.w, globe.h);
+  ctx.lineWidth = 10;
+  for (let k = 0; k < 24; k++) { ctx.strokeStyle = `rgba(255,170,90,${A * 0.05 * (1 - k / 24)})`; ctx.beginPath(); ctx.arc(cx, cy, R + 3, sunA - 1.1 * k / 24, sunA + 1.1 * k / 24); ctx.stroke(); }
+  ctx.restore();
+  // солнечный диск у самой кромки — поверх Земли, как блик
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const r = 40 * rise, g2 = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+  g2.addColorStop(0, `rgba(255,250,235,${A})`); g2.addColorStop(0.3, `rgba(255,190,110,${0.6 * A})`); g2.addColorStop(1, 'rgba(217,119,6,0)');
+  ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.restore();
+}
 async function runIntro() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A;
@@ -343,59 +373,96 @@ async function runIntro() {
   sp.dataset.v = INTRO_V;
   const wasFlat = globe.flat;
   globe.flat = false; globe.noPins = true;              // заставка — всегда глобус, без кружков городов (дом — есть)
-  globe.home = store.data.home; globe.homePulse = 1;
+  globe.home = store.data.home; globe.homePulse = 0;
   let skip; const skipped = new Promise(r => { skip = r; });
   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
   const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
   const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = appH();
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  const I = cfg.layout(W, H);
-  introLayout = I; applyGlobeLayout();
+  const ctx = cv.getContext('2d');
+  const target = store.all.length ? 'peek' : 'mid';
+  const L = globeLayout(sheet.snaps[target]);
   const home = introHub() || NO_HUB;
   const routes = reduce ? [] : introRoutes(cfg);
-  // финальная долгота — между домом и своими городами
+  // финальная долгота — между домом и своими городами (как считает приложение)
   let vx = 3 * Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = 3 * Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
   for (const r of routes) if (r.kind === 'home') { vx += r.b[0] * 0.5; vy += r.b[1] * 0.5; }
   const endLon = Math.atan2(vy, vx) * 180 / Math.PI;
-  const lon0i = endLon + (reduce ? 0 : cfg.spin);
-  globe.k = 1; globe.lon0 = lon0i; globe.lat0 = Math.max(-40, home.lat - cfg.latOff);
-  introRunning = true;
-  // ждём снимок Земли, но не дольше 0,9 с
-  await Promise.race([Promise.all([Promise.race([earthReady, wait(900)]), wait(250)]), skipped]);
-  sp.classList.add('clear');                            // фон уходит — видна Земля
-  const target = store.all.length ? 'peek' : 'mid';
   const finalLat = Math.max(-35, Math.min(45, home.lat - 10));
-  const SPIN = reduce ? 600 : 2300, MOVE = 700, t0 = performance.now();
-  const lat0i = globe.lat0;
-  let done = false; skipped.then(() => { done = true; });
-  const L = globeLayout(sheet.snaps[target]);
-  const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  await new Promise(res => {
-    const step = (t) => {
-      const el = INTRO_AT != null ? INTRO_AT : done ? SPIN + MOVE : t - t0;
-      const p = Math.min(1, el / (SPIN + MOVE));
-      globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));      // вращение замедляется к концу
-      const m = Math.max(0, Math.min(1, (el - SPIN) / MOVE)), e = ease(m);
-      // в конце глобус переезжает на своё место; шторка ждёт за краем экрана
-      introLayout = { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
-      globe.lat0 = lat0i + (finalLat - lat0i) * e;
-      if (m > 0) { sp.classList.add('hide'); document.body.classList.remove('intro'); }
-      globe.homePulse = 1 - e;                          // ореол дома гаснет вместе с маршрутами, сама точка остаётся
-      applyGlobeLayout(); globe.dirty = true;
-      drawIntroArcs(cv.getContext('2d'), routes, Math.min(el, SPIN), dpr, 1 - e, cfg);
-      if (INTRO_AT != null || el < SPIN + MOVE) requestAnimationFrame(step); else res();
-    };
-    requestAnimationFrame(step);
-  });
+  introRunning = true;
+  const wm = $('.wm', sp);
+
+  if (reduce) {
+    // «уменьшение движения»: глобус сразу на месте, на тёмном небе — только точка дома; через 0,25 с за 0,4 с проявляется главный экран
+    introLayout = L; applyGlobeLayout(); globe.k = 1; globe.lon0 = endLon; globe.lat0 = finalLat; globe.dirty = true;
+    if (wm) wm.style.opacity = '0';
+    const hp = store.data.home ? globe.project(store.data.home.lon, store.data.home.lat) : null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (hp && hp.visible) globe.drawHome(ctx, Math.max(3, Math.min(5.5, 2 + globe.R / 300)), []);
+    await Promise.race([wait(250), skipped]);
+    // проявление за 0,4 с — прозрачностью из JS (CSS-переходы при «уменьшении движения» выключены глобально); без сдвигов
+    document.body.classList.remove('intro');
+    const top = $('#topbar'), f0 = performance.now();
+    await new Promise(res => { const st = () => { const k = Math.min(1, (performance.now() - f0) / 400);
+      sp.style.opacity = String(1 - k); if (top) top.style.opacity = String(k); if (k < 1) requestAnimationFrame(st); else { if (top) top.style.opacity = ''; res(); } };
+      requestAnimationFrame(st); });
+    sp.classList.add('hide');
+  } else {
+    const I = cfg.layout(W, H);
+    introLayout = I; applyGlobeLayout();
+    const lon0i = endLon + 16, lat0i = Math.max(-40, home.lat - 40);
+    globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
+    // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
+    const sunOn = earth && earth.mode === 'day';
+    const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
+    await Promise.race([Promise.all([Promise.race([Promise.all([earthReady, nightP]), wait(900)]), wait(250)]), skipped]);
+    sp.classList.add('clear');                          // фон уходит — видна Земля
+    const t0 = performance.now();
+    let done = false; skipped.then(() => { done = true; });
+    let shown = false, counted = false;
+    await new Promise(res => {
+      const step = (now) => {
+        const t = INTRO_AT != null ? INTRO_AT : done ? IT.M1 : performance.now() - t0;
+        const p = Math.min(1, t / IT.M1), e = eInOut(seg01(t, IT.M0, IT.M1));
+        globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));
+        introLayout = { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
+        globe.lat0 = lat0i + (finalLat - lat0i) * e;
+        // свет катится по Земле с востока (справа сверху — оттуда, где встаёт солнце)
+        // (ровно и неторопливо: линия рассвета проходит видимый край Земли за ~2 с, без рывка в середине)
+        if (earth) earth.sunrise = sunOn && t < 2600 ? [0.75, 0.66, -1.1 + 2.1 * eOut(seg01(t, 250, 2600), 1.6)] : null;
+        applyGlobeLayout(); globe.frame(); globe.dirty = true;
+        // маршруты — когда свет дошёл до дома; гаснут с переездом
+        drawIntroArcs(ctx, routes, Math.max(0, (t - 1080) / 1.5), dpr, 1 - seg01(t, IT.M0, IT.M0 + 750), cfg);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawSunrise(ctx, t, dpr);
+        // дом вспыхивает, когда до него доходит свет: кольцо и тёплый ореол (сама точка — на глобусе, сквозь вырез)
+        const hm = store.data.home, hp = hm ? globe.project(hm.lon, hm.lat) : null;
+        if (hp && hp.visible) {
+          const k = seg01(t, 1140, 2100), hr = Math.max(3, Math.min(5.5, 2 + globe.R / 300)) + 4.5;
+          if (k > 0 && k < 1) { ctx.strokeStyle = `rgba(251,113,133,${1 - k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hp.x, hp.y, hr + 36 * eOut(k), 0, 7); ctx.stroke(); }
+          const ga = 0.45 * (1 - seg01(t, IT.M1 - 225, IT.M1));
+          if (ga > 0) { const gl = ctx.createRadialGradient(hp.x, hp.y, hr, hp.x, hp.y, 22); gl.addColorStop(0, `rgba(251,113,133,${ga})`); gl.addColorStop(1, 'rgba(251,113,133,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hp.x, hp.y, 22, 0, 7); ctx.fill(); }
+        }
+        // «World» уходит, когда Земля поднимается; на его месте проявляется шапка, число набегает с посадкой
+        if (wm) { const wa = 1 - eOut(seg01(t, IT.M0 - 225, IT.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
+        if (t >= IT.M0 + 225 && !shown) { shown = true; document.body.classList.remove('intro'); }
+        if (t >= IT.M0 + 225 && !counted && INTRO_AT == null) { counted = true; statsShown = false; renderStats(); }
+        if (INTRO_AT != null || t < IT.M1) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+    if (earth) { earth.sunrise = null; earth.release('night2k'); }   // ночной снимок заставки больше не держим в памяти
+    sp.classList.add('hide');
+    if (!counted) { statsShown = false; renderStats(); }
+  }
   introRunning = false;
   introLayout = L;                                      // глобус стоит на месте, пока выезжает шторка
-  globe.lat0 = finalLat;
+  globe.lon0 = endLon; globe.lat0 = finalLat;
   sp.style.pointerEvents = 'none';
-  sp.classList.add('hide');
   document.body.classList.remove('intro');
   globe.noPins = false; globe.homePulse = 0; globe.dirty = true;
-  statsShown = false; renderStats();
-  snapTo(target);                                       // шторка с плитками появляется только после заставки
+  if (reduce) { statsShown = true; renderStats(); }
+  snapTo(target);                                       // шторка с плитками выезжает в хвосте заставки (до 4,5 с)
   setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
   if (wasFlat) { globe.flat = true; globe.dirty = true; setTimeout(flyOverview, 430); }
   setTimeout(() => sp.remove(), 800);

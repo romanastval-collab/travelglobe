@@ -710,9 +710,11 @@ body.aiming #topbar * { pointer-events: none !important; }
 .prof-row { min-height: 52px; gap: 12px; }
 .prof-row .main { padding: 0; flex: 1 0 auto; max-width: 100%; }
 .prof-row .val { flex: 0 1 auto; min-width: 0; }
-.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: var(--amber); color: var(--night-1); }
+.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: var(--amber-ink); color: var(--night-4); }
 .prof-row .lead.chip svg { width: 22px; height: 22px; }
-/* v55: квадратик — заливочный янтарь #D97706, рисунок — тёмный #0B132B (контраст 5,8:1; серый #AAB7CA на янтаре — 1,6:1, не читается).
+/* v57: квадратик — ровно как активная иконка «Профиль» в меню (NAV.profile.on: фигура залита currentColor = #F2A541,
+   рисунок — вырез маской, сквозь него видна плашка выбранной вкладки #314462): заливка #F2A541, рисунок #314462 (4,8:1).
+   (v55: было #D97706 + #0B132B.)
    Линия на экране та же, что у меню и кнопок: 1,8 в сетке 28 при 26 px = 1,67 px; при 22 px это 2,13 в сетке */
 .prof-row .lead.chip svg path { stroke-width: 2.13; }
 .prof-row .val { color: var(--ink-3); max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
