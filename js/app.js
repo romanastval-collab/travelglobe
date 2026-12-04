@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '70';
+const VERSION = '71';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -1839,8 +1839,8 @@ function summaryView() {
   if (tab === 'plans') {
     const wl = store.wishlist;
     main.append(tabHead(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
-    main.append(wl.length ? h('div', { class: 'list' }, wl.map(c => countryRow(c))) : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
-      h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Страны')]);
+    main.append(...(wl.length ? [h('div', { class: 'list' }, wl.map(c => countryRow(c)))] : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
+      h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Страны')]));   // v71: массив разворачиваем — иначе «[object HTMLDivElement]…»
   }
   return main;
 }
