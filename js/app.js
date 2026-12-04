@@ -7,10 +7,10 @@ import {
 } from './store.js';
 import { passportCard, countryCard, cityCard, tipsCard, freeCanvas } from './cards.js';
 import { Earth } from './earth.js';
-import { geo, toLatin, hasCyrillic } from './geo.js';
+import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '62';
+const VERSION = '63';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -1971,6 +1971,7 @@ function countryMenu(c) {
 function cityMenu(c, x) {
   actionSheet(x.name, [
     ['Добавить фото', () => { const i = h('input', { type: 'file', accept: 'image/*', multiple: true, onchange: e => addPhotosTo(c, x, e.target.files) }); i.click(); }],
+    ['Добавить место', () => { ui.focusCity = x.name; openPlaceEditor(c); }],   // v63: то же, что «+ Место» в карточке города
     [c.status === 'lived' ? 'Годы жизни' : 'Годы поездок', () => editYears(c, x)],
     [x.note ? 'Изменить заметку' : 'Добавить заметку', () => promptBox('Заметка', x.note || '', 'Например: «жили у друзей» или «проездом»', v => store.setCityNote(c.id, x.name, v.trim()))],
     ['Переименовать', () => promptBox('Название города', x.name, '', async v => {
@@ -2082,28 +2083,25 @@ function promptBox(title, value, placeholder, f, { single = false, max } = {}) {
   return m;
 }
 
-// v60 (ux.md п.1.3): любой год — в два касания: десятилетие → год. Сверху — десятилетия (у тех, где есть отмеченные годы, —
-// янтарная точка), ниже — годы выбранного десятилетия; отмеченные в других десятилетиях — строкой «Отмечено: …».
-const FIRST_DECADE = 1930;
+// v63: один простой список лет без десятилетий (Роман: кнопки «2020-е, 2010-е…» непонятны). Сетка 5 в ряд по убыванию —
+// от текущего года назад до 1950 (или раньше, если такой год уже отмечен), прокручивается внутри окна и открывается
+// на последних годах. Отмеченные — плашка #314462 и янтарный текст; сверху строка «Отмечено: …».
+const FIRST_YEAR = 1950;
 function yearGrid(selected, onChange) {
   const sel = new Set((selected || []).map(Number).filter(Boolean));
-  const nowDec = Math.floor(nowYear / 10) * 10;
-  let dec = sel.size ? Math.floor(Math.max(...sel) / 10) * 10 : nowDec;
-  const wrap = h('div', { class: 'ygrid' });
-  const draw = () => {
-    const decs = []; for (let d = nowDec; d >= Math.min(FIRST_DECADE, ...[...sel].map(y => Math.floor(y / 10) * 10)); d -= 10) decs.push(d);
-    const ys = []; for (let y = dec; y <= Math.min(dec + 9, nowYear); y++) ys.push(y);
-    const inDec = (d) => [...sel].filter(y => y >= d && y < d + 10).length;
-    const picked = [...sel].sort((a, b) => a - b);
-    wrap.replaceChildren(
-      h('div', { class: 'decades', role: 'group', 'aria-label': 'Десятилетие' }, decs.map(d => h('button', { type: 'button', class: d === dec ? 'on' : '', 'aria-pressed': d === dec ? 'true' : 'false',
-        onclick: () => { dec = d; haptic(); draw(); } }, `${d}-е`, inDec(d) ? h('i', { 'aria-hidden': 'true' }) : null, inDec(d) ? h('span', { class: 'sr-only' }, `, отмечено: ${inDec(d)}`) : null))),
-      h('div', { class: 'yeargrid' }, ys.map(y => h('button', { type: 'button', class: sel.has(y) ? 'on' : '', 'aria-pressed': sel.has(y) ? 'true' : 'false',
-        onclick: () => { sel.has(y) ? sel.delete(y) : sel.add(y); onChange([...sel]); draw(); } }, y))),
-      h('div', { class: 'note ypicked' }, picked.length ? `Отмечено: ${picked.join(', ')}` : '\u00A0'));
-  };
-  draw();
-  return wrap;
+  const lo = Math.min(FIRST_YEAR, ...sel);
+  const picked = h('div', { class: 'note ypicked', 'aria-live': 'polite' });
+  const showPicked = () => { const ys = [...sel].sort((a, b) => a - b); picked.textContent = ys.length ? `Отмечено: ${ys.join(', ')}` : 'Пока ничего не отмечено'; picked.classList.toggle('empty', !ys.length); };
+  const ys = []; for (let y = nowYear; y >= lo; y--) ys.push(y);
+  const grid = h('div', { class: 'yeargrid', role: 'group', 'aria-label': 'Годы' }, ys.map(y => {
+    const b = h('button', { type: 'button', class: sel.has(y) ? 'on' : '', 'aria-pressed': sel.has(y) ? 'true' : 'false', onclick: () => {
+      sel.has(y) ? sel.delete(y) : sel.add(y); b.classList.toggle('on', sel.has(y)); b.setAttribute('aria-pressed', sel.has(y) ? 'true' : 'false');
+      haptic(); showPicked(); onChange([...sel]);
+    } }, y);
+    return b;
+  }));
+  showPicked();
+  return h('div', { class: 'ygrid' }, picked, h('div', { class: 'yscroll' }, grid));
 }
 function openYears(current, title, save) {
   let ys = [...(current || [])];
@@ -2379,7 +2377,7 @@ function openAdd(opts = {}) {
   const worldRow = (r) => {
     const have = !isHome && mineFor(r);
     const lead = r.kind === 'city' || r.kind === 'country' ? flag(r.iso2) : neutral(r.kind);
-    const word = { city: 'Город', place: 'Место', address: 'Адрес', country: 'Страна' }[r.kind];
+    const word = r.kind === 'place' ? placeWord(r.cat) : { city: 'Город', address: 'Адрес', country: 'Страна' }[r.kind];
     return option((e) => pickWorld(r, e.currentTarget), lead, hl(r.name, S.q), [word, r.sub].filter(Boolean).join(' · '), have ? haveMark() : plusMark());
   };
   const msg = ([t, s], retryBtn) => h('div', { class: 'search-msg', role: 'status' }, h('span', { class: 'ico' }, ico('globe', 20)),
@@ -2403,10 +2401,11 @@ function openAdd(opts = {}) {
       const fresh = w.filter(r => r.kind !== 'country');
       if (S.status === 'loading') out.push(h('div', { role: 'group', 'aria-label': T.loading }, sec(T.loading), skeleton()));
       else {
+        // v63: в «Новом месте» строка про города не нужна — первой идёт само место («Bernabéu · Стадион»)
         // v42: подсказки (Photon) не знают русских названий чужих городов («Рим», «Париж») — если ничего не начинается с набранного,
         // первой строкой предлагаем полный поиск (Nominatim, по-русски), а не прячем его под нерелевантными местами
         const ql = q.toLowerCase();
-        if (S.status === 'done' && S.source === 'suggest' && fresh.length && hasCyrillic(q) && !fresh.some(r => r.kind === 'city' && r.name.toLowerCase().startsWith(ql)))
+        if (S.status === 'done' && S.source === 'suggest' && fresh.length && hasCyrillic(q) && only !== 'place' && !fresh.some(r => r.kind === 'city' && r.name.toLowerCase().startsWith(ql)))
           out.push(h('div', { role: 'group', 'aria-label': 'Искать подробнее' }, h('div', { class: 'list' }, exit('search', `Найти «${q}» по всему миру`, 'русские названия городов\u00A0— OpenStreetMap', () => find()))));
         // v42: города — первыми (раньше «Места» стояли выше, и «Казань · Место» перехватывала нажатие)
         out.push(group('Города', fresh.filter(r => r.kind === 'city').slice(0, 5).map(worldRow)));
@@ -3119,8 +3118,9 @@ function openPassport() {
     } catch (e) { console.warn(e); if (!cards.card) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить паспорт. Попробуйте ещё раз')); }
   };
   // v48: имя задаётся в Профиле (плитка «Имя»), здесь — только паспорт и «Поделиться»
-  modal({ title: 'Паспорт', full: true, onClose: () => freeCanvas(cards.card), content: [prev,
+  const m = modal({ title: 'Паспорт', full: true, onClose: () => freeCanvas(cards.card), content: [prev,
     h('button', { class: 'btn', onclick: () => shareCanvas(cards.card, 'world-passport.png', 'World') }, icon('share'), 'Поделиться')] });
+  m.root.classList.add('pass');   // v63: паспорт на всю высоту окна, «Поделиться» прижата к низу
   draw();
 }
 function openCountryShare(c) {

@@ -182,11 +182,6 @@ const PROVIDERS = {
             if (!hit.length && key !== toLatin(q)) { try { hit = withKey(await photon(key, { near, signal })); } catch (e) { if (isAbort(e)) throw e; } }
             if (hit.length) lat = hit;
           }
-          // «стадион …», «парк …», «музей …» — ответы этого типа наверх (стадион Bernabéu выше зубного «Bernabeu»)
-          const TYPES = { стадион: /stadium/, парк: /park|garden/, музей: /museum|gallery/, собор: /cathedral|place_of_worship|church/, храм: /place_of_worship|church|temple/,
-            церковь: /place_of_worship|church/, площадь: /square|plaza/, замок: /castle/, мост: /bridge/, пляж: /beach/, театр: /theatre/, вокзал: /station/, аэропорт: /aerodrome|airport/ };
-          const tw = Object.keys(TYPES).find(w => lq.split(/\s+/).includes(w));
-          if (tw) lat = [...lat].sort((a, b) => TYPES[tw].test(b.cat || '') - TYPES[tw].test(a.cat || ''));
           // русские ответы мимо (ни один не начинается с набранного) — латиница выше: «Бернабэу» → мадридский стадион, а не узбекский
           res = res.some(r => r.name.toLowerCase().startsWith(lq)) ? res.concat(lat) : lat.concat(res);
         } catch (e) { if (isAbort(e)) throw e; }
@@ -218,7 +213,7 @@ export const geo = {
     for (const name of this.order) {
       const p = PROVIDERS[name];
       if (!p || !p[method]) continue;
-      try { return sortNear(dedupe(await p[method](q, opts || {})), opts); }
+      try { return typeFirst(sortNear(dedupe(await p[method](q, opts || {})), opts), q); }
       catch (e) { if (isAbort(e) || (e instanceof GeoError && e.code === 'offline')) throw e; last = e; }
     }
     throw last instanceof GeoError ? last : new GeoError('unavailable');
@@ -234,6 +229,32 @@ export const geo = {
     return p.resolve(item, opts || {});
   },
 };
+// v63: «стадион …», «парк …», «музей …» — ответы этого типа наверх (стадион Bernabéu выше зубного «Bernabeu»).
+// Сортируем последним шагом — после «своя страна выше», иначе испанский стоматолог обгонял стадион.
+const TYPES = { стадион: /:stadium$/, парк: /:(park|garden)$/, сад: /:garden$/, музей: /:(museum|gallery)$/, галерея: /:gallery$/,
+  собор: /:(cathedral|place_of_worship|church)$/, храм: /:(place_of_worship|church|temple|cathedral)$/, церковь: /:(place_of_worship|church|chapel)$/,
+  площадь: /:(square|plaza)$/, замок: /:castle$/, мост: /:bridge$/, пляж: /:(beach|beach_resort)$/, театр: /:theatre$/,
+  вокзал: /:(station|train_station)$/, станция: /:(station|halt)$/, аэропорт: /:(aerodrome|airport|terminal)$/, зоопарк: /:zoo$/, рынок: /:marketplace$/,
+  университет: /:university$/, памятник: /:(monument|memorial)$/, отель: /:(hotel|hostel|guest_house)$/, ресторан: /:(restaurant|fast_food)$/, кафе: /:cafe$/ };
+function typeFirst(list, q) {
+  const words = String(q).toLowerCase().split(/\s+/);
+  const tw = Object.keys(TYPES).find(w => words.includes(w));
+  return tw ? [...list].sort((a, b) => TYPES[tw].test(b.cat || '') - TYPES[tw].test(a.cat || '')) : list;
+}
+// v63: тип места по-русски — по категории OSM (osm_key:osm_value): «Bernabéu · Стадион · Мадрид», а не «· Место ·»
+const PLACE_WORD = { stadium: 'Стадион', museum: 'Музей', gallery: 'Галерея', park: 'Парк', garden: 'Сад', national_park: 'Парк',
+  place_of_worship: 'Храм', church: 'Храм', chapel: 'Храм', temple: 'Храм', mosque: 'Мечеть', synagogue: 'Синагога', cathedral: 'Собор',
+  castle: 'Замок', fort: 'Крепость', palace: 'Дворец', monument: 'Памятник', memorial: 'Памятник', attraction: 'Достопримечательность', viewpoint: 'Смотровая площадка',
+  beach: 'Пляж', beach_resort: 'Пляж', theatre: 'Театр', train_station: 'Вокзал', station: 'Станция', halt: 'Станция', aerodrome: 'Аэропорт', airport: 'Аэропорт', terminal: 'Аэропорт',
+  restaurant: 'Ресторан', fast_food: 'Ресторан', cafe: 'Кафе', bar: 'Бар', pub: 'Бар', biergarten: 'Бар', hotel: 'Отель', hostel: 'Хостел', guest_house: 'Отель',
+  square: 'Площадь', bridge: 'Мост', zoo: 'Зоопарк', aquarium: 'Аквариум', theme_park: 'Парк развлечений', marketplace: 'Рынок', university: 'Университет',
+  peak: 'Вершина', volcano: 'Вулкан', lake: 'Озеро', island: 'Остров', waterfall: 'Водопад' };
+const STREETS = /^highway:(residential|living_street|pedestrian|primary|secondary|tertiary|unclassified|service|footway)$|^place:street$/;
+export function placeWord(cat) {
+  const c = String(cat || '');
+  if (STREETS.test(c)) return 'Улица';
+  return PLACE_WORD[c.split(':')[1]] || 'Место';
+}
 // своя страна — выше; остальное в порядке провайдера
 function sortNear(list, opts) {
   const cc = (opts?.prefer || opts?.country || '').toUpperCase();

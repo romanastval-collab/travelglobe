@@ -244,8 +244,7 @@ function pflags(ctx, list, cx, top, cols, cell) {
 }
 // сетка флагов по их числу: ячейка как на эталоне (54, 17 в ряд), при большом числе — мельче, чтобы влезть в корешок
 function flagCells(n, maxW, maxH) {
-  let cell = n <= 10 ? 76 : 54;   // мало стран — флаги крупнее, одной строкой
-  if (n > 10 && n <= 15) cell = Math.min(60, Math.floor(maxW / n));
+  let cell = 76;   // v63: флаги крупнее (было 54, 17 в ряд) — рядов сколько нужно, до трёх; много стран — мельче
   while (cell > 26) { const cols = Math.max(1, Math.floor(maxW / cell)), rows = Math.ceil(n / cols); if (rows * cell <= maxH) break; cell -= 1; }
   const cols = Math.max(1, Math.floor(maxW / cell));
   return { cols, cell, rows: Math.ceil(n / cols) };
@@ -321,7 +320,7 @@ function dissolve(ctx, y0, y1, a = 0.94) {
 }
 // г2: перфорация у самого низа — отрывной корешок только с флагами; глобус проходит через всю верхнюю часть
 function passG2(ctx, d, globe, soft = false) {
-  const fc = flagCells(d.flags.length, PW - 82, 3 * 54);
+  const fc = flagCells(d.flags.length, PW - 82, 3 * 76);   // v63: до трёх рядов по 76 — корешок растёт за счёт глобуса
   const N = Math.min(1212 + PEX, PH - 26 - fc.rows * fc.cell - 26), dy = N - 1212 - PEX;   // много флагов — корешок выше
   const gx = 500, gy = 650 + PEX * 0.55, gR = GR;   // v42: карточка выше на PEX — глобус крупнее и ниже
   pshadow(ctx, N, soft); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
