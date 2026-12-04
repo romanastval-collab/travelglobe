@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '48';
+const VERSION = '49';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -482,7 +482,24 @@ function globeStatus(c) {
 // вкладка «Планы» открыта — глобус показывает «Хочу» вместо своих стран (кроссфейд в globe.setPlans)
 function syncPlans() {
   const on = !introRunning && ui.tab === 'plans' && sheet.snap !== 'peek' && !pathState;
-  if (globe && (globe._plansTo === 1) !== on) { globe.setPlans(on); globeLabel(); }
+  if (globe && (globe._plansTo === 1) !== on) {
+    globe.setPlans(on); globeLabel();
+    // v49: глобус поворачивается к странам «Хочу», а при уходе с «Планов» — обратно к своим
+    if (!ui.selected) { if (on) flyToWish(); else if (syncPlans.flew) flyOverview(); }
+    syncPlans.flew = on && !ui.selected && !!flyToWish.ok;
+  }
+}
+function flyToWish() {
+  flyToWish.ok = false;
+  const pts = store.all.filter(c => c.status === 'wish').map(c => countryCenter(c.id)).filter(Boolean);
+  if (!pts.length) return;
+  const fit = globe.fitFor([], pts);
+  if (!fit) return;
+  flyToWish.ok = true;
+  if (globe.flat) { flyTo(fit.lon, 8, flatOverviewK()); return; }
+  // одна-две страны рядом — чуть ближе, разбросаны по миру — весь глобус
+  const k = Math.max(1, Math.min(2.2, zoomForRadius(Math.max(fit.rad * 1.3, 0.25), globe.baseR, availHalf())));
+  flyTo(fit.lon, Math.max(-35, Math.min(45, fit.lat)), k);
 }
 function syncGlobe() {
   globe.styles = new Map(store.all.map(c => [c.id, globeStatus(c)]).filter(e => e[1]));
