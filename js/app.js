@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '66';
+const VERSION = '67';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -1692,7 +1692,7 @@ function renderStats() {
   } else if (n > 0) statsShown = true;
 }
 // слова по полу из Профиля: множественное (пара, «вы») / мужской / женский
-const gw = (pl, m, f) => store.data.gender === 'm' ? m : store.data.gender === 'f' ? f : pl;
+const gw = (pl, m, f) => store.data.gender === 'f' ? f : m;   // v67: приложение личное — всегда «я»
 // статус страны словами (для экранного диктора и ярлыков)
 const statusWord = (c) => c.status === 'lived' ? gw('жили', 'жил', 'жила') : c.status === 'wish' ? gw('хотим поехать', 'хочу поехать', 'хочу поехать') : gw('были', 'был', 'была');
 function renderSheet() {
@@ -2468,7 +2468,7 @@ function openAdd(opts = {}) {
     const have = mineFor(item);
     if (have) { m.close(); openMine(have); return; }
     m.close();
-    if (item.kind === 'country') { const cat = store.byIso.get(item.iso2); if (cat) setTimeout(() => openConfirmCountry(cat), 200); return; }
+    if (item.kind === 'country') { const cat = store.byIso.get(item.iso2); if (cat) setTimeout(() => openConfirmCountry(cat, plansDefault(cat)), 200); return; }
     if (item.kind === 'city') { setTimeout(() => openConfirmCity({ name: item.name.slice(0, 80), lat: item.lat, lon: item.lon, iso2: item.iso2 }, ctx), 200); return; }
     setTimeout(() => openConfirmPlace({ ...item, typed: S.q }), 200);
   }
@@ -2534,7 +2534,7 @@ function openAdd(opts = {}) {
       // страны: свой список работает без сети, Photon добавляет страны по латинским названиям
       const cs = [...countries];
       for (const r of w) if (r.kind === 'country') { const cat = store.byIso.get(r.iso2); if (cat && !store.country(cat.id) && !cs.includes(cat)) cs.push(cat); }
-      out.push(group('Страны', cs.slice(0, 4).map(cat => option(() => { m.close(); setTimeout(() => openConfirmCountry(cat), 200); }, flag(cat.iso2), hl(cat.name, q), `Страна · ${cat.region}`, plusMark()))));
+      out.push(group('Страны', cs.slice(0, 4).map(cat => option(() => { m.close(); setTimeout(() => openConfirmCountry(cat, plansDefault(cat)), 200); }, flag(cat.iso2), hl(cat.name, q), `Страна · ${cat.region}`, plusMark()))));
       if (S.status === 'done' || S.status === 'offline' || S.status === 'error') {
         const nothing = S.status === 'done' && !fresh.length;
         if (nothing && !mine.length && !cs.length) out.push(h('div', { class: 'note empty-note' }, T.empty));
@@ -2818,6 +2818,8 @@ function openCountryPicker(defaultStatus, onPick) {
   draw();
 }
 
+// v67: во вкладке «Планы» новая страна из поиска «+» предлагается сразу как «Хочу» (уже отмеченные — со своим статусом)
+const plansDefault = (cat) => ui.tab === 'plans' && !store.country(cat.id) ? 'wish' : undefined;
 function openConfirmCountry(cat, defaultStatus) {
   const ex = store.country(cat.id);
   let status = defaultStatus || (ex ? ex.status : 'visited');
@@ -2932,7 +2934,7 @@ function maybeInstallHint() {
   }, 2600);
 }
 function openFirstRun() {
-  let home = null, gender = store.data.gender || null, seq = 0, tm = 0, ac = null;
+  let home = null, gender = store.data.gender || 'm', seq = 0, tm = 0, ac = null;
   const input = h('input', { type: 'search', placeholder: 'Город', 'aria-label': 'Где ваш дом: город', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search' });
   const box = h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input);
   const results = h('div', { class: 'fr-results' });
@@ -2972,8 +2974,8 @@ function openFirstRun() {
     }, 300);
   };
   input.addEventListener('input', run);
-  const gseg = h('div', { class: 'seg three gender', role: 'radiogroup', 'aria-label': 'Как писать' });
-  const drawG = () => gseg.replaceChildren(...[['m', 'Я\u00A0— был'], ['f', 'Я\u00A0— была'], [null, 'Мы\u00A0— были']].map(([k, t]) =>
+  const gseg = h('div', { class: 'seg two gender', role: 'radiogroup', 'aria-label': 'Как писать' });
+  const drawG = () => gseg.replaceChildren(...[['m', 'Я\u00A0— был'], ['f', 'Я\u00A0— была']].map(([k, t]) =>
     h('button', { type: 'button', role: 'radio', 'aria-checked': gender === k ? 'true' : 'false', class: gender === k ? 'on' : '', onclick: () => { gender = k; haptic(); drawG(); } }, gender === k ? ico('check', 16, 2.8) : null, t)));
   drawG(); drawChosen();
   let saved = false;
@@ -2993,8 +2995,8 @@ function openFirstRun() {
       sec('Где ваш дом?'),
       h('div', { class: 'note', style: 'padding-top:0' }, 'От дома считаем расстояния до ваших городов. Можно пропустить и указать потом в Профиле.'),
       box, results, chosen,
-      sec('Как писать: я или мы?'),
-      h('div', { class: 'note', style: 'padding-top:0' }, 'Так будут подписаны страны: «Был», «Была» или «Были». Можно поменять в Профиле.'),
+      sec('Как подписывать?'),
+      h('div', { class: 'note', style: 'padding-top:0' }, 'Так будут подписаны страны: «Был» или\u00A0«Была». Можно поменять в\u00A0Профиле.'),
       gseg] });
   m.root.classList.add('first-run');
 }
@@ -3279,15 +3281,15 @@ function openNameEditor() {
 }
 // v48: плитка Профиля «Пол» — от него формы «Был», «Была» или «Были»
 function openGenderPicker() {
-  const seg = h('div', { class: 'seg three gender', role: 'radiogroup', 'aria-label': 'Пол' });
-  const draw = () => seg.replaceChildren(...[[null, 'Не указан'], ['m', 'Мужской'], ['f', 'Женский']].map(([k, t]) => {
-    const on = (store.data.gender || null) === k;
+  const seg = h('div', { class: 'seg two gender', role: 'radiogroup', 'aria-label': 'Пол' });
+  const draw = () => seg.replaceChildren(...[['m', 'Мужской'], ['f', 'Женский']].map(([k, t]) => {
+    const on = (store.data.gender === 'f' ? 'f' : 'm') === k;
     return h('button', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', class: on ? 'on' : '',
-      onclick: () => { if (on) return; store.setGender(k); haptic(); draw(); renderSheet(); toast(k === 'm' ? 'Теперь: «Был», «Жил», «Хочу»' : k === 'f' ? 'Теперь: «Была», «Жила», «Хочу»' : 'Теперь: «Были», «Жили», «Хотим»'); } }, on ? ico('check', 16, 2.8) : null, t);
+      onclick: () => { if (on) return; store.setGender(k); haptic(); draw(); renderSheet(); toast(k === 'f' ? 'Теперь: «Была», «Жила», «Хочу»' : 'Теперь: «Был», «Жил», «Хочу»'); } }, on ? ico('check', 16, 2.8) : null, t);
   }));
   draw();
   modal({ title: 'Пол', right: 'Готово', onRight: (close) => close(),
-    content: [h('div', { class: 'note', style: 'padding-top:0' }, 'Так подписаны страны: «Был», «Была» или\u00A0«Были» (не указан\u00A0— «мы»).'), seg] });
+    content: [h('div', { class: 'note', style: 'padding-top:0' }, 'Так подписаны страны: «Был» или\u00A0«Была».'), seg] });
 }
 // v48: перед восстановлением из файла — копия текущих данных. Молча писать в «Файлы» iPhone не даёт,
 // поэтому копию отдаём так же, как кнопка «Сохранить копию» (окно «Поделиться» или загрузка), и только потом восстанавливаем.
@@ -3382,7 +3384,7 @@ function openSettings(inline = false) {
   const nC = store.countries.length;
   const tiles = h('div', { class: 'list prof-rows' },
     tile('name', 'Имя', (store.data.ownerName || '').trim() || 'Не указано', openNameEditor),
-    tile('gender', 'Пол', G_WORD[store.data.gender] || 'Не указан', openGenderPicker),
+    tile('gender', 'Пол', G_WORD[store.data.gender] || G_WORD.m, openGenderPicker),
     tile('home', 'Дом', store.data.home ? store.data.home.name : 'Не указан', () => openAdd({ mode: 'home' })),
     tile('passport', 'Паспорт путешественника', nC ? '' : 'Пока пустой',   // число стран и так в шапке; длинное название без значения не обрезается
       () => { m.close(); setTimeout(openPassport, inline ? 0 : 250); }));

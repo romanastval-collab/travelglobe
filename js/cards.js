@@ -459,7 +459,7 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
 
   const fy = firstYear(co);
   const sts = [];
-  const g = store.data?.gender, gw = (pl, m, f) => g === 'm' ? m : g === 'f' ? f : pl;
+  const g = store.data?.gender, gw = (pl, m, f) => g === 'f' ? f : m;   // v67: всегда «я»
   if (co.status === 'wish') sts.push(['', gw('хотим поехать', 'хочу поехать', 'хочу поехать')]);
   else if (co.status === 'lived' && co.lived) sts.push(['', co.lived.to == null ? `${gw('живём', 'живу', 'живу')} с ${co.lived.from}` : `${gw('жили', 'жил', 'жила')} ${co.lived.from}–${co.lived.to}`]);
   else if (fy) sts.push(['', `впервые в ${fy}`]);
