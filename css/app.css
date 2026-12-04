@@ -705,9 +705,16 @@ body.aiming #topbar * { pointer-events: none !important; }
 
 /* ——— v52: Профиль — одна карточка (.list) из четырёх строк, как в Настройках iPhone; разделитель от текста (58 px);
    иконка 26 px из набора меню, серая (и у «Дома»), название, значение под ним, шеврон */
-.prof-row { min-height: 64px; padding-top: 10px; padding-bottom: 10px; }
-.prof-row .lead { color: var(--ink-2); }
-.prof-row .lead svg { width: 26px; height: 26px; }
+/* v54: строки как в Настройках iPhone — одна строка 52 px; значок в квадратике 32 px со скруглением 10 px
+   (форма кнопки «+» 44/14 в уменьшенном виде), плашка #314462 и янтарный значок #F2A541 — ровно как выбранная вкладка
+   «Профиль» в меню (правило «выбранное»: плашка #314462, цвет роли — у значка); значение справа — тихий серый */
+.prof-row { min-height: 52px; gap: 12px; }
+.prof-row .main { padding: 0; flex: 1 0 auto; max-width: 100%; }
+.prof-row .val { flex: 0 1 auto; min-width: 0; }
+.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: var(--night-4); color: var(--amber-ink); }
+.prof-row .lead.chip svg { width: 22px; height: 22px; }
+.prof-row .val { color: var(--ink-3); max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-rows .row + .row::before { left: 60px; }
 /* v48: флаги в списках «Стран» и «Планов» — того же размера, что в сетке флагов (30 px) */
 .row .lead.fl30 { width: 36px; font-size: 30px; }
 /* v48: шаг «Копия перед восстановлением» — действие янтарём (сохранить — не опасно) */
@@ -728,3 +735,6 @@ body.aiming #topbar * { pointer-events: none !important; }
 .path-card .kick { margin-top: 4px; }
 .prompt-row + .view-toggle { margin-top: 16px; }
 .path-card .name .fl { font-size: 22px; }
+/* v54: заголовок вкладки на одной высоте везде — строка заголовка 36 px независимо от кнопки справа (+ Страны, ▶ ⏮) */
+.tab-head { height: 36px; }
+.path-card .name { height: 36px; line-height: 36px; }

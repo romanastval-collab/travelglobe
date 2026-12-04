@@ -90,7 +90,7 @@ export class Earth {
     this.gen = 0;            // «поколение» контекста: картинка, догрузившаяся после потери контекста, не попадёт в новый
     this.mode = 'night';
     // v52: параметры свечения (ореол, ширина, кайма, холоднее); по умолчанию — как было. Варианты для Романа — в отчёте
-    this.glow = { a: 1, w: 1, rim: 0.6, cool: 0 };
+    this.glow = { a: 0.6, w: 1, rim: 0.36, cool: 0 };   // v54: вариант A — свечение на 40% слабее (выбор Романа); было { a: 1, w: 1, rim: 0.6, cool: 0 }
     if (!gl) return;
     // iOS может отобрать WebGL при нехватке памяти или в фоне — тогда рисуем «схему», а после возврата перезагружаем
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gen++; this.ok = false; this.tex = {}; this.ready = {}; this.maskTex = null; this.onchange && this.onchange(); });

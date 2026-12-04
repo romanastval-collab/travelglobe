@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '53';
+const VERSION = '54';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -136,7 +136,7 @@ async function boot() {
   store.onChange(() => { syncGlobe(); renderSheet(); });
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, photos, ui, select, get earth() { return earth; } };
+  window._dbg = { globe, store, photos, ui, select, wishCamera, get earth() { return earth; } };
   try { if (localStorage.getItem('world-view') === 'flat') { globe.flat = true; } } catch { }
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
@@ -510,30 +510,64 @@ function syncPlans() {
     syncPlans.flew = on && !ui.selected && (!!flyToHome.ok || !!flyToWish.ok);
   }
 }
+// v54: маршруты «Планов» — от дома к каждой стране «Хочу» по большому кругу, приподнятые над Землёй (как на заставке).
+// Рисуются всегда целиком и одной линией: то, что видно, — ярко; то, что ушло за Землю, — тем же цветом, но тускло
+// («за шаром»). Поэтому при вращении ничего не появляется кусками и не висит отдельно.
+const WISH_LIFT = 0.2;
+const wishLift = (om) => WISH_LIFT * Math.min(1, om / 1.3);
+// поворот «мир → вид» для произвольной камеры (как Globe.view)
+function viewAt(lon0, lat0) {
+  const l = lon0 * Math.PI / 180, p = lat0 * Math.PI / 180, c0 = Math.cos(l), s0 = Math.sin(l), cp = Math.cos(p), sp = Math.sin(p);
+  return (X, Y, Z) => { const W = X * c0 + Y * s0; return [Y * c0 - X * s0, cp * Z - sp * W, sp * Z + cp * W]; };
+}
+// точки дуги: [x, y, z] в долях радиуса (z — глубина поднятой точки), t — доля пути
+function wishArcSamples(a, b, e, view, N0) {
+  const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
+  const N = N0 || Math.max(16, Math.round(om * 40)), hmax = wishLift(om), out = [];
+  for (let i = 0; i <= N; i++) {
+    const t = Math.min(e, i / N), k1 = Math.sin((1 - t) * om) / so, k2 = Math.sin(t * om) / so;
+    const q = view(a[0] * k1 + b[0] * k2, a[1] * k1 + b[1] * k2, a[2] * k1 + b[2] * k2), L = 1 + hmax * Math.sin(Math.PI * t);
+    const x = q[0] * L, y = q[1] * L, z = q[2] * L;
+    out.push([x, y, z, x * x + y * y < 1 && z < 0]);   // 4-е — за шаром (закрыта Землёй)
+    if (t >= e) break;
+  }
+  return out;
+}
+// камера для «Планов»: дом виден (не дальше 60° от центра), а маршрутов видно как можно больше целиком.
+// Перебор центров вокруг дома; при равенстве — ближе к «дом чуть ниже центра» (v53)
+function wishCamera(hm, wishes) {
+  const a = toVec(hm.lon, hm.lat), bs = wishes.map(w => toVec(w.lon, w.lat));
+  const pref = { lon: hm.lon, lat: Math.max(-60, Math.min(70, hm.lat + 12)) };
+  // видимая часть экрана: под шапкой со счётчиком и над шторкой (глобус при k = 1)
+  const Lm = globeLayout(sheet.snaps.mid), R = Lm.baseR, cx = Lm.cx, cy = Lm.cy, W = innerWidth;   // глобус в «Планах» — при шторке посередине
+  const top = ($('#stats')?.getBoundingClientRect().bottom || 100) + 12, bot = appH() - (sheet.snaps.mid || sheet.y) - 6;
+  const onScreen = (p) => { const x = cx + R * p[0], y = cy - R * p[1]; return x > 8 && x < W - 8 && y > top && y < bot; };
+  let best = null;
+  for (let dlat = -70; dlat <= 70; dlat += 10) for (let dlon = -120; dlon <= 120; dlon += 10) {
+    const lat = Math.max(-75, Math.min(80, hm.lat + dlat)), lon = hm.lon + dlon, view = viewAt(lon, lat);
+    const hq = view(a[0], a[1], a[2]); if (hq[2] < 0.5) continue;
+    let score = 0;
+    for (const b of bs) {
+      const sm = wishArcSamples(a, b, 1, view, 24);
+      score += sm.filter(p => !p[3] && onScreen(p)).length / sm.length;          // видимая доля маршрута (не за шаром, не под шапкой)
+      const end = sm[sm.length - 1]; if (end[2] > 0.1 && onScreen(end)) score += 1;  // страна на видимой стороне и не под шапкой — важнее всего
+    }
+    const d = angularDistance(lon, lat, pref.lon, pref.lat);
+    if (!best || score > best.score + 0.02 || (Math.abs(score - best.score) <= 0.02 && d < best.d)) best = { lon, lat, score, d };
+  }
+  return best || pref;
+}
 function flyToHome() {
   const hm = store.data.home;
   flyToHome.ok = !!hm && store.all.some(c => c.status === 'wish');
   if (!flyToHome.ok) return false;
-  if (globe.flat) flyTo(hm.lon, 8, flatOverviewK()); else flyTo(hm.lon, Math.max(-60, Math.min(70, hm.lat + 12)), 1);   // v53: дом ниже центра, как на заставке, — дуги видны сбоку и красиво изгибаются
+  if (globe.flat) { flyTo(hm.lon, 8, flatOverviewK()); return true; }
+  const cam = wishCamera(hm, globe.wishMarks.length ? globe.wishMarks : []);
+  flyTo(cam.lon, cam.lat, 1);
   return true;
 }
-// v52: маршруты «Планов» — от дома к каждой стране «Хочу» по большому кругу, приподнятые над Землёй (как на заставке).
-// Только в «Планах» (решение Романа): голубые, растут из дома вместе с кроссфейдом, при уходе — гаснут.
-function wishArcPts(a, b, e) {
-  const dot0 = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
-  if (!globe.flat) return arcPoints({ a, b }, e, 0.2, true);   // v53: ровно как на заставке — высокие дуги, могут подниматься над краем Земли
-  if (false) {
-    // как дуги заставки (arcPoints), но строже с горизонтом: на обратной стороне Земли маршрут прячется, а не уходит в небо
-    const om = Math.acos(dot0), so = Math.sin(om) || 1, N = Math.max(14, Math.round(om * 40)), pts = [];
-    const hmax = 0.18 * Math.min(1, om / 1.0), w = globe.R;
-    for (let i = 0; i <= N; i++) {
-      const t = Math.min(e, i / N), k1 = Math.sin((1 - t) * om) / so, k2 = Math.sin(t * om) / so;
-      const q = globe.view(a[0] * k1 + b[0] * k2, a[1] * k1 + b[1] * k2, a[2] * k1 + b[2] * k2), L = Math.min(1 + hmax * Math.sin(Math.PI * t), 0.995 / Math.sqrt(Math.max(1e-6, 1 - q[2] * q[2])));   // не выходит за край диска: у горизонта ложится на Землю
-      pts.push([globe.cx + w * L * q[0], globe.cy - w * L * q[1], q[2] > 0.02]);
-      if (t >= e) break;
-    }
-    return pts;
-  }
+// плоская карта: большой круг в проекции, с разрывом на краю карты
+function wishArcFlat(a, b, e) {
   const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
   const N = Math.max(14, Math.round(om * 36)), pts = [];
   let px = null;
@@ -541,7 +575,7 @@ function wishArcPts(a, b, e) {
     const t = Math.min(e, i / N), k1 = Math.sin((1 - t) * om) / so, k2 = Math.sin(t * om) / so;
     const x = a[0] * k1 + b[0] * k2, y = a[1] * k1 + b[1] * k2, z = a[2] * k1 + b[2] * k2;
     const p = globe.project(Math.atan2(y, x) * 180 / Math.PI, Math.asin(Math.max(-1, Math.min(1, z))) * 180 / Math.PI);
-    if (px != null && Math.abs(p.x - px) > globe.w / 2) pts.push([p.x, p.y, false]);   // переход через край карты
+    if (px != null && Math.abs(p.x - px) > globe.w / 2) pts.push([p.x, p.y, false]);
     pts.push([p.x, p.y, true]); px = p.x;
     if (t >= e) break;
   }
@@ -551,12 +585,27 @@ function drawWishArcs(ctx) {
   const m = globe.plans, hm = store.data.home;
   if (m <= 0 || !hm || !globe.wishMarks.length) return;
   const a = toVec(hm.lon, hm.lat);
-  const g = globe._plansTo === 1 ? m : 1, e = 1 - Math.pow(1 - g, 2);   // появляются — растут из дома; уходят — просто гаснут
+  const g = globe._plansTo === 1 ? m : 1, e = Math.max(0.001, 1 - Math.pow(1 - g, 2));   // появляются — растут из дома; уходят — гаснут
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const w of globe.wishMarks) {
-    const pts = wishArcPts(a, toVec(w.lon, w.lat), Math.max(0.001, e));
-    ctx.globalAlpha = m; ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(11, 19, 43,0.45)'; strokePts(ctx, pts);   // тёмная подложка: линия читается на снимке
+  const line = (pts, under) => {
+    if (under) { ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(11, 19, 43,0.45)'; strokePts(ctx, pts); }   // тёмная подложка: читается на снимке
     ctx.lineWidth = 2; ctx.strokeStyle = '#5BC0DE'; strokePts(ctx, pts);
+  };
+  for (const w of globe.wishMarks) {
+    const b = toVec(w.lon, w.lat);
+    if (globe.flat) { ctx.globalAlpha = m; line(wishArcFlat(a, b, e), true); continue; }
+    globe.frame();
+    const R = globe.R, cx = globe.cx, cy = globe.cy;
+    const sm = wishArcSamples(a, b, e, (X, Y, Z) => globe.view(X, Y, Z));
+    const xy = sm.map(p => [cx + R * p[0], cy - R * p[1]]);
+    // за шаром — тусклая тонкая линия (сплошная, без разрывов); на виду — яркая поверх
+    ctx.globalAlpha = m * 0.28; ctx.lineWidth = 1.5; ctx.strokeStyle = '#5BC0DE';
+    strokePts(ctx, xy.map((p, i) => [p[0], p[1], sm[i][3] || (i > 0 && sm[i - 1][3]) || (i < sm.length - 1 && sm[i + 1][3])]));
+    ctx.globalAlpha = m;
+    line(xy.map((p, i) => [p[0], p[1], !sm[i][3]]), true);
+    // страна на обратной стороне — тусклая точка в конце маршрута (капля там не рисуется)
+    const end = sm[sm.length - 1];
+    if (e >= 1 && end[2] <= 0.05) { ctx.globalAlpha = m * 0.45; ctx.fillStyle = '#5BC0DE'; ctx.beginPath(); ctx.arc(xy[xy.length - 1][0], xy[xy.length - 1][1], 3.5, 0, 7); ctx.fill(); }
   }
   ctx.restore();
 }
@@ -1126,6 +1175,8 @@ function stopPath() { pathRun++; pathPlaying = false; pathState = null; syncGlob
 function select(id, city = null) {
   if (pathState && id) stopPath();
   const changed = ui.selected !== id;
+  // v54: в «Планах» закрыли страну — глобус возвращается к дому и маршрутам (раньше оставался на стране)
+  if (!id && ui.selected && globe && globe._plansTo === 1) setTimeout(() => { if (!ui.selected && globe._plansTo === 1) flyToHome(); }, 0);
   if (changed && id) haptic();
   ui.selected = id; ui.focusCity = city; ui.cityView = city || null;
   ui.query = '';
@@ -2852,17 +2903,20 @@ function openSettings(inline = false) {
   };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   // v52: верх Профиля — одна карточка из четырёх строк, как в Настройках iPhone: общий фон, разделители от текста
-  const G_WORD = { m: 'Мужской · «был»', f: 'Женский · «была»' };
-  const tile = (k, title, value, onclick) => h('button', { class: 'row prof-row', onclick, 'aria-label': `${title}: ${value}` },
-    h('span', { class: 'lead', html: uiSvg(k) }),
-    h('div', { class: 'main' }, h('div', { class: 't' }, title), h('div', { class: 's' }, value)),
+  const G_WORD = { m: 'Мужской', f: 'Женский' };
+  // v54: строка как в Настройках iPhone — значок в скруглённом квадратике, название, значение справа серым, шеврон
+  const tile = (k, title, value, onclick) => h('button', { class: 'row prof-row', onclick, 'aria-label': value ? `${title}: ${value}` : title },
+    h('span', { class: 'lead chip', html: uiSvg(k) }),
+    h('div', { class: 'main' }, h('div', { class: 't' }, title)),
+    value ? h('span', { class: 'val' }, value) : null,
     h('span', { class: 'chev', html: svg.chev }));
   const nC = store.countries.length;
   const tiles = h('div', { class: 'list prof-rows' },
     tile('name', 'Имя', (store.data.ownerName || '').trim() || 'Не указано', openNameEditor),
-    tile('gender', 'Пол', G_WORD[store.data.gender] || 'Не указан · «были»', openGenderPicker),
+    tile('gender', 'Пол', G_WORD[store.data.gender] || 'Не указан', openGenderPicker),
     tile('home', 'Дом', store.data.home ? store.data.home.name : 'Не указан', () => openAdd({ mode: 'home' })),
-    tile('passport', 'Паспорт путешественника', nC ? `${nC}\u00A0${plural(nC, 'страна', 'страны', 'стран')}, ${store.cityCount}\u00A0${plural(store.cityCount, 'город', 'города', 'городов')}` : 'Пока пустой', () => { m.close(); setTimeout(openPassport, inline ? 0 : 250); }));
+    tile('passport', 'Паспорт путешественника', nC ? '' : 'Пока пустой',   // число стран и так в шапке; длинное название без значения не обрезается
+      () => { m.close(); setTimeout(openPassport, inline ? 0 : 250); }));
   const content = [
     tiles,
     sec('Резервная копия'),
