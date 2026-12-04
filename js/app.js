@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '50';
+const VERSION = '51';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowYear = new Date().getFullYear();
@@ -1255,7 +1255,8 @@ function globeLabel() {
 function renderStats() {
   globeLabel();
   const el = $('#stats');
-  if (pathState && store.countries.length) {
+  // v51: в «Датах» без проигрывания — обычная строка «118 городов, 16% мира…», а не «весь путь»
+  if (pathState && !pathState.all && store.countries.length) {
     const vis = store.countries.filter(c => visibleStatus(c));
     const nw = pathState.all ? 0 : store.countries.filter(c => pathFirst(c) === pathState.year).length;
     el.classList.remove('is-empty');
