@@ -17,32 +17,7 @@ export function applyGender(g) {
   STATUS.lived.title = g === 'm' ? 'Жил' : g === 'f' ? 'Жила' : 'Жили';
   STATUS.wish.title = g ? 'Хочу' : 'Хотим';
 }
-// Линейные иконки 24×24 (штрих 1.6) — один набор на всё приложение.
-export const ICONS = {
-  restaurant: 'M4 3v6.5A2.5 2.5 0 0 0 6.5 12H7v9M10 3v6.5A2.5 2.5 0 0 1 7.5 12M7 3v6M19 21V3c-2.5 0-4 2.5-4 6v4h4',
-  cafe: 'M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3.5c-.6.8-.6 1.7 0 2.5M12 3.5c-.6.8-.6 1.7 0 2.5',
-  bar: 'M7 3h10l-.6 6.2A4.4 4.4 0 0 1 12 13a4.4 4.4 0 0 1-4.4-3.8zM12 13v8M8.5 21h7M7.4 7h9.2',
-  sight: 'M3 21h18M5 18h14M6 18v-7M10 18v-7M14 18v-7M18 18v-7M4 11h16L12 4z',
-  nature: 'M12 21v-6M7 15h10L12 3zM8.5 10h7',
-  beach: 'M12 12v9M3.5 12a8.5 8.5 0 0 1 17 0zM12 3.5c-2 2-3 5-3 8.5M12 3.5c2 2 3 5 3 8.5M8 21h8',
-  hotel: 'M3 6v14M3 16h18v4M21 16v-3a3 3 0 0 0-3-3h-7v6M7 13a1.6 1.6 0 1 0 0-.01',
-  shop: 'M5 8h14l-1 13H6zM9 8V6.5a3 3 0 0 1 6 0V8',
-  tip: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z',
-  check: 'M5 12.5l4.5 4.5L19 7',
-  plus: 'M12 5v14M5 12h14',
-  home: 'M4 10.5 12 4l8 6.5V20h-5v-5.5H9V20H4z',
-  camera: 'M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2L9.3 5h5.4l1.6 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM12 16.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8z',
-  save: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14',
-  calendar: 'M4.5 6.5A1.5 1.5 0 0 1 6 5h12a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19zM4.5 10h15M8.5 3v4M15.5 3v4',
-  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z',
-  flag: 'M5.5 21V4M5.5 4.5c4-2 7 2 11.5 0v9c-4.5 2-7.5-2-11.5 0',
-  plane: 'M21 3 3 10.5l7 2.5 2.5 7zM10 13l5-5',
-  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6',
-  search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20.5 20.5l-5-5',
-  back: 'M15 5l-7 7 7 7',
-  compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
-  pin: 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
-};
+// v60: иконки переехали в navicons.js (один набор, сетка 28)
 // типы мест — только для совместимости со старыми данными (поле kind читается и сохраняется, в интерфейсе не показывается)
 export const PLACE_KINDS = {
   restaurant: { title: 'Ресторан', color: '#F28058' },
@@ -542,10 +517,11 @@ function parseTiff(v, t) {
 
 // ——— резервная копия: один JSON-файл с данными и фото
 // Копия собирается по частям в Blob — без одной гигантской строки в памяти.
-export async function makeBackupBlob(store, photos) {
-  const parts = [`{"app":"moy-globus","version":1,"created":${JSON.stringify(new Date().toISOString())},"data":${JSON.stringify(store.data)},"photos":[`];
+// v60: { noPhotos: true } — «копия без фото» (маленький файл): только данные, отметка noPhotos в файле
+export async function makeBackupBlob(store, photos, { noPhotos = false } = {}) {
+  const parts = [`{"app":"moy-globus","version":1,"created":${JSON.stringify(new Date().toISOString())},${noPhotos ? '"noPhotos":true,' : ''}"data":${JSON.stringify(store.data)},"photos":[`];
   let first = true;
-  for (const p of photos.cache) {
+  for (const p of noPhotos ? [] : photos.cache) {
     const b = await photos.fullBlob(p.id); if (!b) continue;
     const meta = JSON.stringify({ country: p.country, city: p.city, lat: p.lat, lon: p.lon, year: p.year, added: p.added });
     // каждое фото — отдельным Blob: длинные строки base64 не копятся в памяти
@@ -623,6 +599,14 @@ export async function restoreBackup(json, store, photos, onProgress) {
   else await photos.removeWhere(p => !ids.has(p.country));
   try { store.replace(clean); }
   catch (e) { await photos.replaceAll(old, true); throw e; }
+  // v60: копия без фото — фото на телефоне остаются у стран из копии. Если их города в копии нет (город переименован или
+  // удалён), фото не теряются невидимками: переезжают в саму страну («без города»), их видно в карточке страны
+  if (!list.length) {
+    const names = new Map(clean.countries.map(c => [c.id, new Set(c.cities.map(x => x.name))]));
+    const lost = new Map();
+    for (const p of photos.cache) if (p.city && names.has(p.country) && !names.get(p.country).has(p.city)) lost.set(p.country + '\u0001' + p.city, [p.country, p.city]);
+    for (const [country, city] of lost.values()) { try { await photos.move(country, city, null); } catch (e) { console.warn(e); } }
+  }
 }
 function blobToDataURL(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error || new Error('Не удалось прочитать фото')); r.readAsDataURL(b); }); }
 // Что в файле копии — для честного окна подтверждения (то же, что реально восстановится)
@@ -634,5 +618,5 @@ export function previewBackup(json, store) {
   const been = cs.filter(c => c.status !== 'wish'), ids = new Set(cs.map(c => c.id));
   // фото считаем так же, как их возьмёт восстановление: только к странам из копии
   const photos = Array.isArray(json.photos) ? json.photos.filter(p => p && ids.has(idOf(p.country))).length : 0;
-  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos, ids };
+  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos, ids, noPhotos: !!(json && json.noPhotos), cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
 }

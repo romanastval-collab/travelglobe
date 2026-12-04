@@ -237,9 +237,20 @@ export class Globe {
     }
     const m = o / 3;
     if (m < 3) return;
-    path.moveTo(cx + R * out[0], cy - R * out[1]);
+    // v60 (dev.md п.4): точки ближе TOL px к последней выведенной пропускаем — на общем виде почти все отрезки короче пикселя.
+    // Точки на краю диска (вход/выход за горизонт) не пропускаем никогда.
+    const TOL = 0.9 / R;
+    let lx = out[0], ly = out[1];
+    path.moveTo(cx + R * lx, cy - R * ly);
     for (let i = 1; i <= m; i++) {
       const a = (i - 1) % m, b = i % m;
+      if (!out[3 * b + 2] && i < m) {
+        const bx = out[3 * b], by = out[3 * b + 1];
+        if (Math.abs(bx - lx) + Math.abs(by - ly) < TOL && i < m - 1) continue;
+        lx = bx; ly = by;
+        path.lineTo(cx + R * bx, cy - R * by);
+        continue;
+      }
       if (out[3 * a + 2] && out[3 * b + 2]) {
         // идём по краю диска от точки выхода к точке входа
         const a0 = Math.atan2(out[3 * a + 1], out[3 * a]);
@@ -250,8 +261,10 @@ export class Globe {
           const ang = a0 + (d * s) / steps;
           path.lineTo(cx + R * Math.cos(ang), cy - R * Math.sin(ang));
         }
+        lx = Math.cos(a0 + d); ly = Math.sin(a0 + d);
       } else if (i < m) {
-        path.lineTo(cx + R * out[3 * b], cy - R * out[3 * b + 1]);
+        lx = out[3 * b]; ly = out[3 * b + 1];
+        path.lineTo(cx + R * lx, cy - R * ly);
       }
     }
     path.closePath();
@@ -268,8 +281,16 @@ export class Globe {
       if (x1 < -4 || x0 > this.w + 4) continue;
       const y0 = this.cy - (b[3] - this.lat0) * k, y1 = this.cy - (b[1] - this.lat0) * k;
       if (y1 < -4 || y0 > this.h + 4) continue;
-      path.moveTo(ox + f[0] * k, this.cy - (f[1] - this.lat0) * k);
-      for (let i = 1; i < n; i++) path.lineTo(ox + f[2 * i] * k, this.cy - (f[2 * i + 1] - this.lat0) * k);
+      // v60: прореживание по пикселю, как на глобусе
+      const tol = 0.9 / k;
+      let lx = f[0], ly = f[1];
+      path.moveTo(ox + lx * k, this.cy - (ly - this.lat0) * k);
+      for (let i = 1; i < n; i++) {
+        const x = f[2 * i], y = f[2 * i + 1];
+        if (Math.abs(x - lx) + Math.abs(y - ly) < tol && i < n - 1) continue;
+        lx = x; ly = y;
+        path.lineTo(ox + x * k, this.cy - (y - this.lat0) * k);
+      }
       path.closePath();
     }
   }
@@ -345,17 +366,21 @@ export class Globe {
     // «Путь»: страна загорается ~0,7 с — обводка песком → заливка янтарём со вспышкой → обычный вид
     const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
     if (ig && igP >= 1) this.ignite = null;
+    // v60 (dev.md п.5): вспышка не перестраивает мир на каждом кадре — контуры перестраиваются только на границе фаз
+    // (до 0,45 — страна без заливки, после — обычная), а сама вспышка рисуется поверх по кэшированному контуру paths.ign
+    const igOn = ig && igP < 1, igPh = igOn ? (igP < 0.45 ? 'a' : 'b') : '';
+    const igKey = igOn ? (ig.ids ? [...ig.ids].join() : ig.id) + igPh : '';
+    const igHas = (id) => igOn && (ig.ids ? ig.ids.has(id) : id === ig.id);
     if (src) {
       // контуры кэшируются: если вид, данные и выделение не менялись (догрузилась картинка, сменилась подпись) — те же Path2D
       const pk = this._pk || (this._pk = {});
-      const same = !(ig && igP < 1) && pk.src === src && pk.styles === this.styles && pk.sel === this.selected && pk.flat === FL &&
+      const same = pk.ig === igKey && pk.src === src && pk.styles === this.styles && pk.sel === this.selected && pk.flat === FL &&
         pk.lon === this.lon0 && pk.lat === this.lat0 && pk.R === R && pk.cx === cx && pk.cy === cy && pk.w === this.w && pk.h === this.h;
       const paths = same ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), sel: new Path2D(), ign: new Path2D() };
-      if (!same) Object.assign(pk, { src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
-      if (ig && igP < 1) pk.src = null;     // кадры вспышки не кэшируем
+      if (!same) Object.assign(pk, { ig: igKey, src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
       if (!same) for (const [id, rings] of src) {
         let st = this.styles.get(id);
-        const igHere = ig && igP < 1 && id === ig.id;
+        const igHere = igHas(id);
         if (igHere && igP < 0.45) st = null;                 // первая фаза: заливки ещё нет, только контур
         const key = id === this.selected && !(igHere && igP < 0.45) ? 'sel' : (st || 'base');
         for (const r of rings) {
@@ -451,7 +476,7 @@ export class Globe {
 
     if (this.drawArcs) this.drawArcs(ctx);   // v52: маршруты «Планов» — под пинами и каплями
     this.drawPins(ctx);
-    this.dirty = !!this.ignite || !!this._ctr || !!this._plansAnim;   // пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
+    this.dirty = !!this.ignite || !!this._ctr || !!this._plansAnim || !!this.pinsWave;   // пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
   }
 
   drawPins(ctx) {
@@ -476,9 +501,17 @@ export class Globe {
     // при повороте состав кружков не меняется (нет мерцания); наезжающие кружки раздвигаются
     const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
     // города загорающейся страны появляются со вспышкой, а не рывком
-    const pinFade = (pin) => ig && pin.country === ig.id ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1;
+    // v60: конец заставки — пины зажигаются волной от дома (pinsWave: задержка по расстоянию, 300 мс на пин)
+    const wv = this.pinsWave, wvT = wv ? performance.now() - wv.t0 : 0;
+    if (wv && wvT > wv.dur) this.pinsWave = null;
+    const waveA = (pin) => {
+      if (!wv || wvT > wv.dur) return 1;
+      const d = wv.home ? angularDistance(wv.home.lon, wv.home.lat, pin.lon, pin.lat) / (wv.maxD || 1) : 0;
+      return Math.max(0, Math.min(1, (wvT - d * wv.spread) / wv.fade));
+    };
+    const pinFade = (pin) => (ig && (ig.ids ? ig.ids.has(pin.country) : pin.country === ig.id) ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1) * (pin.lon != null ? waveA(pin) : 1);
     const size = Math.max(3, Math.min(5.5, 2 + R / 300));
-    const groups = this.clusterGroups(R, ig && igP < 1 ? pinFade : null);
+    const groups = this.clusterGroups(R, (ig && igP < 1) || this.pinsWave ? pinFade : null);
     const now = performance.now(), tr = this._ctr, trE = tr ? Math.min(1, (now - tr.t0) / tr.dur) : 1;
     const ease = trE * trE * (3 - 2 * trE);
     const items = [];
@@ -532,6 +565,7 @@ export class Globe {
       ctx.globalAlpha = a;
       if (it.n > 1) {
         const r = it.r - 1.5;
+        if (this.pinsWave) ctx.globalAlpha = a * Math.max(...it.members.map(pinFade));
         ctx.beginPath(); ctx.arc(it.x, it.y, r + 1.5, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
         ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';

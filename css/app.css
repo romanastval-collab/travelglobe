@@ -4,12 +4,16 @@
 @font-face { font-family: 'Cormorant'; src: url('../fonts/cormorant.woff') format('woff'); font-weight: 300 700; font-display: swap; }
 
 :root {
-  /* нейтрали «ночное небо»: чуть синие, но не цветные */
+  /* нейтрали «ночное небо»: фон и окна / карточки и списки / поднятые элементы / выбранное (плашка) */
   --night-0: #0B132B; --night-1: #0B132B; --night-2: #1C2541; --night-3: #243050; --night-4: #314462;
+  /* текст: основной / вторичный / тихий; тонкие разделители */
   --ink: #F3F0EA; --ink-2: #AAB7CA; --ink-3: #8A9AB3; --line: rgba(122, 146, 178, 0.18);
-  /* огни: свет городов ночью */
-  --amber: #D97706; --amber-ink: #F2A541; --amber-soft: rgba(217, 119, 6, 0.22);
-  --pin: #427EDB; --danger: #F2777B; --home: #FB7185; --lived: #F4D6B0; --track: rgba(58, 80, 107, 0.55); --sky: #5BC0DE; --wish: #5BC0DE;
+  /* огни: янтарь — действие (заливка) и янтарь текстом/иконкой («Были», «Жили», выбранное) */
+  --amber: #D97706; --amber-ink: #F2A541;
+  /* песок — антиква (числа, названия, заголовки); сланец — каркас (рамки, вторичные кнопки, полосы) */
+  --sand: #F4D6B0; --lived: #F4D6B0; --slate: #3A506B; --frame: #3A506B; --track: #3A506B;
+  /* голубой — время и планы; пины городов; дом; ошибки */
+  --sky: #5BC0DE; --wish: #5BC0DE; --pin: #427EDB; --home: #FB7185; --danger: #F2777B;
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --display: 'Cormorant', 'Cormorant Garamond', Georgia, serif;
   --ui: 'Onest', -apple-system, system-ui, sans-serif;
@@ -29,27 +33,24 @@ svg { display: block; }
 #globe { position: fixed; left: 0; top: 0; touch-action: none; display: block; }
 
 /* ——— верх: главная статистика и две кнопки */
-#topbar { position: fixed; left: 0; right: 0; top: 0; z-index: 5; padding: calc(var(--sat) + 10px) 16px 28px; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(11, 19, 43, 0.92) 0%, rgba(11, 19, 43, 0.55) 62%, rgba(11, 19, 43, 0) 100%); }
+#topbar { position: fixed; left: 0; right: 0; top: 0; z-index: 5; padding: calc(var(--sat) + 10px) 16px 28px; pointer-events: none; }
 #topbar .row1 { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-#topbar .acts { position: absolute; right: 16px; top: calc(var(--sat) + 14px); display: flex; gap: 8px; pointer-events: auto; }
-#topbar { transition: opacity .2s; }
-.icon-btn { width: 40px; height: 40px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink);
-  background: rgba(36, 48, 80, 0.78); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,0.06);
-  transition: transform .18s var(--ease), background-color .18s; }
+#topbar .acts { position: absolute; right: 16px; display: flex; gap: 8px; pointer-events: auto; }
+
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; color: var(--ink); background: rgba(36, 48, 80, 0.78); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,0.06); transition: transform .18s var(--ease), background-color .18s; }
 .icon-btn:active { transform: scale(0.92); background: var(--night-4); }
-#stats { pointer-events: auto; text-align: left; }
+#stats { text-align: left; }
 #stats .big { display: flex; align-items: baseline; gap: 8px; }
-#stats .n { font-family: var(--display); font-weight: 500; font-size: 58px; line-height: 0.9; letter-spacing: -0.02em; font-variant-numeric: lining-nums; color: var(--ink); }
-#stats .u { font-size: 17px; color: var(--ink-2); font-weight: 450; }
-#stats .facts { display: flex; gap: 18px; margin-top: 10px; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
-#stats .facts b { font-weight: 500; color: var(--ink); font-size: 15px; margin-right: 4px; }
+#stats .n { font-family: var(--display); font-weight: 500; line-height: 0.9; letter-spacing: -0.02em; font-variant-numeric: lining-nums; color: var(--ink); }
+#stats .u { font-size: 17px; font-weight: 450; }
+#stats .facts { display: flex; white-space: nowrap; }
+#stats .facts b { color: var(--ink); }
 
 /* ——— шторка */
 #sheet { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 10; background: var(--night-1); border-radius: var(--r-panel) var(--r-panel) 0 0;
   box-shadow: 0 -1px 0 var(--line), 0 -24px 48px rgba(0,0,0,0.5); display: flex; flex-direction: column; will-change: transform; transform: translateY(100%); }
 #grab { height: 24px; flex: none; display: flex; justify-content: center; align-items: center; touch-action: none; }
-.handle { width: 36px; height: 5px; border-radius: 3px; background: rgba(243, 240, 234,0.18); }
+.handle { width: 36px; height: 5px; border-radius: 3px; }
 #sheet-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 16px calc(var(--sab) + 32px); overscroll-behavior: contain; scrollbar-width: none; }
 #sheet-body::-webkit-scrollbar { display: none; }
 
@@ -63,23 +64,23 @@ svg { display: block; }
 .search .ico { position: absolute; left: 13px; top: 13px; color: var(--ink-3); }
 /* список результатов не прилипает к полю поиска */
 .mb > .search + div > .list:first-child { margin-top: 12px; }
-.search .clear { position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; border-radius: 16px; color: var(--ink-3); display: flex; align-items: center; justify-content: center; }
+.search .clear { position: absolute; border-radius: 16px; color: var(--ink-3); display: flex; align-items: center; justify-content: center; }
 .searchrow .icon-btn { width: 44px; height: 44px; border-radius: 12px; background: var(--night-3); -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink-2); }
 
 /* заголовки разделов: гравюрный антиква-набор, без капса */
 .sec { display: flex; align-items: baseline; justify-content: space-between; margin: 28px 2px 10px; }
 .sec h3 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 25px; line-height: 1.1; letter-spacing: -0.005em; }
 .sec .aside { font-size: 13px; color: var(--ink-3); }
-.sec .act { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 500; color: var(--ink-2); height: 32px; padding: 0 12px; border-radius: 16px; background: var(--night-3); }
+.sec .act { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 500; height: 32px; padding: 0 12px; border-radius: 16px; }
 .sec .act:active { background: var(--night-4); }
 
 /* списки в стиле iOS: сгруппированные строки, разделители от начала текста */
 .list { background: var(--night-2); border-radius: var(--r-card); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
 .row { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 56px; width: 100%; text-align: left; transition: background-color .15s; }
-  .list.plain .row + .row::before { left: 16px; }
+
 .row + .row::before, .row + .rowwrap::before, .rowwrap + .row::before, .rowwrap + .rowwrap::before { content: ''; position: absolute; left: 58px; right: 0; top: 0; height: 1px; background: var(--line); }
 .rowwrap { position: relative; }
-button.row:active, .row.tap:active { background: var(--night-3); }
+button.row:active { background: var(--night-3); }
 .row .lead { width: 30px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1; }
 .row .main { flex: 1; min-width: 0; padding: 9px 0; }
 .row .t { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -91,20 +92,10 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .bar { height: 3px; border-radius: 2px; background: var(--track); margin-top: 8px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--amber); border-radius: 2px; }
 
-/* хронология */
-.year { display: grid; grid-template-columns: 68px 1fr; gap: 12px; padding: 14px 16px; position: relative; }
-.year + .year::before { content: ''; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--line); }
-.year .y { font-family: var(--display); font-size: 30px; font-weight: 500; line-height: 1; font-variant-numeric: lining-nums; }
-.year .meta { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
-.flags { display: flex; flex-wrap: wrap; gap: 4px 6px; align-content: flex-start; }
-.flags button { position: relative; font-size: 24px; line-height: 1; padding: 4px 3px 8px; border-radius: 8px; }
-.flags button:active { background: var(--night-3); }
-.flags button.new::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 3px; background: var(--amber); }
-.flags.small button { font-size: 18px; padding: 3px 2px; }
 
 .note { color: var(--ink-3); font-size: 13px; line-height: 1.5; padding: 8px 4px; }
 .prompt-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; width: 100%; text-align: left; background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--line); margin-top: 8px; }
-.prompt-row .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--night-3); color: var(--amber-ink); display: flex; align-items: center; justify-content: center; flex: none; }
+.prompt-row .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--night-3); display: flex; align-items: center; justify-content: center; flex: none; }
 .prompt-row .t { font-weight: 500; }
 .prompt-row .s { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
 
@@ -126,19 +117,15 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .ch { display: flex; align-items: flex-start; gap: 12px; margin: 4px 0 16px; }
 .ch .fl { font-size: 40px; line-height: 1; margin-top: 2px; }
 .ch .main { flex: 1; min-width: 0; }
-.ch h2 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 34px; line-height: 1; letter-spacing: -0.01em; }
+.ch h2 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 34px; line-height: 1; letter-spacing: -0.01em; hyphens: auto; -webkit-hyphens: auto; }
 .ch .s { color: var(--ink-3); font-size: 14px; margin-top: 6px; }
-.ch .acts { display: flex; gap: 6px; }
+.ch .acts { display: flex; }
 .ch .icon-btn { width: 36px; height: 36px; background: var(--night-3); -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink-2); }
 .seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--night-3); border-radius: 12px; padding: 3px; box-shadow: inset 0 0 0 1px var(--line); }
-.seg button { position: relative; z-index: 1; height: 36px; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--ink-3); transition: color .2s; }
+.seg button { position: relative; z-index: 1; height: 36px; border-radius: 9px; font-size: 14px; font-weight: 500; transition: color .2s; }
 .seg .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9px; background: var(--night-4); box-shadow: 0 1px 3px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); transition: transform .32s var(--ease); }
 .seg button.on { color: var(--ink); }
-/* v42: статусы Были/Жили/Хочу выбираются одинаково — плашка #314462 и янтарный текст */
-.seg button.on.visited, .seg button.on.lived, .seg button.on.wish { color: var(--amber-ink); }
-.facts-row { display: flex; gap: 22px; margin: 18px 2px 4px; }
-.facts-row .f .v { font-family: var(--display); font-size: 30px; font-weight: 500; line-height: 1; font-variant-numeric: lining-nums; white-space: nowrap; }
-.facts-row .f .l { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+
 .cover { display: flex; gap: 8px; overflow-x: auto; margin: 16px -16px 0; padding: 0 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .cover::-webkit-scrollbar { display: none; }
 .cover img { height: 200px; border-radius: 14px; scroll-snap-align: start; flex: none; object-fit: cover; max-width: 82%; }
@@ -177,20 +164,20 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .modal.show .scrim { opacity: 1; }
 .modal.show .panel { transform: none; }
 .mh { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); column-gap: 8px; align-items: center; padding: 10px 12px 6px; flex: none; }
-.mh h2 { margin: 0; font-size: 17px; font-weight: 600; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* v58: на 320 px «Пропустить» не налезает на заголовок */
+.mh h2 { margin: 0; font-size: 17px; font-weight: 600; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* на 320 px «Пропустить» не налезает на заголовок */
 .mh .x { color: var(--ink-2); font-size: 16px; text-align: left; height: 44px; min-width: 44px; padding: 0 4px; justify-self: start; }
-.mh .x.r { justify-self: end; }
-.mh .x.r { text-align: right; color: var(--amber-ink); font-weight: 600; }
+.mh .x.r { justify-self: end; text-align: right; color: var(--amber-ink); font-weight: 600; }
+
 .mb { overflow-y: auto; padding: 0 16px calc(var(--sab) + 24px); -webkit-overflow-scrolling: touch; }
 .mb .sec { margin-top: 20px; }
 .mb .sec h3 { font-size: 21px; }
 .field { background: var(--night-2); border-radius: 12px; padding: 4px 14px; margin-bottom: 10px; box-shadow: inset 0 0 0 1px var(--line); }
 .field:focus-within { box-shadow: inset 0 0 0 1.5px rgba(217, 119, 6,0.55); }
-.field label { display: block; font-size: 12px; color: var(--ink-3); padding-top: 8px; }
+.field label { display: block; font-size: 12px; color: var(--ink-3); padding-top: 8px; cursor: text; }
 .field input, .field textarea { width: 100%; border: 0; background: none; outline: none; font-size: 16px; padding: 4px 0 10px; resize: none; }
 /* поле ввода не ниже 44 pt — касание с первого раза; подпись связана с полем (label for) */
 .field input { min-height: 44px; padding: 0 0 4px; }
-.field label { cursor: text; }
+
 .yeargrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .yeargrid button { height: 42px; border-radius: 10px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; color: var(--ink-2); transition: background-color .15s, color .15s; }
 .yeargrid button.on { background: var(--night-4); color: var(--amber-ink); font-weight: 600; box-shadow: none; }
@@ -208,7 +195,7 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 .sheet-actions .cancel { font-weight: 600; }
 .share-prev { display: flex; justify-content: center; padding: 6px 0 16px; }
 .share-prev canvas { width: min(70vw, 300px); height: auto; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px var(--line); }
-.share-prev.card canvas { width: min(76vw, 320px); border-radius: 14px; box-shadow: 0 18px 44px rgba(0,0,0,0.5); }   /* v42: картинка без прозрачных полей — скругляем, как мессенджер */
+.share-prev.card canvas { width: min(76vw, 320px); border-radius: 14px; box-shadow: 0 18px 44px rgba(0,0,0,0.5); }   /* картинка без прозрачных полей — скругляем, как мессенджер */
 .viewer { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 80; background: #000; display: flex; flex-direction: column; }
 .viewer .strip { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .viewer .strip::-webkit-scrollbar { display: none; }
@@ -224,14 +211,14 @@ button.row:active, .row.tap:active { background: var(--night-3); }
 /* ——— заставка */
 #splash { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 200; display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--sat) + 13vh);
   transition: opacity .7s var(--ease), transform .9s var(--ease); pointer-events: none; }
-#splash::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 80% at 50% 0%, #1C2541 0%, var(--night-1) 55%, var(--night-0) 100%); transition: opacity 1s var(--ease); }
+#splash::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 80% at 50% 0%, #1C2541 0%, var(--night-1) 55%, var(--night-0) 100%); }
 #splash.clear::before { opacity: 0; }
-#splash.hide { opacity: 0; transform: translateY(-28px); }
-#splash .wm { font-family: var(--display); font-weight: 500; font-size: 84px; line-height: 1; letter-spacing: 0.01em; color: var(--ink); display: flex; }
+#splash.hide { opacity: 0; }
+#splash .wm { font-family: var(--display); font-weight: 500; font-size: 84px; line-height: 1; letter-spacing: 0.01em; display: flex; }
 #splash .wm span { display: inline-block; opacity: 0; transform: translateY(14px); filter: blur(8px); animation: wm-in 1s var(--ease) forwards; }
 #splash .wm span:nth-child(2) { animation-delay: .08s; } #splash .wm span:nth-child(3) { animation-delay: .16s; }
 #splash .wm span:nth-child(4) { animation-delay: .24s; } #splash .wm span:nth-child(5) { animation-delay: .32s; }
-/* v55: подпись «карта ваших путешествий» убрана — на заставке только «World» */
+/* подпись «карта ваших путешествий» убрана — на заставке только «World» */
 @keyframes wm-in { to { opacity: 1; transform: none; filter: none; } }
 body.intro #topbar { opacity: 0 !important; pointer-events: none; }
 body.intro #topbar *, body.intro #globe { pointer-events: none; }
@@ -242,22 +229,15 @@ body.intro #topbar *, body.intro #globe { pointer-events: none; }
 }
 .row.single { background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 10px; }
 .row .main > div:only-child { }
-.settings-list .row { min-height: 48px; }
-.settings-list .row + .row::before { left: 16px; }
 
-/* ——— навигация v2: верх = «Я» и «+», камера — на карте, поиск — в шторке */
+/* ——— навигация: верх = «Я» и «+», камера — на карте, поиск — в шторке */
 .icon-btn { width: 44px; height: 44px; border-radius: 22px; }
-.icon-btn.primary { background: var(--amber); color: #0B132B; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3); -webkit-backdrop-filter: none; backdrop-filter: none; }
-#btn-me { font-weight: 600; font-size: 15px; color: var(--ink); background: rgba(49, 68, 98,0.88); }
-#topbar .acts { top: calc(var(--sat) + 10px); }
+.icon-btn.primary { background: var(--amber); color: #0B132B; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
 #stats .n { font-size: 52px; transition: font-size .3s var(--ease); }
 #stats .u { color: var(--ink-2); transition: font-size .3s var(--ease); }
-#stats .facts { color: var(--ink-2); transition: opacity .25s, max-height .3s var(--ease); max-height: 30px; overflow: hidden; }
-#topbar { transition: padding .3s var(--ease), background .3s; }
-#topbar.compact { padding-bottom: 14px; background: linear-gradient(to bottom, rgba(11, 19, 43,0.96) 0%, rgba(11, 19, 43,0.85) 70%, rgba(11, 19, 43,0) 100%); }
-#topbar.compact #stats .n { font-size: 26px; }
-#topbar.compact #stats .u { font-size: 15px; }
-#topbar.compact #stats .facts { opacity: 0; max-height: 0; margin-top: 0; }
+#stats .facts { transition: opacity .25s, max-height .3s var(--ease); overflow: hidden; }
+
 #mapctl { position: fixed; right: 16px; top: 0; z-index: 6; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
   background: rgba(36, 48, 80,0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); transition: opacity .25s; will-change: transform; }
 #mapctl button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
@@ -267,48 +247,45 @@ body.intro #topbar *, body.intro #globe { pointer-events: none; }
 #mapctl #btn-overview.off { display: none; }
 body.intro #mapctl { opacity: 0; pointer-events: none; }
 #sheet-body > div > .searchrow { position: sticky; top: 0; z-index: 2; background: var(--night-1); margin: 0 -16px 8px; padding: 4px 16px 8px; }
-.popover { position: fixed; z-index: 60; right: 70px; width: 232px; background: var(--night-3); border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(0,0,0,0.5); padding: 6px; opacity: 0; transform: scale(0.96); transform-origin: right bottom; transition: opacity .18s, transform .22s var(--ease); }
+.popover { position: fixed; z-index: 60; right: 70px; background: var(--night-3); border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(0,0,0,0.5); opacity: 0; transform: scale(0.96); transform-origin: right bottom; transition: opacity .18s, transform .22s var(--ease); }
 .popover.show { opacity: 1; transform: none; }
 .popover button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px; border-radius: 12px; text-align: left; }
 .popover button:active { background: var(--night-4); }
-.popover .thumb { width: 64px; height: 44px; border-radius: 10px; background-size: 200% auto; background-position: 62% 30%; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
+.popover .thumb { border-radius: 10px; background-size: 200% auto; background-position: 62% 30%; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
 .popover .thumb.scheme { background: radial-gradient(circle at 40% 35%, #3A506B, #0B132B); }
 .popover .t { font-weight: 500; }
-.popover .s { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
 .popover .check { margin-left: auto; color: var(--amber-ink); }
 .btn.secondary { background: var(--night-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
 
 .qy-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .qy-h { display: flex; align-items: center; gap: 10px; font-size: 16px; margin-bottom: 8px; }
 .qy-h .lead { font-size: 22px; }
-.qy-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.qy-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
 .qy-chips::-webkit-scrollbar { display: none; }
 .qy-chips button { flex: none; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font-size: 14px; }
-.qy-chips button.on { background: var(--night-4); color: var(--amber-ink); box-shadow: none; font-weight: 600; }
-.qy-chips button.more { color: var(--ink-3); }
+
+.qy-chips button.more { color: var(--amber-ink); font-weight: 500; }
 
 .cover.hero img { height: 230px; width: calc(100% - 40px); max-width: none; border-radius: 16px; }
 .cover.hero.single img { width: 100%; }
 
-.qy-chips { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
 #update-bar { position: fixed; left: 50%; top: calc(var(--sat) + 64px); transform: translate(-50%, -12px); z-index: 95; display: flex; gap: 12px; align-items: center; background: var(--night-3); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0,0,0,0.45); padding: 10px 16px; border-radius: 14px; font-size: 14px; font-weight: 500; color: var(--ink); opacity: 0; transition: opacity .3s var(--ease), transform .3s var(--ease); white-space: nowrap; }
 #update-bar.show { opacity: 1; transform: translate(-50%, 0); }
 #update-bar b { color: var(--amber-ink); font-weight: 600; }
 
 /* ——— плитки разделов (свёрнутая шторка) */
-#tiles { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 0 6px 8px; border-bottom: 1px solid var(--line); }
-#tiles .tile { height: 56px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ink-3); transition: color .2s, background .2s; }
+#tiles { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#tiles .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink-3); transition: color .2s, background .2s; }
 #tiles .tile .ic { position: relative; display: inline-flex; }
 #tiles .tile .lb { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
-#tiles .tile.on { color: var(--ink); background: var(--night-3); }
+#tiles .tile.on { color: var(--ink); }
 #tiles .tile.on .ic { color: var(--amber-ink); }
-#tiles .tile:active { background: var(--night-3); }
-#tiles .dot { position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 4px; background: var(--danger); box-shadow: 0 0 0 2px var(--night-1); }
-#sheet-body { padding-top: 12px; }
+
+#tiles .dot { position: absolute; border-radius: 4px; box-shadow: 0 0 0 2px var(--night-1); top: -1px; right: -3px; }
 
 /* ——— цифры вверху читаются на любом фоне */
-#topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 150px); z-index: -1; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(5, 10, 25,0.82) 0%, rgba(5, 10, 25,0.55) 55%, rgba(5, 10, 25,0) 100%); }
+#topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: -1; pointer-events: none; display: block; height: calc(var(--sat) + 120px); transition: opacity .35s var(--ease); background: linear-gradient(to bottom, rgba(11, 19, 43, .75) 0%, rgba(11, 19, 43, .62) 45%, rgba(11, 19, 43, 0) 100%); }
 #stats .facts { color: var(--ink-2); }
 
 /* ——— экран города */
@@ -319,28 +296,25 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 /* ——— период «Жили» */
 .period { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 12px; }
 .period label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-3); }
-.period select { height: 48px; border-radius: 12px; border: 0; background: var(--night-3); color: var(--ink); font-size: 17px; padding: 0 12px; box-shadow: inset 0 0 0 1px var(--line); -webkit-appearance: none; appearance: none; }
+.period select { height: 48px; border-radius: 12px; border: 0; color: var(--ink); font-size: 17px; padding: 0 12px; box-shadow: inset 0 0 0 1px var(--line); -webkit-appearance: none; appearance: none; }
 
-/* ——— раунд 2 по отчёту дизайнера */
-#topbar, #topbar.compact { background: none; }
+/* ——— зоны касания, контраст, экран города, период «Жили» */
+#topbar { background: none; }
 #topbar { padding-bottom: 20px; }
-#topbar::before { height: calc(var(--sat) + 132px);
-  background: linear-gradient(to bottom, rgba(11, 19, 43,.84) 0%, rgba(11, 19, 43,.76) 22%, rgba(11, 19, 43,.58) 44%, rgba(11, 19, 43,.34) 66%, rgba(11, 19, 43,.12) 86%, rgba(11, 19, 43,0) 100%); }
-#topbar.compact::before { height: calc(var(--sat) + 76px); }
-#stats .n, #stats .u, #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+
 #stats .facts { gap: 0; }
 #stats .facts > span + span::before { content: ', '; color: var(--ink-3); }
-#stats .facts b { font-size: 13px; font-weight: 600; margin-right: 3px; }
+#stats .facts b { font-weight: 600; margin-right: 3px; }
 #stats .big::after { content: ''; width: 7px; height: 7px; margin-left: 2px; align-self: center; border-top: 1.5px solid var(--ink-3); border-right: 1.5px solid var(--ink-3); transform: rotate(45deg); }
 #stats:active .n { opacity: .7; }
-#stats.is-empty .n { font-size: 34px; }
+
 #stats.is-empty .big::after { display: none; }
 #stats.is-empty .facts { font-size: 13px; color: var(--ink-2); margin-top: 6px; }
 .empty .link.big { display: block; width: 100%; height: 44px; text-align: center; margin-top: 4px; font-size: 15px; }
-#tiles { gap: 0; padding: 0 8px 6px; border-bottom: 0; box-shadow: 0 1px 0 var(--line); }
+#tiles { gap: 0; padding: 0 8px 6px; }
 #tiles .tile { height: 52px; border-radius: 12px; gap: 3px; }
 #tiles .tile:active { background: var(--night-4); }
-#tiles .dot { width: 7px; height: 7px; top: -1px; right: -3px; }
+#tiles .dot { width: 7px; height: 7px; }
 .tab-title { font-family: var(--display); font-weight: 500; font-size: 30px; margin: 4px 0 14px; }
 
 /* экран города */
@@ -369,29 +343,28 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 /* «Быстрые годы»: выбранное — плашка #314462 и янтарный текст */
 .qy-chips button.on { background: var(--night-4); color: var(--amber-ink); box-shadow: none; font-weight: 600; }
 
-/* раунд 2: UX — зоны касания 44, контраст, подсветка города */
+/* UX — зоны касания 44, контраст, подсветка города */
 .ibtn { position: relative; }
 .ibtn::after { content: ''; position: absolute; inset: -4px; }
-.handle { background: rgba(243, 240, 234,0.38); }
+
 .seg button { color: var(--ink-2); }
 .rowwrap.focus > .row { background: rgba(66, 126, 219, 0.08); }
 #tiles .tile.from { background: none; }
 .backlink { min-height: 44px; }
 .sec .act { position: relative; }
 .sec .act::after { content: ""; position: absolute; inset: -6px -4px; }
-.flags.small button { min-width: 32px; min-height: 32px; }
 
 /* вид: глобус / карта в меню слоёв */
-.popover .view-seg { display: grid; grid-template-columns: 1fr 1fr; margin: 4px 4px 0; }
-.popover .view-seg button { height: 36px; }
-.popover .view-seg button.on { background: var(--night-4); color: var(--amber-ink); }
-.popover .pop-sep { height: 1px; background: var(--line); margin: 8px 0 4px; }
-/* v42: меню слоёв по сетке 4 — выбранный слой плашкой #314462 на всю строку, название янтарём (как «Были»), без галочки */
+.popover .view-seg { display: grid; grid-template-columns: 1fr 1fr; margin: 0; gap: 0; }
+
+.popover .view-seg button.on { background: var(--night-4); color: var(--amber-ink); box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+.popover .pop-sep { height: 1px; background: var(--line); margin: 8px 0; }
+/* меню слоёв по сетке 4 — выбранный слой плашкой #314462 на всю строку, название янтарём (как «Были»), без галочки */
 .popover { width: 240px; padding: 8px; }
-.popover .view-seg { margin: 0; padding: 4px; gap: 0; height: auto; }
+.popover .view-seg { padding: 4px; height: auto; }
 .popover .view-seg button { height: 36px; padding: 0; justify-content: center; border-radius: 9px; color: var(--ink-2); font-weight: 500; font-size: 15px; }
-.popover .view-seg button.on { font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
-.popover .pop-sep { margin: 8px 0; }
+.popover .view-seg button.on { font-weight: 600; }
+
 .popover button[role=menuitemradio] { gap: 12px; padding: 8px; min-height: 60px; border-radius: 12px; }
 .popover button[role=menuitemradio] + button[role=menuitemradio] { margin-top: 4px; }
 .popover button[role=menuitemradio].on { background: var(--night-4); }
@@ -422,17 +395,17 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .flag-grid .nm { font-size: 10.5px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 
 /* вкладка «Путь»: путь по годам */
-.path-card { display: flex; align-items: center; gap: 12px; height: 84px; margin-top: 4px; }   /* высота постоянная: три строки, каждая в одну строку */
-.path-card .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.path-card .kick { height: 17px; line-height: 17px; font-size: 12.5px; font-weight: 600; color: var(--amber-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.path-card .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 30px; font-weight: 600; height: 36px; line-height: 36px; margin-top: 2px; white-space: nowrap; overflow: hidden; }
+.path-card { display: flex; gap: 12px; height: 84px; margin-top: 4px; }   /* высота постоянная: три строки, каждая в одну строку */
+.path-card .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.path-card .kick { height: 17px; line-height: 17px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path-card .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); white-space: nowrap; overflow: hidden; order: -1; }
 .path-card .name > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 360px) { .path-card .name { font-size: 26px; } .path-card .name .fl { font-size: 23px; } }
-.path-card .name .fl { font-family: -apple-system, system-ui, sans-serif; font-size: 26px; }
+.path-card .name .fl { font-family: -apple-system, system-ui, sans-serif; }
 .path-card .sub { height: 18px; line-height: 18px; font-size: 13px; color: var(--ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .path-card .ctl { display: flex; gap: 8px; align-items: center; }
 .path-card .ctl button { width: 44px; height: 44px; border-radius: 22px; background: var(--night-3); color: var(--ink); display: grid; place-items: center; }
-.path-card .ctl button.play { width: 56px; height: 56px; border-radius: 28px; background: var(--amber); color: #0B132B; }
+.path-card .ctl button.play { width: 56px; height: 56px; border-radius: 28px; }
 .path .curve { display: block; width: 100%; height: 240px; margin: 6px 0 4px; touch-action: none; overflow: visible; font-family: var(--ui); }
 .path .curve:focus { outline: none; }
 .path .curve.kb:focus { outline: 2px solid var(--sky); outline-offset: 4px; border-radius: 8px; }   /* рамка — только с клавиатуры */
@@ -455,7 +428,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .path-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 18px 0 10px; }
 .path-recs + .path-h { margin-top: 0; }
 .path-h h3 { margin: 0; font-family: var(--display); font-size: 24px; font-weight: 600; color: var(--sand); white-space: nowrap; }
-.path-h span { font-size: 12.5px; color: var(--ink-3); text-align: right; }
+.path-h span { color: var(--ink-3); text-align: right; }
 .ribbon { position: relative; margin: 0 -6px; }
 .ribbon .spine { position: absolute; left: 68px; width: 2px; top: 18px; bottom: 18px; background: rgba(91, 192, 222, 0.28); border-radius: 1px; }
 .yr-row { position: relative; display: grid; grid-template-columns: 58px 22px minmax(0, 1fr); align-items: start; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; border-radius: 12px; }
@@ -469,7 +442,7 @@ button.yr-row:active { background: var(--night-3); }
 .yr-row .cn { white-space: nowrap; margin-right: 12px; }
 .yr-row .cn:last-child { margin-right: 0; }
 .yr-row .cs .fl { font-family: -apple-system, system-ui, sans-serif; margin-right: 5px; }
-.yr-row .lv { color: var(--amber-ink); font-size: 12.5px; }   /* v58: «Жили» — тот же янтарь, что «Были» */
+.yr-row .lv { color: var(--amber-ink); font-size: 12.5px; }   /* «Жили» — тот же янтарь, что «Были» */
 .yr-row .ci { display: block; font-size: 12.5px; line-height: 17px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yr-row.pause { min-height: 30px; padding: 6px 0; }
 .yr-row.pause .y { font-size: 15px; line-height: 18px; color: var(--ink-3); }
@@ -477,9 +450,7 @@ button.yr-row:active { background: var(--night-3); }
 .yr-row.pause .ci { line-height: 18px; }
 .yr-row.next .y { font-family: var(--ui); font-size: 15px; font-weight: 600; line-height: 22px; color: var(--sky); }
 .yr-row.next .node { width: 11px; height: 11px; margin-top: 6px; background: var(--night-0); border: 2px solid var(--sky); }
-/* раунд 4: без тени сверху — читаемость держит лёгкая тень у текста */
-#topbar::before, #topbar.compact::before { display: none; }
-#stats .n, #stats .u, #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.35); }
+
 /* заставка: маршруты поверх вращающегося глобуса */
 #splash .intro-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 #splash .wm { position: relative; z-index: 1; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
@@ -491,7 +462,7 @@ button.yr-row:active { background: var(--night-3); }
 .icon-btn.primary { box-shadow: none; }
 #splash.hide { transform: none; transition: opacity .5s var(--ease); }
 
-/* v29: крупнее строка фактов, янтарное меню, все страны, пол */
+/* крупнее строка фактов, янтарное меню, все страны, пол */
 #stats .facts { font-size: 16px; max-height: 34px; }
 #stats .facts b { font-size: 16px; }
 #tiles .tile, #tiles .tile .ic, #tiles .tile .lb { color: var(--amber-ink); }
@@ -501,7 +472,6 @@ button.yr-row:active { background: var(--night-3); }
 .flag-grid button.no { opacity: .22; filter: grayscale(1); }
 .list .row.no { opacity: .4; }
 .cont-head.empty .val { opacity: .6; }
-.note.cont-none { margin: 2px 0 10px; }
 .check-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; font-size: 15px; color: var(--ink-2); min-height: 44px; cursor: pointer; }
 /* чекбокс: сланцевая рамка, янтарная галочка на плашке #314462 */
 .check-row input { width: 22px; height: 22px; margin: 0; flex: none; -webkit-appearance: none; appearance: none; border-radius: 6px; background: var(--night-2); box-shadow: inset 0 0 0 1.5px var(--ink-3); cursor: pointer; }
@@ -511,16 +481,14 @@ button.yr-row:active { background: var(--night-3); }
 .seg.gender { margin-bottom: 14px; }
 .seg.gender button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 40px; }
 .seg.gender button.on { background: var(--night-4); color: var(--amber-ink); box-shadow: none; font-weight: 600; }
-/* v31: строка фактов ближе к числу стран */
-#stats .facts { margin-top: 3px; }
 
-/* v31b: четыре заметных цвета, у каждого своя работа.
-   янтарь #D97706 / #F2A541 — действие, «Были» и «Жили» (v58: один цвет); песок #F4D6B0 — только антиква (числа, названия, заголовки);
+/* четыре заметных цвета, у каждого своя работа.
+   янтарь #D97706 / #F2A541 — действие, «Были» и «Жили» (один цвет); песок #F4D6B0 — только антиква (числа, названия, заголовки);
    голубой #5BC0DE — время и планы («Хочу», «Путь», подсказки); сланец #3A506B — каркас (рамки, плашки, выбранное, полосы).
    #0B132B и #1C2541 — холст: фон и карточки, акцентами не считаются. */
-:root { --sand: #F4D6B0; --slate: #3A506B; --frame: #3A506B; --track: #3A506B; }
+
 /* песок: антиква */
-#stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .city-head h2, .empty h2, .year .y, .facts-row .f .v, .path-card .name { color: var(--lived); }
+#stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .city-head h2, .empty h2, .path-card .name { color: var(--lived); }
 #splash .wm { color: var(--amber-ink); }
 /* сланец: каркас */
 .list, .row.single, .visa, .prompt-row, .field, .seg, .search input, .yeargrid button, .chips button, .qy-chips button { box-shadow: inset 0 0 0 1px var(--frame); }
@@ -538,20 +506,18 @@ button.yr-row:active { background: var(--night-3); }
 /* шапка: строка фактов ближе к числу, тот же зазор, что на паспорте (0,4 высоты цифр) */
 #stats .facts { margin-top: 1px; line-height: 1.2; }
 
-/* v32: меню — невыбранные плитки серые, янтарь только у выбранной (плашка + сплошная иконка) */
+/* меню — невыбранные плитки серые, янтарь только у выбранной (плашка + сплошная иконка) */
 #tiles .tile:not(.on), #tiles .tile:not(.on) .ic, #tiles .tile:not(.on) .lb { color: var(--ink-2); opacity: 1; }
-/* выбранный сегмент на #314462: на нём оригинальные #F2A541 (4,8) и #5BC0DE (4,7) читаются без производных */
 
-/* v33: «выбрано» везде одинаково — плашка #314462, цвет роли только у иконки и текста;
+/* «выбрано» везде одинаково — плашка #314462, цвет роли только у иконки и текста;
    сплошной янтарь — только кнопкам действия */
 #tiles .tile.on, #tiles .tile.on .ic, #tiles .tile.on .lb { color: var(--amber-ink); }
 #tiles .dot { background: var(--amber-ink); }
 /* шапка: «страны» и факты — основной текст; затемнение только при приближенной карте */
 #stats .u, #stats .facts, #stats .facts b, #stats .facts > span + span::before { color: var(--ink); }
-#topbar::before, #topbar.compact::before { display: block; height: calc(var(--sat) + 120px); opacity: 0; transition: opacity .35s var(--ease);
-  background: linear-gradient(to bottom, rgba(11, 19, 43, .75) 0%, rgba(11, 19, 43, .62) 45%, rgba(11, 19, 43, 0) 100%); }
+#topbar::before { opacity: 0; }
 #topbar.zoomed::before { opacity: 1; }
-/* окна «Новая страна» / «Новый город»: v42 — все статусы одним правилом: выбранный — плашка #314462, текст и квадратик янтарём;
+/* окна «Новая страна» / «Новый город»: все статусы одним правилом: выбранный — плашка #314462, текст и квадратик янтарём;
    невыбранный — квадратик-контур цвета текста */
 .seg.pick button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-2); transition: color .2s, background-color .2s; }
 .seg.pick .sw { width: 9px; height: 9px; border-radius: 2px; flex: none; box-shadow: inset 0 0 0 1.5px currentColor; }
@@ -561,8 +527,7 @@ button.yr-row:active { background: var(--night-3); }
 .row.single + .row.single::before { display: none; }
 /* карточка страны: 12px между статусом и строкой «N городов, N км» */
 .seg + .meta-line { margin-top: 12px; }
-/* зоны касания ≥ 44 px при прежнем рисунке */
-.sec .act::after { inset: -6px -4px; }
+
 .ch .acts { gap: 8px; }
 .ch .acts .icon-btn::after { inset: -4px; }
 .empty .home .link { position: relative; }
@@ -572,7 +537,7 @@ button.yr-row:active { background: var(--night-3); }
 /* тост «рекорд года»: тонкая янтарная рамка, число песком антиквой, в одну строку */
 #toast.record { box-shadow: 0 0 0 1px var(--amber), 0 12px 32px rgba(0,0,0,0.45); white-space: nowrap; max-width: none; }
 #toast.record b { font-family: var(--display); font-size: 21px; font-weight: 600; line-height: 1; color: var(--sand); font-variant-numeric: lining-nums; }
-/* v36: «+» — одна строка поиска «Город, место или адрес» */
+/* «+» — одна строка поиска «Город, место или адрес» */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .modal.add .mb { padding-top: 0; }
 .add-top { position: sticky; top: 0; z-index: 2; background: var(--night-1); margin: 0 -16px; padding: 2px 16px 4px; }
@@ -581,10 +546,7 @@ button.yr-row:active { background: var(--night-3); }
 .search .clear[hidden], .searchrow .find[hidden] { display: none; }
 .searchrow .find { height: 44px; padding: 0 14px; border-radius: 12px; background: var(--night-3); box-shadow: inset 0 0 0 1px var(--frame); color: var(--amber-ink); font-weight: 600; font-size: 15px; flex: none; }
 .searchrow .find:active { background: var(--night-4); }
-.add-chips { flex-wrap: wrap; margin-bottom: 4px; }
-.add-chips button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px; }
-.add-chips button::after { content: ''; position: absolute; inset: -3px 0; }
-.add-chips button:active { background: var(--night-4); }
+
 #add-results .sec { margin-top: 18px; }
 #add-results .row[aria-selected="true"], #add-results .row:active { background: var(--night-4); }
 #add-results .row .t b { font-weight: 650; color: var(--ink); }
@@ -611,17 +573,12 @@ button.yr-row:active { background: var(--night-3); }
 @keyframes skel { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }
 .alt-name { display: block; min-height: 44px; font-size: 14px; text-align: left; margin: -4px 4px 4px; }
-/* чипы-выходы — одной строкой с прокруткой, как в Картах */
-.add-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 4px; padding: 3px 16px; scrollbar-width: none; }
-.add-chips::-webkit-scrollbar { display: none; }
-.add-chips button { flex: none; white-space: nowrap; }
+
 .seg.pick.two { grid-template-columns: 1fr 1fr; }
 #add-results .row[aria-busy="true"] { background: var(--night-4); opacity: .7; }
 
-/* ——— шаг 3: длинное имя страны не залезает под кнопки (320px: «Центральноафриканская Республика») */
-/* подзаголовок «Пути» на узком экране переносится на вторую строку, а не обрезается многоточием */
-/* v41: «Путь» — подзаголовок снова в одну строку с многоточием: карточка фиксированной высоты 84px не прыгает */
-.ch h2 { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+/* ——— длинное имя страны не залезает под кнопки (320 px: «Центральноафриканская Республика») */
+.ch h2 { overflow-wrap: anywhere; }
 @media (max-width: 380px) { .ch h2 { font-size: 30px; } .ch .fl { font-size: 34px; } }
 @media (max-width: 340px) { .ch h2 { font-size: 26px; } }
 .ch h2.long { font-size: 26px; line-height: 1.05; }
@@ -656,8 +613,7 @@ button.yr-row:active { background: var(--night-3); }
   box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 #btn-add:active { background: var(--night-4); }
 
-
-/* ——— v43: «Точка на карте» — прицел над картой. Шапка и кнопки камеры прячутся, шторка уезжает вниз.
+/* ——— «Точка на карте» — прицел над картой. Шапка и кнопки камеры прячутся, шторка уезжает вниз.
    Капля как у мест (#F2A541), тень-«посадка» отмечает точное место; пока карта движется, капля приподнята. */
 body.aiming #topbar, body.aiming #mapctl { opacity: 0 !important; pointer-events: none !important; }
 body.aiming #topbar * { pointer-events: none !important; }
@@ -688,64 +644,87 @@ body.aiming #topbar * { pointer-events: none !important; }
 .modal.point .point-where .main .t { font-weight: 500; }
 .note.lp-hint { padding-top: 0; color: var(--ink-3); }
 
-/* ——— v48: под меню без линии-разделителя; контент вкладки на 8 px ниже плиток (сетка 4/8): 6 px поля плиток + 8 px —
+/* ——— под меню без линии-разделителя; контент вкладки на 8 px ниже плиток (сетка 4/8): 6 px поля плиток + 8 px —
    первый элемент вкладки без собственного верхнего отступа (заголовок раздела, баннер, «Профиль», пустое состояние) */
 #tiles { box-shadow: none; border-bottom: 0; }
 #sheet-body { padding-top: 8px; }
 #sheet-body > div > :first-child, #sheet-body > div > .path > :first-child { margin-top: 0; }
 #sheet-body > div > .empty:first-child { padding-top: 8px; }
 
-/* ——— v48: кнопки над картой — один почерк с меню: иконка 26 px в поле 44 px, линия 1,8, серая #AAB7CA, нажатая — янтарь #F2A541 */
+/* ——— кнопки над картой — один почерк с меню: иконка 26 px в поле 44 px, линия 1,8, серая #AAB7CA, нажатая — янтарь #F2A541 */
 #btn-add, #mapctl button { color: var(--ink-2); transition: color .15s, background-color .15s; }
 #btn-add:active, #mapctl button:active { color: var(--amber-ink); background: var(--night-4); }
 #btn-add svg, #mapctl button svg { width: 26px; height: 26px; }
 
-/* ——— v52: Профиль — одна карточка (.list) из четырёх строк, как в Настройках iPhone; разделитель от текста (58 px);
+/* ——— Профиль — одна карточка (.list) из четырёх строк, как в Настройках iPhone; разделитель от текста (58 px);
    иконка 26 px из набора меню, серая (и у «Дома»), название, значение под ним, шеврон */
-/* v54: строки как в Настройках iPhone — одна строка 52 px; значок в квадратике 32 px со скруглением 10 px
-   (форма кнопки «+» 44/14 в уменьшенном виде); цвета — см. v55 ниже; значение справа — тихий серый */
+/* строки как в Настройках iPhone — одна строка 52 px; значок в квадратике 32 px со скруглением 10 px
+   (форма кнопки «+» 44/14 в уменьшенном виде); цвета — см. ниже; значение справа — тихий серый */
 .prof-row { min-height: 52px; gap: 12px; }
 .prof-row .main { padding: 0; flex: 1 0 auto; max-width: 100%; }
-.prof-row .val { flex: 0 1 auto; min-width: 0; }
-.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: #314462; color: #F2A541; }   /* v59 (решение Романа, вариант Б): плашка как у выбранной вкладки меню #314462, рисунок янтарный #F2A541 */
+.prof-row .val { flex: 0 1 auto; min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: #314462; color: #F2A541; }   /* (решение Романа, вариант Б): плашка как у выбранной вкладки меню #314462, рисунок янтарный #F2A541 */
 .prof-row .lead.chip svg { width: 22px; height: 22px; }
-/* v57: квадратик — ровно как активная иконка «Профиль» в меню (NAV.profile.on: фигура залита currentColor = #F2A541,
+/* квадратик — ровно как активная иконка «Профиль» в меню (NAV.profile.on: фигура залита currentColor = #F2A541,
    рисунок — вырез маской, сквозь него видна плашка выбранной вкладки #314462): заливка #F2A541, рисунок #314462 (4,8:1).
-   (v55: было #D97706 + #0B132B.)
    Линия на экране та же, что у меню и кнопок: 1,8 в сетке 28 при 26 px = 1,67 px; при 22 px это 2,13 в сетке */
 .prof-row .lead.chip svg path { stroke-width: 2.13; }
-.prof-row .val { color: var(--ink-3); max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-row .val { color: var(--ink-3); }
 .prof-rows .row + .row::before { left: 60px; }
-/* v48: флаги в списках «Стран» и «Планов» — того же размера, что в сетке флагов (30 px) */
+/* флаги в списках «Стран» и «Планов» — того же размера, что в сетке флагов (30 px) */
 .row .lead.fl30 { width: 36px; font-size: 30px; }
-/* v48: шаг «Копия перед восстановлением» — действие янтарём (сохранить — не опасно) */
+/* шаг «Копия перед восстановлением» — действие янтарём (сохранить — не опасно) */
 .sheet-actions .grp button.save-copy { color: var(--amber-ink); font-weight: 600; }
 
-/* ——— v50/v52: один образец для всех вкладок. Отступ от меню — 8 px (поле шторки), первый элемент без своего отступа.
+/* ——— один образец для всех вкладок. Отступ от меню — 8 px (поле шторки), первый элемент без своего отступа.
    Заголовок вкладки — антиква 500, 25 px, песок; действие («+ Страны», ▶) — справа, по центру строки.
    Заголовки разделов внутри — антиква 500, 21 px, песок («Европа», «Год за годом», «Резервная копия»): шаг 1,2 — иерархия видна.
    Подписи — Onest 13 px, тихий #8A9AB3. */
-.tab-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; }
+.tab-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; height: 36px; }
 .tab-head .tab-title, .tab-title { font-family: var(--display); font-weight: 500; font-size: 25px; line-height: 1.1; letter-spacing: -0.005em; margin: 0; color: var(--lived); }
 #sheet-body > div > h2.tab-title { margin: 0 2px 12px; }
 .cont-head .t, .path-h h3, .sec h3 { font-size: 21px; font-weight: 500; letter-spacing: 0; }
 .path-h span { font-size: 13px; }
 .path-card { align-items: flex-start; }
 .path-card .info { justify-content: flex-start; }
-.path-card .name { order: -1; font-weight: 500; margin-top: 0; height: 28px; line-height: 28px; font-size: 25px; }
+.path-card .name { font-weight: 500; margin-top: 0; font-size: 25px; }
 .path-card .kick { margin-top: 4px; }
 .prompt-row + .view-toggle { margin-top: 16px; }
 .path-card .name .fl { font-size: 22px; }
-/* v54: заголовок вкладки на одной высоте везде — строка заголовка 36 px независимо от кнопки справа (+ Страны, ▶ ⏮) */
-.tab-head { height: 36px; }
+
 .path-card .name { height: 36px; line-height: 36px; }
-/* v56: при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
+/* при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
 #topbar { transition: opacity .3s var(--ease); }
 #topbar.zoom-hide { opacity: 0; }
 #topbar.zoom-hide, #topbar.zoom-hide * { pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) { #topbar { transition: none; } }
 
-/* v58 */
+/* пустой экран: «Есть копия?»; предупреждение о большой копии; узкий экран — шапка окна */
 .empty .restore-empty { margin-top: 14px; }
 .note.big-backup { color: var(--ink-2); padding-top: 8px; }
 @media (max-width: 359px) { .mh { padding-left: 8px; padding-right: 8px; column-gap: 6px; } .mh h2, .mh .x { font-size: 15px; } }
+
+/* подсказка «На экран „Домой“» (один раз, во вкладке браузера): две строки и «Понятно»; тап закрывает */
+#toast.install { display: block; pointer-events: auto; padding: 12px 16px; box-shadow: 0 0 0 1px var(--frame), 0 12px 32px rgba(0,0,0,0.45); }
+#toast.install b { display: block; font-weight: 600; font-size: 15px; margin-bottom: 3px; }
+#toast.install .s { color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+#toast.install .ic { display: inline-flex; vertical-align: -2px; color: var(--ink); }
+#toast.install .x { margin-top: 8px; color: var(--amber-ink); font-weight: 600; font-size: 14px; }
+
+/* отклик на нажатие (motion.md п.14): у всех кнопок, где его не было. Текстовые — тускнеют, плашки — темнеют до «выбранного» */
+.mh .x:active, .search .clear:active, .link:active, #update-bar:active { opacity: .45; }
+.path-card .ctl button:active, .viewer .pill:active { opacity: .6; }
+.seg button:active, .yeargrid button:active, .chips button:active, .qy-chips button:active, .many-grid button:active, .decades button:active, .prompt-row:active { background-color: var(--night-4); }
+.check-row:active input { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+
+/* выбор года: десятилетия (5 в ряд) → годы десятилетия; у десятилетия с отмеченными годами — янтарная точка */
+.decades { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+.decades button { position: relative; height: 38px; border-radius: 10px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); font-size: 14px; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; gap: 3px; transition: background-color .15s, color .15s; }
+.decades button::after { content: ''; position: absolute; inset: -3px 0; }
+.decades button.on { background: var(--night-4); color: var(--ink); font-weight: 600; box-shadow: none; }
+.decades button i { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 3px; background: var(--amber-ink); }
+.ygrid .note.ypicked { padding: 10px 4px 2px; }
+/* «Путь» с 1–2 годами — компактный график; континенты, где ещё не были, — одной строкой */
+.path .curve.short { height: 150px; }
+.note.cont-rest { margin-top: 14px; }
+@media (max-width: 359px) { .decades { gap: 4px; } .decades button { font-size: 13px; } }
