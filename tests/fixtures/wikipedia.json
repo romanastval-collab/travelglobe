@@ -1,1570 +1,5519 @@
 {
- "_note": "СИНТЕТИКА: ответы составлены вручную по формату API (сеть из шелла закрыта), координаты и названия — правдоподобные, не записаны с сервера. Живая сверка 05.12: «бернабэу» в Википедии пусто (ищется «бернабеу»); у «Бурдж-Халифы» тип координат city.",
+ "_note": "ЖИВЫЕ ответы, сняты 05.12.2026 из браузера на https://romanastval-collab.github.io/travelglobe/ (v69) ровно теми URL, что строит js/geo.js. Сокращены до полей, которые читает geo.js; порядок и состав ответов — как у сервера. MediaWiki API ru.wikipedia.org: generator=search, prop=coordinates|description|pageprops, formatversion=2. «стадион бернабэу» — живой ответ: пусто.",
  "стадион бернабэу": {
   "batchcomplete": true
  },
- "бернабэу": {
-  "batchcomplete": true
- },
- "эйфелева башня": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1011,
-     "ns": 0,
-     "title": "Эйфелева башня",
-     "coordinates": [
-      {
-       "lat": 48.858222,
-       "lon": 2.2945,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "FR"
-      }
-     ],
-     "description": "металлическая башня в центре Парижа",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1012,
-     "ns": 0,
-     "title": "Эйфель, Гюстав",
-     "description": "французский инженер",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "колизей": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1015,
-     "ns": 0,
-     "title": "Колизей",
-     "coordinates": [
-      {
-       "lat": 41.890278,
-       "lon": 12.492222,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "IT"
-      }
-     ],
-     "description": "амфитеатр, памятник архитектуры Древнего Рима",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1016,
-     "ns": 0,
-     "title": "Колизей (кинотеатр)",
-     "coordinates": [
-      {
-       "lat": 59.9327,
-       "lon": 30.3514,
-       "primary": true,
-       "globe": "earth",
-       "country": "RU"
-      }
-     ],
-     "description": "кинотеатр в Санкт-Петербурге",
-     "descriptionsource": "local",
-     "index": 2
-    },
-    {
-     "pageid": 1017,
-     "ns": 0,
-     "title": "Колизей (значения)",
-     "pageprops": {
-      "disambiguation": ""
-     },
-     "index": 3
-    }
-   ]
-  }
- },
- "саграда фамилия": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1019,
-     "ns": 0,
-     "title": "Саграда Фамилия",
-     "coordinates": [
-      {
-       "lat": 41.403611,
-       "lon": 2.174444,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "ES"
-      }
-     ],
-     "description": "храм в Барселоне",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1020,
-     "ns": 0,
-     "title": "Гауди, Антонио",
-     "description": "испанский архитектор",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "парк гуэль": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1023,
-     "ns": 0,
-     "title": "Парк Гуэль",
-     "coordinates": [
-      {
-       "lat": 41.414495,
-       "lon": 2.152695,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "ES"
-      }
-     ],
-     "description": "парк в Барселоне",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1024,
-     "ns": 0,
-     "title": "Дворец Гуэль",
-     "coordinates": [
-      {
-       "lat": 41.378889,
-       "lon": 2.174167,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "ES"
-      }
-     ],
-     "description": "дворец в Барселоне",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "эрмитаж": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1031,
-     "ns": 0,
-     "title": "Государственный Эрмитаж",
-     "coordinates": [
-      {
-       "lat": 59.939864,
-       "lon": 30.314566,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "RU"
-      }
-     ],
-     "description": "музей изобразительного и декоративно-прикладного искусства в Санкт-Петербурге",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1032,
-     "ns": 0,
-     "title": "Эрмитаж (сад)",
-     "coordinates": [
-      {
-       "lat": 55.770833,
-       "lon": 37.610556,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "RU"
-      }
-     ],
-     "description": "сад в Москве",
-     "descriptionsource": "local",
-     "index": 2
-    },
-    {
-     "pageid": 1033,
-     "ns": 0,
-     "title": "Эрмитаж (значения)",
-     "pageprops": {
-      "disambiguation": ""
-     },
-     "index": 3
-    }
-   ]
-  }
- },
- "красная площадь": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1038,
-     "ns": 0,
-     "title": "Красная площадь",
-     "coordinates": [
-      {
-       "lat": 55.75393,
-       "lon": 37.620795,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "RU"
-      }
-     ],
-     "description": "главная площадь Москвы",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1039,
-     "ns": 0,
-     "title": "Красная площадь (Ярославль)",
-     "coordinates": [
-      {
-       "lat": 57.6266,
-       "lon": 39.8937,
-       "primary": true,
-       "globe": "earth",
-       "country": "RU"
-      }
-     ],
-     "description": "площадь в Ярославле",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "рим": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1044,
-     "ns": 0,
-     "title": "Рим",
-     "coordinates": [
-      {
-       "lat": 41.893333,
-       "lon": 12.482778,
-       "primary": true,
-       "globe": "earth",
-       "type": "city(2873000)",
-       "country": "IT"
-      }
-     ],
-     "description": "столица Италии",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1045,
-     "ns": 0,
-     "title": "Римская империя",
-     "description": "государство",
-     "descriptionsource": "local",
-     "index": 2
-    },
-    {
-     "pageid": 1046,
-     "ns": 0,
-     "title": "Рим (значения)",
-     "pageprops": {
-      "disambiguation": ""
-     },
-     "index": 3
-    }
-   ]
-  }
- },
- "париж": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1051,
-     "ns": 0,
-     "title": "Париж",
-     "coordinates": [
-      {
-       "lat": 48.856667,
-       "lon": 2.351667,
-       "primary": true,
-       "globe": "earth",
-       "type": "city(2148000)",
-       "country": "FR"
-      }
-     ],
-     "description": "столица и крупнейший город Франции",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1052,
-     "ns": 0,
-     "title": "Париж (Техас)",
-     "coordinates": [
-      {
-       "lat": 33.66,
-       "lon": -95.55,
-       "primary": true,
-       "globe": "earth",
-       "country": "US"
-      }
-     ],
-     "description": "город в США",
-     "descriptionsource": "local",
-     "index": 2
-    },
-    {
-     "pageid": 1053,
-     "ns": 0,
-     "title": "Парижская коммуна",
-     "description": "революционное правительство Парижа",
-     "descriptionsource": "local",
-     "index": 3
-    }
-   ]
-  }
- },
- "мадрид": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1056,
-     "ns": 0,
-     "title": "Мадрид",
-     "coordinates": [
-      {
-       "lat": 40.4167,
-       "lon": -3.7033,
-       "primary": true,
-       "globe": "earth",
-       "type": "city(3305000)",
-       "country": "ES"
-      }
-     ],
-     "description": "столица Испании",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1057,
-     "ns": 0,
-     "title": "Реал Мадрид",
-     "coordinates": [
-      {
-       "lat": 40.453,
-       "lon": -3.688,
-       "primary": true,
-       "globe": "earth",
-       "country": "ES"
-      }
-     ],
-     "description": "испанский футбольный клуб",
-     "descriptionsource": "local",
-     "index": 2
-    },
-    {
-     "pageid": 1058,
-     "ns": 0,
-     "title": "Мадрид-Барахас",
-     "coordinates": [
-      {
-       "lat": 40.472222,
-       "lon": -3.560833,
-       "primary": true,
-       "globe": "earth",
-       "type": "airport",
-       "country": "ES"
-      }
-     ],
-     "description": "международный аэропорт Мадрида",
-     "descriptionsource": "local",
-     "index": 3
-    }
-   ]
-  }
- },
- "тбилиси": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1061,
-     "ns": 0,
-     "title": "Тбилиси",
-     "coordinates": [
-      {
-       "lat": 41.7225,
-       "lon": 44.7925,
-       "primary": true,
-       "globe": "earth",
-       "type": "city",
-       "country": "GE"
-      }
-     ],
-     "description": "столица Грузии",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1062,
-     "ns": 0,
-     "title": "Тбилисское море",
-     "coordinates": [
-      {
-       "lat": 41.7578,
-       "lon": 44.8336,
-       "primary": true,
-       "globe": "earth",
-       "type": "waterbody",
-       "country": "GE"
-      }
-     ],
-     "description": "водохранилище в Тбилиси",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "нью-йорк": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1065,
-     "ns": 0,
-     "title": "Нью-Йорк",
-     "coordinates": [
-      {
-       "lat": 40.712778,
-       "lon": -74.006111,
-       "primary": true,
-       "globe": "earth",
-       "type": "city",
-       "country": "US"
-      }
-     ],
-     "description": "крупнейший город США",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1066,
-     "ns": 0,
-     "title": "Нью-Йорк (штат)",
-     "coordinates": [
-      {
-       "lat": 43,
-       "lon": -75,
-       "primary": true,
-       "globe": "earth",
-       "type": "adm1st",
-       "country": "US"
-      }
-     ],
-     "description": "штат на северо-востоке США",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "франция": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1069,
-     "ns": 0,
-     "title": "Франция",
-     "coordinates": [
-      {
-       "lat": 47,
-       "lon": 2,
-       "primary": true,
-       "globe": "earth",
-       "type": "country",
-       "country": "FR"
-      }
-     ],
-     "description": "государство в Западной Европе",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "барселона": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1072,
-     "ns": 0,
-     "title": "Барселона",
-     "coordinates": [
-      {
-       "lat": 41.383333,
-       "lon": 2.183333,
-       "primary": true,
-       "globe": "earth",
-       "type": "city(1620000)",
-       "country": "ES"
-      }
-     ],
-     "description": "город в Испании",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1073,
-     "ns": 0,
-     "title": "Барселона (футбольный клуб)",
-     "coordinates": [
-      {
-       "lat": 41.38,
-       "lon": 2.12,
-       "primary": true,
-       "globe": "earth",
-       "country": "ES"
-      }
-     ],
-     "description": "испанский футбольный клуб",
-     "descriptionsource": "local",
-     "index": 2
-    },
-    {
-     "pageid": 1074,
-     "ns": 0,
-     "title": "Барселона (аэропорт)",
-     "coordinates": [
-      {
-       "lat": 41.297078,
-       "lon": 2.078464,
-       "primary": true,
-       "globe": "earth",
-       "type": "airport",
-       "country": "ES"
-      }
-     ],
-     "description": "международный аэропорт",
-     "descriptionsource": "local",
-     "index": 3
-    }
-   ]
-  }
- },
- "стамбул": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1077,
-     "ns": 0,
-     "title": "Стамбул",
-     "coordinates": [
-      {
-       "lat": 41.01,
-       "lon": 28.96,
-       "primary": true,
-       "globe": "earth",
-       "type": "city",
-       "country": "TR"
-      }
-     ],
-     "description": "крупнейший город Турции",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "дубай": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1080,
-     "ns": 0,
-     "title": "Дубай",
-     "coordinates": [
-      {
-       "lat": 25.263056,
-       "lon": 55.297222,
-       "primary": true,
-       "globe": "earth",
-       "country": "AE"
-      }
-     ],
-     "description": "город в ОАЭ",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1081,
-     "ns": 0,
-     "title": "Дубай (эмират)",
-     "coordinates": [
-      {
-       "lat": 25.0,
-       "lon": 55.5,
-       "primary": true,
-       "globe": "earth",
-       "type": "adm1st",
-       "country": "AE"
-      }
-     ],
-     "description": "эмират в ОАЭ",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "музей прадо": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1083,
-     "ns": 0,
-     "title": "Музей Прадо",
-     "coordinates": [
-      {
-       "lat": 40.413889,
-       "lon": -3.6925,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "ES"
-      }
-     ],
-     "description": "художественный музей в Мадриде",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "лувр": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1086,
-     "ns": 0,
-     "title": "Лувр",
-     "coordinates": [
-      {
-       "lat": 48.860833,
-       "lon": 2.336389,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "FR"
-      }
-     ],
-     "description": "художественный музей в Париже",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1087,
-     "ns": 0,
-     "title": "Абу-Даби Лувр",
-     "coordinates": [
-      {
-       "lat": 24.533611,
-       "lon": 54.398333,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "AE"
-      }
-     ],
-     "description": "музей в Абу-Даби",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "нотр-дам": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1090,
-     "ns": 0,
-     "title": "Собор Парижской Богоматери",
-     "coordinates": [
-      {
-       "lat": 48.852968,
-       "lon": 2.349902,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "FR"
-      }
-     ],
-     "description": "католический собор в Париже",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1091,
-     "ns": 0,
-     "title": "Нотр-Дам (Монреаль)",
-     "coordinates": [
-      {
-       "lat": 45.504444,
-       "lon": -73.556111,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "CA"
-      }
-     ],
-     "description": "базилика в Монреале",
-     "descriptionsource": "local",
-     "index": 2
-    },
-    {
-     "pageid": 1092,
-     "ns": 0,
-     "title": "Нотр-Дам-де-ла-Гард",
-     "coordinates": [
-      {
-       "lat": 43.283889,
-       "lon": 5.371111,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "FR"
-      }
-     ],
-     "description": "базилика в Марселе",
-     "descriptionsource": "local",
-     "index": 3
-    }
-   ]
-  }
- },
- "биг бен": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1095,
-     "ns": 0,
-     "title": "Биг-Бен",
-     "coordinates": [
-      {
-       "lat": 51.500611,
-       "lon": -0.124611,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "GB"
-      }
-     ],
-     "description": "часовая башня Вестминстерского дворца в Лондоне",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "статуя свободы": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1098,
-     "ns": 0,
-     "title": "Статуя Свободы",
-     "coordinates": [
-      {
-       "lat": 40.689167,
-       "lon": -74.044444,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "US"
-      }
-     ],
-     "description": "колоссальная скульптура в Нью-Йорке",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "бурдж халифа": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1099,
-     "ns": 0,
-     "title": "Бурдж-Халифа",
-     "coordinates": [
-      {
-       "lat": 25.197139,
-       "lon": 55.274111,
-       "primary": true,
-       "globe": "earth",
-       "type": "city",
-       "country": "AE"
-      }
-     ],
-     "description": "небоскрёб в Дубае",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "акрополь": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1102,
-     "ns": 0,
-     "title": "Афинский Акрополь",
-     "coordinates": [
-      {
-       "lat": 37.971421,
-       "lon": 23.726166,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "GR"
-      }
-     ],
-     "description": "акрополь в Афинах",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1103,
-     "ns": 0,
-     "title": "Акрополь",
-     "description": "укреплённая часть древнегреческого города",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "тадж-махал": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1104,
-     "ns": 0,
-     "title": "Тадж-Махал",
-     "coordinates": [
-      {
-       "lat": 27.175,
-       "lon": 78.041944,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "IN"
-      }
-     ],
-     "description": "мавзолей-мечеть в Агре",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "мачу-пикчу": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1107,
-     "ns": 0,
-     "title": "Мачу-Пикчу",
-     "coordinates": [
-      {
-       "lat": -13.163333,
-       "lon": -72.545556,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "PE"
-      }
-     ],
-     "description": "город инков в Перу",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "петергоф": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1110,
-     "ns": 0,
-     "title": "Петергоф",
-     "coordinates": [
-      {
-       "lat": 59.8833,
-       "lon": 29.9,
-       "primary": true,
-       "globe": "earth",
-       "type": "city(80000)",
-       "country": "RU"
-      }
-     ],
-     "description": "город в составе Петродворцового района Санкт-Петербурга",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1111,
-     "ns": 0,
-     "title": "Петергоф (дворцово-парковый ансамбль)",
-     "coordinates": [
-      {
-       "lat": 59.885278,
-       "lon": 29.908611,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "RU"
-      }
-     ],
-     "description": "дворцово-парковый ансамбль на южном берегу Финского залива",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "стадион лужники": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1114,
-     "ns": 0,
-     "title": "Лужники (стадион)",
-     "coordinates": [
-      {
-       "lat": 55.715765,
-       "lon": 37.553634,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "RU"
-      }
-     ],
-     "description": "многофункциональный стадион в Москве",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1115,
-     "ns": 0,
-     "title": "Лужники",
-     "coordinates": [
-      {
-       "lat": 55.72,
-       "lon": 37.56,
-       "primary": true,
-       "globe": "earth",
-       "country": "RU"
-      }
-     ],
-     "description": "местность в Москве",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "стадион камп ноу": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1119,
-     "ns": 0,
-     "title": "Камп Ноу",
-     "coordinates": [
-      {
-       "lat": 41.380896,
-       "lon": 2.12282,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "ES"
-      }
-     ],
-     "description": "футбольный стадион в Барселоне",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "музей ван гога": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1121,
-     "ns": 0,
-     "title": "Музей Винсента Ван Гога",
-     "coordinates": [
-      {
-       "lat": 52.358416,
-       "lon": 4.881077,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "NL"
-      }
-     ],
-     "description": "художественный музей в Амстердаме",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1122,
-     "ns": 0,
-     "title": "Ван Гог, Винсент",
-     "description": "нидерландский художник",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "собор святого петра": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1127,
-     "ns": 0,
-     "title": "Собор Святого Петра",
-     "coordinates": [
-      {
-       "lat": 41.902222,
-       "lon": 12.453333,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "VA"
-      }
-     ],
-     "description": "католический собор в Ватикане",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1128,
-     "ns": 0,
-     "title": "Собор Святого Петра (Женева)",
-     "coordinates": [
-      {
-       "lat": 46.201111,
-       "lon": 6.148333,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "CH"
-      }
-     ],
-     "description": "собор в Женеве",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "площадь святого марка": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1129,
-     "ns": 0,
-     "title": "Площадь Сан-Марко",
-     "coordinates": [
-      {
-       "lat": 45.434167,
-       "lon": 12.338333,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "IT"
-      }
-     ],
-     "description": "главная площадь Венеции",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "лиссабон": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1131,
-     "ns": 0,
-     "title": "Лиссабон",
-     "coordinates": [
-      {
-       "lat": 38.708,
-       "lon": -9.139,
-       "primary": true,
-       "globe": "earth",
-       "type": "city",
-       "country": "PT"
-      }
-     ],
-     "description": "столица Португалии",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "кремль": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1136,
-     "ns": 0,
-     "title": "Московский Кремль",
-     "coordinates": [
-      {
-       "lat": 55.751667,
-       "lon": 37.617778,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "RU"
-      }
-     ],
-     "description": "крепость в центре Москвы",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1137,
-     "ns": 0,
-     "title": "Казанский кремль",
-     "coordinates": [
-      {
-       "lat": 55.798889,
-       "lon": 49.105833,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "RU"
-      }
-     ],
-     "description": "крепость в Казани",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
- "собор василия блаженного": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1140,
-     "ns": 0,
-     "title": "Храм Василия Блаженного",
-     "coordinates": [
-      {
-       "lat": 55.7525,
-       "lon": 37.623056,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "RU"
-      }
-     ],
-     "description": "православный храм на Красной площади",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "гора фудзи": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1141,
-     "ns": 0,
-     "title": "Фудзияма",
-     "coordinates": [
-      {
-       "lat": 35.360556,
-       "lon": 138.7275,
-       "primary": true,
-       "globe": "earth",
-       "type": "mountain",
-       "country": "JP"
-      }
-     ],
-     "description": "вулкан на острове Хонсю",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "пражский град": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1144,
-     "ns": 0,
-     "title": "Пражский Град",
-     "coordinates": [
-      {
-       "lat": 50.090556,
-       "lon": 14.400556,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "CZ"
-      }
-     ],
-     "description": "замковый комплекс в Праге",
-     "descriptionsource": "local",
-     "index": 1
-    }
-   ]
-  }
- },
- "голден гейт": {
-  "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
-  "query": {
-   "pages": [
-    {
-     "pageid": 1147,
-     "ns": 0,
-     "title": "Золотые Ворота (мост)",
-     "coordinates": [
-      {
-       "lat": 37.819722,
-       "lon": -122.478611,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "US"
-      }
-     ],
-     "description": "висячий мост в Сан-Франциско",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1148,
-     "ns": 0,
-     "title": "Голден Гейт (парк)",
-     "coordinates": [
-      {
-       "lat": 37.769421,
-       "lon": -122.486214,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "US"
-      }
-     ],
-     "description": "парк в Сан-Франциско",
-     "descriptionsource": "local",
-     "index": 2
-    }
-   ]
-  }
- },
  "стадион бернабеу": {
   "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
   "query": {
    "pages": [
     {
-     "pageid": 1005,
+     "pageid": 268406,
+     "ns": 0,
+     "title": "Сентенарио (стадион)",
+     "index": 4,
+     "description": "футбольный стадион в Монтевидео",
+     "coordinates": [
+      {
+       "lat": -34.89444,
+       "lon": -56.15222,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 596709,
      "ns": 0,
      "title": "Сантьяго Бернабеу (стадион)",
-     "coordinates": [
-      {
-       "lat": 40.453056,
-       "lon": -3.688333,
-       "primary": true,
-       "globe": "earth",
-       "type": "landmark",
-       "country": "ES"
-      }
-     ],
+     "index": 1,
      "description": "футбольный стадион в Мадриде",
-     "descriptionsource": "local",
-     "index": 1
-    },
-    {
-     "pageid": 1006,
-     "ns": 0,
-     "title": "Реал Мадрид",
      "coordinates": [
       {
-       "lat": 40.453,
-       "lon": -3.688,
+       "lat": 40.4529611,
+       "lon": -3.6883333,
        "primary": true,
-       "globe": "earth",
-       "country": "ES"
+       "globe": "earth"
       }
-     ],
-     "description": "испанский футбольный клуб из Мадрида",
-     "descriptionsource": "local",
-     "index": 2
+     ]
     },
     {
-     "pageid": 1007,
+     "pageid": 600976,
+     "ns": 0,
+     "title": "Висенте Кальдерон (стадион)",
+     "index": 5,
+     "description": "футбольный стадион",
+     "coordinates": [
+      {
+       "lat": 40.4017194,
+       "lon": -3.7206056,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 610786,
      "ns": 0,
      "title": "Бернабеу, Сантьяго",
-     "description": "испанский футболист и президент «Реал Мадрида»",
-     "descriptionsource": "local",
+     "index": 2,
+     "description": "испанский футболист и футбольный функционер"
+    },
+    {
+     "pageid": 616159,
+     "ns": 0,
+     "title": "Бернабеу",
+     "index": 3,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 1544749,
+     "ns": 0,
+     "title": "Лига чемпионов УЕФА 2009/2010",
+     "index": 7,
+     "description": "европейский клубный футбольный турнир 2009-2010 годов"
+    },
+    {
+     "pageid": 1821269,
+     "ns": 0,
+     "title": "Финал Лиги чемпионов УЕФА 2010",
+     "index": 9
+    },
+    {
+     "pageid": 4479330,
+     "ns": 0,
+     "title": "Альфредо ди Стефано (стадион)",
+     "index": 6,
+     "coordinates": [
+      {
+       "lat": 40.47666667,
+       "lon": -3.61416667,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 6413193,
+     "ns": 0,
+     "title": "Мадридское дерби",
+     "index": 10,
+     "description": "футбольное дерби Мадрида"
+    },
+    {
+     "pageid": 9034855,
+     "ns": 0,
+     "title": "Чамартин (стадион)",
+     "index": 8,
+     "description": "снесённый стадион в Мадриде",
+     "coordinates": [
+      {
+       "lat": 40.4527,
+       "lon": -3.6868,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "бернабэу": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 1049425,
+     "ns": 0,
+     "title": "Эскарабахоса-де-Кабесас",
+     "index": 4,
+     "description": "муниципалитет в Испании",
+     "coordinates": [
+      {
+       "lat": 41.10444444,
+       "lon": -4.19333333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 2672173,
+     "ns": 0,
+     "title": "Настольные игры инков",
      "index": 3
+    },
+    {
+     "pageid": 3342481,
+     "ns": 0,
+     "title": "Кальехон, Хосе",
+     "index": 1,
+     "description": "испанский футболист"
+    },
+    {
+     "pageid": 3504869,
+     "ns": 0,
+     "title": "N M Rothschild & Sons",
+     "index": 2,
+     "description": "инвестиционная банковская компания"
     }
    ]
   }
  },
  "бернабеу": {
   "batchcomplete": true,
-  "continue": {
-   "gsroffset": 10,
-   "continue": "gsroffset||"
-  },
   "query": {
    "pages": [
     {
-     "pageid": 1005,
+     "pageid": 17205,
+     "ns": 0,
+     "title": "Реал Мадрид (футбольный клуб)",
+     "index": 5,
+     "description": "испанский футбольный клуб"
+    },
+    {
+     "pageid": 596709,
      "ns": 0,
      "title": "Сантьяго Бернабеу (стадион)",
+     "index": 1,
+     "description": "футбольный стадион в Мадриде",
      "coordinates": [
       {
-       "lat": 40.453056,
-       "lon": -3.688333,
+       "lat": 40.4529611,
+       "lon": -3.6883333,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 610786,
+     "ns": 0,
+     "title": "Бернабеу, Сантьяго",
+     "index": 2,
+     "description": "испанский футболист и футбольный функционер"
+    },
+    {
+     "pageid": 616159,
+     "ns": 0,
+     "title": "Бернабеу",
+     "index": 3,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 951118,
+     "ns": 0,
+     "title": "Пике, Жерар",
+     "index": 4,
+     "description": "испанский футболист"
+    },
+    {
+     "pageid": 1251158,
+     "ns": 0,
+     "title": "Кубок Сантьяго Бернабеу",
+     "index": 6
+    },
+    {
+     "pageid": 1544749,
+     "ns": 0,
+     "title": "Лига чемпионов УЕФА 2009/2010",
+     "index": 8,
+     "description": "европейский клубный футбольный турнир 2009-2010 годов"
+    },
+    {
+     "pageid": 1985044,
+     "ns": 0,
+     "title": "Перес, Флорентино",
+     "index": 7,
+     "description": "испанский спортивный функционер, предприниматель и политик"
+    },
+    {
+     "pageid": 3597286,
+     "ns": 0,
+     "title": "Финал Кубка европейских чемпионов 1980",
+     "index": 9
+    },
+    {
+     "pageid": 10812533,
+     "ns": 0,
+     "title": "Супер Золотой мяч",
+     "index": 10,
+     "description": "уникальная футбольная награда вручающаяся каждые 30 лет. В следующий раз вручатся будет в 2026 году 1 ноября"
+    }
+   ]
+  }
+ },
+ "эйфелева башня": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 35533,
+     "ns": 0,
+     "title": "Эйфелева башня",
+     "index": 1,
+     "description": "архитектурная достопримечательность Парижа",
+     "coordinates": [
+      {
+       "lat": 48.85806,
+       "lon": 2.29444,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 103429,
+     "ns": 0,
+     "title": "Башня",
+     "index": 9,
+     "description": "сооружение, высота которого значительно больше его стороны или диаметра основания"
+    },
+    {
+     "pageid": 109583,
+     "ns": 0,
+     "title": "Эйфель, Гюстав",
+     "index": 3,
+     "description": "французский инженер (1832-1923)"
+    },
+    {
+     "pageid": 151527,
+     "ns": 0,
+     "title": "Шуховская башня",
+     "index": 10,
+     "description": "передающая башня в Москве, спроектированная Владимиром Шуховым",
+     "coordinates": [
+      {
+       "lat": 55.71722,
+       "lon": 37.61139,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 628736,
+     "ns": 0,
+     "title": "Париж (Челябинская область)",
+     "index": 7,
+     "description": "село в Нагайбакском районе Челябинской области России",
+     "coordinates": [
+      {
+       "lat": 53.2975,
+       "lon": 60.09972,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 1099232,
+     "ns": 0,
+     "title": "Петршинская башня",
+     "index": 6,
+     "coordinates": [
+      {
+       "lat": 50.0835444,
+       "lon": 14.39505,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "CZ"
+      }
+     ]
+    },
+    {
+     "pageid": 1899386,
+     "ns": 0,
+     "title": "Список 72 имён на Эйфелевой башне",
+     "index": 8,
+     "description": "статья-список в проекте Викимедиа"
+    },
+    {
+     "pageid": 4822996,
+     "ns": 0,
+     "title": "Эйфелева башня (Харьков)",
+     "index": 4,
+     "description": "Реплика Ейфелевой башни в Харькове, Украина",
+     "coordinates": [
+      {
+       "lat": 49.9899306,
+       "lon": 36.2889583,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "UA"
+      }
+     ]
+    },
+    {
+     "pageid": 7777048,
+     "ns": 0,
+     "title": "Новобрачные на Эйфелевой башне",
+     "index": 5,
+     "description": "Балет"
+    },
+    {
+     "pageid": 8267681,
+     "ns": 0,
+     "title": "Эйфелева башня (значения)",
+     "index": 2,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    }
+   ]
+  }
+ },
+ "колизей": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 153176,
+     "ns": 0,
+     "title": "Колизей",
+     "index": 1,
+     "description": "амфитеатр в Риме, Италия",
+     "coordinates": [
+      {
+       "lat": 41.8901694,
+       "lon": 12.4922694,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 507838,
+     "ns": 0,
+     "title": "Амфитеатр",
+     "index": 7,
+     "description": "круглый театр без крыши"
+    },
+    {
+     "pageid": 664743,
+     "ns": 0,
+     "title": "Колизей (значения)",
+     "index": 3,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 664753,
+     "ns": 0,
+     "title": "Колизей (кинотеатр, Санкт-Петербург)",
+     "index": 9,
+     "description": "памятник архитектуры, где в разные годы открывались одни из первых в стране новые форматы индустрии развлечений от панорам до кинотеатра",
+     "coordinates": [
+      {
+       "lat": 59.9325,
+       "lon": 30.35583,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 724820,
+     "ns": 0,
+     "title": "Колизей (сингл)",
+     "index": 4
+    },
+    {
+     "pageid": 1041348,
+     "ns": 0,
+     "title": "Колизей (группа)",
+     "index": 5,
+     "description": "Российская рок-группа"
+    },
+    {
+     "pageid": 1780816,
+     "ns": 0,
+     "title": "Колизей (кинотеатр)",
+     "index": 2,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 2340434,
+     "ns": 0,
+     "title": "Колизей (кинотеатр, Екатеринбург)",
+     "index": 8,
+     "description": "кинотеатр в Екатеринбурге",
+     "coordinates": [
+      {
+       "lat": 56.8395,
+       "lon": 60.6108,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 5674607,
+     "ns": 0,
+     "title": "Колизей (Москва)",
+     "index": 10,
+     "description": "Театр и Кинотеатр в Москве (1913-1970)",
+     "coordinates": [
+      {
+       "lat": 55.7617417,
+       "lon": 37.6459472,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 7328733,
+     "ns": 0,
+     "title": "Мемориальный колизей Лос-Анджелеса",
+     "index": 6,
+     "coordinates": [
+      {
+       "lat": 34.01417,
+       "lon": -118.27111,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "саграда фамилия": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 3192,
+     "ns": 0,
+     "title": "Гауди, Антонио",
+     "index": 8,
+     "description": "испанский и итальянский архитектор"
+    },
+    {
+     "pageid": 47179,
+     "ns": 0,
+     "title": "33 (число)",
+     "index": 7,
+     "description": "натуральное число"
+    },
+    {
+     "pageid": 444714,
+     "ns": 0,
+     "title": "2026 год",
+     "index": 6,
+     "description": "невисокосный год XXI века"
+    },
+    {
+     "pageid": 619933,
+     "ns": 0,
+     "title": "Саграда Фамилия",
+     "index": 1,
+     "description": "церковь в Барселоне",
+     "coordinates": [
+      {
+       "lat": 41.40361,
+       "lon": 2.17444,
        "primary": true,
        "globe": "earth",
        "type": "landmark",
        "country": "ES"
       }
-     ],
-     "description": "футбольный стадион в Мадриде",
-     "descriptionsource": "local",
-     "index": 1
+     ]
     },
     {
-     "pageid": 1008,
+     "pageid": 1311837,
      "ns": 0,
-     "title": "Бернабеу, Сантьяго",
-     "description": "испанский футболист и президент «Реал Мадрида»",
-     "descriptionsource": "local",
+     "title": "Саграда-Фамилия (Чили)",
+     "index": 3,
+     "description": "посёлок в Чили",
+     "coordinates": [
+      {
+       "lat": -35,
+       "lon": -71.38333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "CL"
+      }
+     ]
+    },
+    {
+     "pageid": 1492456,
+     "ns": 0,
+     "title": "Ульмский собор",
+     "index": 4,
+     "description": "готическая церковь в Германии",
+     "coordinates": [
+      {
+       "lat": 48.39861111,
+       "lon": 9.9925,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "DE"
+      }
+     ]
+    },
+    {
+     "pageid": 1664470,
+     "ns": 0,
+     "title": "Парк Гуэль",
+     "index": 10,
+     "description": "система общественных парков в Барселоне, Испания",
+     "coordinates": [
+      {
+       "lat": 41.41361,
+       "lon": 2.15278,
+       "primary": true,
+       "globe": "earth",
+       "type": "forest",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 1666359,
+     "ns": 0,
+     "title": "Каса-Мила",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 41.39527778,
+       "lon": 2.16166667,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 2618951,
+     "ns": 0,
+     "title": "Собор Святого Креста и Святой Евлалии",
+     "index": 5,
+     "description": "кафедральный собор в Барселоне",
+     "coordinates": [
+      {
+       "lat": 41.38389,
+       "lon": 2.17639,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 8891363,
+     "ns": 0,
+     "title": "Саграда Фамилия (значения)",
+     "index": 2,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    }
+   ]
+  }
+ },
+ "парк гуель": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 5368974,
+     "ns": 0,
+     "title": "Сад Таро",
+     "index": 1,
+     "description": "сад скульптур в Капальбио, Италия",
+     "coordinates": [
+      {
+       "lat": 42.4259611,
+       "lon": 11.4666056,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "парк гуэль": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 3192,
+     "ns": 0,
+     "title": "Гауди, Антонио",
+     "index": 8,
+     "description": "испанский и итальянский архитектор"
+    },
+    {
+     "pageid": 3286,
+     "ns": 0,
+     "title": "Барселона",
+     "index": 3,
+     "description": "город (муниципалитет) в Испании, столица Каталонии",
+     "coordinates": [
+      {
+       "lat": 41.38333,
+       "lon": 2.18333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 619933,
+     "ns": 0,
+     "title": "Саграда Фамилия",
+     "index": 6,
+     "description": "церковь в Барселоне",
+     "coordinates": [
+      {
+       "lat": 41.40361,
+       "lon": 2.17444,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 1615583,
+     "ns": 0,
+     "title": "Гипостильный зал",
+     "index": 10
+    },
+    {
+     "pageid": 1664470,
+     "ns": 0,
+     "title": "Парк Гуэль",
+     "index": 1,
+     "description": "система общественных парков в Барселоне, Испания",
+     "coordinates": [
+      {
+       "lat": 41.41361,
+       "lon": 2.15278,
+       "primary": true,
+       "globe": "earth",
+       "type": "forest",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 1665009,
+     "ns": 0,
+     "title": "Гуэль, Эусеби",
+     "index": 4
+    },
+    {
+     "pageid": 1665482,
+     "ns": 0,
+     "title": "Дворец Гуэль",
+     "index": 2,
+     "coordinates": [
+      {
+       "lat": 41.37882,
+       "lon": 2.17439,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 6881223,
+     "ns": 0,
+     "title": "Погреба Гуэля",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 41.2558583,
+       "lon": 1.9054306,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 7211653,
+     "ns": 0,
+     "title": "Музей истории Барселоны",
+     "index": 5,
+     "description": "исторический музей в Барселоне, Испания",
+     "coordinates": [
+      {
+       "lat": 41.3839,
+       "lon": 2.1777,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 9826402,
+     "ns": 0,
+     "title": "Дом-музей Гауди",
+     "index": 7,
+     "coordinates": [
+      {
+       "lat": 41.414455,
+       "lon": 2.153567,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "эрмитаж": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 51,
+     "ns": 0,
+     "title": "Эрмитаж",
+     "index": 1,
+     "description": "российский художественный и культурно-исторический музей",
+     "coordinates": [
+      {
+       "lat": 59.94056,
+       "lon": 30.31361,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 7618,
+     "ns": 0,
+     "title": "Эрмитаж (значения)",
+     "index": 2,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 359779,
+     "ns": 0,
+     "title": "Сад «Эрмитаж»",
+     "index": 3,
+     "coordinates": [
+      {
+       "lat": 55.7707806,
+       "lon": 37.60944,
+       "primary": true,
+       "globe": "earth",
+       "type": "forest",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 692542,
+     "ns": 0,
+     "title": "Эрмитаж (радио)",
+     "index": 8,
+     "description": "радиостанция Санкт-Петербурга"
+    },
+    {
+     "pageid": 1803178,
+     "ns": 0,
+     "title": "Новый Эрмитаж",
+     "index": 6,
+     "description": "первое в России здание, специально построенное для публичного художественного музея",
+     "coordinates": [
+      {
+       "lat": 59.94168,
+       "lon": 30.31682,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 2126359,
+     "ns": 0,
+     "title": "Малый Эрмитаж",
+     "index": 7,
+     "coordinates": [
+      {
+       "lat": 59.941119,
+       "lon": 30.315824,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 3674329,
+     "ns": 0,
+     "title": "Большой Эрмитаж",
+     "index": 9,
+     "description": "одно из зданий, входящих в музейный комплекс Государственного Эрмитажа в Санкт-Петербурге",
+     "coordinates": [
+      {
+       "lat": 59.94222222,
+       "lon": 30.31611111,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 4617039,
+     "ns": 0,
+     "title": "Эрмитаж (ресторан)",
+     "index": 5,
+     "description": "ресторан в Москве в 19-20 вв.",
+     "coordinates": [
+      {
+       "lat": 55.76710379,
+       "lon": 37.61975527,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 5631465,
+     "ns": 0,
+     "title": "Эрмитаж (театр)",
+     "index": 4,
+     "description": "драматический театр в Москве"
+    },
+    {
+     "pageid": 7953356,
+     "ns": 0,
+     "title": "Список залов Эрмитажа",
+     "index": 10,
+     "description": "залы Главного музейного комплекса Эрмитажа в Санкт-Перербурге"
+    }
+   ]
+  }
+ },
+ "красная площадь": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 80393,
+     "ns": 0,
+     "title": "Красная площадь",
+     "index": 1,
+     "description": "главная площадь Москвы, считается также главной площадью России",
+     "coordinates": [
+      {
+       "lat": 55.75416667,
+       "lon": 37.62,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 313465,
+     "ns": 0,
+     "title": "Красная Площадь",
+     "index": 3,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 754179,
+     "ns": 0,
+     "title": "Площадь Александра Невского",
+     "index": 7,
+     "description": "площадь в Санкт-Петербурге",
+     "coordinates": [
+      {
+       "lat": 59.9235111,
+       "lon": 30.3857444,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 1790111,
+     "ns": 0,
+     "title": "Красная площадь (фильм)",
+     "index": 2,
+     "description": "фильм 1970 года"
+    },
+    {
+     "pageid": 3478783,
+     "ns": 0,
+     "title": "Красная площадь (Переславль-Залесский)",
+     "index": 5
+    },
+    {
+     "pageid": 3817385,
+     "ns": 0,
+     "title": "Красная Площадь (сеть торгово-развлекательных центров)",
+     "index": 10
+    },
+    {
+     "pageid": 4603959,
+     "ns": 0,
+     "title": "Красная площадь (Курск)",
+     "index": 8,
+     "description": "центральная и главная площадь Курска",
+     "coordinates": [
+      {
+       "lat": 51.730748,
+       "lon": 36.192808,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 6995166,
+     "ns": 0,
+     "title": "Красная площадь (книжный фестиваль)",
+     "index": 4,
+     "description": "ежегодный российский книжный фестиваль, проводимый в Москве"
+    },
+    {
+     "pageid": 10713748,
+     "ns": 0,
+     "title": "Москва. Красная площадь",
+     "index": 6,
+     "description": "картина Василия Кандинского 1916 года"
+    },
+    {
+     "pageid": 11157035,
+     "ns": 0,
+     "title": "Красная площадь (Красноярск)",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 56.00889,
+       "lon": 92.83944,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "рим": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 4593,
+     "ns": 0,
+     "title": "Рим",
+     "index": 1,
+     "description": "столица Италии",
+     "coordinates": [
+      {
+       "lat": 41.9,
+       "lon": 12.5,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "IT"
+      }
+     ]
+    },
+    {
+     "pageid": 12038,
+     "ns": 0,
+     "title": "Древний Рим",
+     "index": 2,
+     "description": "цивилизация Древнего мира"
+    },
+    {
+     "pageid": 53785,
+     "ns": 0,
+     "title": "Рома (футбольный клуб)",
+     "index": 7,
+     "description": "итальянский футбольный клуб из Рима"
+    },
+    {
+     "pageid": 119717,
+     "ns": 0,
+     "title": "Третий Рим",
+     "index": 4,
+     "description": "Претензий стран, которые являются наследниками Византий и Священной Римской империй"
+    },
+    {
+     "pageid": 126462,
+     "ns": 0,
+     "title": "Пантеон (Рим)",
+     "index": 8,
+     "description": "храм всех богов в Древнем Риме",
+     "coordinates": [
+      {
+       "lat": 41.89861111,
+       "lon": 12.47694444,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ]
+    },
+    {
+     "pageid": 581512,
+     "ns": 0,
+     "title": "Москва — третий Рим",
+     "index": 3,
+     "description": "теологическая и политическая концепция, утверждающая, что Москва является преемницей Римской Империи"
+    },
+    {
+     "pageid": 604625,
+     "ns": 0,
+     "title": "Рим (телесериал)",
+     "index": 5,
+     "description": "телесериал"
+    },
+    {
+     "pageid": 1766472,
+     "ns": 0,
+     "title": "Марш на Рим",
+     "index": 6,
+     "description": "Массовая демонстрация 1922 года и государственный переворот Национальной фашистской партии в Риме, Италия"
+    },
+    {
+     "pageid": 2284974,
+     "ns": 0,
+     "title": "История Рима",
+     "index": 10,
+     "description": "история Рима и древнеримской цивилизации"
+    },
+    {
+     "pageid": 10332938,
+     "ns": 0,
+     "title": "Новый Рим",
+     "index": 9,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    }
+   ]
+  }
+ },
+ "париж": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 6214,
+     "ns": 0,
+     "title": "Париж",
+     "index": 1,
+     "description": "столица Франции",
+     "coordinates": [
+      {
+       "lat": 48.83333,
+       "lon": 2.33333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 112130,
+     "ns": 0,
+     "title": "Через Париж",
+     "index": 6,
+     "description": "франко-итальянский фильм 1956 года"
+    },
+    {
+     "pageid": 387188,
+     "ns": 0,
+     "title": "Ралли «Дакар»",
+     "index": 7,
+     "description": "ралли-марафон, основанный Тьерри Сабином"
+    },
+    {
+     "pageid": 1142363,
+     "ns": 0,
+     "title": "Окно в Париж",
+     "index": 9,
+     "description": "российский художественный фильм 1993 года режиссёра Юрия Мамина"
+    },
+    {
+     "pageid": 2640230,
+     "ns": 0,
+     "title": "Париж! Париж!",
+     "index": 3
+    },
+    {
+     "pageid": 2881967,
+     "ns": 0,
+     "title": "Париж (футбольный клуб)",
+     "index": 4,
+     "description": "французский футбольный клуб"
+    },
+    {
+     "pageid": 3422953,
+     "ns": 0,
+     "title": "Париж — Брест — Париж",
+     "index": 5,
+     "description": "французская велогонка"
+    },
+    {
+     "pageid": 4340961,
+     "ns": 0,
+     "title": "Средневековый Париж",
+     "index": 8
+    },
+    {
+     "pageid": 7823673,
+     "ns": 0,
+     "title": "На Париж",
+     "index": 2,
+     "description": "фильм Сергея Саркисова"
+    },
+    {
+     "pageid": 11584471,
+     "ns": 0,
+     "title": "Мой Париж",
+     "index": 10
+    }
+   ]
+  }
+ },
+ "мадрид": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 17205,
+     "ns": 0,
+     "title": "Реал Мадрид (футбольный клуб)",
+     "index": 3,
+     "description": "испанский футбольный клуб"
+    },
+    {
+     "pageid": 17259,
+     "ns": 0,
+     "title": "Лига чемпионов УЕФА",
+     "index": 7,
+     "description": "европейский клубный футбольный турнир"
+    },
+    {
+     "pageid": 29384,
+     "ns": 0,
+     "title": "Мадрид",
+     "index": 1,
+     "description": "столица и крупнейший город Испании",
+     "coordinates": [
+      {
+       "lat": 40.4,
+       "lon": -3.68333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 170817,
+     "ns": 0,
+     "title": "Чемпионат Испании по футболу",
+     "index": 9,
+     "description": "профессиональная футбольная лига для испанских футбольных клубов"
+    },
+    {
+     "pageid": 775205,
+     "ns": 0,
+     "title": "Атлетико Мадрид",
+     "index": 2,
+     "description": "испанский футбольный клуб из Мадрида"
+    },
+    {
+     "pageid": 1133143,
+     "ns": 0,
+     "title": "Большой Мадрид",
+     "index": 8
+    },
+    {
+     "pageid": 1613335,
+     "ns": 0,
+     "title": "Реал Мадрид (баскетбольный клуб)",
+     "index": 10,
+     "description": "испанский баскетбольный клуб"
+    },
+    {
+     "pageid": 1971448,
+     "ns": 0,
+     "title": "Реал Мадрид (значения)",
+     "index": 6,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 2285756,
+     "ns": 0,
+     "title": "Реал Мадрид Кастилья",
+     "index": 4,
+     "description": "испанский футбольный клуб"
+    },
+    {
+     "pageid": 3809312,
+     "ns": 0,
+     "title": "Мадрид (значения)",
+     "index": 5,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    }
+   ]
+  }
+ },
+ "тбилиси": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 2791,
+     "ns": 0,
+     "title": "Грузия",
+     "index": 4,
+     "description": "государство в Евразии",
+     "coordinates": [
+      {
+       "lat": 42,
+       "lon": 44,
+       "primary": true,
+       "globe": "earth",
+       "type": "country"
+      }
+     ]
+    },
+    {
+     "pageid": 241602,
+     "ns": 0,
+     "title": "Динамо (футбольный клуб, Тбилиси)",
+     "index": 3,
+     "description": "футбольный клуб из Тбилиси, Грузия"
+    },
+    {
+     "pageid": 2019885,
+     "ns": 0,
+     "title": "Тбилиси-Пассажирская",
+     "index": 9,
+     "description": "железнодорожная станция в Грузии",
+     "coordinates": [
+      {
+       "lat": 41.72333,
+       "lon": 44.79778,
+       "primary": true,
+       "globe": "earth",
+       "type": "railwaystation"
+      }
+     ]
+    },
+    {
+     "pageid": 2124842,
+     "ns": 0,
+     "title": "Тбилиси (значения)",
+     "index": 5,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 3182978,
+     "ns": 0,
+     "title": "Тбилисо",
      "index": 2
+    },
+    {
+     "pageid": 3274302,
+     "ns": 0,
+     "title": "Мэр Тбилиси",
+     "index": 8,
+     "description": "высшая исполнительная должность муниципалитета Тбилиси, избираемая прямым голосованием и возглавляющая мэрию и муниципальное правитель"
+    },
+    {
+     "pageid": 3280981,
+     "ns": 0,
+     "title": "Сакребуло Тбилиси",
+     "index": 7,
+     "description": "выборный представительный и нормотворческий орган муниципалитета Тбилиси, контролирующий муниципальные исполнительные органы"
+    },
+    {
+     "pageid": 3317312,
+     "ns": 0,
+     "title": "Тбилиси-Узловая",
+     "index": 10,
+     "description": "станция",
+     "coordinates": [
+      {
+       "lat": 41.686,
+       "lon": 44.854,
+       "primary": true,
+       "globe": "earth",
+       "type": "railwaystation"
+      }
+     ]
+    },
+    {
+     "pageid": 3513947,
+     "ns": 0,
+     "title": "Тбилиси",
+     "index": 1,
+     "description": "столица Грузии",
+     "coordinates": [
+      {
+       "lat": 41.71667,
+       "lon": 44.8,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "GE"
+      }
+     ]
+    },
+    {
+     "pageid": 7050203,
+     "ns": 0,
+     "title": "Большая синагога (Тбилиси)",
+     "index": 6,
+     "description": "синагога в Тбилиси",
+     "coordinates": [
+      {
+       "lat": 41.69,
+       "lon": 44.80727,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "GE"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "нью-йорк": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 2478,
+     "ns": 0,
+     "title": "Нью-Йорк",
+     "index": 1,
+     "description": "город в штате Нью-Йорк, крупнейший город США",
+     "coordinates": [
+      {
+       "lat": 40.72833,
+       "lon": -73.99417,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "US"
+      }
+     ]
+    },
+    {
+     "pageid": 23698,
+     "ns": 0,
+     "title": "Нью-Йорк (штат)",
+     "index": 2,
+     "description": "штат на северо-востоке США",
+     "coordinates": [
+      {
+       "lat": 43,
+       "lon": -76,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 244268,
+     "ns": 0,
+     "title": "Манхэттен",
+     "index": 3,
+     "description": "боро города Нью-Йорк, США",
+     "coordinates": [
+      {
+       "lat": 40.72833,
+       "lon": -73.99417,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "US"
+      }
+     ]
+    },
+    {
+     "pageid": 300580,
+     "ns": 0,
+     "title": "Нью-Йорк Рейнджерс",
+     "index": 5,
+     "description": "хоккейный клуб"
+    },
+    {
+     "pageid": 300581,
+     "ns": 0,
+     "title": "Нью-Йорк Айлендерс",
+     "index": 9,
+     "description": "американский хоккейный клуб из Нью-Йорка"
+    },
+    {
+     "pageid": 355813,
+     "ns": 0,
+     "title": "Нью-Йорк Никс",
+     "index": 8,
+     "description": "Профессиональный баскетбольный клуб из Нью-Йорка, выступающий в Атлантическом дивизионе Восточной конференции, НБА"
+    },
+    {
+     "pageid": 717879,
+     "ns": 0,
+     "title": "Банды Нью-Йорка",
+     "index": 10,
+     "description": "фильм режиссёра Мартина Скорсезе 2002 года"
+    },
+    {
+     "pageid": 968229,
+     "ns": 0,
+     "title": "Нью-Йорк (Украина)",
+     "index": 4,
+     "description": "посёлок в Торецкой городской общине Бахмутского района Донецкой области",
+     "coordinates": [
+      {
+       "lat": 48.334644,
+       "lon": 37.840562,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "UA"
+      }
+     ]
+    },
+    {
+     "pageid": 2264711,
+     "ns": 0,
+     "title": "Нью-Йорк, Нью-Йорк (фильм, 2008)",
+     "index": 7
+    },
+    {
+     "pageid": 4108876,
+     "ns": 0,
+     "title": "Боро (Нью-Йорк)",
+     "index": 6,
+     "description": "единица административного деления города Нью-Йорка"
+    }
+   ]
+  }
+ },
+ "франция": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 55,
+     "ns": 0,
+     "title": "Франция",
+     "index": 1,
+     "description": "государство в Западной Европе",
+     "coordinates": [
+      {
+       "lat": 46.85,
+       "lon": 2.56667,
+       "primary": true,
+       "globe": "earth",
+       "type": "country"
+      }
+     ]
+    },
+    {
+     "pageid": 13929,
+     "ns": 0,
+     "title": "Франций",
+     "index": 2,
+     "description": "химический элемент с атомным номером 87"
+    },
+    {
+     "pageid": 26555,
+     "ns": 0,
+     "title": "Наполеон I",
+     "index": 10,
+     "description": "император французов, полководец и государственный деятель"
+    },
+    {
+     "pageid": 120407,
+     "ns": 0,
+     "title": "Регионы Франции",
+     "index": 6,
+     "description": "административная единица 1 уровня"
+    },
+    {
+     "pageid": 130448,
+     "ns": 0,
+     "title": "История Франции",
+     "index": 5,
+     "description": "хронология событий на территории"
+    },
+    {
+     "pageid": 230832,
+     "ns": 0,
+     "title": "Вишистская Франция",
+     "index": 8,
+     "description": "режим, правивший Францией в 1940-1944 годах"
+    },
+    {
+     "pageid": 878848,
+     "ns": 0,
+     "title": "Сражающаяся Франция",
+     "index": 7,
+     "description": "организация французского сопротивления"
+    },
+    {
+     "pageid": 3191264,
+     "ns": 0,
+     "title": "Королевство Франция",
+     "index": 3,
+     "description": "королевство, существовавшее в 843—1792 годах"
+    },
+    {
+     "pageid": 4098573,
+     "ns": 0,
+     "title": "Изотопы франция",
+     "index": 9
+    },
+    {
+     "pageid": 7217113,
+     "ns": 0,
+     "title": "Непокорённая Франция",
+     "index": 4,
+     "description": "Левая популистская политическая партия Франции"
+    }
+   ]
+  }
+ },
+ "барселона": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 3286,
+     "ns": 0,
+     "title": "Барселона",
+     "index": 1,
+     "description": "город (муниципалитет) в Испании, столица Каталонии",
+     "coordinates": [
+      {
+       "lat": 41.38333,
+       "lon": 2.18333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 53848,
+     "ns": 0,
+     "title": "Барселона (футбольный клуб)",
+     "index": 2,
+     "description": "испанский футбольный клуб"
+    },
+    {
+     "pageid": 76146,
+     "ns": 0,
+     "title": "Барселона (значения)",
+     "index": 4,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 170817,
+     "ns": 0,
+     "title": "Чемпионат Испании по футболу",
+     "index": 7,
+     "description": "профессиональная футбольная лига для испанских футбольных клубов"
+    },
+    {
+     "pageid": 208216,
+     "ns": 0,
+     "title": "Барселона (провинция)",
+     "index": 10,
+     "description": "провинция в составе Каталонии",
+     "coordinates": [
+      {
+       "lat": 41.66667,
+       "lon": 2,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm2nd",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 602651,
+     "ns": 0,
+     "title": "Эспаньол",
+     "index": 8,
+     "description": "испанский футбольный клуб из Барселоны"
+    },
+    {
+     "pageid": 619933,
+     "ns": 0,
+     "title": "Саграда Фамилия",
+     "index": 6,
+     "description": "церковь в Барселоне",
+     "coordinates": [
+      {
+       "lat": 41.40361,
+       "lon": 2.17444,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 1226374,
+     "ns": 0,
+     "title": "Вики Кристина Барселона",
+     "index": 9,
+     "description": "мелодрама В. Аллена 2008 года"
+    },
+    {
+     "pageid": 2199349,
+     "ns": 0,
+     "title": "Барселона Атлетик",
+     "index": 3,
+     "description": "испанский футбольный клуб"
+    },
+    {
+     "pageid": 11555815,
+     "ns": 0,
+     "title": "ФК «Барселона» в сезоне 2026/2027",
+     "index": 5
+    }
+   ]
+  }
+ },
+ "стамбул": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 40352,
+     "ns": 0,
+     "title": "Стамбул",
+     "index": 1,
+     "description": "город в Турции",
+     "coordinates": [
+      {
+       "lat": 41.01,
+       "lon": 28.96028,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "TR"
+      }
+     ]
+    },
+    {
+     "pageid": 365968,
+     "ns": 0,
+     "title": "Голубая мечеть (Стамбул)",
+     "index": 8,
+     "description": "первая по значению мечеть Стамбула.",
+     "coordinates": [
+      {
+       "lat": 41.0053851,
+       "lon": 28.9768247,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "TR"
+      }
+     ]
+    },
+    {
+     "pageid": 391827,
+     "ns": 0,
+     "title": "Галатасарай (футбольный клуб)",
+     "index": 9,
+     "description": "турецкий футбольный клуб из Стамбула"
+    },
+    {
+     "pageid": 1527083,
+     "ns": 0,
+     "title": "Стамбул (ил)",
+     "index": 6,
+     "description": "ил (провинция) в северо-западной Турции",
+     "coordinates": [
+      {
+       "lat": 41.1575,
+       "lon": 28.86833,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm2nd",
+       "country": "TR"
+      }
+     ]
+    },
+    {
+     "pageid": 1842491,
+     "ns": 0,
+     "title": "Фенербахче (футбольный клуб)",
+     "index": 5,
+     "description": "турецкий футбольный клуб из Стамбула"
+    },
+    {
+     "pageid": 2573608,
+     "ns": 0,
+     "title": "Стамбул (значения)",
+     "index": 4,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 5598810,
+     "ns": 0,
+     "title": "Истикляль (Стамбул)",
+     "index": 7,
+     "description": "одна из самых популярных пешеходных улиц в Стамбуле, расположенная в районе Бейоглу",
+     "coordinates": [
+      {
+       "lat": 41.03416667,
+       "lon": 28.97888889,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 7080608,
+     "ns": 0,
+     "title": "Стамбул (аэропорт)",
+     "index": 3,
+     "description": "международный аэропорт Стамбула, так же известный как новый или третий аэропорт Стамбула, расположенный в районе Арнавуткёй",
+     "coordinates": [
+      {
+       "lat": 41.26083,
+       "lon": 28.74222,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 10045821,
+     "ns": 0,
+     "title": "Жестокий Стамбул",
+     "index": 2
+    },
+    {
+     "pageid": 10881601,
+     "ns": 0,
+     "title": "Один день в Стамбуле",
+     "index": 10,
+     "description": "российский художественный фильм 2024 года"
+    }
+   ]
+  }
+ },
+ "дубай": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 34613,
+     "ns": 0,
+     "title": "Бурдж-Халифа",
+     "index": 3,
+     "description": "небоскрёб в Дубае (ОАЭ)",
+     "coordinates": [
+      {
+       "lat": 25.19722,
+       "lon": 55.27417,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AE"
+      }
+     ]
+    },
+    {
+     "pageid": 75170,
+     "ns": 0,
+     "title": "Дубай (эмират)",
+     "index": 2,
+     "description": "эмират в ОАЭ",
+     "coordinates": [
+      {
+       "lat": 25.26417,
+       "lon": 55.29,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm2nd"
+      }
+     ]
+    },
+    {
+     "pageid": 182138,
+     "ns": 0,
+     "title": "Дубай",
+     "index": 1,
+     "description": "крупнейший город в ОАЭ, административный центр эмирата Дубай, важнейший торгово-финансовый центр Ближнего Востока",
+     "coordinates": [
+      {
+       "lat": 25.26972222,
+       "lon": 55.30944444,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AE"
+      }
+     ]
+    },
+    {
+     "pageid": 1376583,
+     "ns": 0,
+     "title": "Дубай (значения)",
+     "index": 4,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 1433400,
+     "ns": 0,
+     "title": "Дубай Марина",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 25.08135,
+       "lon": 55.144075,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AE"
+      }
+     ]
+    },
+    {
+     "pageid": 1849983,
+     "ns": 0,
+     "title": "Дубай (аэропорт)",
+     "index": 5,
+     "description": "крупнейший гражданский аэропорт Объединённых Арабских Эмиратов",
+     "coordinates": [
+      {
+       "lat": 25.25278,
+       "lon": 55.36444,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 2080713,
+     "ns": 0,
+     "title": "Шабаб Аль-Ахли",
+     "index": 8,
+     "description": "футбольный клуб из Дубая, ОАЭ"
+    },
+    {
+     "pageid": 4884898,
+     "ns": 0,
+     "title": "Дубай (футбольный клуб)",
+     "index": 7
+    },
+    {
+     "pageid": 7432063,
+     "ns": 0,
+     "title": "Джесси Дубай",
+     "index": 10,
+     "description": "американская транссексуальная порноактриса мексиканского происхождения"
+    },
+    {
+     "pageid": 10761669,
+     "ns": 0,
+     "title": "Дубай (баскетбольный клуб)",
+     "index": 6,
+     "description": "Баскетбольная команда города Дубай"
+    }
+   ]
+  }
+ },
+ "лиссабон": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 31122,
+     "ns": 0,
+     "title": "Лиссабон",
+     "index": 1,
+     "description": "столица Португалии",
+     "coordinates": [
+      {
+       "lat": 38.71667,
+       "lon": -9.16667,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "PT"
+      }
+     ]
+    },
+    {
+     "pageid": 268246,
+     "ns": 0,
+     "title": "Бенфика (футбольный клуб, Лиссабон)",
+     "index": 7,
+     "description": "футбольный клуб из Лиссабона, Португалия"
+    },
+    {
+     "pageid": 301208,
+     "ns": 0,
+     "title": "Спортинг (футбольный клуб, Лиссабон)",
+     "index": 2,
+     "description": "португальский футбольный клуб из Лиссабона"
+    },
+    {
+     "pageid": 599230,
+     "ns": 0,
+     "title": "Ночь в Лиссабоне",
+     "index": 8,
+     "description": "роман Эриха Марии Ремарка"
+    },
+    {
+     "pageid": 1111086,
+     "ns": 0,
+     "title": "Большой Лиссабон",
+     "index": 4,
+     "description": "подрегион NUTS 3 Португалии"
+    },
+    {
+     "pageid": 1111417,
+     "ns": 0,
+     "title": "Лиссабон (округ)",
+     "index": 9,
+     "description": "округ Португалии",
+     "coordinates": [
+      {
+       "lat": 38.7,
+       "lon": -9.18333,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm2nd",
+       "country": "PT"
+      }
+     ]
+    },
+    {
+     "pageid": 1184377,
+     "ns": 0,
+     "title": "Лиссабон (регион)",
+     "index": 5,
+     "description": "NUTS 2 регион Португалия",
+     "coordinates": [
+      {
+       "lat": 38.70694444,
+       "lon": -9.13527778,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "PT"
+      }
+     ]
+    },
+    {
+     "pageid": 1206213,
+     "ns": 0,
+     "title": "Большой Лиссабон (субрегион)",
+     "index": 6,
+     "description": "субрегион Португалии вымер в 2013 году",
+     "coordinates": [
+      {
+       "lat": 38.7,
+       "lon": -9.18333333,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm2nd",
+       "country": "PT"
+      }
+     ]
+    },
+    {
+     "pageid": 3645281,
+     "ns": 0,
+     "title": "Лиссабон (значения)",
+     "index": 3,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 11394308,
+     "ns": 0,
+     "title": "Монастырь кармелитов (Лиссабон)",
+     "index": 10,
+     "coordinates": [
+      {
+       "lat": 38.71222222,
+       "lon": -9.14,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "PT"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "музей прадо": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 29384,
+     "ns": 0,
+     "title": "Мадрид",
+     "index": 2,
+     "description": "столица и крупнейший город Испании",
+     "coordinates": [
+      {
+       "lat": 40.4,
+       "lon": -3.68333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "ES"
+      }
+     ]
+    },
+    {
+     "pageid": 48719,
+     "ns": 0,
+     "title": "Прадо",
+     "index": 1,
+     "description": "музей изобразительного искусства в Мадриде",
+     "coordinates": [
+      {
+       "lat": 40.41388889,
+       "lon": -3.69222222,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 227634,
+     "ns": 0,
+     "title": "Ню (жанр)",
+     "index": 10,
+     "description": "жанр, изображающий красоту обнажённого человеческого тела"
+    },
+    {
+     "pageid": 562142,
+     "ns": 0,
+     "title": "Менины",
+     "index": 8,
+     "description": "картина Диего Веласкеса"
+    },
+    {
+     "pageid": 727211,
+     "ns": 0,
+     "title": "Герника (картина)",
+     "index": 4,
+     "description": "картина Пабло Пикассо"
+    },
+    {
+     "pageid": 1280329,
+     "ns": 0,
+     "title": "Маха одетая",
+     "index": 9,
+     "description": "картина Франсиско Гойи"
+    },
+    {
+     "pageid": 2676085,
+     "ns": 0,
+     "title": "Соролья, Хоакин",
+     "index": 6,
+     "description": "испанский художник"
+    },
+    {
+     "pageid": 3521618,
+     "ns": 0,
+     "title": "Мрачные картины",
+     "index": 7,
+     "description": "серия из 14 картин Франциско Гойи"
+    },
+    {
+     "pageid": 4387853,
+     "ns": 0,
+     "title": "Сатурн, пожирающий своего сына",
+     "index": 3,
+     "description": "картина Франсиско Гойи"
+    },
+    {
+     "pageid": 6475312,
+     "ns": 0,
+     "title": "Триумф смерти (картина)",
+     "index": 5,
+     "description": "картина Питера Брейгеля Старшего"
+    }
+   ]
+  }
+ },
+ "лувр": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 18349,
+     "ns": 0,
+     "title": "Бельфегор — призрак Лувра",
+     "index": 8,
+     "description": "фильм Жан-Поля Саломе 2001 года"
+    },
+    {
+     "pageid": 34248,
+     "ns": 0,
+     "title": "Мона Лиза",
+     "index": 7,
+     "description": "картина Леонардо да Винчи"
+    },
+    {
+     "pageid": 50641,
+     "ns": 0,
+     "title": "Лувр",
+     "index": 1,
+     "description": "музей в Париже, Франция",
+     "coordinates": [
+      {
+       "lat": 48.8606,
+       "lon": 2.3377,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 92462,
+     "ns": 0,
+     "title": "Венера Милосская",
+     "index": 10,
+     "description": "древнегреческая скульптура"
+    },
+    {
+     "pageid": 847301,
+     "ns": 0,
+     "title": "Пирамида Лувра",
+     "index": 5,
+     "description": "главный вход в Лувр",
+     "coordinates": [
+      {
+       "lat": 48.861,
+       "lon": 2.33586111,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 1062696,
+     "ns": 0,
+     "title": "Луврский дворец",
+     "index": 6,
+     "description": "старинный перестроенный во дворец королевский замок в Париже",
+     "coordinates": [
+      {
+       "lat": 48.861028,
+       "lon": 2.335886,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 1064746,
+     "ns": 0,
+     "title": "Лувр (значения)",
+     "index": 2,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 4064222,
+     "ns": 0,
+     "title": "Лувр: Последнее проклятие",
+     "index": 3,
+     "description": "компьютерная игра 2001 года"
+    },
+    {
+     "pageid": 4336462,
+     "ns": 0,
+     "title": "Лувр — Ланс",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 50.43068889,
+       "lon": 2.80330278,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 6665004,
+     "ns": 0,
+     "title": "Лувр Абу-Даби",
+     "index": 4,
+     "description": "художественный музей в Абу-Даби, Объединённые Арабские Эмираты",
+     "coordinates": [
+      {
+       "lat": 24.5337,
+       "lon": 54.3985,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "нотр-дам": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 35686,
+     "ns": 0,
+     "title": "Собор Парижской Богоматери",
+     "index": 1,
+     "description": "готический католический собор в Париже",
+     "coordinates": [
+      {
+       "lat": 48.85278,
+       "lon": 2.35,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 81936,
+     "ns": 0,
+     "title": "Нотр-Дам",
+     "index": 3,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 698661,
+     "ns": 0,
+     "title": "Нотр-Дам де Пари (мюзикл)",
+     "index": 2,
+     "description": "французский мюзикл"
+    },
+    {
+     "pageid": 884728,
+     "ns": 0,
+     "title": "Нотр-Дам-дю-О",
+     "index": 5,
+     "coordinates": [
+      {
+       "lat": 47.70389,
+       "lon": 6.62111,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 1692115,
+     "ns": 0,
+     "title": "Горбун из Нотр-Дама (фильм, 1923)",
+     "index": 6
+    },
+    {
+     "pageid": 3034706,
+     "ns": 0,
+     "title": "Горбун из Нотр-Дама (мультфильм)",
+     "index": 4,
+     "description": "полнометражный мультфильм Disney 1996 года, снятый Гари Труздейлом и Кирком Уайзом"
+    },
+    {
+     "pageid": 3050824,
+     "ns": 0,
+     "title": "Горбун из Нотр-Дама II",
+     "index": 10
+    },
+    {
+     "pageid": 3133640,
+     "ns": 0,
+     "title": "Университет Нотр-Дам",
+     "index": 8,
+     "description": "католический элитный университет",
+     "coordinates": [
+      {
+       "lat": 41.702995,
+       "lon": -86.238972,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 3910846,
+     "ns": 0,
+     "title": "Нотр-Дам (Лан)",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 49.5643,
+       "lon": 3.625,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 7273994,
+     "ns": 0,
+     "title": "Горбун из Нотр-Дама (фильм, 1982)",
+     "index": 7,
+     "description": "художественный фильм 1982 года"
+    }
+   ]
+  }
+ },
+ "биг бен": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 245276,
+     "ns": 0,
+     "title": "Абрадж аль-Бейт",
+     "index": 10,
+     "description": "четвёртое по величине здание мира",
+     "coordinates": [
+      {
+       "lat": 21.41833,
+       "lon": 39.825694,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "SA"
+      }
+     ]
+    },
+    {
+     "pageid": 329717,
+     "ns": 0,
+     "title": "Биг-Бен",
+     "index": 1,
+     "description": "Башня Елизаветы",
+     "coordinates": [
+      {
+       "lat": 51.50083,
+       "lon": -0.12444,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 457351,
+     "ns": 0,
+     "title": "Уоллес, Бен (баскетболист)",
+     "index": 7,
+     "description": "американский профессиональный баскетболист"
+    },
+    {
+     "pageid": 866778,
+     "ns": 0,
+     "title": "Вестминстерский дворец",
+     "index": 9,
+     "description": "Достопримечательность в Лондоне",
+     "coordinates": [
+      {
+       "lat": 51.49917,
+       "lon": -0.12472,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "GB"
+      }
+     ]
+    },
+    {
+     "pageid": 2423005,
+     "ns": 0,
+     "title": "Биг-Бен (вулкан)",
+     "index": 6,
+     "description": "вулкан на острове Херд",
+     "coordinates": [
+      {
+       "lat": -53.10139,
+       "lon": 73.51194,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "AU"
+      }
+     ]
+    },
+    {
+     "pageid": 2506526,
+     "ns": 0,
+     "title": "Бен",
+     "index": 5,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 4584746,
+     "ns": 0,
+     "title": "Биг-Бен (значения)",
+     "index": 3,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 6118763,
+     "ns": 0,
+     "title": "Аденский Биг-Бен",
+     "index": 4,
+     "coordinates": [
+      {
+       "lat": 12.783,
+       "lon": 44.983,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 8988045,
+     "ns": 0,
+     "title": "Красноярский Биг-Бен",
+     "index": 2,
+     "description": "Часовая башня здания администрации города Красноярска, получившая своё название из-за схожести с лондонским Биг-Беном.",
+     "coordinates": [
+      {
+       "lat": 56.0095,
+       "lon": 92.8727,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 10506302,
+     "ns": 0,
+     "title": "Чёрный чемодан — двойная игра",
+     "index": 8
+    }
+   ]
+  }
+ },
+ "статуя свободы": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 16865,
+     "ns": 0,
+     "title": "Статуя Свободы",
+     "index": 1,
+     "description": "колоссальная скульптура в стиле неоклассицизма, расположенная в США на острове Свободы",
+     "coordinates": [
+      {
+       "lat": 40.68917,
+       "lon": -74.04444,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "US"
+      }
+     ]
+    },
+    {
+     "pageid": 46618,
+     "ns": 0,
+     "title": "Статуя",
+     "index": 9,
+     "description": "скульптура, представляющая собой фигуру"
+    },
+    {
+     "pageid": 95190,
+     "ns": 0,
+     "title": "Колосс Родосский",
+     "index": 10,
+     "description": "гигантская статуя Гелиоса, одно из семи чудес света",
+     "coordinates": [
+      {
+       "lat": 36.45111,
+       "lon": 28.22778,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 551146,
+     "ns": 0,
+     "title": "Статуя Христа-Искупителя",
+     "index": 4,
+     "description": "статуя Иисуса Христа в Рио-де-Жанейро",
+     "coordinates": [
+      {
+       "lat": -22.95278,
+       "lon": -43.209583,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "BR"
+      }
+     ]
+    },
+    {
+     "pageid": 2450128,
+     "ns": 0,
+     "title": "Статуя Свободы (значения)",
+     "index": 8,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 2694468,
+     "ns": 0,
+     "title": "Монумент советской конституции",
+     "index": 6,
+     "description": "памятник в Москве (1918-1941)",
+     "coordinates": [
+      {
+       "lat": 55.761806,
+       "lon": 37.610139,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "SU"
+      }
+     ]
+    },
+    {
+     "pageid": 3617257,
+     "ns": 0,
+     "title": "Памятник Свободы (Рига)",
+     "index": 7,
+     "coordinates": [
+      {
+       "lat": 56.951444,
+       "lon": 24.11333,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "LV"
+      }
+     ]
+    },
+    {
+     "pageid": 7649842,
+     "ns": 0,
+     "title": "Статуя Единства",
+     "index": 2,
+     "description": "статуя Валлабхаи Пателя в штате Гуджарат, Индия",
+     "coordinates": [
+      {
+       "lat": 21.838,
+       "lon": 73.719,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IN"
+      }
+     ]
+    },
+    {
+     "pageid": 7763997,
+     "ns": 0,
+     "title": "Статуя Свободы (Кольмар)",
+     "index": 3,
+     "coordinates": [
+      {
+       "lat": 48.108667,
+       "lon": 7.363675,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 10195605,
+     "ns": 0,
+     "title": "Статуя Свободы (Вашингтон)",
+     "index": 5,
+     "description": "бронзовая статуя Томаса Кроуфорда на куполе Капитолия США"
+    }
+   ]
+  }
+ },
+ "бурдж халифа": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 34613,
+     "ns": 0,
+     "title": "Бурдж-Халифа",
+     "index": 1,
+     "description": "небоскрёб в Дубае (ОАЭ)",
+     "coordinates": [
+      {
+       "lat": 25.19722,
+       "lon": 55.27417,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AE"
+      }
+     ]
+    },
+    {
+     "pageid": 226591,
+     "ns": 0,
+     "title": "Халифа ибн Заид Аль Нахайян",
+     "index": 4,
+     "description": "2-й президент ОАЭ и эмир Абу-Даби (2004—2022)"
+    },
+    {
+     "pageid": 241048,
+     "ns": 0,
+     "title": "Бурдж-эль-Араб",
+     "index": 3,
+     "description": "отель в Дубае, ОАЭ",
+     "coordinates": [
+      {
+       "lat": 25.14111,
+       "lon": 55.18556,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AE"
+      }
+     ]
+    },
+    {
+     "pageid": 245276,
+     "ns": 0,
+     "title": "Абрадж аль-Бейт",
+     "index": 7,
+     "description": "четвёртое по величине здание мира",
+     "coordinates": [
+      {
+       "lat": 21.41833,
+       "lon": 39.825694,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "SA"
+      }
+     ]
+    },
+    {
+     "pageid": 1097369,
+     "ns": 0,
+     "title": "Башня Джидды",
+     "index": 5,
+     "description": "проект сверхвысокого небоскреба в Джедде, Саудовская Аравия",
+     "coordinates": [
+      {
+       "lat": 21.734,
+       "lon": 39.083,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "SA"
+      }
+     ]
+    },
+    {
+     "pageid": 1458111,
+     "ns": 0,
+     "title": "Мохаммед ибн Рашид Аль Мактум",
+     "index": 8,
+     "description": "эмир Дубая, премьер-министр ОАЭ (с 2006)"
+    },
+    {
+     "pageid": 2839165,
+     "ns": 0,
+     "title": "Шанхайская башня",
+     "index": 9,
+     "description": "небоскреб в Шанхае, Китай",
+     "coordinates": [
+      {
+       "lat": 31.2355,
+       "lon": 121.501,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "CN"
+      }
+     ]
+    },
+    {
+     "pageid": 3737127,
+     "ns": 0,
+     "title": "Даунтаун Дубай",
+     "index": 6,
+     "description": "район города Дубай",
+     "coordinates": [
+      {
+       "lat": 25.18366111,
+       "lon": 55.26663889,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AE"
+      }
+     ]
+    },
+    {
+     "pageid": 4982378,
+     "ns": 0,
+     "title": "Смотровая площадка Бурдж Халифа",
+     "index": 2,
+     "description": "смотровая площадка в Эмиратах",
+     "coordinates": [
+      {
+       "lat": 25.1975,
+       "lon": 55.27917,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "AE"
+      }
+     ]
+    },
+    {
+     "pageid": 9760949,
+     "ns": 0,
+     "title": "Бурдж-Халифа/Дубай Молл (станция метро, Дубай)",
+     "index": 10,
+     "coordinates": [
+      {
+       "lat": 25.20138889,
+       "lon": 55.26944444,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "акрополь": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 56,
+     "ns": 0,
+     "title": "Акрополь",
+     "index": 1,
+     "description": "возвышенная и укреплённая часть древнегреческого города"
+    },
+    {
+     "pageid": 60,
+     "ns": 0,
+     "title": "Греция",
+     "index": 8,
+     "description": "государство в Южной Европе",
+     "coordinates": [
+      {
+       "lat": 38.30111,
+       "lon": 23.74111,
+       "primary": true,
+       "globe": "earth",
+       "type": "country",
+       "country": "GR"
+      }
+     ]
+    },
+    {
+     "pageid": 11010,
+     "ns": 0,
+     "title": "Древняя Греция",
+     "index": 5,
+     "description": "период в истории Греции с III тысячелетия до н. э. до II века до н. э."
+    },
+    {
+     "pageid": 101432,
+     "ns": 0,
+     "title": "Новый Акрополь",
+     "index": 3,
+     "coordinates": [
+      {
+       "lat": 50.8505,
+       "lon": 4.3487,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 1044807,
+     "ns": 0,
+     "title": "Афинский Акрополь",
+     "index": 2,
+     "description": "античная цитадель в Афинах, Греция",
+     "coordinates": [
+      {
+       "lat": 37.971421,
+       "lon": 23.726166,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 1744653,
+     "ns": 0,
+     "title": "Фофановский могильник",
+     "index": 10,
+     "description": "могильник эпохи раннего неолита, бронзового века. Один из крупных и древних могильников в Забайкалье",
+     "coordinates": [
+      {
+       "lat": 52.04889,
+       "lon": 106.76806,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 2167619,
+     "ns": 0,
+     "title": "Музей Акрополя",
+     "index": 9,
+     "description": "археологический музей в Афинах, Греция",
+     "coordinates": [
+      {
+       "lat": 37.968421,
+       "lon": 23.72848389,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "GR"
+      }
+     ]
+    },
+    {
+     "pageid": 4147068,
+     "ns": 0,
+     "title": "Родосский акрополь",
+     "index": 7
+    },
+    {
+     "pageid": 4546446,
+     "ns": 0,
+     "title": "Акрополь (значения)",
+     "index": 6,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 10252741,
+     "ns": 0,
+     "title": "Яндекс Банк",
+     "index": 4,
+     "description": "карманный банк корпорации Яндекс, Россия"
+    }
+   ]
+  }
+ },
+ "тадж-махал": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 72593,
+     "ns": 0,
+     "title": "Агра",
+     "index": 6,
+     "description": "город в ценральной части Индии в штате Уттар-Прадеш; крупный историко-культурный центр, известный мавзолеем Тадж-Махал и кустарными промыс",
+     "coordinates": [
+      {
+       "lat": 27.3,
+       "lon": 78.03333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "IN"
+      }
+     ]
+    },
+    {
+     "pageid": 74608,
+     "ns": 0,
+     "title": "Тадж-Махал",
+     "index": 1,
+     "description": "архитектурный ансамбль в Агре, Индия",
+     "coordinates": [
+      {
+       "lat": 27.1749306,
+       "lon": 78.0420972,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IN"
+      }
+     ]
+    },
+    {
+     "pageid": 262494,
+     "ns": 0,
+     "title": "Шах-Джахан",
+     "index": 9
+    },
+    {
+     "pageid": 605280,
+     "ns": 0,
+     "title": "Тадж-Махал (развлекательный комплекс)",
+     "index": 5,
+     "description": "развлекательный комплекс",
+     "coordinates": [
+      {
+       "lat": 39.3587,
+       "lon": -74.4198,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 1797204,
+     "ns": 0,
+     "title": "Taj Mahal Palace",
+     "index": 3,
+     "description": "Пятизвёздочный отель в Мумбае, Индия",
+     "coordinates": [
+      {
+       "lat": 18.922028,
+       "lon": 72.833358,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 2164183,
+     "ns": 0,
+     "title": "Мумтаз-Махал",
+     "index": 4
+    },
+    {
+     "pageid": 2270523,
+     "ns": 0,
+     "title": "Тадж-Махал (значения)",
+     "index": 7,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 2379393,
+     "ns": 0,
+     "title": "Тадж Махал (музыкант)",
+     "index": 2
+    },
+    {
+     "pageid": 4502440,
+     "ns": 0,
+     "title": "Бангладешский Тадж-Махал",
+     "index": 10
+    },
+    {
+     "pageid": 6684674,
+     "ns": 0,
+     "title": "Устад Ахмад Лахаури",
+     "index": 8,
+     "description": "архитектор Тадж-Махала"
+    }
+   ]
+  }
+ },
+ "мачу-пикчу": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 61695,
+     "ns": 0,
+     "title": "Мачу-Пикчу",
+     "index": 1,
+     "description": "древний город инков на территории Перу",
+     "coordinates": [
+      {
+       "lat": -13.16333333,
+       "lon": -72.54555556,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 202819,
+     "ns": 0,
+     "title": "Куско",
+     "index": 2,
+     "description": "город в Перу, административный центр региона Куско и одноимённой провинции",
+     "coordinates": [
+      {
+       "lat": -13.52722,
+       "lon": -71.97139,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "PE"
+      }
+     ]
+    },
+    {
+     "pageid": 206211,
+     "ns": 0,
+     "title": "Империя инков",
+     "index": 6,
+     "description": "индейское раннеклассовое государство в Южной Америке в XI—XVI веках"
+    },
+    {
+     "pageid": 1018021,
+     "ns": 0,
+     "title": "PeruRail",
+     "index": 3
+    },
+    {
+     "pageid": 1388248,
+     "ns": 0,
+     "title": "Бингем, Хайрам",
+     "index": 10
+    },
+    {
+     "pageid": 1645414,
+     "ns": 0,
+     "title": "Вилькабамба",
+     "index": 8,
+     "description": "исторический регион в Перу",
+     "coordinates": [
+      {
+       "lat": -12.9019484,
+       "lon": -73.2073648,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 2271066,
+     "ns": 0,
+     "title": "Уайна-Пикчу",
+     "index": 7,
+     "description": "гора в Перу",
+     "coordinates": [
+      {
+       "lat": -13.1575,
+       "lon": -72.54722222,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "PE"
+      }
+     ]
+    },
+    {
+     "pageid": 6258226,
+     "ns": 0,
+     "title": "Жак-Энтони",
+     "index": 4,
+     "description": "российский музыкант"
+    },
+    {
+     "pageid": 7998065,
+     "ns": 0,
+     "title": "Карон (древний город)",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 38.450854,
+       "lon": 70.847421,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 8874154,
+     "ns": 0,
+     "title": "Трансформеры: Восхождение Звероботов",
+     "index": 5,
+     "description": "американский фильм"
+    }
+   ]
+  }
+ },
+ "петергоф": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 4211,
+     "ns": 0,
+     "title": "Города России",
+     "index": 8,
+     "description": "статья-список в проекте Викимедиа"
+    },
+    {
+     "pageid": 26750,
+     "ns": 0,
+     "title": "Петергоф (дворцово-парковый ансамбль)",
+     "index": 2,
+     "description": "дворцово-парковый ансамбль",
+     "coordinates": [
+      {
+       "lat": 59.88556,
+       "lon": 29.90389,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 26782,
+     "ns": 0,
+     "title": "Петергоф",
+     "index": 1,
+     "description": "город и муниципальный округ в Петродворцовом районе города Санкт-Петербурга России",
+     "coordinates": [
+      {
+       "lat": 59.88333,
+       "lon": 29.9,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 30149,
+     "ns": 0,
+     "title": "Петергоф (значения)",
+     "index": 6,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 491510,
+     "ns": 0,
+     "title": "Александрия (Петергоф)",
+     "index": 7,
+     "description": "парк в Петергофе у Финского залива",
+     "coordinates": [
+      {
+       "lat": 59.8806,
+       "lon": 29.9403,
+       "primary": true,
+       "globe": "earth",
+       "type": "forest",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 979569,
+     "ns": 0,
+     "title": "Новый Петергоф (станция)",
+     "index": 10,
+     "description": "станция в Санкт-Петербурге, Россия",
+     "coordinates": [
+      {
+       "lat": 59.8642,
+       "lon": 29.9253,
+       "primary": true,
+       "globe": "earth",
+       "type": "railwaystation"
+      }
+     ]
+    },
+    {
+     "pageid": 1028005,
+     "ns": 0,
+     "title": "Петергоф (музей-заповедник)",
+     "index": 3,
+     "description": "музей-заповедник",
+     "coordinates": [
+      {
+       "lat": 59.89,
+       "lon": 29.9,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 1140978,
+     "ns": 0,
+     "title": "Большой дворец (Петергоф)",
+     "index": 9,
+     "description": "загородный императорский дворец в Санкт-Петербурге, Россия",
+     "coordinates": [
+      {
+       "lat": 59.88465,
+       "lon": 29.9088,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 1738748,
+     "ns": 0,
+     "title": "Старый Петергоф",
+     "index": 4,
+     "coordinates": [
+      {
+       "lat": 59.87778,
+       "lon": 29.85,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 9835095,
+     "ns": 0,
+     "title": "(13923) Петергоф",
+     "index": 5,
+     "description": "астероид"
+    }
+   ]
+  }
+ },
+ "стадион лужники": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 7586,
+     "ns": 0,
+     "title": "Арбат (район Москвы)",
+     "index": 6,
+     "description": "муниципальный округ города Москвы России",
+     "coordinates": [
+      {
+       "lat": 55.751,
+       "lon": 37.59,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 9998,
+     "ns": 0,
+     "title": "РЖД Арена",
+     "index": 7,
+     "description": "футбольный стадион в Москве",
+     "coordinates": [
+      {
+       "lat": 55.80361,
+       "lon": 37.74111,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 213433,
+     "ns": 0,
+     "title": "Лужники (стадион)",
+     "index": 1,
+     "description": "многофункциональный стадион в Москве",
+     "coordinates": [
+      {
+       "lat": 55.71583333,
+       "lon": 37.55361111,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 267678,
+     "ns": 0,
+     "title": "Давка в «Лужниках»",
+     "index": 2,
+     "description": "массовая давка с человеческими жертвами, произошедшая на Большой спортивной арене Центрального стадиона им. В. И. Ленина",
+     "coordinates": [
+      {
+       "lat": 55.71583333,
+       "lon": 37.55361111,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 1520948,
+     "ns": 0,
+     "title": "Лужники (олимпийский комплекс)",
+     "index": 3,
+     "description": "крупнейший спортивно-развлекательный комплекс в России и Европе",
+     "coordinates": [
+      {
+       "lat": 55.71583333,
+       "lon": 37.55361111,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 2033771,
+     "ns": 0,
+     "title": "Лукойл Арена",
+     "index": 8,
+     "description": "футбольный стадион в Москве",
+     "coordinates": [
+      {
+       "lat": 55.8178,
+       "lon": 37.4403,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 7231007,
+     "ns": 0,
+     "title": "Финал чемпионата мира по футболу 2018",
+     "index": 10,
+     "description": "футбольный матч"
+    },
+    {
+     "pageid": 10606034,
+     "ns": 0,
+     "title": "Финал Кубка России по футболу 2024",
+     "index": 9
+    },
+    {
+     "pageid": 11059350,
+     "ns": 0,
+     "title": "Финал Кубка России по футболу 2025",
+     "index": 5
+    },
+    {
+     "pageid": 11441173,
+     "ns": 0,
+     "title": "Финал Кубка России по футболу 2026",
+     "index": 4,
+     "description": "футбольный матч"
+    }
+   ]
+  }
+ },
+ "стадион камп ноу": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 53848,
+     "ns": 0,
+     "title": "Барселона (футбольный клуб)",
+     "index": 8,
+     "description": "испанский футбольный клуб"
+    },
+    {
+     "pageid": 600976,
+     "ns": 0,
+     "title": "Висенте Кальдерон (стадион)",
+     "index": 6,
+     "description": "футбольный стадион",
+     "coordinates": [
+      {
+       "lat": 40.4017194,
+       "lon": -3.7206056,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 749970,
+     "ns": 0,
+     "title": "Камп Ноу",
+     "index": 1,
+     "description": "футбольный стадион в Барселоне (Испания)",
+     "coordinates": [
+      {
+       "lat": 41.3808889,
+       "lon": 2.1228306,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 1142455,
+     "ns": 0,
+     "title": "Олимпийский стадион (Барселона)",
+     "index": 2,
+     "description": "стадион в Барселоне, Каталония, Испания",
+     "coordinates": [
+      {
+       "lat": 41.3647611,
+       "lon": 2.1556583,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 1682614,
+     "ns": 0,
+     "title": "Лига чемпионов УЕФА 1998/1999",
+     "index": 4,
+     "description": "европейский клубный футбольный турнир 1998-1999 годов"
+    },
+    {
+     "pageid": 6418529,
+     "ns": 0,
+     "title": "Камп де Лес Кортс",
+     "index": 10,
+     "coordinates": [
+      {
+       "lat": 41.385833,
+       "lon": 2.135556,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 6656427,
+     "ns": 0,
+     "title": "Ноу",
+     "index": 7,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 8222015,
+     "ns": 0,
+     "title": "Футбольный матч «Барселона» — ЦСКА (1992)",
+     "index": 9
+    },
+    {
+     "pageid": 9791220,
+     "ns": 0,
+     "title": "ФК «Барселона» в сезоне 2022/2023",
+     "index": 5
+    },
+    {
+     "pageid": 11612053,
+     "ns": 0,
+     "title": "Финал Лиги чемпионов УЕФА 2029",
+     "index": 3
+    }
+   ]
+  }
+ },
+ "музей ван гога": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 13651,
+     "ns": 0,
+     "title": "Гоген, Поль",
+     "index": 8,
+     "description": "французский живописец, скульптор-керамист и график"
+    },
+    {
+     "pageid": 17429,
+     "ns": 0,
+     "title": "Ван Гог, Винсент",
+     "index": 2,
+     "description": "нидерландский художник-постимпрессионист"
+    },
+    {
+     "pageid": 1023252,
+     "ns": 0,
+     "title": "Ван Гог, Тео (торговец картинами)",
+     "index": 4,
+     "description": "брат Винсента ван Гога"
+    },
+    {
+     "pageid": 1570515,
+     "ns": 0,
+     "title": "Музей ван Гога",
+     "index": 1,
+     "description": "художественный музей в Амстердаме, Нидерланды",
+     "coordinates": [
+      {
+       "lat": 52.358417,
+       "lon": 4.881083,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 2135288,
+     "ns": 0,
+     "title": "Подсолнухи (серия картин)",
+     "index": 7,
+     "description": "серия картин Ван Гога"
+    },
+    {
+     "pageid": 3319320,
+     "ns": 0,
+     "title": "Башмаки (картина Ван Гога)",
+     "index": 6,
+     "description": "картина Ван Гога"
+    },
+    {
+     "pageid": 7582103,
+     "ns": 0,
+     "title": "Ван Гог. На пороге вечности",
+     "index": 5,
+     "description": "фильм"
+    },
+    {
+     "pageid": 8941105,
+     "ns": 0,
+     "title": "Список картин Винсента Ван Гога",
+     "index": 3,
+     "description": "статья-список в проекте Викимедиа"
+    },
+    {
+     "pageid": 10098327,
+     "ns": 0,
+     "title": "Пшеничные поля близ Овера",
+     "index": 9,
+     "description": "пшеничные поля"
+    },
+    {
+     "pageid": 10234318,
+     "ns": 0,
+     "title": "Звёздная ночь (рисунок Ван Гога)",
+     "index": 10,
+     "description": "рисунок Винсента Ван Гога"
+    }
+   ]
+  }
+ },
+ "собор святого петра": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 23890,
+     "ns": 0,
+     "title": "Апостол Пётр",
+     "index": 8,
+     "description": "один из двенадцати апостолов (учеников) Иисуса Христа"
+    },
+    {
+     "pageid": 164829,
+     "ns": 0,
+     "title": "Собор Святой Софии (Константинополь)",
+     "index": 6,
+     "description": "в прошлом музей, православный собор, ныне мечеть",
+     "coordinates": [
+      {
+       "lat": 41.00861,
+       "lon": 28.98,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark"
+      }
+     ]
+    },
+    {
+     "pageid": 285352,
+     "ns": 0,
+     "title": "Собор Святого Петра",
+     "index": 1,
+     "description": "католический собор в Ватикане",
+     "coordinates": [
+      {
+       "lat": 41.90194,
+       "lon": 12.45306,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "VA"
+      }
+     ]
+    },
+    {
+     "pageid": 364007,
+     "ns": 0,
+     "title": "Собор Святых Петра и Павла (Выборг)",
+     "index": 10,
+     "coordinates": [
+      {
+       "lat": 60.712111,
+       "lon": 28.738389,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 866484,
+     "ns": 0,
+     "title": "Площадь Святого Петра",
+     "index": 9,
+     "description": "площадь в Риме перед собором Святого Петра",
+     "coordinates": [
+      {
+       "lat": 41.90218306,
+       "lon": 12.45723889,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "VA"
+      }
+     ]
+    },
+    {
+     "pageid": 1834719,
+     "ns": 0,
+     "title": "Собор Петра и Павла (Москва)",
+     "index": 4,
+     "coordinates": [
+      {
+       "lat": 55.75668722,
+       "lon": 37.6405875,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 1990514,
+     "ns": 0,
+     "title": "Бамбергский собор",
+     "index": 7,
+     "description": "католический собор в Бамберге",
+     "coordinates": [
+      {
+       "lat": 49.89083,
+       "lon": 10.8825,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "DE"
+      }
+     ]
+    },
+    {
+     "pageid": 2005379,
+     "ns": 0,
+     "title": "Собор Святого Павла",
+     "index": 3,
+     "description": "собор в Лондоне (Англия)",
+     "coordinates": [
+      {
+       "lat": 51.51361,
+       "lon": -0.09806,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "GB"
+      }
+     ]
+    },
+    {
+     "pageid": 2125173,
+     "ns": 0,
+     "title": "Собор Святого Петра (Бове)",
+     "index": 5,
+     "coordinates": [
+      {
+       "lat": 49.4325,
+       "lon": 2.08139,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "FR"
+      }
+     ]
+    },
+    {
+     "pageid": 2202500,
+     "ns": 0,
+     "title": "Трирский собор",
+     "index": 2,
+     "coordinates": [
+      {
+       "lat": 49.75611,
+       "lon": 6.64306,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "DE"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "площадь святого марка": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 293936,
+     "ns": 0,
+     "title": "Собор Святого Марка",
+     "index": 2,
+     "description": "собор в Венеции",
+     "coordinates": [
+      {
+       "lat": 45.4343778,
+       "lon": 12.339875,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ]
+    },
+    {
+     "pageid": 346601,
+     "ns": 0,
+     "title": "Сан-Марко",
+     "index": 10,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 390679,
+     "ns": 0,
+     "title": "Кампанила собора Святого Марка",
+     "index": 7,
+     "coordinates": [
+      {
+       "lat": 45.43402778,
+       "lon": 12.33902778,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ]
+    },
+    {
+     "pageid": 579426,
+     "ns": 0,
+     "title": "Площадь Святого Марка",
+     "index": 1,
+     "description": "площадь в Венеции, Италия",
+     "coordinates": [
+      {
+       "lat": 45.434,
+       "lon": 12.338,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ]
+    },
+    {
+     "pageid": 1253199,
+     "ns": 0,
+     "title": "Квадрига святого Марка",
+     "index": 3
+    },
+    {
+     "pageid": 3714241,
+     "ns": 0,
+     "title": "Колонны Святого Марка и Святого Теодора",
+     "index": 4,
+     "coordinates": [
+      {
+       "lat": 45.43332489,
+       "lon": 12.33970911,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ]
+    },
+    {
+     "pageid": 4094021,
+     "ns": 0,
+     "title": "Площадь Святого Марка (Загреб)",
+     "index": 8,
+     "coordinates": [
+      {
+       "lat": 45.81638889,
+       "lon": 15.97388889,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "HR"
+      }
+     ]
+    },
+    {
+     "pageid": 4501753,
+     "ns": 0,
+     "title": "Часовая башня Святого Марка",
+     "index": 9,
+     "description": "часовая",
+     "coordinates": [
+      {
+       "lat": 45.43472,
+       "lon": 12.33889,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ]
+    },
+    {
+     "pageid": 7219641,
+     "ns": 0,
+     "title": "Процессия на площади Святого Марка",
+     "index": 6
+    },
+    {
+     "pageid": 9914686,
+     "ns": 0,
+     "title": "Площадь Святого Марка (Флоренция)",
+     "index": 5,
+     "coordinates": [
+      {
+       "lat": 43.7779,
+       "lon": 11.2587,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "IT"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "кремль": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 23796,
+     "ns": 0,
+     "title": "Кремль",
+     "index": 1,
+     "description": "название городских укреплений в Северо-Восточной Руси"
+    },
+    {
+     "pageid": 25641,
+     "ns": 0,
+     "title": "Нижегородский кремль",
+     "index": 8,
+     "description": "Крепость в центре Нижнего Новгорода",
+     "coordinates": [
+      {
+       "lat": 56.32833,
+       "lon": 44.0025,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 39485,
+     "ns": 0,
+     "title": "Московский Кремль",
+     "index": 2,
+     "description": "Каменная крепость XIV века, находящаяся в центре Москвы",
+     "coordinates": [
+      {
+       "lat": 55.75167,
+       "lon": 37.61778,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 119678,
+     "ns": 0,
+     "title": "Казанский кремль",
+     "index": 5,
+     "description": "древнейшая часть города и цитадель Казани",
+     "coordinates": [
+      {
+       "lat": 55.79861,
+       "lon": 49.10639,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 340769,
+     "ns": 0,
+     "title": "Тульский кремль",
+     "index": 9,
+     "description": "каменная крепость в центре Тулы",
+     "coordinates": [
+      {
+       "lat": 54.19537,
+       "lon": 37.62008,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 341366,
+     "ns": 0,
+     "title": "Тобольский кремль",
+     "index": 10,
+     "description": "архитектурно-исторический ансамбль в Тобольске, Россия",
+     "coordinates": [
+      {
+       "lat": 58.1989,
+       "lon": 68.2528,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 653453,
+     "ns": 0,
+     "title": "Зарайский кремль",
+     "index": 4,
+     "coordinates": [
+      {
+       "lat": 54.75723,
+       "lon": 38.87178,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 6966482,
+     "ns": 0,
+     "title": "Верхотурский кремль",
+     "index": 3,
+     "coordinates": [
+      {
+       "lat": 58.86072,
+       "lon": 60.807242,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 10549960,
+     "ns": 0,
+     "title": "Ливенский кремль",
+     "index": 6,
+     "coordinates": [
+      {
+       "lat": 52.419783,
+       "lon": 37.610743,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 11162712,
+     "ns": 0,
+     "title": "Яранский кремль",
+     "index": 7,
+     "coordinates": [
+      {
+       "lat": 57.306021,
+       "lon": 47.876375,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "собор василия блаженного": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 24881,
+     "ns": 0,
+     "title": "Собор (храм)",
+     "index": 9,
+     "description": "статус христианского храма"
+    },
+    {
+     "pageid": 54673,
+     "ns": 0,
+     "title": "Храм Василия Блаженного",
+     "index": 1,
+     "description": "православный храм в Москве",
+     "coordinates": [
+      {
+       "lat": 55.752667,
+       "lon": 37.623222,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 142985,
+     "ns": 0,
+     "title": "Василий Блаженный",
+     "index": 2
+    },
+    {
+     "pageid": 1113180,
+     "ns": 0,
+     "title": "Семь чудес России",
+     "index": 5,
+     "description": "статья-список в проекте Викимедиа"
+    },
+    {
+     "pageid": 2008798,
+     "ns": 0,
+     "title": "Барма (архитектор)",
+     "index": 8
+    },
+    {
+     "pageid": 2642406,
+     "ns": 0,
+     "title": "Успенский собор (Куртя-де-Арджеш)",
+     "index": 3,
+     "coordinates": [
+      {
+       "lat": 45.1566917,
+       "lon": 24.675389,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RO"
+      }
+     ]
+    },
+    {
+     "pageid": 2869109,
+     "ns": 0,
+     "title": "Постник Яковлев",
+     "index": 4
+    },
+    {
+     "pageid": 4671749,
+     "ns": 0,
+     "title": "Убийство Александра II",
+     "index": 10,
+     "description": "гибель Александра II от рук террористов"
+    },
+    {
+     "pageid": 6713616,
+     "ns": 0,
+     "title": "Про Василия Блаженного",
+     "index": 7,
+     "description": "мультфильм Натальи Березовой 2008 года"
+    },
+    {
+     "pageid": 10614290,
+     "ns": 0,
+     "title": "Храм Василия Блаженного (значения)",
+     "index": 6,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    }
+   ]
+  }
+ },
+ "гора фудзи": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 21237,
+     "ns": 0,
+     "title": "Пелевин, Виктор Олегович",
+     "index": 10,
+     "description": "советский и российский писатель, эссеист (род. 1962)"
+    },
+    {
+     "pageid": 115537,
+     "ns": 0,
+     "title": "Сны (фильм, 1990)",
+     "index": 7,
+     "description": "фильм 1990 года Акиры Куросавы"
+    },
+    {
+     "pageid": 124940,
+     "ns": 0,
+     "title": "Фудзияма",
+     "index": 1,
+     "description": "гора на границе префектур Сидзуока и Яманаси, Япония",
+     "coordinates": [
+      {
+       "lat": 35.3625,
+       "lon": 138.7306,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "JP"
+      }
+     ]
+    },
+    {
+     "pageid": 169337,
+     "ns": 0,
+     "title": "Фудзи-Хаконе-Идзу",
+     "index": 8,
+     "description": "национальный парк в Японии",
+     "coordinates": [
+      {
+       "lat": 35.00833,
+       "lon": 138.98139,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "JP"
+      }
+     ]
+    },
+    {
+     "pageid": 954323,
+     "ns": 0,
+     "title": "Большая волна в Канагаве",
+     "index": 4,
+     "description": "Гравюра на дереве японского художника Кацусики Хокусая. Первое произведение из серии «Тридцать шесть видов Фудзи»"
+    },
+    {
+     "pageid": 954630,
+     "ns": 0,
+     "title": "Тридцать шесть видов Фудзи (Хокусай)",
+     "index": 2,
+     "description": "серия из 46 цветных гравюр по дереву японского художника Кацусики Хокусая"
+    },
+    {
+     "pageid": 4987019,
+     "ns": 0,
+     "title": "Катастрофа Boeing 707 на Фудзи",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 35.35806,
+       "lon": 138.73111,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 7614700,
+     "ns": 0,
+     "title": "Тайные виды на гору Фудзи",
+     "index": 3,
+     "description": "роман русского писателя Виктора Пелевина"
+    },
+    {
+     "pageid": 8392471,
+     "ns": 0,
+     "title": "Фугаку",
+     "index": 6,
+     "description": "японский суперкомпьютер, самый быстрый компьютер мира в 2020-2021 годах"
+    },
+    {
+     "pageid": 9975275,
+     "ns": 0,
+     "title": "Символы Японии",
+     "index": 5
+    }
+   ]
+  }
+ },
+ "пражский град": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 30050,
+     "ns": 0,
+     "title": "Прага",
+     "index": 2,
+     "description": "столица Чехии",
+     "coordinates": [
+      {
+       "lat": 50.08861,
+       "lon": 14.42139,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "CZ"
+      }
+     ]
+    },
+    {
+     "pageid": 211872,
+     "ns": 0,
+     "title": "Вышеград",
+     "index": 6,
+     "description": "замок и исторический район Праги",
+     "coordinates": [
+      {
+       "lat": 50.06442719,
+       "lon": 14.41764421,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm2nd",
+       "country": "CZ"
+      }
+     ]
+    },
+    {
+     "pageid": 212290,
+     "ns": 0,
+     "title": "Пражский Град",
+     "index": 1,
+     "description": "крупная средневековая крепость в Праге",
+     "coordinates": [
+      {
+       "lat": 50.09056,
+       "lon": 14.39972,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "CZ"
+      }
+     ]
+    },
+    {
+     "pageid": 603480,
+     "ns": 0,
+     "title": "Хронология истории Праги",
+     "index": 4,
+     "description": "хронология истории Праги"
+    },
+    {
+     "pageid": 757359,
+     "ns": 0,
+     "title": "Староместская площадь",
+     "index": 10,
+     "description": "главная площадь Праги",
+     "coordinates": [
+      {
+       "lat": 50.0875,
+       "lon": 14.42139,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 2444130,
+     "ns": 0,
+     "title": "Рейт, Бенедикт",
+     "index": 8
+    },
+    {
+     "pageid": 3326939,
+     "ns": 0,
+     "title": "Шесть пуль",
+     "index": 3
+    },
+    {
+     "pageid": 4736081,
+     "ns": 0,
+     "title": "Оранжерея (Пражский Град)",
+     "index": 7,
+     "description": "новая современная теплица в Королевском саду на развалинах старой теплицы эпохи Возрождения, Прага, Чешская Республика",
+     "coordinates": [
+      {
+       "lat": 50.0927,
+       "lon": 14.4022,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "CZ"
+      }
+     ]
+    },
+    {
+     "pageid": 8845356,
+     "ns": 0,
+     "title": "Пражский союз",
+     "index": 5
+    },
+    {
+     "pageid": 10641255,
+     "ns": 0,
+     "title": "Замковая стража",
+     "index": 9,
+     "description": "специальное автономное подразделение Вооруженных сил Чешской Республики"
+    }
+   ]
+  }
+ },
+ "голден гейт": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 41062,
+     "ns": 0,
+     "title": "Золотые Ворота (пролив)",
+     "index": 6,
+     "coordinates": [
+      {
+       "lat": 37.8533,
+       "lon": -122.3675,
+       "primary": true,
+       "globe": "earth",
+       "type": "waterbody",
+       "country": "US"
+      }
+     ]
+    },
+    {
+     "pageid": 41070,
+     "ns": 0,
+     "title": "Золотые Ворота (мост)",
+     "index": 1,
+     "description": "мост в Сан-Франциско, США",
+     "coordinates": [
+      {
+       "lat": 37.8175,
+       "lon": -122.47833,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "US"
+      }
+     ]
+    },
+    {
+     "pageid": 2304775,
+     "ns": 0,
+     "title": "Золотые ворота (парк)",
+     "index": 5,
+     "description": "парк в США, Калифорния",
+     "coordinates": [
+      {
+       "lat": 37.76972222,
+       "lon": -122.47694444,
+       "primary": true,
+       "globe": "earth",
+       "type": "forest",
+       "country": "US"
+      }
+     ]
+    },
+    {
+     "pageid": 3142446,
+     "ns": 0,
+     "title": "Голден-Гейт (Флорида)",
+     "index": 3,
+     "description": "статистически обособленная местность во Флориде",
+     "coordinates": [
+      {
+       "lat": 26.18528,
+       "lon": -81.70361,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "US"
+      }
+     ]
+    },
+    {
+     "pageid": 4328829,
+     "ns": 0,
+     "title": "Трежер-Айленд (Сан-Франциско)",
+     "index": 7,
+     "coordinates": [
+      {
+       "lat": 37.82417,
+       "lon": -122.37111,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "US"
+      }
+     ]
+    },
+    {
+     "pageid": 5425131,
+     "ns": 0,
+     "title": "Фултон, Фицхью",
+     "index": 9
+    },
+    {
+     "pageid": 6792362,
+     "ns": 0,
+     "title": "Кристофер, Джордж",
+     "index": 8
+    },
+    {
+     "pageid": 10221296,
+     "ns": 0,
+     "title": "Golden Gate Ferry",
+     "index": 4,
+     "description": "паромная компания в заливе Сан-Франциско, США"
+    },
+    {
+     "pageid": 10223896,
+     "ns": 0,
+     "title": "Голден-Гейт-бридж, Хайвей энд Транспортейшн Дистрикт",
+     "index": 2
+    },
+    {
+     "pageid": 11004684,
+     "ns": 0,
+     "title": "Керкленд-Лейк",
+     "index": 10,
+     "description": "город в провинции Онтарио, Канада",
+     "coordinates": [
+      {
+       "lat": 48.15,
+       "lon": -80.03333333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "CA"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "милан": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 17263,
+     "ns": 0,
+     "title": "Милан (футбольный клуб)",
+     "index": 2,
+     "description": "футбольный клуб из Милана, Италия"
+    },
+    {
+     "pageid": 22679,
+     "ns": 0,
+     "title": "Кундера, Милан",
+     "index": 6,
+     "description": "чешский и французский писатель (1929—2023)"
+    },
+    {
+     "pageid": 26640,
+     "ns": 0,
+     "title": "Милан",
+     "index": 1,
+     "description": "город в итальянском регионе Ломбардия, столица одноимённой провинции",
+     "coordinates": [
+      {
+       "lat": 45.46667,
+       "lon": 9.16667,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "IT"
+      }
+     ]
+    },
+    {
+     "pageid": 53783,
+     "ns": 0,
+     "title": "Интернационале",
+     "index": 3,
+     "description": "футбольный клуб из Милана, Италия"
+    },
+    {
+     "pageid": 204279,
+     "ns": 0,
+     "title": "Милан I Обренович",
+     "index": 9,
+     "description": "Король Сербии"
+    },
+    {
+     "pageid": 965227,
+     "ns": 0,
+     "title": "Милан (значения)",
+     "index": 5,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 3250942,
+     "ns": 0,
+     "title": "Милан Обренович II",
+     "index": 7,
+     "description": "Сербский князь"
+    },
+    {
+     "pageid": 7358159,
+     "ns": 0,
+     "title": "Марич, Милан",
+     "index": 10,
+     "description": "сербский актёр"
+    },
+    {
+     "pageid": 7797287,
+     "ns": 0,
+     "title": "Милана",
+     "index": 4,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 11624588,
+     "ns": 0,
+     "title": "Каракаш, Милан",
+     "index": 8,
+     "description": "хорватский баскетбольный тренер"
+    }
+   ]
+  }
+ },
+ "прага": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 30050,
+     "ns": 0,
+     "title": "Прага",
+     "index": 1,
+     "description": "столица Чехии",
+     "coordinates": [
+      {
+       "lat": 50.08861,
+       "lon": 14.42139,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "CZ"
+      }
+     ]
+    },
+    {
+     "pageid": 241768,
+     "ns": 0,
+     "title": "Прага (значения)",
+     "index": 3,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 651130,
+     "ns": 0,
+     "title": "Спарта (футбольный клуб, Прага)",
+     "index": 8,
+     "description": "футбольный клуб из Праги, Чехия"
+    },
+    {
+     "pageid": 657209,
+     "ns": 0,
+     "title": "Славия (футбольный клуб, Прага)",
+     "index": 9,
+     "description": "чешский футбольный клуб из Праги"
+    },
+    {
+     "pageid": 2090348,
+     "ns": 0,
+     "title": "Прага (Варшава)",
+     "index": 4,
+     "coordinates": [
+      {
+       "lat": 52.25,
+       "lon": 21.05,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 2601772,
+     "ns": 0,
+     "title": "Злата Прага",
+     "index": 5,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 2634671,
+     "ns": 0,
+     "title": "Прага (торт)",
+     "index": 6,
+     "description": "шоколадный торт"
+    },
+    {
+     "pageid": 2855635,
+     "ns": 0,
+     "title": "Новая Прага",
+     "index": 10,
+     "description": "посёлок городского типа в Александрийском районе Кировоградской области Украины",
+     "coordinates": [
+      {
+       "lat": 48.55722,
+       "lon": 32.89028,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "UA"
+      }
+     ]
+    },
+    {
+     "pageid": 4691194,
+     "ns": 0,
+     "title": "Радио Прага",
+     "index": 7,
+     "description": "радиостанция Чешского радио"
+    },
+    {
+     "pageid": 5247415,
+     "ns": 0,
+     "title": "Прага (ресторан)",
+     "index": 2,
+     "coordinates": [
+      {
+       "lat": 55.75239,
+       "lon": 37.59971,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "вена": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 9161,
+     "ns": 0,
+     "title": "Вена (значения)",
+     "index": 3,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 105632,
+     "ns": 0,
+     "title": "Венёв",
+     "index": 6,
+     "description": "город в Тульской области России",
+     "coordinates": [
+      {
+       "lat": 54.35,
+       "lon": 38.26667,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 183623,
+     "ns": 0,
+     "title": "Вена (анатомия)",
+     "index": 7,
+     "description": "кровеносный сосуд, по которому кровь движется к сердцу"
+    },
+    {
+     "pageid": 183956,
+     "ns": 0,
+     "title": "Вена",
+     "index": 1,
+     "description": "столица Австрии",
+     "coordinates": [
+      {
+       "lat": 48.21667,
+       "lon": 16.37333,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AT"
+      }
+     ]
+    },
+    {
+     "pageid": 742639,
+     "ns": 0,
+     "title": "Веном",
+     "index": 2,
+     "description": "персонаж из комиксов Marvel"
+    },
+    {
+     "pageid": 752330,
+     "ns": 0,
+     "title": "Рапид (футбольный клуб, Вена)",
+     "index": 9,
+     "description": "австрийский футбольный клуб из Вены"
+    },
+    {
+     "pageid": 1666026,
+     "ns": 0,
+     "title": "Яремная вена",
+     "index": 4,
+     "description": "парная вена, выносящая кровь от головы к сердцу"
+    },
+    {
+     "pageid": 8523648,
+     "ns": 0,
+     "title": "Вена (ресторан)",
+     "index": 10
+    },
+    {
+     "pageid": 8818207,
+     "ns": 0,
+     "title": "Полунепарная вена",
+     "index": 5
+    },
+    {
+     "pageid": 11680320,
+     "ns": 0,
+     "title": "Вена 1905",
+     "index": 8
+    }
+   ]
+  }
+ },
+ "лондон": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 88,
+     "ns": 0,
+     "title": "Лондон",
+     "index": 1,
+     "description": "столица и крупнейший город Соединённого Королевства Великобритании и Северной Ирландии",
+     "coordinates": [
+      {
+       "lat": 51.50722,
+       "lon": -0.1275,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "GB"
+      }
+     ]
+    },
+    {
+     "pageid": 25606,
+     "ns": 0,
+     "title": "Лондон, Джек",
+     "index": 2,
+     "description": "американский писатель, социалист, общественный деятель (1876—1916)"
+    },
+    {
+     "pageid": 52608,
+     "ns": 0,
+     "title": "Арсенал (футбольный клуб, Лондон)",
+     "index": 7,
+     "description": "футбольный клуб из Лондона, Англия"
+    },
+    {
+     "pageid": 168900,
+     "ns": 0,
+     "title": "Большой Лондон",
+     "index": 3,
+     "description": "церемониальное графство Англии",
+     "coordinates": [
+      {
+       "lat": 51.52,
+       "lon": -0.1,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm2nd",
+       "country": "GB"
+      }
+     ]
+    },
+    {
+     "pageid": 281419,
+     "ns": 0,
+     "title": "Лондон (фильм)",
+     "index": 4,
+     "description": "американская мелодрама"
+    },
+    {
+     "pageid": 1821327,
+     "ns": 0,
+     "title": "Лондон (Канада)",
+     "index": 6,
+     "description": "город в провинции Онтарио, Канада"
+    },
+    {
+     "pageid": 4135227,
+     "ns": 0,
+     "title": "История Лондона",
+     "index": 8,
+     "description": "+4420"
+    },
+    {
+     "pageid": 7658560,
+     "ns": 0,
+     "title": "Лондон (Кирибати)",
+     "index": 9,
+     "description": "деревня в Кирибати",
+     "coordinates": [
+      {
+       "lat": 1.98333,
+       "lon": -157.475,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "KI"
+      }
+     ]
+    },
+    {
+     "pageid": 8634248,
+     "ns": 0,
+     "title": "Лондон, Шармэйн",
+     "index": 10,
+     "description": "американская писательница"
+    },
+    {
+     "pageid": 10682363,
+     "ns": 0,
+     "title": "Ограбить Лондон",
+     "index": 5,
+     "description": "фильм Дэвида Маккензи (2025)"
+    }
+   ]
+  }
+ },
+ "ереван": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 24605,
+     "ns": 0,
+     "title": "Ереван",
+     "index": 1,
+     "description": "столица и крупнейший город Армении",
+     "coordinates": [
+      {
+       "lat": 40.18333,
+       "lon": 44.51667,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "AM"
+      }
+     ]
+    },
+    {
+     "pageid": 132972,
+     "ns": 0,
+     "title": "Арарат (футбольный клуб, Ереван)",
+     "index": 3
+    },
+    {
+     "pageid": 1594592,
+     "ns": 0,
+     "title": "Ереван (футбольный клуб)",
+     "index": 9,
+     "description": "футбольная команда"
+    },
+    {
+     "pageid": 1693375,
+     "ns": 0,
+     "title": "Ереван (значения)",
+     "index": 5,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 3879206,
+     "ns": 0,
+     "title": "Андреасян, Сарик Гарникович",
+     "index": 10,
+     "description": "российско-армянский кинорежиссёр, сценарист, продюсер и актёр"
+    },
+    {
+     "pageid": 5032084,
+     "ns": 0,
+     "title": "Ереван (кинотеатр, Киев)",
+     "index": 6,
+     "description": "кинотеатр в Киеве, Украина",
+     "coordinates": [
+      {
+       "lat": 50.429626,
+       "lon": 30.455956,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "UA"
+      }
+     ]
+    },
+    {
+     "pageid": 7318003,
+     "ns": 0,
+     "title": "Ереван (кинотеатр)",
+     "index": 4,
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 7318131,
+     "ns": 0,
+     "title": "Ереван (кинотеатр, Москва)",
+     "index": 8,
+     "coordinates": [
+      {
+       "lat": 55.86506,
+       "lon": 37.5495,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "RU"
+      }
+     ]
+    },
+    {
+     "pageid": 7491616,
+     "ns": 0,
+     "title": "Каскад (Ереван)",
+     "index": 2,
+     "description": "архитектурный комплекс в Ереване",
+     "coordinates": [
+      {
+       "lat": 40.191375,
+       "lon": 44.515522,
+       "primary": true,
+       "globe": "earth",
+       "type": "landmark",
+       "country": "AM"
+      }
+     ]
+    },
+    {
+     "pageid": 7525293,
+     "ns": 0,
+     "title": "Ереван Сити",
+     "index": 7,
+     "coordinates": [
+      {
+       "lat": 40.1797,
+       "lon": 44.4495,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "токио": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 10084,
+     "ns": 0,
+     "title": "Токио",
+     "index": 1,
+     "description": "столица Японии, одна из 47 префектур Японии, самый населённый город в мире",
+     "coordinates": [
+      {
+       "lat": 35.7,
+       "lon": 139.6,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 354583,
+     "ns": 0,
+     "title": "Токен",
+     "index": 5,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 623011,
+     "ns": 0,
+     "title": "Tokio Hotel",
+     "index": 7,
+     "description": "немецкая музыкальная группа"
+    },
+    {
+     "pageid": 1032509,
+     "ns": 0,
+     "title": "Летние Олимпийские игры 2020",
+     "index": 10,
+     "description": "олимпийские игры в Токио, состоявшиеся в июле-августе 2021 года"
+    },
+    {
+     "pageid": 1207611,
+     "ns": 0,
+     "title": "Специальные районы Токио",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 35.68333,
+       "lon": 139.6,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "JP"
+      }
+     ]
+    },
+    {
+     "pageid": 1402964,
+     "ns": 0,
+     "title": "Токио (аэропорт)",
+     "index": 8,
+     "description": "аэропорт - Канто, Токио, специальный район Ота",
+     "coordinates": [
+      {
+       "lat": 35.55222,
+       "lon": 139.77972,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 1609562,
+     "ns": 0,
+     "title": "Токио!",
+     "index": 3,
+     "description": "фильм"
+    },
+    {
+     "pageid": 1609576,
+     "ns": 0,
+     "title": "Токио (значения)",
+     "index": 6,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 1824134,
+     "ns": 0,
+     "title": "Токио (группа, Украина)",
+     "index": 2
+    },
+    {
+     "pageid": 3733519,
+     "ns": 0,
+     "title": "Большой Токио",
+     "index": 4,
+     "description": "городская агломерация"
+    }
+   ]
+  }
+ },
+ "пекин": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 1134,
+     "ns": 0,
+     "title": "Китай",
+     "index": 3,
+     "description": "государство в Восточной Азии",
+     "coordinates": [
+      {
+       "lat": 32.8,
+       "lon": 103.08333,
+       "primary": true,
+       "globe": "earth",
+       "type": "country",
+       "country": "CN"
+      }
+     ]
+    },
+    {
+     "pageid": 14398,
+     "ns": 0,
+     "title": "Пекин",
+     "index": 1,
+     "description": "столица и город центрального подчинения КНР",
+     "coordinates": [
+      {
+       "lat": 39.90403,
+       "lon": 116.407526,
+       "primary": true,
+       "globe": "earth",
+       "type": "adm2nd",
+       "country": "CN"
+      }
+     ]
+    },
+    {
+     "pageid": 50100,
+     "ns": 0,
+     "title": "Летние Олимпийские игры 2008",
+     "index": 4
+    },
+    {
+     "pageid": 239669,
+     "ns": 0,
+     "title": "Пекин Роу-Роу",
+     "index": 7,
+     "description": "советская и российская музыкальная группа"
+    },
+    {
+     "pageid": 2480601,
+     "ns": 0,
+     "title": "Пекин-Центральный",
+     "index": 10,
+     "coordinates": [
+      {
+       "lat": 39.90222,
+       "lon": 116.42111,
+       "primary": true,
+       "globe": "earth",
+       "type": "railwaystation"
+      }
+     ]
+    },
+    {
+     "pageid": 2519850,
+     "ns": 0,
+     "title": "Битва за Пекин",
+     "index": 9,
+     "coordinates": [
+      {
+       "lat": 39.90666667,
+       "lon": 116.3975,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 4622219,
+     "ns": 0,
+     "title": "Зимние Олимпийские игры 2022",
+     "index": 5,
+     "description": "24-е зимние Олимпийские игры (Пекин, Китай)"
+    },
+    {
+     "pageid": 5393895,
+     "ns": 0,
+     "title": "Высокоскоростная магистраль Пекин — Москва",
+     "index": 8
+    },
+    {
+     "pageid": 5961605,
+     "ns": 0,
+     "title": "Пекин (значения)",
+     "index": 6,
+     "description": "страница значений",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 6184575,
+     "ns": 0,
+     "title": "Москва-Пекин",
+     "index": 2,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    }
+   ]
+  }
+ },
+ "сеул": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 158406,
+     "ns": 0,
+     "title": "Летние Олимпийские игры 1988",
+     "index": 6
+    },
+    {
+     "pageid": 269148,
+     "ns": 0,
+     "title": "Сеул",
+     "index": 1,
+     "description": "столица и крупнейший город Республики Корея",
+     "coordinates": [
+      {
+       "lat": 37.58333,
+       "lon": 127,
+       "primary": true,
+       "globe": "earth",
+       "type": "city",
+       "country": "KR"
+      }
+     ]
+    },
+    {
+     "pageid": 1315822,
+     "ns": 0,
+     "title": "Олимпийский стадион (Сеул)",
+     "index": 9,
+     "description": "стадион в Сеуле, Республика Корея",
+     "coordinates": [
+      {
+       "lat": 37.515889,
+       "lon": 127.07275,
+       "primary": true,
+       "globe": "earth"
+      }
+     ]
+    },
+    {
+     "pageid": 2478578,
+     "ns": 0,
+     "title": "Сеул (футбольный клуб)",
+     "index": 5,
+     "description": "футбольный клуб из Сеула"
+    },
+    {
+     "pageid": 4386499,
+     "ns": 0,
+     "title": "Сеул (значения)",
+     "index": 2,
+     "description": "страница значений в проекте Викимедиа",
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "pageid": 4988330,
+     "ns": 0,
+     "title": "Сеул (станция)",
+     "index": 8,
+     "description": "железнодорожный вокзал в Сеуле, Южная Корея",
+     "coordinates": [
+      {
+       "lat": 37.55472,
+       "lon": 126.97083,
+       "primary": true,
+       "globe": "earth",
+       "type": "railwaystation"
+      }
+     ]
+    },
+    {
+     "pageid": 6029917,
+     "ns": 0,
+     "title": "Герб Сеула",
+     "index": 10
+    },
+    {
+     "pageid": 6086525,
+     "ns": 0,
+     "title": "Вирус Сеул",
+     "index": 7,
+     "description": "вид вирусов"
+    },
+    {
+     "pageid": 6643145,
+     "ns": 0,
+     "title": "Станция «Сеул»",
+     "index": 3,
+     "description": "анимационный фильм Ён Сан Хо 2016 года"
+    },
+    {
+     "pageid": 9941393,
+     "ns": 0,
+     "title": "Давка в Сеуле",
+     "index": 4,
+     "description": "катастрофа в Сеуле в ночь с 29 на 30 октября 2022 года"
     }
    ]
   }

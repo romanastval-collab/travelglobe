@@ -1,648 +1,2656 @@
 {
- "_note": "СИНТЕТИКА: ответы составлены вручную по формату API (сеть из шелла закрыта), координаты и названия — правдоподобные, не записаны с сервера.",
+ "_note": "ЖИВЫЕ ответы, сняты 05.12.2026 из браузера на https://romanastval-collab.github.io/travelglobe/ (v69) ровно теми URL, что строит js/geo.js. Сокращены до полей, которые читает geo.js; порядок и состав ответов — как у сервера. Nominatim /search: format=jsonv2, addressdetails=1, accept-language=ru, limit=12; display_name сокращён.",
+ "стадион бернабэу": [
+  {
+   "place_id": 421984674,
+   "osm_type": "way",
+   "osm_id": 1507411898,
+   "lat": "40.4530437",
+   "lon": "-3.6881970",
+   "category": "leisure",
+   "type": "stadium",
+   "addresstype": "leisure",
+   "name": "Bernabéu",
+   "display_name": "Bernabéu, Мадрид, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Мадрид",
+    "city": "Мадрид",
+    "road": "Calle del Padre Damián"
+   }
+  }
+ ],
  "эйфелева башня": [
   {
-   "place_id": 1009,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 98616190,
    "osm_type": "way",
-   "osm_id": 1010,
+   "osm_id": 5013364,
    "lat": "48.8582599",
    "lon": "2.2945006",
    "category": "man_made",
    "type": "tower",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "man_made",
    "name": "Эйфелева башня",
-   "display_name": "Эйфелева башня, Авеню Анатоль Франс, Париж, Франция",
+   "display_name": "Эйфелева башня, Париж, Франция",
    "address": {
-    "country": "Франция",
     "country_code": "fr",
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
     "city": "Париж",
-    "road": "Авеню Анатоль Франс"
+    "road": "Avenue Anatole France",
+    "house_number": "5"
    }
   }
  ],
  "колизей": [
   {
-   "place_id": 1013,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 80450023,
    "osm_type": "way",
-   "osm_id": 1014,
-   "lat": "41.8902142",
-   "lon": "12.4923261",
+   "osm_id": 215801333,
+   "lat": "41.8909421",
+   "lon": "12.4919030",
+   "category": "highway",
+   "type": "pedestrian",
+   "addresstype": "pedestrian",
+   "name": "Колизей",
+   "display_name": "Колизей, Рим, Италия",
+   "address": {
+    "country_code": "it",
+    "country": "Италия",
+    "state": "Лацио",
+    "city": "Рим",
+    "road": "Колизей"
+   }
+  },
+  {
+   "place_id": 427639109,
+   "osm_type": "relation",
+   "osm_id": 1834818,
+   "lat": "41.8902572",
+   "lon": "12.4923841",
    "category": "tourism",
    "type": "attraction",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "tourism",
    "name": "Колизей",
-   "display_name": "Колизей, Пьяцца дель Колоссео, Рим, Италия",
+   "display_name": "Колизей, Рим, Италия",
    "address": {
-    "country": "Италия",
     "country_code": "it",
+    "country": "Италия",
+    "state": "Лацио",
     "city": "Рим",
-    "road": "Пьяцца дель Колоссео"
+    "road": "Площадь Колизея"
+   }
+  },
+  {
+   "place_id": 201994893,
+   "osm_type": "way",
+   "osm_id": 76847736,
+   "lat": "55.7006167",
+   "lon": "52.3483594",
+   "category": "amenity",
+   "type": "theatre",
+   "addresstype": "amenity",
+   "name": "Татарский драматический театр им. Аяза Гилязова",
+   "display_name": "Татарский драматический театр им. Аяза Гилязова, Набережные Челны, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Татарстан",
+    "region": "Приволжский федеральный округ",
+    "city": "Набережные Челны",
+    "road": "улица Низаметдинова",
+    "house_number": "29"
+   }
+  },
+  {
+   "place_id": 270066398,
+   "osm_type": "way",
+   "osm_id": 572141283,
+   "lat": "62.0481761",
+   "lon": "153.0270135",
+   "category": "waterway",
+   "type": "river",
+   "addresstype": "river",
+   "name": "Колизей",
+   "display_name": "Колизей, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Магаданская область",
+    "region": "Дальневосточный федеральный округ"
+   }
+  }
+ ],
+ "саграда фамилия": [
+  {
+   "place_id": 83612859,
+   "osm_type": "node",
+   "osm_id": 3397396651,
+   "lat": "41.4039720",
+   "lon": "2.1750985",
+   "category": "railway",
+   "type": "stop",
+   "addresstype": "railway",
+   "name": "Саграда Фамилия",
+   "display_name": "Саграда Фамилия, Барселона, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Каталония",
+    "city": "Барселона",
+    "road": "Carrer de la Marina"
+   }
+  },
+  {
+   "place_id": 433247941,
+   "osm_type": "node",
+   "osm_id": 5308901391,
+   "lat": "41.4039801",
+   "lon": "2.1751136",
+   "category": "emergency",
+   "type": "defibrillator",
+   "addresstype": "emergency",
+   "name": "Саграда Фамилия",
+   "display_name": "Саграда Фамилия, Барселона, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Каталония",
+    "city": "Барселона",
+    "road": "Carrer de la Marina"
+   }
+  },
+  {
+   "place_id": 83464296,
+   "osm_type": "node",
+   "osm_id": 5308859849,
+   "lat": "41.4040337",
+   "lon": "2.1738819",
+   "category": "railway",
+   "type": "station",
+   "addresstype": "railway",
+   "name": "Саграда Фамилия",
+   "display_name": "Саграда Фамилия, Барселона, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Каталония",
+    "city": "Барселона",
+    "road": "Carrer de Provença"
+   }
+  },
+  {
+   "place_id": 83438635,
+   "osm_type": "node",
+   "osm_id": 3398928342,
+   "lat": "41.4040512",
+   "lon": "2.1738598",
+   "category": "railway",
+   "type": "stop",
+   "addresstype": "railway",
+   "name": "Саграда Фамилия",
+   "display_name": "Саграда Фамилия, Барселона, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Каталония",
+    "city": "Барселона",
+    "road": "Carrer de Provença"
+   }
+  },
+  {
+   "place_id": 83599844,
+   "osm_type": "node",
+   "osm_id": 462295964,
+   "lat": "41.4040242",
+   "lon": "2.1738918",
+   "category": "emergency",
+   "type": "defibrillator",
+   "addresstype": "emergency",
+   "name": "Саграда Фамилия",
+   "display_name": "Саграда Фамилия, Барселона, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Каталония",
+    "city": "Барселона",
+    "road": "Carrer de Provença"
+   }
+  }
+ ],
+ "парк гуэль": [
+  {
+   "place_id": 83225785,
+   "osm_type": "way",
+   "osm_id": 66713401,
+   "lat": "41.4142348",
+   "lon": "2.1524576",
+   "category": "leisure",
+   "type": "park",
+   "addresstype": "leisure",
+   "name": "Парк Гуэля",
+   "display_name": "Парк Гуэля, Барселона, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Каталония",
+    "city": "Барселона",
+    "road": "Passatge de Turull"
    }
   }
  ],
  "эрмитаж": [
   {
-   "place_id": 1025,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1026,
-   "lat": "59.9398000",
-   "lon": "30.3146000",
-   "category": "tourism",
-   "type": "museum",
-   "place_rank": 30,
-   "importance": 0.5,
-   "addresstype": "tourism",
-   "name": "Государственный Эрмитаж",
-   "display_name": "Государственный Эрмитаж, Дворцовая набережная, Санкт-Петербург, Россия",
+   "place_id": 194740058,
+   "osm_type": "node",
+   "osm_id": 4870484675,
+   "lat": "55.7517219",
+   "lon": "37.5965950",
+   "category": "amenity",
+   "type": "theatre",
+   "addresstype": "amenity",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Москва, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "Арбатский переулок"
+   }
+  },
+  {
+   "place_id": 195905204,
+   "osm_type": "node",
+   "osm_id": 4807527772,
+   "lat": "55.8348952",
+   "lon": "37.4473433",
+   "category": "amenity",
+   "type": "restaurant",
+   "addresstype": "amenity",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Москва, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "Вишнёвая улица"
+   }
+  },
+  {
+   "place_id": 195415906,
+   "osm_type": "node",
+   "osm_id": 5096491689,
+   "lat": "55.7546199",
+   "lon": "37.6497723",
+   "category": "tourism",
+   "type": "hotel",
+   "addresstype": "tourism",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Москва, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "Дурасовский переулок",
+    "house_number": "7"
+   }
+  },
+  {
+   "place_id": 169105367,
+   "osm_type": "way",
+   "osm_id": 61909172,
+   "lat": "59.9233643",
+   "lon": "30.3434702",
+   "category": "tourism",
+   "type": "hotel",
+   "addresstype": "tourism",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Санкт-Петербург, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Санкт-Петербург",
+    "region": "Северо-Западный федеральный округ",
+    "city": "Санкт-Петербург",
+    "road": "улица Правды",
+    "house_number": "10"
+   }
+  },
+  {
+   "place_id": 167117297,
+   "osm_type": "node",
+   "osm_id": 10225949085,
+   "lat": "59.9250664",
+   "lon": "30.3603006",
+   "category": "amenity",
+   "type": "music_school",
+   "addresstype": "amenity",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Санкт-Петербург, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Санкт-Петербург",
+    "region": "Северо-Западный федеральный округ",
+    "city": "Санкт-Петербург",
+    "road": "Лиговский проспект"
+   }
+  },
+  {
+   "place_id": 168899396,
+   "osm_type": "node",
+   "osm_id": 6005400702,
+   "lat": "60.0372074",
+   "lon": "30.2264071",
+   "category": "office",
+   "type": "government",
+   "addresstype": "office",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Санкт-Петербург, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Санкт-Петербург",
+    "region": "Северо-Западный федеральный округ",
+    "city": "Санкт-Петербург",
+    "road": "Комендантский проспект",
+    "house_number": "67"
+   }
+  },
+  {
+   "place_id": 167374493,
+   "osm_type": "node",
+   "osm_id": 1309605858,
+   "lat": "59.9414451",
+   "lon": "30.3122928",
+   "category": "amenity",
+   "type": "ferry_terminal",
+   "addresstype": "amenity",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Санкт-Петербург, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Санкт-Петербург",
+    "region": "Северо-Западный федеральный округ",
     "city": "Санкт-Петербург",
     "road": "Дворцовая набережная"
    }
   },
   {
-   "place_id": 1027,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 199601490,
    "osm_type": "way",
-   "osm_id": 1028,
-   "lat": "55.7708000",
-   "lon": "37.6102000",
-   "category": "leisure",
-   "type": "park",
-   "place_rank": 30,
-   "importance": 0.5,
-   "addresstype": "leisure",
+   "osm_id": 152346237,
+   "lat": "56.8661180",
+   "lon": "60.5652690",
+   "category": "amenity",
+   "type": "restaurant",
+   "addresstype": "amenity",
    "name": "Эрмитаж",
-   "display_name": "Эрмитаж, Каретный Ряд, Москва, Россия",
+   "display_name": "Эрмитаж, Екатеринбург, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
-    "city": "Москва",
-    "road": "Каретный Ряд"
+    "country": "Россия",
+    "state": "Свердловская область",
+    "region": "Уральский федеральный округ",
+    "city": "Екатеринбург",
+    "road": "улица Пехотинцев",
+    "house_number": "25"
    }
   },
   {
-   "place_id": 1029,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 200146228,
+   "osm_type": "node",
+   "osm_id": 2343175446,
+   "lat": "56.8664686",
+   "lon": "60.6884696",
+   "category": "tourism",
+   "type": "hotel",
+   "addresstype": "tourism",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Екатеринбург, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Свердловская область",
+    "region": "Уральский федеральный округ",
+    "city": "Екатеринбург",
+    "road": "улица Отдыха"
+   }
+  },
+  {
+   "place_id": 174267194,
    "osm_type": "way",
-   "osm_id": 1030,
-   "lat": "55.0300000",
-   "lon": "82.9200000",
+   "osm_id": 186601546,
+   "lat": "54.7499829",
+   "lon": "20.4550045",
    "category": "shop",
-   "type": "clothes",
-   "place_rank": 30,
-   "importance": 0.5,
+   "type": "interior_decoration",
    "addresstype": "shop",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Калининград, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Калининградская область",
+    "region": "Северо-Западный федеральный округ",
+    "city": "Калининград",
+    "road": "Советский проспект",
+    "house_number": "199"
+   }
+  },
+  {
+   "place_id": 216535393,
+   "osm_type": "node",
+   "osm_id": 10976286337,
+   "lat": "55.0447576",
+   "lon": "82.9191989",
+   "category": "craft",
+   "type": "window_construction",
+   "addresstype": "craft",
    "name": "Эрмитаж",
    "display_name": "Эрмитаж, Новосибирск, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
-    "city": "Новосибирск"
+    "country": "Россия",
+    "state": "Новосибирская область",
+    "region": "Сибирский федеральный округ",
+    "city": "Новосибирск",
+    "road": "Красный проспект",
+    "house_number": "72Б"
+   }
+  },
+  {
+   "place_id": 214453979,
+   "osm_type": "node",
+   "osm_id": 9612287254,
+   "lat": "56.0097944",
+   "lon": "92.8781639",
+   "category": "amenity",
+   "type": "cafe",
+   "addresstype": "amenity",
+   "name": "Эрмитаж",
+   "display_name": "Эрмитаж, Красноярск, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Красноярский край",
+    "region": "Сибирский федеральный округ",
+    "city": "Красноярск",
+    "road": "улица Урицкого"
    }
   }
  ],
  "красная площадь": [
   {
-   "place_id": 1034,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1035,
-   "lat": "55.7539303",
-   "lon": "37.6207950",
+   "place_id": 434153689,
+   "osm_type": "relation",
+   "osm_id": 1577673,
+   "lat": "55.7535908",
+   "lon": "37.6215013",
    "category": "place",
    "type": "square",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "square",
    "name": "Красная площадь",
    "display_name": "Красная площадь, Москва, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
     "city": "Москва"
    }
   },
   {
-   "place_id": 1036,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1037,
-   "lat": "57.6265000",
-   "lon": "39.8938000",
+   "place_id": 171224067,
+   "osm_type": "relation",
+   "osm_id": 7440422,
+   "lat": "52.5576360",
+   "lon": "30.5641977",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "hamlet",
+   "name": "Красная Площадь",
+   "display_name": "Красная Площадь, Кривский сельский Совет, Беларусь",
+   "address": {
+    "country_code": "by",
+    "country": "Беларусь",
+    "state": "Гомельская область",
+    "city": "Кривский сельский Совет",
+    "hamlet": "Красная Площадь"
+   }
+  },
+  {
+   "place_id": 215173239,
+   "osm_type": "node",
+   "osm_id": 1857704645,
+   "lat": "41.3153897",
+   "lon": "69.2674378",
    "category": "place",
    "type": "square",
-   "place_rank": 30,
-   "importance": 0.5,
+   "addresstype": "square",
+   "name": "площадь Мустакилик",
+   "display_name": "площадь Мустакилик, Ташкент, Узбекистан",
+   "address": {
+    "country_code": "uz",
+    "country": "Узбекистан",
+    "city": "Ташкент"
+   }
+  },
+  {
+   "place_id": 168516007,
+   "osm_type": "relation",
+   "osm_id": 1484085,
+   "lat": "60.7103912",
+   "lon": "28.7495893",
+   "category": "place",
+   "type": "square",
    "addresstype": "square",
    "name": "Красная площадь",
-   "display_name": "Красная площадь, Ярославль, Россия",
+   "display_name": "Красная площадь, Выборг, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
-    "city": "Ярославль"
+    "country": "Россия",
+    "state": "Ленинградская область",
+    "region": "Северо-Западный федеральный округ",
+    "city": "Выборг",
+    "municipality": "Выборгское городское поселение"
+   }
+  },
+  {
+   "place_id": 196396707,
+   "osm_type": "relation",
+   "osm_id": 3575405,
+   "lat": "54.1572421",
+   "lon": "32.1348702",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "hamlet",
+   "name": "Красная Площадь",
+   "display_name": "Красная Площадь, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Смоленская область",
+    "region": "Центральный федеральный округ",
+    "hamlet": "Красная Площадь"
+   }
+  },
+  {
+   "place_id": 200399962,
+   "osm_type": "node",
+   "osm_id": 1429040531,
+   "lat": "52.2223284",
+   "lon": "37.1246022",
+   "category": "place",
+   "type": "hamlet",
+   "addresstype": "hamlet",
+   "name": "Красная Площадь",
+   "display_name": "Красная Площадь, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Орловская область",
+    "region": "Центральный федеральный округ",
+    "hamlet": "Красная Площадь",
+    "municipality": "Ярищенское сельское поселение"
    }
   }
  ],
  "рим": [
   {
-   "place_id": 1040,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 81345284,
    "osm_type": "relation",
-   "osm_id": 1041,
+   "osm_id": 41485,
    "lat": "41.8933203",
    "lon": "12.4829321",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
    "addresstype": "city",
    "name": "Рим",
-   "display_name": "Рим, Лацио, Италия",
+   "display_name": "Рим, Рим, Италия",
    "address": {
-    "country": "Италия",
     "country_code": "it",
-    "state": "Лацио"
+    "country": "Италия",
+    "state": "Лацио",
+    "city": "Рим"
    }
   },
   {
-   "place_id": 1042,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1043,
-   "lat": "46.3300000",
-   "lon": "18.9500000",
-   "category": "place",
-   "type": "village",
-   "place_rank": 30,
-   "importance": 0.5,
-   "addresstype": "village",
-   "name": "Рим",
-   "display_name": "Рим, Венгрия",
+   "place_id": 81275963,
+   "osm_type": "relation",
+   "osm_id": 41313,
+   "lat": "41.8520413",
+   "lon": "12.6312117",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "county",
+   "name": "Roma Capitale",
+   "display_name": "Roma Capitale, Италия",
    "address": {
-    "country": "Венгрия",
-    "country_code": "hu"
+    "country_code": "it",
+    "country": "Италия",
+    "state": "Лацио"
    }
   }
  ],
  "париж": [
   {
-   "place_id": 1047,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 97683695,
    "osm_type": "relation",
-   "osm_id": 1048,
+   "osm_id": 71525,
    "lat": "48.8534951",
    "lon": "2.3483915",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
    "addresstype": "city",
    "name": "Париж",
-   "display_name": "Париж, Иль-де-Франс, Франция",
+   "display_name": "Париж, Париж, Франция",
    "address": {
-    "country": "Франция",
     "country_code": "fr",
-    "state": "Иль-де-Франс"
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
+    "city": "Париж"
    }
   },
   {
-   "place_id": 1049,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 97644102,
    "osm_type": "relation",
-   "osm_id": 1050,
-   "lat": "33.6600000",
-   "lon": "-95.5500000",
+   "osm_id": 7444,
+   "lat": "48.8588897",
+   "lon": "2.3200410",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
-   "addresstype": "city",
+   "addresstype": "suburb",
    "name": "Париж",
-   "display_name": "Париж, Техас, США",
+   "display_name": "Париж, Париж, Франция",
    "address": {
-    "country": "США",
-    "country_code": "us",
-    "state": "Техас"
+    "country_code": "fr",
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
+    "city": "Париж"
+   }
+  },
+  {
+   "place_id": 97919129,
+   "osm_type": "relation",
+   "osm_id": 1641193,
+   "lat": "48.8588897",
+   "lon": "2.3200410",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city_district",
+   "name": "Париж",
+   "display_name": "Париж, Париж, Франция",
+   "address": {
+    "country_code": "fr",
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
+    "city": "Париж"
    }
   }
  ],
  "мадрид": [
   {
-   "place_id": 1054,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 296256487,
    "osm_type": "relation",
-   "osm_id": 1055,
-   "lat": "40.4167047",
-   "lon": "-3.7035825",
+   "osm_id": 5326784,
+   "lat": "40.4167820",
+   "lon": "-3.7035070",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
    "addresstype": "city",
    "name": "Мадрид",
    "display_name": "Мадрид, Мадрид, Испания",
    "address": {
-    "country": "Испания",
     "country_code": "es",
+    "country": "Испания",
+    "state": "Мадрид",
+    "city": "Мадрид"
+   }
+  },
+  {
+   "place_id": 293573673,
+   "osm_type": "relation",
+   "osm_id": 6426653,
+   "lat": "40.5248319",
+   "lon": "-3.7715628",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "province",
+   "name": "Мадрид",
+   "display_name": "Мадрид, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Мадрид"
+   }
+  },
+  {
+   "place_id": 293703030,
+   "osm_type": "relation",
+   "osm_id": 349055,
+   "lat": "40.5248319",
+   "lon": "-3.7715628",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "state",
+   "name": "Мадрид",
+   "display_name": "Мадрид, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
     "state": "Мадрид"
    }
   }
  ],
  "тбилиси": [
   {
-   "place_id": 1059,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 208451670,
    "osm_type": "relation",
-   "osm_id": 1060,
+   "osm_id": 1996871,
    "lat": "41.6934591",
    "lon": "44.8014495",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
    "addresstype": "city",
    "name": "Тбилиси",
-   "display_name": "Тбилиси, Грузия",
+   "display_name": "Тбилиси, Тбилиси, Грузия",
    "address": {
+    "country_code": "ge",
     "country": "Грузия",
-    "country_code": "ge"
+    "city": "Тбилиси"
    }
   }
  ],
  "нью-йорк": [
   {
-   "place_id": 1063,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 359971500,
    "osm_type": "relation",
-   "osm_id": 1064,
+   "osm_id": 175905,
    "lat": "40.7127281",
    "lon": "-74.0060152",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
    "addresstype": "city",
    "name": "Нью-Йорк",
-   "display_name": "Нью-Йорк, Нью-Йорк, США",
+   "display_name": "Нью-Йорк, Нью-Йорк, Соединённые Штаты Америки",
    "address": {
-    "country": "США",
     "country_code": "us",
+    "country": "Соединённые Штаты Америки",
+    "state": "Нью-Йорк",
+    "city": "Нью-Йорк"
+   }
+  },
+  {
+   "place_id": 353372039,
+   "osm_type": "relation",
+   "osm_id": 61320,
+   "lat": "43.1561681",
+   "lon": "-75.8449946",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "state",
+   "name": "Нью-Йорк",
+   "display_name": "Нью-Йорк, Соединённые Штаты Америки",
+   "address": {
+    "country_code": "us",
+    "country": "Соединённые Штаты Америки",
     "state": "Нью-Йорк"
    }
   }
  ],
  "франция": [
   {
-   "place_id": 1067,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 297944530,
    "osm_type": "relation",
-   "osm_id": 1068,
+   "osm_id": 2202162,
    "lat": "46.6033540",
    "lon": "1.8883335",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
    "addresstype": "country",
    "name": "Франция",
    "display_name": "Франция, Франция",
    "address": {
-    "country": "Франция",
-    "country_code": "fr"
+    "country_code": "fr",
+    "country": "Франция"
    }
   }
  ],
  "барселона": [
   {
-   "place_id": 1070,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 83669449,
    "osm_type": "relation",
-   "osm_id": 1071,
-   "lat": "41.3828939",
-   "lon": "2.1774322",
+   "osm_id": 347950,
+   "lat": "41.3825802",
+   "lon": "2.1770730",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
    "addresstype": "city",
    "name": "Барселона",
-   "display_name": "Барселона, Каталония, Испания",
+   "display_name": "Барселона, Барселона, Испания",
    "address": {
-    "country": "Испания",
     "country_code": "es",
+    "country": "Испания",
+    "state": "Каталония",
+    "city": "Барселона"
+   }
+  },
+  {
+   "place_id": 82675435,
+   "osm_type": "relation",
+   "osm_id": 349035,
+   "lat": "41.7578700",
+   "lon": "2.0311820",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "province",
+   "name": "Барселона",
+   "display_name": "Барселона, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
     "state": "Каталония"
    }
   }
  ],
  "стамбул": [
   {
-   "place_id": 1075,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 60160394,
+   "osm_type": "node",
+   "osm_id": 1882099475,
+   "lat": "41.0063810",
+   "lon": "28.9758715",
+   "category": "place",
+   "type": "city",
+   "addresstype": "city",
+   "name": "Стамбул",
+   "display_name": "Стамбул, Стамбул, Турция",
+   "address": {
+    "country_code": "tr",
+    "country": "Турция",
+    "region": "Мраморноморский регион",
+    "city": "Стамбул",
+    "town": "Фатих"
+   }
+  },
+  {
+   "place_id": 60256076,
    "osm_type": "relation",
-   "osm_id": 1076,
-   "lat": "41.0091982",
-   "lon": "28.9662187",
+   "osm_id": 223474,
+   "lat": "41.0707456",
+   "lon": "29.0509414",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
-   "addresstype": "city",
+   "addresstype": "province",
    "name": "Стамбул",
    "display_name": "Стамбул, Турция",
    "address": {
+    "country_code": "tr",
     "country": "Турция",
-    "country_code": "tr"
+    "region": "Мраморноморский регион"
    }
   }
  ],
  "дубай": [
   {
-   "place_id": 1078,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "relation",
-   "osm_id": 1079,
-   "lat": "25.2653471",
-   "lon": "55.2924914",
-   "category": "boundary",
-   "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
+   "place_id": 417478940,
+   "osm_type": "node",
+   "osm_id": 31248510,
+   "lat": "25.2647227",
+   "lon": "55.2924146",
+   "category": "place",
+   "type": "city",
    "addresstype": "city",
    "name": "Дубай",
-   "display_name": "Дубай, ОАЭ",
+   "display_name": "Дубай, Дубай, Объединённые Арабские Эмираты",
    "address": {
-    "country": "ОАЭ",
-    "country_code": "ae"
+    "country_code": "ae",
+    "country": "Объединённые Арабские Эмираты",
+    "state": "Дубай",
+    "city": "Дубай"
+   }
+  },
+  {
+   "place_id": 45188840,
+   "osm_type": "relation",
+   "osm_id": 3766483,
+   "lat": "24.8047465",
+   "lon": "56.1460508",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "state",
+   "name": "Дубай",
+   "display_name": "Дубай, Объединённые Арабские Эмираты",
+   "address": {
+    "country_code": "ae",
+    "country": "Объединённые Арабские Эмираты",
+    "state": "Дубай"
+   }
+  }
+ ],
+ "музей прадо": [
+  {
+   "place_id": 293378160,
+   "osm_type": "relation",
+   "osm_id": 7726080,
+   "lat": "40.4137925",
+   "lon": "-3.6920407",
+   "category": "tourism",
+   "type": "museum",
+   "addresstype": "tourism",
+   "name": "музей Прадо",
+   "display_name": "музей Прадо, Мадрид, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Мадрид",
+    "city": "Мадрид",
+    "road": "Paseo del Prado"
    }
   }
  ],
  "лувр": [
   {
-   "place_id": 1084,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1085,
+   "place_id": 98430349,
+   "osm_type": "relation",
+   "osm_id": 7515426,
    "lat": "48.8611473",
    "lon": "2.3380277",
    "category": "tourism",
    "type": "museum",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "tourism",
    "name": "Лувр",
-   "display_name": "Лувр, Rue de Rivoli, Париж, Франция",
+   "display_name": "Лувр, Париж, Франция",
    "address": {
-    "country": "Франция",
     "country_code": "fr",
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
     "city": "Париж",
-    "road": "Rue de Rivoli"
+    "road": "Улица Риволи"
+   }
+  },
+  {
+   "place_id": 433407903,
+   "osm_type": "relation",
+   "osm_id": 3262297,
+   "lat": "48.8614725",
+   "lon": "2.3368747",
+   "category": "historic",
+   "type": "castle",
+   "addresstype": "historic",
+   "name": "Лувр",
+   "display_name": "Лувр, Париж, Франция",
+   "address": {
+    "country_code": "fr",
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
+    "city": "Париж",
+    "road": "Esplanade des Feuillants"
+   }
+  },
+  {
+   "place_id": 99348080,
+   "osm_type": "relation",
+   "osm_id": 530587,
+   "lat": "49.0449139",
+   "lon": "2.5096751",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "town",
+   "name": "Лувр",
+   "display_name": "Лувр, Лувр, Франция",
+   "address": {
+    "country_code": "fr",
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
+    "town": "Лувр",
+    "municipality": "Sarcelles"
+   }
+  }
+ ],
+ "нотр-дам": [
+  {
+   "place_id": 98323655,
+   "osm_type": "way",
+   "osm_id": 201611261,
+   "lat": "48.8529371",
+   "lon": "2.3500501",
+   "category": "amenity",
+   "type": "place_of_worship",
+   "addresstype": "amenity",
+   "name": "Собор Парижской Богоматери",
+   "display_name": "Собор Парижской Богоматери, Париж, Франция",
+   "address": {
+    "country_code": "fr",
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
+    "city": "Париж",
+    "road": "Parvis Notre-Dame - Place Jean-Paul II",
+    "house_number": "6"
+   }
+  }
+ ],
+ "биг бен": [
+  {
+   "place_id": 433160608,
+   "osm_type": "node",
+   "osm_id": 14376683401,
+   "lat": "55.0448770",
+   "lon": "82.9133081",
+   "category": "amenity",
+   "type": "language_school",
+   "addresstype": "amenity",
+   "name": "Биг Бен",
+   "display_name": "Биг Бен, Новосибирск, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Новосибирская область",
+    "region": "Сибирский федеральный округ",
+    "city": "Новосибирск",
+    "road": "Советская улица",
+    "house_number": "56"
+   }
+  },
+  {
+   "place_id": 216708788,
+   "osm_type": "node",
+   "osm_id": 4470914392,
+   "lat": "55.0398162",
+   "lon": "82.9092028",
+   "category": "amenity",
+   "type": "school",
+   "addresstype": "amenity",
+   "name": "Биг Бен",
+   "display_name": "Биг Бен, Новосибирск, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Новосибирская область",
+    "region": "Сибирский федеральный округ",
+    "city": "Новосибирск",
+    "road": "Нарымская улица"
+   }
+  },
+  {
+   "place_id": 200873840,
+   "osm_type": "way",
+   "osm_id": 529779246,
+   "lat": "48.7659513",
+   "lon": "44.5087638",
+   "category": "building",
+   "type": "apartments",
+   "addresstype": "building",
+   "name": "Биг-Бен",
+   "display_name": "Биг-Бен, Волгоград, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Волгоградская область",
+    "region": "Южный федеральный округ",
+    "city": "Волгоград",
+    "road": "Шекснинская улица",
+    "house_number": "95"
+   }
+  },
+  {
+   "place_id": 217252382,
+   "osm_type": "node",
+   "osm_id": 2918849719,
+   "lat": "52.2800541",
+   "lon": "104.2816373",
+   "category": "tourism",
+   "type": "artwork",
+   "addresstype": "tourism",
+   "name": "\"Биг Бен\"",
+   "display_name": "\"Биг Бен\", Иркутск, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Иркутская область",
+    "region": "Сибирский федеральный округ",
+    "city": "Иркутск",
+    "road": "улица Марата"
+   }
+  },
+  {
+   "place_id": 217325620,
+   "osm_type": "node",
+   "osm_id": 4368120293,
+   "lat": "55.3506326",
+   "lon": "86.0777802",
+   "category": "amenity",
+   "type": "cafe",
+   "addresstype": "amenity",
+   "name": "Биг Бен",
+   "display_name": "Биг Бен, Кемерово, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Кемеровская область",
+    "region": "Сибирский федеральный округ",
+    "city": "Кемерово",
+    "road": "Весенняя улица"
+   }
+  },
+  {
+   "place_id": 216452381,
+   "osm_type": "node",
+   "osm_id": 5259129921,
+   "lat": "50.4012815",
+   "lon": "80.2202208",
+   "category": "amenity",
+   "type": "bar",
+   "addresstype": "amenity",
+   "name": "Биг Бен",
+   "display_name": "Биг Бен, Семей, Казахстан",
+   "address": {
+    "country_code": "kz",
+    "country": "Казахстан",
+    "state": "Абайская область",
+    "city": "Семей",
+    "road": "улица Ломоносова"
+   }
+  },
+  {
+   "place_id": 193618236,
+   "osm_type": "way",
+   "osm_id": 1101657930,
+   "lat": "55.4140428",
+   "lon": "42.5331990",
+   "category": "amenity",
+   "type": "bar",
+   "addresstype": "amenity",
+   "name": "Биг Бен",
+   "display_name": "Биг Бен, Кулебаки, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Нижегородская область",
+    "region": "Приволжский федеральный округ",
+    "town": "Кулебаки",
+    "road": "улица Степана Разина",
+    "house_number": "35/9"
+   }
+  },
+  {
+   "place_id": 195826083,
+   "osm_type": "node",
+   "osm_id": 5724116087,
+   "lat": "55.8545718",
+   "lon": "35.8663022",
+   "category": "tourism",
+   "type": "attraction",
+   "addresstype": "tourism",
+   "name": "\"Биг-Бен\"",
+   "display_name": "\"Биг-Бен\", Осташёво, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Московская область",
+    "region": "Центральный федеральный округ",
+    "village": "Осташёво",
+    "road": "Советская улица",
+    "house_number": "1/3"
+   }
+  },
+  {
+   "place_id": 194389360,
+   "osm_type": "node",
+   "osm_id": 5382888424,
+   "lat": "55.6438187",
+   "lon": "37.5211653",
+   "category": "amenity",
+   "type": "language_school",
+   "addresstype": "amenity",
+   "name": "Биг Бэн",
+   "display_name": "Биг Бэн, Москва, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "улица Миклухо-Маклая"
+   }
+  },
+  {
+   "place_id": 194698155,
+   "osm_type": "node",
+   "osm_id": 4577387904,
+   "lat": "55.7936730",
+   "lon": "37.4903807",
+   "category": "amenity",
+   "type": "language_school",
+   "addresstype": "amenity",
+   "name": "Биг Бэн",
+   "display_name": "Биг Бэн, Москва, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "улица Маршала Мерецкова"
+   }
+  },
+  {
+   "place_id": 194228467,
+   "osm_type": "node",
+   "osm_id": 6225258990,
+   "lat": "55.7631531",
+   "lon": "37.6472866",
+   "category": "amenity",
+   "type": "language_school",
+   "addresstype": "amenity",
+   "name": "Биг Бэн",
+   "display_name": "Биг Бэн, Москва, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "улица Чаплыгина",
+    "house_number": "10"
+   }
+  },
+  {
+   "place_id": 191019077,
+   "osm_type": "node",
+   "osm_id": 5111694631,
+   "lat": "48.4633694",
+   "lon": "35.0433566",
+   "category": "amenity",
+   "type": "bar",
+   "addresstype": "amenity",
+   "name": "Біг Бен",
+   "display_name": "Біг Бен, Днепр, Украина",
+   "address": {
+    "country_code": "ua",
+    "country": "Украина",
+    "state": "Днепропетровская область",
+    "city": "Днепр",
+    "municipality": "Дніпровська міська громада",
+    "road": "Троїцька площа"
    }
   }
  ],
  "статуя свободы": [
   {
-   "place_id": 1096,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 357137895,
    "osm_type": "way",
-   "osm_id": 1097,
-   "lat": "40.6892534",
-   "lon": "-74.0445405",
+   "osm_id": 32965412,
+   "lat": "40.6892532",
+   "lon": "-74.0445482",
    "category": "tourism",
    "type": "attraction",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "tourism",
    "name": "Статуя Свободы",
-   "display_name": "Статуя Свободы, Нью-Йорк, США",
+   "display_name": "Статуя Свободы, Нью-Йорк, Соединённые Штаты Америки",
    "address": {
-    "country": "США",
     "country_code": "us",
-    "city": "Нью-Йорк"
+    "country": "Соединённые Штаты Америки",
+    "state": "Нью-Йорк",
+    "city": "Нью-Йорк",
+    "road": "Flagpole Plaza"
+   }
+  },
+  {
+   "place_id": 434411577,
+   "osm_type": "node",
+   "osm_id": 1488974596,
+   "lat": "47.4867446",
+   "lon": "19.0480283",
+   "category": "historic",
+   "type": "monument",
+   "addresstype": "historic",
+   "name": "Статуя свободы",
+   "display_name": "Статуя свободы, Будапешт, Венгрия",
+   "address": {
+    "country_code": "hu",
+    "country": "Венгрия",
+    "region": "Будапешт",
+    "city": "Будапешт",
+    "road": "Citadella sétány"
+   }
+  },
+  {
+   "place_id": 97250156,
+   "osm_type": "node",
+   "osm_id": 465294103,
+   "lat": "48.8500236",
+   "lon": "2.2797012",
+   "category": "tourism",
+   "type": "artwork",
+   "addresstype": "tourism",
+   "name": "Статуя Свободы",
+   "display_name": "Статуя Свободы, Париж, Франция",
+   "address": {
+    "country_code": "fr",
+    "country": "Франция",
+    "state": "Иль-де-Франс",
+    "region": "Метрополия Франции",
+    "city": "Париж",
+    "road": "Pont de Grenelle - Cadets de Saumur"
+   }
+  }
+ ],
+ "бурдж халифа": [
+  {
+   "place_id": 45815283,
+   "osm_type": "way",
+   "osm_id": 446646206,
+   "lat": "25.1970336",
+   "lon": "55.2741329",
+   "category": "tourism",
+   "type": "attraction",
+   "addresstype": "tourism",
+   "name": "Бурдж-Халифа",
+   "display_name": "Бурдж-Халифа, Дубай, Объединённые Арабские Эмираты",
+   "address": {
+    "country_code": "ae",
+    "country": "Объединённые Арабские Эмираты",
+    "state": "Дубай",
+    "city": "Дубай",
+    "road": "شارع الشيخ محمد بن راشد",
+    "house_number": "1"
    }
   }
  ],
  "акрополь": [
   {
-   "place_id": 1100,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 55722142,
+   "osm_type": "relation",
+   "osm_id": 4423249,
+   "lat": "37.9716894",
+   "lon": "23.7263197",
+   "category": "historic",
+   "type": "castle",
+   "addresstype": "historic",
+   "name": "Ακρόπολη",
+   "display_name": "Ακρόπολη, Афины, Греция",
+   "address": {
+    "country_code": "gr",
+    "country": "Греция",
+    "state": "периферия Аттика",
+    "city": "Афины",
+    "municipality": "Δήμος Αθηναίων",
+    "road": "Περίπατος"
+   }
+  },
+  {
+   "place_id": 54734784,
    "osm_type": "way",
-   "osm_id": 1101,
-   "lat": "37.9715000",
-   "lon": "23.7257000",
+   "osm_id": 24629519,
+   "lat": "36.0911595",
+   "lon": "28.0885032",
+   "category": "tourism",
+   "type": "attraction",
+   "addresstype": "tourism",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Линдос, Греция",
+   "address": {
+    "country_code": "gr",
+    "country": "Греция",
+    "state": "периферия Южные Эгейские острова",
+    "town": "Линдос",
+    "municipality": "Δήμος Ρόδου",
+    "road": "Ακροπόλεως"
+   }
+  },
+  {
+   "place_id": 55124431,
+   "osm_type": "way",
+   "osm_id": 220481156,
+   "lat": "39.1320625",
+   "lon": "27.1840184",
    "category": "historic",
    "type": "archaeological_site",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "historic",
-   "name": "Акрополь",
-   "display_name": "Акрополь, Афины, Греция",
+   "name": "Акрополь Пергама",
+   "display_name": "Акрополь Пергама, Бергама, Турция",
    "address": {
-    "country": "Греция",
-    "country_code": "gr",
-    "city": "Афины"
+    "country_code": "tr",
+    "country": "Турция",
+    "region": "Эгейский регион",
+    "town": "Бергама",
+    "road": "Akropol Caddesi"
+   }
+  },
+  {
+   "place_id": 132693642,
+   "osm_type": "node",
+   "osm_id": 390278814,
+   "lat": "50.0634715",
+   "lon": "14.4169013",
+   "category": "historic",
+   "type": "ruins",
+   "addresstype": "historic",
+   "name": "акрополь",
+   "display_name": "акрополь, Прага, Чехия",
+   "address": {
+    "country_code": "cz",
+    "country": "Чехия",
+    "city": "Прага",
+    "road": "Bašta sv. Ludmily"
+   }
+  },
+  {
+   "place_id": 200129865,
+   "osm_type": "node",
+   "osm_id": 7744396641,
+   "lat": "56.8496393",
+   "lon": "60.5533603",
+   "category": "shop",
+   "type": "funeral_directors",
+   "addresstype": "shop",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Екатеринбург, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Свердловская область",
+    "region": "Уральский федеральный округ",
+    "city": "Екатеринбург",
+    "road": "улица Халтурина",
+    "house_number": "37/15"
+   }
+  },
+  {
+   "place_id": 173556421,
+   "osm_type": "way",
+   "osm_id": 58649308,
+   "lat": "54.7212460",
+   "lon": "20.5064715",
+   "category": "shop",
+   "type": "mall",
+   "addresstype": "shop",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Калининград, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Калининградская область",
+    "region": "Северо-Западный федеральный округ",
+    "city": "Калининград",
+    "road": "улица Профессора Баранова",
+    "house_number": "34"
+   }
+  },
+  {
+   "place_id": 193018014,
+   "osm_type": "way",
+   "osm_id": 80222289,
+   "lat": "51.6649412",
+   "lon": "39.1799819",
+   "category": "amenity",
+   "type": "bank",
+   "addresstype": "amenity",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Воронеж, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Воронежская область",
+    "region": "Центральный федеральный округ",
+    "city": "Воронеж",
+    "road": "Промышленная улица",
+    "house_number": "4"
+   }
+  },
+  {
+   "place_id": 193220004,
+   "osm_type": "node",
+   "osm_id": 4438287019,
+   "lat": "51.6450885",
+   "lon": "39.0994138",
+   "category": "amenity",
+   "type": "cafe",
+   "addresstype": "amenity",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Воронеж, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Воронежская область",
+    "region": "Центральный федеральный округ",
+    "city": "Воронеж",
+    "road": "проспект Патриотов",
+    "house_number": "51В"
+   }
+  },
+  {
+   "place_id": 192990174,
+   "osm_type": "node",
+   "osm_id": 7589021085,
+   "lat": "51.6524755",
+   "lon": "39.1716827",
+   "category": "shop",
+   "type": "funeral_directors",
+   "addresstype": "shop",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Воронеж, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Воронежская область",
+    "region": "Центральный федеральный округ",
+    "city": "Воронеж",
+    "road": "улица Ворошилова",
+    "house_number": "7Е"
+   }
+  },
+  {
+   "place_id": 216560363,
+   "osm_type": "node",
+   "osm_id": 10771167842,
+   "lat": "56.0841689",
+   "lon": "92.9313916",
+   "category": "shop",
+   "type": "funeral_directors",
+   "addresstype": "shop",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Красноярск, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Красноярский край",
+    "region": "Сибирский федеральный округ",
+    "city": "Красноярск",
+    "road": "Ремесленная улица"
+   }
+  },
+  {
+   "place_id": 204847520,
+   "osm_type": "node",
+   "osm_id": 5693465121,
+   "lat": "47.2151962",
+   "lon": "39.6558513",
+   "category": "shop",
+   "type": "bakery",
+   "addresstype": "shop",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Ростов-на-Дону, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Ростовская область",
+    "region": "Южный федеральный округ",
+    "city": "Ростов-на-Дону",
+    "road": "3-я Баррикадная улица"
+   }
+  },
+  {
+   "place_id": 274169798,
+   "osm_type": "node",
+   "osm_id": 5788927212,
+   "lat": "64.5771537",
+   "lon": "40.5057965",
+   "category": "shop",
+   "type": "funeral_directors",
+   "addresstype": "shop",
+   "name": "Акрополь",
+   "display_name": "Акрополь, Архангельск, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Архангельская область",
+    "region": "Северо-Западный федеральный округ",
+    "city": "Архангельск",
+    "road": "улица Беломорской Флотилии",
+    "house_number": "5"
+   }
+  }
+ ],
+ "тадж-махал": [
+  {
+   "place_id": 248674865,
+   "osm_type": "way",
+   "osm_id": 375257537,
+   "lat": "27.1750075",
+   "lon": "78.0421013",
+   "category": "tourism",
+   "type": "attraction",
+   "addresstype": "tourism",
+   "name": "Тадж-Махал",
+   "display_name": "Тадж-Махал, Агра, Индия",
+   "address": {
+    "country_code": "in",
+    "country": "Индия",
+    "state": "Уттар-Прадеш",
+    "city": "Агра",
+    "road": "Taj East Gate Road"
    }
   }
  ],
  "мачу-пикчу": [
   {
-   "place_id": 1105,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 3434786,
    "osm_type": "way",
-   "osm_id": 1106,
-   "lat": "-13.1631000",
-   "lon": "-72.5450000",
+   "osm_id": 157376572,
+   "lat": "-13.1643410",
+   "lon": "-72.5450094",
    "category": "historic",
    "type": "archaeological_site",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "historic",
    "name": "Мачу-Пикчу",
-   "display_name": "Мачу-Пикчу, Перу",
+   "display_name": "Мачу-Пикчу, Machupicchu, Перу",
    "address": {
+    "country_code": "pe",
     "country": "Перу",
-    "country_code": "pe"
+    "state": "Куско",
+    "region": "Urubamba",
+    "city": "Machupicchu",
+    "town": "Мачупикчу-Пуэбло",
+    "road": "Carretera Hiram Bingham"
+   }
+  },
+  {
+   "place_id": 3467405,
+   "osm_type": "node",
+   "osm_id": 7107582760,
+   "lat": "-13.1627841",
+   "lon": "-72.5453556",
+   "category": "place",
+   "type": "locality",
+   "addresstype": "locality",
+   "name": "Мачу-Пикчу",
+   "display_name": "Мачу-Пикчу, Machupicchu, Перу",
+   "address": {
+    "country_code": "pe",
+    "country": "Перу",
+    "state": "Куско",
+    "region": "Urubamba",
+    "city": "Machupicchu",
+    "town": "Мачупикчу-Пуэбло",
+    "hamlet": "Сан-Мигель"
    }
   }
  ],
  "петергоф": [
   {
-   "place_id": 1108,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 169800180,
    "osm_type": "relation",
-   "osm_id": 1109,
-   "lat": "59.8833000",
-   "lon": "29.9000000",
+   "osm_id": 367377,
+   "lat": "59.8818470",
+   "lon": "29.9120410",
    "category": "boundary",
    "type": "administrative",
-   "place_rank": 16,
-   "importance": 0.5,
    "addresstype": "town",
    "name": "Петергоф",
-   "display_name": "Петергоф, Санкт-Петербург, Россия",
+   "display_name": "Петергоф, Петергоф, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
-    "state": "Санкт-Петербург"
+    "country": "Россия",
+    "state": "Санкт-Петербург",
+    "region": "Северо-Западный федеральный округ",
+    "town": "Петергоф"
+   }
+  },
+  {
+   "place_id": 199084851,
+   "osm_type": "way",
+   "osm_id": 1293632037,
+   "lat": "61.6765212",
+   "lon": "50.8206951",
+   "category": "landuse",
+   "type": "residential",
+   "addresstype": "residential",
+   "name": "Петергоф",
+   "display_name": "Петергоф, Сыктывкар, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Республика Коми",
+    "region": "Северо-Западный федеральный округ",
+    "city": "Сыктывкар"
    }
   }
  ],
  "стадион лужники": [
   {
-   "place_id": 1112,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1113,
-   "lat": "55.7158000",
-   "lon": "37.5537000",
-   "category": "leisure",
-   "type": "stadium",
-   "place_rank": 30,
-   "importance": 0.5,
-   "addresstype": "leisure",
-   "name": "Лужники",
-   "display_name": "Лужники, улица Лужники, Москва, Россия",
+   "place_id": 194476551,
+   "osm_type": "node",
+   "osm_id": 2062598458,
+   "lat": "55.7169611",
+   "lon": "37.5676464",
+   "category": "highway",
+   "type": "bus_stop",
+   "addresstype": "highway",
+   "name": "Стадион «Лужники»",
+   "display_name": "Стадион «Лужники», Москва, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "Комсомольский проспект"
+   }
+  },
+  {
+   "place_id": 196146126,
+   "osm_type": "node",
+   "osm_id": 2062596420,
+   "lat": "55.7149486",
+   "lon": "37.5663516",
+   "category": "highway",
+   "type": "bus_stop",
+   "addresstype": "highway",
+   "name": "Стадион «Лужники»",
+   "display_name": "Стадион «Лужники», Москва, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "Лужнецкий метромост"
+   }
+  },
+  {
+   "place_id": 197244989,
+   "osm_type": "node",
+   "osm_id": 9933958055,
+   "lat": "55.7140488",
+   "lon": "37.5667581",
+   "category": "highway",
+   "type": "bus_stop",
+   "addresstype": "highway",
+   "name": "Стадион «Лужники»",
+   "display_name": "Стадион «Лужники», Москва, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
     "city": "Москва",
     "road": "улица Лужники"
    }
   }
  ],
+ "стадион камп ноу": [
+  {
+   "place_id": 83631530,
+   "osm_type": "way",
+   "osm_id": 34607291,
+   "lat": "41.3808806",
+   "lon": "2.1228182",
+   "category": "leisure",
+   "type": "stadium",
+   "addresstype": "leisure",
+   "name": "Спотифа́й Камп Ноу",
+   "display_name": "Спотифа́й Камп Ноу, Барселона, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Каталония",
+    "city": "Барселона",
+    "road": "Avinguda de Joan XXIII"
+   }
+  }
+ ],
+ "музей ван гога": [
+  {
+   "place_id": 157115756,
+   "osm_type": "relation",
+   "osm_id": 6577680,
+   "lat": "52.3583673",
+   "lon": "4.8810900",
+   "category": "tourism",
+   "type": "museum",
+   "addresstype": "tourism",
+   "name": "Музей Ван Гога",
+   "display_name": "Музей Ван Гога, Амстердам, Нидерланды",
+   "address": {
+    "country_code": "nl",
+    "country": "Нидерланды",
+    "state": "Северная Голландия",
+    "region": "Нидерланды",
+    "city": "Амстердам",
+    "municipality": "Amsterdam",
+    "road": "Paulus Potterstraat",
+    "house_number": "7"
+   }
+  }
+ ],
  "собор святого петра": [
   {
-   "place_id": 1123,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 81207691,
    "osm_type": "way",
-   "osm_id": 1124,
-   "lat": "41.9022000",
-   "lon": "12.4539000",
+   "osm_id": 244159210,
+   "lat": "41.9021569",
+   "lon": "12.4537105",
    "category": "amenity",
    "type": "place_of_worship",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "amenity",
    "name": "Собор Святого Петра",
-   "display_name": "Собор Святого Петра, Ватикан, Ватикан",
+   "display_name": "Собор Святого Петра, Ватикан",
    "address": {
-    "country": "Ватикан",
     "country_code": "va",
-    "city": "Ватикан"
+    "country": "Ватикан",
+    "road": "Piazza San Pietro"
    }
   },
   {
-   "place_id": 1125,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 91320661,
    "osm_type": "way",
-   "osm_id": 1126,
-   "lat": "46.2011000",
-   "lon": "6.1484000",
+   "osm_id": 397737238,
+   "lat": "46.2010858",
+   "lon": "6.1484997",
    "category": "amenity",
    "type": "place_of_worship",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "amenity",
-   "name": "Собор Святого Петра",
-   "display_name": "Собор Святого Петра, Женева, Швейцария",
+   "name": "Кафедральный собор Святого Петра",
+   "display_name": "Кафедральный собор Святого Петра, Женева, Швейцария",
    "address": {
-    "country": "Швейцария",
     "country_code": "ch",
-    "city": "Женева"
+    "country": "Швейцария",
+    "state": "Женева",
+    "city": "Женева",
+    "road": "Cour de Saint-Pierre",
+    "house_number": "8"
+   }
+  },
+  {
+   "place_id": 70287483,
+   "osm_type": "way",
+   "osm_id": 80652874,
+   "lat": "47.7969899",
+   "lon": "13.0448145",
+   "category": "amenity",
+   "type": "place_of_worship",
+   "addresstype": "amenity",
+   "name": "Stiftskirche Sankt Peter",
+   "display_name": "Stiftskirche Sankt Peter, Зальцбург, Австрия",
+   "address": {
+    "country_code": "at",
+    "country": "Австрия",
+    "state": "Зальцбург",
+    "city": "Зальцбург",
+    "road": "St.-Peter-Bezirk",
+    "house_number": "1A"
+   }
+  }
+ ],
+ "площадь святого марка": [
+  {
+   "place_id": 433762232,
+   "osm_type": "way",
+   "osm_id": 1583849372,
+   "lat": "45.8163302",
+   "lon": "15.9736427",
+   "category": "place",
+   "type": "square",
+   "addresstype": "square",
+   "name": "Площадь Святого Марка",
+   "display_name": "Площадь Святого Марка, Город Загреб, Хорватия",
+   "address": {
+    "country_code": "hr",
+    "country": "Хорватия",
+    "city": "Город Загреб"
+   }
+  },
+  {
+   "place_id": 79471899,
+   "osm_type": "way",
+   "osm_id": 142823737,
+   "lat": "45.8161956",
+   "lon": "15.9732984",
+   "category": "highway",
+   "type": "residential",
+   "addresstype": "residential",
+   "name": "Площадь Святого Марка",
+   "display_name": "Площадь Святого Марка, Город Загреб, Хорватия",
+   "address": {
+    "country_code": "hr",
+    "country": "Хорватия",
+    "city": "Город Загреб",
+    "road": "Площадь Святого Марка"
    }
   }
  ],
  "кремль": [
   {
-   "place_id": 1132,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1133,
-   "lat": "55.7520000",
-   "lon": "37.6175000",
-   "category": "historic",
-   "type": "castle",
-   "place_rank": 30,
-   "importance": 0.5,
-   "addresstype": "historic",
-   "name": "Московский Кремль",
-   "display_name": "Московский Кремль, Москва, Россия",
+   "place_id": 196641466,
+   "osm_type": "relation",
+   "osm_id": 7042001,
+   "lat": "54.1950973",
+   "lon": "37.6203201",
+   "category": "place",
+   "type": "neighbourhood",
+   "addresstype": "neighbourhood",
+   "name": "Кремль",
+   "display_name": "Кремль, Тула, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
-    "city": "Москва"
+    "country": "Россия",
+    "state": "Тульская область",
+    "region": "Центральный федеральный округ",
+    "city": "Тула"
    }
   },
   {
-   "place_id": 1134,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1135,
-   "lat": "55.7996000",
-   "lon": "49.1064000",
-   "category": "historic",
-   "type": "castle",
-   "place_rank": 30,
-   "importance": 0.5,
-   "addresstype": "historic",
-   "name": "Казанский Кремль",
-   "display_name": "Казанский Кремль, Казань, Россия",
+   "place_id": 273136498,
+   "osm_type": "relation",
+   "osm_id": 3735028,
+   "lat": "65.0221405",
+   "lon": "35.7103677",
+   "category": "place",
+   "type": "village",
+   "addresstype": "village",
+   "name": "Соловецкий",
+   "display_name": "Соловецкий, Соловецкий, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
-    "city": "Казань"
+    "country": "Россия",
+    "state": "Архангельская область",
+    "region": "Северо-Западный федеральный округ",
+    "village": "Соловецкий"
+   }
+  },
+  {
+   "place_id": 261774447,
+   "osm_type": "node",
+   "osm_id": 8325196238,
+   "lat": "59.2898659",
+   "lon": "162.1702193",
+   "category": "natural",
+   "type": "peak",
+   "addresstype": "peak",
+   "name": "Кремль",
+   "display_name": "Кремль, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Камчатский край",
+    "region": "Дальневосточный федеральный округ",
+    "municipality": "сельское поселение Оссора"
+   }
+  },
+  {
+   "place_id": 271171301,
+   "osm_type": "node",
+   "osm_id": 6094373896,
+   "lat": "47.5892088",
+   "lon": "142.1350701",
+   "category": "natural",
+   "type": "peak",
+   "addresstype": "peak",
+   "name": "Кремль",
+   "display_name": "Кремль, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Сахалинская область",
+    "region": "Дальневосточный федеральный округ"
+   }
+  },
+  {
+   "place_id": 272430016,
+   "osm_type": "node",
+   "osm_id": 9019547057,
+   "lat": "62.0371497",
+   "lon": "152.0790082",
+   "category": "natural",
+   "type": "peak",
+   "addresstype": "peak",
+   "name": "Кремль",
+   "display_name": "Кремль, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Магаданская область",
+    "region": "Дальневосточный федеральный округ"
+   }
+  },
+  {
+   "place_id": 218707722,
+   "osm_type": "node",
+   "osm_id": 5562043284,
+   "lat": "54.9107100",
+   "lon": "110.5691730",
+   "category": "mountain_pass",
+   "type": "yes",
+   "addresstype": "mountain_pass",
+   "name": "Кремль",
+   "display_name": "Кремль, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Бурятия",
+    "region": "Дальневосточный федеральный округ",
+    "municipality": "Межселенные территории"
+   }
+  },
+  {
+   "place_id": 196956556,
+   "osm_type": "node",
+   "osm_id": 1448798779,
+   "lat": "52.9300134",
+   "lon": "35.3111694",
+   "category": "place",
+   "type": "hamlet",
+   "addresstype": "hamlet",
+   "name": "Кремль",
+   "display_name": "Кремль, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Орловская область",
+    "region": "Центральный федеральный округ",
+    "hamlet": "Кремль",
+    "municipality": "Хотьковское сельское поселение"
+   }
+  },
+  {
+   "place_id": 430647643,
+   "osm_type": "node",
+   "osm_id": 14313512802,
+   "lat": "61.4452300",
+   "lon": "156.3901100",
+   "category": "mountain_pass",
+   "type": "yes",
+   "addresstype": "mountain_pass",
+   "name": "Кремль",
+   "display_name": "Кремль, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Магаданская область",
+    "region": "Дальневосточный федеральный округ"
    }
   }
  ],
  "собор василия блаженного": [
   {
-   "place_id": 1138,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
-   "osm_type": "way",
-   "osm_id": 1139,
-   "lat": "55.7525300",
-   "lon": "37.6230800",
+   "place_id": 195047248,
+   "osm_type": "relation",
+   "osm_id": 3030568,
+   "lat": "55.7524736",
+   "lon": "37.6231624",
    "category": "amenity",
    "type": "place_of_worship",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "amenity",
-   "name": "Покровский собор",
-   "display_name": "Покровский собор, Москва, Россия",
+   "name": "Собор Василия Блаженного",
+   "display_name": "Собор Василия Блаженного, Москва, Россия",
    "address": {
-    "country": "Россия",
     "country_code": "ru",
-    "city": "Москва"
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "house_number": "2"
+   }
+  }
+ ],
+ "гора фудзи": [
+  {
+   "place_id": 262657000,
+   "osm_type": "node",
+   "osm_id": 7154109297,
+   "lat": "35.5112564",
+   "lon": "138.8020363",
+   "category": "natural",
+   "type": "peak",
+   "addresstype": "peak",
+   "name": "гора Аракура",
+   "display_name": "гора Аракура, Фудзиёсида, Япония",
+   "address": {
+    "country_code": "jp",
+    "country": "Япония",
+    "city": "Фудзиёсида"
+   }
+  },
+  {
+   "place_id": 262761978,
+   "osm_type": "node",
+   "osm_id": 7154109296,
+   "lat": "35.5218639",
+   "lon": "138.7983968",
+   "category": "natural",
+   "type": "peak",
+   "addresstype": "peak",
+   "name": "гора Симояма",
+   "display_name": "гора Симояма, Фудзиёсида, Япония",
+   "address": {
+    "country_code": "jp",
+    "country": "Япония",
+    "city": "Фудзиёсида"
    }
   }
  ],
  "пражский град": [
   {
-   "place_id": 1142,
-   "licence": "Data © OpenStreetMap contributors, ODbL 1.0.",
+   "place_id": 430522019,
    "osm_type": "way",
-   "osm_id": 1143,
-   "lat": "50.0906000",
-   "lon": "14.4006000",
+   "osm_id": 1568419131,
+   "lat": "50.0908114",
+   "lon": "14.4005225",
    "category": "historic",
    "type": "castle",
-   "place_rank": 30,
-   "importance": 0.5,
    "addresstype": "historic",
    "name": "Пражский Град",
    "display_name": "Пражский Град, Прага, Чехия",
    "address": {
-    "country": "Чехия",
     "country_code": "cz",
+    "country": "Чехия",
+    "city": "Прага",
+    "road": "Площадь У Святого Георгия"
+   }
+  }
+ ],
+ "голден гейт": [
+  {
+   "place_id": 194436620,
+   "osm_type": "way",
+   "osm_id": 591891569,
+   "lat": "55.7461898",
+   "lon": "37.6822144",
+   "category": "building",
+   "type": "commercial",
+   "addresstype": "building",
+   "name": "Бизнес-центр \"Голден Гейт\"",
+   "display_name": "Бизнес-центр \"Голден Гейт\", Москва, Россия",
+   "address": {
+    "country_code": "ru",
+    "country": "Россия",
+    "state": "Москва",
+    "region": "Центральный федеральный округ",
+    "city": "Москва",
+    "road": "бульвар Энтузиастов",
+    "house_number": "2"
+   }
+  },
+  {
+   "place_id": 170861677,
+   "osm_type": "way",
+   "osm_id": 1005765118,
+   "lat": "53.8686278",
+   "lon": "27.5342662",
+   "category": "building",
+   "type": "apartments",
+   "addresstype": "building",
+   "name": "Голден-Гейт Парк",
+   "display_name": "Голден-Гейт Парк, Минск, Беларусь",
+   "address": {
+    "country_code": "by",
+    "country": "Беларусь",
+    "city": "Минск",
+    "road": "улица Леонида Левина",
+    "house_number": "7"
+   }
+  }
+ ],
+ "милан": [
+  {
+   "place_id": 433299202,
+   "osm_type": "relation",
+   "osm_id": 44915,
+   "lat": "45.4641943",
+   "lon": "9.1896346",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Милан",
+   "display_name": "Милан, Милан, Италия",
+   "address": {
+    "country_code": "it",
+    "country": "Италия",
+    "region": "Ломбардия",
+    "city": "Милан",
+    "municipality": "Rodano"
+   }
+  },
+  {
+   "place_id": 75842172,
+   "osm_type": "relation",
+   "osm_id": 44881,
+   "lat": "45.4542119",
+   "lon": "9.1113510",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "county",
+   "name": "Милан",
+   "display_name": "Милан, Италия",
+   "address": {
+    "country_code": "it",
+    "country": "Италия",
+    "region": "Ломбардия"
+   }
+  }
+ ],
+ "прага": [
+  {
+   "place_id": 134225343,
+   "osm_type": "relation",
+   "osm_id": 435514,
+   "lat": "50.0874654",
+   "lon": "14.4212535",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Прага",
+   "display_name": "Прага, Прага, Чехия",
+   "address": {
+    "country_code": "cz",
+    "country": "Чехия",
     "city": "Прага"
+   }
+  }
+ ],
+ "вена": [
+  {
+   "place_id": 186114760,
+   "osm_type": "relation",
+   "osm_id": 109166,
+   "lat": "48.2083537",
+   "lon": "16.3725042",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Вена",
+   "display_name": "Вена, Вена, Австрия",
+   "address": {
+    "country_code": "at",
+    "country": "Австрия",
+    "city": "Вена"
+   }
+  }
+ ],
+ "лондон": [
+  {
+   "place_id": 416665509,
+   "osm_type": "relation",
+   "osm_id": 175342,
+   "lat": "51.5074456",
+   "lon": "-0.1277653",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Большой Лондон",
+   "display_name": "Большой Лондон, Большой Лондон, Соединённое Королевство",
+   "address": {
+    "country_code": "gb",
+    "country": "Соединённое Королевство",
+    "state": "Англия",
+    "city": "Большой Лондон"
+   }
+  },
+  {
+   "place_id": 369764566,
+   "osm_type": "relation",
+   "osm_id": 7485368,
+   "lat": "42.9836747",
+   "lon": "-81.2496068",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Лондон",
+   "display_name": "Лондон, Лондон, Канада",
+   "address": {
+    "country_code": "ca",
+    "country": "Канада",
+    "state": "Онтарио",
+    "city": "Лондон"
+   }
+  }
+ ],
+ "бернабэу": [
+  {
+   "place_id": 293731852,
+   "osm_type": "node",
+   "osm_id": 5310126819,
+   "lat": "40.4523667",
+   "lon": "-3.6907254",
+   "category": "railway",
+   "type": "station",
+   "addresstype": "railway",
+   "name": "Santiago Bernabéu",
+   "display_name": "Santiago Bernabéu, Мадрид, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Мадрид",
+    "city": "Мадрид",
+    "road": "Paseo de la Castellana"
+   }
+  },
+  {
+   "place_id": 434951816,
+   "osm_type": "way",
+   "osm_id": 1589917484,
+   "lat": "42.3463480",
+   "lon": "-8.3242985",
+   "category": "leisure",
+   "type": "park",
+   "addresstype": "park",
+   "name": "Merendero Casa de San Bernabéu",
+   "display_name": "Merendero Casa de San Bernabéu, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Галисия",
+    "municipality": "Avión"
+   }
+  },
+  {
+   "place_id": 293941274,
+   "osm_type": "node",
+   "osm_id": 1243398621,
+   "lat": "39.1753420",
+   "lon": "-0.4022638",
+   "category": "place",
+   "type": "locality",
+   "addresstype": "locality",
+   "name": "Sant Bernabeu",
+   "display_name": "Sant Bernabeu, Альсира, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Валенсия",
+    "region": "Рибера-Альта",
+    "town": "Альсира"
+   }
+  },
+  {
+   "place_id": 293468498,
+   "osm_type": "way",
+   "osm_id": 83133469,
+   "lat": "38.1893548",
+   "lon": "-0.5446028",
+   "category": "natural",
+   "type": "beach",
+   "addresstype": "beach",
+   "name": "Caletes de Santiago Bernabeu",
+   "display_name": "Caletes de Santiago Bernabeu, Santa Pola, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Валенсия",
+    "region": "Бах-Виналопо",
+    "town": "Santa Pola"
+   }
+  },
+  {
+   "place_id": 308407229,
+   "osm_type": "way",
+   "osm_id": 419102155,
+   "lat": "3.8644981",
+   "lon": "-76.3810513",
+   "category": "landuse",
+   "type": "meadow",
+   "addresstype": "meadow",
+   "name": "Cancha Sintética Santiago Bernabéu",
+   "display_name": "Cancha Sintética Santiago Bernabéu, Yotoco, Колумбия",
+   "address": {
+    "country_code": "co",
+    "country": "Колумбия",
+    "state": "Valle del Cauca",
+    "region": "RAP Pacífico",
+    "village": "Yotoco"
+   }
+  },
+  {
+   "place_id": 294251753,
+   "osm_type": "way",
+   "osm_id": 97259210,
+   "lat": "38.8663593",
+   "lon": "-1.0992092",
+   "category": "place",
+   "type": "square",
+   "addresstype": "square",
+   "name": "Plaza Santiago Bernabéu",
+   "display_name": "Plaza Santiago Bernabéu, Альманса, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Кастилия-Ла-Манча",
+    "town": "Альманса"
+   }
+  },
+  {
+   "place_id": 294896015,
+   "osm_type": "node",
+   "osm_id": 8954994428,
+   "lat": "38.4869463",
+   "lon": "-0.5360113",
+   "category": "place",
+   "type": "locality",
+   "addresstype": "locality",
+   "name": "Casa de Pepe Bernabeu",
+   "display_name": "Casa de Pepe Bernabeu, Xixona / Jijona, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Валенсия",
+    "region": "Алаканти",
+    "village": "Xixona / Jijona",
+    "hamlet": "Montnegre de Dalt"
+   }
+  },
+  {
+   "place_id": 296152745,
+   "osm_type": "way",
+   "osm_id": 303407846,
+   "lat": "40.4502797",
+   "lon": "-3.6890110",
+   "category": "highway",
+   "type": "residential",
+   "addresstype": "residential",
+   "name": "Calle de Santiago Bernabéu",
+   "display_name": "Calle de Santiago Bernabéu, Мадрид, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Мадрид",
+    "city": "Мадрид",
+    "road": "Calle de Santiago Bernabéu"
+   }
+  },
+  {
+   "place_id": 290064102,
+   "osm_type": "way",
+   "osm_id": 424844827,
+   "lat": "40.4497961",
+   "lon": "-3.6883518",
+   "category": "highway",
+   "type": "residential",
+   "addresstype": "residential",
+   "name": "Calle Santiago Bernabéu",
+   "display_name": "Calle Santiago Bernabéu, Мадрид, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Мадрид",
+    "city": "Мадрид",
+    "road": "Calle Santiago Bernabéu"
+   }
+  },
+  {
+   "place_id": 23290019,
+   "osm_type": "way",
+   "osm_id": 612431506,
+   "lat": "-33.7127940",
+   "lon": "150.8183713",
+   "category": "highway",
+   "type": "residential",
+   "addresstype": "residential",
+   "name": "Bernabeu Street",
+   "display_name": "Bernabeu Street, Сидней, Австралия",
+   "address": {
+    "country_code": "au",
+    "country": "Австралия",
+    "state": "Новый Южный Уэльс",
+    "city": "Сидней",
+    "road": "Bernabeu Street"
+   }
+  },
+  {
+   "place_id": 292840424,
+   "osm_type": "way",
+   "osm_id": 343432613,
+   "lat": "36.7106387",
+   "lon": "-4.4439767",
+   "category": "highway",
+   "type": "residential",
+   "addresstype": "residential",
+   "name": "Avenida Doctor Mañas Bernabeu",
+   "display_name": "Avenida Doctor Mañas Bernabeu, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Андалусия",
+    "municipality": "Малага",
+    "road": "Avenida Doctor Mañas Bernabeu"
+   }
+  },
+  {
+   "place_id": 291618153,
+   "osm_type": "way",
+   "osm_id": 95641772,
+   "lat": "38.3355748",
+   "lon": "-0.5099604",
+   "category": "highway",
+   "type": "tertiary",
+   "addresstype": "tertiary",
+   "name": "Carrer del Publicista Antonio Bernabéu",
+   "display_name": "Carrer del Publicista Antonio Bernabéu, Аликанте, Испания",
+   "address": {
+    "country_code": "es",
+    "country": "Испания",
+    "state": "Валенсия",
+    "region": "Алаканти",
+    "city": "Аликанте",
+    "road": "Carrer del Publicista Antonio Bernabéu"
+   }
+  }
+ ],
+ "ереван": [
+  {
+   "place_id": 432015698,
+   "osm_type": "relation",
+   "osm_id": 364087,
+   "lat": "40.1777112",
+   "lon": "44.5126233",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Ереван",
+   "display_name": "Ереван, Ереван, Армения",
+   "address": {
+    "country_code": "am",
+    "country": "Армения",
+    "city": "Ереван"
+   }
+  }
+ ],
+ "токио": [
+  {
+   "place_id": 261079222,
+   "osm_type": "relation",
+   "osm_id": 1543125,
+   "lat": "35.6768601",
+   "lon": "139.7638947",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "province",
+   "name": "Токио",
+   "display_name": "Токио, Япония",
+   "address": {
+    "country_code": "jp",
+    "country": "Япония"
+   }
+  }
+ ],
+ "пекин": [
+  {
+   "place_id": 216697945,
+   "osm_type": "relation",
+   "osm_id": 912940,
+   "lat": "39.9057136",
+   "lon": "116.3912972",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Пекин",
+   "display_name": "Пекин, Пекин, Китай",
+   "address": {
+    "country_code": "cn",
+    "country": "Китай",
+    "city": "Пекин"
+   }
+  }
+ ],
+ "сеул": [
+  {
+   "place_id": 222636365,
+   "osm_type": "relation",
+   "osm_id": 2297418,
+   "lat": "37.5666791",
+   "lon": "126.9782914",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Сеул",
+   "display_name": "Сеул, Сеул, Республика Корея",
+   "address": {
+    "country_code": "kr",
+    "country": "Республика Корея",
+    "city": "Сеул"
+   }
+  }
+ ],
+ "лиссабон": [
+  {
+   "place_id": 298412744,
+   "osm_type": "relation",
+   "osm_id": 5400890,
+   "lat": "38.7077507",
+   "lon": "-9.1365919",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "city",
+   "name": "Лиссабон",
+   "display_name": "Лиссабон, Лиссабон, Португалия",
+   "address": {
+    "country_code": "pt",
+    "country": "Португалия",
+    "city": "Лиссабон"
+   }
+  },
+  {
+   "place_id": 298632615,
+   "osm_type": "relation",
+   "osm_id": 2897141,
+   "lat": "38.9952469",
+   "lon": "-9.1435928",
+   "category": "boundary",
+   "type": "administrative",
+   "addresstype": "county",
+   "name": "Лиссабон",
+   "display_name": "Лиссабон, Португалия",
+   "address": {
+    "country_code": "pt",
+    "country": "Португалия"
    }
   }
  ]

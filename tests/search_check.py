@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Автопроверка поиска (js/geo.js): tests/search-cases.json на записанных ответах tests/fixtures/ — без сети.
-Фикстуры синтетические (составлены по формату Photon / Nominatim / MediaWiki API), см. поле _note в них.
+v70: фикстуры — живые ответы Photon / Nominatim / ru.wikipedia (сняты 05.12.2026 теми же URL, что строит geo.js), см. поле _note в них.
 Запуск из корня проекта: python3 tests/search_check.py"""
 import os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))

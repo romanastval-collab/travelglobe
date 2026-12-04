@@ -5,7 +5,12 @@ const dir = new URL('.', import.meta.url);
 const load = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
 const fx = { photon: load('fixtures/photon.json'), nominatim: load('fixtures/nominatim.json'), wikipedia: load('fixtures/wikipedia.json') };
 const { cases } = load('search-cases.json');
-const names = Object.fromEntries(load('../data/catalog.json').catalog.map(c => [c[0], c[2]]));
+const catalog = load('../data/catalog.json').catalog;
+const names = Object.fromEntries(catalog.map(c => [c[0], c[2]]));
+// v70: страна по точке — как в приложении (geo.locate в app.js): сначала по контуру (data/borders-lo.json), потом по коду из статьи
+const borders = load('../data/borders-lo.json'), isoById = Object.fromEntries(catalog.map(c => [c[1], c[0]]));
+const inRing = (r, x, y) => { let k = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > y) !== (r[j + 1] > y) && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) k = !k; return k; };
+const countryAt = (lat, lon) => { for (const [id, rings] of Object.entries(borders)) if (isoById[id] && rings.some(r => inRing(r, lon, lat))) return isoById[id]; return null; };
 
 // очередь Nominatim ждёт 1,1 с между запросами — в тесте ждать незачем
 const st = globalThis.setTimeout;
@@ -30,7 +35,7 @@ globalThis.fetch = async (url, { signal } = {}) => {
 };
 
 const { geo, placeWord } = await import('../js/geo.js');
-geo.locate = (lat, lon, iso2) => iso2 && names[iso2] ? { iso2, country: names[iso2] } : null;
+geo.locate = (lat, lon, iso2) => { const cc = countryAt(lat, lon) || (iso2 && names[iso2] ? iso2 : null); return cc ? { iso2: cc, country: names[cc] } : null; };
 
 let fail = 0;
 for (const c of cases) {
@@ -39,7 +44,7 @@ for (const c of cases) {
   const tag = `${method} «${c.q}»${c.wiki ? ' [wiki ' + c.wiki + ']' : ''}${c.offline ? ' [offline]' : ''}`;
   const t0 = Date.now();
   let res, err;
-  try { res = await geo[method](c.q, {}); } catch (e) { err = e; }
+  try { res = await geo[method](c.q, c.opts || {}); } catch (e) { err = e; }
   const bad = [];
   if (c.error) { if (!err || err.code !== c.error) bad.push(`ждали ошибку ${c.error}, получили ${err ? err.code || err : 'результаты'}`); }
   else if (err) bad.push('ошибка ' + (err.code || err));
@@ -58,6 +63,9 @@ for (const c of cases) {
     }
     if (c.top3 && !res.slice(0, 3).some(r => r.name.startsWith(c.top3))) bad.push(`«${c.top3}» нет в топ-3: ${res.slice(0, 3).map(r => r.name).join(' | ')}`);
     if (c.absent && res.some(r => r.name === c.absent)) bad.push(`лишний «${c.absent}»`);
+    if (c.absentKind) { const [k, cc] = c.absentKind.split(':'); if (res.some(r => r.kind === k && r.iso2 === cc)) bad.push(`лишний ${k} из ${cc}`); }
+    // v70: выбор строки — geo.resolve не должен увести в другую точку или страну (у Википедии своего resolve нет)
+    if (c.resolve && f) { const r = await geo.resolve(f, {}); if (r.kind !== f.kind || r.lat !== f.lat || r.lon !== f.lon || r.iso2 !== f.iso2 || r.name !== f.name) bad.push(`resolve изменил строку: ${row(r)} [${r.iso2}] ${r.lat},${r.lon}`); }
     if (!c.offline && !calls.includes('ru.wikipedia.org') && c.q.length >= 3) bad.push('Википедию не спросили');
     if (bad.length) bad.push('выдача: ' + res.slice(0, 4).map(row).join(' | '));
   }
