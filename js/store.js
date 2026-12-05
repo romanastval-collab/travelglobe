@@ -1,11 +1,38 @@
 // Данные: путешествия в localStorage (формат совместим с travel-data.json из iOS-версии), фото в IndexedDB.
 const KEY = 'moy-globus-data-v1';
-const UNDO_KEY = 'world-undo-v1';   // данные до последнего восстановления или удаления — чтобы можно было вернуть
+const UNDO_KEY = 'world-undo-v1';   // до v72: данные до последнего восстановления; теперь только удаляем
 
 export const CONTINENTS = {
   europe: 'Европа', asia: 'Азия', africa: 'Африка',
-  northAmerica: 'Северная Америка', southAmerica: 'Южная Америка', oceania: 'Океания',
+  northAmerica: 'Северная Америка', southAmerica: 'Южная Америка', oceania: 'Океания', antarctica: 'Антарктида',
 };
+// v72 (решение Романа): страна в списках стоит в своём континенте (Россия — Европа), а в подсчёте континентов
+// («на скольких был», «X из N» и полоски) засчитывается и по городам: Россия восточнее Урала, азиатская Турция и Синай —
+// Азия, Казахстан западнее реки Урал — Европа. Одна функция — для шапки, «Стран», «Пути», паспорта и карточек.
+const lerp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return pts[pts.length - 1][1]; };
+function trAsia(lat, lon) {
+  if (lon > (lat > 41 ? 29 + (lat - 41) * 0.55 : 29)) return true;   // восточнее Босфора
+  if (lat < 39.9) return true;                                         // южнее проливов — Анатолия
+  if (lat >= 40.6) return false;                                       // Восточная Фракия — Европа
+  return lon > lerp(lat, [[40.0, 26.2], [40.15, 26.395], [40.25, 26.5], [40.4, 26.75], [40.45, 26.9], [40.6, 27.0]]);   // восточнее Дарданелл
+}
+const PARTS = {
+  RU: { k: 'asia', f: (lat, lon) => lon > 60 || lon < -160 },     // восточнее Урала и Чукотка за 180°
+  TR: { k: 'asia', f: trAsia },
+  KZ: { k: 'europe', f: (lat, lon) => lon < 51.5 },               // западнее реки Урал
+  EG: { k: 'asia', f: (lat, lon) => lat < 31.5 && lon > (lat < 30.2 ? 32.6 : 32.35) },   // Синай
+};
+// континент города (точки) страны c
+export function cityContinent(c, x) {
+  const r = PARTS[c.iso2];
+  return r && x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && r.f(x.lat, x.lon) ? r.k : c.continent;
+}
+// все континенты, где был человек в этой стране: свой континент страны + континенты её городов
+export function countryContinents(c) {
+  const out = new Set(c.continent ? [c.continent] : []);
+  for (const x of c.cities || []) { const k = cityContinent(c, x); if (k) out.add(k); }
+  return out;
+}
 export const STATUS = {
   visited: { title: 'Были', color: '#D97706' },
   lived: { title: 'Жили', color: '#F4D6B0' },
@@ -47,8 +74,12 @@ export class Store {
     this.catalog = catalog.map(([iso2, id, name, continent, region, un]) => ({ iso2, id, name, continent, region, un }));
     this.byId = new Map(this.catalog.map(c => [c.id, c]));
     this.byIso = new Map(this.catalog.map(c => [c.iso2, c]));
+    // v72: знаменатель — весь каталог (территории — тоже страны); страна в двух частях света входит в оба континента
     this.continentTotals = {};
-    for (const c of this.catalog) if (c.un) this.continentTotals[c.continent] = (this.continentTotals[c.continent] || 0) + 1;
+    for (const c of this.catalog) {
+      this.continentTotals[c.continent] = (this.continentTotals[c.continent] || 0) + 1;
+      const p = PARTS[c.iso2]; if (p && p.k !== c.continent) this.continentTotals[p.k] = (this.continentTotals[p.k] || 0) + 1;
+    }
     this.listeners = new Set();
     this.data = this.load();
   }
@@ -57,11 +88,12 @@ export class Store {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
-        try { return normalize(JSON.parse(raw)); }
+        try { return this.canon(normalize(JSON.parse(raw))); }
         catch (e) {
-          // Данные не прочитались: не теряем их — откладываем сырую строку отдельно и предупреждаем
+          // Данные не прочитались: не теряем их — откладываем сырую строку отдельно и предупреждаем.
+          // v72: если отложить не удалось (обычно — нет места), ничего не пишем поверх, пока данные не заменит копия
           console.warn(e);
-          try { localStorage.setItem(KEY + '-corrupt-' + new Date().toISOString().slice(0, 10), raw); } catch { }
+          try { localStorage.setItem(KEY + '-corrupt-' + new Date().toISOString().slice(0, 10), raw); } catch { this.readOnly = true; }
           this.loadError = true;
         }
       }
@@ -69,29 +101,22 @@ export class Store {
     // новый пользователь: дома нет, пока сам не укажет (раньше подставлялась Москва)
     return { home: null, ownerName: null, countries: [] };
   }
+  // v72: название, континент, регион и признак территории — всегда из каталога, а не из файла или старых данных
+  canon(d) {
+    for (const c of d.countries) { const k = this.byId.get(c.id); if (k) Object.assign(c, { iso2: k.iso2, name: k.name, continent: k.continent, region: k.region, un: k.un }); }
+    return d;
+  }
   save() {
+    if (this.readOnly) { dispatchEvent(new CustomEvent('world-error', { detail: 'Изменение не сохранено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Профиле или освободите место и откройте World снова' })); this.emit(); return; }
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в Профиле' })); }
     this.emit();
   }
   onChange(f) { this.listeners.add(f); }
   emit() { for (const f of this.listeners) f(); }
 
-  // ——— «Вернуть как было»: перед восстановлением копии или удалением всего запоминаем текущие данные
-  remember(reason) {
-    try { localStorage.setItem(UNDO_KEY, JSON.stringify({ at: Date.now(), reason, data: this.data })); return true; }
-    catch (e) { console.warn(e); return false; }
-  }
-  get undoInfo() {
-    try { const u = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null'); return u && u.data && Array.isArray(u.data.countries) ? u : null; } catch { return null; }
-  }
-  // Меняем местами текущие данные и запомненные — так «вернуть» тоже можно отменить
-  undo() {
-    const u = this.undoInfo; if (!u) return false;
-    const cur = this.data;
-    this.replace(u.data);
-    try { localStorage.setItem(UNDO_KEY, JSON.stringify({ at: Date.now(), reason: 'undo', data: cur })); } catch { }
-    return true;
-  }
+  // v72: «Вернуть как было» после восстановления убран (кнопки не было, а полная копия старых данных занимала место
+  // и хранила то, что человек считал заменённым). Хвосты прошлых версий чистим при запуске.
+  dropUndo() { try { localStorage.removeItem(UNDO_KEY); } catch { } }
 
   // v58: «Удалить все данные» — все ключи приложения в localStorage (данные, «вернуть как было», отложенные битые копии,
   // дата копии, настройки вида), затем пустые данные. Ничего личного на телефоне не остаётся.
@@ -101,10 +126,10 @@ export class Store {
   }
   // Сначала пишем в localStorage, и только если удалось — меняем данные в памяти.
   replace(data) {
-    const prev = this.data, next = normalize(data);
+    const prev = this.data, next = this.canon(normalize(data));
     try { localStorage.setItem(KEY, JSON.stringify(next)); }
     catch (e) { throw new Error('Не хватает места для данных. Освободите место на телефоне и повторите'); }
-    this.data = next; this.emit();
+    this.data = next; this.readOnly = false; this.emit();
     return prev;
   }
 
@@ -143,11 +168,25 @@ export class Store {
       if (!cat) return null;
       c = this.addCountry(cat, status);
     }
-    const ex = c.cities.find(x => x.name.toLowerCase() === city.name.toLowerCase());
+    // v72: тот же город — только тёзка ближе 20 км; дальний тёзка (второй Портленд) — отдельный город с уточнением
+    const ex = this.sameCity(c, city.name, city);
+    let name = ex ? ex.name : this.freeName(c, city.name, city.hint);
     if (ex) { ex.years = uniq([...(ex.years || []), ...(city.years || [])]); }
-    else c.cities.push({ name: city.name, lat: city.lat, lon: city.lon, note: city.note || undefined, years: uniq(city.years || []) });
+    else c.cities.push({ name, lat: city.lat, lon: city.lon, note: city.note || undefined, years: uniq(city.years || []) });
     this.save();
-    return c;
+    return name;
+  }
+  sameCity(c, name, pt) {
+    const n = String(name || '').toLowerCase();
+    return (c && c.cities.find(x => x.name.toLowerCase() === n && (!pt || !Number.isFinite(pt.lat) || distanceKm(x, pt) < 20))) || null;
+  }
+  // имя, которого ещё нет в стране: «Портленд» → «Портленд (Мэн)» → «Портленд (2)»
+  freeName(c, name, hint) {
+    const has = (n) => !!c && c.cities.some(x => x.name.toLowerCase() === n.toLowerCase());
+    if (!has(name)) return name;
+    const h = hint && hint.toLowerCase() !== name.toLowerCase() ? `${name} (${hint})`.slice(0, 80) : null;
+    if (h && !has(h)) return h;
+    for (let i = 2; ; i++) { const n = `${name.slice(0, 74)} (${i})`; if (!has(n)) return n; }
   }
   setStatus(id, status) { const c = this.country(id); if (c) { c.status = status; this.save(); } }
   setCountryYears(id, years) { const c = this.country(id); if (c) { c.years = uniq(years); this.save(); } }
@@ -175,11 +214,16 @@ export class Store {
   setGender(g) { this.data.gender = g === 'm' || g === 'f' ? g : null; applyGender(this.data.gender); this.save(); }
 
   // ——— статистика
-  get unCount() { return this.countries.filter(c => c.un).length; }
-  get worldPercent() { return Math.round(this.unCount / 195 * 100); }
+  // v72 (решение Романа): все отметки — страны; территории (Гонконг, Гренландия…) считаются так же. Знаменатель — весь
+  // каталог. Шапка, паспорт, «Путь», карточки, «% мира» и «X из N» берут одни и те же числа отсюда.
+  get countryCount() { return this.countries.length; }
+  get worldPercent() { const n = this.countries.length; return n ? Math.max(1, Math.round(n / this.catalog.length * 100)) : 0; }
   get cityCount() { return this.countries.reduce((s, c) => s + c.cities.length, 0); }
-  get continentsVisited() { return new Set(this.countries.map(c => c.continent)).size; }
+  get continentSet() { const s = new Set(); for (const c of this.countries) for (const k of countryContinents(c)) s.add(k); return s; }
+  get continentsVisited() { return this.continentSet.size; }
   inContinent(k) { return this.countries.filter(c => c.continent === k).sort(byName); }
+  // сколько стран засчитано континенту (с городами в другой части света — тоже)
+  continentCount(k) { return this.countries.filter(c => countryContinents(c).has(k)).length; }
   isHome(city) { return !!this.data.home && distanceKm(city, this.data.home) < 25; }
   get awayCities() {
     const out = [];
@@ -312,7 +356,7 @@ export class Photos {
       r.onupgradeneeded = (ev) => {
         const db = r.result;
         if (!db.objectStoreNames.contains('photos')) { const s = db.createObjectStore('photos', { keyPath: 'id' }); s.createIndex('country', 'country'); }
-        if (!db.objectStoreNames.contains('trash')) db.createObjectStore('trash', { keyPath: 'id' });   // фото до восстановления копии
+        if (!db.objectStoreNames.contains('trash')) db.createObjectStore('trash', { keyPath: 'id' });   // до v72: фото до восстановления копии; теперь только очищаем
       };
       r.onsuccess = () => { this.db = r.result; res(); };
       r.onerror = () => rej(r.error);
@@ -400,25 +444,6 @@ export class Photos {
     for (const p of this.cache) if (p.country === country && p.city === from) p.city = to;
   }
   async snapshot() { return this.tx('readonly', s => s.getAll()); }
-  // Отложить все текущие фото в «корзину» (одна транзакция) — перед заменой из копии
-  stash() {
-    return new Promise((res, rej) => {
-      const t = this.db.transaction(['photos', 'trash'], 'readwrite'), src = t.objectStore('photos'), dst = t.objectStore('trash');
-      dst.clear(); const q = src.getAll(); q.onsuccess = () => { for (const r of q.result) dst.put(r); };
-      t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Не хватает места на телефоне'));
-    });
-  }
-  // Поменять местами текущие фото и отложенные (для «Вернуть как было»)
-  swapTrash() {
-    return new Promise((res, rej) => {
-      const t = this.db.transaction(['photos', 'trash'], 'readwrite'), a = t.objectStore('photos'), b = t.objectStore('trash');
-      const qa = a.getAll(), qb = b.getAll(); let n = 0, cur, old;
-      const go = () => { if (++n < 2) return; a.clear(); b.clear(); for (const r of old) a.put(r); for (const r of cur) b.put(r);
-        this._reset(old); };
-      qa.onsuccess = () => { cur = qa.result; go(); }; qb.onsuccess = () => { old = qb.result; go(); };
-      t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Не хватает места на телефоне'));
-    });
-  }
   // Замена всех фото ОДНОЙ транзакцией IndexedDB: при нехватке места откатывается целиком.
   async replaceAll(items, raw = false) {
     const recs = raw ? items : items.map(r => ({ id: uuid(), country: r.country, city: r.city, added: Date.now(), ...r.meta, blob: r.blob, thumb: r.thumb }));
@@ -563,45 +588,57 @@ function imageSize(u) {
   }
   return null;
 }
-export async function restoreBackup(json, store, photos, onProgress) {
+// v72: один разбор файла для окна и для восстановления — окно всегда говорит правду. Заголовки всех фото проверяются
+// здесь, ДО «Сохранить копию текущих»: битое фото — ошибка сразу после выбора файла.
+function parseBackup(json, store) {
   const data = json && json.app === 'moy-globus' ? json.data : json;   // поддерживаем и travel-data.json из iOS
   if (!data || !Array.isArray(data.countries)) throw new Error('Это не копия World. Выберите файл вида world-2026-12-02.json');
   if (tooBig(data)) throw new Error(TOO_BIG);
-  const clean = normalize(data);
+  const clean = store.canon(normalize(data));
   clean.countries = clean.countries.filter(c => store.byId.has(c.id));        // только настоящие страны из каталога
-  if (!clean.countries.length) throw new Error('В этом файле нет стран World. Ваши данные не изменились');
   const ids = new Set(clean.countries.map(c => c.id));
   const list = Array.isArray(json.photos) ? json.photos : [];
-  if (list.length > MAX_PHOTOS) throw new Error('В файле слишком много фото');
-  const ready = [];
+  if (list.length > MAX_PHOTOS) throw new Error('В файле слишком много фото. Ваши данные не изменились');
+  const items = [];
   for (let i = 0; i < list.length; i++) {
-    const p = list[i], bad = () => new Error('Фото ' + (i + 1) + ' повреждено или слишком большое');
-    const img = p && typeof p.data === 'string' ? dataUrlToBytes(p.data) : null;
+    const p = list[i];
+    let img = null; try { img = p && typeof p.data === 'string' ? dataUrlToBytes(p.data) : null; } catch { img = null; }
     const sz = img && imageSize(img.u);
-    if (!sz || sz.w * sz.h > MAX_PIXELS) throw bad();          // строго: битый файл — ничего не меняем
+    if (!sz || sz.w * sz.h > MAX_PIXELS) throw new Error('Фото ' + (i + 1) + ' в файле повреждено или слишком большое. Ваши данные не изменились');
     const country = idOf(p.country);
-    if (!ids.has(country)) continue;                            // фото к несуществующей стране не берём
-    const bmp = await createImageBitmap(new Blob([img.u], { type: img.type }));
+    if (ids.has(country)) items.push({ i, p, img, country });     // фото к стране, которой нет в копии, не берём
+  }
+  return { clean, ids, items, total: list.length };
+}
+export async function restoreBackup(json, store, photos, onProgress) {
+  const { clean, ids, items } = parseBackup(json, store);
+  if (!clean.countries.length) throw new Error('В этом файле нет стран World. Ваши данные не изменились');
+  const ready = [];
+  for (let n = 0; n < items.length; n++) {
+    const { i, p, img, country } = items[n];
+    let bmp;
+    try { bmp = await createImageBitmap(new Blob([img.u], { type: img.type })); }
+    catch { throw new Error('Фото ' + (i + 1) + ' в файле повреждено. Ваши данные не изменились'); }
     // перекодируем, как при обычном добавлении: без EXIF, без чужих метаданных, разумный размер
     const blob = await scaleTo(bmp, 1800, 0.85), thumb = await scaleTo(bmp, 420, 0.8);
     if (bmp.close) bmp.close();
     if (!blob || !thumb) throw new Error('Не хватило памяти на фото №\u00A0' + (i + 1) + '. Закройте другие приложения и повторите');
     ready.push({ country, city: str(p.city, 80), blob, thumb, meta: { ...(coord(p.lat, p.lon) || {}), year: yearsOf([p.year])[0], added: num(p.added) ?? Date.now() } });
-    onProgress && onProgress(i + 1, list.length);
+    onProgress && onProgress(n + 1, items.length);
   }
-  // 0) запоминаем, что было, — чтобы в Профиле можно было «Вернуть как было»
-  store.remember('restore');
-  await photos.stash();   // всегда: тогда «Вернуть как было» вернёт ровно те фото, что были
   // 1) фото — одной транзакцией; 2) данные; если данные не записались — возвращаем старые фото.
   const old = await photos.snapshot();
-  // в копии есть фото — заменяем все; нет — оставляем фото только тех стран, что есть в копии (иначе остались бы «сироты»)
-  if (list.length) await photos.replaceAll(ready);
+  // фото для стран копии есть — заменяем все; нет — фото на телефоне остаются у стран из копии (как обещало окно)
+  if (ready.length) await photos.replaceAll(ready);
   else await photos.removeWhere(p => !ids.has(p.country));
   try { store.replace(clean); }
   catch (e) { await photos.replaceAll(old, true); throw e; }
+  // v72: после восстановления не держим ни старых данных (world-undo-v1), ни старых фото в «корзине»
+  store.dropUndo();
+  try { await photos.clearTrash(); } catch (e) { console.warn(e); }
   // v60: копия без фото — фото на телефоне остаются у стран из копии. Если их города в копии нет (город переименован или
   // удалён), фото не теряются невидимками: переезжают в саму страну («без города»), их видно в карточке страны
-  if (!list.length) {
+  if (!ready.length) {
     const names = new Map(clean.countries.map(c => [c.id, new Set(c.cities.map(x => x.name))]));
     const lost = new Map();
     for (const p of photos.cache) if (p.city && names.has(p.country) && !names.get(p.country).has(p.city)) lost.set(p.country + '\u0001' + p.city, [p.country, p.city]);
@@ -613,10 +650,7 @@ function blobToDataURL(b) { return new Promise((res, rej) => { const r = new Fil
 export function previewBackup(json, store) {
   const data = json && json.app === 'moy-globus' ? json.data : json;
   if (!data || !Array.isArray(data.countries)) return null;
-  if (tooBig(data)) throw new Error(TOO_BIG);
-  const cs = normalize(data).countries.filter(c => store.byId.has(c.id));
-  const been = cs.filter(c => c.status !== 'wish'), ids = new Set(cs.map(c => c.id));
-  // фото считаем так же, как их возьмёт восстановление: только к странам из копии
-  const photos = Array.isArray(json.photos) ? json.photos.filter(p => p && ids.has(idOf(p.country))).length : 0;
-  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos, ids, noPhotos: !!(json && json.noPhotos), cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
+  const { clean, ids, items } = parseBackup(json, store);
+  const cs = clean.countries, been = cs.filter(c => c.status !== 'wish');
+  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
 }

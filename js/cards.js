@@ -63,24 +63,168 @@ function docFrame(ctx, notch = FOOT) { SQ = true; try { gloss(ctx, notch); } fin
 // координаты по-русски: «38,7° с. ш. · 9,1° з. д.» (brand.md п.5 — без латиницы)
 const coordRu = (lat, lon) => `${Math.abs(lat).toFixed(1).replace('.', ',')}°\u00A0${lat >= 0 ? 'с.' : 'ю.'}\u00A0ш. · ${Math.abs(lon).toFixed(1).replace('.', ',')}°\u00A0${lon >= 0 ? 'в.' : 'з.'}\u00A0д.`;
 
-// штамп как в приложении: дуга «СЛОВО · КОД», в центре год (или название города)
-function stampAt(ctx, x, y, r, word, code, center, rot = -0.17) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  ctx.globalAlpha = 0.92; ctx.strokeStyle = C.amber; ctx.fillStyle = C.amber;
-  ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke();
-  ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, 7); ctx.stroke();
-  const label = `${word} · ${code}`;
-  ctx.font = `600 ${Math.round(r * 0.2)}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const ar = r * 0.87, total = ctx.measureText(label).width * 1.15 / ar;
-  let ang = -Math.PI / 2 - total / 2;
-  for (const ch of label) { const w = ctx.measureText(ch).width * 1.15 / ar; ctx.save(); ctx.rotate(ang + w / 2 + Math.PI / 2); ctx.fillText(ch, 0, -ar); ctx.restore(); ang += w; }
-  const big = /^\d{4}$/.test(String(center));
-  let fs = big ? r * 0.5 : r * 0.3;
-  ctx.font = `600 ${fs}px ${big ? SERIF : SANS}`;
-  while (ctx.measureText(String(center)).width > r * 1.25 && fs > 12) { fs -= 2; ctx.font = `600 ${fs}px ${big ? SERIF : SANS}`; }
-  ctx.fillText(String(center), 0, r * 0.12);
-  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-r * 0.35, r * 0.42); ctx.lineTo(r * 0.35, r * 0.42); ctx.stroke();
+// ————— v73: штамп страны, вариант B «Погранштамп» (решение Романа) —————
+// Один рисунок на все четыре места: карточка страны, момент отметки, «Поделиться» страной, страница «Штампы».
+// Прямоугольный въездной штамп: «→| СТРАНА», крупный год антиквой, «ВЪЕЗД», город первого въезда; у «Жил» — залитая
+// плашка «ЖИЛ» и период. Янтарь #F2A541; неровный край и пропуски чернил — по зерну из кода страны (каждый раз одинаково).
+// Рисуется на canvas: в окне — тот же холст, что и на картинках (шрифты SVG-картинки на canvas не грузятся).
+export const STAMP_W = 300, STAMP_H = 210;   // свои единицы рисунка; пропорция 10:7
+const seedOf = (s) => { let x = 2166136261; for (const ch of String(s || 'XX')) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619); } return (x >>> 0) % 2147483646 + 1; };
+// наклон у каждой страны свой и постоянный: от −9° до +7°, не ровно 0
+export function stampTilt(code) { const r = (seedOf(code + 't') % 1000) / 1000; let d = -9 + r * 16; if (Math.abs(d) < 2) d = d < 0 ? -3 : 2.5; return +d.toFixed(1); }
+// данные штампа: страна, год (или период «Жил»), город первого въезда (с самым ранним годом; без годов — первый добавленный)
+export function stampInfo(co, gender) {
+  const f = gender === 'f';
+  const cities = co.cities || [];
+  let city = null, best = Infinity;
+  for (const x of cities) { const y = x.years && x.years.length ? Math.min(...x.years) : Infinity; if (y < best) { best = y; city = x; } }
+  if (!city) city = cities[0] || null;
+  let cityName = city ? String(city.name || '').trim() : '';
+  if (cityName.toLowerCase() === String(co.name || '').toLowerCase()) cityName = '';   // Гонконг, Монако, Сингапур
+  const lived = co.status === 'lived';
+  const l = lived && co.lived && co.lived.from ? co.lived : null;
+  return {
+    code: co.iso2 || co.id, name: String(co.name || '').toUpperCase(), city: cityName.toUpperCase(),
+    year: lived ? null : (firstYear(co) || null),
+    lived, word: lived ? (l && l.to == null ? 'ЖИВУ' : f ? 'ЖИЛА' : 'ЖИЛ') : '',
+    period: l ? (l.to == null ? `с ${l.from}` : l.to === l.from ? String(l.from) : `${l.from}–${l.to}`) : '',
+    tilt: stampTilt(co.iso2 || co.id),
+  };
+}
+// текст с разрядкой (letterSpacing есть не во всех Safari) — по буквам; align: left | right
+function spaced(ctx, s, x, y, ls, align = 'left') {
+  const ws = [...s].map(ch => ctx.measureText(ch).width), w = ws.reduce((a, b) => a + b, 0) + ls * Math.max(0, ws.length - 1);
+  let cx = align === 'right' ? x - w : x;
+  ctx.textAlign = 'left'; [...s].forEach((ch, i) => { ctx.fillText(ch, cx, y); cx += ws[i] + ls; });
+  return w;
+}
+const spacedW = (ctx, s, ls) => ctx.measureText(s).width + ls * Math.max(0, [...s].length - 1);
+// подобрать кегль, чтобы строка влезла; null — не влезла и в минимальном
+function fitFont(ctx, s, maxW, from, min, weight, family, lsK) {
+  for (let fs = from; fs >= min; fs -= 1) { ctx.font = `${weight} ${fs}px ${family}`; if (spacedW(ctx, s, fs * lsK) <= maxW) return fs; }
+  return null;
+}
+function clip(ctx, s, maxW, ls) { if (spacedW(ctx, s, ls) <= maxW) return s; let t = s; while (t.length > 1 && spacedW(ctx, t + '…', ls) > maxW) t = t.slice(0, -1); return t.trimEnd() + '…'; }
+// неровный контур скруглённого прямоугольника: точки по периметру, сдвинутые медленной волной и мелкой дрожью
+function roughRect(ctx, x, y, w, h, r, amp, rnd) {
+  const per = 2 * (w + h - 4 * r) + 2 * Math.PI * r, n = Math.max(40, Math.round(per / 5));
+  const ph = [rnd() * 6.3, rnd() * 6.3, rnd() * 6.3];
+  const at = (t) => {   // t — расстояние вдоль периметра → точка и внешняя нормаль
+    const segs = [[w - 2 * r, 'top'], [Math.PI * r / 2, 'c1'], [h - 2 * r, 'right'], [Math.PI * r / 2, 'c2'], [w - 2 * r, 'bottom'], [Math.PI * r / 2, 'c3'], [h - 2 * r, 'left'], [Math.PI * r / 2, 'c4']];
+    for (const [len, k] of segs) {
+      if (t > len) { t -= len; continue; }
+      const a = t / r;
+      switch (k) {
+        case 'top': return [x + r + t, y, 0, -1];
+        case 'c1': return [x + w - r + Math.sin(a) * r, y + r - Math.cos(a) * r, Math.sin(a), -Math.cos(a)];
+        case 'right': return [x + w, y + r + t, 1, 0];
+        case 'c2': return [x + w - r + Math.cos(a) * r, y + h - r + Math.sin(a) * r, Math.cos(a), Math.sin(a)];
+        case 'bottom': return [x + w - r - t, y + h, 0, 1];
+        case 'c3': return [x + r - Math.sin(a) * r, y + h - r + Math.cos(a) * r, -Math.sin(a), Math.cos(a)];
+        case 'left': return [x, y + h - r - t, -1, 0];
+        default: return [x + r - Math.cos(a) * r, y + r - Math.sin(a) * r, -Math.cos(a), -Math.sin(a)];
+      }
+    }
+    return [x + r, y, 0, -1];
+  };
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const t = (i % n) / n * per, [px, py, nx, ny] = at(t), u = t / per * Math.PI * 2;
+    const d = amp * (0.55 * Math.sin(u * 3 + ph[0]) + 0.3 * Math.sin(u * 7 + ph[1]) + 0.15 * Math.sin(u * 13 + ph[2])) + (rnd() - 0.5) * amp * 0.5;
+    i ? ctx.lineTo(px + nx * d, py + ny * d) : ctx.moveTo(px + nx * d, py + ny * d);
+  }
+  ctx.closePath();
+}
+// холст штампа шириной wpx (без наклона — наклон ставит тот, кто рисует: CSS в окне, rotate на картинке)
+export function stampImage(d, wpx) {
+  const PAD = 6, s = wpx / (STAMP_W + 2 * PAD);
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(wpx); cv.height = Math.round((STAMP_H + 2 * PAD) * s);
+  const ctx = cv.getContext('2d');
+  ctx.scale(s, s); ctx.translate(PAD, PAD);
+  const rnd = prnd(seedOf(d.code));
+  const ink = C.amber;
+  ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // рамки: толстая внешняя и тонкая внутренняя
+  ctx.lineWidth = 7.5; roughRect(ctx, 4, 4, STAMP_W - 8, STAMP_H - 8, 18, 2.6, rnd); ctx.stroke();
+  ctx.lineWidth = 2.4; roughRect(ctx, 15, 15, STAMP_W - 30, STAMP_H - 30, 9, 1.2, rnd); ctx.stroke();
+  // «→|» — знак въезда
+  ctx.lineWidth = 4.2; ctx.beginPath();
+  ctx.moveTo(30, 47); ctx.lineTo(50, 47); ctx.moveTo(42, 39); ctx.lineTo(50, 47); ctx.lineTo(42, 55); ctx.moveTo(57, 37); ctx.lineTo(57, 57); ctx.stroke();
+  // страна: одна строка, если не влезает — две (Босния и Герцеговина, ЮАР полностью)
+  const NX = 75, NW = STAMP_W - NX - 28, LS = 0.09;
+  ctx.textBaseline = 'alphabetic';
+  let fs = fitFont(ctx, d.name, NW, 34, 22, 700, SANS, LS);
+  if (fs) spaced(ctx, d.name, NX, 59, fs * LS);
+  else {
+    const words = d.name.split(/(?<=[\s-])/); let best = [d.name, ''], diff = Infinity;
+    for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join('').trim(), b = words.slice(i).join('').trim(); const df = Math.abs(a.length - b.length); if (df < diff) { diff = df; best = [a, b]; } }
+    const long = best[0].length > best[1].length ? best[0] : best[1];
+    fs = fitFont(ctx, long, NW, 24, 14, 700, SANS, LS) || 14; ctx.font = `700 ${fs}px ${SANS}`;
+    spaced(ctx, clip(ctx, best[0], NW, fs * LS), NX, 44, fs * LS);
+    if (best[1]) spaced(ctx, clip(ctx, best[1], NW, fs * LS), NX, 44 + fs + 3, fs * LS);
+  }
+  ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(28, 80); ctx.lineTo(STAMP_W - 28, 80); ctx.stroke();
+  const R = STAMP_W - 30;   // правый край текста
+  if (d.lived) {
+    // «Жил»: залитая плашка, рядом город; ниже период антиквой
+    ctx.font = `800 21px ${SANS}`;
+    const pw = spacedW(ctx, d.word, 2.5) + 22;
+    const py = d.period ? 93 : 128;   // без периода плашка и город — по центру нижней части
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(28, py, pw, 31, 5); else ctx.rect(28, py, pw, 31); ctx.fill();
+    ctx.fillStyle = C.bg1; spaced(ctx, d.word, 39, py + 23, 2.5); ctx.fillStyle = ink;
+    if (d.city) { const cf = fitFont(ctx, d.city, R - (28 + pw + 14), 21, 15, 700, SANS, 0.08); ctx.font = `700 ${cf || 15}px ${SANS}`; spaced(ctx, clip(ctx, d.city, R - (28 + pw + 14), (cf || 15) * 0.08), R, py + 23, (cf || 15) * 0.08, 'right'); }
+    if (d.period) { const pf = fitFont(ctx, d.period, R - 28, 74, 40, 600, SERIF, 0); ctx.font = `600 ${pf || 40}px ${SERIF}`; ctx.textAlign = 'left'; ctx.fillText(d.period, 27, 181); }
+  } else {
+    let left = 28;
+    if (d.year) { ctx.font = `600 80px ${SERIF}`; ctx.textAlign = 'left'; ctx.fillText(String(d.year), 25, 158); left = 25 + ctx.measureText(String(d.year)).width + 14; }
+    else { ctx.font = `700 30px ${SANS}`; spaced(ctx, 'ВЪЕЗД', 28, 138, 4); left = R; }
+    if (d.year) { ctx.font = `700 16px ${SANS}`; if (left + spacedW(ctx, 'ВЪЕЗД', 2.6) <= R) spaced(ctx, 'ВЪЕЗД', R, 120, 2.6, 'right'); }
+    if (d.city) {
+      const cy = d.year ? 156 : 181;
+      const maxW = d.year ? R - left : R - 28;
+      let cf = fitFont(ctx, d.city, maxW, 22, 16, 700, SANS, 0.07);
+      if (!cf && d.year) {   // длинный город — нижней строкой во всю ширину, под годом
+        cf = fitFont(ctx, d.city, R - 28, 20, 14, 700, SANS, 0.07) || 14; ctx.font = `700 ${cf}px ${SANS}`;
+        spaced(ctx, clip(ctx, d.city, R - 28, cf * 0.07), R, 184, cf * 0.07, 'right');
+      } else { cf = cf || 16; ctx.font = `700 ${cf}px ${SANS}`; spaced(ctx, clip(ctx, d.city, maxW, cf * 0.07), R, cy, cf * 0.07, 'right'); }
+    }
+  }
+  // чернила: редкие пропуски и пятна потоньше — штамп «оттиснут», а не нарисован
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 7; i++) {
+    const x = rnd() * STAMP_W, y = rnd() * STAMP_H, r = 16 + rnd() * 30, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(0,0,0,${0.28 + rnd() * 0.3})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  for (let i = 0; i < 560; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${0.45 + rnd() * 0.55})`;
+    ctx.beginPath(); ctx.arc(rnd() * STAMP_W, rnd() * STAMP_H, 0.4 + rnd() * rnd() * 2.2, 0, 7); ctx.fill();
+  }
+  // «недожатые» места рамки: 3–4 участка, где чернил почти нет
+  for (let i = 0; i < 4; i++) {
+    const side = Math.floor(rnd() * 4), t = 0.12 + rnd() * 0.76, len = 14 + rnd() * 26;
+    ctx.fillStyle = `rgba(0,0,0,${0.5 + rnd() * 0.35})`;
+    if (side % 2 === 0) ctx.fillRect(t * STAMP_W - len / 2, side ? STAMP_H - 12 : -2, len, 14);
+    else ctx.fillRect(side === 1 ? STAMP_W - 12 : -2, t * STAMP_H - len / 2, 14, len);
+  }
+  // край потёрт: несколько коротких «сухих» штрихов поперёк внешней рамки
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const side = Math.floor(rnd() * 4), t = 0.1 + rnd() * 0.8, len = 3 + rnd() * 6;
+    const [x, y] = side === 0 ? [t * STAMP_W, 4] : side === 1 ? [STAMP_W - 4, t * STAMP_H] : side === 2 ? [t * STAMP_W, STAMP_H - 4] : [4, t * STAMP_H];
+    ctx.lineWidth = 1 + rnd() * 1.6; ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+    ctx.beginPath(); if (side % 2) { ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y + len * 0.2); } else { ctx.moveTo(x, y - 5); ctx.lineTo(x + len * 0.2, y + 5); } ctx.stroke();
+  }
   ctx.restore();
+  return cv;
+}
+// штамп на картинке: центр (x, y), ширина w в координатах карточки, свой наклон
+function stampOn(ctx, d, x, y, w, alpha = 0.92) {
+  const img = stampImage(d, w * 1.0);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(d.tilt * Math.PI / 180); ctx.globalAlpha = alpha;
+  ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore();
+  freeCanvas(img);
 }
 
 // статусы на карте карточек — как на глобусе: «Хочу» не рисуем, «Жили» — янтарём, как «Были» (v42)
@@ -129,6 +273,29 @@ function wrap(ctx, s, x, y, maxW, lh, maxLines, font, color) {
   return y;
 }
 
+// v72: заголовок, который помещается: самый крупный кегль от max до min, перенос по пробелам и после дефиса;
+// не влезло и на min — последняя строка с «…»
+function titleFit(ctx, s, maxW, max, min, maxLines, family) {
+  const pieces = [];   // [текст, нужен ли пробел перед ним]
+  s.split(/\s+/).filter(Boolean).forEach((w) => w.split(/(?<=-)/).forEach((p, i) => pieces.push([p, i === 0])));
+  const lay = (size) => {
+    ctx.font = `600 ${size}px ${family}`;
+    const lines = []; let line = '';
+    for (const [p, sp] of pieces) {
+      const t = line ? line + (sp ? ' ' : '') + p : p;
+      if (line && ctx.measureText(t).width > maxW) { lines.push(line); line = p; } else line = t;
+    }
+    if (line) lines.push(line);
+    return lines;
+  };
+  for (let size = max; size >= min; size -= 4) {
+    const lines = lay(size);
+    if (lines.length <= maxLines && lines.every(l => ctx.measureText(l).width <= maxW)) return { size, lines };
+  }
+  const lines = lay(min).slice(0, maxLines);
+  if (lay(min).length > maxLines || ctx.measureText(lines[lines.length - 1]).width > maxW) lines[lines.length - 1] = ellipsis(ctx, lines[lines.length - 1] + '…', `600 ${min}px ${family}`, maxW);
+  return { size: min, lines };
+}
 // сколько строк займёт текст в wrap() — для раскладки снизу вверх
 function countLines(ctx, s, maxW, maxLines, font) {
   ctx.font = font;
@@ -191,7 +358,7 @@ function contour(rs) {
   return { lon: Math.atan2(c[1], c[0]) * 180 / Math.PI, lat: Math.asin(c[2]) * 180 / Math.PI, rad };
 }
 
-const CONT_ORDER = ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 'oceania'];
+const CONT_ORDER = ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 'oceania', 'antarctica'];
 
 // ————— Паспорт: карточка в стиле Apple Wallet, вариант «г2 Корешок внизу» —————
 // Карточка рисуется в своих координатах 1000×1520 (PW×PH; v42: +120 к 1400 — глобус крупнее) и масштабируется в сторис 1080×1920 или ленту 1080×1350.
@@ -261,20 +428,14 @@ function gloss(ctx, notch) {
   let g = ctx.createLinearGradient(0, 0, PW * 0.8, PH * 0.75);   // широкий свет из левого верхнего угла
   g.addColorStop(0, 'rgba(255,255,255,0.17)'); g.addColorStop(0.28, 'rgba(255,255,255,0.05)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-  ctx.save(); ctx.globalCompositeOperation = 'screen';   // узкий блик по диагонали
-  g = ctx.createLinearGradient(PW * 0.1, 0, PW * 0.9, PH * 0.6);
-  [[0.30, 0], [0.42, 0.07], [0.47, 0.17], [0.5, 0.24], [0.53, 0.15], [0.58, 0.05], [0.7, 0]].forEach(([o, a]) => g.addColorStop(o, `rgba(255,248,235,${a})`));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-  g = ctx.createLinearGradient(PW * 0.1, 0, PW * 0.9, PH * 0.6);   // второй, тонкий блик — «лак»
-  [[0.6, 0], [0.625, 0.09], [0.64, 0], [1, 0]].forEach(([o, a]) => g.addColorStop(o, `rgba(255,250,240,${a})`));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH); ctx.restore();
+  // v72 (art п.1): узкие диагональные блики «лака» убраны — резали картинку и выглядели «сгенерированными»
   ctx.save(); ctx.globalAlpha = 0.05; ctx.globalCompositeOperation = 'overlay';   // фактура
   ctx.fillStyle = ctx.createPattern(noise(), 'repeat'); ctx.fillRect(0, 0, PW, PH); ctx.restore();
   // глубина: края чуть темнее середины — карточка «выпуклая»
   g = ctx.createRadialGradient(PW / 2, PH * 0.42, PW * 0.45, PW / 2, PH * 0.5, PH * 0.78);
   g.addColorStop(0, 'rgba(4,8,22,0)'); g.addColorStop(1, 'rgba(4,8,22,0.28)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-  if (SQ) punches(ctx, notch);
+  // v72: «билетные» вырезы (punches) на прямоугольной карточке убраны; перфорация линией в подвале осталась
   g = ctx.createLinearGradient(0, 0, 0, PH);   // кромка: светлая сверху, гаснет книзу
   g.addColorStop(0, 'rgba(255,255,255,0.45)'); g.addColorStop(0.12, 'rgba(255,255,255,0.14)'); g.addColorStop(1, 'rgba(255,255,255,0.06)');
   ctx.strokeStyle = g; ctx.lineWidth = 3;
@@ -283,18 +444,6 @@ function gloss(ctx, notch) {
     if (p.roundRect) p.roundRect(i, i, PW - 2 * i, PH - 2 * i, r); else p.rect(i, i, PW - 2 * i, PH - 2 * i);
     ctx.stroke(p);
   } else ctx.stroke(cardPath(notch));
-}
-// «пробитые» вырезы перфорации для прямоугольной карточки: тёмный полукруг с тенью внутрь
-function punches(ctx, N) {
-  if (!N) return;
-  for (const x of [0, PW]) {
-    ctx.save(); ctx.beginPath(); ctx.arc(x, N, 22, 0, 7); ctx.clip();
-    ctx.fillStyle = '#060A1A'; ctx.fillRect(x - 24, N - 24, 48, 48);
-    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 8; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.arc(x, N, 26, 0, 7); ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, N, 22, x ? Math.PI / 2 : -Math.PI / 2, x ? Math.PI * 1.5 : Math.PI / 2); ctx.stroke();
-  }
 }
 // soft — для формата «только карточка»: короткая мягкая тень, помещается в прозрачные поля 40px
 function pshadow(ctx, notch, soft = false) {
@@ -450,6 +599,9 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   [[0, 0], [0.16, 0.22], [0.32, 0.55], [0.46, 0.8], [0.62, 0.9], [1, 0.94]].forEach(([o, a]) => gr.addColorStop(o, `rgba(11, 19, 43,${a})`));
   ctx.fillStyle = gr; ctx.fillRect(0, gy, W, H - gy);
 
+  // v73: штамп страны на шве карты и текста, справа над флагом (у «Хочу» штампа нет)
+  if (co.status !== 'wish') stampOn(ctx, stampInfo(co, store.data?.gender), W - X0 - 150, y0 - 150, 330);
+
   let y = y0;
   ctx.font = `110px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText(flag(co.iso2), X0 - 4, y);
   y += 110;
@@ -490,6 +642,45 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   return c;
 }
 
+// v73: порядок штампов — по году первого въезда (у «Жил» — год переезда), без года — в конце; страны «Хочу» не входят
+export const stampYear = (co) => co.status === 'lived' && co.lived && co.lived.from ? co.lived.from : (firstYear(co) || null);
+export function stampOrder(list) {
+  return list.filter(co => co.status !== 'wish').sort((a, b) => (stampYear(a) || 9999) - (stampYear(b) || 9999) || a.name.localeCompare(b.name, 'ru'));
+}
+// v73: «Поделиться» страницей «Штампы»: все штампы сеткой по годам, тот же «документ в рамке» 1000×1520
+export async function stampsCard({ store, owner = '' }) {
+  await fontsReady();
+  const { c, ctx } = base();
+  const list = stampOrder(store.countries), n = list.length, g = store.data?.gender;
+  const ys = list.map(stampYear).filter(Boolean);
+  const range = ys.length ? (Math.min(...ys) === Math.max(...ys) ? String(ys[0]) : `${Math.min(...ys)}–${Math.max(...ys)}`) : '';
+  // шапка: «Штампы» антиквой, под ней — сколько стран; «World» — в подвале, как у страны и города
+  text(ctx, 'Штампы', X0 - 4, 132, { font: `600 96px ${SERIF}`, color: C.sand });
+  factLine(ctx, [[n, plural(n, 'страна', 'страны', 'стран')]], X0, 186, 32);
+  owner = (owner || '').trim();
+  if (owner) {
+    text(ctx, 'паспорт', W - X0, 92, { font: `500 25px ${SANS}`, color: C.ink3, align: 'right' });
+    text(ctx, ellipsis(ctx, owner, `600 46px ${SERIF}`, 380), W - X0, 140, { font: `600 46px ${SERIF}`, color: C.ink, align: 'right' });
+  }
+  // сетка: столько колонок, чтобы штампы были как можно крупнее и все влезли
+  const top = 222, bottom = FOOT - 24, AW = W - 2 * X0 + 24, AH = bottom - top, K = (STAMP_H + 12) / (STAMP_W + 12);
+  let best = { cols: 1, w: 0 };
+  for (let cols = 1; cols <= 9; cols++) {
+    const cw = AW / cols, rows = Math.ceil(n / cols), w = Math.min(cw * 0.97, 430, (AH / rows) / (K * 1.12) * 0.98);
+    if (w > best.w) best = { cols, w, cw, ch: w * K * 1.12 };
+  }
+  const { cols, w, cw, ch } = best, rows = Math.ceil(n / cols);
+  const y0 = top + Math.max(0, (AH - rows * ch) / 2);
+  list.forEach((co, i) => {
+    const r = Math.floor(i / cols), k = i % cols, inRow = Math.min(cols, n - r * cols);
+    const x = W / 2 + (k - (inRow - 1) / 2) * cw, y = y0 + (r + 0.5) * ch;
+    stampOn(ctx, stampInfo(co, g), x, y, w);
+  });
+  footer(ctx, range, { perfLine: true });
+  docFrame(ctx);
+  return c;
+}
+
 // Паспорт города: фото города (или крупный спутниковый снимок местности), штамп на шве, факты строкой.
 export async function cityCard({ country: co, city: x, store, rings, photoBlob, photo, photosCount = 0 }) {
   await fontsReady();
@@ -520,15 +711,14 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W / 2, cy, 18, 0, 7); ctx.fill();
     ctx.fillStyle = C.pin; ctx.beginPath(); ctx.arc(W / 2, cy, 13, 0, 7); ctx.fill();
     ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(5, 10, 25,0.9)'; ctx.lineJoin = 'round';
-    ctx.strokeText(x.name, W / 2 + 30, cy + 12); ctx.fillStyle = C.ink; ctx.fillText(x.name, W / 2 + 30, cy + 12); ctx.restore();
+    const lab = ellipsis(ctx, x.name, ctx.font, W / 2 - 30 - 40); ctx.font = `600 34px ${SANS}`;   // v72: подпись у пина — до края
+    ctx.strokeText(lab, W / 2 + 30, cy + 12); ctx.fillStyle = C.ink; ctx.fillText(lab, W / 2 + 30, cy + 12); ctx.restore();
   }
   const g = ctx.createLinearGradient(0, top * 0.55, 0, top + 2);
   g.addColorStop(0, 'rgba(11, 19, 43,0)'); g.addColorStop(1, C.bg1);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, top + 2);
 
-  // штамп на шве фото и текста
-  // v58: без года штамп не рисуем (раньше — «ГОРОД · PT» с названием, повторявшим заголовок)
-  if (ys.length) stampAt(ctx, W - 180, top, 100, 'ВПЕРВЫЕ', co.iso2, ys[0], -0.17);
+  // v73: штамп — только у страны (карточка, момент отметки, «Поделиться» страной, «Штампы»); у города его нет
 
   // текстовый блок прижат к подвалу
   const sts = [];
@@ -536,11 +726,13 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
   if (photosCount) sts.push([photosCount, 'фото']);
   if (places.length) sts.push([places.length, plural(places.length, 'место', 'места', 'мест')]);
   const pl = places.slice(0, 3);
-  const nL = countLines(ctx, x.name, W - 2 * X0, 2, `600 104px ${SERIF}`);
-  const blockH = 50 + nL * 104 + (sts.length ? 70 : 0) + (x.note ? 110 : 0) + pl.length * 52;
+  // v72 (qa-b п.2): длинное название («Франкфурт-на-Майне») не уходит за край: кегль 104 → 64, перенос и по дефису
+  const tt = titleFit(ctx, x.name, W - 2 * X0, 104, 64, 2, SERIF);
+  const blockH = 50 + tt.lines.length * tt.size + (sts.length ? 70 : 0) + (x.note ? 110 : 0) + pl.length * 52;
   let y = Math.max(top + 60, TB - blockH);
   text(ctx, `${flag(co.iso2)}  ${co.name}`, X0, y, { font: `500 36px ${SANS}`, color: C.ink2 });
-  y = wrap(ctx, x.name, X0 - 2, y + 110, W - 2 * X0, 104, 2, `600 104px ${SERIF}`, C.ink) - 20;
+  ctx.font = `600 ${tt.size}px ${SERIF}`; ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  { let by = y + 6 + tt.size; for (const ln of tt.lines) { ctx.fillText(ln, X0 - 2, by); by += tt.size; } y = by - 20; }
   if (sts.length) { factLine(ctx, sts, X0, y + 40, 36); y += 90; }
   if (x.note) y = wrap(ctx, `«${x.note}»`, X0, y + 20, W - 2 * X0, 46, 2, `italic 500 38px ${SERIF}`, C.ink) + 20;
   for (const p of pl) {
