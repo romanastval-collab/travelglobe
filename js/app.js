@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '74';
+const VERSION = '75';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1537,6 +1537,11 @@ function appH() {
   const scr = innerWidth < innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   return standalone ? Math.max(innerHeight, scr) : innerHeight;
 }
+// v75: свайп вверх по капсуле вкладок открывает спрятанную шторку
+(() => { const t = document.getElementById('tiles'); if (!t) return; let y0 = null;
+  t.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+  t.addEventListener('touchend', (e) => { if (y0 == null) return; const dy = y0 - e.changedTouches[0].clientY; y0 = null;
+    if (dy > 30 && sheet.snap === 'peek' && ui.tab !== 'profile') snapTo('mid'); }, { passive: true }); })();
 function layout() {
   const H = appH();
   document.documentElement.style.setProperty('--app-h', H + 'px');
@@ -1545,7 +1550,8 @@ function layout() {
   // v74: вкладки — капсула внизу экрана (#tiles), шторка над ней; свёрнутая шторка показывает ручку и заголовок вкладки
   const tb = $('#tiles').getBoundingClientRect();
   sheet.barZone = Math.round(tb.height ? H - tb.top : 82);
-  sheet.snaps = { peek: sheet.barZone + 76, mid: Math.max(sheet.midBase, sheet.barZone + 200), full: sheet.fullMax };
+  // v75: свёрнутая шторка спрятана целиком — видна только капсула вкладок; касание вкладки или свайп вверх по капсуле её открывают
+  sheet.snaps = { peek: 0, mid: Math.max(sheet.midBase, sheet.barZone + 200), full: sheet.fullMax };
   sheet.midBase = sheet.snaps.mid;
   $('#sheet').style.height = sheet.fullMax + 'px';
   fitFull();
@@ -1554,7 +1560,7 @@ function layout() {
 function globeLayout(v) {
   const H = appH(), W = innerWidth;
   const top = ($('#topbar')?.offsetHeight || sheet.sat + 110) - 12;
-  const sheetTop = H - Math.min(v, sheet.snaps.mid);
+  const sheetTop = H - Math.max(sheet.barZone || 0, Math.min(v, sheet.snaps.mid));
   const avail = Math.max(120, sheetTop - top);
   return { cx: W / 2, cy: top + avail / 2, baseR: Math.min(W * 0.46, avail * 0.44), avail };
 }
@@ -1606,7 +1612,7 @@ function stepSheet(t) {
 // кнопки камеры — над шторкой справа; верх сжимается, когда шторка высоко, выбрана страна или крупный зум
 function placeMapCtl() {
   const mc = $('#mapctl'); if (!mc) return;
-  const top = appH() - sheet.y - 12 - mc.offsetHeight;
+  const top = appH() - Math.max(sheet.y, sheet.barZone || 0) - 12 - mc.offsetHeight;
   mc.style.transform = `translateY(${Math.max(sheet.sat + 120, top)}px)`;
   mc.classList.toggle('hidden', sheet.y > sheet.snaps.mid + 10);
   safeZones();
