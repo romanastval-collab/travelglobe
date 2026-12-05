@@ -17,6 +17,12 @@ export function placeDrop(ctx, x, y, s = 1, color = PLACE) {
 }
 // с этого приближения места, которые всё ещё лежат друг на друге, раскрываются веером
 export const SPREAD_K = 60;
+// v76: капля страны на «Странах»: на общем виде мельче (34 страны в Европе не сливаются), при приближении — как у «Хочу»
+const dropScale = (R) => R < 200 ? 0.52 : R < 260 ? 0.58 : R < 520 ? 0.68 : 0.8;
+// страна шире этой доли экрана (приблизили к ней) показывает все свои города
+const DROP_OPEN = 0.5, DROP_OPEN_K = 1.8;
+// капля, закрытая другой больше чем на эту долю, становится точкой
+const DROP_OVER = 0.3;
 // несколько мест рядом — кружок с числом над точкой
 export function placeCluster(ctx, x, y, n, font, s = 1) {
   const cy = y - 14 * s;
@@ -511,7 +517,9 @@ export class Globe {
     };
     const pinFade = (pin) => (ig && (ig.ids ? ig.ids.has(pin.country) : pin.country === ig.id) ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1) * (pin.lon != null ? waveA(pin) : 1);
     const size = Math.max(3, Math.min(5.5, 2 + R / 300));
-    const groups = this.clusterGroups(R, (ig && igP < 1) || this.pinsWave ? pinFade : null);
+    // v76: «Страны» — одна капля на страну (без кружков с числами); выбранная или крупно приближенная страна — все её города
+    const dropMode = !!this.dropMode;
+    const groups = dropMode ? this.dropGroups() : this.clusterGroups(R, (ig && igP < 1) || this.pinsWave ? pinFade : null);
     const now = performance.now(), tr = this._ctr, trE = tr ? Math.min(1, (now - tr.t0) / tr.dur) : 1;
     const ease = trE * trE * (3 - 2 * trE);
     const items = [];
@@ -526,12 +534,12 @@ export class Globe {
       if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 40) continue;
       const n = g.members.length;
       const r = n > 1 ? (n >= 50 ? 13 : n >= 10 ? 11 : 9) + 1.5 : size + (g.pin.photo ? 4.2 : 1.5);
-      items.push({ x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin });
+      items.push({ x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin, drop: !!g.drop });
     }
     if (trE < 1) this.dirty = true;
     else this._ctr = null;
     // раздвигаем соседей (как в Apple Картах): несколько проходов «пружин», сдвиг не дальше ~1,6 радиуса
-    if (this._lvl != null && items.length > 1) {
+    if (this._lvl != null && !dropMode && items.length > 1) {
       // дом не двигается — кружки уступают ему место
       const hp = this.home ? this.project(this.home.lon, this.home.lat) : null;
       if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: size + 4.5, fixed: true });
@@ -556,7 +564,19 @@ export class Globe {
       }
       if (items.length && items[items.length - 1].fixed) items.pop();
     }
-    items.sort((a, b) => a.y - b.y);
+    // v76: капли, которые почти целиком лежат на другой капле (Европа на общем виде), рисуются маленькой точкой под каплями;
+    // капля достаётся стране с бо́льшим числом городов. Точка тоже открывает страну.
+    if (dropMode) {
+      const s = dropScale(R), placed = [];
+      const drops = items.filter(it => it.drop).sort((a, b) => (b.pin.n || 0) - (a.pin.n || 0));
+      for (const it of drops) {
+        const bx = [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
+        const ar = (bx[2] - bx[0]) * (bx[3] - bx[1]);
+        it.mini = placed.some(o => { const ix = Math.min(bx[2], o[2]) - Math.max(bx[0], o[0]), iy = Math.min(bx[3], o[3]) - Math.max(bx[1], o[1]); return ix > 0 && iy > 0 && ix * iy > DROP_OVER * ar; });
+        if (!it.mini) placed.push(bx);
+      }
+    }
+    items.sort((a, b) => (b.mini ? 1 : 0) - (a.mini ? 1 : 0) || a.y - b.y);
     const singles = [], lab = [];
     // v48: в «Планах» города гаснут вместе со своими странами; погасшие (меньше половины) не ловят касание
     const aMine = 1 - this.plans, aWish = this.plans;
@@ -573,6 +593,22 @@ export class Globe {
         if (live) {
           boxes.push([it.x - r - 2, it.y - r - 2, it.x + r + 2, it.y + r + 2]);
           drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
+        }
+      } else if (it.mini) {
+        const f = pinFade(it.pin);
+        ctx.globalAlpha = a * f;
+        ctx.beginPath(); ctx.arc(it.x, it.y, size * 0.7 + 1.3, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.beginPath(); ctx.arc(it.x, it.y, size * 0.7, 0, 7); ctx.fillStyle = PIN; ctx.fill();
+        if (live) drawn.push({ x: it.x, y: it.y, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
+      } else if (it.drop) {
+        // v76: капля страны — тот же рисунок, что у «Хочу» в «Планах», синим; на общем виде меньше (Европа не сливается);
+        // тап открывает страну; подписи у капли нет — страну подписывает атласный слой
+        const f = pinFade(it.pin), s = dropScale(R);
+        ctx.globalAlpha = a * f;
+        placeDrop(ctx, it.x, it.y, s, PIN);
+        if (live) {
+          boxes.push([it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1]);
+          drawn.push({ x: it.x, y: it.y - 17 * s, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
         }
       } else {
         const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
@@ -617,7 +653,7 @@ export class Globe {
       ctx.globalAlpha = 1;
     }
     // 2б) при приближении — круглые миниатюры фото над пинами (до 12, ближние к центру важнее)
-    if (this._lvl == null && R >= 900 && aMine > 0) this.drawThumbs(ctx, singles, boxes, blocked, drawn, aMine);
+    if ((dropMode || this._lvl == null) && R >= 900 && aMine > 0) this.drawThumbs(ctx, singles, boxes, blocked, drawn, aMine);
     // дом
     if (this.home) this.drawHome(ctx, size, drawn);
     // места выбранной страны: одинаковые янтарные «капли» (остриё — в точке места);
@@ -733,6 +769,27 @@ export class Globe {
     ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
+  }
+
+  // v76: «Страны»: у каждой страны одна капля — в главном городе (pin.key: столица, если вы в ней были, иначе первый по году);
+  // все города обычными пинами — у выбранной страны и у страны, которая при приближении заняла больше половины экрана.
+  // Город-дом капли не получает: там уже точка дома (капля Москвы не налезает на дом).
+  dropGroups() {
+    const open = new Set(), geo = this.countryGeo, minS = Math.min(this.w, this.h);
+    if (this.selected) open.add(this.selected);
+    if (geo) for (const [id, g] of geo) {
+      if (open.has(id) || this.k < DROP_OPEN_K || this.R * Math.sin(Math.min(g.rad, 1.4)) * 2 < minS * DROP_OPEN) continue;
+      const p = this.project(g.lon, g.lat);   // середина страны на экране (а не где-то за краем)
+      if (p.visible && (this.flat || p.z > 0.3) && p.x > 0 && p.x < this.w && p.y > 0 && p.y < this.h) open.add(id);
+    }
+    const list = [];
+    for (const pin of this.pins) {
+      const o = open.has(pin.country);
+      if (!o && !pin.key) continue;
+      if (pin.atHome && (!o || !pin.photo)) continue;   // дом: у главного города капли нет, у открытой страны город без фото прячется под точкой дома
+      list.push({ lon: pin.lon, lat: pin.lat, members: [pin], pin, drop: !o });
+    }
+    return list;
   }
 
   // Группы городов для кластеров. Сетка в широте/долготе (привязана к Земле), ступень сетки — ячейка ~31–52 px;

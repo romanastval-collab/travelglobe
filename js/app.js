@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '75';
+const VERSION = '76';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -663,6 +663,19 @@ function wishArcFlat(a, b, e) {
   }
   return pts;
 }
+// v76: общий штрих дуг «Планов» и «Пути»: 2 px цветом, тёмная подложка 4,5 px; часть за шаром — 1,5 px, прозрачность 28%;
+// конец за шаром — тусклая точка. xy — экранные точки [x, y, за шаром]; flat — плоская карта (за шаром ничего нет, false — разрыв на краю).
+// Цвет: «Планы» — голубой WISH #5BC0DE, «Путь» — янтарь #F2A541.
+function strokeArc(ctx, xy, color, alpha, { flat = false, endDot = false } = {}) {
+  if (!flat) {
+    ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.5; ctx.strokeStyle = color;
+    strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
+  }
+  const fr = xy.map(p => [p[0], p[1], !p[2]]);
+  ctx.globalAlpha = alpha; ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(11, 19, 43,0.45)'; strokePts(ctx, fr);   // тёмная подложка: читается на снимке и на янтарной заливке
+  ctx.lineWidth = 2; ctx.strokeStyle = color; strokePts(ctx, fr);
+  if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(en[0], en[1], 3.5, 0, 7); ctx.fill(); }
+}
 function drawWishArcs(ctx) {
   const m = globe.plans, hm = store.data.home;
   if (m <= 0 || !hm || !globe.wishMarks.length) return;
@@ -672,25 +685,15 @@ function drawWishArcs(ctx) {
   const grow = (i) => { if (!growing) return 1; const g = globe.arcT0 ? Math.max(0, Math.min(1, (now - globe.arcT0 - i * 60) / 600)) : m; return Math.max(0.001, 1 - Math.pow(1 - g, 2)); };
   let wi = -1;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const line = (pts, under) => {
-    if (under) { ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(11, 19, 43,0.45)'; strokePts(ctx, pts); }   // тёмная подложка: читается на снимке
-    ctx.lineWidth = 2; ctx.strokeStyle = '#5BC0DE'; strokePts(ctx, pts);
-  };
   for (const w of globe.wishMarks) {
     const b = toVec(w.lon, w.lat), e = grow(++wi);
-    if (globe.flat) { ctx.globalAlpha = m; line(wishArcFlat(a, b, e), true); continue; }
+    if (globe.flat) { strokeArc(ctx, wishArcFlat(a, b, e).map(p => [p[0], p[1], !p[2]]), '#5BC0DE', m, { flat: true }); continue; }
     globe.frame();
     const R = globe.R, cx = globe.cx, cy = globe.cy;
     const sm = wishArcSamples(a, b, e, (X, Y, Z) => globe.view(X, Y, Z));
-    const xy = sm.map(p => [cx + R * p[0], cy - R * p[1]]);
-    // за шаром — тусклая тонкая линия (сплошная, без разрывов); на виду — яркая поверх
-    ctx.globalAlpha = m * 0.28; ctx.lineWidth = 1.5; ctx.strokeStyle = '#5BC0DE';
-    strokePts(ctx, xy.map((p, i) => [p[0], p[1], sm[i][3] || (i > 0 && sm[i - 1][3]) || (i < sm.length - 1 && sm[i + 1][3])]));
-    ctx.globalAlpha = m;
-    line(xy.map((p, i) => [p[0], p[1], !sm[i][3]]), true);
     // страна на обратной стороне — тусклая точка в конце маршрута (капля там не рисуется)
     const end = sm[sm.length - 1];
-    if (e >= 1 && end[2] <= 0.05) { ctx.globalAlpha = m * 0.45; ctx.fillStyle = '#5BC0DE'; ctx.beginPath(); ctx.arc(xy[xy.length - 1][0], xy[xy.length - 1][1], 3.5, 0, 7); ctx.fill(); }
+    strokeArc(ctx, sm.map(p => [cx + R * p[0], cy - R * p[1], p[3]]), '#5BC0DE', m, { endDot: e >= 1 && end[2] <= 0.05 });
   }
   ctx.restore();
 }
@@ -700,16 +703,17 @@ function drawWishArcs(ctx) {
 // Подъём и «за шаром» — как у маршрутов «Планов» (wishArcSamples); точки дуги в мире считаются один раз на маршрут,
 // на кадр — только поворот к камере, и только если камера сдвинулась или дуга растёт.
 const ROUTE_GROW = 700, ROUTE_HOT = 600, ROUTE_FADE = 350;
-const pathRoutes = { on: (() => { try { return localStorage.getItem('world-path-routes') === '1'; } catch { return false; } })(), map: new Map(), fade: null, busy: 0 };
+// v76: маршруты включены по умолчанию; выключили галочкой — запоминается ('0'; '' — так выключали до v76)
+const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0 };
 const ID_VIEW = (X, Y, Z) => [X, Y, Z];
 function routeTarget(c) {
-  const x = c.cities[0]; if (x) return [x.lon, x.lat];
+  const x = keyCity(c); if (x) return [x.lon, x.lat];   // v76: тот же главный город, что у капли страны
   const rs = (globe.hi || globe.lo)?.get(c.id);
   return rs && rs.length ? labelPoint(rs.reduce((a, b) => (b.area > a.area ? b : a))) : null;
 }
 function setPathRoutes(on) {
   pathRoutes.on = on;
-  try { localStorage.setItem('world-path-routes', on ? '1' : ''); } catch { }
+  try { localStorage.setItem('world-path-routes', on ? '1' : '0'); } catch { }
   syncPathRoutes();
 }
 // какие дуги должны быть сейчас: страны «Пути» по порядку, до текущей загорающейся; новая растёт только при проигрывании
@@ -779,22 +783,17 @@ function drawPathRoutes(ctx) {
     const e = Math.max(0.001, 1 - Math.pow(1 - g, 2.4));
     const hot = r.t0 ? (g < 1 ? 1 : Math.max(0, 1 - (t - r.t0 - ROUTE_GROW) / ROUTE_HOT)) : 0;   // только что прилетела — ещё горит
     const xy = routeXY(r, g < 1 ? Math.round(e * 400) / 400 : 1);
-    const core = r.lived ? 2.4 : 1.7;
-    // за шаром — тонко и тускло (как в «Планах»)
-    ctx.globalAlpha = fadeA * (0.22 + 0.2 * hot); ctx.lineWidth = 1; ctx.strokeStyle = '#F2A541';
-    strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
-    const front = xy.map(p => [p[0], p[1], !p[2]]);
-    ctx.globalAlpha = fadeA; ctx.lineWidth = core + 3; ctx.strokeStyle = 'rgba(11, 19, 43,0.5)'; strokePts(ctx, front);   // подложка: читается на снимке и на янтарной заливке своих стран
+    // v76: штрих — общий с «Планами» (strokeArc), янтарём; «Был»/«Жил» одной толщины.
+    // Только что прилетевшая дуга коротко светится, растущая — со светлым «кометным» концом (анимация проигрывания)
     if (hot > 0) {
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = fadeA * hot; ctx.lineWidth = core * 4.5; ctx.strokeStyle = 'rgba(217, 119, 6,0.3)'; strokePts(ctx, front);   // свечение #D97706
+      ctx.globalAlpha = fadeA * hot; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(217, 119, 6,0.3)'; strokePts(ctx, xy.map(p => [p[0], p[1], !p[2]]));   // свечение #D97706
       ctx.globalCompositeOperation = 'source-over';
     }
-    ctx.globalAlpha = fadeA * (0.7 + 0.3 * hot); ctx.lineWidth = core + 0.6 * hot; ctx.strokeStyle = hot > 0 ? '#F2A541' : '#F5BC6A'; strokePts(ctx, front);   // остывшая — чуть светлее янтаря: видна на своих (янтарных) странах
-    // «кометный» конец: последняя пятая часть — светлее и толще, на конце — яркая голова
+    strokeArc(ctx, xy, '#F2A541', fadeA, { flat: globe.flat, endDot: g >= 1 && !globe.flat && xy[xy.length - 1][2] });
     if (g < 1) {
-      const tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
-      ctx.globalAlpha = fadeA; ctx.lineWidth = core + 1; ctx.strokeStyle = '#F4D6B0'; strokePts(ctx, tail);
+      const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
+      ctx.globalAlpha = fadeA; ctx.lineWidth = 2.5; ctx.strokeStyle = '#F4D6B0'; strokePts(ctx, tail);
       const hd = xy[xy.length - 1]; if (!hd[2]) heads.push(hd);
     } else if (hot > 0) { const hd = xy[xy.length - 1]; if (!hd[2]) heads.push([hd[0], hd[1], hot]); }
   }
@@ -818,6 +817,28 @@ function flyToWish() {
   const k = Math.max(1, Math.min(2.2, zoomForRadius(Math.max(fit.rad * 1.3, 0.25), globe.baseR, availHalf())));
   flyTo(fit.lon, Math.max(-35, Math.min(45, fit.lat)), k);
 }
+// v76: главный город страны — где стоит её капля на «Странах» и куда приходит дуга «Пути»:
+// столица (по строке «Столица — …» в фактах справочника), если вы в ней были; иначе самый ранний по году; без годов — первый добавленный
+const capCache = new Map();
+function capitalNames(iso2) {
+  if (capCache.has(iso2)) return capCache.get(iso2);
+  const f = (facts[iso2] || []).find(t => /^Столица/.test(t)) || '';
+  let m = (f.match(/^Столица[^—]*—\s*(.+)$/) || [])[1] || '';
+  if (m.includes(':')) m = m.slice(m.indexOf(':') + 1);   // «Столица — сразу три: Претория, Кейптаун и Блумфонтейн.»
+  const out = m.split(/[(.]/)[0].split(/,|\sи\s/).map(normName).filter(Boolean);
+  capCache.set(iso2, out);
+  return out;
+}
+const normName = (t) => String(t || '').trim().toLowerCase().replace(/ё/g, 'е');
+function keyCity(c) {
+  if (!c.cities.length) return null;
+  const caps = capitalNames(c.iso2);
+  const cap = caps.length && c.cities.find(x => caps.includes(normName(x.name)));
+  if (cap) return cap;
+  let best = c.cities[0], by = Infinity;
+  for (const x of c.cities) { const y = x.years && x.years.length ? Math.min(...x.years) : Infinity; if (y < by) { by = y; best = x; } }
+  return best;
+}
 function syncGlobe() {
   globe.styles = new Map(store.all.map(c => [c.id, globeStatus(c)]).filter(e => e[1]));
   // первое фото города — миниатюра над пином при приближении (один проход по фото, а не поиск на каждый город)
@@ -826,20 +847,26 @@ function syncGlobe() {
   const pins = [];
   for (const c of store.all) {
     if (c.status === 'wish' || !visibleStatus(c)) continue;
+    const kc = keyCity(c);
     for (const x of c.cities) {
       const ph = firstPhoto.get(c.id + '\u0001' + x.name);
-      pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: c.id === ui.selected, prio: c.id === ui.selected ? 2 : 0 });
+      pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: c.id === ui.selected, prio: c.id === ui.selected ? 2 : 0,
+        key: x === kc, atHome: store.isHome(x), n: c.cities.length });
     }
   }
   globe.pins = pins;
+  // v76: «Страны» — одна капля на страну (globe.dropGroups); «Путь» — города кружками с числами, как раньше
+  globe.dropMode = ui.tab === 'countries' && !pathState;
   globe.home = store.data.home;
   globe.selected = pathState ? pathState.focus : ui.selected;
   // атласный слой: названия своих стран; и маска для шейдера «свет там, где вы были»
   const src = globe.hi || globe.lo;
+  globe.countryGeo = new Map();
   globe.countryLabels = store.all.filter(c => c.status !== 'wish' && visibleStatus(c)).map(c => {
     const rs = src.get(c.id); if (!rs || !rs.length) return null;
     const main = rs.reduce((a, b) => (b.area > a.area ? b : a));
     const [lon, lat] = labelPoint(main);
+    globe.countryGeo.set(c.id, { lon, lat, rad: main.rad });   // v76: приблизили к стране — видны все её города
     return { name: c.name, rad: main.rad, lon, lat };
   }).filter(Boolean);
   // v48: метки стран «Хочу» для «Планов» — капля в глубине основного контура
@@ -1395,13 +1422,15 @@ function pathView() {
   });
 
   if (!P.dated.length) {
-    wrap.append(h('div', { class: 'empty' }, h('h2', null, 'Ваш путь по годам'),
-      h('p', null, 'Отметьте, когда вы впервые побывали в странах, — и здесь можно будет проиграть весь путь: страны загорятся на глобусе по порядку.'),
+    // v76: стран нет без года — свой экран «Пути»: что здесь будет и одна кнопка
+    const n = P.undated.length;
+    wrap.append(h('div', { class: 'empty' }, h('h2', null, 'Здесь появится ваш путь'),
+      h('p', null, `Отметьте, в\u00A0каком году вы впервые побывали в\u00A0${n === 1 ? 'стране' : `${n} ${plural(n, 'стране', 'странах', 'странах')}`},\u00A0— и\u00A0путь можно будет проиграть: страны загорятся по\u00A0порядку, а\u00A0от\u00A0дома к\u00A0ним протянутся маршруты.`),
       h('button', { class: 'btn', onclick: openQuickYears }, ico('calendar', 18), 'Отметить годы')));
     return wrap;
   }
   wrap.append(h('div', { class: 'path-card' }, h('div', { class: 'info' }, kick, name, sub), h('div', { class: 'ctl' }, restart, play)), curve);
-  // v65: маршруты на глобусе — дуги из дома к странам по мере загорания (по умолчанию выключено, запоминается)
+  // v65: маршруты на глобусе — дуги из дома к странам по мере загорания (v76: по умолчанию включено, выбор запоминается)
   wrap.append(h('label', { class: 'check-row path-routes' },
     h('input', { type: 'checkbox', checked: pathRoutes.on, onchange: e => setPathRoutes(e.target.checked) }),
     h('span', null, 'Показать маршруты')));
@@ -1759,6 +1788,7 @@ function openTab(k) {
   }
   const fromProfile = ui.tab === 'profile';
   ui.tab = k;
+  if (globe && globe.dropMode !== (k === 'countries' && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
   if (ui.selected) { ui.selected = null; ui.focusCity = null; ui.cityView = null; syncGlobe(); flyOverview(); }
   if (k === 'years' && !pathState && store.countries.length) { pathState = { year: nowYear(), focus: null, all: true }; syncGlobe(); }
   renderSheet();
@@ -1787,6 +1817,14 @@ function summaryView() {
       h('h2', null, 'Куда хотите поехать?'),
       h('p', null, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
       h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Страны')));
+    return main;
+  }
+  // v76: пустой «Путь» — про путь по годам, а не тот же экран, что у «Стран» (newbie.md: «решила, что вкладка не нажалась»)
+  if (!store.countries.length && ui.tab === 'years') {
+    main.append(h('div', { class: 'empty' },
+      h('h2', null, 'Здесь появится ваш путь'),
+      h('p', null, 'Добавьте страны, где вы были, и\u00A0год первой поездки\u00A0— и\u00A0путь можно будет проиграть: страны загорятся по\u00A0порядку, а\u00A0от\u00A0дома к\u00A0ним протянутся маршруты.'),
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город')));
     return main;
   }
   if (!store.all.length) {
