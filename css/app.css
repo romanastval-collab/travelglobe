@@ -13,7 +13,7 @@
   /* песок — антиква (числа, названия, заголовки); сланец — каркас (рамки, вторичные кнопки, полосы) */
   --sand: #F4D6B0; --lived: #F4D6B0; --slate: #3A506B; --frame: #3A506B; --track: #3A506B;
   /* голубой — время и планы; пины городов; дом; ошибки */
-  --sky: #5BC0DE; --wish: #5BC0DE; --pin: #427EDB; --home: #FB7185; --danger: #F2777B;
+  --sky: #5BC0DE; --wish: #5BC0DE; --pin: #F3F0EA; --pin-edge: #0B132B; --home: #FB7185; --danger: #F2777B;
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   /* v74: капсула вкладок — высота и отступ снизу (над полоской «Домой») */
   --tb-h: 62px; --tb-b: max(12px, calc(var(--sab) - 8px));
@@ -143,10 +143,10 @@ button.row:active { background: var(--night-3); }
 .city-photos img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
 .ibtn { width: 36px; height: 36px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-3); flex: none; }
 .ibtn:active { background: var(--night-4); }
-.citydot { width: 11px; height: 11px; border-radius: 6px; background: var(--pin); box-shadow: 0 0 0 2px #fff; }
-.citydot.photo { box-shadow: 0 0 0 2px #F2A541; }
-.citydot.home { background: var(--home); }
-.row.focus { background: rgba(66, 126, 219, 0.08); }
+.citydot { width: 11px; height: 11px; border-radius: 6px; background: var(--pin); box-shadow: 0 0 0 1.5px var(--pin-edge); }
+.citydot.photo { box-shadow: 0 0 0 1.5px var(--pin-edge), 0 0 0 3px #F2A541; }
+.citydot.home { background: var(--home); box-shadow: 0 0 0 2px var(--pin), 0 0 0 3.5px var(--pin-edge); }
+.row.focus { background: rgba(243, 240, 234, 0.06); }
 .kind { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .fact { padding: 14px 16px; font-size: 15px; line-height: 1.5; color: var(--ink-2); position: relative; }
 .fact + .fact::before { content: ''; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--line); }
@@ -356,7 +356,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .ibtn::after { content: ''; position: absolute; inset: -4px; }
 
 .seg button { color: var(--ink-2); }
-.rowwrap.focus > .row { background: rgba(66, 126, 219, 0.08); }
+.rowwrap.focus > .row { background: rgba(243, 240, 234, 0.06); }
 .backlink { min-height: 44px; }
 .sec .act { position: relative; }
 .sec .act::after { content: ""; position: absolute; inset: -6px -4px; }

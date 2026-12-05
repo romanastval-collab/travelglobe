@@ -1,18 +1,27 @@
 // Ночной глобус: ортографическая проекция на canvas с отсечением по горизонту.
 const D2R = Math.PI / 180;
-// синий пин чуть спокойнее (OKLCH 0.60 / 0.155 / 259): белые цифры кластера 4.0:1
-export const PIN = '#427EDB';
+// v78 (схема C): капля = страна, круг = город/группа. Город — кремовая точка (цвет надписей атласа) с ночным кантом;
+// крем к янтарной заливке 4.7:1, к океану 10.6:1, на снегу «Спутника» держит кант.
+export const PIN = '#F3F0EA', PIN_EDGE = '#0B132B';
+// кластер «Пути» — печать атласа: ночной круг, янтарное кольцо (цвет дуг) строго 2 px, цифры песком 13:1
+export const CL_FILL = '#0B132B', CL_RING = '#F2A541', CL_INK = '#F4D6B0', CL_RING_W = 2;
+// город: кремовая точка с кантом 1.5 px (на любых экранах, включая карточки «Поделиться»)
+export function cityDot(ctx, x, y, r, edge = 1.5) {
+  ctx.beginPath(); ctx.arc(x, y, r + edge, 0, 7); ctx.fillStyle = PIN_EDGE; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
+}
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // пин места — янтарная «капля» с тёмной точкой (макет «Места · А»); s — масштаб (1 = 28 pt высотой)
 export const PLACE = '#F2A541';
 // v48: метка страны «Хочу» во вкладке «Планы» — та же капля, голубая #5BC0DE (цвет планов), меньше места
 export const WISH = '#5BC0DE';
+// кант капли не тоньше 1.4 px и на мелких каплях общего вида (крем на снегу держится только им)
 export function placeDrop(ctx, x, y, s = 1, color = PLACE) {
   const r = 10 * s, cy = y - 18 * s;
   const p = new Path2D();
   p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 5 * s; ctx.shadowOffsetY = 1.5 * s; ctx.fillStyle = color; ctx.fill(p); ctx.restore();
-  ctx.lineWidth = 1.4 * s; ctx.strokeStyle = 'rgba(11, 19, 43,0.9)'; ctx.stroke(p);
+  ctx.lineWidth = Math.max(1.4, 1.4 * s); ctx.strokeStyle = 'rgba(11, 19, 43,0.9)'; ctx.stroke(p);
   ctx.fillStyle = '#0B132B'; ctx.beginPath(); ctx.arc(x, cy, 3.6 * s, 0, 7); ctx.fill();
 }
 // с этого приближения места, которые всё ещё лежат друг на друге, раскрываются веером
@@ -533,7 +542,7 @@ export class Globe {
       }
       if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 40) continue;
       const n = g.members.length;
-      const r = n > 1 ? (n >= 50 ? 13 : n >= 10 ? 11 : 9) + 1.5 : size + (g.pin.photo ? 4.2 : 1.5);
+      const r = n > 1 ? (n >= 50 ? 13 : n >= 10 ? 11 : 9) + CL_RING_W : size + (g.pin.photo ? 4.7 : 1.5);
       items.push({ x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin, drop: !!g.drop });
     }
     if (trE < 1) this.dirty = true;
@@ -542,7 +551,7 @@ export class Globe {
     if (this._lvl != null && !dropMode && items.length > 1) {
       // дом не двигается — кружки уступают ему место
       const hp = this.home ? this.project(this.home.lon, this.home.lat) : null;
-      if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: size + 4.5, fixed: true });
+      if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: this.homeR(size) + 4, fixed: true });
       for (let it = 0; it < 6; it++) {
         let moved = false;
         for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -584,11 +593,11 @@ export class Globe {
       const a = (it.z < 0.25 ? 0.45 : 1) * aMine, live = aMine >= 0.5;
       ctx.globalAlpha = a;
       if (it.n > 1) {
-        const r = it.r - 1.5;
+        const r = it.r - CL_RING_W;
         if (this.pinsWave) ctx.globalAlpha = a * Math.max(...it.members.map(pinFade));
-        ctx.beginPath(); ctx.arc(it.x, it.y, r + 1.5, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-        ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
-        ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = CL_RING; ctx.fill();
+        ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = CL_FILL; ctx.fill();
+        ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = CL_INK;
         ctx.fillText(String(it.n), it.x, it.y + 0.5);
         if (live) {
           boxes.push([it.x - r - 2, it.y - r - 2, it.x + r + 2, it.y + r + 2]);
@@ -597,11 +606,10 @@ export class Globe {
       } else if (it.mini) {
         const f = pinFade(it.pin);
         ctx.globalAlpha = a * f;
-        ctx.beginPath(); ctx.arc(it.x, it.y, size * 0.7 + 1.3, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-        ctx.beginPath(); ctx.arc(it.x, it.y, size * 0.7, 0, 7); ctx.fillStyle = PIN; ctx.fill();
+        cityDot(ctx, it.x, it.y, size * 0.7, 1.4);   // мини-точка страны: тот же крем с кантом, что у капли
         if (live) drawn.push({ x: it.x, y: it.y, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
       } else if (it.drop) {
-        // v76: капля страны — тот же рисунок, что у «Хочу» в «Планах», синим; на общем виде меньше (Европа не сливается);
+        // v76: капля страны — тот же рисунок, что у «Хочу» в «Планах», v78 — кремовая; на общем виде меньше (Европа не сливается);
         // тап открывает страну; подписи у капли нет — страну подписывает атласный слой
         const f = pinFade(it.pin), s = dropScale(R);
         ctx.globalAlpha = a * f;
@@ -613,13 +621,9 @@ export class Globe {
       } else {
         const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
         ctx.globalAlpha = a * f;
-        // есть фото — белое двойное кольцо (янтарь занят статусом «Были»)
-        if (it.pin.photo) {
-          ctx.beginPath(); ctx.arc(it.x, it.y, sz + 4.2, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-          ctx.beginPath(); ctx.arc(it.x, it.y, sz + 2.8, 0, 7); ctx.fillStyle = '#0B132B'; ctx.fill();
-        }
-        ctx.beginPath(); ctx.arc(it.x, it.y, sz + 1.5, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-        ctx.beginPath(); ctx.arc(it.x, it.y, sz, 0, 7); ctx.fillStyle = PIN; ctx.fill();
+        // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
+        if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
+        cityDot(ctx, it.x, it.y, sz, 1.5);
         const e = it.r + 0.5;
         if (live) {
           boxes.push([it.x - e, it.y - e, it.x + e, it.y + e]);
@@ -755,18 +759,21 @@ export class Globe {
     this._drawnPins = drawn;
   }
 
-  // дом: розовая точка в белом кольце; homePulse (0…1) — мягкий пульсирующий ореол заставки, гаснет к концу перехода
+  // v78: радиус дома — в «Пути»/«Планах» на ~2 px больше малого кластера (9 + кольцо 2), в «Странах» — от размера пина (капли мелкие)
+  homeR(size) { return this.dropMode ? size + 2 : 9; }
+  // дом: сплошная розовая точка в кремовом кольце 2 px с ночным ореолом ~2 px под кольцом (держит дом в узле дуг и у дальтоников);
+  // homePulse (0…1) — мягкий пульсирующий ореол заставки, гаснет к концу перехода
   drawHome(ctx, size, drawn) {
     const p = this.project(this.home.lon, this.home.lat);
     if (!p.visible || p.z <= 0.02) return;
-    const r = size + 2, hp = this.homePulse || 0;
+    const r = this.homeR(size), hp = this.homePulse || 0;
     if (hp > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
       ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = '#FB7185';
       ctx.beginPath(); ctx.arc(p.x, p.y, r + 5 + 3 * pulse, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     }
-    ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.55)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 4, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.9)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 2, 0, 7); ctx.fillStyle = '#F3F0EA'; ctx.fill();
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
   }

@@ -2,7 +2,7 @@
 // v59 (решение Романа, вопрос 5 Б): все четыре — одно семейство по образцу паспорта: холст 1000×1520 «документ в рамке»
 // (кромка-пластик, глянец, перфорация), без прозрачных полей (Telegram заливает прозрачность белым — v42).
 // Страна, город и «Советы» — с общим подвалом: линия, янтарное «World» антиквой слева, справа год / координаты / кто советует.
-import { Globe, PIN, placeDrop, placeCluster } from './globe.js';
+import { Globe, cityDot, placeDrop, placeCluster } from './globe.js';
 import { flag, allYears, firstYear, plural, CONTINENTS } from './store.js';
 
 const W = 1000, H = 1520;   // = PW×PH паспорта
@@ -12,7 +12,7 @@ const TB = FOOT - 44;        // нижняя граница текстового
 const SERIF = 'Cormorant, Georgia, serif';
 const SANS = 'Onest, -apple-system, system-ui, sans-serif';
 // палитра карточек = палитра приложения (DESIGN.md)
-const C = { bg0: '#1C2541', bg1: '#0B132B', bg2: '#0B132B', ink: '#F3F0EA', sand: '#F4D6B0', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', pin: PIN, line: 'rgba(243, 240, 234,0.08)' };
+const C = { bg0: '#1C2541', bg1: '#0B132B', bg2: '#0B132B', ink: '#F3F0EA', sand: '#F4D6B0', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', line: 'rgba(243, 240, 234,0.08)' };
 
 // временные холсты обнуляем сразу после использования: iOS держит их память до сборки мусора и после нескольких «Поделиться» рисует пустые карточки
 export const freeCanvas = (...cs) => { for (const c of cs) if (c && 'width' in c) { try { c.width = c.height = 0; } catch { } } };
@@ -175,11 +175,10 @@ function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small, 
     ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(p.x, p.y, 42, 0, 7); ctx.stroke();
     ctx.strokeStyle = st.edge; ctx.lineWidth = 4.5; if (st.dash) ctx.setLineDash([12, 9]); ctx.stroke(); ctx.setLineDash([]);
   }
-  // города — синие пины с белым кольцом, как на глобусе
+  // города — кремовые точки с ночным кантом, как на глобусе (v78: круг = город)
   if (co.status !== 'wish' && co.cities.length <= 60) for (const x of co.cities) {
     const p = g.project(x.lon, x.lat); if (!p.visible || p.y > H) continue;
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, 7); ctx.fill();
-    ctx.fillStyle = PIN; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 7); ctx.fill();
+    cityDot(ctx, p.x, p.y, 10, 4);
   }
 }
 
@@ -510,8 +509,7 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
     g.styles = mapStyles(store.all); g.selected = co.id; g.showLabels = false;
     if (snap) g.textured = 'day';
     g.pins = []; g.render(); ctx.drawImage(cv, 0, 0); freeCanvas(snap, cv);
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W / 2, cy, 18, 0, 7); ctx.fill();
-    ctx.fillStyle = C.pin; ctx.beginPath(); ctx.arc(W / 2, cy, 13, 0, 7); ctx.fill();
+    cityDot(ctx, W / 2, cy, 13, 5);
     ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(5, 10, 25,0.9)'; ctx.lineJoin = 'round';
     const lab = ellipsis(ctx, x.name, ctx.font, W / 2 - 30 - 40); ctx.font = `600 34px ${SANS}`;   // v72: подпись у пина — до края
     ctx.strokeText(lab, W / 2 + 30, cy + 12); ctx.fillStyle = C.ink; ctx.fillText(lab, W / 2 + 30, cy + 12); ctx.restore();
