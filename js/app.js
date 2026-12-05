@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '76';
+const VERSION = '77';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1778,12 +1778,12 @@ function setScreen() {
 function openTab(k) {
   haptic();
   if (k !== 'years' && pathState) stopPath();
-  // повторное касание выбранной вкладки (native.md, Р1 Б): с экрана страны или города — к корню вкладки, иначе — прокрутка наверх;
-  // свёрнутая шторка раскрывается до середины, а не сворачивается
+  // с экрана страны или города повторное касание вкладки — к корню вкладки (ниже)
+  // v77 (решение Романа): повторное касание вкладки с глобусом прячет открытую шторку (или открывает спрятанную);
+  // повторное касание «Профиля» возвращает на «Страны»
   if (ui.tab === k && !ui.selected) {
-    const sc = k === 'profile' ? $('#profile') : $('#sheet-body');
-    if (sc.scrollTop > 8) sc.scrollTo({ top: 0, behavior: 'smooth' });
-    else if (k !== 'profile' && sheet.snap === 'peek') snapTo('mid');
+    if (k === 'profile') { openTab('countries'); return; }
+    snapTo(sheet.snap === 'peek' ? 'mid' : 'peek');
     return;
   }
   const fromProfile = ui.tab === 'profile';
