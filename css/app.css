@@ -709,7 +709,8 @@ body.aiming #topbar * { pointer-events: none !important; }
 @media (max-width: 359px) { .mh { padding-left: 8px; padding-right: 8px; column-gap: 6px; } .mh h2, .mh .x { font-size: 15px; } }
 
 /* подсказка «На экран „Домой“» (один раз, во вкладке браузера): две строки и «Понятно»; тап закрывает */
-#toast.install { display: block; pointer-events: auto; padding: 12px 16px; box-shadow: 0 0 0 1px var(--frame), 0 12px 32px rgba(0,0,0,0.45); }
+#toast.install { display: block; padding: 12px 16px; box-shadow: 0 0 0 1px var(--frame), 0 12px 32px rgba(0,0,0,0.45); }
+#toast.install.show { pointer-events: auto; }   /* v72: скрытая подсказка не ловит нажатия (перекрывала поиск) */
 #toast.install b { display: block; font-weight: 600; font-size: 15px; margin-bottom: 3px; }
 #toast.install .s { color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 #toast.install .ic { display: inline-flex; vertical-align: -2px; color: var(--ink); }
