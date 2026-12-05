@@ -33,8 +33,6 @@ export const UI = {
   gender: G('M10.5 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3.5 23c1-3.8 3.7-5.8 7-5.8s6 2 7 5.8M18 5.3a4 4 0 0 1 0 7.4M20.3 17.6c1.9.8 3.3 2.6 3.9 5.4'),
   home: G('M5 12.5 14 5l9 7.5V22a1.5 1.5 0 0 1-1.5 1.5H17v-6h-6v6H6.5A1.5 1.5 0 0 1 5 22z'),
   passport: NAV.profile.off,
-  // v73: «Штампы» — въездной штамп с наклоном: скруглённый прямоугольник и знак «→|» (тем же почерком)
-  stamps: `<g transform="rotate(-10 14 14)">${G('M6.5 7.5h15a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 4 18v-8a2.5 2.5 0 0 1 2.5-2.5z')}${G('M8.5 14h7.5M13 11l3 3-3 3M19.5 10.5v7')}</g>`,
 };
 export const uiSvg = (k) => `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI[k]}</svg>`;
 
