@@ -63,7 +63,7 @@ function docFrame(ctx, notch = FOOT) { SQ = true; try { gloss(ctx, notch); } fin
 // координаты по-русски: «38,7° с. ш. · 9,1° з. д.» (brand.md п.5 — без латиницы)
 const coordRu = (lat, lon) => `${Math.abs(lat).toFixed(1).replace('.', ',')}°\u00A0${lat >= 0 ? 'с.' : 'ю.'}\u00A0ш. · ${Math.abs(lon).toFixed(1).replace('.', ',')}°\u00A0${lon >= 0 ? 'в.' : 'з.'}\u00A0д.`;
 
-// статусы на карте карточек — как на глобусе: «Хочу» не рисуем, «Жили» — янтарём, как «Были» (v42)
+// статусы на карте карточек — как на глобусе: «Хочу» не рисуем, свои страны — янтарём
 const mapStyles = (list) => new Map(list.filter(c => c.status !== 'wish').map(c => [c.id, 'visited']));
 
 function drawGlobe(ctx, { rings, store, cx, cy, R, lon, lat, k = 1, selected = null, pins = true, photo = null }) {
@@ -139,10 +139,9 @@ function countLines(ctx, s, maxW, maxLines, font) {
   for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { if (++n > maxLines) return maxLines; line = w; } else line = t; }
   return n;
 }
-// цвета главной страны карточки: Были и Жили — янтарь (как на глобусе), Хочу — голубой пунктир (это сама «хочу»-страна)
+// цвета главной страны карточки: «Был» — янтарь (как на глобусе), Хочу — голубой пунктир (это сама «хочу»-страна)
 const STATUS = {
   visited: { edge: '#F2A541', fill: 'rgba(242, 165, 65,0.18)' },
-  lived: { edge: '#F2A541', fill: 'rgba(242, 165, 65,0.18)' },
   wish: { edge: '#5BC0DE', fill: 'rgba(91, 192, 222,0.20)', dash: [16, 11] },
 };
 
@@ -445,9 +444,12 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
 
   const fy = firstYear(co);
   const sts = [];
+  // v100: дом в этой стране — из истории домов (Профиль → «Где я жил»): нынешний, иначе последний с годами
+  const hms = store.homesIn ? store.homesIn(co.id) : [], hm = co.status === 'wish' ? null : (hms.find(x => x.to === null) || [...hms].reverse().find(x => x.from) || null);
+  const hmY = hm ? (hm.from && hm.to && hm.to !== hm.from ? `${hm.from}–${hm.to}` : String(hm.from || hm.to || '')) : '';
   const g = store.data?.gender, gw = (pl, m, f) => g === 'f' ? f : m;   // v67: всегда «я»
   if (co.status === 'wish') sts.push(['', gw('хотим поехать', 'хочу поехать', 'хочу поехать')]);
-  else if (co.status === 'lived' && co.lived) sts.push(['', co.lived.to == null ? `${gw('живём', 'живу', 'живу')} с ${co.lived.from}` : `${gw('жили', 'жил', 'жила')} ${co.lived.from}–${co.lived.to}`]);
+  else if (hm) sts.push(['', hm.to === null ? (hm.from ? `живу с ${hm.from}` : 'живу здесь') : `${gw('жили', 'жил', 'жила')} ${hmY || 'здесь'}`]);
   else if (fy) sts.push(['', `впервые в ${fy}`]);
   if (co.cities.length) sts.push([co.cities.length, plural(co.cities.length, 'город', 'города', 'городов')]);
   if (co.places.length) sts.push([co.places.length, plural(co.places.length, 'место', 'места', 'мест')]);
@@ -470,7 +472,7 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
     y = wrap(ctx, f, X0, y + 10, TW, 42, Math.min(3, room), `400 30px ${SANS}`, C.ink2) + 10;
   }
   // справа в колонтитуле — год: первая поездка или годы жизни; у «Хочу» — ничего
-  const yr = co.status === 'wish' ? '' : co.status === 'lived' && co.lived ? (co.lived.to == null ? `с ${co.lived.from}` : `${co.lived.from}–${co.lived.to}`) : (fy ? String(fy) : '');
+  const yr = co.status === 'wish' ? '' : hm && hm.from ? (hm.to === null ? `с ${hm.from}` : hmY) : (fy ? String(fy) : '');
   footer(ctx, yr, { perfLine: true });
   docFrame(ctx);
   return c;

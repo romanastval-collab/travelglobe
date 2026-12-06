@@ -1,6 +1,8 @@
 // Данные: путешествия в localStorage (формат совместим с travel-data.json из iOS-версии), фото в IndexedDB.
 const KEY = 'moy-globus-data-v1';
 const UNDO_KEY = 'world-undo-v1';   // до v72: данные до последнего восстановления; теперь только удаляем
+// v100: снимок данных до переноса «Жил» в историю домов (один раз, на случай отката; «Удалить все данные» стирает и его)
+export const PRE_HOMES_KEY = 'world-pre-homes-backup';
 
 export const CONTINENTS = {
   europe: 'Европа', asia: 'Азия', africa: 'Африка',
@@ -33,17 +35,31 @@ export function countryContinents(c) {
   for (const x of c.cities || []) { const k = cityContinent(c, x); if (k) out.add(k); }
   return out;
 }
+// v100 (решение Романа): у страны два статуса — «Был» и «Хочу». Где жил — история домов в Профиле (data.homes);
+// страна, где был дом, всегда «Был» (Store.ensureHomeCountries)
 export const STATUS = {
   visited: { title: 'Были', color: '#D97706' },
-  lived: { title: 'Жили', color: '#F4D6B0' },
   wish: { title: 'Хотим', color: '#5BC0DE' },
 };
-// v67: приложение личное — всегда «я». Пол: «Был / Жил / Хочу» или «Была / Жила / Хочу»; не указан — как мужской
+// v67: приложение личное — всегда «я». Пол: «Был / Хочу» или «Была / Хочу»; не указан — как мужской
 export function applyGender(g) {
   STATUS.visited.title = g === 'f' ? 'Была' : 'Был';
-  STATUS.lived.title = g === 'f' ? 'Жила' : 'Жил';
   STATUS.wish.title = 'Хочу';
 }
+// ——— v100: история домов. data.homes = [{ id, city, iso2, lat, lon, from: год|null, to: год | null (живу сейчас) | нет поля (год
+// не известен) }]. Нынешний дом — ровно одна запись с to === null; data.home = { name, lat, lon } — его копия для старого кода и копий
+export const homeIsNow = (x) => !!x && x.to === null;
+const nowY = () => new Date().getFullYear();
+// годы дома: «с 2010» (сейчас), «1992–2009», «2017», «до 2009», '' — не указаны
+export function homeYears(x) {
+  if (!x) return '';
+  if (homeIsNow(x)) return x.from ? `с\u00A0${x.from}` : '';
+  if (x.from && x.to) return x.from === x.to ? String(x.from) : `${x.from}–${x.to}`;
+  if (x.from) return `с\u00A0${x.from}`;
+  return x.to ? `до\u00A0${x.to}` : '';
+}
+// годы, которые дом покрывает (для «путешествую с» и «Рекордов»: годы жизни — не поездки). Нынешний дом без года — все годы
+export const homeCovers = (x, y) => homeIsNow(x) ? (x.from == null || y >= x.from) : x.from != null && y >= x.from && y <= (x.to ?? x.from);
 // v60: иконки переехали в navicons.js (один набор, сетка 28)
 // типы мест — только для совместимости со старыми данными (поле kind читается и сохраняется, в интерфейсе не показывается)
 export const PLACE_KINDS = {
@@ -70,7 +86,10 @@ export function distanceKm(a, b) {
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2)).toUpperCase();
 
 export class Store {
-  constructor(catalog) {
+  // opts.pickCity(c) → { name, lat, lon } — город дома для страны «Жил» при переносе (главный город, иначе столица);
+  // opts.capitals — iso2 → [широта, долгота]: страна нынешнего дома, если рядом нет своих городов
+  constructor(catalog, opts = {}) {
+    this.opts = opts;
     this.catalog = catalog.map(([iso2, id, name, continent, region, un]) => ({ iso2, id, name, continent, region, un }));
     this.byId = new Map(this.catalog.map(c => [c.id, c]));
     this.byIso = new Map(this.catalog.map(c => [c.iso2, c]));
@@ -88,7 +107,12 @@ export class Store {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
-        try { return this.canon(normalize(JSON.parse(raw))); }
+        try {
+          const d = this.canon(normalize(JSON.parse(raw)));
+          // v100: перенос «Жил» в историю домов — один раз; перед ним снимок прежних данных (world-pre-homes-backup)
+          if (this.migrateHomes(d, raw)) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { console.warn(e); } }
+          return d;
+        }
         catch (e) {
           // Данные не прочитались: не теряем их — откладываем сырую строку отдельно и предупреждаем.
           // v72: если отложить не удалось (обычно — нет места), ничего не пишем поверх, пока данные не заменит копия
@@ -99,12 +123,75 @@ export class Store {
       }
     } catch (e) { console.warn(e); }
     // новый пользователь: дома нет, пока сам не укажет (раньше подставлялась Москва)
-    return { home: null, ownerName: null, countries: [] };
+    return { home: null, homes: [], ownerName: null, countries: [] };
   }
   // v72: название, континент, регион и признак территории — всегда из каталога, а не из файла или старых данных
   canon(d) {
     for (const c of d.countries) { const k = this.byId.get(c.id); if (k) Object.assign(c, { iso2: k.iso2, name: k.name, continent: k.continent, region: k.region, un: k.un }); }
+    for (const x of d.homes || []) if (x.iso2 && !this.byIso.has(x.iso2)) x.iso2 = '';
     return d;
+  }
+  // ——— v100: перенос статуса «Жил» в историю домов. Идемпотентно: второй запуск ничего не меняет.
+  // Страна «Жил» → «Был» + запись дома: город — нынешний дом (если это страна дома и период не закончен), иначе город периода
+  // (lived.city), иначе главный город страны, иначе столица; годы — из периода «жил», иначе из годов страны.
+  // Нынешний data.home без такой страны — запись «сейчас» (год — из периода «жил» его страны, если есть).
+  // raw — прежняя строка из localStorage: сохраняется снимком один раз (при восстановлении копии снимка нет: файл и есть копия)
+  migrateHomes(d, raw) {
+    if (!Array.isArray(d.homes)) d.homes = [];
+    const need = d.countries.some(c => c.status === 'lived' || c.lived) || (!!d.home && !d.homes.some(homeIsNow));
+    let changed = false;
+    if (need) {
+      if (raw != null) { try { if (localStorage.getItem(PRE_HOMES_KEY) == null) localStorage.setItem(PRE_HOMES_KEY, raw); } catch (e) { console.warn('pre-homes backup', e); } }
+      const cur = d.home, curIso = cur ? this.isoAt(cur, d) : '';
+      let hasNow = d.homes.some(homeIsNow), curFrom = null;
+      const pick = (c) => (this.opts.pickCity && this.opts.pickCity(c)) || c.cities[0] || null;
+      for (const c of d.countries) {
+        const l = c.lived;
+        if (c.status === 'lived') {
+          const ys = uniq([...(c.years || []), ...c.cities.flatMap(x => x.years || [])]);
+          const nowish = l ? l.to == null : false;
+          const from = l ? l.from : (ys[0] ?? null);
+          const isCur = !hasNow && (cur ? c.iso2 === curIso && (nowish || !l) : nowish);
+          if (isCur && cur) { d.homes.push({ id: uuid(), city: cur.name, iso2: c.iso2, lat: cur.lat, lon: cur.lon, from, to: null }); hasNow = true; }
+          else {
+            const x = (l && l.city && c.cities.find(x => x.name === l.city)) || pick(c);
+            if (x) {
+              const to = isCur ? null : l ? (l.to ?? undefined) : (ys.length > 1 ? ys[ys.length - 1] : undefined);
+              d.homes.push({ id: uuid(), city: String(x.name).slice(0, 80), iso2: c.iso2, lat: x.lat, lon: x.lon, from, ...(to === undefined ? {} : { to }) });
+              if (isCur) hasNow = true;
+            }
+          }
+          c.status = 'visited';
+        } else if (l && l.to == null && cur && c.iso2 === curIso) curFrom = l.from;   // прежний период «жил» страны дома (статус уже сменили)
+        delete c.lived;
+      }
+      if (cur && !d.homes.some(homeIsNow)) d.homes.push({ id: uuid(), city: cur.name, iso2: curIso, lat: cur.lat, lon: cur.lon, from: curFrom, to: null });
+      changed = true;
+    }
+    if (this.ensureHomeCountries(d)) changed = true;
+    const h0 = JSON.stringify(d.home ?? null); syncHomeField(d);
+    return changed || JSON.stringify(d.home ?? null) !== h0;
+  }
+  // страна каждого дома — «Был»: нет в списке — добавляется, «Хочу» — становится «Был» (в подсчёте и на глобусе)
+  ensureHomeCountries(d = this.data) {
+    let n = 0;
+    for (const x of d.homes || []) {
+      const k = x.iso2 && this.byIso.get(x.iso2); if (!k) continue;
+      const c = d.countries.find(c => c.id === k.id);
+      if (!c) { d.countries.push({ id: k.id, iso2: k.iso2, name: k.name, continent: k.continent, region: k.region, un: k.un, status: 'visited', years: [], cities: [], places: [] }); n++; }
+      else if (c.status !== 'visited') { c.status = 'visited'; n++; }
+    }
+    return n > 0;
+  }
+  // страна точки: свой город ближе 30 км, иначе столица ближе 150 км (data/capitals.json); не нашли — ''
+  isoAt(pt, d = this.data) {
+    if (!pt) return '';
+    let best = null, bd = 30;
+    for (const c of d.countries) for (const x of c.cities) { const k = distanceKm(x, pt); if (k < bd) { bd = k; best = c; } }
+    if (best) return best.iso2 || '';
+    let iso = '', cd = 150;
+    for (const [k, v] of Object.entries(this.opts.capitals || {})) { if (!Array.isArray(v) || v.length !== 2) continue; const dd = distanceKm({ lat: v[0], lon: v[1] }, pt); if (dd < cd) { cd = dd; iso = k; } }
+    return this.byIso.has(iso) ? iso : '';
   }
   save() {
     if (this.readOnly) { dispatchEvent(new CustomEvent('world-error', { detail: 'Изменение не сохранено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Профиле или освободите место и откройте World снова' })); this.emit(); return; }
@@ -127,6 +214,7 @@ export class Store {
   // Сначала пишем в localStorage, и только если удалось — меняем данные в памяти.
   replace(data) {
     const prev = this.data, next = this.canon(normalize(data));
+    this.migrateHomes(next);   // v100: старая копия со статусом «Жил» — тот же перенос в историю домов
     try { localStorage.setItem(KEY, JSON.stringify(next)); }
     catch (e) { throw new Error('Не хватает места для данных. Освободите место на телефоне и повторите'); }
     this.data = next; this.readOnly = false; this.emit();
@@ -188,15 +276,22 @@ export class Store {
     if (h && !has(h)) return h;
     for (let i = 2; ; i++) { const n = `${name.slice(0, 74)} (${i})`; if (!has(n)) return n; }
   }
-  setStatus(id, status) { const c = this.country(id); if (c) { c.status = status; this.save(); } }
+  // v100: страна, где был дом, всегда «Был» — в «Хочу» не переносится
+  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && this.homesIn(id).length)) { c.status = status; this.save(); } }
   setCountryYears(id, years) { const c = this.country(id); if (c) { c.years = uniq(years); this.save(); } }
-  setLived(id, lived) { const c = this.country(id); if (c) { const city = lived && typeof lived.city === 'string' && lived.city.trim() ? lived.city.trim().slice(0, 120) : undefined; c.lived = lived && lived.from ? { from: lived.from, to: lived.to ?? null, ...(city ? { city } : {}) } : undefined; this.save(); } }
   setCityYears(id, name, years) { const x = this.city(id, name); if (x) { x.years = uniq(years); this.save(); } }
   setCityNote(id, name, note) { const x = this.city(id, name); if (x) { x.note = note || undefined; this.save(); } }
-  renameCity(id, name, newName) { const x = this.city(id, name); if (x) { x.name = newName; const c = this.country(id); if (c && c.lived && c.lived.city === name) c.lived.city = newName; this.save(); } }
+  renameCity(id, name, newName) { const x = this.city(id, name); if (x) { x.name = newName; this.save(); } }
   // места удалённого города остаются в стране «без города» — без ссылки на несуществующий город
   deleteCity(id, name) { const c = this.country(id); if (c) { c.cities = c.cities.filter(x => x.name !== name); for (const p of c.places) if (p.city === name) p.city = undefined; this.save(); } }
-  deleteCountry(id) { this.data.countries = this.data.countries.filter(c => c.id !== id); this.save(); }
+  // v100: удаляется и её дом из «Где я жил» (иначе страна вернулась бы «Был»); возвращает удалённые дома — для «Отменить»
+  deleteCountry(id) {
+    const gone = this.homesIn(id);
+    this.data.countries = this.data.countries.filter(c => c.id !== id);
+    if (gone.length) { this.data.homes = this.homes.filter(x => !gone.includes(x)); syncHomeField(this.data); }
+    this.save();
+    return gone;
+  }
   city(id, name) { return this.country(id)?.cities.find(x => x.name === name); }
   savePlace(countryId, place) {
     const c = this.country(countryId); if (!c) return;
@@ -206,7 +301,34 @@ export class Store {
     this.save();
   }
   deletePlace(countryId, pid) { const c = this.country(countryId); if (c) { c.places = c.places.filter(p => p.id !== pid); this.save(); } }
-  setHome(h) { this.data.home = h; this.save(); }
+  // ——— v100: дома. Нынешний дом — одна запись с to === null; новая запись «сейчас» закрывает прежнюю годом раньше своего начала
+  get homes() { return this.data.homes || (this.data.homes = []); }
+  get currentHome() { return this.homes.find(homeIsNow) || null; }
+  // дома в стране — по году начала (без года — в конце), нынешний среди них последним при равенстве
+  homesIn(id) { const k = this.byId.get(id); return k ? this.homes.filter(x => x.iso2 === k.iso2).sort(byHomeFrom) : []; }
+  get homesSorted() { return [...this.homes].sort(byHomeFrom); }
+  saveHome(rec) {
+    const clean = homeOf(rec); if (!clean) return null;
+    if (clean.iso2 && !this.byIso.has(clean.iso2)) clean.iso2 = '';
+    if (!clean.iso2) clean.iso2 = this.isoAt(clean);
+    const hs = this.homes, x = rec.id ? hs.find(o => o.id === rec.id) : null;
+    if (x) clean.id = x.id;
+    let ended = null;
+    if (homeIsNow(clean)) for (const o of hs) if (o !== x && homeIsNow(o)) {
+      const end = clean.from != null ? Math.max(o.from ?? clean.from - 1, clean.from - 1) : Math.max(o.from ?? nowY(), nowY());
+      o.to = end; ended = o;
+    }
+    if (x) { for (const k of Object.keys(x)) delete x[k]; Object.assign(x, clean); } else hs.push(clean);
+    this.ensureHomeCountries(); syncHomeField(this.data); this.save();
+    return { id: clean.id, ended };
+  }
+  deleteHome(id) { this.data.homes = this.homes.filter(x => x.id !== id); syncHomeField(this.data); this.save(); }
+  // совместимость (первый запуск, пустой экран): сменить город нынешнего дома или завести его
+  setHome(h) {
+    if (!h) return;
+    const cur = this.currentHome, pt = { city: h.name, lat: h.lat, lon: h.lon, iso2: h.iso2 || '' };
+    this.saveHome(cur ? { ...cur, ...pt } : { ...pt, from: null, to: null });
+  }
   setOwnerName(n) { this.data.ownerName = n || null; this.save(); }
   // первый запуск: вопрос «Где ваш дом? / я или мы» задаём один раз
   get needsIntro() { return !this.data.home && !this.data.introAsked; }
@@ -263,8 +385,10 @@ export class Store {
     const years = uniq(cs.flatMap(tly)).sort((a, b) => b - a);
     return years.map(y => ({ year: y, newCountries: cs.filter(c => firstYear(c) === y), trips: cs.filter(c => tly(c).includes(y)) }));
   }
-  get undated() { return this.countries.filter(c => !allYears(c).length); }
+  get undated() { return this.countries.filter(c => !allYears(c).length && !this.homesIn(c.id).some(x => x.from)); }
   homeCountryId() {
+    const cur = this.currentHome, k = cur && cur.iso2 && this.byIso.get(cur.iso2);
+    if (k && this.country(k.id)) return k.id;   // v100: страна нынешнего дома — из записи дома
     let best = null, d = Infinity;
     if (!this.data.home) return null;
     for (const c of this.data.countries) for (const x of c.cities) { const k = distanceKm(x, this.data.home); if (k < d) { d = k; best = c.id; } }
@@ -272,7 +396,10 @@ export class Store {
   }
 }
 
-export const allYears = (c) => uniq([...(c.years || []), ...(c.lived && c.status === 'lived' ? [c.lived.from] : []), ...c.cities.flatMap(x => x.years || [])]).sort((a, b) => a - b);
+// годы поездок страны (страна и её города). v100: годы жизни — в истории домов, сюда не входят
+export const allYears = (c) => uniq([...(c.years || []), ...c.cities.flatMap(x => x.years || [])]).sort((a, b) => a - b);
+const byHomeFrom = (a, b) => (a.from ?? 1e4) - (b.from ?? 1e4) || (homeIsNow(a) ? 1 : 0) - (homeIsNow(b) ? 1 : 0);
+function syncHomeField(d) { const cur = (d.homes || []).find(homeIsNow); d.home = cur ? { name: cur.city, lat: cur.lat, lon: cur.lon } : null; }
 export const firstYear = (c) => allYears(c)[0];
 export const byName = (a, b) => a.name.localeCompare(b.name, 'ru');
 export const uniq = (a) => [...new Set(a)].sort((x, y) => x - y);
@@ -307,7 +434,17 @@ const TOO_BIG = 'Файл слишком большой или повреждё�
 const livedOf = (l) => { if (!l || typeof l !== 'object') return undefined; const f = yearsOf([l.from])[0]; if (!f) return undefined; const t = l.to == null ? null : yearsOf([l.to])[0]; const city = typeof l.city === 'string' && l.city.trim() ? l.city.trim().slice(0, 120) : undefined; return { from: f, to: t && t >= f ? t : null, ...(city ? { city } : {}) }; };
 const yearsOf = (a) => uniq((Array.isArray(a) ? a : []).filter(v => typeof v === 'number' || typeof v === 'string').map(Number).filter(y => Number.isInteger(y) && y > 1900 && y < 2100));
 export const safeUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim().slice(0, 500) : undefined;
-const STATUSES = ['visited', 'lived', 'wish'];
+const STATUSES = ['visited', 'lived', 'wish'];   // «lived» — только на входе (старые данные и копии), migrateHomes превращает его в «Был» + дом
+// v100: запись дома из файла или из окна: город и координаты обязательны; годы — 1901–2099; to: год, null — «сейчас», нет — не известен
+function homeOf(x) {
+  if (!x || typeof x !== 'object') return null;
+  const p = coord(x.lat, x.lon), city = (str(x.city, 80) || '').replace(/\s+/g, ' ').trim();
+  if (!p || !city) return null;
+  const from = yearsOf([x.from])[0] ?? null;
+  let to = x.to === null ? null : yearsOf([x.to])[0];
+  if (to != null && from != null && to < from) to = from;
+  return { id: typeof x.id === 'string' && /^[\w-]{1,64}$/.test(x.id) ? x.id : uuid(), city, iso2: typeof x.iso2 === 'string' && /^[A-Za-z]{2}$/.test(x.iso2) ? x.iso2.toUpperCase() : '', ...p, from, ...(to === undefined ? {} : { to }) };
+}
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
   const h = d.home || {};
@@ -317,8 +454,18 @@ function normalize(d) {
     introAsked: d.introAsked === true || undefined,
     ownerName: str(d.ownerName, 60) || null,
     gender: d.gender === 'm' || d.gender === 'f' ? d.gender : null,
+    homes: [],
     countries: [],
   };
+  // v100: история домов; «сейчас» — не больше одной записи (лишние — «год окончания не известен»), повторный id — новый
+  const ids = new Set();
+  for (const x of (Array.isArray(d.homes) ? d.homes : []).slice(0, 200)) {
+    const r = homeOf(x); if (!r) continue;
+    if (ids.has(r.id)) r.id = uuid();
+    ids.add(r.id);
+    if (homeIsNow(r) && out.homes.some(homeIsNow)) delete r.to;
+    out.homes.push(r);
+  }
   const seen = new Set();
   for (const c of Array.isArray(d.countries) ? d.countries : []) {
     if (!c || typeof c !== 'object') continue;
@@ -654,6 +801,7 @@ function parseBackup(json, store) {
   if (tooBig(data)) throw new Error(TOO_BIG);
   const clean = store.canon(normalize(data));
   clean.countries = clean.countries.filter(c => store.byId.has(c.id));        // только настоящие страны из каталога
+  store.migrateHomes(clean);   // v100: «Жил» из старой копии — в историю домов (окно и восстановление считают одинаково)
   const ids = new Set(clean.countries.map(c => c.id));
   const list = Array.isArray(json.photos) ? json.photos : [];
   if (list.length > MAX_PHOTOS) throw new Error('В файле слишком много фото. Ваши данные не изменились');

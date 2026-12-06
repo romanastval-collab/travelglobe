@@ -840,3 +840,23 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .av-crop .avc-bar button { min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: 17px; color: #fff; }
 .av-crop .avc-bar .avc-done { font-weight: 600; color: var(--amber-ink); }
 .av-crop .avc-bar button:active { background: rgba(255, 255, 255, 0.12); }
+
+/* ——— v100: «Где я жил» (история домов) вместо статуса «Жил» */
+.seg.two { grid-template-columns: repeat(2, 1fr); }
+.seg.two .thumb { width: calc((100% - 6px) / 2); }
+/* карточка страны: «Жил здесь 1992–2009» / «Живу здесь с 2010» — тихая строка под годами, тап — изменить дом */
+.home-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 6px 16px; text-align: left; border-radius: var(--r-card); color: var(--ink-2); font-size: 15px; }
+.home-line:active { background: var(--night-3); }
+.home-line .hl-ico { display: inline-flex; color: var(--amber-ink); flex: none; }
+.home-line .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-line .t .c { color: var(--ink-3); }
+.home-line .go { margin-left: auto; color: rgba(243, 240, 234,0.25); flex: none; display: inline-flex; }
+.prof-rows .home-row { min-height: 56px; gap: 12px; }
+.prof-rows .home-row .lead.fl30 { width: 32px; text-align: center; }
+.prof.prof-sub > .homes-list + .list { margin-top: 16px; }
+.prof-row.add-home .lead.chip { display: inline-flex; align-items: center; justify-content: center; }
+.prof-row.add-home .t { color: var(--amber-ink); }
+.home-now { margin: 14px 0 4px; color: var(--ink); }
+.note.home-now-note { padding-top: 0; color: var(--amber-ink); }
+.btn.del-home { width: 100%; margin-top: 18px; color: var(--danger); }
+.period label[hidden] { display: none; }
