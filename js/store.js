@@ -347,9 +347,10 @@ export class Store {
   // сколько стран засчитано континенту (с городами в другой части света — тоже)
   continentCount(k) { return this.countries.filter(c => countryContinents(c).has(k)).length; }
   isHome(city) { return !!this.data.home && distanceKm(city, this.data.home) < 25; }
+  // v101: транзитные страны и города (пока таких отметок нет — заложено на будущее) в рекорды не идут
   get awayCities() {
     const out = [];
-    for (const c of this.countries) for (const x of c.cities) if (!this.isHome(x)) out.push({ ...x, country: c });
+    for (const c of this.countries) if (!isTransit(c)) for (const x of c.cities) if (!isTransit(x) && !this.isHome(x)) out.push({ ...x, country: c });
     return out;
   }
   get extremes() {
@@ -401,6 +402,9 @@ export const allYears = (c) => uniq([...(c.years || []), ...c.cities.flatMap(x =
 const byHomeFrom = (a, b) => (a.from ?? 1e4) - (b.from ?? 1e4) || (homeIsNow(a) ? 1 : 0) - (homeIsNow(b) ? 1 : 0);
 function syncHomeField(d) { const cur = (d.homes || []).find(homeIsNow); d.home = cur ? { name: cur.city, lat: cur.lat, lon: cur.lon } : null; }
 export const firstYear = (c) => allYears(c)[0];
+// v101: «транзит» (пересадка, не поездка) — флаг transit или статус 'transit' у страны или города. Сейчас таких отметок нет;
+// «Мои рекорды» и крайние точки их уже не считают
+export const isTransit = (x) => !!x && (x.transit === true || x.status === 'transit');
 export const byName = (a, b) => a.name.localeCompare(b.name, 'ru');
 export const uniq = (a) => [...new Set(a)].sort((x, y) => x - y);
 export const fmtNum = (n) => Math.round(n).toLocaleString('ru-RU').replace(/[,\s\u202F]/g, '\u00A0');

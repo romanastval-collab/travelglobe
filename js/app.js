@@ -3,14 +3,14 @@ import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } 
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
-  applyGender, countryContinents, homeIsNow, homeYears, homeCovers,
+  applyGender, countryContinents, homeIsNow, homeYears, homeCovers, isTransit,
 } from './store.js';
 import { passportCard, countryCard, cityCard, tipsCard, freeCanvas } from './cards.js';
 import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '100';
+const VERSION = '101';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -50,7 +50,8 @@ function sec(title, { aside, act, onAct, id } = {}) {
     act ? h('button', { class: 'act', onclick: onAct }, ico('plus', 15, 2.3), act) : aside != null ? h('span', { class: 'aside' }, aside) : null);
 }
 // ————————————————————————————————— состояние
-let store, photos, globe, facts = {}, capitals = {};   // v90: capitals — iso2 → [широта, долгота] (data/capitals.json)
+let store, photos, globe, facts = {}, capitals = {}, popul = {}, areas = {};   // v90: capitals — iso2 → [широта, долгота] (data/capitals.json)
+// v101: popul, areas — iso2 → население и площадь, км² (data/population.json, data/area.json), для «Моих рекордов» в Профиле
 const ui = { selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
 
 // Лёгкий отклик: на iPhone (iOS 18+) — через системный переключатель, на Android — vibrate.
@@ -111,13 +112,15 @@ async function relinkPhotos() {
 // ————————————————————————————————— запуск
 async function boot() {
   if (window.top !== window.self) { document.body.replaceChildren(h('p', { style: 'color:#fff;padding:40px;text-align:center' }, 'Откройте World по прямой ссылке')); return; }
-  const [catJson, lo, caps] = await Promise.all([
+  const [catJson, lo, caps, pops, ars] = await Promise.all([
     getJSON('data/catalog.json'),
     getJSON('data/borders-lo.json'),
     getJSON('data/capitals.json').catch(e => { console.warn(e); return {}; }),   // нет файла — капля по старому правилу
+    getJSON('data/population.json').catch(e => { console.warn(e); return {}; }),   // v101: нет файла — в «Моих рекордах» нет строк про население
+    getJSON('data/area.json').catch(e => { console.warn(e); return {}; }),
   ]);
   facts = catJson.facts;
-  capitals = caps || {};
+  capitals = caps || {}; popul = pops || {}; areas = ars || {};
   store = new Store(catJson.catalog, { pickCity: homeCityFor, capitals });   // v100: перенос «Жил» в историю домов — при чтении данных
   if (store.loadError) setTimeout(() => toast(store.readOnly ? 'Сохранённые данные не прочитались, а отложить их не хватило места. Чтобы их не затереть, World пока не сохраняет изменения\u00A0— освободите место и откройте World снова или восстановите копию в Профиле' : 'Сохранённые данные не прочитались. Мы отложили их отдельно и ничего не удалили\u00A0— восстановите копию в Профиле', 9000), 4000);
   store.dropUndo();   // v72: хвост «Вернуть как было» прошлых версий
@@ -1423,15 +1426,39 @@ function pathView() {
   };
   // ——— «Река времени»: накопительная площадь «сколько стран к этому году»; viewBox в настоящих пикселях — надписи не тянутся
   const total = Math.max(1, store.countries.length);
-  // v42: график выше (164 → 240): ступени не приплюснуты; сверху запас под флаги-бусины (центр на 30 px выше ступени)
-  // v60 (newbie.md п.6): 1–2 года с новыми странами — график ниже (150): одна-две ступеньки на 240 px выглядели пустыми
-  const CH = P.byYear.size <= 2 ? 150 : 240, L = 10, R = 10, TOP = 58, BASE = CH - 30;
-  const A0 = Math.min(P.Y0, P.Y1 - 3), span = Math.max(1, P.Y1 - A0);   // у новичка ось хотя бы на 4 года
+  // v101 (вариант A, решение Романа): та же накопительная кривая, но годы до первой ПОЕЗДКИ (был только дом) сжаты
+  // в отрезок STUB со знаком разрыва «//»; ось лет начинается с года первой поездки. Один год = одна ячейка шириной sw()
+  const L = 10, R = 10, AMB = '#F2A541', CRM = '#F3F0EA', MUT = '#8A9AB3';
+  const A0 = Math.min(P.Y0, P.Y1 - 3);   // у новичка ось хотя бы на 4 года
   const cum = new Map(); { let n = 0; for (let y = A0; y <= P.Y1; y++) { n += (P.byYear.get(y) || []).length; cum.set(y, n); } }
   const cumAt = y => y < A0 ? 0 : cum.get(Math.min(y, P.Y1));
+  // первая поездка: годы, когда в стране был дом (история домов), — не поездка (tripYears)
+  const T0 = P.dated.reduce((m, c) => { const y = tripYears(c)[0]; return y && (m == null || y < m) ? y : m; }, null) ?? P.Y0;
+  // сжимаем, только если это экономит место: 1–2 года дома до поездок и так уже узкие ячейки
+  const T1 = Math.max(A0, Math.min(T0, P.Y1 - 3)), B0 = T1 - A0 >= 3 ? T1 : A0, STUB = A0 < B0 ? 34 : 0;
   let W = 320;
-  const X = y => L + (y - A0) / span * (W - L - R), Yc = n => BASE - n / total * (BASE - TOP);
-  const homesY = homePeriods().filter(p => p.h.from);   // v100: полосы «жил» — из истории домов
+  const sw = () => (W - L - R - STUB) / (P.Y1 - B0 + 1);
+  const X = y => y < B0 ? L + (y - A0 + .5) / Math.max(1, B0 - A0) * STUB : L + STUB + (y - B0 + .5) * sw();   // середина ячейки года
+  const yearAt = cx => cx < L + STUB ? Math.min(B0 - 1, A0 + Math.floor(Math.max(0, cx - L) / STUB * (B0 - A0))) : B0 + Math.floor((cx - L - STUB) / sw());
+  // дома (v100: из истории домов) — тонкие полосы сверху; пересекаются по годам — раскладываются по строкам
+  const homesY = homePeriods().filter(p => p.h.from).map(p => ({ ...p, to: p.to === Infinity ? P.Y1 : Math.max(p.from, p.to) }));
+  { const ends = []; for (const p of homesY) { let k = ends.findIndex(e => e < p.from); if (k < 0) k = ends.length; ends[k] = p.to; p.lane = k; } }
+  const lvRows = homesY.length ? Math.max(...homesY.map(p => p.lane)) + 1 : 0;
+  // высота: строки домов (LB) + запас под флаги-бусины (центр на 30 px выше ступени) + сама кривая + ось 30. v60: 1–2 года — кривая ниже
+  const LB = lvRows ? 2 + lvRows * 17 : 0, PLOT = P.byYear.size <= 2 ? 64 : 150, PLOT_MIN = P.byYear.size <= 2 ? 48 : 84;
+  // v101: шторка посередине — график целиком над капсулой вкладок (ось лет не уходит под меню). Места мало — сначала ниже кривая
+  // (до PLOT_MIN), потом меньше запас над ней (флаги поздних лет ложатся на полосы домов), потом кривая до 44 px
+  const sizes = (avail) => {
+    let hr = 50, pl = Math.min(PLOT, avail - LB - 30 - hr);
+    if (pl < PLOT_MIN) { pl = PLOT_MIN; hr = Math.max(lvRows ? 18 : 40, avail - LB - 30 - pl); pl = Math.max(Math.min(44, PLOT_MIN), Math.min(PLOT_MIN, avail - LB - 30 - hr)); }
+    return { TOPv: LB + hr, CH: LB + hr + pl + 30 };
+  };
+  const fitH = () => {
+    const sh = $('#sheet'), sb = $('#sheet-body');
+    if (!curve.isConnected || !sh || !sb || !sheet.snaps?.mid) return Infinity;
+    const top = sb.getBoundingClientRect().top - sh.getBoundingClientRect().top + curve.getBoundingClientRect().top - sb.getBoundingClientRect().top + sb.scrollTop;
+    return sheet.snaps.mid - (sheet.barZone || 82) - top - 10;
+  };
   // флаг над ступенькой: эмодзи 20px на подложке-кружке r=16 (тёмная середина + тонкая светлая кромка) — читается на реке и на фоне
   const BEAD = 36;   // шаг между бусинами
   const bead = (x, y, iso, pop) => `<g class="bead${pop ? ' pop' : ''}"><circle cx="${x}" cy="${y}" r="17" fill="#243050" stroke="#0B132B" stroke-width="2"/><circle cx="${x}" cy="${y}" r="15.5" fill="none" stroke="#F3F0EA" stroke-opacity=".22"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="20" class="fl">${flag(iso)}</text></g>`;
@@ -1440,62 +1467,70 @@ function pathView() {
   curve.setAttribute('aria-valuemin', String(A0)); curve.setAttribute('aria-valuemax', String(P.Y1));
   const drawCurve = (year, all) => {
     W = Math.round(curve.getBoundingClientRect().width) || Math.max(260, (($('#sheet-body')?.clientWidth) || innerWidth) - 32);
+    const { TOPv, CH } = sizes(fitH()), BASE = CH - 30;
+    const Yc = n => BASE - n / total * (BASE - TOPv);
+    curve.style.height = CH + 'px';
     curve.setAttribute('viewBox', `0 0 ${W} ${CH}`); curve.setAttribute('width', W); curve.setAttribute('height', CH);
-    const cy = Math.min(P.Y1, Math.max(A0, year)), n = cumAt(year), xc = X(cy), yc = Yc(n);
-    let S = `<defs><linearGradient id="reka-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5BC0DE" stop-opacity=".42"/><stop offset="1" stop-color="#5BC0DE" stop-opacity=".03"/></linearGradient></defs>`;
+    const cy = Math.min(P.Y1, Math.max(A0, year)), n = cumAt(year), xc = X(cy), yc = Yc(n), half = cy >= B0 ? sw() / 2 : 0;
+    let S = `<defs><linearGradient id="reka-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${AMB}" stop-opacity=".34"/><stop offset="1" stop-color="${AMB}" stop-opacity=".02"/></linearGradient></defs>`;
     // новые страны выбранного года — флаги над ступенькой (при ▶ — по очереди, до текущей)
     let news = all ? [] : (P.byYear.get(year) || []);
     const fi = pathState?.focus ? news.findIndex(c => c.id === pathState.focus) : -1;
     if (fi >= 0) news = news.slice(0, fi + 1);
-    const labW = (String(total).length + 19) * 6.2;
-    const labLeft = xc + news.length * BEAD / 2 > W - R - labW - 8 && (news.length > 0 || yc - Yc(total) < 16);   // бегунок или флаги под подписью — подпись влево
-    S += `<line x1="${L}" x2="${W - R}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="#F3F0EA" stroke-opacity=".1" stroke-dasharray="3 4"/>`;
-    S += `<text x="${labLeft ? L : W - R}" y="${Yc(total) - 6}" fill="#8A9AB3" font-size="11.5" text-anchor="${labLeft ? 'start' : 'end'}">${total} — все ваши страны</text>`;
-    S += `<line x1="${L}" x2="${W - R}" y1="${BASE}" y2="${BASE}" stroke="#F3F0EA" stroke-opacity=".1"/>`;
-    let d = `M${X(A0)},${Yc(0)}`, past = d;
-    for (let y = A0; y <= P.Y1; y++) { const s = `L${X(y)},${Yc(cumAt(y - 1))}L${X(y)},${Yc(cumAt(y))}`; d += s; if (y <= year) past += s; }
-    // дальше бегунка — тонкая пунктирная, до бегунка — голубая река
-    S += `<path d="${d}" fill="none" stroke="#F3F0EA" stroke-opacity=".22" stroke-width="1.3" stroke-dasharray="3 3"/>`;
-    if (year >= A0) S += `<path d="${past}L${xc},${yc}L${xc},${BASE}L${X(A0)},${BASE}Z" fill="url(#reka-g)"/><path d="${past}" fill="none" stroke="#5BC0DE" stroke-width="2" stroke-linejoin="round"/>`;
-    // дома: тонкая янтарная полоса по основанию + подпись тем же янтарём (v58: без песка); v100 — подпись городом дома
-    let labEnd = -Infinity;
+    // дома: тонкие янтарные полосы сверху, по строке на пересекающиеся периоды; подпись — над полосой, городом дома
+    const labEnd = [];
     for (const p of homesY) {
-      const from = p.from, to = p.to === Infinity ? P.Y1 : p.to, on = from <= year;
-      const x0 = X(Math.max(A0, from)), x1 = X(Math.min(P.Y1, Math.max(from, to)));
-      S += `<rect x="${x0}" y="${BASE - 6}" width="${Math.max(4, x1 - x0)}" height="3" rx="1.5" fill="#F2A541" fill-opacity="${on ? .9 : .3}"/>`;
-      if (!on) continue;
-      const t = `${homeIsNow(p.h) ? 'живу' : gw('жили', 'жил', 'жила')} · ${p.h.city}`, tw = t.length * 6;
-      const left = x0 - 4 - tw >= L, tx = left ? x0 - 4 : x1 + 4, ts = left ? tx - tw : tx;
-      if (ts < labEnd + 6 || (!left && ts + tw > W - R)) continue;
-      labEnd = ts + tw;
-      S += `<text x="${tx}" y="${BASE - 3}" fill="#F2A541" font-size="11" text-anchor="${left ? 'end' : 'start'}">${esc(t)}</text>`;
+      const yk = 16 + p.lane * 17, on = all || p.from <= year;
+      const x0 = X(Math.max(A0, p.from)) - (p.from >= B0 ? sw() / 2 : 0), x1 = X(Math.min(P.Y1, p.to)) + (p.to >= B0 ? sw() / 2 : 0);
+      S += `<rect x="${x0}" y="${yk}" width="${Math.max(4, x1 - x0)}" height="3" rx="1.5" fill="${AMB}" fill-opacity="${on ? .85 : .3}"/>`;
+      const t = `${homeIsNow(p.h) ? 'живу' : gw('жили', 'жил', 'жила')} · ${p.h.city}`, tw = t.length * 5.9;
+      const tx = Math.max(L, Math.min(x0, W - R - tw));
+      if (tx < (labEnd[p.lane] ?? -99) + 8) continue;
+      labEnd[p.lane] = tx + tw;
+      S += `<text x="${tx}" y="${yk - 4}" fill="${AMB}" fill-opacity="${on ? 1 : .5}" font-size="11">${esc(t)}</text>`;
     }
-    // бусины прошлых лет с новыми странами
-    for (const y of P.byYear.keys()) if (y <= year && !(y === cy && !all)) S += `<circle cx="${X(y)}" cy="${Yc(cumAt(y))}" r="2.6" fill="#F2A541"/>`;
-    // ось годов: шаг подбирается по ширине; у бегунка и у «сейчас» подписи не наезжают
-    const ppy = (W - L - R) / span, st = [1, 2, 5, 10, 20, 50].find(s => s * ppy >= 70) || 50;
-    const plaque = Math.max(23, Math.min(W - 23, xc));
-    for (let y = A0; y <= P.Y1; y += st) {
-      if (X(P.Y1) - X(y) < 54 || Math.abs(X(y) - plaque) < 40) continue;
-      S += `<text class="yr" x="${X(y)}" y="${CH - 5}" fill="#8A9AB3" font-size="14" text-anchor="${y === A0 ? 'start' : 'middle'}">${y}</text>`;
-    }
-    if (X(P.Y1) - plaque > 56) S += `<text x="${X(P.Y1)}" y="${CH - 5}" fill="#8A9AB3" font-size="11.5" text-anchor="end">сейчас</text>`;
-    // бегунок: линия, кружок на реке, плашка «выбрано» с годом антиквой
-    S += `<line x1="${xc}" x2="${xc}" y1="${all ? Yc(total) : yc}" y2="${BASE}" stroke="#5BC0DE" stroke-opacity=".55" stroke-width="1.5"/>`;
+    const tl = `${total} ${plural(total, 'страна', 'страны', 'стран')}`, labW = tl.length * 6.2;
+    const labLeft = !all && xc + news.length * BEAD / 2 > W - R - labW - 8 && (news.length > 0 || yc - Yc(total) < 16);   // бегунок или флаги под подписью — подпись влево
+    S += `<line x1="${L}" x2="${W - R}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="${CRM}" stroke-opacity=".1" stroke-dasharray="3 4"/>`;
+    S += `<text x="${labLeft ? L : W - R}" y="${Yc(total) - 6}" fill="${MUT}" font-size="11.5" text-anchor="${labLeft ? 'start' : 'end'}">${tl}</text>`;
+    S += `<line x1="${L}" x2="${W - R}" y1="${BASE}" y2="${BASE}" stroke="${CRM}" stroke-opacity=".1"/>`;
+    // ступени: подъём — у левого края ячейки года; в сжатом отрезке — в его точке
+    let d = `M${L},${Yc(0)}`, past = d;
+    for (let y = A0; y <= P.Y1; y++) { const x = y < B0 ? X(y) : X(y) - sw() / 2, s = `L${x},${Yc(cumAt(y - 1))}L${x},${Yc(cumAt(y))}`; d += s; if (y <= cy) past += s; }
+    d += `L${W - R},${Yc(cumAt(P.Y1))}`;
+    const xe = all ? W - R : xc + half;
+    // дальше бегунка — тонкая пунктирная, до бегунка — янтарная река (v101: синий из графика убран)
+    S += `<path d="${d}" fill="none" stroke="${CRM}" stroke-opacity=".25" stroke-width="1.3" stroke-dasharray="3 3"/>`;
+    S += `<path d="${past}L${xe},${yc}L${xe},${BASE}L${L},${BASE}Z" fill="url(#reka-g)"/><path d="${past}L${xe},${yc}" fill="none" stroke="${AMB}" stroke-width="2" stroke-linejoin="round"/>`;
+    // ось: знак разрыва на сжатом отрезке; первая подпись — год первой поездки, дальше — шаг по ширине; у плашки и «сейчас» не наезжают
+    const plaque = Math.max(23, Math.min(W - 23, xc)), st = [1, 2, 5, 10, 20, 50].find(s => s * sw() >= 52) || 50;
+    if (STUB) S += `<path d="M${L + STUB - 9},${BASE + 4}l4,-8M${L + STUB - 4},${BASE + 4}l4,-8" stroke="${MUT}" stroke-width="1.2"/>`;
+    let end = -Infinity;
+    const yl = (x, y, anchor) => { const w = 30, x0 = anchor === 'start' ? x : x - w / 2;
+      if (x0 < end + 10 || x0 + w > W - R - 48 ||(!all && Math.abs(x0 + w / 2 - plaque) < 23 + w / 2 + 4)) return;
+      end = x0 + w; S += `<text class="yr" x="${x}" y="${CH - 5}" fill="${MUT}" font-size="14" text-anchor="${anchor}">${y}</text>`; };
+    yl(L + STUB + (STUB ? 2 : 0), B0, 'start');
+    for (let y = Math.ceil((B0 + 1) / st) * st; y <= P.Y1; y += st) yl(X(y), y, 'middle');
+    if (all || W - R - plaque > 23 + 44) S += `<text x="${W - R}" y="${CH - 5}" fill="${MUT}" font-size="11.5" text-anchor="end">сейчас</text>`;
     const key = `${year}:${news.length}`, pop = key !== drawn && drawn.split(':')[0] !== '';
-    if (news.length) {
-      const cap = Math.max(3, Math.min(6, Math.floor((W - L - R) / BEAD) - 1));
-      const shown = news.length > cap ? news.slice(0, cap - 1) : news, more = news.length - shown.length, k = shown.length + (more ? 1 : 0);
-      let bx = Math.max(19, Math.min(W - 19 - (k - 1) * BEAD, xc - (k - 1) * BEAD / 2));
-      shown.forEach((c, i) => { S += bead(bx + i * BEAD, yc - 30, c.iso2, pop && (i === shown.length - 1 || key.split(':')[0] !== drawn.split(':')[0])); });
-      if (more) S += `<text x="${bx + shown.length * BEAD}" y="${yc - 25}" fill="#AAB7CA" font-size="13" font-weight="600" text-anchor="middle">+${more}</text>`;
+    if (!all) {
+      // бегунок: линия, кружок на реке, число стран, флаги новых стран, плашка с годом антиквой
+      S += `<line x1="${xc}" x2="${xc}" y1="${yc}" y2="${BASE}" stroke="${CRM}" stroke-opacity=".45" stroke-width="1.5"/>`;
+      if (news.length) {
+        const cap = Math.max(3, Math.min(6, Math.floor((W - L - R) / BEAD) - 1));
+        const shown = news.length > cap ? news.slice(0, cap - 1) : news, more = news.length - shown.length, k = shown.length + (more ? 1 : 0);
+        const bx = Math.max(19, Math.min(W - 19 - (k - 1) * BEAD, xc - (k - 1) * BEAD / 2));
+        shown.forEach((c, i) => { S += bead(bx + i * BEAD, yc - 30, c.iso2, pop && (i === shown.length - 1 || key.split(':')[0] !== drawn.split(':')[0])); });
+        if (more) S += `<text x="${bx + shown.length * BEAD}" y="${yc - 25}" fill="#AAB7CA" font-size="13" font-weight="600" text-anchor="middle">+${more}</text>`;
+      }
+      S += `<circle cx="${xc}" cy="${yc}" r="5.5" fill="#0B132B" stroke="${CRM}" stroke-width="2"/>`;
+      if (n) S += `<text x="${xc > W / 2 ? xc - 10 : xc + 10}" y="${Math.min(BASE - 4, yc + 18)}" fill="${CRM}" font-size="12" font-weight="600" text-anchor="${xc > W / 2 ? 'end' : 'start'}">${n}</text>`;
+      S += `<rect x="${plaque - 23}" y="${CH - 21}" width="46" height="21" rx="10.5" fill="#314462"/><text class="yr" x="${plaque}" y="${CH - 5}" fill="${CRM}" font-size="16" font-weight="600" text-anchor="middle">${cy}</text>`;
     }
     drawn = key;
-    S += `<circle cx="${xc}" cy="${yc}" r="5.5" fill="#0B132B" stroke="#F3F0EA" stroke-width="2"/>`;
-    S += `<rect x="${plaque - 23}" y="${CH - 21}" width="46" height="21" rx="10.5" fill="#314462"/><text class="yr" x="${plaque}" y="${CH - 5}" fill="#F3F0EA" font-size="16" font-weight="600" text-anchor="middle">${cy}</text>`;
     curve.innerHTML = S;
     curve.setAttribute('aria-valuenow', String(cy));
-    curve.setAttribute('aria-valuetext', `${cy}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
+    curve.setAttribute('aria-valuetext', `${cy}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
   };
   // ——— лента «Год за годом»
   const rows = [];
@@ -1551,7 +1586,7 @@ function pathView() {
     yi = y + 1; ei = 0;
   };
   const flyToYear = () => { const evs = P.dated.filter(c => pathFirst(c) <= (pathState?.year ?? P.Y1)); const fit = evs.length && globe.fitFor([], evs.flatMap(c => c.cities)); if (fit) flyTo(fit.lon, Math.max(-30, Math.min(50, fit.lat)), 1); };
-  const scrub = (clientX) => { const r = curve.getBoundingClientRect(); pick(Math.round(A0 + Math.max(0, Math.min(1, (clientX - r.left - L) / Math.max(1, r.width - L - R))) * span)); };
+  const scrub = (clientX) => { const r = curve.getBoundingClientRect(); pick(yearAt(clientX - r.left)); };   // v101: ячейки лет и сжатый отрезок
   curve.addEventListener('pointerdown', e => { curve.classList.remove('kb'); curve.setPointerCapture(e.pointerId); scrub(e.clientX); });
   curve.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') scrub(e.clientX); });
   curve.addEventListener('pointerup', flyToYear);
@@ -2138,16 +2173,7 @@ function summaryView() {
     // v48: массовый импорт фото переехал из Профиля сюда; когда фото уже есть — тихой строкой в конце вкладки
     const morePhotos = photos.count() > 0 && store.countries.length > 0 ? [sec('Фото'), h('button', { class: 'row single', onclick: importPhotos },
       h('span', { class: 'lead', style: 'color:var(--ink-2)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Страна и\u00A0город определятся по\u00A0геометке')), h('span', { class: 'chev', html: svg.chev }))] : null;
-    // v60 (newbie.md п.6): «Крайние точки» — только когда есть хотя бы 3 города вдали от дома (с одним городом — четыре раза он же)
-    const ex = new Set(store.awayCities.map(x => Math.round(x.lat * 100) + ',' + Math.round(x.lon * 100))).size >= 3 ? store.extremes : [];
-    if (ex.length) {
-      main.append(sec('Крайние точки'));
-      main.append(h('div', { class: 'list' }, ex.map(e =>
-        h('button', { class: 'row', onclick: () => select(e.city.country.id, e.city.name) },
-          h('span', { class: 'lead' }, flag(e.city.country.iso2)),
-          h('div', { class: 'main' }, h('div', { class: 't' }, e.city.country.name), h('div', { class: 's' }, `${e.city.name} · ${e.title}`)),
-          h('span', { class: 'val' }, e.value)))));
-    }
+    // v101 (решение Романа): «Крайние точки» переехали в Профиль → «Мои рекорды»
     if (morePhotos) main.append(...morePhotos);
   }
 
@@ -3786,8 +3812,8 @@ async function restoreFromFile(f, after = () => {}) {
 // v91 (решение Романа): без заголовков разделов — группы разделены отступом, как в Настройках iPhone;
 // копия, восстановление и удаление — на вложенном экране «Данные» (ui.profPage = 'data'), меню вкладок на месте
 function renderProfile() {
-  const el = $('#profile'), st = el.scrollTop, sub = ui.profPage === 'data' || ui.profPage === 'homes';
-  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(ui.profPage === 'data' ? dataContent() : ui.profPage === 'homes' ? homesContent() : profileContent()).flat().filter(Boolean)));
+  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records';
+  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : profileContent()).flat().filter(Boolean)));
   el.scrollTop = st;
 }
 function openProfPage(page) {
@@ -3999,6 +4025,9 @@ function profileContent() {
       // v100: «Дом» → «Где я жил»: история домов (нынешний и прошлые), справа «Москва · ещё 2»
       (() => { const hs = homesOrdered(), v = hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё\u00A0${hs.length - 1}` : '') : 'Не указано';
         return profTile('home', homesTitle(), v, () => openProfPage('homes'), { cls: 'prof-homes' }); })()),
+    // v101: «Мои рекорды» — справа число строк на экране рекордов; без стран строки нет
+    store.countryCount ? h('div', { class: 'list prof-rows' }, (() => { const n = myRecords().reduce((s, g) => s + g[1].length, 0);
+      return profTile('records', 'Мои рекорды', n ? String(n) : null, () => openProfPage('records'), { cls: 'prof-records' }); })()) : null,
     // v91: копия, восстановление и удаление — на экране «Данные»; янтарная точка — давно не было копии (как на вкладке)
     h('div', { class: 'list prof-rows' },
       (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);   // на узком экране (320 px) слово «копия» прячется: «• 20 дней назад»
@@ -4007,6 +4036,100 @@ function profileContent() {
     // диагностика — только если спутниковый глобус не работает, простыми словами
     !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
     h('div', { class: 'note prof-foot', style: 'text-align:center' }, `World, версия ${VERSION} · границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— © участники OpenStreetMap`),
+  ];
+}
+// ——— v101 (решение Романа): «Мои рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»
+// (страны «Хочу» не считаются), транзитные страны и города (isTransit, на будущее) — тоже нет. Километров нет (решение Романа).
+// Разделы: Охват / Крайние точки / Страны / Время; пустое не показываем (мало данных — меньше строк)
+const HEMI = ['Северное', 'Южное', 'Западное', 'Восточное'];
+const fmtDec = (v, d = 1) => (+v.toFixed(d)).toLocaleString('ru-RU').replace(/\s/g, '\u00A0');
+function fmtArea(a) {
+  if (a >= 1e6) return `${fmtDec(a / 1e6)}\u00A0млн\u00A0км²`;
+  if (a >= 10) return `${fmtNum(a)}\u00A0км²`;
+  return `${fmtDec(a, 2)}\u00A0км²`;
+}
+function fmtPeople(n) {
+  if (n >= 1e9) return `${fmtDec(n / 1e9, 2)}\u00A0млрд человек`;
+  if (n >= 1e6) return `${fmtDec(n / 1e6)}\u00A0млн человек`;
+  if (n >= 1e4) return `${fmtNum(n / 1e3)}\u00A0тыс. человек`;
+  return `${fmtNum(n)}\u00A0${plural(Math.round(n), 'человек', 'человека', 'человек')}`;
+}
+const andList = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} и\u00A0${a[a.length - 1]}`;
+function myRecords() {
+  const cs = store.countries.filter(c => !isTransit(c));
+  const cities = (c) => c.cities.filter(x => !isTransit(x) && x.lat != null && x.lon != null);
+  const groups = [];
+  // Охват
+  const cover = [];
+  const allPop = store.catalog.reduce((s, k) => s + (+popul[k.iso2] || 0), 0);
+  const myPop = cs.reduce((s, c) => s + (+popul[c.iso2] || 0), 0);
+  if (allPop && myPop) cover.push({ t: 'Доля человечества', s: 'столько людей живёт в\u00A0ваших странах', v: `${Math.max(1, Math.round(myPop / allPop * 100))}\u00A0%` });
+  // точки: города; у страны без городов — её столица (data/capitals.json)
+  const pts = [];
+  for (const c of cs) { const xs = cities(c); if (xs.length) pts.push(...xs); else { const cp = capitalPoint(c); if (cp) pts.push(cp); } }
+  if (pts.length) {
+    const hs = new Set(); for (const p of pts) { hs.add(p.lat >= 0 ? 0 : 1); hs.add(p.lon >= 0 ? 3 : 2); }
+    const names = [...hs].sort().map(i => HEMI[i]);
+    cover.push({ t: 'Полушария', v: hs.size === 4 ? 'все\u00A04' : andList(names) });
+  }
+  // столицы: знаменатель — страны ООН + Ватикан, Палестина, Косово, Тайвань (признак un в каталоге); засчитан ваш город
+  // с названием столицы (не дальше 100 км) или ближе 15 км к точке столицы — то же правило, что у капли на «Странах»
+  const unTotal = store.catalog.filter(k => k.un).length;
+  let caps = 0;
+  for (const c of cs) { if (!c.un) continue; const cp = capitalPoint(c); if (cp && capitalCity({ ...c, cities: cities(c) }, cp)) caps++; }
+  if (caps) cover.push({ t: 'Столицы', v: `${caps} из\u00A0${unTotal}` });
+  if (pts.length) { const tz = new Set(pts.map(p => Math.round(p.lon / 15))); cover.push({ t: 'Часовые пояса', s: 'по\u00A0долготе, приблизительно', v: `≈\u00A0${tz.size}` }); }
+  if (cover.length) groups.push(['Охват', cover]);
+  // Крайние точки — от 3 разных городов вдали от дома (v60: с одним городом — четыре раза он же)
+  const away = store.awayCities;
+  if (new Set(away.map(x => Math.round(x.lat * 100) + ',' + Math.round(x.lon * 100))).size >= 3) {
+    const W = { 'Север': 'Самая северная', 'Юг': 'Самая южная', 'Запад': 'Самая западная', 'Восток': 'Самая восточная' };
+    groups.push(['Крайние точки', store.extremes.map(e => ({ t: W[e.title] || e.title, fl: e.city.country.iso2, v: e.city.name, vs: `${e.city.country.name} · ${e.value.replace(/ /g, '\u00A0')}` }))]);
+  }
+  // Страны
+  const ctry = [];
+  const withArea = cs.filter(c => +areas[c.iso2] > 0);
+  if (withArea.length >= 2) {
+    const big = withArea.reduce((a, b) => +areas[b.iso2] > +areas[a.iso2] ? b : a), small = withArea.reduce((a, b) => +areas[b.iso2] < +areas[a.iso2] ? b : a);
+    ctry.push({ t: 'Самая большая', fl: big.iso2, v: big.name, vs: fmtArea(+areas[big.iso2]) });
+    ctry.push({ t: 'Самая маленькая', fl: small.iso2, v: small.name, vs: fmtArea(+areas[small.iso2]) });
+  }
+  const withPop = cs.filter(c => +popul[c.iso2] > 0);
+  if (withPop.length >= 2) { const p = withPop.reduce((a, b) => +popul[b.iso2] > +popul[a.iso2] ? b : a); ctry.push({ t: 'Самая населённая', fl: p.iso2, v: p.name, vs: fmtPeople(+popul[p.iso2]) }); }
+  const top = cs.map(c => ({ c, n: c.cities.filter(x => !isTransit(x)).length })).sort((a, b) => b.n - a.n || byName(a.c, b.c))[0];
+  if (top && top.n >= 2) ctry.push({ t: 'Больше всего городов', fl: top.c.iso2, v: top.c.name, vs: `${top.n}\u00A0${plural(top.n, 'город', 'города', 'городов')}` });
+  if (ctry.length) groups.push(['Страны', ctry]);
+  // Время — по годам ПОЕЗДОК (tripYears: годы жизни из истории домов не считаются)
+  const time = [];
+  const hc = store.homeCountryId();
+  const first = new Map(); for (const c of cs) { const y = tripYears(c)[0]; if (y) first.set(c, y); }
+  const fy = [...first].filter(([c]) => c.id !== hc);   // первая поездка — как travelSince: без страны нынешнего дома
+  const pickYear = (arr, y) => { const a = arr.filter(e => e[1] === y).map(e => e[0]).sort(byName); return { c: a[0], more: a.length - 1 }; };
+  const moreTxt = (n) => n ? ` · ещё\u00A0${n}\u00A0${plural(n, 'страна', 'страны', 'стран')}` : '';
+  if (fy.length) { const y = Math.min(...fy.map(e => e[1])), { c, more } = pickYear(fy, y); time.push({ t: 'Первая поездка', fl: c.iso2, v: c.name, vs: `${y}${moreTxt(more)}` }); }
+  if (first.size >= 2) { const y = Math.max(...first.values()), { c, more } = pickYear([...first], y); time.push({ t: 'Последняя новая страна', fl: c.iso2, v: c.name, vs: `${y}${moreTxt(more)}` }); }
+  const byY = new Map(); for (const y of first.values()) byY.set(y, (byY.get(y) || 0) + 1);
+  const ys = [...byY.keys()].sort((a, b) => a - b);
+  let ry = null, rn = 1; for (const y of ys) if (byY.get(y) > rn) { rn = byY.get(y); ry = y; }   // как «Рекорд» в «Пути»: при равенстве — более ранний год
+  if (ry) time.push({ t: 'Лучший год', v: String(ry), vs: `${rn}\u00A0${plural(rn, 'новая страна', 'новые страны', 'новых стран')}` });
+  let best = 0, bs = 0, run = 0, rs = 0, prev = null;
+  for (const y of ys) { run = prev === y - 1 ? run + 1 : 1; if (run === 1) rs = y; if (run > best) { best = run; bs = rs; } prev = y; }
+  if (best >= 2) time.push({ t: 'Серия лет подряд', s: 'каждый год\u00A0— новая страна', v: `${best}\u00A0${plural(best, 'год', 'года', 'лет')}`, vs: `${bs}–${bs + best - 1}` });
+  if (time.length) groups.push(['Время', time]);
+  return groups;
+}
+function recordsContent() {
+  const groups = myRecords();
+  const row = (r) => h('div', { class: 'row rec-row' },
+    h('div', { class: 'main' }, h('div', { class: 't' }, r.t), r.s ? h('div', { class: 's' }, r.s) : null),
+    // название переносится только по пробелам: «Сейшельские о-ва» не рвётся на «о-» и «ва»
+    h('div', { class: 'rv' }, h('div', { class: 'v' }, r.fl ? h('span', { class: 'fl' }, flag(r.fl)) : null, h('span', { class: 'vt' }, ...String(r.v).split(' ').flatMap((w, i) => [i ? ' ' : null, h('span', { class: 'w' }, w)]).filter(Boolean))), r.vs ? h('div', { class: 'vs' }, r.vs) : null));
+  return [
+    h('div', { class: 'sub-head long' },   // long: на узком экране (320 px) у «‹» нет подписи — длинный заголовок не налезает
+      h('button', { class: 'backlink', onclick: () => openProfPage(null), 'aria-label': 'Назад: Профиль' }, ico('back', 18), h('span', null, 'Профиль')),
+      h('h2', { class: 'tab-title' }, 'Мои рекорды')),
+    ...(groups.length ? groups.map(([t, rows]) => h('section', { class: 'rec-group', 'aria-label': t }, h('div', { class: 'rec-cap' }, t), h('div', { class: 'list prof-rows rec-list' }, rows.map(row))))
+      : [h('div', { class: 'note prof-note' }, 'Добавьте страны и\u00A0города, где вы были,\u00A0— рекорды посчитаются сами.')]),
   ];
 }
 // ——— v100: «Где я жил» — история домов. Сверху нынешний дом, дальше прошлые от новых к старым; без года — в конце

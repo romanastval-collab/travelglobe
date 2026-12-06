@@ -15,6 +15,9 @@ data/sample*.json
 !data/borders-hi.json
 # v90: столицы — капля страны на «Странах» (tests/capitals_check.py)
 !data/capitals.json
+# v101: население и площадь — «Мои рекорды» в Профиле
+!data/population.json
+!data/area.json
 # v68: ожидания и записанные ответы для tests/search_check.py
 !tests/search-cases.json
 !tests/fixtures/*.json
