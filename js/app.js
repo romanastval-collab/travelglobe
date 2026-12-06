@@ -765,12 +765,10 @@ function pathRouteWant() {
   if (pathState.sel) {
     const c = store.country(pathState.sel);
     if (!c) return want;
-    const p = ps.find(p => p.c.id === c.id);
-    if (p && (pathState.all || p.from <= pathState.year)) add(movedFrom(p, ps), p.pt, true, c.id);
     // v81 (решение Романа): не к каждому городу — одна дуга в страну (главный город), из дома каждой поездки:
     // обычно одна; две, если ездили из разных домов (до и после переезда)
     const tg = routeTarget(c);
-    if (tg && !p) for (const y of allYears(c).length ? allYears(c) : [null]) {
+    if (tg) for (const y of allYears(c).length ? allYears(c) : [null]) {
       if (y != null && !pathState.all && y > pathState.year) continue;
       add(homeAt(y, ps), { lon: tg[0], lat: tg[1] }, false, c.id);
     }
@@ -782,9 +780,7 @@ function pathRouteWant() {
   for (let i = 0; i < dated.length; i++) {
     const c = dated[i];
     if (fi >= 0 && i > fi) break;
-    const p = c.status === 'lived' ? ps.find(p => p.c.id === c.id) : null;
-    if (p) { if (visibleStatus(c)) add(movedFrom(p, ps), p.pt, true, c.id); prev = p.pt; continue; }
-    const tg = routeTarget(c); if (!tg) continue;
+    const tg = routeTarget(c);   // v82: переезды дугой не рисуем; страна, где жили, — как остальные (из дома того года; дом там же — дуги нет) if (!tg) continue;
     const b = { lon: tg[0], lat: tg[1] }, a = homeAt(pathFirst(c), ps) || prev; prev = b;
     if (visibleStatus(c)) add(a, b, false, c.id);
   }
@@ -978,9 +974,9 @@ function syncHomes() {
   if (!pathState) { globe.home = store.data.home; return; }
   const ps = homePeriods(), y = pathState.all ? Infinity : pathState.year;
   const cur = pathState.all ? store.data.home : homeAt(pathState.year, ps);
-  globe.home = cur;
-  // выбрана страна — бывший дом виден, только если из него (или в него — переезд) идёт её дуга
+  // выбрана страна — горит только дом, из которого идёт её дуга (ездили из Ашхабада — Москва не горит), v82
   const ends = pathState.sel ? pathRouteWant().flatMap(w => [w.a, w.b]) : null;
+  globe.home = !ends || ends.some(e => samePlace(e, cur)) ? cur : null;
   for (const p of ps) {
     if (p.from > y || samePlace(p.pt, cur) || globe.oldHomes.some(o => samePlace(o, p.pt))) continue;
     if (ends && !ends.some(e => samePlace(e, p.pt))) continue;
