@@ -547,7 +547,7 @@ export class Globe {
       if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 40) continue;
       const n = g.members.length;
       const r = n > 1 ? (n >= 50 ? 13 : n >= 10 ? 11 : 9) + CL_RING_W : size + (g.pin.photo ? 4.7 : 1.5);
-      items.push({ x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin, drop: !!g.drop });
+      items.push({ x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin, drop: !!g.drop, open: !!g.open });
     }
     if (trE < 1) this.dirty = true;
     else this._ctr = null;
@@ -582,19 +582,24 @@ export class Globe {
     // капля достаётся стране с бо́льшим числом городов. Точка тоже открывает страну.
     if (dropMode) {
       const s = dropScale(R), placed = [];
-      const drops = items.filter(it => it.drop).sort((a, b) => (b.pin.n || 0) - (a.pin.n || 0));
+      const drops = items.filter(it => it.drop).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0) || (b.pin.n || 0) - (a.pin.n || 0));   // v90: капля открытой страны — всегда целиком
       for (const it of drops) {
         const bx = [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
         const ar = (bx[2] - bx[0]) * (bx[3] - bx[1]);
         it.mini = placed.some(o => { const ix = Math.min(bx[2], o[2]) - Math.max(bx[0], o[0]), iy = Math.min(bx[3], o[3]) - Math.max(bx[1], o[1]); return ix > 0 && iy > 0 && ix * iy > DROP_OVER * ar; });
         if (!it.mini) placed.push(bx);
       }
+      // v90: мини-точка у самого острия другой капли (Ватикан под каплей Италии в Риме) не рисуется — иначе у столицы второй кружок;
+      // при приближении они расходятся
+      const tips = drops.filter(it => !it.mini);
+      for (const it of drops) if (it.mini && tips.some(t => Math.hypot(t.x - it.x, t.y - it.y) < 8)) it.hide = true;
     }
     items.sort((a, b) => (b.mini ? 1 : 0) - (a.mini ? 1 : 0) || a.y - b.y);
     const singles = [], lab = [];
     // v48: в «Планах» города гаснут вместе со своими странами; погасшие (меньше половины) не ловят касание
     const aMine = 1 - this.plans, aWish = this.plans;
     for (const it of (aMine > 0 ? items : [])) {
+      if (it.hide) continue;
       const a = (it.z < 0.25 ? 0.45 : 1) * aMine, live = aMine >= 0.5;
       ctx.globalAlpha = a;
       if (it.n > 1) {
@@ -622,6 +627,8 @@ export class Globe {
         if (live) {
           boxes.push([it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1]);
           drawn.push({ x: it.x, y: it.y - 17 * s, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
+          // v90: у открытой страны капля стоит на месте столицы-города — подписываем город, как его точку
+          if (it.open && it.pin.label) lab.push({ x: it.x, y: it.y, pin: { label: it.pin.label, prio: 2 } });
         }
       } else {
         const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
@@ -796,7 +803,7 @@ export class Globe {
     drawn.push({ x: p.x, y: p.y, pin: { ...oh, kind: 'oldhome' } });
   }
 
-  // v76: «Страны»: у каждой страны одна капля — в главном городе (pin.key: столица, если вы в ней были, иначе первый по году);
+  // v76: «Страны»: у каждой страны одна капля. v90: в столице (pin.capDrop, data/capitals.json), нет координат — в главном городе (pin.key);
   // все города обычными пинами — у выбранной страны и у страны, которая при приближении заняла больше половины экрана.
   // Город-дом капли не получает: там уже точка дома (капля Москвы не налезает на дом).
   dropGroups() {
@@ -810,6 +817,9 @@ export class Globe {
     const list = [];
     for (const pin of this.pins) {
       const o = open.has(pin.country);
+      // v90: капля столицы (pin.capDrop) — всегда, и у открытой страны; город на её месте (pin.underDrop) отдельной точкой не рисуется
+      if (pin.capDrop) { if (!pin.atHome) list.push({ lon: pin.lon, lat: pin.lat, members: [pin], pin, drop: true, open: o }); continue; }
+      if (o && pin.underDrop) continue;
       if (!o && !pin.key) continue;
       if (pin.atHome && (!o || !pin.photo)) continue;   // дом: у главного города капли нет, у открытой страны город без фото прячется под точкой дома
       list.push({ lon: pin.lon, lat: pin.lat, members: [pin], pin, drop: !o });

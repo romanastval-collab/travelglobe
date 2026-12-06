@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '78';
+const VERSION = '90';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -50,7 +50,7 @@ function sec(title, { aside, act, onAct, id } = {}) {
     act ? h('button', { class: 'act', onclick: onAct }, ico('plus', 15, 2.3), act) : aside != null ? h('span', { class: 'aside' }, aside) : null);
 }
 // ————————————————————————————————— состояние
-let store, photos, globe, facts = {};
+let store, photos, globe, facts = {}, capitals = {};   // v90: capitals — iso2 → [широта, долгота] (data/capitals.json)
 const ui = { selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
 
 // Лёгкий отклик: на iPhone (iOS 18+) — через системный переключатель, на Android — vibrate.
@@ -111,11 +111,13 @@ async function relinkPhotos() {
 // ————————————————————————————————— запуск
 async function boot() {
   if (window.top !== window.self) { document.body.replaceChildren(h('p', { style: 'color:#fff;padding:40px;text-align:center' }, 'Откройте World по прямой ссылке')); return; }
-  const [catJson, lo] = await Promise.all([
+  const [catJson, lo, caps] = await Promise.all([
     getJSON('data/catalog.json'),
     getJSON('data/borders-lo.json'),
+    getJSON('data/capitals.json').catch(e => { console.warn(e); return {}; }),   // нет файла — капля по старому правилу
   ]);
   facts = catJson.facts;
+  capitals = caps || {};
   store = new Store(catJson.catalog);
   if (store.loadError) setTimeout(() => toast(store.readOnly ? 'Сохранённые данные не прочитались, а отложить их не хватило места. Чтобы их не затереть, World пока не сохраняет изменения\u00A0— освободите место и откройте World снова или восстановите копию в Профиле' : 'Сохранённые данные не прочитались. Мы отложили их отдельно и ничего не удалили\u00A0— восстановите копию в Профиле', 9000), 4000);
   store.dropUndo();   // v72: хвост «Вернуть как было» прошлых версий
@@ -739,7 +741,7 @@ const ROUTE_GROW = 700, ROUTE_HOT = 600, ROUTE_FADE = 350;
 const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0 };
 const ID_VIEW = (X, Y, Z) => [X, Y, Z];
 function routeTarget(c) {
-  const x = keyCity(c); if (x) return [x.lon, x.lat];   // v76: тот же главный город, что у капли страны
+  const x = keyCity(c); if (x) return [x.lon, x.lat];   // v76: главный из ваших городов (v90: капля «Стран» — в столице, дуга «Пути» — в город, где были)
   const rs = (globe.hi || globe.lo)?.get(c.id);
   return rs && rs.length ? labelPoint(rs.reduce((a, b) => (b.area > a.area ? b : a))) : null;
 }
@@ -872,7 +874,7 @@ function flyToWish() {
   const k = Math.max(1, Math.min(2.2, zoomForRadius(Math.max(fit.rad * 1.3, 0.25), globe.baseR, availHalf())));
   flyTo(fit.lon, Math.max(-35, Math.min(45, fit.lat)), k);
 }
-// v76: главный город страны — где стоит её капля на «Странах» и куда приходит дуга «Пути»:
+// v76: главный город страны — куда приходит дуга «Пути» (и капля «Стран», если координат столицы нет — v90):
 // столица (по строке «Столица — …» в фактах справочника), если вы в ней были; иначе самый ранний по году; без годов — первый добавленный
 const capCache = new Map();
 function capitalNames(iso2) {
@@ -894,26 +896,48 @@ function keyCity(c) {
   for (const x of c.cities) { const y = x.years && x.years.length ? Math.min(...x.years) : Infinity; if (y < by) { by = y; best = x; } }
   return best;
 }
+// v90 (решение Романа): на «Странах» капля страны ВСЕГДА в столице (data/capitals.json), даже если вы там не были;
+// город, совпадающий со столицей (по названию из фактов или ближе 15 км), отдельной точкой не рисуется — капля и есть этот город
+function capitalPoint(c) {
+  const v = capitals[c.iso2];
+  return Array.isArray(v) && v.length === 2 ? { lon: v[1], lat: v[0] } : null;
+}
+function capitalCity(c, cp) {
+  const caps = [...capitalNames(c.iso2), normName(c.name)];   // город-государство: «Монако», «Сингапур», «Гонконг»
+  let best = null, bd = 15 / 6371;   // 15 км
+  for (const x of c.cities) {
+    if (x.lat == null) continue;
+    const d = angularDistance(cp.lon, cp.lat, x.lon, x.lat);
+    if (caps.includes(normName(x.name)) && d < 100 / 6371) return x;   // то же название и не дальше 100 км (тёзка в другой части страны — не столица)
+    if (d < bd) { bd = d; best = x; }
+  }
+  return best;
+}
 function syncGlobe() {
   globe.styles = new Map(store.all.map(c => [c.id, globeStatus(c)]).filter(e => e[1]));
   // первое фото города — миниатюра над пином при приближении (один проход по фото, а не поиск на каждый город)
   const firstPhoto = new Map();
   for (const p of photos.cache) { const k = p.country + '\u0001' + p.city, q = firstPhoto.get(k); if (!q || (p.added || 0) < (q.added || 0)) firstPhoto.set(k, p); }
-  const pins = [];
+  const pins = [], dropMode = ui.tab === 'countries' && !pathState;
   for (const c of store.all) {
     if (c.status === 'wish' || !visibleStatus(c)) continue;
     if (pathState && pathState.sel && c.id !== pathState.sel) continue;   // v79: в «Пути» с выбранной страной — только её города
-    const kc = keyCity(c);
+    const on = c.id === ui.selected || (!!pathState && c.id === pathState.sel);
+    // v90: «Страны» — капля в столице (отдельный пин capDrop); нет координат столицы — старое правило (pin.key у главного города)
+    const cp = dropMode && c.cities.length ? capitalPoint(c) : null;
+    const cc = cp ? capitalCity(c, cp) : null;
+    const capHome = !!cp && ui.tab !== 'countries' && !!store.data.home && samePlace(store.data.home, cp);   // капля столицы на доме — капли нет, только дом
+    if (cp) pins.push({ lon: cp.lon, lat: cp.lat, label: cc ? cc.name : '', country: c.id, city: cc ? cc.name : null, capDrop: true, open: on, n: c.cities.length, atHome: capHome });
+    const kc = cp ? null : keyCity(c);
     for (const x of c.cities) {
       const ph = firstPhoto.get(c.id + '\u0001' + x.name);
-      const on = c.id === ui.selected || (!!pathState && c.id === pathState.sel);
       pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: on, prio: on ? 2 : 0,
-        key: x === kc, atHome: store.isHome(x) && ui.tab !== 'countries', n: c.cities.length });   // v84: в «Странах» точки дома нет — город на месте
+        key: x === kc, underDrop: x === cc && !capHome, atHome: store.isHome(x) && ui.tab !== 'countries', n: c.cities.length });   // v84: в «Странах» точки дома нет — город на месте
     }
   }
   globe.pins = pins;
   // v76: «Страны» — одна капля на страну (globe.dropGroups); «Путь» — города кружками с числами, как раньше
-  globe.dropMode = ui.tab === 'countries' && !pathState;
+  globe.dropMode = dropMode;
   syncHomes();
   globe.selected = pathState ? (pathState.sel || pathState.focus) : ui.selected;
   // атласный слой: названия своих стран; и маска для шейдера «свет там, где вы были»
