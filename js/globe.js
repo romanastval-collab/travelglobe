@@ -3,8 +3,10 @@ const D2R = Math.PI / 180;
 // v78 (схема C): капля = страна, круг = город/группа. Город — кремовая точка (цвет надписей атласа) с ночным кантом;
 // крем к янтарной заливке 4.7:1, к океану 10.6:1, на снегу «Спутника» держит кант.
 export const PIN = '#F3F0EA', PIN_EDGE = '#0B132B';
-// кластер «Пути» — печать атласа: ночной круг, янтарное кольцо (цвет дуг) строго 2 px, цифры песком 13:1
-export const CL_FILL = '#0B132B', CL_RING = '#F2A541', CL_INK = '#F4D6B0', CL_RING_W = 2;
+// v98 (решение Романа, вариант 6 с правками консилиума): кластер «Пути» — кремовый круг --pin (тот же крем, что у городов и капель
+// «Стран»), янтарное кольцо цвета дуг строго 2 px, снаружи ночной кант ~1 px (отделяет от янтарной заливки, 9:1 — не убирать),
+// цифры ночные 16:1. Внешний радиус как у прежнего кластера (кант съедает 1 px крема) — круги не крупнее, маяк дома громче.
+export const CL_FILL = PIN, CL_RING = '#F2A541', CL_INK = PIN_EDGE, CL_RING_W = 2, CL_EDGE = PIN_EDGE;
 // город: кремовая точка с кантом 1.5 px (на любых экранах, включая карточки «Поделиться»)
 // v94: силуэт домика (5-угольник) по центру x,y; s = 1 — ~9×8.4 px. fill — заливка, stroke — контур (lw px)
 function houseGlyph(ctx, x, y, s, fill, stroke, lw = 1.5) {
@@ -17,7 +19,7 @@ function houseGlyph(ctx, x, y, s, fill, stroke, lw = 1.5) {
 }
 // v94 (решение Романа, вариант B «янтарный маяк с домиком») — дом во вкладке «Путь»; v96 — на всех вкладках с глобусом.
 // Нынешний: янтарное свечение → ночной ореол 4.5 px с тенью (отделяет маяк от янтарной суши и узла дуг) →
-// песочный кант 1.5 px → янтарный круг → ночной домик. Кластер — наоборот: ночной круг, янтарное кольцо, цифра.
+// песочный кант 1.5 px → янтарный круг → ночной домик. Кластер (v98) — наоборот: кремовый круг в янтарном кольце, цифра.
 // Бывший: ночной ореол, ночной круг, янтарное кольцо ПУНКТИРОМ, контурный янтарный домик с прозрачной заливкой —
 // от кластера (сплошное кольцо и цифра) отличается и формой кольца, и значком, в т. ч. в ч/б.
 const HB_NIGHT = '#0B132B', HB_AMB = '#F2A541', HB_SAND = '#F4D6B0';
@@ -589,10 +591,11 @@ export class Globe {
     else this._ctr = null;
     // раздвигаем соседей (как в Apple Картах): несколько проходов «пружин», сдвиг не дальше ~1,6 радиуса
     if (this._lvl != null && !dropMode && items.length > 1) {
-      // дом не двигается — кружки уступают ему место
-      const hp = this.home ? this.project(this.home.lon, this.home.lat) : null;
-      if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: this.homeR(size) + 4, fixed: true });
-      for (const oh of this.oldHomes) { const q = this.project(oh.lon, oh.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: this.homeR(size) + 4, fixed: true }); }
+      // дом не двигается — кружки уступают ему место. v98: зона дома r + 6 (ореол маяка r + 4,5 и его тень) — кремовый кластер
+      // встаёт в ~3,5 px от ночного ореола, а не впритык (при ночном круге кластера стык не был виден, при кремовом — слипался)
+      const hp = this.home ? this.project(this.home.lon, this.home.lat) : null, hz = this.homeR(size) + 6;
+      if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: hz, fixed: true });
+      for (const oh of this.oldHomes) { const q = this.project(oh.lon, oh.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: hz, fixed: true }); }
       for (let it = 0; it < 6; it++) {
         let moved = false;
         for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -611,6 +614,16 @@ export class Globe {
           if (od > mx) { t.x = t.ax + ox / od * mx; t.y = t.ay + oy / od * mx; }
         }
         if (!moved) break;
+      }
+      // v98: маяк дома (и бывшего) не закрывается — кремовый кластер у самого дома ограничение 1,6 r не выпускало
+      // (налезал на пунктир бывшего дома на 5–6 px); последний проход выталкивает его из ореола дома без ограничения
+      for (const f of items) if (f.fixed) for (const t of items) {
+        if (t.fixed) continue;
+        let dx = t.x - f.x, dy = t.y - f.y, d = Math.hypot(dx, dy);
+        const need = t.r + f.r + 2;
+        if (d >= need) continue;
+        if (d < 0.01) { dx = 0; dy = 1; d = 1; }
+        t.x = f.x + dx / d * need; t.y = f.y + dy / d * need;
       }
       while (items.length && items[items.length - 1].fixed) items.pop();   // дом и бывшие дома (v79)
     }
@@ -639,14 +652,18 @@ export class Globe {
       const a = (it.z < 0.25 ? 0.45 : 1) * aMine, live = aMine >= 0.5;
       ctx.globalAlpha = a;
       if (it.n > 1) {
-        const r = it.r - CL_RING_W;
+        // v98: кант → янтарное кольцо → крем → ночная цифра; внешний край = it.r (как раньше). На «Схеме» (без снимка) кант 1.5 px:
+        // там заливка «Были» — сплошной янтарь, и кольцо без канта сливается с ней
+        const e = this.textured ? 1 : 1.5, r = it.r - CL_RING_W - e;
         if (this.pinsWave) ctx.globalAlpha = a * Math.max(...it.members.map(pinFade));
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+        ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = CL_EDGE; ctx.fill(); ctx.restore();
         ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = CL_RING; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = CL_FILL; ctx.fill();
         ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = CL_INK;
         ctx.fillText(String(it.n), it.x, it.y + 0.5);
         if (live) {
-          boxes.push([it.x - r - 2, it.y - r - 2, it.x + r + 2, it.y + r + 2]);
+          boxes.push([it.x - it.r, it.y - it.r, it.x + it.r, it.y + it.r]);
           drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
         }
       } else if (it.mini) {

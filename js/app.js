@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '97';
+const VERSION = '98';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1593,7 +1593,7 @@ function pathView() {
   wrap.append(h('div', { class: 'path-h' }, h('h3', null, 'Год за годом'), h('span', null, 'нажмите год — глобус покажет его')), rib);
   // 12А: «С 1998 года» — год первой страны; всегда правда и не повторяет число стран сверху
   // v50: заголовок вкладки «Путь по годам» — тем же образцом, что у других вкладок; год начала — строкой под ним
-  setCard(P.Y0 >= P.Y1 ? 'В этом году' : `С ${P.Y0} года`, 'Путь по годам', null, '▶ — страны загорятся по годам');
+  setCard(P.Y0 >= P.Y1 ? 'В этом году' : `С ${P.Y0} года`, 'Путь по годам', null, innerWidth < 360 ? '▶ — страны по\u00A0годам' : '▶ — страны загорятся по\u00A0годам');
   const redraw = () => { const all = !pathState || pathState.all; drawCurve(all ? P.Y1 : pathState.year, all); };
   pathRedraw = () => { if (curve.isConnected) redraw(); };
   redraw(); markRibbon(pathState?.year ?? P.Y1, !pathState || pathState.all);
