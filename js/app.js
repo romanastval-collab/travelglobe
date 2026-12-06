@@ -2,7 +2,7 @@ import { NAV, uiSvg, lineSvg } from './navicons.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
-  processImage, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
+  processImage, processAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
   applyGender, countryContinents,
 } from './store.js';
 import { passportCard, countryCard, cityCard, tipsCard, freeCanvas } from './cards.js';
@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '91';
+const VERSION = '92';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1961,6 +1961,8 @@ function renderTiles() {
   el.replaceChildren(...TABS.map(([k, t]) => {
     const on = ui.tab === k;
     return h('button', { class: 'tile' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => openTab(k) },
+      // v92: есть фото профиля — кружок 26 px вместо значка (у выбранной вкладки янтарная обводка); точка копии остаётся
+      k === 'profile' && photos && photos.avatarURL() ? h('span', { class: 'ic av-tab' }, avatarEl(26), backupOverdue() ? h('i', { class: 'dot' }) : null) :
       h('span', { class: 'ic', html: `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round">${NAV[k][on ? 'on' : 'off']}</svg>` }, k === 'profile' && backupOverdue() ? h('i', { class: 'dot' }) : null), h('span', { class: 'lb' }, t));
   }));
 }
@@ -3603,6 +3605,8 @@ function openPassport() {
     freeCanvas(cards.card); cards.card = null;
     try {
       const photo = await earthSnapshot(), args = { store, rings: globe.hi || globe.lo, owner: (store.data.ownerName || '').trim(), photo };
+      const au = photos.avatarURL();   // v92: фото профиля — кружок в янтарной рамке в шапке паспорта; нет фото — паспорт как раньше
+      if (au) args.avatar = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = au; });
       cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card);
     } catch (e) { console.warn(e); if (!cards.card) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить паспорт. Попробуйте ещё раз')); }
   };
@@ -3755,7 +3759,7 @@ async function restoreFromFile(f, after = () => {}) {
     // v48: перед восстановлением — копия того, что сейчас на телефоне (если там что-то есть)
     const hasData = store.all.length > 0 || photos.count() > 0;
     const go = () => hasData ? copyBeforeRestore(run) : run();
-    confirmBox('Заменить данные копией?', `Сейчас: ${line(cur)}.\nВ файле: ${line(pv)}${pv.wish ? ` и ${S(pv.wish, 'страна', 'страны', 'стран')} в планах` : ''}.${photoNote}${hasData ? '\nСначала сохраним копию того, что сейчас на телефоне\u00A0— выберите «Сохранить в\u00A0Файлы».' : ''}`, 'Заменить', () => {
+    confirmBox('Заменить данные копией?', `Сейчас: ${line(cur)}.\nВ файле: ${line(pv)}${pv.wish ? ` и ${S(pv.wish, 'страна', 'страны', 'стран')} в планах` : ''}.${photoNote}${pv.avatar && photos.avatarURL() ? '\nФото профиля заменится фото из\u00A0копии.' : ''}${hasData ? '\nСначала сохраним копию того, что сейчас на телефоне\u00A0— выберите «Сохранить в\u00A0Файлы».' : ''}`, 'Заменить', () => {
       if (!fewer) return go();
       // В файле меньше, чем сейчас, — спрашиваем второй раз
       setTimeout(() => confirmBox('В файле меньше данных', `После замены пропадут: ${[cur.countries > pv.countries ? S(cur.countries - pv.countries, 'страна', 'страны', 'стран') : null, cur.cities > pv.cities ? S(cur.cities - pv.cities, 'город', 'города', 'городов') : null, cur.places > pv.places ? S(cur.places - pv.places, 'место', 'места', 'мест') : null].filter(Boolean).join(', ') || 'часть фото'}. Точно заменить?`, 'Да, заменить', go), 350);
@@ -3806,9 +3810,13 @@ function scoreCard() {
   const ys = store.countries.flatMap(c => [...allYears(c), ...(c.status === 'lived' && c.lived ? [c.lived.from] : [])]).filter(Boolean);
   const y0 = ys.length ? Math.min(...ys) : null;
   const stat = (v, l) => h('div', { class: 'sc-stat' }, h('b', null, v), h('span', null, l));
-  // v85: счёт одной строкой — 34 страны и рядом города, % мира, континенты; «с 1984 года» — в строке заголовка (блок вдвое ниже)
+  // v85: счёт одной строкой — 34 страны и рядом города, % мира, континенты
+  // v92 (вариант C): шапка карточки — фото профиля 56 px, рядом имя и «путешествую с 1998» (вместо строки «Мой счёт»)
+  const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
   return h('div', { class: 'score-card' },
-    h('div', { class: 'sc-h' }, h('span', null, 'Мой счёт'), n && y0 ? h('span', null, `путешествую с\u00A0${y0}`) : null),
+    h('div', { class: 'sc-me' },
+      h('button', { class: 'av-btn', onclick: avatarTap, 'aria-label': hasAv ? 'Фото профиля' : 'Добавить фото профиля' }, avatarEl(56), h('span', { class: 'av-cam', html: AV_CAM })),
+      h('div', { class: 'sc-me-t' }, h('div', { class: 'nm' }, nm || 'Мой счёт'), h('div', { class: 'sub' }, n && y0 ? `путешествую с\u00A0${y0}` : nm ? 'Мой счёт' : 'Нажмите на кружок, чтобы добавить фото'))),
     h('div', { class: 'sc-row' },
       h('div', { class: 'sc-stat main' }, h('b', null, String(n)), h('span', null, plural(n, 'страна', 'страны', 'стран'))),
       stat(cc, plural(cc, 'город', 'города', 'городов')),
@@ -3816,6 +3824,35 @@ function scoreCard() {
       stat(`${kc}\u00A0из\u00A07`, 'континентов')),   // «3 из 7 континентов»
     n ? null : h('div', { class: 'sc-note' }, 'Добавьте первый город — здесь появится ваш счёт'),
     n ? h('button', { class: 'btn secondary', onclick: openPassport }, icon('share'), 'Поделиться паспортом') : null);
+}
+// ——— v92: фото профиля (аватар). Хранится в IndexedDB (photos.setAvatar), 256×256
+const AV_PH = (sz) => `<svg viewBox="0 0 28 28" width="${sz}" height="${sz}" fill="none" stroke-linecap="round"><path d="M14 8a3.1 3.1 0 1 0 0 6.2A3.1 3.1 0 0 0 14 8zM9 20.4c.9-2.6 2.8-4 5-4s4.1 1.4 5 4" stroke="currentColor" stroke-width="1.8"/></svg>`;
+const AV_CAM = `<svg viewBox="0 0 28 28" width="12" height="12" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.67 9.92A1.75 1.75 0 0 1 6.42 8.17h2.57L10.85 5.83h6.3l1.87 2.33h2.57A1.75 1.75 0 0 1 23.33 9.92v10.5a1.75 1.75 0 0 1-1.75 1.75h-15.17A1.75 1.75 0 0 1 4.67 20.42zM14 19.13a3.97 3.97 0 1 0 0-7.93 3.97 3.97 0 0 0 0 7.93z" stroke="currentColor" stroke-width="2.4"/></svg>`;
+// без фото — первая буква имени янтарём на #314462; без имени — силуэт
+function avatarEl(size) {
+  const u = photos && photos.avatarURL(), ini = [...((store && store.data.ownerName) || '').trim()][0];
+  return h('span', { class: 'av', style: `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.44)}px` },
+    u ? h('img', { src: u, alt: '' }) : ini ? ini.toUpperCase() : h('span', { class: 'av-ph', html: AV_PH(Math.round(size * 0.66)) }));
+}
+// без фото — сразу системный выбор (iOS сам предложит «Медиатеку / Снять фото / Выбрать файл»); с фото — своё меню ради «Удалить»
+function avatarTap() {
+  haptic();
+  if (!photos.avatarURL()) return pickAvatar();
+  actionSheet('Фото профиля', [['Выбрать другое', pickAvatar], ['Удалить фото', async () => {
+    try { await photos.removeAvatar(); } catch (e) { console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error'); return; }
+    renderSheet(); toast('Фото профиля удалено');
+  }, 'danger']]);
+}
+function pickAvatar() {
+  if (busyNow()) return;
+  const i = h('input', { type: 'file', accept: 'image/*', class: 'av-input', style: 'display:none' });
+  i.onchange = async () => {
+    const f = i.files[0]; i.remove(); if (!f) return;
+    try { await photos.setAvatar(await processAvatar(f)); }
+    catch (e) { console.warn(e); toast(/[а-яё]/i.test(e && e.message || '') ? e.message : 'Не удалось открыть фото. Попробуйте другое', 5000, 'error'); return; }
+    renderSheet();
+  };
+  document.body.append(i); i.click();
 }
 function profileContent() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

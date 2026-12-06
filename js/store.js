@@ -349,6 +349,7 @@ function normalize(d) {
 
 // ——— Фото (IndexedDB)
 const FULL_MAX = 12;
+const AVATAR_ID = 'avatar', isAvatar = (r) => !!r && (r.kind === 'avatar' || r.id === AVATAR_ID);
 export class Photos {
   constructor() {
     this.ready = new Promise((res, rej) => {
@@ -363,19 +364,31 @@ export class Photos {
     });
     this.cache = [];   // метаданные без blob
     this.urls = new Map();
+    this.avatar = null;   // v92: фото профиля — запись { id:'avatar', kind:'avatar', blob } в том же хранилище, без страны; в cache не попадает
+    this.avURL = '';
   }
   // При запуске держим в памяти только метаданные и превью; большие фото читаются по одному, когда нужны (fullBlob/fullSrc)
   async init() {
     await this.ready;
-    const cache = [], thumbs = new Map();
-    await this.tx('readonly', s => { const q = s.openCursor(); q.onsuccess = () => { const cur = q.result; if (!cur) return; const { blob, thumb, ...m } = cur.value; cache.push(m); thumbs.set(m.id, thumb); cur.continue(); }; });
-    this.cache = cache; this._thumbs = thumbs;
+    const cache = [], thumbs = new Map(); let av = null;
+    await this.tx('readonly', s => { const q = s.openCursor(); q.onsuccess = () => { const cur = q.result; if (!cur) return; const v = cur.value; if (isAvatar(v)) { av = v.blob || null; cur.continue(); return; } const { blob, thumb, ...m } = v; cache.push(m); thumbs.set(m.id, thumb); cur.continue(); }; });
+    this.cache = cache; this._thumbs = thumbs; this._setAv(av);
   }
   _reset(recs) {
+    const av = recs.find(isAvatar); recs = recs.filter(r => !isAvatar(r));
     this.cache = recs.map(({ blob, thumb, ...m }) => m);
     this._thumbs = new Map(recs.map(p => [p.id, p.thumb]));
     for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear();
+    this._setAv(av ? av.blob : null);
   }
+  // ——— v92: фото профиля (аватар). Один URL, освобождается при замене
+  _setAv(blob) {
+    if (this.avURL) URL.revokeObjectURL(this.avURL);
+    this.avatar = blob || null; this.avURL = blob ? URL.createObjectURL(blob) : '';
+  }
+  avatarURL() { return this.avURL; }
+  async setAvatar(blob) { await this.tx('readwrite', s => s.put({ id: AVATAR_ID, kind: 'avatar', blob, added: Date.now() })); this._setAv(blob); }
+  async removeAvatar() { await this.tx('readwrite', s => s.delete(AVATAR_ID)); this._setAv(null); }
   tx(mode, f) {
     return new Promise((res, rej) => {
       if (!this.db) { rej(new Error('Фото сейчас недоступны. Закройте и снова откройте World')); return; }
@@ -445,8 +458,10 @@ export class Photos {
   }
   async snapshot() { return this.tx('readonly', s => s.getAll()); }
   // Замена всех фото ОДНОЙ транзакцией IndexedDB: при нехватке места откатывается целиком.
+  // v92: аватар не трогаем — clear() стирает хранилище целиком, поэтому кладём его обратно (raw — снимок, аватар уже в нём)
   async replaceAll(items, raw = false) {
     const recs = raw ? items : items.map(r => ({ id: uuid(), country: r.country, city: r.city, added: Date.now(), ...r.meta, blob: r.blob, thumb: r.thumb }));
+    if (!raw && this.avatar) recs.push({ id: AVATAR_ID, kind: 'avatar', blob: this.avatar, added: Date.now() });
     await this.tx('readwrite', s => { s.clear(); for (const r of recs) s.put(r); });
     this._reset(recs);
   }
@@ -458,7 +473,7 @@ export class Photos {
     this.cache = this.cache.filter(p => !gone.has(p.id));
     for (const id of ids) { for (const k of ['thumb', 'full']) { const u = this.urls.get(id + k); if (u) { URL.revokeObjectURL(u); this.urls.delete(id + k); } } this._thumbs.delete(id); }
   }
-  async clear() { await this.tx('readwrite', s => s.clear()); this._reset([]); }
+  async clear() { await this.tx('readwrite', s => s.clear()); this._reset([]); }   // и аватар: хранилище то же
   // v58: «Удалить все данные» стирает и отложенные фото (корзину перед восстановлением)
   clearTrash() {
     return new Promise((res, rej) => {
@@ -484,6 +499,30 @@ export async function processImage(file) {
     if (bmp && bmp.close) bmp.close();          // освобождаем память сразу — у iOS жёсткий лимит
     if (url) URL.revokeObjectURL(url);
   }
+}
+// v92: фото профиля — квадрат по центру, 256×256, JPEG 0,85 (WebP нет: Safari не кодирует его через toBlob)
+const AV_PX = 256;
+export async function processAvatar(file) {
+  let bmp, url;
+  try {
+    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch { url = URL.createObjectURL(file); bmp = await loadImg(url); }
+    const b = await squareTo(bmp, AV_PX, 0.85);
+    if (!b) throw new Error('Не удалось открыть фото. Попробуйте другое');
+    return b;
+  } finally {
+    if (bmp && bmp.close) bmp.close();
+    if (url) URL.revokeObjectURL(url);
+  }
+}
+function squareTo(img, px, q) {
+  const w = img.width, h = img.height, s = Math.min(w, h);
+  if (!s) return Promise.resolve(null);
+  const c = document.createElement('canvas'); c.width = c.height = Math.min(px, s);
+  const ctx = c.getContext('2d'); if (!ctx) return Promise.resolve(null);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(b => { c.width = c.height = 0; res(b); }, 'image/jpeg', q));
 }
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 function scaleTo(img, max, q) {
@@ -553,7 +592,10 @@ export async function makeBackupBlob(store, photos, { noPhotos = false } = {}) {
     parts.push(new Blob([(first ? '' : ',') + meta.slice(0, -1) + ',"data":"' + await blobToDataURL(b) + '"}']));
     first = false;
   }
-  parts.push(']}');
+  parts.push(']');
+  // v92: фото профиля — отдельным полем, и в копии «без фото» тоже (оно маленькое, без него паспорт без лица)
+  if (photos.avatar) { try { parts.push(',"avatar":"' + await blobToDataURL(photos.avatar) + '"'); } catch (e) { console.warn(e); } }
+  parts.push('}');
   return new Blob(parts, { type: 'application/json' });
 }
 // Восстановление «всё или ничего»: читаем и проверяем ВЕСЬ файл; любая ошибка — ничего не меняем.
@@ -608,10 +650,19 @@ function parseBackup(json, store) {
     const country = idOf(p.country);
     if (ids.has(country)) items.push({ i, p, img, country });     // фото к стране, которой нет в копии, не берём
   }
-  return { clean, ids, items, total: list.length };
+  // v92: аватар проверяем так же, как фото; поля нет (старые копии) — undefined, текущий аватар не трогаем
+  let avatar;
+  if (json && json.app === 'moy-globus' && json.avatar != null) {
+    let img = null; try { img = typeof json.avatar === 'string' ? dataUrlToBytes(json.avatar) : null; } catch { img = null; }
+    const sz = img && imageSize(img.u);
+    if (!sz || sz.w * sz.h > AV_MAX_PX * AV_MAX_PX || sz.w > AV_MAX_PX || sz.h > AV_MAX_PX) throw new Error('Фото профиля в файле повреждено или слишком большое. Ваши данные не изменились');
+    avatar = img;
+  }
+  return { clean, ids, items, total: list.length, avatar };
 }
+const AV_MAX_PX = 1024;
 export async function restoreBackup(json, store, photos, onProgress) {
-  const { clean, ids, items } = parseBackup(json, store);
+  const { clean, ids, items, avatar } = parseBackup(json, store);
   if (!clean.countries.length) throw new Error('В этом файле нет стран World. Ваши данные не изменились');
   const ready = [];
   for (let n = 0; n < items.length; n++) {
@@ -627,6 +678,15 @@ export async function restoreBackup(json, store, photos, onProgress) {
     onProgress && onProgress(n + 1, items.length);
   }
   // 1) фото — одной транзакцией; 2) данные; если данные не записались — возвращаем старые фото.
+  // v92: аватар из копии перекодируем заранее (как фото), записываем после данных
+  let avBlob = null;
+  if (avatar) {
+    let bmp;
+    try { bmp = await createImageBitmap(new Blob([avatar.u], { type: avatar.type })); }
+    catch { throw new Error('Фото профиля в файле повреждено. Ваши данные не изменились'); }
+    avBlob = await squareTo(bmp, AV_PX, 0.85); if (bmp.close) bmp.close();
+    if (!avBlob) throw new Error('Не хватило памяти на фото профиля. Закройте другие приложения и повторите');
+  }
   const old = await photos.snapshot();
   // фото для стран копии есть — заменяем все; нет — фото на телефоне остаются у стран из копии (как обещало окно)
   if (ready.length) await photos.replaceAll(ready);
@@ -635,6 +695,7 @@ export async function restoreBackup(json, store, photos, onProgress) {
   catch (e) { await photos.replaceAll(old, true); throw e; }
   // v72: после восстановления не держим ни старых данных (world-undo-v1), ни старых фото в «корзине»
   store.dropUndo();
+  if (avBlob) { try { await photos.setAvatar(avBlob); } catch (e) { console.warn(e); } }
   try { await photos.clearTrash(); } catch (e) { console.warn(e); }
   // v60: копия без фото — фото на телефоне остаются у стран из копии. Если их города в копии нет (город переименован или
   // удалён), фото не теряются невидимками: переезжают в саму страну («без города»), их видно в карточке страны
@@ -650,7 +711,7 @@ function blobToDataURL(b) { return new Promise((res, rej) => { const r = new Fil
 export function previewBackup(json, store) {
   const data = json && json.app === 'moy-globus' ? json.data : json;
   if (!data || !Array.isArray(data.countries)) return null;
-  const { clean, ids, items } = parseBackup(json, store);
+  const { clean, ids, items, avatar } = parseBackup(json, store);
   const cs = clean.countries, been = cs.filter(c => c.status !== 'wish');
-  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
+  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), avatar: !!avatar, cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
 }
