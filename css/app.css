@@ -288,7 +288,8 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
   background: rgba(28, 37, 65, 0.93); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   box-shadow: inset 0 0 0 1px var(--frame), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px rgba(0, 0, 0, 0.45); transition: opacity .3s var(--ease); }
 #tiles .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink-3); transition: color .2s, background .2s; }
-#tiles .tile .ic { position: relative; display: inline-flex; }
+#tiles .tile .ic { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; }   /* v93: поле значка 26×26 у всех вкладок — и у кружка с фото */
+#tiles .tile .ic svg { display: block; }
 #tiles .tile .lb { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
 #tiles .tile.on { color: var(--ink); }
 #tiles .tile.on .ic { color: var(--amber-ink); }
@@ -757,13 +758,15 @@ body.aiming #topbar * { pointer-events: none !important; }
 .prof .tab-head .tab-title { font-size: 21px; letter-spacing: 0; }
 body.on-profile #globe, body.on-profile #earth, body.on-profile #topbar, body.on-profile #mapctl, body.on-profile #sheet { visibility: hidden; }
 body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
-/* «Мой счёт»: число стран антиквой, три цифры, «Поделиться паспортом» */
+/* карточка Профиля (v93): шапка — фото, имя, «путешествую с …»; «Поделиться паспортом» */
 .score-card { padding: 14px 16px; border-radius: var(--r-card); background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); }
 /* v85: счёт одной строкой — страны крупнее, рядом три числа; подписи под числами по общей линии */
 /* v92 (вариант C): шапка карточки — фото профиля 56 px, рядом имя антиквой и «путешествую с 1998»; линия под шапкой */
-.score-card .sc-me { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
-.score-card .sc-me-t { min-width: 0; }
-.score-card .sc-me .nm { font-family: var(--display); font-weight: 500; font-size: 21px; line-height: 1.1; color: var(--lived); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score-card .sc-me { display: flex; align-items: center; gap: 12px; }
+.score-card .sc-me-t { min-width: 0; flex: 1; }
+.score-card .sc-me .nm { font-family: var(--display); font-weight: 500; font-size: 21px; line-height: 1.1; color: var(--lived); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; padding: 0; text-align: left; }
+.score-card .sc-me .nm.ask { color: var(--ink-3); }   /* v93: имя не задано — «Как вас зовут?» приглушённо */
+.score-card .sc-me .nm:active { opacity: .7; }
 .score-card .sc-me .sub { margin-top: 2px; font-size: 13px; color: var(--ink-3); }
 .av { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; overflow: hidden; background: #314462; color: #F2A541; font-family: var(--ui); font-weight: 600; line-height: 1; }
 .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -771,15 +774,11 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .av-btn:active .av { opacity: .8; }
 .av-cam { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--night-3); color: var(--amber-ink); box-shadow: 0 0 0 2px var(--night-2); }
 /* вкладка «Профиль» с фото: тонкая обводка цвета подписи, у выбранной — янтарная 2 px */
-#tiles .av-tab .av { box-shadow: 0 0 0 1.5px var(--ink-2); }
-#tiles .tile.on .av-tab .av { box-shadow: 0 0 0 2px var(--amber-ink); }
-.score-card .sc-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 6px; }
-.score-card .sc-stat { display: flex; flex-direction: column; min-width: 0; }
-.score-card .sc-stat b { font-family: var(--display); font-weight: 500; font-size: 26px; line-height: 1; color: var(--lived); font-variant-numeric: lining-nums; white-space: nowrap; }
-.score-card .sc-stat.main b { font-size: 46px; letter-spacing: -0.02em; line-height: 0.9; }
-.score-card .sc-stat span { margin-top: 3px; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* v93: кружок с фото — 22 px вместе с обводкой (как значки соседей, ~21 px), по центру того же поля 26×26 */
+#tiles .av-tab .av { box-sizing: border-box; border: 1.5px solid var(--ink-2); }
+#tiles .tile.on .av-tab .av { border: 2px solid var(--amber-ink); }
 .score-card .sc-note { margin-top: 8px; font-size: 13px; color: var(--ink-3); }
-.score-card .btn { margin-top: 12px; }
+.score-card .btn { margin-top: 14px; }
 .prof .sec + .note { padding-top: 0; }
 /* v91 (решение Романа): без заголовков разделов — группы Профиля разделены отступом 24 px, как в Настройках iPhone */
 .prof > .list, .prof > .backup-out:not(:empty) { margin-top: 24px; }
@@ -824,3 +823,16 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .yr-row .node.home { background: var(--home); }
 .path-country .pc-open { width: 100%; margin: 4px 0 2px; }
 #stats .facts b.end { margin-right: 0; }
+
+/* ——— v93: кадрирование фото профиля (как в Telegram): фото на весь экран, круглое окно, «Отмена» / «Готово» внизу */
+.av-crop { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: #000; opacity: 0; transition: opacity .25s var(--ease); touch-action: none; -webkit-user-select: none; user-select: none; }
+.av-crop.show { opacity: 1; }
+.av-crop .avc-stage { position: relative; flex: 1; overflow: hidden; touch-action: none; cursor: grab; }
+.av-crop .avc-stage:active { cursor: grabbing; }
+.av-crop .avc-img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
+.av-crop .avc-hole { position: absolute; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.62), inset 0 0 0 1.5px rgba(255, 255, 255, 0.55); }
+.av-crop .avc-hint { position: absolute; left: 0; right: 0; text-align: center; font-size: 14px; color: rgba(255, 255, 255, 0.72); pointer-events: none; }
+.av-crop .avc-bar { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 10px 12px calc(10px + var(--sab)); }
+.av-crop .avc-bar button { min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: 17px; color: #fff; }
+.av-crop .avc-bar .avc-done { font-weight: 600; color: var(--amber-ink); }
+.av-crop .avc-bar button:active { background: rgba(255, 255, 255, 0.12); }

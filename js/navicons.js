@@ -1,14 +1,15 @@
 // Иконки нижнего меню (набор «Б»: контур → сплошная форма с вырезами), сетка 28×28.
 // v48: один набор с кнопками над картой (UI ниже): сетка 28, линия 1,8, скруглённые концы и углы, 26 px в поле 44 px;
 // цвет — серый #AAB7CA, выбранная/нажатая — янтарь #F2A541
+// v93: самолёт сдвинут к центру поля (был на 1,5 px левее и 1,75 px ниже соседних значков)
 export const NAV = {
  "countries": {
   "off": "<path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M14 3.5c-2.8 2.8-4.2 6.3-4.2 10.5s1.4 7.7 4.2 10.5M14 3.5c2.8 2.8 4.2 6.3 4.2 10.5s-1.4 7.7-4.2 10.5M3.5 14h21M5.4 8.6h17.2M5.4 19.4h17.2\" stroke=\"currentColor\" stroke-width=\"1.8\"/>",
   "on": "<defs><mask id=\"nv-c\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"28\" height=\"28\"><rect width=\"28\" height=\"28\" fill=\"white\"/><path d=\"M14 3.5c-2.8 2.8-4.2 6.3-4.2 10.5s1.4 7.7 4.2 10.5M14 3.5c2.8 2.8 4.2 6.3 4.2 10.5s-1.4 7.7-4.2 10.5M3.5 14h21M5.4 8.6h17.2M5.4 19.4h17.2\" stroke=\"black\" stroke-width=\"1.5\" fill=\"none\"/></mask></defs><path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" fill=\"currentColor\" mask=\"url(#nv-c)\"/><path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" stroke=\"currentColor\" stroke-width=\"1.8\"/>"
  },
  "plans": {
-  "off": "<path d=\"M12 2.5c1 0 1.6 1.1 1.6 2.4V9.4l7.4 4.4v2.3l-7.4-2.3v4.4l2.4 1.8v1.8L12 20.9l-4 .9v-1.8l2.4-1.8v-4.4L3 16.1v-2.3l7.4-4.4V4.9c0-1.3.6-2.4 1.6-2.4z\" transform=\"translate(14 14) rotate(45) scale(1.2) translate(-12 -11.9)\" stroke=\"currentColor\" stroke-width=\"1.5\"/>",
-  "on": "<path d=\"M12 2.5c1 0 1.6 1.1 1.6 2.4V9.4l7.4 4.4v2.3l-7.4-2.3v4.4l2.4 1.8v1.8L12 20.9l-4 .9v-1.8l2.4-1.8v-4.4L3 16.1v-2.3l7.4-4.4V4.9c0-1.3.6-2.4 1.6-2.4z\" transform=\"translate(14 14) rotate(45) scale(1.2) translate(-12 -11.9)\" stroke=\"currentColor\" stroke-width=\"1.5\" fill=\"currentColor\"/>"
+  "off": "<path d=\"M12 2.5c1 0 1.6 1.1 1.6 2.4V9.4l7.4 4.4v2.3l-7.4-2.3v4.4l2.4 1.8v1.8L12 20.9l-4 .9v-1.8l2.4-1.8v-4.4L3 16.1v-2.3l7.4-4.4V4.9c0-1.3.6-2.4 1.6-2.4z\" transform=\"translate(15.6 12.1) rotate(45) scale(1.2) translate(-12 -11.9)\" stroke=\"currentColor\" stroke-width=\"1.5\"/>",
+  "on": "<path d=\"M12 2.5c1 0 1.6 1.1 1.6 2.4V9.4l7.4 4.4v2.3l-7.4-2.3v4.4l2.4 1.8v1.8L12 20.9l-4 .9v-1.8l2.4-1.8v-4.4L3 16.1v-2.3l7.4-4.4V4.9c0-1.3.6-2.4 1.6-2.4z\" transform=\"translate(15.6 12.1) rotate(45) scale(1.2) translate(-12 -11.9)\" stroke=\"currentColor\" stroke-width=\"1.5\" fill=\"currentColor\"/>"
  },
  "years": {
   "off": "<path d=\"M4.5 9A3.5 3.5 0 0 1 8 5.5h12A3.5 3.5 0 0 1 23.5 9v11.5A3.5 3.5 0 0 1 20 24H8a3.5 3.5 0 0 1-3.5-3.5z\" stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\"/><path d=\"M10 3.5v4M18 3.5v4\" stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\"/><path d=\"M4.5 11h19\" stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\"/><path d=\"M8.5 20.5l3.6-3.6 2.6 2.1 3.6-3.9\" stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\"/><path d=\"M19.6 13.6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z\" stroke=\"none\" fill=\"currentColor\"/>",

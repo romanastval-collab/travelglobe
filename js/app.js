@@ -2,7 +2,7 @@ import { NAV, uiSvg, lineSvg } from './navicons.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
-  processImage, processAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
+  processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
   applyGender, countryContinents,
 } from './store.js';
 import { passportCard, countryCard, cityCard, tipsCard, freeCanvas } from './cards.js';
@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '92';
+const VERSION = '93';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -611,7 +611,32 @@ function syncPlans() {
     // дуги от дома растут сразу
     globe.arcT0 = on && !rm() ? performance.now() : 0;
     syncPlans.flew = false;
+    // v93 (решение Романа): в «Планах» глобус крупнее — почти во всю ширину (plansK), приближается плавно, без поворота;
+    // самовращение — как на «Странах», до первого касания уже в «Планах» (касание на «Странах» его не отменяет).
+    // Ушли из «Планов» — масштаб обратно к обзорному (если его не меняли руками), а «трогали ли» — как было на «Странах»
+    if (on) {
+      ui.touchedOut = ui.touched; ui.touched = false;
+      syncPlans.k = plansK();
+      if (!ui.selected && Math.abs(globe.k - 1) < 0.05) flyTo(globe.lon0, globe.lat0, syncPlans.k, 900);
+    } else {
+      ui.touched = ui.touched || !!ui.touchedOut;
+      if (!ui.selected && Math.abs(globe.k - (syncPlans.k || 1)) < 0.05 && globe.k !== 1) flyTo(globe.lon0, globe.lat0, 1, 700);
+    }
   }
+}
+// v93: масштаб «Планов» — по шторке, свёрнутой до капсулы: радиус 0,5 ширины экрана (с k = 1 — 0,46), но не выше, чем
+// помещается между шапкой и меню. Ракурс тот же (шар не поворачивается); если дом при таком масштабе ушёл бы за край
+// кадра — масштаб меньше, до k = 1
+function plansK() {
+  const L = globeLayout(0), W = innerWidth;
+  const kMax = Math.max(1, Math.min(1.15, Math.min(W * 0.5, L.avail * 0.5) / L.baseR));
+  const hm = store.data.home;
+  if (!hm) return kMax;
+  const top = ($('#stats')?.getBoundingClientRect().bottom || 100) + 6, bot = appH() - (sheet.barZone || 82) - 6;
+  const a = toVec(hm.lon, hm.lat), q = globe.view(a[0], a[1], a[2]);
+  const inside = (k) => { const R = L.baseR * k, x = L.cx + R * q[0], y = L.cy - R * q[1]; return x > 16 && x < W - 16 && y > top + 16 && y < bot - 16; };
+  for (let k = kMax; k > 1; k -= 0.01) if (inside(k)) return k;
+  return 1;
 }
 // v54: маршруты «Планов» — от дома к каждой стране «Хочу» по большому кругу, приподнятые над Землёй (как на заставке).
 // Рисуются всегда целиком и одной линией: то, что видно, — ярко; то, что ушло за Землю, — тем же цветом, но тускло
@@ -1124,8 +1149,9 @@ function startIgnite() {
   globe.ignite = { ids: new Set(ids), id: ids[0], t0: performance.now(), dur: 700 }; globe.dirty = true;
   haptic();
 }
-// медленное самовращение до первого касания; v58: не в «Планах» — выверенный ракурс с маршрутами не уплывает после полёта
-function autoSpin() { return !ui.touched && !ui.selected && !introRunning && !rm() && globe._plansTo !== 1; }
+// медленное самовращение до первого касания
+// v93: и в «Планах» (решение Романа); касание там останавливает его так же (см. syncPlans)
+function autoSpin() { return !ui.touched && !ui.selected && !introRunning && !rm(); }
 const clampLat = (v) => Math.max(-80, Math.min(80, v));
 const norm180 = (v) => ((v + 540) % 360) - 180;
 
@@ -1163,7 +1189,7 @@ function flyOverview() {
     const fit = globe.fitFor([], cs.flatMap(c => c.cities));
     if (fit) { lon = fit.lon; lat = fit.lat; }
   }
-  flyTo(lon, Math.max(-35, Math.min(45, lat)), 1);
+  flyTo(lon, Math.max(-35, Math.min(45, lat)), ui.tab === 'plans' && !pathState ? (syncPlans.k = plansK()) : 1);   // v93: обзор «Планов» — крупнее
 }
 
 // ————————————————————————————————— жесты на глобусе
@@ -1961,8 +1987,8 @@ function renderTiles() {
   el.replaceChildren(...TABS.map(([k, t]) => {
     const on = ui.tab === k;
     return h('button', { class: 'tile' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => openTab(k) },
-      // v92: есть фото профиля — кружок 26 px вместо значка (у выбранной вкладки янтарная обводка); точка копии остаётся
-      k === 'profile' && photos && photos.avatarURL() ? h('span', { class: 'ic av-tab' }, avatarEl(26), backupOverdue() ? h('i', { class: 'dot' }) : null) :
+      // v92: есть фото профиля — кружок вместо значка (v93: 22 px с обводкой, как значки соседей) (у выбранной вкладки янтарная обводка); точка копии остаётся
+      k === 'profile' && photos && photos.avatarURL() ? h('span', { class: 'ic av-tab' }, avatarEl(22), backupOverdue() ? h('i', { class: 'dot' }) : null) :
       h('span', { class: 'ic', html: `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round">${NAV[k][on ? 'on' : 'off']}</svg>` }, k === 'profile' && backupOverdue() ? h('i', { class: 'dot' }) : null), h('span', { class: 'lb' }, t));
   }));
 }
@@ -3767,7 +3793,7 @@ async function restoreFromFile(f, after = () => {}) {
   }
 }
 // v74: Профиль — отдельный экран (#profile) без глобуса, один путь — вкладка «Профиль». Сверху вниз (pm.md):
-// «Мой счёт» с «Поделиться» паспортом → паспорт (имя, пол, дом) → «Данные» → редкое внизу.
+// карточка (фото, имя) с «Поделиться» паспортом → паспорт (имя, пол, дом) → «Данные» → редкое внизу.
 // v91 (решение Романа): без заголовков разделов — группы разделены отступом, как в Настройках iPhone;
 // копия, восстановление и удаление — на вложенном экране «Данные» (ui.profPage = 'data'), меню вкладок на месте
 function renderProfile() {
@@ -3806,24 +3832,22 @@ function backupAgo() {
   return `копия ${y}\u00A0${plural(y, 'год', 'года', 'лет')} назад`;
 }
 function scoreCard() {
-  const n = store.countryCount, cc = store.cityCount, kc = store.continentsVisited;
+  const n = store.countryCount;
   const ys = store.countries.flatMap(c => [...allYears(c), ...(c.status === 'lived' && c.lived ? [c.lived.from] : [])]).filter(Boolean);
   const y0 = ys.length ? Math.min(...ys) : null;
-  const stat = (v, l) => h('div', { class: 'sc-stat' }, h('b', null, v), h('span', null, l));
-  // v85: счёт одной строкой — 34 страны и рядом города, % мира, континенты
-  // v92 (вариант C): шапка карточки — фото профиля 56 px, рядом имя и «путешествую с 1998» (вместо строки «Мой счёт»)
+  // v92 (вариант C): шапка карточки — фото профиля 56 px, рядом имя и «путешествую с 1998»
+  // v93 (решение Романа): вместо «Мой счёт» — имя; не задано — «Как вас зовут?» приглушённо, тап — ввод имени (как строка «Имя»).
+  // Цифры счёта (страны, города, % мира, континенты) из карточки убраны — они на «Странах»; остались шапка и «Поделиться паспортом»
   const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
+  const sub = n && y0 ? `путешествую с\u00A0${y0}` : hasAv ? null : 'Нажмите на кружок, чтобы добавить фото';
   return h('div', { class: 'score-card' },
     h('div', { class: 'sc-me' },
       h('button', { class: 'av-btn', onclick: avatarTap, 'aria-label': hasAv ? 'Фото профиля' : 'Добавить фото профиля' }, avatarEl(56), h('span', { class: 'av-cam', html: AV_CAM })),
-      h('div', { class: 'sc-me-t' }, h('div', { class: 'nm' }, nm || 'Мой счёт'), h('div', { class: 'sub' }, n && y0 ? `путешествую с\u00A0${y0}` : nm ? 'Мой счёт' : 'Нажмите на кружок, чтобы добавить фото'))),
-    h('div', { class: 'sc-row' },
-      h('div', { class: 'sc-stat main' }, h('b', null, String(n)), h('span', null, plural(n, 'страна', 'страны', 'стран'))),
-      stat(cc, plural(cc, 'город', 'города', 'городов')),
-      stat(store.worldPercent + '%', 'мира'),
-      stat(`${kc}\u00A0из\u00A07`, 'континентов')),   // «3 из 7 континентов»
-    n ? null : h('div', { class: 'sc-note' }, 'Добавьте первый город — здесь появится ваш счёт'),
-    n ? h('button', { class: 'btn secondary', onclick: openPassport }, icon('share'), 'Поделиться паспортом') : null);
+      h('div', { class: 'sc-me-t' },
+        h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor, 'aria-label': nm ? `Имя: ${nm}. Изменить` : 'Как вас зовут? Указать имя' }, nm || 'Как вас зовут?'),
+        sub ? h('div', { class: 'sub' }, sub) : null)),
+    n ? h('button', { class: 'btn secondary', onclick: openPassport }, icon('share'), 'Поделиться паспортом')
+      : h('div', { class: 'sc-note' }, 'Добавьте первый город\u00A0— и паспортом можно будет поделиться'));
 }
 // ——— v92: фото профиля (аватар). Хранится в IndexedDB (photos.setAvatar), 256×256
 const AV_PH = (sz) => `<svg viewBox="0 0 28 28" width="${sz}" height="${sz}" fill="none" stroke-linecap="round"><path d="M14 8a3.1 3.1 0 1 0 0 6.2A3.1 3.1 0 0 0 14 8zM9 20.4c.9-2.6 2.8-4 5-4s4.1 1.4 5 4" stroke="currentColor" stroke-width="1.8"/></svg>`;
@@ -3846,13 +3870,125 @@ function avatarTap() {
 function pickAvatar() {
   if (busyNow()) return;
   const i = h('input', { type: 'file', accept: 'image/*', class: 'av-input', style: 'display:none' });
+  const fail = (e) => { console.warn(e); toast(/[а-яё]/i.test(e && e.message || '') ? e.message : 'Не удалось открыть фото. Попробуйте другое', 5000, 'error'); };
   i.onchange = async () => {
     const f = i.files[0]; i.remove(); if (!f) return;
-    try { await photos.setAvatar(await processAvatar(f)); }
-    catch (e) { console.warn(e); toast(/[а-яё]/i.test(e && e.message || '') ? e.message : 'Не удалось открыть фото. Попробуйте другое', 5000, 'error'); return; }
-    renderSheet();
+    let src;
+    try { src = await avatarSource(f); } catch (e) { fail(e); return; }
+    // v93: перед сохранением — кадрирование, как в Telegram
+    avatarCrop(src, async (r) => {
+      try { const b = await cropAvatar(src, r.x, r.y, r.s); if (!b) throw new Error(); await photos.setAvatar(b); }
+      catch (e) { fail(e); return; }
+      renderSheet();
+    }, () => setTimeout(() => { src.width = src.height = 0; }, 300));   // холст освобождаем, когда экран погас
   };
   document.body.append(i); i.click();
+}
+// v93 (решение Романа): кадрирование фото профиля, как в Telegram — фото на весь экран, круглое окно; фото двигается пальцем,
+// масштаб — щипком (в браузере — колёсиком или двумя пальцами на трекпаде). «Готово» сохраняет ровно то, что видно в круге.
+// Касания — touch-события (iPhone Safari), мышь и колесо — для компьютера. Фото всегда закрывает круг целиком
+function avatarCrop(src, onDone, onClose) {
+  const iw = src.width, ih = src.height;
+  const root = h('div', { class: 'av-crop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Кадрирование фото профиля' });
+  const stage = h('div', { class: 'avc-stage' });
+  src.className = 'avc-img';
+  const hole = h('div', { class: 'avc-hole', 'aria-hidden': 'true' });
+  const hint = h('div', { class: 'avc-hint' }, 'Двигайте и масштабируйте');
+  const bar = h('div', { class: 'avc-bar' },
+    h('button', { class: 'avc-cancel', onclick: () => close() }, 'Отмена'),
+    h('button', { class: 'avc-done', onclick: done }, 'Готово'));
+  stage.append(src, hole, hint);
+  root.append(stage, bar);
+  const prevFocus = document.activeElement;
+  document.body.append(root);
+  // геометрия: круг D по центру сцены; t — сдвиг фото, s — масштаб (экранных px на px фото)
+  let D = 0, cx = 0, cy = 0, s = 1, tx = 0, ty = 0, sMin = 1, sMax = 1, busy = false, closed = false;
+  const layout = (first) => {
+    const r = stage.getBoundingClientRect();
+    const oldD = D, ocx = cx, ocy = cy;
+    D = Math.max(120, Math.min(r.width - 24, r.height - 80, 520)); cx = r.width / 2; cy = r.height / 2;
+    sMin = D / Math.min(iw, ih); sMax = Math.max(sMin * 1.0001, D / 96);   // не крупнее, чем 96 px фото на круг
+    if (first) { s = sMin; tx = cx - iw * s / 2; ty = cy - ih * s / 2; }
+    else if (oldD) { const f = D / oldD, ns = s * f; tx = cx - (ocx - tx) * f; ty = cy - (ocy - ty) * f; s = ns; }
+    hole.style.cssText = `width:${D}px;height:${D}px;left:${cx - D / 2}px;top:${cy - D / 2}px`;
+    hint.style.top = `${cy + D / 2 + 14}px`;
+    apply();
+  };
+  const clamp = () => {
+    s = Math.max(sMin, Math.min(sMax, s));
+    tx = Math.min(cx - D / 2, Math.max(cx + D / 2 - iw * s, tx));
+    ty = Math.min(cy - D / 2, Math.max(cy + D / 2 - ih * s, ty));
+  };
+  const apply = () => { clamp(); src.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`; };
+  // масштаб вокруг точки (px, py) сцены: точка фото под ней остаётся на месте
+  const zoomAt = (ns, px, py) => { ns = Math.max(sMin, Math.min(sMax, ns)); tx = px - (px - tx) * ns / s; ty = py - (py - ty) * ns / s; s = ns; apply(); };
+  const local = (x, y) => { const r = stage.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+  // касания: один палец — сдвиг, два — щипок (масштаб вокруг середины между пальцами) и сдвиг серединой
+  let g = null;
+  const startG = (ts) => {
+    if (ts.length >= 2) {
+      const [a, b] = [local(ts[0].clientX, ts[0].clientY), local(ts[1].clientX, ts[1].clientY)];
+      g = { two: true, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, s, tx, ty };
+    } else if (ts.length === 1) { const p = local(ts[0].clientX, ts[0].clientY); g = { two: false, x: p[0], y: p[1], tx, ty }; }
+    else g = null;
+  };
+  const moveG = (ts) => {
+    if (!g) return;
+    if (g.two && ts.length >= 2) {
+      const [a, b] = [local(ts[0].clientX, ts[0].clientY), local(ts[1].clientX, ts[1].clientY)];
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const ns = Math.max(sMin, Math.min(sMax, g.s * d / g.d));
+      s = ns; tx = mx - (g.mx - g.tx) * ns / g.s; ty = my - (g.my - g.ty) * ns / g.s; apply();
+    } else if (!g.two && ts.length === 1) {
+      const p = local(ts[0].clientX, ts[0].clientY);
+      tx = g.tx + p[0] - g.x; ty = g.ty + p[1] - g.y; apply();
+    }
+  };
+  const tl = (e) => { e.preventDefault(); startG(e.touches); };
+  stage.addEventListener('touchstart', tl, { passive: false });
+  stage.addEventListener('touchmove', (e) => { e.preventDefault(); moveG(e.touches); }, { passive: false });
+  stage.addEventListener('touchend', tl, { passive: false });
+  stage.addEventListener('touchcancel', tl, { passive: false });
+  // Safari: щипок по экрану не должен масштабировать саму страницу
+  const noGesture = (e) => e.preventDefault();
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) root.addEventListener(ev, noGesture);
+  // мышь
+  const mm = (e) => moveG([e]);
+  const mu = () => { g = null; removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); };
+  stage.addEventListener('mousedown', (e) => { if (e.button) return; e.preventDefault(); startG([e]); addEventListener('mousemove', mm); addEventListener('mouseup', mu); });
+  // колесо и щипок на трекпаде (ctrlKey); горизонтальная прокрутка трекпадом без ctrlKey — сдвиг
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const [px, py] = local(e.clientX, e.clientY), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    if (e.ctrlKey || !e.deltaX) zoomAt(s * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002)), px, py);
+    else { tx -= e.deltaX; ty -= dy; apply(); }
+  }, { passive: false });
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === 'Enter') { e.preventDefault(); done(); }
+    else if (e.key === '+' || e.key === '=' || e.key === '-') zoomAt(s * (e.key === '-' ? 0.8 : 1.25), cx, cy);
+  };
+  addEventListener('keydown', onKey, true);
+  const onResize = () => layout(false);
+  addEventListener('resize', onResize);
+  function close() {
+    if (closed) return; closed = true;
+    removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); mu();
+    root.classList.remove('show'); setTimeout(() => root.remove(), 260);
+    try { prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true }); } catch { }
+    if (onClose) onClose();
+  }
+  async function done() {
+    if (busy) return; busy = true;
+    clamp();
+    // видимый в круге квадрат — в пикселях фото
+    const ss = Math.min(iw, ih, D / s), x = Math.max(0, Math.min(iw - ss, (cx - D / 2 - tx) / s)), y = Math.max(0, Math.min(ih - ss, (cy - D / 2 - ty) / s));
+    haptic();
+    await onDone({ x, y, s: ss });
+    close();
+  }
+  layout(true);
+  requestAnimationFrame(() => { root.classList.add('show'); bar.querySelector('.avc-done').focus({ preventScroll: true }); });
 }
 function profileContent() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

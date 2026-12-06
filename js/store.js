@@ -502,18 +502,34 @@ export async function processImage(file) {
 }
 // v92: фото профиля — квадрат по центру, 256×256, JPEG 0,85 (WebP нет: Safari не кодирует его через toBlob)
 const AV_PX = 256;
-export async function processAvatar(file) {
+// v93: экран кадрирования — фото открывается один раз в холст (длинная сторона не больше 2048 px: память iPhone),
+// поворот по EXIF уже учтён; потом из него вырезается видимый в круге квадрат
+const AV_SRC_MAX = 2048;
+export async function avatarSource(file) {
   let bmp, url;
   try {
     try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch { url = URL.createObjectURL(file); bmp = await loadImg(url); }
-    const b = await squareTo(bmp, AV_PX, 0.85);
-    if (!b) throw new Error('Не удалось открыть фото. Попробуйте другое');
-    return b;
+    const w = bmp.width, h = bmp.height, k = Math.min(1, AV_SRC_MAX / Math.max(w, h));
+    if (!w || !h) throw new Error('Не удалось открыть фото. Попробуйте другое');
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const ctx = c.getContext('2d'); if (!ctx) throw new Error('Не удалось открыть фото. Попробуйте другое');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    return c;
   } finally {
     if (bmp && bmp.close) bmp.close();
     if (url) URL.revokeObjectURL(url);
   }
+}
+// квадрат (sx, sy, ss) в пикселях источника → 256×256 JPEG 0,85
+export function cropAvatar(src, sx, sy, ss) {
+  if (!(ss > 0)) return Promise.resolve(null);
+  const c = document.createElement('canvas'); c.width = c.height = AV_PX;
+  const ctx = c.getContext('2d'); if (!ctx) return Promise.resolve(null);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, sx, sy, ss, ss, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(b => { c.width = c.height = 0; res(b); }, 'image/jpeg', 0.85));
 }
 function squareTo(img, px, q) {
   const w = img.width, h = img.height, s = Math.min(w, h);
