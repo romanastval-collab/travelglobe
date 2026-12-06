@@ -3764,14 +3764,15 @@ function scoreCard() {
   const ys = store.countries.flatMap(c => [...allYears(c), ...(c.status === 'lived' && c.lived ? [c.lived.from] : [])]).filter(Boolean);
   const y0 = ys.length ? Math.min(...ys) : null;
   const stat = (v, l) => h('div', { class: 'sc-stat' }, h('b', null, v), h('span', null, l));
+  // v85: счёт одной строкой — 34 страны и рядом города, % мира, континенты; «с 1984 года» — в строке заголовка (блок вдвое ниже)
   return h('div', { class: 'score-card' },
-    h('div', { class: 'sc-h' }, 'Мой счёт'),
-    h('div', { class: 'sc-big' }, h('span', { class: 'n' }, String(n)), h('span', { class: 'u' }, plural(n, 'страна', 'страны', 'стран'))),
-    h('div', { class: 'sc-stats' },
+    h('div', { class: 'sc-h' }, h('span', null, 'Мой счёт'), n && y0 ? h('span', null, `путешествую с\u00A0${y0}`) : null),
+    h('div', { class: 'sc-row' },
+      h('div', { class: 'sc-stat main' }, h('b', null, String(n)), h('span', null, plural(n, 'страна', 'страны', 'стран'))),
       stat(cc, plural(cc, 'город', 'города', 'городов')),
       stat(store.worldPercent + '%', 'мира'),
       stat(`${kc}\u00A0из\u00A07`, 'континентов')),   // «3 из 7 континентов»
-    n ? h('div', { class: 'sc-note' }, y0 ? `Путешествую с ${y0} года` : 'Отметьте годы поездок — появится, с какого года путешествуете') : h('div', { class: 'sc-note' }, 'Добавьте первый город — здесь появится ваш счёт'),
+    n ? null : h('div', { class: 'sc-note' }, 'Добавьте первый город — здесь появится ваш счёт'),
     n ? h('button', { class: 'btn secondary', onclick: openPassport }, icon('share'), 'Поделиться паспортом') : null);
 }
 function profileContent() {

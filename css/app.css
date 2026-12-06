@@ -759,17 +759,16 @@ body.aiming #topbar * { pointer-events: none !important; }
 body.on-profile #globe, body.on-profile #earth, body.on-profile #topbar, body.on-profile #mapctl, body.on-profile #sheet { visibility: hidden; }
 body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 /* «Мой счёт»: число стран антиквой, три цифры, «Поделиться паспортом» */
-.score-card { padding: 16px 16px 16px; border-radius: var(--r-card); background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); }
-.score-card .sc-h { font-size: 13px; color: var(--ink-3); }
-.score-card .sc-big { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
-.score-card .sc-big .n { font-family: var(--display); font-weight: 500; font-size: 64px; line-height: 0.95; letter-spacing: -0.02em; color: var(--lived); font-variant-numeric: lining-nums; }
-.score-card .sc-big .u { font-size: 18px; font-weight: 450; }
-.score-card .sc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--line); }
+.score-card { padding: 14px 16px; border-radius: var(--r-card); background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); }
+/* v85: счёт одной строкой — страны крупнее, рядом три числа; подписи под числами по общей линии */
+.score-card .sc-h { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-3); }
+.score-card .sc-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 6px; }
 .score-card .sc-stat { display: flex; flex-direction: column; min-width: 0; }
-.score-card .sc-stat b { font-family: var(--display); font-weight: 500; font-size: 28px; line-height: 1.05; color: var(--lived); font-variant-numeric: lining-nums; white-space: nowrap; }
-.score-card .sc-stat span { font-size: 13px; color: var(--ink-2); }
-.score-card .sc-note { margin-top: 10px; font-size: 13px; color: var(--ink-3); }
-.score-card .btn { margin-top: 14px; }
+.score-card .sc-stat b { font-family: var(--display); font-weight: 500; font-size: 26px; line-height: 1; color: var(--lived); font-variant-numeric: lining-nums; white-space: nowrap; }
+.score-card .sc-stat.main b { font-size: 46px; letter-spacing: -0.02em; line-height: 0.9; }
+.score-card .sc-stat span { margin-top: 3px; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score-card .sc-note { margin-top: 8px; font-size: 13px; color: var(--ink-3); }
+.score-card .btn { margin-top: 12px; }
 .prof .sec + .note { padding-top: 0; }
 /* экран города: год — одна строка под названием, вся строка нажимается */
 .city-year { display: inline-block; min-height: 32px; line-height: 32px; margin-top: 4px; font-size: 15px; color: var(--ink); text-align: left; }
