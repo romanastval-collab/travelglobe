@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '93';
+const VERSION = '94';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1014,7 +1014,7 @@ let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf =
 // v79: дом на глобусе. Вне «Пути» — нынешний. В «Пути» — дом выбранного года (весь путь — нынешний),
 // бывшие дома к этому году — кольцом без заливки
 function syncHomes() {
-  globe.oldHomes = [];
+  globe.oldHomes = []; globe.pathMode = !!pathState;   // v94: в «Пути» дом — янтарный маяк с домиком (globe.js beaconHome)
   // v84 (решение Романа): во вкладке «Страны» дом не подсвечиваем — там просто страны и города, где были
   if (!pathState) { globe.home = ui.tab === 'countries' ? null : store.data.home; return; }
   const ps = homePeriods(), y = pathState.all ? Infinity : pathState.year;
@@ -1986,9 +1986,12 @@ function renderTiles() {
   // v74 (вариант Б, как «Локатор» в iOS 26): одна вкладка выбрана всегда — и при свёрнутой шторке, и с открытой страной
   el.replaceChildren(...TABS.map(([k, t]) => {
     const on = ui.tab === k;
+    // v94 (решение Романа): без фото — прежний значок «Профиль» с подписью; с фото — только кружок с фото без подписи,
+    // по высоте от верха значков до низа подписей соседних вкладок
+    if (k === 'profile' && photos && photos.avatarURL())
+      return h('button', { class: 'tile tile-av' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': t, onclick: () => openTab(k) },
+        h('span', { class: 'ic av-tab' }, avatarEl(44), backupOverdue() ? h('i', { class: 'dot' }) : null));
     return h('button', { class: 'tile' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => openTab(k) },
-      // v92: есть фото профиля — кружок вместо значка (v93: 22 px с обводкой, как значки соседей) (у выбранной вкладки янтарная обводка); точка копии остаётся
-      k === 'profile' && photos && photos.avatarURL() ? h('span', { class: 'ic av-tab' }, avatarEl(22), backupOverdue() ? h('i', { class: 'dot' }) : null) :
       h('span', { class: 'ic', html: `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round">${NAV[k][on ? 'on' : 'off']}</svg>` }, k === 'profile' && backupOverdue() ? h('i', { class: 'dot' }) : null), h('span', { class: 'lb' }, t));
   }));
 }

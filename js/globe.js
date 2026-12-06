@@ -6,6 +6,41 @@ export const PIN = '#F3F0EA', PIN_EDGE = '#0B132B';
 // кластер «Пути» — печать атласа: ночной круг, янтарное кольцо (цвет дуг) строго 2 px, цифры песком 13:1
 export const CL_FILL = '#0B132B', CL_RING = '#F2A541', CL_INK = '#F4D6B0', CL_RING_W = 2;
 // город: кремовая точка с кантом 1.5 px (на любых экранах, включая карточки «Поделиться»)
+// v94: силуэт домика (5-угольник) по центру x,y; s = 1 — ~9×8.4 px. fill — заливка, stroke — контур (lw px)
+function houseGlyph(ctx, x, y, s, fill, stroke, lw = 1.5) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - 4.6 * s); ctx.lineTo(x + 4.6 * s, y - 0.6 * s); ctx.lineTo(x + 3.2 * s, y - 0.6 * s);
+  ctx.lineTo(x + 3.2 * s, y + 3.8 * s); ctx.lineTo(x - 3.2 * s, y + 3.8 * s); ctx.lineTo(x - 3.2 * s, y - 0.6 * s);
+  ctx.lineTo(x - 4.6 * s, y - 0.6 * s); ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+// v94 (решение Романа, вариант B «янтарный маяк с домиком») — дом только во вкладке «Путь».
+// Нынешний: янтарное свечение → ночной ореол 4.5 px с тенью (отделяет маяк от янтарной суши и узла дуг) →
+// песочный кант 1.5 px → янтарный круг → ночной домик. Кластер — наоборот: ночной круг, янтарное кольцо, цифра.
+// Бывший: ночной ореол, ночной круг, янтарное кольцо ПУНКТИРОМ, контурный янтарный домик с прозрачной заливкой —
+// от кластера (сплошное кольцо и цифра) отличается и формой кольца, и значком, в т. ч. в ч/б.
+const HB_NIGHT = '#0B132B', HB_AMB = '#F2A541', HB_SAND = '#F4D6B0';
+function beaconHome(ctx, x, y, r, old, big) {
+  const hs = big ? 1.18 : 1.05;   // крупно (R ≥ 900) домик на ~12 % больше
+  if (!old) {
+    const g = ctx.createRadialGradient(x, y, r + 3, x, y, r + 15);
+    g.addColorStop(0, 'rgba(242,165,65,0.5)'); g.addColorStop(1, 'rgba(242,165,65,0)');
+    ctx.beginPath(); ctx.arc(x, y, r + 15, 0, 7); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1;
+    ctx.beginPath(); ctx.arc(x, y, r + 4.5, 0, 7); ctx.fillStyle = HB_NIGHT; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fillStyle = HB_SAND; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = HB_AMB; ctx.fill();
+    houseGlyph(ctx, x, y + 0.3, hs, HB_NIGHT);
+  } else {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+    ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.fillStyle = 'rgba(11,19,43,0.92)'; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.setLineDash([3, 2.4]);
+    ctx.beginPath(); ctx.arc(x, y, r + 0.5, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = HB_AMB; ctx.stroke(); ctx.restore();
+    houseGlyph(ctx, x, y + 0.3, hs * 0.95, 'rgba(242,165,65,0.3)', HB_AMB, 1.5);
+  }
+}
+
 export function cityDot(ctx, x, y, r, edge = 1.5) {
   ctx.beginPath(); ctx.arc(x, y, r + edge, 0, 7); ctx.fillStyle = PIN_EDGE; ctx.fill();
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
@@ -119,7 +154,8 @@ export class Globe {
     this.pins = [];                   // {lon,lat,kind,label,photo}
     this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
-    this.oldHomes = [];               // v79: бывшие дома («Путь»): розовое кольцо без заливки
+    this.oldHomes = [];               // v79: бывшие дома («Путь»); v94: рисуются маяком B (beaconHome)
+    this.pathMode = false;            // v94: вкладка «Путь» — дом янтарным маяком
     this.wishMarks = [];              // v48: метки стран «Хочу» {lon,lat,name,country} — видны только в «Планах»
     this.plans = 0;                   // 0 — свои страны и города, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
     this._plansTo = 0; this._plansAnim = null;
@@ -780,6 +816,7 @@ export class Globe {
     const p = this.project(this.home.lon, this.home.lat);
     if (!p.visible || p.z <= 0.02) return;
     const r = this.homeR(size), hp = this.homePulse || 0;
+    if (this.pathMode) { beaconHome(ctx, p.x, p.y, r, false, this.R >= 900); drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } }); return; }   // v94: «Путь» — янтарный маяк
     if (hp > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
       ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = '#FB7185';
@@ -797,6 +834,7 @@ export class Globe {
     const p = this.project(oh.lon, oh.lat);
     if (!p.visible || p.z <= 0.02) return;
     const r = this.homeR(size);
+    if (this.pathMode) { beaconHome(ctx, p.x, p.y, r, true, this.R >= 900); drawn.push({ x: p.x, y: p.y, pin: { ...oh, kind: 'oldhome' } }); return; }   // v94: «Путь» — пунктир и контурный домик
     ctx.beginPath(); ctx.arc(p.x, p.y, r + 4, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.9)'; ctx.fill();
     ctx.beginPath(); ctx.arc(p.x, p.y, r + 0.5, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = '#FB7185'; ctx.stroke();
     ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
