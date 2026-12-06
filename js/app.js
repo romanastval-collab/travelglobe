@@ -142,9 +142,12 @@ async function boot() {
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
-  runIntro().catch(() => {}).then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
+  const introP = runIntro().catch(() => {});
+  introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
 
-  getJSON('data/borders-hi.json').then(hi => { globe.hi = prepareRings(hi); syncGlobe(); }).catch(e => console.warn(e));   // подробные границы — не обязательны
+  // подробные границы — не обязательны. v89: разбираем их после заставки, когда шторка выехала (≈1 с), — не во время «World»
+  const hiP = getJSON('data/borders-hi.json');
+  introP.then(() => wait(1100)).then(() => hiP).then(hi => { globe.hi = prepareRings(hi); syncGlobe(); }).catch(e => console.warn(e));
 
   $('#btn-add').innerHTML = uiSvg('add');
   $('#btn-overview').innerHTML = uiSvg('overview');
@@ -417,7 +420,11 @@ async function runIntro() {
     const sunOn = earth && earth.mode === 'day';
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
     await Promise.race([Promise.all([Promise.race([Promise.all([earthReady, nightP]), wait(900)]), wait(250)]), skipped]);
-    sp.classList.add('clear');                          // фон уходит — видна Земля
+    // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как «World» начнёт проявляться:
+    // иначе буквы замирали на 0,2–0,5 с. Два кадра на то, чтобы первый кадр с новыми текстурами ушёл в видеокарту
+    drawMask();
+    await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), skipped]);
+    sp.classList.add('go', 'clear');                    // «World» проявляется, фон уходит — видна Земля
     const t0 = performance.now();
     let done = false; skipped.then(() => { done = true; });
     let shown = false, counted = false;

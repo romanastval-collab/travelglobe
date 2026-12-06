@@ -140,7 +140,9 @@ export class Earth {
     this.pending = this.pending || {};
     return (this.pending[name] = new Promise((res) => {
       const img = new Image();
-      img.onload = () => {
+      // v89: снимок распаковывается в фоне (img.decode), в видеокарту уходит уже готовым — без замирания главного потока
+      img.onload = () => { (img.decode ? img.decode().catch(() => { }) : Promise.resolve()).then(upload); };
+      const upload = () => {
         // контекст потерян/пересоздан или текстуру уже отпустили (сменили режим) — не создаём её
         if (gen !== this.gen || this.tex[name] !== token || !this.ok) { if (this.tex[name] === token) delete this.tex[name]; res(); return; }
         const gl = this.gl, t = gl.createTexture();
