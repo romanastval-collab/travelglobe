@@ -190,10 +190,10 @@ export class Store {
   }
   setStatus(id, status) { const c = this.country(id); if (c) { c.status = status; this.save(); } }
   setCountryYears(id, years) { const c = this.country(id); if (c) { c.years = uniq(years); this.save(); } }
-  setLived(id, lived) { const c = this.country(id); if (c) { c.lived = lived && lived.from ? { from: lived.from, to: lived.to ?? null } : undefined; this.save(); } }
+  setLived(id, lived) { const c = this.country(id); if (c) { const city = lived && typeof lived.city === 'string' && lived.city.trim() ? lived.city.trim().slice(0, 120) : undefined; c.lived = lived && lived.from ? { from: lived.from, to: lived.to ?? null, ...(city ? { city } : {}) } : undefined; this.save(); } }
   setCityYears(id, name, years) { const x = this.city(id, name); if (x) { x.years = uniq(years); this.save(); } }
   setCityNote(id, name, note) { const x = this.city(id, name); if (x) { x.note = note || undefined; this.save(); } }
-  renameCity(id, name, newName) { const x = this.city(id, name); if (x) { x.name = newName; this.save(); } }
+  renameCity(id, name, newName) { const x = this.city(id, name); if (x) { x.name = newName; const c = this.country(id); if (c && c.lived && c.lived.city === name) c.lived.city = newName; this.save(); } }
   // места удалённого города остаются в стране «без города» — без ссылки на несуществующий город
   deleteCity(id, name) { const c = this.country(id); if (c) { c.cities = c.cities.filter(x => x.name !== name); for (const p of c.places) if (p.city === name) p.city = undefined; this.save(); } }
   deleteCountry(id) { this.data.countries = this.data.countries.filter(c => c.id !== id); this.save(); }
@@ -304,7 +304,7 @@ export function tooBig(data) {
   return nc > LIMIT.totalCities || np > LIMIT.totalPlaces;
 }
 const TOO_BIG = 'Файл слишком большой или повреждён. Ваши данные не изменились';
-const livedOf = (l) => { if (!l || typeof l !== 'object') return undefined; const f = yearsOf([l.from])[0]; if (!f) return undefined; const t = l.to == null ? null : yearsOf([l.to])[0]; return { from: f, to: t && t >= f ? t : null }; };
+const livedOf = (l) => { if (!l || typeof l !== 'object') return undefined; const f = yearsOf([l.from])[0]; if (!f) return undefined; const t = l.to == null ? null : yearsOf([l.to])[0]; const city = typeof l.city === 'string' && l.city.trim() ? l.city.trim().slice(0, 120) : undefined; return { from: f, to: t && t >= f ? t : null, ...(city ? { city } : {}) }; };
 const yearsOf = (a) => uniq((Array.isArray(a) ? a : []).filter(v => typeof v === 'number' || typeof v === 'string').map(Number).filter(y => Number.isInteger(y) && y > 1900 && y < 2100));
 export const safeUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim().slice(0, 500) : undefined;
 const STATUSES = ['visited', 'lived', 'wish'];

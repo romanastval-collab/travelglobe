@@ -119,6 +119,7 @@ export class Globe {
     this.pins = [];                   // {lon,lat,kind,label,photo}
     this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
+    this.oldHomes = [];               // v79: бывшие дома («Путь»): розовое кольцо без заливки
     this.wishMarks = [];              // v48: метки стран «Хочу» {lon,lat,name,country} — видны только в «Планах»
     this.plans = 0;                   // 0 — свои страны и города, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
     this._plansTo = 0; this._plansAnim = null;
@@ -391,7 +392,7 @@ export class Globe {
       const pk = this._pk || (this._pk = {});
       const same = pk.ig === igKey && pk.src === src && pk.styles === this.styles && pk.sel === this.selected && pk.flat === FL &&
         pk.lon === this.lon0 && pk.lat === this.lat0 && pk.R === R && pk.cx === cx && pk.cy === cy && pk.w === this.w && pk.h === this.h;
-      const paths = same ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), sel: new Path2D(), ign: new Path2D() };
+      const paths = same ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), dim: new Path2D(), sel: new Path2D(), ign: new Path2D() };
       if (!same) Object.assign(pk, { ig: igKey, src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
       if (!same) for (const [id, rings] of src) {
         let st = this.styles.get(id);
@@ -430,6 +431,8 @@ export class Globe {
           ctx.globalAlpha = aMine;
           ctx.fillStyle = night ? 'rgba(242, 165, 65,0.14)' : 'rgba(242, 165, 65,0.18)'; ctx.fill(paths.visited);
           ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
+          // v79: «Путь» с выбранной страной — остальные свои страны приглушены: тонкий янтарный контур без заливки
+          ctx.strokeStyle = 'rgba(242, 165, 65,0.32)'; ctx.lineWidth = 1; ctx.stroke(paths.dim);
           // «Жили» — песок: своя заливка, а не янтарная, как у «Были»
           ctx.fillStyle = 'rgba(244, 214, 176,0.22)'; ctx.fill(paths.lived);
           ctx.strokeStyle = '#F4D6B0'; ctx.lineWidth = lw; ctx.stroke(paths.lived);
@@ -448,11 +451,12 @@ export class Globe {
         ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.22)' : selSt === 'lived' ? 'rgba(244, 214, 176,0.22)' : selSt ? 'rgba(242, 165, 65,0.18)' : 'rgba(243, 240, 234,0.08)'; ctx.fill(paths.sel);
         ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 3; ctx.stroke(paths.sel);
       } else {
-      ctx.fillStyle = '#2E3D5E'; ctx.fill(paths.base); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
+      ctx.fillStyle = '#2E3D5E'; ctx.fill(paths.base); ctx.fill(paths.dim); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
       if (aMine > 0) {
         ctx.globalAlpha = aMine;
         ctx.fillStyle = '#F2A541'; ctx.fill(paths.visited);
         ctx.fillStyle = '#F4D6B0'; ctx.fill(paths.lived);
+        ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = '#F2A541'; ctx.fill(paths.dim);
       }
       if (aWish > 0) { ctx.globalAlpha = aWish; ctx.fillStyle = 'rgba(91, 192, 222,0.38)'; ctx.fill(paths.wish); }
       ctx.globalAlpha = 1;
@@ -460,7 +464,7 @@ export class Globe {
       ctx.fill(paths.sel);
       const bw = Math.min(1.2, 0.5 + R / 2000);
       ctx.strokeStyle = 'rgba(11, 19, 43,0.85)'; ctx.lineWidth = bw;
-      ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish);
+      ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.dim);
       if (aWish > 0) { ctx.globalAlpha = aWish; ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       }
@@ -552,6 +556,7 @@ export class Globe {
       // дом не двигается — кружки уступают ему место
       const hp = this.home ? this.project(this.home.lon, this.home.lat) : null;
       if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: this.homeR(size) + 4, fixed: true });
+      for (const oh of this.oldHomes) { const q = this.project(oh.lon, oh.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: this.homeR(size) + 4, fixed: true }); }
       for (let it = 0; it < 6; it++) {
         let moved = false;
         for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -571,7 +576,7 @@ export class Globe {
         }
         if (!moved) break;
       }
-      if (items.length && items[items.length - 1].fixed) items.pop();
+      while (items.length && items[items.length - 1].fixed) items.pop();   // дом и бывшие дома (v79)
     }
     // v76: капли, которые почти целиком лежат на другой капле (Европа на общем виде), рисуются маленькой точкой под каплями;
     // капля достаётся стране с бо́льшим числом городов. Точка тоже открывает страну.
@@ -659,6 +664,7 @@ export class Globe {
     // 2б) при приближении — круглые миниатюры фото над пинами (до 12, ближние к центру важнее)
     if ((dropMode || this._lvl == null) && R >= 900 && aMine > 0) this.drawThumbs(ctx, singles, boxes, blocked, drawn, aMine);
     // дом
+    for (const oh of this.oldHomes) this.drawOldHome(ctx, size, drawn, oh);
     if (this.home) this.drawHome(ctx, size, drawn);
     // места выбранной страны: одинаковые янтарные «капли» (остриё — в точке места);
     // места ближе 24 px сливаются в кружок с числом, при приближении раскрываются
@@ -776,6 +782,18 @@ export class Globe {
     ctx.beginPath(); ctx.arc(p.x, p.y, r + 2, 0, 7); ctx.fillStyle = '#F3F0EA'; ctx.fill();
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
+  }
+
+  // v79: бывший дом в «Пути» — то же место в иерархии, что дом, но без заливки: ночной ореол, розовое кольцо, тёмная середина.
+  // Нынешний дом остаётся единственной сплошной розовой точкой
+  drawOldHome(ctx, size, drawn, oh) {
+    const p = this.project(oh.lon, oh.lat);
+    if (!p.visible || p.z <= 0.02) return;
+    const r = this.homeR(size);
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 4, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.9)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 0.5, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = '#FB7185'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
+    drawn.push({ x: p.x, y: p.y, pin: { ...oh, kind: 'oldhome' } });
   }
 
   // v76: «Страны»: у каждой страны одна капля — в главном городе (pin.key: столица, если вы в ней были, иначе первый по году);

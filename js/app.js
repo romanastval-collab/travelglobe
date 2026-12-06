@@ -575,8 +575,38 @@ function visibleStatus(c) {
 // «Хочу» — свой слой: виден только во вкладке «Планах» (globe.plans), вне её не рисуется (v48)
 function globeStatus(c) {
   const v = visibleStatus(c);
+  if (v && v !== 'wish' && pathState && pathState.sel && c.id !== pathState.sel) return 'dim';   // v79: «Путь» с выбранной страной
   return v === 'wish' ? 'wish' : v ? 'visited' : null;
 }
+// ——— v79: дома по годам. Страны «Жил» с периодом — это дома: город из периода (lived.city), иначе главный город страны;
+// у страны нынешнего дома без конца периода — сам дом из Профиля. Поездка начинается из дома, где вы жили в её год;
+// год без периода — из нынешнего дома. В год переезда — уже из нового дома
+function homePeriods() {
+  const curC = store.data.home ? store.homeCountryId() : null;
+  return store.countries.filter(c => c.status === 'lived' && c.lived && c.lived.from).map(c => {
+    let pt = null;
+    if (c.lived.to == null && c.id === curC) pt = store.data.home;
+    else {
+      const x = (c.lived.city && c.cities.find(x => x.name === c.lived.city)) || keyCity(c);
+      if (x) pt = { name: x.name, lon: x.lon, lat: x.lat };
+      else if (c.id === curC) pt = store.data.home;
+    }
+    return pt ? { c, from: c.lived.from, to: c.lived.to ?? Infinity, pt } : null;
+  }).filter(Boolean).sort((a, b) => a.from - b.from || a.to - b.to);
+}
+function homeAt(y, ps = homePeriods()) {
+  if (y == null) return store.data.home;
+  let cur = null;
+  for (const p of ps) if (p.from <= y && y <= p.to) cur = p;
+  return cur ? cur.pt : store.data.home;
+}
+// откуда переехали в этот дом: предыдущий по началу период; первого периода нет — это начало пути, дуги нет
+function movedFrom(p, ps) {
+  let prev = null;
+  for (const q of ps) if (q !== p && q.from < p.from) prev = q;
+  return prev && distanceKm(prev.pt, p.pt) > 100 ? prev.pt : null;
+}
+const samePlace = (a, b) => !!a && !!b && distanceKm(a, b) < 25;
 // вкладка «Планы» открыта — глобус показывает «Хочу» вместо своих стран (кроссфейд в globe.setPlans)
 function syncPlans() {
   const on = !introRunning && ui.tab === 'plans' && !pathState;   // v74: вкладка выбрана всегда, и при свёрнутой шторке
@@ -666,7 +696,8 @@ function wishArcFlat(a, b, e) {
 // v76: общий штрих дуг «Планов» и «Пути»: 2 px цветом, тёмная подложка 4,5 px; часть за шаром — 1,5 px, прозрачность 28%;
 // конец за шаром — тусклая точка. xy — экранные точки [x, y, за шаром]; flat — плоская карта (за шаром ничего нет, false — разрыв на краю).
 // Цвет: «Планы» — голубой WISH #5BC0DE, «Путь» — янтарь #F2A541.
-function strokeArc(ctx, xy, color, alpha, { flat = false, endDot = false } = {}) {
+function strokeArc(ctx, xy, color, alpha, { flat = false, endDot = false, dash = false } = {}) {
+  if (dash) ctx.setLineDash([6, 5]);   // v79: переезд между домами — пунктир
   if (!flat) {
     ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.5; ctx.strokeStyle = color;
     strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
@@ -674,6 +705,7 @@ function strokeArc(ctx, xy, color, alpha, { flat = false, endDot = false } = {})
   const fr = xy.map(p => [p[0], p[1], !p[2]]);
   ctx.globalAlpha = alpha; ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(11, 19, 43,0.45)'; strokePts(ctx, fr);   // тёмная подложка: читается на снимке и на янтарной заливке
   ctx.lineWidth = 2; ctx.strokeStyle = color; strokePts(ctx, fr);
+  if (dash) ctx.setLineDash([]);
   if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(en[0], en[1], 3.5, 0, 7); ctx.fill(); }
 }
 function drawWishArcs(ctx) {
@@ -716,35 +748,65 @@ function setPathRoutes(on) {
   try { localStorage.setItem('world-path-routes', on ? '1' : '0'); } catch { }
   syncPathRoutes();
 }
-// какие дуги должны быть сейчас: страны «Пути» по порядку, до текущей загорающейся; новая растёт только при проигрывании
+// v79: какие дуги должны быть сейчас. Каждая поездка — из дома, где вы тогда жили (homeAt); переезд между домами — своя
+// дуга пунктиром песком. Ближе 100 км к тогдашнему дому дуги нет (поездки по своему городу и окрестностям).
+// Выбрана страна — только её дуги: к каждому городу из дома года каждой поездки (одинаковые дуги — один раз).
+// Иначе — по одной дуге на страну, по порядку, до текущей загорающейся; без дома и периодов — цепочкой от предыдущей страны
+function pathRouteWant() {
+  const want = [], seen = new Set();
+  if (!pathState || !globe) return want;
+  const ps = homePeriods();
+  const add = (a, b, move, cid) => {
+    if (!a || !b || distanceKm(a, b) <= 100) return;
+    const key = `${a.lon.toFixed(3)},${a.lat.toFixed(3)}|${b.lon.toFixed(3)},${b.lat.toFixed(3)}`;
+    if (seen.has(key)) return;
+    seen.add(key); want.push({ key, a, b, move, cid });
+  };
+  if (pathState.sel) {
+    const c = store.country(pathState.sel);
+    if (!c) return want;
+    const p = ps.find(p => p.c.id === c.id);
+    if (p && (pathState.all || p.from <= pathState.year)) add(movedFrom(p, ps), p.pt, true, c.id);
+    const f0 = pathFirst(c);
+    for (const x of c.cities) for (const y of (x.years && x.years.length ? x.years : [f0])) {
+      if (y != null && !pathState.all && y > pathState.year) continue;
+      add(homeAt(y, ps), x, false, c.id);
+    }
+    return want;
+  }
+  const dated = store.countries.filter(c => pathFirst(c)).sort((a, b) => pathFirst(a) - pathFirst(b) || (a.status === 'lived' ? -1 : 0) || byName(a, b));
+  const fi = pathState.focus && !pathState.all ? dated.findIndex(c => c.id === pathState.focus) : -1;
+  let prev = null;
+  for (let i = 0; i < dated.length; i++) {
+    const c = dated[i];
+    if (fi >= 0 && i > fi) break;
+    const p = c.status === 'lived' ? ps.find(p => p.c.id === c.id) : null;
+    if (p) { if (visibleStatus(c)) add(movedFrom(p, ps), p.pt, true, c.id); prev = p.pt; continue; }
+    const tg = routeTarget(c); if (!tg) continue;
+    const b = { lon: tg[0], lat: tg[1] }, a = homeAt(pathFirst(c), ps) || prev; prev = b;
+    if (visibleStatus(c)) add(a, b, false, c.id);
+  }
+  return want;
+}
 function syncPathRoutes() {
   const M = pathRoutes.map, now = performance.now();
   if (!pathRoutes.on || !pathState || !globe) {
     if (M.size) { pathRoutes.fade = { t0: now, list: [...M.values()] }; pathRoutes.busy = now + ROUTE_FADE; M.clear(); globe.dirty = true; }
     return;
   }
-  const dated = store.countries.filter(c => pathFirst(c)).sort((a, b) => pathFirst(a) - pathFirst(b) || (a.status === 'lived' ? -1 : 0) || byName(a, b));
-  const fi = pathState.focus && !pathState.all ? dated.findIndex(c => c.id === pathState.focus) : -1;
-  const hm = store.data.home, home = hm ? toVec(hm.lon, hm.lat) : null;
-  const keep = new Set(); let prev = null;
-  for (let i = 0; i < dated.length; i++) {
-    const c = dated[i];
-    if (fi >= 0 && i > fi) break;
-    const tg = routeTarget(c); if (!tg) continue;
-    const b = toVec(tg[0], tg[1]), a = home || prev; prev = b;
-    if (!a || !visibleStatus(c)) continue;
-    if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > 0.9998) continue;   // дом в той же точке (~100 км) — дуги нет
-    const key = a.join() + '|' + b.join();
-    let r = M.get(c.id);
-    if (!r || r.key !== key) {
-      const grow = pathPlaying && c.id === pathState.focus && !rm();
-      r = { key, a, b, lived: c.status === 'lived', world: wishArcSamples(a, b, 1, ID_VIEW), t0: grow ? now : 0, tf: null, cam: '', xy: null };
-      M.set(c.id, r);
+  const keep = new Set();
+  for (const w of pathRouteWant()) {
+    keep.add(w.key);
+    let r = M.get(w.key);
+    if (!r) {
+      const a = toVec(w.a.lon, w.a.lat), b = toVec(w.b.lon, w.b.lat);
+      const grow = pathPlaying && w.cid === pathState.focus && !rm();
+      r = { key: w.key, a, b, move: w.move, world: wishArcSamples(a, b, 1, ID_VIEW), t0: grow ? now : 0, tf: null, cam: '', xy: null };
+      M.set(w.key, r);
       if (grow) pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_GROW + ROUTE_HOT);
     } else if (r.tf != null && pathPlaying) { r.t0 += now - r.tf; r.tf = null; pathRoutes.busy = Math.max(pathRoutes.busy, r.t0 + ROUTE_GROW + ROUTE_HOT); }   // пауза снята — дуга продолжает с того же места
-    keep.add(c.id);
   }
-  for (const id of [...M.keys()]) if (!keep.has(id)) M.delete(id);
+  for (const k of [...M.keys()]) if (!keep.has(k)) M.delete(k);
   if (!M.size) pathRoutes.fade = null;
   globe.dirty = true;
 }
@@ -790,7 +852,7 @@ function drawPathRoutes(ctx) {
       ctx.globalAlpha = fadeA * hot; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(217, 119, 6,0.3)'; strokePts(ctx, xy.map(p => [p[0], p[1], !p[2]]));   // свечение #D97706
       ctx.globalCompositeOperation = 'source-over';
     }
-    strokeArc(ctx, xy, '#F2A541', fadeA, { flat: globe.flat, endDot: g >= 1 && !globe.flat && xy[xy.length - 1][2] });
+    strokeArc(ctx, xy, r.move ? '#F4D6B0' : '#F2A541', fadeA, { flat: globe.flat, endDot: g >= 1 && !globe.flat && xy[xy.length - 1][2], dash: r.move });
     if (g < 1) {
       const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
       ctx.globalAlpha = fadeA; ctx.lineWidth = 2.5; ctx.strokeStyle = '#F4D6B0'; strokePts(ctx, tail);
@@ -847,22 +909,24 @@ function syncGlobe() {
   const pins = [];
   for (const c of store.all) {
     if (c.status === 'wish' || !visibleStatus(c)) continue;
+    if (pathState && pathState.sel && c.id !== pathState.sel) continue;   // v79: в «Пути» с выбранной страной — только её города
     const kc = keyCity(c);
     for (const x of c.cities) {
       const ph = firstPhoto.get(c.id + '\u0001' + x.name);
-      pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: c.id === ui.selected, prio: c.id === ui.selected ? 2 : 0,
+      const on = c.id === ui.selected || (!!pathState && c.id === pathState.sel);
+      pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: on, prio: on ? 2 : 0,
         key: x === kc, atHome: store.isHome(x), n: c.cities.length });
     }
   }
   globe.pins = pins;
   // v76: «Страны» — одна капля на страну (globe.dropGroups); «Путь» — города кружками с числами, как раньше
   globe.dropMode = ui.tab === 'countries' && !pathState;
-  globe.home = store.data.home;
-  globe.selected = pathState ? pathState.focus : ui.selected;
+  syncHomes();
+  globe.selected = pathState ? (pathState.sel || pathState.focus) : ui.selected;
   // атласный слой: названия своих стран; и маска для шейдера «свет там, где вы были»
   const src = globe.hi || globe.lo;
   globe.countryGeo = new Map();
-  globe.countryLabels = store.all.filter(c => c.status !== 'wish' && visibleStatus(c)).map(c => {
+  globe.countryLabels = store.all.filter(c => c.status !== 'wish' && visibleStatus(c) && !(pathState && pathState.sel && c.id !== pathState.sel)).map(c => {
     const rs = src.get(c.id); if (!rs || !rs.length) return null;
     const main = rs.reduce((a, b) => (b.area > a.area ? b : a));
     const [lon, lat] = labelPoint(main);
@@ -905,6 +969,19 @@ function labelPoint(r) {
 // маска перерисовывается только при смене набора стран/статусов (не на каждый syncGlobe и не на каждое движение «Пути»),
 // и не чаще раза за кадр
 let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf = 0;
+// v79: дом на глобусе. Вне «Пути» — нынешний. В «Пути» — дом выбранного года (весь путь — нынешний),
+// бывшие дома к этому году — кольцом без заливки
+function syncHomes() {
+  globe.oldHomes = [];
+  if (!pathState) { globe.home = store.data.home; return; }
+  const ps = homePeriods(), y = pathState.all ? Infinity : pathState.year;
+  const cur = pathState.all ? store.data.home : homeAt(pathState.year, ps);
+  globe.home = cur;
+  for (const p of ps) {
+    if (p.from > y || samePlace(p.pt, cur) || globe.oldHomes.some(o => samePlace(o, p.pt))) continue;
+    globe.oldHomes.push({ name: p.pt.name, lon: p.pt.lon, lat: p.pt.lat, country: p.c.id, from: p.from, to: p.to === Infinity ? null : p.to });
+  }
+}
 function buildMask() {
   if (!earth || maskRaf) return;
   maskRaf = requestAnimationFrame(() => { maskRaf = 0; drawMask(); });
@@ -924,7 +1001,7 @@ function drawMask() {
   for (const c of store.all) {
     const gs = globeStatus(c); if (!gs) continue;
     const rs = src.get(c.id); if (!rs) continue;
-    ctx.fillStyle = gs === 'wish' ? '#00FF00' : '#FF0000';   // r — свои страны, g — «Хочу» (шейдер смешивает их по globe.plans)
+    ctx.fillStyle = gs === 'wish' ? '#00FF00' : gs === 'dim' ? '#4A0000' : '#FF0000';   // v79: приглушённые — слабое свечение   // r — свои страны, g — «Хочу» (шейдер смешивает их по globe.plans)
     for (const r of rs) {
       for (const shift of r.wrap ? [0, -W] : [0]) {
         ctx.beginPath();
@@ -1209,6 +1286,8 @@ function onTap(x, y) {
   if (aim) return;   // в режиме прицела тап по карте ничего не открывает — точку ставит кнопка
   const pin = globe.pinAt(x, y, 14);
   if (pin && pin.kind === 'cluster') {
+    // v79: «Путь» — кружок из городов одной страны выбирает эту страну
+    if (pathState && !pin.places) { const ids = new Set(pin.members.map(m => m.country).filter(Boolean)); if (ids.size === 1) { const [cid] = ids; pathSelect(pathState.sel === cid ? null : cid); return; } }
     const fit = globe.fitFor([], pin.members);
     // места рядом: приближаем, пока не разойдутся (с SPREAD_K слипшиеся раскрываются веером); если уже ближе некуда — список мест
     const fk = fit ? zoomForRadius(Math.max(fit.rad * 1.3, pin.places ? 0.0015 : 0.02), globe.baseR, availHalf()) : 0;
@@ -1222,9 +1301,17 @@ function onTap(x, y) {
     return;
   }
   if (pin && pin.kind === 'place') { const c = store.country(ui.selected); const p = c?.places.find(p => p.id === pin.place); if (p) openPlaceEditor(c, p); return; }
+  if (pin && pin.country && pathState && pathState.sel !== pin.country) { pathSelect(pin.country); return; }   // v79: в «Пути» город — это его страна в пути
   if (pin && pin.country) { select(pin.country, pin.city); return; }
-  if (pin && pin.kind === 'home') { toast('Дом: ' + store.data.home.name); return; }
+  if (pin && pin.kind === 'home') { toast('Дом: ' + (globe.home?.name || store.data.home?.name || '')); return; }
+  if (pin && pin.kind === 'oldhome') { toast(`${gw('Жили', 'Жил', 'Жила')} здесь: ${pin.name}, ${pin.to ? `${pin.from}–${pin.to}` : `с ${pin.from}`}`); return; }
   const id = globe.hitTest(x, y);
+  // v79: «Путь» — тап по своей стране подсвечивает её путь (повторный тап или пустое место — весь путь), карточка не открывается
+  if (pathState) {
+    const pc = id && store.country(id);
+    if (pc && visibleStatus(pc) && pc.status !== 'wish') { pathSelect(pathState.sel === id ? null : id); return; }
+    if (!id && pathState.sel) { pathSelect(null); return; }
+  }
   if (!id) { if (ui.selected) { select(null); flyOverview(); } return; }
   if (store.country(id)) {
     if (ui.selected === id) { select(null); flyOverview(); return; }   // повторный тап — снять выделение и отдалить
@@ -1475,6 +1562,50 @@ function pathView() {
   requestAnimationFrame(() => pathRedraw?.());   // после вставки в шторку — точная ширина
   return wrap;
 }
+// v79: выбрать страну в «Пути» (null — весь путь). Проигрывание встаёт на паузу; глобус подлетает к стране и обратно
+function pathSelect(id) {
+  if (!pathState) return;
+  if (pathPlaying) { pathRun++; pathPlaying = false; freezePathRoutes(); }
+  const was = pathState.sel;
+  pathState = { ...pathState, sel: id || null };
+  if (id) haptic();
+  syncGlobe(); renderSheet();
+  if (id) { if (sheet.snap === 'peek') snapTo('mid'); flyToCountry(id); $('#sheet-body').scrollTop = 0; }
+  else if (was) flyOverview();
+}
+// v79: шторка «Пути» для выбранной страны — сводка пути по ней, а не полная карточка страны (она — по кнопке)
+function pathCountryView(c) {
+  const ps = homePeriods(), p = ps.find(p => p.c.id === c.id), ys = allYears(c);
+  const sub = p ? periodText(c.lived) + (p.pt.name ? ` · ${p.pt.name}` : '') : ys.length ? `Впервые\u00A0— в\u00A0${ys[0]}\u00A0году` : (c.region || '');
+  const wrap = h('div', { class: 'path path-country' });
+  wrap.append(h('div', { class: 'ch' },
+    h('span', { class: 'fl' }, flag(c.iso2)),
+    h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name), h('div', { class: 's' }, sub)),
+    h('div', { class: 'acts' }, h('button', { class: 'icon-btn', 'aria-label': 'Весь путь', onclick: () => pathSelect(null), html: svg.close }))));
+  // годы: по городам с годами; города без года — к первому году страны
+  const f0 = pathFirst(c), byY = new Map();
+  for (const x of c.cities) for (const y of (x.years && x.years.length ? x.years : [f0])) { const k = y ?? 0; if (!byY.has(k)) byY.set(k, []); byY.get(k).push(x.name); }
+  for (const y of c.years || []) if (!byY.has(y)) byY.set(y, []);
+  const cur = store.data.home, rib = h('div', { class: 'ribbon' }, h('div', { class: 'spine', 'aria-hidden': 'true' }));
+  if (p) {
+    const from = movedFrom(p, ps);
+    rib.append(h('div', { class: 'yr-row' }, h('span', { class: 'y' }, String(p.from)), h('span', { class: 'node home' }),
+      h('span', { class: 'what' }, h('span', { class: 'cs' }, from ? `Переезд: ${from.name} → ${p.pt.name}` : `${gw('Жили', 'Жил', 'Жила')}: ${p.pt.name}`),
+        h('span', { class: 'ci' }, p.to === Infinity ? gw('живём здесь', 'живу здесь', 'живу здесь') : `до ${p.to} года`))));
+  }
+  for (const y of [...byY.keys()].sort((a, b) => (a || 1e4) - (b || 1e4))) {
+    const names = [...new Set(byY.get(y))], hm = y ? homeAt(y, ps) : cur;
+    const away = hm && cur && !samePlace(hm, cur) ? `дом тогда — ${hm.name}` : '';
+    if (!names.length && !away && p) continue;
+    rib.append(h('div', { class: 'yr-row' }, h('span', { class: 'y' }, y ? String(y) : '—'), h('span', { class: 'node' }),
+      h('span', { class: 'what' }, h('span', { class: 'cs' }, names.length ? names.slice(0, 6).join(', ') + (names.length > 6 ? ` и ещё ${names.length - 6}` : '') : 'без городов'),
+        away ? h('span', { class: 'ci' }, away) : null)));
+  }
+  const n = [...byY.keys()].filter(Boolean).length;
+  wrap.append(h('div', { class: 'path-h' }, h('h3', null, p ? 'Жизнь и поездки' : n > 1 ? `${n} ${plural(n, 'поездка', 'поездки', 'поездок')}` : 'Поездка'), h('span', null, 'дуги — из дома того года')), rib);
+  wrap.append(h('button', { class: 'btn secondary pc-open', onclick: () => select(c.id) }, 'Открыть страну'));
+  return wrap;
+}
 function stopPath() { pathRun++; pathPlaying = false; pathState = null; syncGlobe(); renderStats(); }
 // v58: закрыть страну («×», удаление) — как повторное касание: камера к общему виду, шапка и «+» возвращаются.
 // В «Планах» select(null) сам ведёт камеру к дому и маршрутам
@@ -1492,6 +1623,8 @@ function select(id, city = null) {
   if (id && ui.tab === 'profile') ui.tab = 'countries';   // v74: в Профиле глобуса нет — страна открывается в «Странах»
   ui.selected = id; ui.focusCity = city; ui.cityView = city || null;
   ui.query = '';
+  // v79: закрыли страну во вкладке «Путь» — путь возвращается (раньше маршруты пропадали до смены вкладки)
+  if (!id && ui.tab === 'years' && !pathState && store.countries.length) pathState = { year: nowYear(), focus: null, all: true, sel: null };
   syncGlobe();
   renderSheet();
   if (id) {
@@ -1694,6 +1827,9 @@ function renderStats() {
   // v55: после смены текста шапки пересчитать её рамку для глобуса (раньше это делал класс compact, убранный в v52)
   if (globe) requestAnimationFrame(safeZones);
   const el = $('#stats');
+  el.classList.remove('plan', 'path-sum');
+  el.removeAttribute('aria-label');
+  if (statsPath(el) || statsPlans(el)) return;
   // v51: в «Пути» без проигрывания — обычная строка «118 городов, 16% мира…», а не «весь путь»
   if (pathState && !pathState.all && store.countries.length) {
     const vis = store.countries.filter(c => visibleStatus(c));
@@ -1729,6 +1865,58 @@ function renderStats() {
     const tick = (t) => { const p = Math.min(1, (t - t0) / 1100); num.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   } else if (n > 0) statsShown = true;
+}
+// v79: шапка «Пути». Выбрана страна — она: поездки (или годы жизни), впервые, города. Весь путь — годы в пути,
+// с какого года, переезды и сумма маршрутов. Проигрывание и выбранный год — как раньше (ниже, в renderStats)
+function statsPath(el) {
+  if (!pathState || !store.countries.length) return false;
+  const fact = (v, l) => h('span', null, h('b', null, v), l);
+  const set = (n, u, facts) => {
+    el.classList.remove('is-empty', 'tap'); el.onclick = null; el.classList.add('path-sum');
+    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, String(n)), h('span', { class: 'u' }, u)), h('div', { class: 'facts' }, ...facts.filter(Boolean)));
+    return true;
+  };
+  const c = pathState.sel && store.country(pathState.sel);
+  if (c) {
+    const ys = allYears(c), nc = c.cities.length, p = c.status === 'lived' && c.lived;
+    const ncF = nc ? fact(nc, plural(nc, 'город', 'города', 'городов')) : null;
+    if (p) { const n = Math.max(1, (p.to ?? nowYear()) - p.from); return set(n, plural(n, 'год', 'года', 'лет') + ' · ' + c.name, [fact(p.from, p.to ? `–${p.to}` : ' — по сей день'), p.city ? h('span', null, p.city) : null, ncF]); }
+    const trips = (c.years || []).length || new Set(c.cities.flatMap(x => x.years || [])).size || (ys.length ? 1 : 0);
+    if (!trips) return set(nc, plural(nc, 'город', 'города', 'городов') + ' · ' + c.name, [h('span', null, 'год поездки не указан')]);
+    return set(trips, plural(trips, 'поездка', 'поездки', 'поездок') + ' · ' + c.name, [h('span', null, 'впервые в\u00A0', h('b', { class: 'end' }, ys[0])), ncF]);
+  }
+  if (!pathState.all) return false;
+  const firsts = store.countries.map(pathFirst).filter(Boolean);
+  if (!firsts.length) return false;
+  const y0 = Math.min(...firsts), n = nowYear() - y0;
+  if (n < 1) return false;
+  const ps = homePeriods(), moves = ps.filter(p => movedFrom(p, ps)).length;
+  const km = pathRouteWant().filter(w => !w.move).reduce((t, w) => t + distanceKm(w.a, w.b), 0);
+  return set(n, plural(n, 'год', 'года', 'лет') + ' в пути', [
+    h('span', null, 'с\u00A0', h('b', { class: 'end' }, y0)),
+    moves ? fact(moves, plural(moves, 'переезд', 'переезда', 'переездов')) : fact(store.countryCount, plural(store.countryCount, 'страна', 'страны', 'стран')),
+    km >= 1000 ? fact('≈' + (km >= 1e5 ? fmtNum(km / 1000) + '\u00A0тыс.' : fmtNum(km)), 'км') : null]);
+}
+// v79: шапка «Планов» — что даст поездка во все страны «Хочу»: 34 → 38 стран, прибавка голубым
+function statsPlans(el) {
+  if (ui.tab !== 'plans' || ui.selected || introRunning) return false;
+  const ws = store.all.filter(c => c.status === 'wish');
+  if (!ws.length) return false;
+  const n0 = store.countryCount, n1 = n0 + ws.length, cat = store.catalog.length || 1;
+  const p0 = store.worldPercent, p1 = Math.max(1, Math.round(n1 / cat * 100));
+  const k0 = store.continentSet, k1 = new Set(k0); for (const w of ws) for (const k of countryContinents(w)) k1.add(k);
+  const newK = [...k1].filter(k => !k0.has(k)), nc = ws.reduce((t, w) => t + w.cities.length, 0);
+  const plus = (v, l) => h('span', null, h('b', null, '+' + v), l);
+  el.classList.remove('is-empty', 'tap'); el.onclick = null; el.classList.add('plan');
+  el.replaceChildren(
+    h('div', { class: 'big' }, n0 ? h('span', { class: 'n was' }, String(n0)) : null, n0 ? h('span', { class: 'arr', 'aria-hidden': 'true' }, '→') : null,
+      h('span', { class: 'n' }, String(n1)), h('span', { class: 'u' }, plural(n1, 'страна', 'страны', 'стран') + ' с планами')),
+    h('div', { class: 'facts' }, plus(ws.length, plural(ws.length, 'страна', 'страны', 'стран')),
+      nc ? plus(nc, plural(nc, 'город', 'города', 'городов')) : null,
+      p1 > p0 ? plus(p1 - p0 + '%', 'мира') : null,
+      newK.length ? plus(newK.length, plural(newK.length, 'континент', 'континента', 'континентов')) : null));
+  el.setAttribute('aria-label', `С планами: ${n1} ${plural(n1, 'страна', 'страны', 'стран')}, сейчас ${n0}${newK.length ? `, новые континенты: ${newK.map(k => CONTINENTS[k] || k).join(', ')}` : ''}`);
+  return true;
 }
 // слова по полу из Профиля: множественное (пара, «вы») / мужской / женский
 const gw = (pl, m, f) => store.data.gender === 'f' ? f : m;   // v67: приложение личное — всегда «я»
@@ -1840,7 +2028,7 @@ function summaryView() {
   }
   const tab = ui.tab || 'countries';
 
-  if (tab === 'years') { main.append(pathView()); return main; }
+  if (tab === 'years') { main.append(pathState && pathState.sel && store.country(pathState.sel) ? pathCountryView(store.country(pathState.sel)) : pathView()); return main; }
 
   if (tab === 'countries') {
     main.append(tabHead('Мои страны', { act: 'Страны', onAct: () => openManyCountries() }));
@@ -1968,7 +2156,7 @@ function countryView(c) {
     // 05.12 (решение Романа): строка с годом первой поездки или периодом жизни, открывает выбор годов
     wrap.append(h('button', { class: 'years-card', onclick: () => editYears(c) },
       h('div', null,
-        h('div', { class: 't' }, c.status === 'lived' ? periodText(c.lived) : ys.length ? `Впервые\u00A0— в\u00A0${ys[0]}\u00A0году` : 'Когда вы здесь были?'),
+        h('div', { class: 't' }, c.status === 'lived' ? periodText(c.lived) + (c.lived?.city ? ` · ${c.lived.city}` : '') : ys.length ? `Впервые\u00A0— в\u00A0${ys[0]}\u00A0году` : 'Когда вы здесь были?'),
         h('div', { class: 's' }, c.status === 'lived' ? (c.lived ? 'Изменить период' : 'Выберите годы, когда жили здесь') : ys.length > 1 ? `Поездки: ${ys.join(', ')}` : ys.length ? 'Добавьте другие годы, если возвращались' : 'Отметьте год первой поездки')),
       h('span', { class: 'go', html: svg.chev })));
   }
@@ -2395,18 +2583,34 @@ function periodPicker(cur, onChange) {
   sa.onchange = emit; sb.onchange = emit;
   return h('div', { class: 'period' }, h('label', null, h('span', null, 'С какого года'), sa), h('label', null, h('span', null, 'По какой год'), sb));
 }
-function openPeriod(current, save) {
+// v79: c — страна: у неё выбирается город, где жили (из него «Путь» рисует поездки тех лет). У страны нынешнего дома без конца
+// периода город — дом из Профиля, выбор не показываем
+function openPeriod(current, save, c) {
   let res = null;
-  modal({ title: 'Годы жизни', left: 'Отмена', right: 'Готово', isDirty: () => !!res && (res.from !== current?.from || (res.to ?? null) !== (current?.to ?? null)), onRight: (close) => {
-      if (!res) { if (!current?.from) { toast('Выберите, с какого года'); return; } close(); return; }
-      close(); save(res);
+  const cur0 = current?.city || null;
+  let city = cur0;
+  const homeHere = c && store.data.home && store.homeCountryId() === c.id;
+  const cityBox = c && c.cities.length > 1 ? h('div') : null;
+  const drawCities = () => {
+    if (!cityBox) return;
+    const show = !(homeHere && (res ? res.to == null : current?.to == null));
+    const def = city || keyCity(c)?.name;
+    cityBox.replaceChildren(...(show ? [h('div', { class: 'note' }, 'Город, где ' + gw('жили', 'жил', 'жила') + ', — из него «Путь» рисует поездки тех лет'),
+      h('div', { class: 'chips' }, c.cities.map(x => h('button', { class: x.name === def ? 'on' : '', 'aria-pressed': x.name === def ? 'true' : 'false', onclick: () => { city = x.name; haptic(); drawCities(); } }, x.name)))] : []));
+  };
+  modal({ title: 'Годы жизни', left: 'Отмена', right: 'Готово', isDirty: () => (!!res && (res.from !== current?.from || (res.to ?? null) !== (current?.to ?? null))) || city !== cur0, onRight: (close) => {
+      if (!res && !current?.from) { toast('Выберите, с какого года'); return; }
+      const v = res || current;
+      close();
+      if (res || city !== cur0) save({ from: v.from, to: v.to ?? null, city: city || undefined });
     },
     content: [h('div', { class: 'note' }, 'С какого и по какой год вы здесь жили. Если живёте и\u00A0сейчас, выберите «сейчас». Годы поездок это не\u00A0меняет.'),
-      periodPicker(current, v => { res = v; })] });
+      periodPicker(current, v => { res = v; drawCities(); }), cityBox] });
+  drawCities();
 }
 function editYears(c, x) {
   if (x) { openYears(x.years, 'Годы поездок', y => store.setCityYears(c.id, x.name, y)); return; }
-  if (c.status === 'lived') openPeriod(c.lived, l => store.setLived(c.id, l));
+  if (c.status === 'lived') openPeriod(c.lived, l => store.setLived(c.id, l), c);
   else openYears(c.years, 'Годы поездок', y => store.setCountryYears(c.id, y));
 }
 
