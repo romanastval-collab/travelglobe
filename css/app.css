@@ -695,6 +695,15 @@ body.aiming #topbar * { pointer-events: none !important; }
 .path-card .name .fl { font-size: 22px; }
 
 .path-card .name { height: 36px; line-height: 36px; }
+/* v103: низкий экран (320×568): середина шторки — 284 px; карточка «Пути» плотнее на 18 px (строки те же), график ближе —
+   ось лет над капсулой вкладок. Экраны от 667 px высотой не меняются */
+@media (max-height: 600px) {
+  .path-card { height: 66px; }
+  .path-card .name { height: 30px; line-height: 30px; }
+  .path-card .kick { margin-top: 1px; }
+  .path-card .sub { margin-top: 0; }
+  .path .curve { margin-top: 2px; }
+}
 /* при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
 #topbar { transition: opacity .3s var(--ease); }
 #topbar.zoom-hide { opacity: 0; }

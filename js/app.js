@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '102';
+const VERSION = '103';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1390,7 +1390,11 @@ function pathData() {
   // v100: «Рекорды» — по первой ПОЕЗДКЕ в страну (годы жизни из истории домов не считаются)
   const tripBy = new Map(); for (const c of dated) { const y = tripYears(c)[0]; if (y) { if (!tripBy.has(y)) tripBy.set(y, []); tripBy.get(y).push(c); } }
   let rec = null, recN = 1; for (const [y, a] of tripBy) if (a.length > recN) { recN = a.length; rec = y; }
-  return { dated, undated, Y0, Y1, byYear, tripBy, rec, recN };
+  // v103: год первой поездки — один источник для шапки «Пути» («с 1999»), карточки («С 1999 года») и начала оси графика:
+  // travelSince (без лет домов, без страны нынешнего дома, без транзита). Его нет (поездки только по стране дома) —
+  // первая поездка среди всех стран «Пути», иначе первый год
+  const T0 = Math.min(Y1, travelSince() ?? dated.reduce((m, c) => { const y = tripYears(c)[0]; return y && (m == null || y < m) ? y : m; }, null) ?? Y0);
+  return { dated, undated, Y0, Y1, T0, byYear, tripBy, rec, recN };
 }
 // «Рекорды» под графиком — только осмысленные: мало данных — меньше плиток или ни одной
 function pathRecords(P) {
@@ -1435,8 +1439,8 @@ function pathView() {
   const A0 = Math.min(P.Y0, P.Y1 - 3);   // у новичка ось хотя бы на 4 года
   const cum = new Map(); { let n = 0; for (let y = A0; y <= P.Y1; y++) { n += (P.byYear.get(y) || []).length; cum.set(y, n); } }
   const cumAt = y => y < A0 ? 0 : cum.get(Math.min(y, P.Y1));
-  // первая поездка: годы, когда в стране был дом (история домов), — не поездка (tripYears)
-  const T0 = P.dated.reduce((m, c) => { const y = tripYears(c)[0]; return y && (m == null || y < m) ? y : m; }, null) ?? P.Y0;
+  // первая поездка: годы, когда в стране был дом (история домов), — не поездка; v103: как travelSince (P.T0)
+  const T0 = P.T0;
   // сжимаем, только если это экономит место: 1–2 года дома до поездок и так уже узкие ячейки
   const T1 = Math.max(A0, Math.min(T0, P.Y1 - 3)), B0 = T1 - A0 >= 3 ? T1 : A0, STUB = A0 < B0 ? 34 : 0;
   let W = 320;
@@ -1454,6 +1458,12 @@ function pathView() {
   const sizes = (avail) => {
     let hr = 50, pl = Math.min(PLOT, avail - LB - 30 - hr);
     if (pl < PLOT_MIN) { pl = PLOT_MIN; hr = Math.max(lvRows ? 18 : 40, avail - LB - 30 - pl); pl = Math.max(Math.min(44, PLOT_MIN), Math.min(PLOT_MIN, avail - LB - 30 - hr)); }
+    // v103: и так не влезает (низкий экран, 320×568: середина шторки — 284 px) — кривая ещё ниже (до 24 px), потом меньше
+    // запас (до 10 px с домами, 24 без), чтобы ось лет не уходила под капсулу. Экраны от 667 px высотой сюда не доходят
+    if (LB + hr + pl + 30 > avail) {
+      pl = Math.max(24, avail - LB - 30 - hr);
+      hr = Math.max(lvRows ? 10 : 24, Math.min(hr, avail - LB - 30 - pl));
+    }
     return { TOPv: LB + hr, CH: LB + hr + pl + 30 };
   };
   const fitH = () => {
@@ -1495,7 +1505,8 @@ function pathView() {
     const tl = `${total} ${plural(total, 'страна', 'страны', 'стран')}`, labW = tl.length * 6.2;
     const labLeft = !all && xc + news.length * BEAD / 2 > W - R - labW - 8 && (news.length > 0 || yc - Yc(total) < 16);   // бегунок или флаги под подписью — подпись влево
     S += `<line x1="${L}" x2="${W - R}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="${CRM}" stroke-opacity=".1" stroke-dasharray="3 4"/>`;
-    S += `<text x="${labLeft ? L : W - R}" y="${Yc(total) - 6}" fill="${MUT}" font-size="11.5" text-anchor="${labLeft ? 'start' : 'end'}">${tl}</text>`;
+    // v103: запас над кривой меньше 16 px (низкий экран) — подпись итога под пунктиром, иначе легла бы на полосу дома
+    S += `<text x="${labLeft ? L : W - R}" y="${lvRows && TOPv - LB < 16 ? Yc(total) + 14 : Yc(total) - 6}" fill="${MUT}" font-size="11.5" text-anchor="${labLeft ? 'start' : 'end'}">${tl}</text>`;
     S += `<line x1="${L}" x2="${W - R}" y1="${BASE}" y2="${BASE}" stroke="${CRM}" stroke-opacity=".1"/>`;
     // ступени: подъём — у левого края ячейки года; в сжатом отрезке — в его точке
     let d = `M${L},${Yc(0)}`, past = d;
@@ -1512,22 +1523,36 @@ function pathView() {
     const yl = (x, y, anchor) => { const w = 30, x0 = anchor === 'start' ? x : x - w / 2;
       if (x0 < end + 10 || x0 + w > W - R - 48 ||(!all && Math.abs(x0 + w / 2 - plaque) < 23 + w / 2 + 4)) return;
       end = x0 + w; S += `<text class="yr" x="${x}" y="${CH - 5}" fill="${MUT}" font-size="14" text-anchor="${anchor}">${y}</text>`; };
-    yl(L + STUB + (STUB ? 2 : 0), B0, 'start');
-    for (let y = Math.ceil((B0 + 1) / st) * st; y <= P.Y1; y += st) yl(X(y), y, 'middle');
+    // v103: первая подпись оси — всегда год первой поездки (T0, как «с 1999» в шапке); годы до него (не сжатые 1–2 года
+    // или запас оси новичка) не подписаны
+    const F = Math.max(B0, T0);
+    if (F === B0) yl(L + STUB + (STUB ? 2 : 0), B0, 'start'); else yl(X(F), F, 'middle');
+    for (let y = Math.ceil((F + 1) / st) * st; y <= P.Y1; y += st) yl(X(y), y, 'middle');
     if (all || W - R - plaque > 23 + 44) S += `<text x="${W - R}" y="${CH - 5}" fill="${MUT}" font-size="11.5" text-anchor="end">сейчас</text>`;
     const key = `${year}:${news.length}`, pop = key !== drawn && drawn.split(':')[0] !== '';
     if (!all) {
       // бегунок: линия, кружок на реке, число стран, флаги новых стран, плашка с годом антиквой
       S += `<line x1="${xc}" x2="${xc}" y1="${yc}" y2="${BASE}" stroke="${CRM}" stroke-opacity=".45" stroke-width="1.5"/>`;
+      let below = false;   // v103: флаги под ступенькой — число стран над кружком
       if (news.length) {
         const cap = Math.max(3, Math.min(6, Math.floor((W - L - R) / BEAD) - 1));
         const shown = news.length > cap ? news.slice(0, cap - 1) : news, more = news.length - shown.length, k = shown.length + (more ? 1 : 0);
-        const bx = Math.max(19, Math.min(W - 19 - (k - 1) * BEAD, xc - (k - 1) * BEAD / 2));
-        shown.forEach((c, i) => { S += bead(bx + i * BEAD, yc - 30, c.iso2, pop && (i === shown.length - 1 || key.split(':')[0] !== drawn.split(':')[0])); });
-        if (more) S += `<text x="${bx + shown.length * BEAD}" y="${yc - 25}" fill="#AAB7CA" font-size="13" font-weight="600" text-anchor="middle">+${more}</text>`;
+        let bx = Math.max(19, Math.min(W - 19 - (k - 1) * BEAD, xc - (k - 1) * BEAD / 2));
+        // v103: флаги над ступенькой (кружок r=17, центр на 30 px выше) налезли бы на полосы домов (низкий экран: запас над
+        // кривой меньше 50 px). Тогда — под ступенькой, в заливке (число стран — над кружком), если там есть место; иначе —
+        // сбоку от бегунка (во второй половине графика — слева, в первой — справа), сразу под полосами; некуда — как было
+        let by = yc - 30;
+        if (lvRows && by - 17 < LB + 1) {
+          const lo = Math.min(yc + 40, BASE - 19), sy = Math.max(LB + 18, by), gw = (k - 1) * BEAD;
+          const lx = xc - 49 - gw, rx = xc + 49, okL = lx >= 19, okR = rx + gw <= W - 19;
+          if (lo - 17 >= yc + 7) { by = lo; below = true; }
+          else if (sy + 17 <= BASE + 2 && (okL || okR)) { by = sy; bx = okL && (xc >= W / 2 || !okR) ? lx : rx; }
+        }
+        shown.forEach((c, i) => { S += bead(bx + i * BEAD, by, c.iso2, pop && (i === shown.length - 1 || key.split(':')[0] !== drawn.split(':')[0])); });
+        if (more) S += `<text x="${bx + shown.length * BEAD}" y="${by + 5}" fill="#AAB7CA" font-size="13" font-weight="600" text-anchor="middle">+${more}</text>`;
       }
       S += `<circle cx="${xc}" cy="${yc}" r="5.5" fill="#0B132B" stroke="${CRM}" stroke-width="2"/>`;
-      if (n) S += `<text x="${xc > W / 2 ? xc - 10 : xc + 10}" y="${Math.min(BASE - 4, yc + 18)}" fill="${CRM}" font-size="12" font-weight="600" text-anchor="${xc > W / 2 ? 'end' : 'start'}">${n}</text>`;
+      if (n) S += `<text x="${xc > W / 2 ? xc - 10 : xc + 10}" y="${below ? yc - 9 : Math.min(BASE - 4, yc + 18)}" fill="${CRM}" font-size="12" font-weight="600" text-anchor="${xc > W / 2 ? 'end' : 'start'}">${n}</text>`;
       S += `<rect x="${plaque - 23}" y="${CH - 21}" width="46" height="21" rx="10.5" fill="#314462"/><text class="yr" x="${plaque}" y="${CH - 5}" fill="${CRM}" font-size="16" font-weight="600" text-anchor="middle">${cy}</text>`;
     }
     drawn = key;
@@ -1549,7 +1574,7 @@ function pathView() {
   let yi = P.Y0, ei = 0;
   const finale = () => {
     show(P.Y1, null, true);
-    setCard('Ваш путь сейчас', `${total} ${plural(total, 'страна', 'страны', 'стран')}`, null, `${store.cityCount} ${plural(store.cityCount, 'город', 'города', 'городов')} · с ${P.Y0} года`);
+    setCard('Ваш путь сейчас', `${total} ${plural(total, 'страна', 'страны', 'стран')}`, null, `${store.cityCount} ${plural(store.cityCount, 'город', 'города', 'городов')} · с ${P.T0} года`);
     flyOverview();
   };
   const run = async () => {
@@ -1645,9 +1670,9 @@ function pathView() {
   if (wishes.length) rib.append(h('div', { class: 'yr-row next' }, h('span', { class: 'y' }, gw('Хотим', 'Хочу', 'Хочу')), h('span', { class: 'node' }),
     h('span', { class: 'what' }, h('span', { class: 'cs' }, wishes.slice(0, 3).map(c => c.name).join(', ') + (wishes.length > 3 ? ` и ещё ${wishes.length - 3}` : '')), h('span', { class: 'ci' }, 'следующая страна загорится здесь'))));
   wrap.append(h('div', { class: 'path-h' }, h('h3', null, 'Год за годом'), h('span', null, 'нажмите год — глобус покажет его')), rib);
-  // 12А: «С 1998 года» — год первой страны; всегда правда и не повторяет число стран сверху
+  // 12А: «С 1998 года» — год первой страны; всегда правда и не повторяет число стран сверху. v103: год первой поездки (P.T0, как в шапке и на оси)
   // v50: заголовок вкладки «Путь по годам» — тем же образцом, что у других вкладок; год начала — строкой под ним
-  setCard(P.Y0 >= P.Y1 ? 'В этом году' : `С ${P.Y0} года`, 'Путь по годам', null, innerWidth < 360 ? '▶ — страны по\u00A0годам' : '▶ — страны загорятся по\u00A0годам');
+  setCard(P.T0 >= P.Y1 ? 'В этом году' : `С ${P.T0} года`, 'Путь по годам', null, innerWidth < 360 ? '▶ — страны по\u00A0годам' : '▶ — страны загорятся по\u00A0годам');
   const redraw = () => { const all = !pathState || pathState.all; drawCurve(all ? P.Y1 : pathState.year, all); };
   pathRedraw = () => { if (curve.isConnected) redraw(); };
   redraw(); markRibbon(pathState?.year ?? P.Y1, !pathState || pathState.all);
