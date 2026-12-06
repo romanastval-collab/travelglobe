@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '94';
+const VERSION = '95';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3678,7 +3678,7 @@ function openNameEditor() {
   const input = h('input', { value: store.data.ownerName || '', placeholder: 'Например, Роман', autocomplete: 'name', enterkeyhint: 'done', maxlength: 60 });
   const save = (close) => { store.setOwnerName(input.value.trim()); close(); renderSheet(); };
   const m = modal({ title: 'Имя', left: 'Отмена', right: 'Готово', onRight: save, isDirty: () => input.value.trim() !== (store.data.ownerName || '').trim(),
-    content: [labeled('Ваше имя', input), h('div', { class: 'note' }, 'Будет на паспорте путешественника. Можно оставить пустым.')] });
+    content: [labeled('Ваше имя', input)] });   // v95: без подсказки под полем
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(m.close); } });
   setTimeout(() => { try { input.focus({ preventScroll: true }); } catch { } }, 420);
 }

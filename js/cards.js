@@ -332,11 +332,12 @@ function passG2(ctx, d, globe, soft = false) {
     ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = PC.amber; ctx.beginPath(); ctx.arc(ACX, ACY, AR + 5, 0, 7); ctx.stroke(); ctx.restore();
     NX = ACX + AR + 28; al = 'left'; MW = PW - 62 - wW - 36 - NX;
   } else pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, PC.amber);
+  // v95 (решение Романа): без слова «паспорт» — только имя, на одной линии с World, тем же шрифтом и цветом
+  // (если не влезает — шрифт меньше, затем многоточие)
   if (d.owner) {
-    let fs = 50; while (fs > 30 && pwidth(ctx, d.owner, `600 ${fs}px ${SERIF}`) > MW) fs -= 2;
-    pt(ctx, 'паспорт', NX, 92, `500 25px ${SANS}`, PC.ink3, al);
+    let fs = 88; while (fs > 40 && pwidth(ctx, d.owner, `600 ${fs}px ${SERIF}`) > MW) fs -= 2;
     ctx.save(); ctx.font = `600 ${fs}px ${SERIF}`; let o = d.owner; while (o.length > 1 && ctx.measureText(o).width > MW) o = o.slice(0, -1); if (o !== d.owner) o = o.trimEnd() + '…'; ctx.restore();
-    pt(ctx, o, NX, 140, `600 ${fs}px ${SERIF}`, PC.ink, al);
+    pt(ctx, o, NX, 128, `600 ${fs}px ${SERIF}`, PC.amber, al);
   }
   // «34 страны» по центру + строка фактов
   const y = 1094 + PEX + dy, nF = `600 180px ${SERIF}`, wF = `500 50px ${SANS}`, ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран');
