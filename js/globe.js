@@ -430,7 +430,7 @@ export class Globe {
       const pk = this._pk || (this._pk = {});
       const same = pk.ig === igKey && pk.src === src && pk.styles === this.styles && pk.sel === this.selected && pk.flat === FL &&
         pk.lon === this.lon0 && pk.lat === this.lat0 && pk.R === R && pk.cx === cx && pk.cy === cy && pk.w === this.w && pk.h === this.h;
-      const paths = same ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), dim: new Path2D(), sel: new Path2D(), ign: new Path2D() };
+      const paths = same ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), dim: new Path2D(), transit: new Path2D(), sel: new Path2D(), ign: new Path2D() };
       if (!same) Object.assign(pk, { ig: igKey, src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
       if (!same) for (const [id, rings] of src) {
         let st = this.styles.get(id);
@@ -464,13 +464,16 @@ export class Globe {
         const lw = Math.min(2, 1.3 + R / 1200);
         ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
         // свои страны гаснут в «Планах»: их обводка уходит в тонкую границу, как у чужих
-        if (aMine < 1) { ctx.globalAlpha = 1 - aMine; ctx.stroke(paths.visited); ctx.stroke(paths.lived); }
+        if (aMine < 1) { ctx.globalAlpha = 1 - aMine; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.transit); }
         if (aMine > 0) {
           ctx.globalAlpha = aMine;
           ctx.fillStyle = night ? 'rgba(242, 165, 65,0.14)' : 'rgba(242, 165, 65,0.18)'; ctx.fill(paths.visited);
           ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
           // v79: «Путь» с выбранной страной — остальные свои страны приглушены: тонкий янтарный контур без заливки
           ctx.strokeStyle = 'rgba(242, 165, 65,0.32)'; ctx.lineWidth = 1; ctx.stroke(paths.dim);
+          // v102: «Только транзит» — янтарный пунктирный контур, заливка едва заметна (на снимке свечение слабое, как у dim)
+          ctx.fillStyle = 'rgba(242, 165, 65,0.06)'; ctx.fill(paths.transit);
+          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(242, 165, 65,0.85)'; ctx.lineWidth = Math.max(1.2, lw - 0.4); ctx.stroke(paths.transit); ctx.restore();
           // «Жили» — песок: своя заливка, а не янтарная, как у «Были»
           ctx.fillStyle = 'rgba(244, 214, 176,0.22)'; ctx.fill(paths.lived);
           ctx.strokeStyle = '#F4D6B0'; ctx.lineWidth = lw; ctx.stroke(paths.lived);
@@ -489,12 +492,13 @@ export class Globe {
         ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.22)' : selSt === 'lived' ? 'rgba(244, 214, 176,0.22)' : selSt ? 'rgba(242, 165, 65,0.18)' : 'rgba(243, 240, 234,0.08)'; ctx.fill(paths.sel);
         ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 3; ctx.stroke(paths.sel);
       } else {
-      ctx.fillStyle = '#2E3D5E'; ctx.fill(paths.base); ctx.fill(paths.dim); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
+      ctx.fillStyle = '#2E3D5E'; ctx.fill(paths.base); ctx.fill(paths.dim); ctx.fill(paths.transit); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
       if (aMine > 0) {
         ctx.globalAlpha = aMine;
         ctx.fillStyle = '#F2A541'; ctx.fill(paths.visited);
         ctx.fillStyle = '#F4D6B0'; ctx.fill(paths.lived);
         ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = '#F2A541'; ctx.fill(paths.dim);
+        ctx.globalAlpha = aMine * 0.25; ctx.fill(paths.transit);   // v102: транзит — заливка ~25%, пунктир ниже
       }
       if (aWish > 0) { ctx.globalAlpha = aWish; ctx.fillStyle = 'rgba(91, 192, 222,0.38)'; ctx.fill(paths.wish); }
       ctx.globalAlpha = 1;
@@ -502,7 +506,8 @@ export class Globe {
       ctx.fill(paths.sel);
       const bw = Math.min(1.2, 0.5 + R / 2000);
       ctx.strokeStyle = 'rgba(11, 19, 43,0.85)'; ctx.lineWidth = bw;
-      ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.dim);
+      ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.dim); ctx.stroke(paths.transit);
+      if (aMine > 0) { ctx.save(); ctx.globalAlpha = aMine; ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = 1.4; ctx.stroke(paths.transit); ctx.restore(); }
       if (aWish > 0) { ctx.globalAlpha = aWish; ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       }
@@ -631,7 +636,7 @@ export class Globe {
     // капля достаётся стране с бо́льшим числом городов. Точка тоже открывает страну.
     if (dropMode) {
       const s = dropScale(R), placed = [];
-      const drops = items.filter(it => it.drop).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0) || (b.pin.n || 0) - (a.pin.n || 0));   // v90: капля открытой страны — всегда целиком
+      const drops = items.filter(it => it.drop).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0) || (a.pin.faint ? 1 : 0) - (b.pin.faint ? 1 : 0) || (b.pin.n || 0) - (a.pin.n || 0));   // v90 (v102: транзитная — уступает): капля открытой страны — всегда целиком
       for (const it of drops) {
         const bx = [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
         const ar = (bx[2] - bx[0]) * (bx[3] - bx[1]);
@@ -649,7 +654,9 @@ export class Globe {
     const aMine = 1 - this.plans, aWish = this.plans;
     for (const it of (aMine > 0 ? items : [])) {
       if (it.hide) continue;
-      const a = (it.z < 0.25 ? 0.45 : 1) * aMine, live = aMine >= 0.5;
+      // v102: «Только транзит» — капля, точка и кружок страны полупрозрачные (кластер — если в нём только транзит)
+      const fa = (it.n > 1 ? it.members.every(m => m.faint) : it.pin && it.pin.faint) ? 0.5 : 1;
+      const a = (it.z < 0.25 ? 0.45 : 1) * aMine * fa, live = aMine >= 0.5;
       ctx.globalAlpha = a;
       if (it.n > 1) {
         // v98: кант → янтарное кольцо → крем → ночная цифра; внешний край = it.r (как раньше). На «Схеме» (без снимка) кант 1.5 px:

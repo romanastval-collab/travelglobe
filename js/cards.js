@@ -3,7 +3,7 @@
 // (кромка-пластик, глянец, перфорация), без прозрачных полей (Telegram заливает прозрачность белым — v42).
 // Страна, город и «Советы» — с общим подвалом: линия, янтарное «World» антиквой слева, справа год / координаты / кто советует.
 import { Globe, cityDot, placeDrop, placeCluster } from './globe.js';
-import { flag, allYears, firstYear, plural, CONTINENTS } from './store.js';
+import { flag, allYears, firstYear, plural, CONTINENTS, isTransit } from './store.js';
 
 const W = 1000, H = 1520;   // = PW×PH паспорта
 const X0 = 64;               // левое поле текста — как у паспорта
@@ -64,7 +64,8 @@ function docFrame(ctx, notch = FOOT) { SQ = true; try { gloss(ctx, notch); } fin
 const coordRu = (lat, lon) => `${Math.abs(lat).toFixed(1).replace('.', ',')}°\u00A0${lat >= 0 ? 'с.' : 'ю.'}\u00A0ш. · ${Math.abs(lon).toFixed(1).replace('.', ',')}°\u00A0${lon >= 0 ? 'в.' : 'з.'}\u00A0д.`;
 
 // статусы на карте карточек — как на глобусе: «Хочу» не рисуем, свои страны — янтарём
-const mapStyles = (list) => new Map(list.filter(c => c.status !== 'wish').map(c => [c.id, 'visited']));
+// v102: «Только транзит» — пунктирный контур, как на глобусе приложения
+const mapStyles = (list) => new Map(list.filter(c => c.status !== 'wish').map(c => [c.id, isTransit(c) ? 'transit' : 'visited']));
 
 function drawGlobe(ctx, { rings, store, cx, cy, R, lon, lat, k = 1, selected = null, pins = true, photo = null }) {
   const size = Math.ceil(R * 2.6);
@@ -360,7 +361,7 @@ export async function passportCard({ store, rings, owner, photo = null, format =
   const F = FORMATS[format] || FORMATS.story;
   const c = document.createElement('canvas'); c.width = F.w; c.height = F.h;
   const ctx = c.getContext('2d');
-  const cs = store.countries, n = cs.length, cities = store.cityCount, cont = store.continentsVisited, pct = store.worldPercent;
+  const cs = store.counted || store.countries, n = cs.length, cities = store.cityCount, cont = store.continentsVisited, pct = store.worldPercent;
   // центр глобуса — «центр тяжести» своих городов
   let sx = 0, sy = 0, sz = 0;
   for (const co of cs) for (const x of co.cities) {
@@ -450,6 +451,7 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   const g = store.data?.gender, gw = (pl, m, f) => g === 'f' ? f : m;   // v67: всегда «я»
   if (co.status === 'wish') sts.push(['', gw('хотим поехать', 'хочу поехать', 'хочу поехать')]);
   else if (hm) sts.push(['', hm.to === null ? (hm.from ? `живу с ${hm.from}` : 'живу здесь') : `${gw('жили', 'жил', 'жила')} ${hmY || 'здесь'}`]);
+  else if (isTransit(co)) sts.push(['', fy ? `транзитом в ${fy}` : 'транзитом']);   // v102
   else if (fy) sts.push(['', `впервые в ${fy}`]);
   if (co.cities.length) sts.push([co.cities.length, plural(co.cities.length, 'город', 'города', 'городов')]);
   if (co.places.length) sts.push([co.places.length, plural(co.places.length, 'место', 'места', 'мест')]);

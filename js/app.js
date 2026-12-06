@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '101';
+const VERSION = '102';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -577,6 +577,7 @@ function visibleStatus(c) {
 function globeStatus(c) {
   const v = visibleStatus(c);
   if (v && v !== 'wish' && pathState && pathState.sel && c.id !== pathState.sel) return 'dim';   // v79: «Путь» с выбранной страной
+  if (v && v !== 'wish' && isTransit(c)) return 'transit';   // v102: «Только транзит» — пунктирный янтарный контур, без полной заливки
   return v === 'wish' ? 'wish' : v ? 'visited' : null;
 }
 // ——— v79: дома по годам. v100: из истории домов (data.homes, Профиль → «Где я жил»): город и годы — из записи;
@@ -968,16 +969,17 @@ function syncGlobe() {
     if (c.status === 'wish' || !visibleStatus(c)) continue;
     if (pathState && pathState.sel && c.id !== pathState.sel) continue;   // v79: в «Пути» с выбранной страной — только её города
     const on = c.id === ui.selected || (!!pathState && c.id === pathState.sel);
+    const faint = isTransit(c) && !on;   // v102: транзит — капля и кружки приглушены (полупрозрачные); открытая страна — как обычно
     // v90: «Страны» — капля в столице (отдельный пин capDrop); нет координат столицы — старое правило (pin.key у главного города)
     const cp = dropMode && c.cities.length ? capitalPoint(c) : null;
     const cc = cp ? capitalCity(c, cp) : null;
     const capHome = !!cp && !!store.data.home && samePlace(store.data.home, cp);   // v96: капля столицы на доме — капли нет, только маяк дома
-    if (cp) pins.push({ lon: cp.lon, lat: cp.lat, label: cc ? cc.name : '', country: c.id, city: cc ? cc.name : null, capDrop: true, open: on, n: c.cities.length, atHome: capHome });
+    if (cp) pins.push({ lon: cp.lon, lat: cp.lat, label: cc ? cc.name : '', country: c.id, city: cc ? cc.name : null, capDrop: true, open: on, n: c.cities.length, atHome: capHome, faint });
     const kc = cp ? null : keyCity(c);
     for (const x of c.cities) {
       const ph = firstPhoto.get(c.id + '\u0001' + x.name);
       pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: on, prio: on ? 2 : 0,
-        key: x === kc, underDrop: x === cc && !capHome, atHome: store.isHome(x), n: c.cities.length });   // v96: в «Странах» снова дом (маяк, как в «Пути»; v84 убирал)
+        key: x === kc, underDrop: x === cc && !capHome, atHome: store.isHome(x), n: c.cities.length, faint });   // v96: в «Странах» снова дом (маяк, как в «Пути»; v84 убирал)
     }
   }
   globe.pins = pins;
@@ -1066,7 +1068,7 @@ function drawMask() {
   for (const c of store.all) {
     const gs = globeStatus(c); if (!gs) continue;
     const rs = src.get(c.id); if (!rs) continue;
-    ctx.fillStyle = gs === 'wish' ? '#00FF00' : gs === 'dim' ? '#4A0000' : '#FF0000';   // v79: приглушённые — слабое свечение   // r — свои страны, g — «Хочу» (шейдер смешивает их по globe.plans)
+    ctx.fillStyle = gs === 'wish' ? '#00FF00' : gs === 'dim' || gs === 'transit' ? '#4A0000' : '#FF0000';   // v79: приглушённые — слабое свечение   // r — свои страны, g — «Хочу» (шейдер смешивает их по globe.plans)
     for (const r of rs) {
       for (const shift of r.wrap ? [0, -W] : [0]) {
         ctx.beginPath();
@@ -1379,8 +1381,9 @@ let pathRun = 0, pathPlaying = false;
 const PLAY_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
 const PAUSE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>';
 function pathData() {
-  const dated = store.countries.filter(c => pathFirst(c)).sort(pathOrder);
-  const undated = store.countries.filter(c => !pathFirst(c));
+  // v102: транзитные страны — не в счёте «Пути» (кривая, лента лет, «Рекорды», итог); на глобусе и дугой — остаются
+  const dated = store.counted.filter(c => pathFirst(c)).sort(pathOrder);
+  const undated = store.counted.filter(c => !pathFirst(c));
   // v58: конец шкалы — не раньше последнего года в данных (часы телефона сбиты или подменены — шкала не уезжает в 1967–1970)
   const Y0 = dated.length ? pathFirst(dated[0]) : nowYear(), Y1 = Math.max(nowYear(), dated.length ? Math.max(...dated.map(pathFirst)) : nowYear());
   const byYear = new Map(); for (const c of dated) { const y = pathFirst(c); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(c); }
@@ -1425,7 +1428,7 @@ function pathView() {
     setCard(`${order.get(c.id)}-я страна · впервые в ${y}`, c.name, c.iso2, cities || c.region);
   };
   // ——— «Река времени»: накопительная площадь «сколько стран к этому году»; viewBox в настоящих пикселях — надписи не тянутся
-  const total = Math.max(1, store.countries.length);
+  const total = Math.max(1, store.countryCount);
   // v101 (вариант A, решение Романа): та же накопительная кривая, но годы до первой ПОЕЗДКИ (был только дом) сжаты
   // в отрезок STUB со знаком разрыва «//»; ось лет начинается с года первой поездки. Один год = одна ячейка шириной sw()
   const L = 10, R = 10, AMB = '#F2A541', CRM = '#F3F0EA', MUT = '#8A9AB3';
@@ -1629,7 +1632,7 @@ function pathView() {
       rows.push({ el, y0: y, y1: e }); rib.append(el); y = e; continue;
     }
     const cs = [];
-    for (const c of [...a, ...store.countries.filter(c => !a.includes(c))]) for (const x of c.cities) if ((x.years || []).includes(y) || (a.includes(c) && !(x.years || []).length)) cs.push(x.name);
+    for (const c of [...a, ...store.counted.filter(c => !a.includes(c))]) for (const x of c.cities) if ((x.years || []).includes(y) || (a.includes(c) && !(x.years || []).length)) cs.push(x.name);
     const cities = [...new Set(cs)];
     const names = h('span', { class: 'cs' }, ...a.map(c => { const hm = store.homesIn(c.id).find(x => x.from === y);
       return h('span', { class: 'cn' }, h('span', { class: 'fl' }, flag(c.iso2)), c.name,
@@ -1905,11 +1908,12 @@ var statsShown = false;
 // подпись глобуса для экранного диктора: обновляется при каждом изменении данных
 function globeLabel() {
   const cnt = (s) => store.all.filter(c => c.status === s).length;
-  const v = cnt('visited');
+  const v = store.countryCount;   // v102: без транзитных
   const g = $('#globe'); if (!g) return;
   // «Глобус. Был в 5 странах» — предложный падеж, без «5 стран был»
   const v2 = (n) => `${n}\u00A0${plural(n, 'стране', 'странах', 'странах')}`;
   const parts = [v ? `${gw('Были', 'Был', 'Была')} в\u00A0${v2(v)}` : gw('Пока нигде не были', 'Пока нигде не был', 'Пока нигде не была')].filter(Boolean);   // «Хочу» на глобусе — только в «Планах» (v48)
+  const tn = store.transitCountries.length; if (tn) parts.push(`транзитом\u00A0— ${tn}`);   // v102: транзит на глобусе приглушён, не в счёте
   const w = cnt('wish');
   g.setAttribute('aria-label', globe && globe._plansTo === 1 ? `Глобус, планы: ${w ? `${gw('хотим', 'хочу', 'хочу')} поехать в\u00A0${v2(w)}` : 'стран в планах пока нет'}` : 'Глобус. ' + parts.join(', '));
 }
@@ -1923,8 +1927,8 @@ function renderStats() {
   if (statsPath(el) || statsPlans(el)) return;
   // v51: в «Пути» без проигрывания — обычная строка «118 городов, 16% мира…», а не «весь путь»
   if (pathState && !pathState.all && store.countries.length) {
-    const vis = store.countries.filter(c => visibleStatus(c));
-    const nw = pathState.all ? 0 : store.countries.filter(c => pathFirst(c) === pathState.year).length;
+    const vis = store.counted.filter(c => visibleStatus(c));   // v102: транзит — не в счёте
+    const nw = pathState.all ? 0 : store.counted.filter(c => pathFirst(c) === pathState.year).length;
     el.classList.remove('is-empty'); el.onclick = null; el.classList.remove('tap');
     el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, String(vis.length)), h('span', { class: 'u' }, plural(vis.length, 'страна', 'страны', 'стран') + (pathState.all ? '' : ` · ${pathState.year}`))),
       h('div', { class: 'facts' }, nw ? h('span', null, h('b', null, '+' + nw), ' за год') : h('span', null, pathState.all ? 'весь путь' : '')));
@@ -2151,7 +2155,7 @@ function summaryView() {
         const un = store.continentCount(k), tot = store.continentTotals[k] || 1;
         const mineIds = new Set(cs.map(c => c.id));
         const others = [];
-        const viaCities = store.countries.filter(c => c.continent !== k && countryContinents(c).has(k)).sort(byName);
+        const viaCities = store.counted.filter(c => c.continent !== k && countryContinents(c).has(k)).sort(byName);
         if (!cs.length && !viaCities.length) { rest.push(t); continue; }
         main.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
           h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`)),
@@ -2168,6 +2172,11 @@ function summaryView() {
             h('button', { onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, h('span', { class: 'fl' }, flag(c.iso2))))));
         }
       }
+      // v102: «Только транзит» — не в «X из N» и не в континентах: одной строкой внизу «Транзит: 🇦🇿 Азербайджан, 🇧🇪 Бельгия»
+      const tr = store.transitCountries;
+      if (tr.length) main.append(h('div', { class: 'cont-transit', role: 'group', 'aria-label': 'Транзит, не входит в счёт стран' },
+        h('span', { class: 'ct-t' }, 'Транзит:'), ...tr.flatMap((c, i) => [i ? h('span', { class: 'ct-sep' }, ',') : null,
+          h('button', { class: 'ct-c', onclick: () => select(c.id), 'aria-label': `${c.name}, транзит` }, h('span', { class: 'fl' }, flag(c.iso2)), c.name)].filter(Boolean))));
       if (rest.length) main.append(h('div', { class: 'note cont-rest' }, rest.length === 1 ? `Ещё ждёт: ${rest[0]}` : `Ещё ${rest.length} ${plural(rest.length, 'континент', 'континента', 'континентов')} ждут: ${rest.join(', ')}`));
     }
     // v48: массовый импорт фото переехал из Профиля сюда; когда фото уже есть — тихой строкой в конце вкладки
@@ -2255,6 +2264,17 @@ function countryView(c) {
       h('span', { class: 'hl-ico' }, ico('home', 18)),
       h('span', { class: 't' }, homeLine(x), h('span', { class: 'c' }, ' · ' + x.city)),
       h('span', { class: 'go', html: svg.chev })));
+    // v102 (решение Романа): «Только транзит» — был только в аэропорту или проездом; страна остаётся «Был», на глобусе приглушена,
+    // в счёт не идёт (ни страна, ни её города). У страны дома — нельзя: переключатель неактивен, касание — подсказка
+    const tOn = isTransit(c), tCan = store.canTransit(c.id);
+    const tHome = homesHere.length ? `${homeIsNow(homesHere[homesHere.length - 1]) ? 'здесь ваш дом' : 'здесь был ваш дом'}\u00A0— не\u00A0транзит` : '';
+    const sw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: tOn, 'aria-checked': tOn ? 'true' : 'false', 'aria-disabled': tCan || tOn ? null : 'true',
+      'aria-label': 'Только транзит, не входит в счёт стран',
+      onclick: (e) => { if (!tCan && !tOn) { e.preventDefault(); haptic(); toast(tHome ? tHome[0].toUpperCase() + tHome.slice(1) : 'Транзит\u00A0— только у\u00A0страны «Был»', 3200); } },
+      onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic();
+        setTimeout(() => { if (store.setTransit(c.id, on)) toast(on ? `${c.name}: транзит\u00A0— не\u00A0входит в\u00A0счёт стран` : `${c.name} снова в\u00A0счёте стран`); }, 180); } });
+    wrap.append(h('label', { class: 'switch-row' + (tCan || tOn ? '' : ' off') },
+      h('span', { class: 'sw-tx' }, h('span', { class: 't' }, 'Только транзит'), h('span', { class: 's' }, tCan || tOn ? 'не\u00A0входит в\u00A0счёт стран' : tHome)), sw));
   }
 
   // города
@@ -3638,7 +3658,7 @@ async function earthSnapshot() {
   } catch { return null; }
 }
 function openPassport() {
-  if (!store.countries.length) { toast('Сначала добавьте страны'); return; }
+  if (!store.countryCount) { toast('Сначала добавьте страны'); return; }
   const prev = h('div', { class: 'share-prev card' });
   // одна картинка — сама карточка паспорта на прозрачном фоне; готовим заранее (iOS требует быстрый отклик на нажатие)
   const cards = {};
@@ -3851,7 +3871,7 @@ function backupAgo() {
 // Таких годов нет — строки нет. Одно правило для Профиля и шапки «Пути»
 function travelSince() {
   const hc = store.homeCountryId();
-  const ys = store.countries.filter(c => c.id !== hc).flatMap(tripYears).filter(Boolean);
+  const ys = store.counted.filter(c => c.id !== hc).flatMap(tripYears).filter(Boolean);   // v102: транзит — не поездка
   return ys.length ? Math.min(...ys) : null;
 }
 function scoreCard() {
@@ -4039,7 +4059,7 @@ function profileContent() {
   ];
 }
 // ——— v101 (решение Романа): «Мои рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»
-// (страны «Хочу» не считаются), транзитные страны и города (isTransit, на будущее) — тоже нет. Километров нет (решение Романа).
+// (страны «Хочу» не считаются), транзитные страны (v102: «Только транзит») и их города — тоже нет. Километров нет (решение Романа).
 // Разделы: Охват / Крайние точки / Страны / Время; пустое не показываем (мало данных — меньше строк)
 const HEMI = ['Северное', 'Южное', 'Западное', 'Восточное'];
 const fmtDec = (v, d = 1) => (+v.toFixed(d)).toLocaleString('ru-RU').replace(/\s/g, '\u00A0');
@@ -4056,7 +4076,7 @@ function fmtPeople(n) {
 }
 const andList = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} и\u00A0${a[a.length - 1]}`;
 function myRecords() {
-  const cs = store.countries.filter(c => !isTransit(c));
+  const cs = store.counted;
   const cities = (c) => c.cities.filter(x => !isTransit(x) && x.lat != null && x.lon != null);
   const groups = [];
   // Охват

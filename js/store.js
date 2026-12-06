@@ -180,6 +180,7 @@ export class Store {
       const c = d.countries.find(c => c.id === k.id);
       if (!c) { d.countries.push({ id: k.id, iso2: k.iso2, name: k.name, continent: k.continent, region: k.region, un: k.un, status: 'visited', years: [], cities: [], places: [] }); n++; }
       else if (c.status !== 'visited') { c.status = 'visited'; n++; }
+      if (c && c.transit) { delete c.transit; n++; }   // v102: страна дома — не транзит
     }
     return n > 0;
   }
@@ -277,7 +278,10 @@ export class Store {
     for (let i = 2; ; i++) { const n = `${name.slice(0, 74)} (${i})`; if (!has(n)) return n; }
   }
   // v100: страна, где был дом, всегда «Был» — в «Хочу» не переносится
-  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && this.homesIn(id).length)) { c.status = status; this.save(); } }
+  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && this.homesIn(id).length)) { c.status = status; if (status === 'wish') delete c.transit; this.save(); } }
+  // v102: «Только транзит» — только у страны «Был» и не у страны дома (там жил — это не пересадка)
+  canTransit(id) { const c = this.country(id); return !!c && c.status === 'visited' && !this.homesIn(id).length; }
+  setTransit(id, on) { const c = this.country(id); if (!c || (on && !this.canTransit(id))) return false; if (on) c.transit = true; else delete c.transit; this.save(); return true; }
   setCountryYears(id, years) { const c = this.country(id); if (c) { c.years = uniq(years); this.save(); } }
   setCityYears(id, name, years) { const x = this.city(id, name); if (x) { x.years = uniq(years); this.save(); } }
   setCityNote(id, name, note) { const x = this.city(id, name); if (x) { x.note = note || undefined; this.save(); } }
@@ -338,16 +342,20 @@ export class Store {
   // ——— статистика
   // v72 (решение Романа): все отметки — страны; территории (Гонконг, Гренландия…) считаются так же. Знаменатель — весь
   // каталог. Шапка, паспорт, «Путь», карточки, «% мира» и «X из N» берут одни и те же числа отсюда.
-  get countryCount() { return this.countries.length; }
-  get worldPercent() { const n = this.countries.length; return n ? Math.max(1, Math.round(n / this.catalog.length * 100)) : 0; }
-  get cityCount() { return this.countries.reduce((s, c) => s + c.cities.length, 0); }
-  get continentSet() { const s = new Set(); for (const c of this.countries) for (const k of countryContinents(c)) s.add(k); return s; }
+  // v102 (решение Романа): «Транзит» — страна «Был», где был только в аэропорту или проездом (флаг c.transit). Она на глобусе
+  // и в «Пути», но НЕ в счёте: ни страна, ни её города, ни % мира, ни континенты. counted — страны «Был» без транзитных
+  get counted() { return this.countries.filter(c => !isTransit(c)); }
+  get transitCountries() { return this.countries.filter(c => isTransit(c)).sort(byName); }
+  get countryCount() { return this.counted.length; }
+  get worldPercent() { const n = this.countryCount; return n ? Math.max(1, Math.round(n / this.catalog.length * 100)) : 0; }
+  get cityCount() { return this.counted.reduce((s, c) => s + c.cities.length, 0); }
+  get continentSet() { const s = new Set(); for (const c of this.counted) for (const k of countryContinents(c)) s.add(k); return s; }
   get continentsVisited() { return this.continentSet.size; }
-  inContinent(k) { return this.countries.filter(c => c.continent === k).sort(byName); }
+  inContinent(k) { return this.counted.filter(c => c.continent === k).sort(byName); }
   // сколько стран засчитано континенту (с городами в другой части света — тоже)
-  continentCount(k) { return this.countries.filter(c => countryContinents(c).has(k)).length; }
+  continentCount(k) { return this.counted.filter(c => countryContinents(c).has(k)).length; }
   isHome(city) { return !!this.data.home && distanceKm(city, this.data.home) < 25; }
-  // v101: транзитные страны и города (пока таких отметок нет — заложено на будущее) в рекорды не идут
+  // v101/v102: транзитные страны и города в рекорды не идут
   get awayCities() {
     const out = [];
     for (const c of this.countries) if (!isTransit(c)) for (const x of c.cities) if (!isTransit(x) && !this.isHome(x)) out.push({ ...x, country: c });
@@ -372,7 +380,7 @@ export class Store {
     for (const x of this.awayCities) { const k = distanceKm(x, this.data.home); if (k > d) { d = k; best = x; } }
     return best ? { city: best, km: d } : null;
   }
-  get topByCities() { return this.countries.filter(c => c.cities.length).sort((a, b) => b.cities.length - a.cities.length).slice(0, 5); }
+  get topByCities() { return this.counted.filter(c => c.cities.length).sort((a, b) => b.cities.length - a.cities.length).slice(0, 5); }
   distanceText(c) {
     if (!this.data.home) return '—';
     const ds = c.cities.filter(x => !this.isHome(x)).map(x => distanceKm(x, this.data.home));
@@ -402,8 +410,8 @@ export const allYears = (c) => uniq([...(c.years || []), ...c.cities.flatMap(x =
 const byHomeFrom = (a, b) => (a.from ?? 1e4) - (b.from ?? 1e4) || (homeIsNow(a) ? 1 : 0) - (homeIsNow(b) ? 1 : 0);
 function syncHomeField(d) { const cur = (d.homes || []).find(homeIsNow); d.home = cur ? { name: cur.city, lat: cur.lat, lon: cur.lon } : null; }
 export const firstYear = (c) => allYears(c)[0];
-// v101: «транзит» (пересадка, не поездка) — флаг transit или статус 'transit' у страны или города. Сейчас таких отметок нет;
-// «Мои рекорды» и крайние точки их уже не считают
+// v101: «транзит» (пересадка, не поездка) — флаг transit или статус 'transit' у страны или города.
+// v102: отмечается у страны переключателем «Только транзит» (c.transit = true); из счёта, «Рекордов» и крайних точек выпадает
 export const isTransit = (x) => !!x && (x.transit === true || x.status === 'transit');
 export const byName = (a, b) => a.name.localeCompare(b.name, 'ru');
 export const uniq = (a) => [...new Set(a)].sort((x, y) => x - y);
@@ -482,6 +490,8 @@ function normalize(d) {
       id, iso2: typeof c.iso2 === 'string' && /^[A-Za-z]{2}$/.test(c.iso2) ? c.iso2.toUpperCase() : '', name: str(c.name, 80) || id,
       continent: str(c.continent, 20), region: str(c.region, 80) || '',
       un: c.un !== false, status: STATUSES.includes(c.status) ? c.status : 'visited', years: yearsOf(c.years), lived: livedOf(c.lived),
+      // v102: «Только транзит» — только true и только у «Был»; старые копии без поля — как раньше
+      ...(c.transit === true && c.status !== 'wish' ? { transit: true } : {}),
       cities: (Array.isArray(c.cities) ? c.cities : []).slice(0, LIMIT.cities).filter(x => x && coord(x.lat, x.lon) && str(x.name))
         .map(x => ({ name: str(x.name, 80), ...coord(x.lat, x.lon), note: str(x.note, 300) || undefined, years: yearsOf(x.years) })),
       places: (Array.isArray(c.places) ? c.places : []).slice(0, LIMIT.places).filter(p => p && str(p.name)).map(p => ({

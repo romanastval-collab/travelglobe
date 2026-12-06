@@ -877,3 +877,23 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 @media (max-width: 359px) { .sub-head.long .backlink > span:last-child { display: none; } }
 .rec-row .rv .fl { font-size: 18px; line-height: 1; flex: none; }
 .rec-row .rv .vs { margin-top: 2px; font-size: 13px; line-height: 1.3; color: var(--ink-3); }
+/* v102: «Только транзит» — iOS-переключатель в карточке страны «Был» (51×31, вкл — янтарь действия) */
+.switch-row { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 10px; padding: 10px 16px; min-height: 56px; background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--frame); cursor: pointer; }
+.switch-row .sw-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.switch-row .t { font-weight: 500; font-size: 16px; color: var(--ink); }
+.switch-row .s { font-size: 13px; color: var(--ink-3); margin-top: 2px; line-height: 1.35; }
+.ios-switch { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 51px; height: 31px; margin: 0; border-radius: 16px; background: var(--night-4); box-shadow: inset 0 0 0 1px var(--line); transition: background-color .22s var(--ease); cursor: pointer; }
+.ios-switch::before { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--ink); box-shadow: 0 2px 5px rgba(0,0,0,0.35); transition: transform .22s var(--ease); }
+.ios-switch:checked { background: var(--amber); box-shadow: none; }
+.ios-switch:checked::before { transform: translateX(20px); }
+.ios-switch:focus-visible { outline: 2px solid var(--amber-ink); outline-offset: 2px; }
+.switch-row.off .t { color: var(--ink-2); }
+.switch-row.off .ios-switch { opacity: .45; }
+/* v102: строка «Транзит: 🇦🇿 Азербайджан, 🇧🇪 Бельгия» внизу «Моих стран» — не в «X из N»; название открывает страну */
+.cont-transit { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; margin: 14px 2px 0; font-size: 14px; color: var(--ink-3); line-height: 1.3; }
+.cont-transit .ct-t { margin-right: 4px; }
+.cont-transit .ct-c { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--ink-2); font-size: 14px; }
+.cont-transit .ct-c:active { opacity: .45; }
+.cont-transit .ct-c .fl { font-size: 16px; line-height: 1; }
+.cont-transit .ct-sep { margin-left: -4px; }
+.cont-transit + .note.cont-rest { margin-top: 0; }
