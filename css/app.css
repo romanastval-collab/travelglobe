@@ -769,6 +769,30 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .score-card .sc-note { margin-top: 8px; font-size: 13px; color: var(--ink-3); }
 .score-card .btn { margin-top: 12px; }
 .prof .sec + .note { padding-top: 0; }
+/* v91 (решение Романа): без заголовков разделов — группы Профиля разделены отступом 24 px, как в Настройках iPhone */
+.prof > .list, .prof > .backup-out:not(:empty) { margin-top: 24px; }
+.prof > .note.prof-foot { margin-top: 16px; padding-top: 0; }
+.prof > .list + .note.prof-foot { margin-top: 12px; }
+/* строка «Данные»: «копия 3 дня назад» справа; янтарная точка — давно не было копии (как на вкладке «Профиль») */
+.prof-data .val { max-width: none; }
+@media (max-width: 359px) { .prof-data { gap: 10px; } .prof-data .val .kw { display: none; } }
+.prof-row > .dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--amber-ink); margin-right: -4px; }
+/* вложенный экран «Данные»: «‹ Профиль» слева, заголовок по центру; меню вкладок на месте */
+.sub-head { position: relative; display: flex; align-items: center; min-height: 44px; margin: -6px 0 0; }
+.sub-head .backlink { position: relative; z-index: 1; margin: 0 0 0 -4px; }
+.sub-head .tab-title { position: absolute; left: 0; right: 0; text-align: center; font-size: 21px; letter-spacing: 0; pointer-events: none; }
+.prof.prof-sub > .sub-head + .list { margin-top: 16px; }
+.prof > .backup-out:not(:empty) { display: flex; flex-direction: column; gap: 10px; }
+.prof > .backup-out .note { padding: 0 4px; }
+.prof > .note.prof-note { padding: 8px 16px 0; }
+.prof-row:disabled { opacity: 1; }
+.prof-row:disabled .t { color: var(--ink-2); }
+.prof-row.danger .t { color: var(--danger); }
+.prof-row.danger .lead.chip { background: rgba(242, 119, 123, 0.14); color: var(--danger); }
+@media (prefers-reduced-motion: no-preference) {
+  .prof.prof-sub.enter { animation: prof-in .28s var(--ease) both; }
+  @keyframes prof-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+}
 /* экран города: год — одна строка под названием, вся строка нажимается */
 .city-year { display: inline-block; min-height: 32px; line-height: 32px; margin-top: 4px; font-size: 15px; color: var(--ink); text-align: left; }
 .city-year .y.none { color: var(--ink-2); }

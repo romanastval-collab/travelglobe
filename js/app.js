@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '90';
+const VERSION = '91';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -607,10 +607,10 @@ function syncPlans() {
     globe.setPlans(on); globeLabel();
     // v52: в «Планах» глобус встаёт домом в центр (k = 1 — видно все маршруты); без дома — к странам «Хочу», как в v49.
     // При уходе с «Планов» — обратно к своим
-    if (!ui.selected) { if (on) { if (!flyToHome()) flyToWish(); } else if (syncPlans.flew) flyOverview(); }
-    // v58: порядок «сначала камера, потом дуги»: маршруты начинают расти на ~55% полёта камеры, по очереди
-    globe.arcT0 = on && anim && !rm() ? anim.t0 + anim.dur * 0.55 : 0;
-    syncPlans.flew = on && !ui.selected && (!!flyToHome.ok || !!flyToWish.ok);
+    // v91 (решение Романа): при входе в «Планы» глобус НЕ поворачивается — остаётся в том же положении, что на «Странах»;
+    // дуги от дома растут сразу
+    globe.arcT0 = on && !rm() ? performance.now() : 0;
+    syncPlans.flew = false;
   }
 }
 // v54: маршруты «Планов» — от дома к каждой стране «Хочу» по большому кругу, приподнятые над Землёй (как на заставке).
@@ -1626,9 +1626,8 @@ function select(id, city = null) {
   if (pathState && id) stopPath();
   const changed = ui.selected !== id;
   // v54: в «Планах» закрыли страну — глобус возвращается к дому и маршрутам (раньше оставался на стране)
-  if (!id && ui.selected && globe && globe._plansTo === 1) setTimeout(() => { if (!ui.selected && globe._plansTo === 1) flyToHome(); }, 0);
   if (changed && id) haptic();
-  if (id && ui.tab === 'profile') ui.tab = 'countries';   // v74: в Профиле глобуса нет — страна открывается в «Странах»
+  if (id && ui.tab === 'profile') { ui.tab = 'countries'; ui.profPage = null; }   // v74: в Профиле глобуса нет — страна открывается в «Странах»
   ui.selected = id; ui.focusCity = city; ui.cityView = city || null;
   ui.query = '';
   // v79: закрыли страну во вкладке «Путь» — путь возвращается (раньше маршруты пропадали до смены вкладки)
@@ -1985,6 +1984,7 @@ function openTab(k) {
     return;
   }
   const fromProfile = ui.tab === 'profile';
+  if (ui.tab !== k) ui.profPage = null;   // v91: вложенный экран «Данные» — только пока открыт Профиль
   ui.tab = k;
   if (globe && globe.dropMode !== (k === 'countries' && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
   if (ui.selected) { ui.selected = null; ui.focusCity = null; ui.cityView = null; syncGlobe(); flyOverview(); }
@@ -3763,11 +3763,43 @@ async function restoreFromFile(f, after = () => {}) {
   }
 }
 // v74: Профиль — отдельный экран (#profile) без глобуса, один путь — вкладка «Профиль». Сверху вниз (pm.md):
-// «Мой счёт» с «Поделиться» паспортом → паспорт (имя, пол, дом) → резервная копия → редкое внизу
+// «Мой счёт» с «Поделиться» паспортом → паспорт (имя, пол, дом) → «Данные» → редкое внизу.
+// v91 (решение Романа): без заголовков разделов — группы разделены отступом, как в Настройках iPhone;
+// копия, восстановление и удаление — на вложенном экране «Данные» (ui.profPage = 'data'), меню вкладок на месте
 function renderProfile() {
-  const el = $('#profile'), st = el.scrollTop;
-  el.replaceChildren(h('div', { class: 'prof' }, tabHead('Профиль'), ...profileContent().flat().filter(Boolean)));
+  const el = $('#profile'), st = el.scrollTop, sub = ui.profPage === 'data';
+  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(sub ? dataContent() : profileContent()).flat().filter(Boolean)));
   el.scrollTop = st;
+}
+function openProfPage(page) {
+  haptic();
+  if (page) ui.profScroll = $('#profile').scrollTop;
+  ui.profPage = page; renderProfile();
+  $('#profile').scrollTop = page ? 0 : ui.profScroll || 0;
+  if (page) $('#profile .prof')?.classList.add('enter');   // въезд справа — только при переходе, не при перерисовке
+}
+// v54: строка как в Настройках iPhone — значок в скруглённом квадратике, название, значение справа серым, шеврон
+function profTile(k, title, value, onclick, { cls = '', dot = false, chev = true, valNode = null } = {}) {
+  return h('button', { class: 'row prof-row' + (cls ? ' ' + cls : ''), onclick, 'aria-label': (value ? `${title}: ${value}` : title) + (dot ? '. Пора сохранить копию' : '') },
+    h('span', { class: 'lead chip', html: uiSvg(k) }),
+    h('div', { class: 'main' }, h('div', { class: 't' }, title)),
+    dot ? h('i', { class: 'dot', 'aria-hidden': 'true' }) : null,
+    value ? h('span', { class: 'val' }, valNode || value) : null,
+    chev ? h('span', { class: 'chev', html: svg.chev }) : null);
+}
+// «копия 3 дня назад» — подстрочник строки «Данные»
+function backupAgo() {
+  const lastB = +localStorage.getItem('moy-globus-last-backup') || 0;
+  if (!lastB) return 'копии нет';
+  const day = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const n = Math.max(0, Math.round((day(Date.now()) - day(lastB)) / 864e5));
+  if (n === 0) return 'копия сегодня';
+  if (n === 1) return 'копия вчера';
+  if (n < 31) return `копия ${n}\u00A0${plural(n, 'день', 'дня', 'дней')} назад`;
+  const mo = Math.floor(n / 30.4);
+  if (mo < 12) return `копия ${mo}\u00A0${plural(mo, 'месяц', 'месяца', 'месяцев')} назад`;
+  const y = Math.floor(n / 365);
+  return `копия ${y}\u00A0${plural(y, 'год', 'года', 'лет')} назад`;
 }
 function scoreCard() {
   const n = store.countryCount, cc = store.cityCount, kc = store.continentsVisited;
@@ -3786,79 +3818,86 @@ function scoreCard() {
     n ? h('button', { class: 'btn secondary', onclick: openPassport }, icon('share'), 'Поделиться паспортом') : null);
 }
 function profileContent() {
-  const m = { close() { renderSheet(); } };
-  const lastB = localStorage.getItem('moy-globus-last-backup');
-  const restoreInput = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
-  restoreInput.onchange = () => { const f = restoreInput.files[0]; restoreInput.value = ''; restoreFromFile(f, () => m.close()); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   // паспорт — одна карточка из трёх строк, как в Настройках iPhone: общий фон, разделители от текста
   // v74: пол до выбора — «Не указан» (подписи до выбора — в мужском роде)
   const G_WORD = { m: 'Мужской', f: 'Женский' };
-  // v54: строка как в Настройках iPhone — значок в скруглённом квадратике, название, значение справа серым, шеврон
-  const tile = (k, title, value, onclick) => h('button', { class: 'row prof-row', onclick, 'aria-label': value ? `${title}: ${value}` : title },
-    h('span', { class: 'lead chip', html: uiSvg(k) }),
-    h('div', { class: 'main' }, h('div', { class: 't' }, title)),
-    value ? h('span', { class: 'val' }, value) : null,
-    h('span', { class: 'chev', html: svg.chev }));
-  const tiles = h('div', { class: 'list prof-rows' },
-    tile('name', 'Имя', (store.data.ownerName || '').trim() || 'Не указано', openNameEditor),
-    tile('gender', 'Пол', G_WORD[store.data.gender] || 'Не указан', openGenderPicker),
-    tile('home', 'Дом', store.data.home ? store.data.home.name : 'Не указан', () => openAdd({ mode: 'home' })));
   return [
     scoreCard(),
-    sec('Паспорт'),
-    tiles,
-    sec('Резервная копия'),
-    h('div', { class: 'note', style: 'padding-top:0' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive\u00A0— из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),
-    h('button', { class: 'btn', onclick: async (ev) => {
-      const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'Подготовка копии…';
-      let blob;
-      try { blob = await makeBackupBlob(store, photos); }
-      catch (e) { console.warn(e); toast('Не удалось подготовить копию. Освободите место на телефоне и попробуйте ещё раз', 6000); btn.disabled = false; btn.textContent = 'Сохранить копию'; return; }
-      // v60: второй вариант — «Без фото (меньше файл)»: только страны, города, места и годы; готовится сразу (без чтения фото)
-      let lite = null;
-      if (photos.count() > 0) { try { lite = await makeBackupBlob(store, photos, { noPhotos: true }); } catch (e) { console.warn(e); } }
-      const day = new Date().toLocaleDateString('sv-SE');
-      const mb = fmtMB(blob.size);
-      const done = (full) => { try { localStorage.setItem('moy-globus-last-backup', Date.now()); } catch { } toast(full ? 'Копия сохранена' : 'Копия без фото сохранена'); for (const el of [send, sendLite, liteNote, warn]) el?.remove(); btn.style.display = ''; renderTiles(); };
-      const share = async (b, fn, full) => {
-        const file = new File([b], fn, { type: 'application/json' });
-        // v72: загрузка файла ничего не гарантирует (особенно на iPhone) — дату «Последняя копия» ставим, только если человек
-        // подтвердил, что файл появился; «Поделиться» сообщает об успехе само
-        const download = () => { const u = URL.createObjectURL(b); h('a', { href: u, download: fn }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-          setTimeout(() => actionSheet(`Копия сохранилась?\nПроверьте, что файл ${fn} появился в «Файлах» или «Загрузках».`, [['Да, файл на месте', () => done(full), 'confirm-saved']], { cancel: 'Нет', onCancel: () => toast('Копия не сохранена\u00A0— попробуйте ещё раз', 4000) }), 600); };
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); done(full); }
-          catch (e) { if (!e || e.name !== 'AbortError') download(); }
-        } else download();
-      };
-      btn.disabled = false; btn.textContent = 'Сохранить копию'; btn.style.display = 'none';
-      // отправка — отдельной кнопкой: iOS требует свежий жест пользователя
-      for (const c of ['.send-backup', '.big-backup', '.send-lite', '.lite-note']) btn.parentNode.querySelector(c)?.remove();
-      const send = h('button', { class: 'btn send-backup' }, h('span', { html: svg.share, style: 'display:inline-flex' }), `Сохранить в «Файлы» · ${mb}`);
-      // v58: большая копия — честно предупреждаем: на iPhone восстанавливается копия до 150 МБ
-      const warn = blob.size > BIG_BACKUP ? h('div', { class: 'note big-backup', role: 'status' }, ty(`Копия большая: ${mb}. iPhone может не восстановить копию больше 150\u00A0МБ\u00A0— не хватит памяти. Сохраните её всё равно: в ней все страны, города и фото. Чтобы следующая копия была меньше, удалите в World лишние фото.`)) : null;
-      const sendLite = lite ? h('button', { class: 'btn secondary send-lite' }, `Без фото (меньше файл) · ${fmtMB(lite.size)}`) : null;
-      const liteNote = lite ? h('div', { class: 'note lite-note' }, ty('Без фото: страны, города, места и годы. Если восстановить такую копию на этом телефоне, фото останутся у стран из копии; фото городов, которых в копии нет, переедут в саму страну.')) : null;
-      btn.after(send); let last = send;
-      for (const el of [sendLite, liteNote, warn]) if (el) { last.after(el); last = el; }
-      send.onclick = () => share(blob, `world-${day}.json`, true);
-      if (sendLite) sendLite.onclick = () => share(lite, `world-${day}-без-фото.json`, false);
-    } }, 'Сохранить копию'),
-    restoreInput,
-    h('button', { class: 'btn secondary', onclick: () => busyNow() || restoreInput.click() }, 'Восстановить из копии'),
-    sec('Прочее'),
-    standalone ? null : h('div', { class: 'note', style: 'padding-top:0' }, h('b', { style: 'color:var(--ink);font-weight:500' }, 'На экран «Домой». '), 'В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.'),
-    // v58: удаляется всё и до конца: фото, «корзина» фото, данные, запасная копия «вернуть как было», дом, имя, настройки
-    h('button', { class: 'btn danger', style: 'margin-top:16px', onclick: () => busyNow() || confirmBox('Удалить все данные?', 'Страны, города, места, фото, дом и имя удалятся с этого телефона насовсем. Сначала сохраните копию.', 'Удалить всё', async () => {
-      try { await photos.clear(); await photos.clearTrash(); }
-      catch (e) { console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error'); return; }
-      try { store.wipe(); } catch (e) { console.warn(e); toast('Не удалось удалить данные. Попробуйте ещё раз', 5000, 'error'); return; }
-      applyGender(null); m.close(); select(null); flyOverview(); toast('Все данные удалены', 4000);
-    }) }, 'Удалить все данные'),
+    h('div', { class: 'list prof-rows' },
+      profTile('name', 'Имя', (store.data.ownerName || '').trim() || 'Не указано', openNameEditor),
+      profTile('gender', 'Пол', G_WORD[store.data.gender] || 'Не указан', openGenderPicker),
+      profTile('home', 'Дом', store.data.home ? store.data.home.name : 'Не указан', () => openAdd({ mode: 'home' }))),
+    // v91: копия, восстановление и удаление — на экране «Данные»; янтарная точка — давно не было копии (как на вкладке)
+    h('div', { class: 'list prof-rows' },
+      (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);   // на узком экране (320 px) слово «копия» прячется: «• 20 дней назад»
+        return profTile('data', 'Данные', ago, () => openProfPage('data'), { cls: 'prof-data', dot: backupOverdue(), valNode: m ? [h('span', { class: 'kw' }, 'копия '), m[1]] : null }); })()),
+    standalone ? null : h('div', { class: 'note prof-foot' }, h('b', { style: 'color:var(--ink);font-weight:500' }, 'На экран «Домой». '), 'В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.'),
     // диагностика — только если спутниковый глобус не работает, простыми словами
-    !earth || !earth.ok ? h('div', { class: 'note', style: 'text-align:center;margin-top:16px', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
-    h('div', { class: 'note', style: 'text-align:center;margin-top:16px' }, `World, версия ${VERSION} · границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— © участники OpenStreetMap`),
+    !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
+    h('div', { class: 'note prof-foot', style: 'text-align:center' }, `World, версия ${VERSION} · границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— © участники OpenStreetMap`),
+  ];
+}
+// v91: вложенный экран «Данные» — «Назад» слева, заголовок по центру; сохранить копию, восстановить, удалить
+function dataContent() {
+  const m = { close() { renderSheet(); } };
+  const lastB = localStorage.getItem('moy-globus-last-backup');
+  const restoreInput = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
+  restoreInput.onchange = () => { const f = restoreInput.files[0]; restoreInput.value = ''; restoreFromFile(f, () => m.close()); };
+  const out = h('div', { class: 'backup-out' });   // кнопки «Сохранить в «Файлы»» и «Без фото» — после подготовки копии
+  const saveRow = profTile('save', 'Сохранить копию', null, async (ev) => {
+    const btn = ev.currentTarget, t = btn.querySelector('.t');
+    if (btn.disabled) return;
+    btn.disabled = true; t.textContent = 'Подготовка копии…'; out.replaceChildren();
+    let blob;
+    try { blob = await makeBackupBlob(store, photos); }
+    catch (e) { console.warn(e); toast('Не удалось подготовить копию. Освободите место на телефоне и попробуйте ещё раз', 6000); btn.disabled = false; t.textContent = 'Сохранить копию'; return; }
+    // v60: второй вариант — «Без фото (меньше файл)»: только страны, города, места и годы; готовится сразу (без чтения фото)
+    let lite = null;
+    if (photos.count() > 0) { try { lite = await makeBackupBlob(store, photos, { noPhotos: true }); } catch (e) { console.warn(e); } }
+    const day = new Date().toLocaleDateString('sv-SE');
+    const mb = fmtMB(blob.size);
+    const done = (full) => { try { localStorage.setItem('moy-globus-last-backup', Date.now()); } catch { } toast(full ? 'Копия сохранена' : 'Копия без фото сохранена'); renderTiles(); if (ui.tab === 'profile') renderProfile(); };
+    const share = async (b, fn, full) => {
+      const file = new File([b], fn, { type: 'application/json' });
+      // v72: загрузка файла ничего не гарантирует (особенно на iPhone) — дату «Последняя копия» ставим, только если человек
+      // подтвердил, что файл появился; «Поделиться» сообщает об успехе само
+      const download = () => { const u = URL.createObjectURL(b); h('a', { href: u, download: fn }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+        setTimeout(() => actionSheet(`Копия сохранилась?\nПроверьте, что файл ${fn} появился в «Файлах» или «Загрузках».`, [['Да, файл на месте', () => done(full), 'confirm-saved']], { cancel: 'Нет', onCancel: () => toast('Копия не сохранена\u00A0— попробуйте ещё раз', 4000) }), 600); };
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); done(full); }
+        catch (e) { if (!e || e.name !== 'AbortError') download(); }
+      } else download();
+    };
+    btn.disabled = false; t.textContent = 'Сохранить копию';
+    // отправка — отдельной кнопкой: iOS требует свежий жест пользователя
+    const send = h('button', { class: 'btn send-backup' }, h('span', { html: svg.share, style: 'display:inline-flex' }), `Сохранить в «Файлы» · ${mb}`);
+    // v58: большая копия — честно предупреждаем: на iPhone восстанавливается копия до 150 МБ
+    const warn = blob.size > BIG_BACKUP ? h('div', { class: 'note big-backup', role: 'status' }, ty(`Копия большая: ${mb}. iPhone может не восстановить копию больше 150\u00A0МБ\u00A0— не хватит памяти. Сохраните её всё равно: в ней все страны, города и фото. Чтобы следующая копия была меньше, удалите в World лишние фото.`)) : null;
+    const sendLite = lite ? h('button', { class: 'btn secondary send-lite' }, `Без фото (меньше файл) · ${fmtMB(lite.size)}`) : null;
+    const liteNote = lite ? h('div', { class: 'note lite-note' }, ty('Без фото: страны, города, места и годы. Если восстановить такую копию на этом телефоне, фото останутся у стран из копии; фото городов, которых в копии нет, переедут в саму страну.')) : null;
+    out.replaceChildren(...[send, sendLite, liteNote, warn].filter(Boolean));
+    send.onclick = () => share(blob, `world-${day}.json`, true);
+    if (sendLite) sendLite.onclick = () => share(lite, `world-${day}-без-фото.json`, false);
+  }, { cls: 'save-backup', chev: false });
+  return [
+    h('div', { class: 'sub-head' },
+      h('button', { class: 'backlink', onclick: () => openProfPage(null), 'aria-label': 'Назад: Профиль' }, ico('back', 18), h('span', null, 'Профиль')),
+      h('h2', { class: 'tab-title' }, 'Данные')),
+    h('div', { class: 'list prof-rows' },
+      saveRow,
+      profTile('restore', 'Восстановить из копии', null, () => busyNow() || restoreInput.click(), { cls: 'restore-backup', chev: false })),
+    restoreInput,
+    out,
+    h('div', { class: 'note prof-note' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive\u00A0— из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),
+    // v58: удаляется всё и до конца: фото, «корзина» фото, данные, запасная копия «вернуть как было», дом, имя, настройки
+    h('div', { class: 'list prof-rows' },
+      profTile('trash', 'Удалить данные', null, () => busyNow() || confirmBox('Удалить все данные?', 'Страны, города, места, фото, дом и имя удалятся с этого телефона насовсем. Сначала сохраните копию.', 'Удалить всё', async () => {
+        try { await photos.clear(); await photos.clearTrash(); }
+        catch (e) { console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error'); return; }
+        try { store.wipe(); } catch (e) { console.warn(e); toast('Не удалось удалить данные. Попробуйте ещё раз', 5000, 'error'); return; }
+        applyGender(null); m.close(); select(null); flyOverview(); toast('Все данные удалены', 4000);
+      }), { cls: 'danger wipe-data', chev: false })),
   ];
 }
 
