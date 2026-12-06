@@ -750,7 +750,7 @@ function setPathRoutes(on) {
 }
 // v79: какие дуги должны быть сейчас. Каждая поездка — из дома, где вы тогда жили (homeAt); переезд между домами — своя
 // дуга пунктиром песком. Ближе 100 км к тогдашнему дому дуги нет (поездки по своему городу и окрестностям).
-// Выбрана страна — только её дуги: к каждому городу из дома года каждой поездки (одинаковые дуги — один раз).
+// Выбрана страна — только её дуги: одна в страну из дома каждой поездки (одинаковые — один раз).
 // Иначе — по одной дуге на страну, по порядку, до текущей загорающейся; без дома и периодов — цепочкой от предыдущей страны
 function pathRouteWant() {
   const want = [], seen = new Set();
@@ -767,10 +767,12 @@ function pathRouteWant() {
     if (!c) return want;
     const p = ps.find(p => p.c.id === c.id);
     if (p && (pathState.all || p.from <= pathState.year)) add(movedFrom(p, ps), p.pt, true, c.id);
-    const f0 = pathFirst(c);
-    for (const x of c.cities) for (const y of (x.years && x.years.length ? x.years : [f0])) {
+    // v81 (решение Романа): не к каждому городу — одна дуга в страну (главный город), из дома каждой поездки:
+    // обычно одна; две, если ездили из разных домов (до и после переезда)
+    const tg = routeTarget(c);
+    if (tg && !p) for (const y of allYears(c).length ? allYears(c) : [null]) {
       if (y != null && !pathState.all && y > pathState.year) continue;
-      add(homeAt(y, ps), x, false, c.id);
+      add(homeAt(y, ps), { lon: tg[0], lat: tg[1] }, false, c.id);
     }
     return want;
   }
