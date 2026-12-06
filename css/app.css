@@ -362,15 +362,9 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .sec .act::after { content: ""; position: absolute; inset: -6px -4px; }
 
 /* вид: глобус / карта в меню слоёв */
-.popover .view-seg { display: grid; grid-template-columns: 1fr 1fr; margin: 0; gap: 0; }
 
-.popover .view-seg button.on { background: var(--night-4); color: var(--amber-ink); box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
-.popover .pop-sep { height: 1px; background: var(--line); margin: 8px 0; }
 /* меню слоёв по сетке 4 — выбранный слой плашкой #314462 на всю строку, название янтарём (как «Были»), без галочки */
 .popover { width: 240px; padding: 8px; }
-.popover .view-seg { padding: 4px; height: auto; }
-.popover .view-seg button { height: 36px; padding: 0; justify-content: center; border-radius: 9px; color: var(--ink-2); font-weight: 500; font-size: 15px; }
-.popover .view-seg button.on { font-weight: 600; }
 
 .popover button[role=menuitemradio] { gap: 12px; padding: 8px; min-height: 60px; border-radius: 12px; }
 .popover button[role=menuitemradio] + button[role=menuitemradio] { margin-top: 4px; }

@@ -138,7 +138,7 @@ async function boot() {
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
   window._dbg = { globe, store, photos, ui, select, wishCamera, safeZones, get earth() { return earth; } };
-  try { if (localStorage.getItem('world-view') === 'flat') { globe.flat = true; } } catch { }
+  try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
@@ -373,8 +373,7 @@ async function runIntro() {
   const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A;
   const sp = $('#splash');
   sp.dataset.v = INTRO_V;
-  const wasFlat = globe.flat;
-  globe.flat = false; globe.noPins = true;              // заставка — всегда глобус, без кружков городов (дом — есть)
+  globe.noPins = true;              // заставка — всегда глобус, без кружков городов (дом — есть)
   globe.home = store.data.home; globe.homePulse = 0;
   let skip; const skipped = new Promise(r => { skip = r; });
   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
@@ -472,7 +471,6 @@ async function runIntro() {
   if (reduce) { statsShown = true; renderStats(); }
   snapTo(target);                                       // шторка с плитками выезжает в хвосте заставки (до 4,5 с)
   setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
-  if (wasFlat) { globe.flat = true; globe.dirty = true; setTimeout(flyOverview, 430); }
   setTimeout(() => sp.remove(), 800);
 }
 
@@ -533,26 +531,12 @@ function openMapPopover() {
       h('div', { class: 'tx' }, h('div', { class: 't' }, t), h('div', { class: 's' }, sub)))));
   const close = () => { pop.classList.remove('show'); setTimeout(() => pop.remove(), 200); document.removeEventListener('pointerdown', outside, true); };
   const outside = (e) => { if (!pop.contains(e.target) && !$('#btn-map').contains(e.target)) close(); };
-  // вид: глобус или плоская карта
-  const seg = h('div', { class: 'seg view-seg', role: 'radiogroup', 'aria-label': 'Вид' },
-    [['globe', 'Глобус'], ['flat', 'Карта']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': (globe.flat ? 'flat' : 'globe') === k ? 'true' : 'false', class: (globe.flat ? 'flat' : 'globe') === k ? 'on' : '',
-      onclick: () => { close(); setView(k); } }, t)));
-  pop.prepend(seg, h('div', { class: 'pop-sep' }));
   document.body.append(pop);
   // не влезло над кнопкой (шторка опущена низко не бывает, но экран маленький) — прижимаем к верху, под шапку
   // v58: высоту берём без transform: scale(.96) (offsetHeight) — иначе на 320 px меню вылезало за верх на ~11 px
   { const ph = pop.offsetHeight, top = appH() - (appH() - bm.top + 8) - ph, minTop = (sheet.sat || 0) + 8; if (top < minTop) pop.style.bottom = `${appH() - minTop - ph}px`; }
   requestAnimationFrame(() => pop.classList.add('show'));
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
-}
-function setView(k, quiet = false) {
-  const flat = k === 'flat';
-  try { localStorage.setItem('world-view', flat ? 'flat' : 'globe'); } catch { }
-  if (globe.flat === flat && !quiet) return;
-  globe.flat = flat; globe.dirty = true; anim = null; inertia = null; spin = null;
-  if (quiet) { if (flat) { globe.k = flatOverviewK(); globe.lat0 = 8; } return; }
-  haptic();
-  if (ui.selected) flyToCountry(ui.selected); else flyOverview();
 }
 function cycleMapMode() {
   const order = earth ? ['night', 'day', 'scheme'] : ['scheme'];
@@ -701,35 +685,17 @@ function flyToHome() {
   const hm = store.data.home;
   flyToHome.ok = !!hm && store.all.some(c => c.status === 'wish');
   if (!flyToHome.ok) return false;
-  if (globe.flat) { flyTo(hm.lon, 8, flatOverviewK()); return true; }
   const cam = wishCamera(hm, globe.wishMarks.length ? globe.wishMarks : []);
   flyTo(cam.lon, cam.lat, 1);
   return true;
 }
-// плоская карта: большой круг в проекции, с разрывом на краю карты
-function wishArcFlat(a, b, e) {
-  const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
-  const N = Math.max(14, Math.round(om * 36)), pts = [];
-  let px = null;
-  for (let i = 0; i <= N; i++) {
-    const t = Math.min(e, i / N), k1 = Math.sin((1 - t) * om) / so, k2 = Math.sin(t * om) / so;
-    const x = a[0] * k1 + b[0] * k2, y = a[1] * k1 + b[1] * k2, z = a[2] * k1 + b[2] * k2;
-    const p = globe.project(Math.atan2(y, x) * 180 / Math.PI, Math.asin(Math.max(-1, Math.min(1, z))) * 180 / Math.PI);
-    if (px != null && Math.abs(p.x - px) > globe.w / 2) pts.push([p.x, p.y, false]);
-    pts.push([p.x, p.y, true]); px = p.x;
-    if (t >= e) break;
-  }
-  return pts;
-}
 // v76: общий штрих дуг «Планов» и «Пути»: 2 px цветом, тёмная подложка 4,5 px; часть за шаром — 1,5 px, прозрачность 28%;
-// конец за шаром — тусклая точка. xy — экранные точки [x, y, за шаром]; flat — плоская карта (за шаром ничего нет, false — разрыв на краю).
+// конец за шаром — тусклая точка. xy — экранные точки [x, y, за шаром].
 // Цвет: «Планы» — голубой WISH #5BC0DE, «Путь» — янтарь #F2A541.
-function strokeArc(ctx, xy, color, alpha, { flat = false, endDot = false, dash = false } = {}) {
+function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false } = {}) {
   if (dash) ctx.setLineDash([6, 5]);   // v79: переезд между домами — пунктир
-  if (!flat) {
-    ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.5; ctx.strokeStyle = color;
-    strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
-  }
+  ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.5; ctx.strokeStyle = color;
+  strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
   const fr = xy.map(p => [p[0], p[1], !p[2]]);
   ctx.globalAlpha = alpha; ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(11, 19, 43,0.45)'; strokePts(ctx, fr);   // тёмная подложка: читается на снимке и на янтарной заливке
   ctx.lineWidth = 2; ctx.strokeStyle = color; strokePts(ctx, fr);
@@ -747,7 +713,6 @@ function drawWishArcs(ctx) {
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const w of globe.wishMarks) {
     const b = toVec(w.lon, w.lat), e = grow(++wi);
-    if (globe.flat) { strokeArc(ctx, wishArcFlat(a, b, e).map(p => [p[0], p[1], !p[2]]), '#5BC0DE', m, { flat: true }); continue; }
     globe.frame();
     const R = globe.R, cx = globe.cx, cy = globe.cy;
     const sm = wishArcSamples(a, b, e, (X, Y, Z) => globe.view(X, Y, Z));
@@ -840,17 +805,13 @@ function syncPathRoutes() {
 function freezePathRoutes() { const now = performance.now(); for (const r of pathRoutes.map.values()) if (r.t0 && r.tf == null && now - r.t0 < ROUTE_GROW + ROUTE_HOT) r.tf = now; pathRoutes.busy = 0; }
 // экранные точки дуги до доли e: [x, y, за шаром]; кэш по положению камеры и e
 function routeXY(r, e) {
-  const cam = `${globe.lon0},${globe.lat0},${globe.R},${globe.cx},${globe.cy},${globe.flat ? 1 : 0},${e}`;
+  const cam = `${globe.lon0},${globe.lat0},${globe.R},${globe.cx},${globe.cy},${e}`;
   if (r.cam === cam) return r.xy;
-  let xy;
-  if (globe.flat) xy = wishArcFlat(r.a, r.b, e).map(p => [p[0], p[1], !p[2]]);
-  else {
-    const W = r.world, N = W.length - 1, f = e * N, n = Math.floor(f), R = globe.R, cx = globe.cx, cy = globe.cy;
-    const pt = (x, y, z) => { const q = globe.view(x, y, z); return [cx + R * q[0], cy - R * q[1], q[0] * q[0] + q[1] * q[1] < 1 && q[2] < 0]; };
-    xy = [];
-    for (let i = 0; i <= Math.min(n, N); i++) xy.push(pt(W[i][0], W[i][1], W[i][2]));
-    if (n < N && f > n) { const u = f - n, p = W[n], q = W[n + 1]; xy.push(pt(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u)); }
-  }
+  const W = r.world, N = W.length - 1, f = e * N, n = Math.floor(f), R = globe.R, cx = globe.cx, cy = globe.cy;
+  const pt = (x, y, z) => { const q = globe.view(x, y, z); return [cx + R * q[0], cy - R * q[1], q[0] * q[0] + q[1] * q[1] < 1 && q[2] < 0]; };
+  const xy = [];
+  for (let i = 0; i <= Math.min(n, N); i++) xy.push(pt(W[i][0], W[i][1], W[i][2]));
+  if (n < N && f > n) { const u = f - n, p = W[n], q = W[n + 1]; xy.push(pt(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u)); }
   r.cam = cam; r.xy = xy;
   return xy;
 }
@@ -878,7 +839,7 @@ function drawPathRoutes(ctx) {
       ctx.globalAlpha = fadeA * hot; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(217, 119, 6,0.3)'; strokePts(ctx, xy.map(p => [p[0], p[1], !p[2]]));   // свечение #D97706
       ctx.globalCompositeOperation = 'source-over';
     }
-    strokeArc(ctx, xy, r.move ? '#F4D6B0' : '#F2A541', fadeA, { flat: globe.flat, endDot: g >= 1 && !globe.flat && xy[xy.length - 1][2], dash: r.move });
+    strokeArc(ctx, xy, r.move ? '#F4D6B0' : '#F2A541', fadeA, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move });
     if (g < 1) {
       const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
       ctx.globalAlpha = fadeA; ctx.lineWidth = 2.5; ctx.strokeStyle = '#F4D6B0'; strokePts(ctx, tail);
@@ -900,7 +861,6 @@ function flyToWish() {
   const fit = globe.fitFor([], pts);
   if (!fit) return;
   flyToWish.ok = true;
-  if (globe.flat) { flyTo(fit.lon, 8, flatOverviewK()); return; }
   // одна-две страны рядом — чуть ближе, разбросаны по миру — весь глобус
   const k = Math.max(1, Math.min(2.2, zoomForRadius(Math.max(fit.rad * 1.3, 0.25), globe.baseR, availHalf())));
   flyTo(fit.lon, Math.max(-35, Math.min(45, fit.lat)), k);
@@ -1065,7 +1025,7 @@ function spinFor(v) {   // v — скорость пальца вниз, px/мс
   return { total: -deg, dur };
 }
 function startSpin(v) {
-  if (rm() || globe.flat || ui.selected || anim || globe.k > 1.35) return;
+  if (rm() || ui.selected || anim || globe.k > 1.35) return;
   const s = spinFor(v); if (!s) return;
   inertia = null;
   spin = { t0: performance.now(), from: globe.lon0, total: s.total, dur: s.dur };
@@ -1113,12 +1073,6 @@ function loop(t) {
   const moving = introRunning || !!spin || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin();
   if (moving) { globe.moving = true; loop.still = 0; }
   else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { globe.moving = false; globe.dirty = true; } }
-  if (globe.flat) {
-    if (globe.k < flatCoverK()) { globe.k = flatCoverK(); globe.dirty = true; }
-    const fk = globe.R * Math.PI / 180, top = 90 - globe.cy / fk, bot = -90 + (globe.h - globe.cy) / fk;
-    const lat = Math.max(bot, Math.min(top, globe.lat0));
-    if (lat !== globe.lat0) { globe.lat0 = lat; globe.dirty = true; }
-  }
   updateChrome();
   if (aim) aimFrame();
   // v60: загорание страны после добавления — когда полёт закончился (motion.md п.5)
@@ -1140,7 +1094,7 @@ function startIgnite() {
   haptic();
 }
 // медленное самовращение до первого касания; v58: не в «Планах» — выверенный ракурс с маршрутами не уплывает после полёта
-function autoSpin() { return !ui.touched && !ui.selected && !globe.flat && !introRunning && !rm() && globe._plansTo !== 1; }
+function autoSpin() { return !ui.touched && !ui.selected && !introRunning && !rm() && globe._plansTo !== 1; }
 const clampLat = (v) => Math.max(-80, Math.min(80, v));
 const norm180 = (v) => ((v + 540) % 360) - 180;
 
@@ -1178,7 +1132,6 @@ function flyOverview() {
     const fit = globe.fitFor([], cs.flatMap(c => c.cities));
     if (fit) { lon = fit.lon; lat = fit.lat; }
   }
-  if (globe.flat) { flyTo(lon, 8, flatOverviewK()); return; }
   flyTo(lon, Math.max(-35, Math.min(45, lat)), 1);
 }
 
@@ -1295,15 +1248,9 @@ function setupGestures() {
     globe.dirty = true;
   }, { passive: false });
 }
-// на плоской карте весь мир помещается по ширине при k ≈ 0,37
-const flatFitK = () => globe.w / (2 * Math.PI * globe.baseR);
-// общий вид карты: мир по высоте свободной части экрана (между шапкой и шторкой)
-const flatCoverK = () => Math.max(flatFitK(), globe.h / (Math.PI * globe.baseR));   // карта закрывает весь экран
-const flatOverviewK = () => flatCoverK() * 1.02;
-const minK = () => globe.flat ? flatCoverK() : 0.7;
+const minK = () => 0.7;
 function degPerPx() {
   const d = 180 / Math.PI / globe.R;
-  if (globe.flat) return { x: d, y: d };
   return { x: d / Math.max(0.25, Math.cos(globe.lat0 * Math.PI / 180)), y: d };
 }
 function rotateBy(dx, dy) {
@@ -1504,7 +1451,7 @@ function pathView() {
         { // v65: с маршрутами в кадр берётся и начало дуги (дом или предыдущая страна) — видно, откуда она вылетает
           const from = pathRoutes.on ? (store.data.home || P.dated[P.dated.indexOf(c) - 1]?.cities[0]) : null;
           const fit = globe.fitFor((globe.hi || globe.lo).get(c.id) || [], from ? [...c.cities, from] : c.cities);   // умеренное приближение: видно соседей
-          if (fit) flyTo(fit.lon, Math.max(-40, Math.min(60, fit.lat)), Math.max(globe.flat ? flatOverviewK() : 1.1, Math.min(3.2, zoomForRadius(Math.max(fit.rad * 1.6, 0.12), globe.baseR, availHalf())))); }
+          if (fit) flyTo(fit.lon, Math.max(-40, Math.min(60, fit.lat)), Math.max(1.1, Math.min(3.2, zoomForRadius(Math.max(fit.rad * 1.6, 0.12), globe.baseR, availHalf())))); }
         await wait(anim ? Math.min(1600, anim.dur) : 900);
         if (my !== pathRun) return;
         show(yi, c); haptic();
@@ -1527,7 +1474,7 @@ function pathView() {
     else setCard(`${y} · ещё до первой поездки`, 'Пока ни одной', null, `Первая страна — в ${P.Y0}`);
     yi = y + 1; ei = 0;
   };
-  const flyToYear = () => { const evs = P.dated.filter(c => pathFirst(c) <= (pathState?.year ?? P.Y1)); const fit = evs.length && globe.fitFor([], evs.flatMap(c => c.cities)); if (fit) flyTo(fit.lon, Math.max(-30, Math.min(50, fit.lat)), globe.flat ? flatOverviewK() : 1); };
+  const flyToYear = () => { const evs = P.dated.filter(c => pathFirst(c) <= (pathState?.year ?? P.Y1)); const fit = evs.length && globe.fitFor([], evs.flatMap(c => c.cities)); if (fit) flyTo(fit.lon, Math.max(-30, Math.min(50, fit.lat)), 1); };
   const scrub = (clientX) => { const r = curve.getBoundingClientRect(); pick(Math.round(A0 + Math.max(0, Math.min(1, (clientX - r.left - L) / Math.max(1, r.width - L - R))) * span)); };
   curve.addEventListener('pointerdown', e => { curve.classList.remove('kb'); curve.setPointerCapture(e.pointerId); scrub(e.clientX); });
   curve.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') scrub(e.clientX); });
@@ -1833,11 +1780,11 @@ function updateChrome() {
   // v52: шапка «34 страны / 118 городов…» никогда не меняет размер и место (раньше класс compact уменьшал её при поднятой
   // шторке, выбранной стране и приближении — отсюда «прыжки» при смене вкладок). Высокая шторка просто перекрывает её.
   // мягкое затемнение под шапкой — только когда карта приближена (светлая суша под текстом); на общем виде без тени
-  const zoomed = globe.k > (globe.flat ? flatOverviewK() : 1) * 1.25;
+  const zoomed = globe.k > 1.25;
   if (zoomed !== lastZoomed) { $('#topbar').classList.toggle('zoomed', zoomed); lastZoomed = zoomed; }
   // v56: карта приближена (k заметно больше обзорного) или выбрана страна/город — шапка «34 страны…», «+» и тень плавно уходят
   // (только прозрачность, без сдвига и масштаба — правило v52); вернулись к обзору — плавно возвращаются
-  const hideTop = !aim && (globe.k > (globe.flat ? flatOverviewK() : 1) * 1.6 || !!ui.selected);
+  const hideTop = !aim && (globe.k > 1.6 || !!ui.selected);
   if (hideTop !== lastHideTop) { $('#topbar').classList.toggle('zoom-hide', hideTop); lastHideTop = hideTop; safeZones(); }
   const showOv = !!ui.selected || globe.k > 1.2;
   if (showOv !== lastOverview) { $('#btn-overview').classList.toggle('off', !showOv); lastOverview = showOv; placeMapCtl(); }
