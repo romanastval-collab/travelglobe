@@ -645,29 +645,57 @@ function wishArcSamples(a, b, e, view, N0) {
 }
 // камера для «Планов»: дом виден (не дальше 60° от центра), а маршрутов видно как можно больше целиком.
 // Перебор центров вокруг дома; при равенстве — ближе к «дом чуть ниже центра» (v53)
+// v86: ракурс «Планов» — только поворот, масштаб прежний (k = 1, решение Романа). Сначала прежний ракурс (v58: видимая
+// доля маршрутов и страны на видимой стороне), затем его доворот не больше чем на 35° — до того, при котором на экране
+// (между шапкой и шторкой, по ширине; при шторке посередине и спрятанной) больше всего маршрута, включая тусклую часть
+// «за шаром», поднятую над Землёй, и капли-метки. Стран на видимой стороне не меньше, чем было; из равных — ближе к прежнему
 function wishCamera(hm, wishes) {
   const a = toVec(hm.lon, hm.lat), bs = wishes.map(w => toVec(w.lon, w.lat));
-  // v58: центр ракурса не выше 60° широты — без вида «через полюс» (раньше доходило до 75–80°)
-  const LAT_MAX = 60;
+  const LAT_MAX = 60;   // v58: без вида «через полюс»
   const pref = { lon: hm.lon, lat: Math.max(-LAT_MAX, Math.min(LAT_MAX, hm.lat + 12)) };
-  // видимая часть экрана: под шапкой со счётчиком и над шторкой (глобус при k = 1)
-  const Lm = globeLayout(sheet.snaps.mid), R = Lm.baseR, cx = Lm.cx, cy = Lm.cy, W = innerWidth;   // глобус в «Планах» — при шторке посередине
-  const top = ($('#stats')?.getBoundingClientRect().bottom || 100) + 12, bot = appH() - (sheet.snaps.mid || sheet.y) - 6;
-  const onScreen = (p, m = 0) => { const x = cx + R * p[0], y = cy - R * p[1]; return x > 8 && x < W - 8 && y > top + m && y < bot; };
-  let best = null;
-  for (let dlat = -70; dlat <= 70; dlat += 10) for (let dlon = -120; dlon <= 120; dlon += 10) {
-    const lat = Math.max(-LAT_MAX, Math.min(LAT_MAX, hm.lat + dlat)), lon = hm.lon + dlon, view = viewAt(lon, lat);
-    const hq = view(a[0], a[1], a[2]); if (hq[2] < 0.5) continue;
-    let score = 0;
+  const W = innerWidth, M = 8, PIN = 34;
+  const top = ($('#stats')?.getBoundingClientRect().bottom || 100) + 10;
+  const boxes = [sheet.snaps.mid, 0].map(v => { const L = globeLayout(v); return { R: L.baseR, cx: L.cx, cy: L.cy, bot: appH() - Math.max(sheet.barZone || 0, Math.min(v, sheet.snaps.mid)) - 6 }; });
+  const Bm = boxes[0];
+  const look = (lon, lat) => {
+    const view = viewAt(lon, lat), hq = view(a[0], a[1], a[2]);
+    if (hq[2] < 0.5) return null;
+    const pts = [[hq, 0]];
+    let old = 0, ends = 0;
     for (const b of bs) {
       const sm = wishArcSamples(a, b, 1, view, 24);
-      score += sm.filter(p => !p[3] && onScreen(p)).length / sm.length;          // видимая доля маршрута (не за шаром, не под шапкой)
-      const end = sm[sm.length - 1]; if (end[2] > 0.1 && onScreen(end, 34)) score += 1;  // страна на видимой стороне и её капля-метка (≈30 px над точкой) не под шапкой — важнее всего
+      for (const p of sm) pts.push([p, 0]);
+      old += sm.filter(p => !p[3] && (() => { const x = Bm.cx + Bm.R * p[0], y = Bm.cy - Bm.R * p[1]; return x > 8 && x < W - 8 && y > top && y < Bm.bot; })()).length / sm.length;
+      const end = sm[sm.length - 1];
+      if (end[2] > 0.1) { ends++; pts.push([end, PIN]); const x = Bm.cx + Bm.R * end[0], y = Bm.cy - Bm.R * end[1]; if (x > 8 && x < W - 8 && y > top + 34 && y < Bm.bot) old += 1; }
     }
-    const d = angularDistance(lon, lat, pref.lon, pref.lat);
-    if (!best || score > best.score + 0.02 || (Math.abs(score - best.score) <= 0.02 && d < best.d)) best = { lon, lat, score, d };
+    let inside = 1;
+    for (const b of boxes) {
+      let n = 0;
+      for (const [p, m] of pts) { const x = b.cx + b.R * p[0], y = b.cy - b.R * p[1]; if (x > M && x < W - M && y > top + m && y < b.bot) n++; }
+      inside = Math.min(inside, n / pts.length);
+    }
+    return { lon, lat, old, ends, inside };
+  };
+  // 1) прежний ракурс
+  let base = null;
+  for (let dlat = -70; dlat <= 70; dlat += 10) for (let dlon = -120; dlon <= 120; dlon += 10) {
+    const lat = Math.max(-LAT_MAX, Math.min(LAT_MAX, hm.lat + dlat)), c = look(hm.lon + dlon, lat);
+    if (!c) continue;
+    c.d = angularDistance(c.lon, c.lat, pref.lon, pref.lat);
+    if (!base || c.old > base.old + 0.02 || (Math.abs(c.old - base.old) <= 0.02 && c.d < base.d)) base = c;
   }
-  return best || pref;
+  if (!base) return pref;
+  // 2) небольшой доворот (не дальше 35° от прежнего), чтобы маршруты поместились
+  let best = { ...base, d: 0 };
+  for (let dlat = -35; dlat <= 35; dlat += 5) for (let dlon = -70; dlon <= 70; dlon += 5) {
+    const lat = Math.max(-LAT_MAX, Math.min(LAT_MAX, base.lat + dlat)), c = look(base.lon + dlon, lat);
+    if (!c || c.ends < base.ends) continue;
+    c.d = angularDistance(c.lon, c.lat, base.lon, base.lat);
+    if (c.d > 35) continue;
+    if (c.inside > best.inside + 0.01 || (Math.abs(c.inside - best.inside) <= 0.01 && c.d < best.d)) best = c;
+  }
+  return { lon: best.lon, lat: best.lat };
 }
 function flyToHome() {
   const hm = store.data.home;
@@ -1776,25 +1804,29 @@ function stepSheet(t) {
 // кнопки камеры — над шторкой справа; верх сжимается, когда шторка высоко, выбрана страна или крупный зум
 function placeMapCtl() {
   const mc = $('#mapctl'); if (!mc) return;
-  const top = appH() - Math.max(sheet.y, sheet.barZone || 0) - 12 - mc.offsetHeight;
+  // v87 (просьба Романа): кнопки карты — внизу справа, сразу над капсулой вкладок; шторка открыта — прячутся
+  const tb = $('#tiles')?.getBoundingClientRect();
+  const top = (tb && tb.height ? tb.top : appH() - (sheet.barZone || 82)) - 10 - mc.offsetHeight;
   mc.style.transform = `translateY(${Math.max(sheet.sat + 120, top)}px)`;
-  mc.classList.toggle('hidden', sheet.y > sheet.snaps.mid + 10);
+  mc.classList.toggle('hidden', sheet.y > 8);
   safeZones();
 }
 // безопасные зоны для подписей и миниатюр на карте: шапка со счётчиком сверху, полоса ~60 px справа («+» и кнопки камеры)
 function safeZones() {
   const mc = $('#mapctl'), st = $('#stats'), W = innerWidth;
   const hdr = st ? st.offsetTop + st.offsetHeight + 6 : sheet.sat + 60;
-  let right = sheet.sat + 64;
-  if (mc && !mc.classList.contains('hidden')) right = Math.max(sheet.sat + 120, appH() - sheet.y - 12 - mc.offsetHeight) + mc.offsetHeight + 6;
+  const right = sheet.sat + 64;   // «+» справа вверху
+  const mr = mc && !mc.classList.contains('hidden') ? mc.getBoundingClientRect() : null;   // v87: кнопки карты — внизу справа
   // v55: точная рамка шапки «34 страны / 118 городов…» (+ запас) — под ней не рисуем метки «Хочу»
   if (st) {   // рамка #stats уже строки фактов — берём объединение всех её строк
     let l = Infinity, rr = -Infinity, b = 0;
     for (const el of [st, ...st.children]) { const r = el.getBoundingClientRect(); if (!r.width) continue; l = Math.min(l, r.left); rr = Math.max(rr, r.right); b = Math.max(b, r.bottom); }
     globe.headerBox = b && !lastHideTop ? [l - 8, 0, rr + 8, b + 6] : null;   // шапка скрыта при приближении — метки «Хочу» под ней можно рисовать
   }
-  const a = globe.avoid, n = [[0, 0, W, hdr], [W - 60, 0, W, right]];
-  if (!a || a.some((b, i) => b.some((v, j) => v !== n[i][j]))) { globe.avoid = n; globe.dirty = true; }
+  const n = [[0, 0, W, hdr], [W - 60, 0, W, right]];
+  if (mr && mr.height) n.push([Math.round(mr.left) - 6, Math.round(mr.top) - 6, W, Math.round(mr.bottom) + 6]);
+  const a = globe.avoid;
+  if (!a || a.length !== n.length || a.some((b, i) => b.some((v, j) => v !== n[i][j]))) { globe.avoid = n; globe.dirty = true; }
 }
 let lastCompact = null, lastOverview = null, lastZoomed = null, lastHideTop = null;
 function updateChrome() {
