@@ -913,7 +913,7 @@ function syncGlobe() {
       const ph = firstPhoto.get(c.id + '\u0001' + x.name);
       const on = c.id === ui.selected || (!!pathState && c.id === pathState.sel);
       pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: on, prio: on ? 2 : 0,
-        key: x === kc, atHome: store.isHome(x), n: c.cities.length });
+        key: x === kc, atHome: store.isHome(x) && ui.tab !== 'countries', n: c.cities.length });   // v84: в «Странах» точки дома нет — город на месте
     }
   }
   globe.pins = pins;
@@ -971,7 +971,8 @@ let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf =
 // бывшие дома к этому году — кольцом без заливки
 function syncHomes() {
   globe.oldHomes = [];
-  if (!pathState) { globe.home = store.data.home; return; }
+  // v84 (решение Романа): во вкладке «Страны» дом не подсвечиваем — там просто страны и города, где были
+  if (!pathState) { globe.home = ui.tab === 'countries' ? null : store.data.home; return; }
   const ps = homePeriods(), y = pathState.all ? Infinity : pathState.year;
   const cur = pathState.all ? store.data.home : homeAt(pathState.year, ps);
   // выбрана страна — горит только дом, из которого идёт её дуга (ездили из Ашхабада — Москва не горит), v82
