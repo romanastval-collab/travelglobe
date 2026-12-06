@@ -317,28 +317,17 @@ function passG2(ctx, d, globe, soft = false) {
   dissolve(ctx, 860 + PEX + dy, 1200 + PEX + dy, 0.86);
   // шапка: вуаль сверху для читаемости
   g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, 'rgba(22,31,62,0.92)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 300);
-  // v92: фото профиля — кружок в янтарной рамке, как фото на странице паспорта. Нет фото — World слева, «паспорт / имя» справа
-  // v93 (решение Романа): без подписи «карта путешествий»; с фото — фото слева (на месте World), рядом «паспорт / имя»,
-  // World справа (на месте фото)
+  // v92: фото профиля — кружок в янтарной рамке, как фото на странице паспорта. v93: с фото — фото слева, World справа.
+  // v96 (решение Романа): имени на картинке нет совсем — только World (без фото — слева) и фото
   const AR = 62, ACX = 64 + AR, ACY = 118;
-  let NX = PW - 64, MW = 380, al = 'right';
   if (d.avatar) {
-    const wW = pwidth(ctx, 'World', `600 88px ${SERIF}`);
     pt(ctx, 'World', PW - 62, 128, `600 88px ${SERIF}`, PC.amber, 'right');
     const im = d.avatar, k = Math.max(2 * AR / im.width, 2 * AR / im.height);
     ctx.save(); ctx.beginPath(); ctx.arc(ACX, ACY, AR, 0, 7); ctx.clip();
     ctx.fillStyle = '#314462'; ctx.fillRect(ACX - AR, ACY - AR, 2 * AR, 2 * AR);
     ctx.drawImage(im, ACX - im.width * k / 2, ACY - im.height * k / 2, im.width * k, im.height * k); ctx.restore();
     ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = PC.amber; ctx.beginPath(); ctx.arc(ACX, ACY, AR + 5, 0, 7); ctx.stroke(); ctx.restore();
-    NX = ACX + AR + 28; al = 'left'; MW = PW - 62 - wW - 36 - NX;
   } else pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, PC.amber);
-  // v95 (решение Романа): без слова «паспорт» — только имя, на одной линии с World, тем же шрифтом и цветом
-  // (если не влезает — шрифт меньше, затем многоточие)
-  if (d.owner) {
-    let fs = 88; while (fs > 40 && pwidth(ctx, d.owner, `600 ${fs}px ${SERIF}`) > MW) fs -= 2;
-    ctx.save(); ctx.font = `600 ${fs}px ${SERIF}`; let o = d.owner; while (o.length > 1 && ctx.measureText(o).width > MW) o = o.slice(0, -1); if (o !== d.owner) o = o.trimEnd() + '…'; ctx.restore();
-    pt(ctx, o, NX, 128, `600 ${fs}px ${SERIF}`, PC.amber, al);
-  }
   // «34 страны» по центру + строка фактов
   const y = 1094 + PEX + dy, nF = `600 180px ${SERIF}`, wF = `500 50px ${SANS}`, ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран');
   const x0 = 500 - (pwidth(ctx, ns, nF) + 18 + pwidth(ctx, ws, wF)) / 2;
@@ -398,7 +387,7 @@ export async function passportCard({ store, rings, owner, photo = null, format =
     a.name.localeCompare(b.name, 'ru'));
   const facts = [[cities, plural(cities, 'город', 'города', 'городов')], [pct + '%', 'мира'], [cont, plural(cont, 'континент', 'континента', 'континентов')]]
     .filter(([v]) => parseInt(v, 10) > 0);
-  const d = { n, owner: (owner || '').trim(), facts, flags: ordered.map(co => co.iso2), avatar };
+  const d = { n, facts, flags: ordered.map(co => co.iso2), avatar };
   if (!F.card) night(ctx, F.w, F.h, F.seed);
   const ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = cardY(format, F, ch);
   SQ = !!F.card;

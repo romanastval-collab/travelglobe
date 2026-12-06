@@ -15,7 +15,7 @@ function houseGlyph(ctx, x, y, s, fill, stroke, lw = 1.5) {
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
-// v94 (решение Романа, вариант B «янтарный маяк с домиком») — дом только во вкладке «Путь».
+// v94 (решение Романа, вариант B «янтарный маяк с домиком») — дом во вкладке «Путь»; v96 — на всех вкладках с глобусом.
 // Нынешний: янтарное свечение → ночной ореол 4.5 px с тенью (отделяет маяк от янтарной суши и узла дуг) →
 // песочный кант 1.5 px → янтарный круг → ночной домик. Кластер — наоборот: ночной круг, янтарное кольцо, цифра.
 // Бывший: ночной ореол, ночной круг, янтарное кольцо ПУНКТИРОМ, контурный янтарный домик с прозрачной заливкой —
@@ -154,8 +154,8 @@ export class Globe {
     this.pins = [];                   // {lon,lat,kind,label,photo}
     this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
-    this.oldHomes = [];               // v79: бывшие дома («Путь»); v94: рисуются маяком B (beaconHome)
-    this.pathMode = false;            // v94: вкладка «Путь» — дом янтарным маяком
+    this.oldHomes = [];               // v79: бывшие дома («Путь», v96 — и «Страны»); рисуются пунктирным маяком (beaconHome)
+    this.pathMode = false;            // v94: вкладка «Путь» (v96: маяк дома — на всех вкладках, флаг для отладки)
     this.wishMarks = [];              // v48: метки стран «Хочу» {lon,lat,name,country} — видны только в «Планах»
     this.plans = 0;                   // 0 — свои страны и города, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
     this._plansTo = 0; this._plansAnim = null;
@@ -808,36 +808,28 @@ export class Globe {
     this._drawnPins = drawn;
   }
 
-  // v78: радиус дома — в «Пути»/«Планах» на ~2 px больше малого кластера (9 + кольцо 2), в «Странах» — от размера пина (капли мелкие)
-  homeR(size) { return this.dropMode ? size + 2 : 9; }
-  // дом: сплошная розовая точка в кремовом кольце 2 px с ночным ореолом ~2 px под кольцом (держит дом в узле дуг и у дальтоников);
-  // homePulse (0…1) — мягкий пульсирующий ореол заставки, гаснет к концу перехода
+  // v78: радиус дома — на ~2 px больше малого кластера (9 + кольцо 2): кружки «Пути» уступают ему место. v96: и на «Странах»/«Планах»
+  homeR() { return 9; }
+  // v94: дом — янтарный маяк с домиком (beaconHome); v96 (решение Романа) — на всех вкладках с глобусом, вместо розовой точки.
+  // homePulse (0…1) — мягкий пульсирующий янтарный ореол заставки, гаснет к концу перехода
   drawHome(ctx, size, drawn) {
     const p = this.project(this.home.lon, this.home.lat);
     if (!p.visible || p.z <= 0.02) return;
     const r = this.homeR(size), hp = this.homePulse || 0;
-    if (this.pathMode) { beaconHome(ctx, p.x, p.y, r, false, this.R >= 900); drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } }); return; }   // v94: «Путь» — янтарный маяк
     if (hp > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
-      ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = '#FB7185';
-      ctx.beginPath(); ctx.arc(p.x, p.y, r + 5 + 3 * pulse, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = HB_AMB;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r + 7 + 3 * pulse, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     }
-    ctx.beginPath(); ctx.arc(p.x, p.y, r + 4, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.9)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x, p.y, r + 2, 0, 7); ctx.fillStyle = '#F3F0EA'; ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
+    beaconHome(ctx, p.x, p.y, r, false, this.R >= 900);
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
   }
 
-  // v79: бывший дом в «Пути» — то же место в иерархии, что дом, но без заливки: ночной ореол, розовое кольцо, тёмная середина.
-  // Нынешний дом остаётся единственной сплошной розовой точкой
+  // v79: бывший дом; v94 — пунктирный маяк с контурным домиком (beaconHome, old). v96: в «Пути» и на «Странах» (в «Планах» бывших нет)
   drawOldHome(ctx, size, drawn, oh) {
     const p = this.project(oh.lon, oh.lat);
     if (!p.visible || p.z <= 0.02) return;
-    const r = this.homeR(size);
-    if (this.pathMode) { beaconHome(ctx, p.x, p.y, r, true, this.R >= 900); drawn.push({ x: p.x, y: p.y, pin: { ...oh, kind: 'oldhome' } }); return; }   // v94: «Путь» — пунктир и контурный домик
-    ctx.beginPath(); ctx.arc(p.x, p.y, r + 4, 0, 7); ctx.fillStyle = 'rgba(11, 19, 43,0.9)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x, p.y, r + 0.5, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = '#FB7185'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 7); ctx.fillStyle = '#FB7185'; ctx.fill();
+    beaconHome(ctx, p.x, p.y, this.homeR(size), true, this.R >= 900);
     drawn.push({ x: p.x, y: p.y, pin: { ...oh, kind: 'oldhome' } });
   }
 
