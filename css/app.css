@@ -791,5 +791,5 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .path-country .ch { margin-bottom: 6px; }
 .path-country .ch .s { color: var(--ink-2); }
 .yr-row .node.home { background: var(--home); }
-.path-country .pc-open { width: 100%; margin: 14px 0 6px; }
+.path-country .pc-open { width: 100%; margin: 4px 0 2px; }
 #stats .facts b.end { margin-right: 0; }

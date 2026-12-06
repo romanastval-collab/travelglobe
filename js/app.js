@@ -977,8 +977,11 @@ function syncHomes() {
   const ps = homePeriods(), y = pathState.all ? Infinity : pathState.year;
   const cur = pathState.all ? store.data.home : homeAt(pathState.year, ps);
   globe.home = cur;
+  // выбрана страна — бывший дом виден, только если из него (или в него — переезд) идёт её дуга
+  const ends = pathState.sel ? pathRouteWant().flatMap(w => [w.a, w.b]) : null;
   for (const p of ps) {
     if (p.from > y || samePlace(p.pt, cur) || globe.oldHomes.some(o => samePlace(o, p.pt))) continue;
+    if (ends && !ends.some(e => samePlace(e, p.pt))) continue;
     globe.oldHomes.push({ name: p.pt.name, lon: p.pt.lon, lat: p.pt.lat, country: p.c.id, from: p.from, to: p.to === Infinity ? null : p.to });
   }
 }
@@ -1582,6 +1585,7 @@ function pathCountryView(c) {
     h('span', { class: 'fl' }, flag(c.iso2)),
     h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name), h('div', { class: 's' }, sub)),
     h('div', { class: 'acts' }, h('button', { class: 'icon-btn', 'aria-label': 'Весь путь', onclick: () => pathSelect(null), html: svg.close }))));
+  wrap.append(h('button', { class: 'btn secondary pc-open', onclick: () => select(c.id) }, 'Открыть страну'));
   // годы: по городам с годами; города без года — к первому году страны
   const f0 = pathFirst(c), byY = new Map();
   for (const x of c.cities) for (const y of (x.years && x.years.length ? x.years : [f0])) { const k = y ?? 0; if (!byY.has(k)) byY.set(k, []); byY.get(k).push(x.name); }
@@ -1598,12 +1602,11 @@ function pathCountryView(c) {
     const away = hm && cur && !samePlace(hm, cur) ? `дом тогда — ${hm.name}` : '';
     if (!names.length && !away && p) continue;
     rib.append(h('div', { class: 'yr-row' }, h('span', { class: 'y' }, y ? String(y) : '—'), h('span', { class: 'node' }),
-      h('span', { class: 'what' }, h('span', { class: 'cs' }, names.length ? names.slice(0, 6).join(', ') + (names.length > 6 ? ` и ещё ${names.length - 6}` : '') : 'без городов'),
+      h('span', { class: 'what' }, h('span', { class: 'cs' }, names.length ? names.slice(0, 6).join(', ') + (names.length > 6 ? ` и ещё ${names.length - 6}` : '') : 'города не отмечены'),
         away ? h('span', { class: 'ci' }, away) : null)));
   }
   const n = [...byY.keys()].filter(Boolean).length;
   wrap.append(h('div', { class: 'path-h' }, h('h3', null, p ? 'Жизнь и поездки' : n > 1 ? `${n} ${plural(n, 'поездка', 'поездки', 'поездок')}` : 'Поездка'), h('span', null, 'дуги — из дома того года')), rib);
-  wrap.append(h('button', { class: 'btn secondary pc-open', onclick: () => select(c.id) }, 'Открыть страну'));
   return wrap;
 }
 function stopPath() { pathRun++; pathPlaying = false; pathState = null; syncGlobe(); renderStats(); }
