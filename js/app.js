@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '96';
+const VERSION = '97';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1995,7 +1995,7 @@ function renderTiles() {
     // по высоте от верха значков до низа подписей соседних вкладок
     if (k === 'profile' && photos && photos.avatarURL())
       return h('button', { class: 'tile tile-av' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': t, onclick: () => openTab(k) },
-        h('span', { class: 'ic av-tab' }, avatarEl(44), backupOverdue() ? h('i', { class: 'dot' }) : null));
+        h('span', { class: 'ic av-tab' }, avatarEl(42), backupOverdue() ? h('i', { class: 'dot' }) : null));
     return h('button', { class: 'tile' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => openTab(k) },
       h('span', { class: 'ic', html: `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round">${NAV[k][on ? 'on' : 'off']}</svg>` }, k === 'profile' && backupOverdue() ? h('i', { class: 'dot' }) : null), h('span', { class: 'lb' }, t));
   }));

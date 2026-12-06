@@ -290,7 +290,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 #tiles .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink-3); transition: color .2s, background .2s; }
 #tiles .tile .ic { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; }   /* v93: поле значка 26×26 у всех вкладок — и у кружка с фото */
 #tiles .tile .ic svg { display: block; }
-#tiles .tile .lb { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
+#tiles .tile .lb { font-size: 11px; line-height: 14px; height: 14px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }   /* v97: высота подписи фиксирована — кружок фото считается от неё и не выходит за значки/подписи на iPhone */
 #tiles .tile.on { color: var(--ink); }
 #tiles .tile.on .ic { color: var(--amber-ink); }
 
@@ -779,6 +779,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 #tiles .tile.on .av-tab .av { border: 2px solid var(--amber-ink); }
 /* v94: с фото — один кружок без подписи, высотой «значок + подпись» соседей */
 #tiles .tile-av .ic.av-tab { width: auto; height: auto; }
+#tiles .tile-av .av { box-shadow: none; }
 .score-card .sc-note { margin-top: 8px; font-size: 13px; color: var(--ink-3); }
 .score-card .btn { margin-top: 14px; }
 .prof .sec + .note { padding-top: 0; }
