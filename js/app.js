@@ -1898,25 +1898,23 @@ function statsPath(el) {
     moves ? fact(moves, plural(moves, 'переезд', 'переезда', 'переездов')) : fact(store.countryCount, plural(store.countryCount, 'страна', 'страны', 'стран')),
     km >= 1000 ? fact('≈' + (km >= 1e5 ? fmtNum(km / 1000) + '\u00A0тыс.' : fmtNum(km)), 'км') : null]);
 }
-// v79: шапка «Планов» — что даст поездка во все страны «Хочу»: 34 → 38 стран, прибавка голубым
+// v83: шапка «Планов» — тем же образцом, что у «Стран»: крупно «4 страны в планах», ниже обычной строкой — что прибавится
+// (+города, если в «Хочу» отмечены, +% мира, +континенты; только ненулевое). Без стрелок и цветных плюсов
 function statsPlans(el) {
   if (ui.tab !== 'plans' || ui.selected || introRunning) return false;
   const ws = store.all.filter(c => c.status === 'wish');
   if (!ws.length) return false;
-  const n0 = store.countryCount, n1 = n0 + ws.length, cat = store.catalog.length || 1;
+  const n1 = store.countryCount + ws.length, cat = store.catalog.length || 1;
   const p0 = store.worldPercent, p1 = Math.max(1, Math.round(n1 / cat * 100));
   const k0 = store.continentSet, k1 = new Set(k0); for (const w of ws) for (const k of countryContinents(w)) k1.add(k);
   const newK = [...k1].filter(k => !k0.has(k)), nc = ws.reduce((t, w) => t + w.cities.length, 0);
   const plus = (v, l) => h('span', null, h('b', null, '+' + v), l);
+  const facts = [nc ? plus(nc, plural(nc, 'город', 'города', 'городов')) : null, p1 > p0 ? plus(p1 - p0 + '%', 'мира') : null,
+    newK.length ? plus(newK.length, plural(newK.length, 'континент', 'континента', 'континентов')) : null].filter(Boolean);
   el.classList.remove('is-empty', 'tap'); el.onclick = null; el.classList.add('plan');
-  el.replaceChildren(
-    h('div', { class: 'big' }, n0 ? h('span', { class: 'n was' }, String(n0)) : null, n0 ? h('span', { class: 'arr', 'aria-hidden': 'true' }, '→') : null,
-      h('span', { class: 'n' }, String(n1)), h('span', { class: 'u' }, plural(n1, 'страна', 'страны', 'стран') + ' с планами')),
-    h('div', { class: 'facts' }, plus(ws.length, plural(ws.length, 'страна', 'страны', 'стран')),
-      nc ? plus(nc, plural(nc, 'город', 'города', 'городов')) : null,
-      p1 > p0 ? plus(p1 - p0 + '%', 'мира') : null,
-      newK.length ? plus(newK.length, plural(newK.length, 'континент', 'континента', 'континентов')) : null));
-  el.setAttribute('aria-label', `С планами: ${n1} ${plural(n1, 'страна', 'страны', 'стран')}, сейчас ${n0}${newK.length ? `, новые континенты: ${newK.map(k => CONTINENTS[k] || k).join(', ')}` : ''}`);
+  el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, String(ws.length)), h('span', { class: 'u' }, plural(ws.length, 'страна', 'страны', 'стран') + ' в\u00A0планах')),
+    facts.length ? h('div', { class: 'facts' }, ...facts) : null);
+  el.setAttribute('aria-label', `${ws.length} ${plural(ws.length, 'страна', 'страны', 'стран')} в планах${newK.length ? `, новые континенты: ${newK.map(k => CONTINENTS[k] || k).join(', ')}` : ''}`);
   return true;
 }
 // слова по полу из Профиля: множественное (пара, «вы») / мужской / женский

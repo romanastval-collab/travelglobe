@@ -782,10 +782,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 /* «Пара вопросов»: «Готово» неактивна, пока пол не выбран */
 .mh .x.r:disabled { opacity: .35; cursor: default; }
 
-/* v79: шапка «Планов» — было → станет, прибавка голубым (цвет «Планов»); «Путь» — шапка без перехода в паспорт */
-#stats.plan .n.was { color: var(--ink-3); font-size: 34px; }
-#stats.plan .arr { color: var(--sky); font-size: 22px; align-self: center; margin: 0 -2px; }
-#stats.plan .facts b { color: var(--sky); }
+/* v83: шапки «Планов» и «Пути» — без перехода в паспорт */
 #stats.plan .big::after, #stats.path-sum .big::after { display: none; }
 /* v79: «Путь» со страной — карточка-сводка */
 .path-country .ch { margin-bottom: 6px; }
