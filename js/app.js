@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '98';
+const VERSION = '99';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -628,6 +628,7 @@ function syncPlans() {
 // помещается между шапкой и меню. Ракурс тот же (шар не поворачивается); если дом при таком масштабе ушёл бы за край
 // кадра — масштаб меньше, до k = 1
 function plansK() {
+  return 1;   // v99 (решение Романа): глобус во всех вкладках одного размера и в одном месте — в «Планах» не крупнее
   const L = globeLayout(0), W = innerWidth;
   const kMax = Math.max(1, Math.min(1.15, Math.min(W * 0.5, L.avail * 0.5) / L.baseR));
   const hm = store.data.home;
@@ -1648,9 +1649,8 @@ function stopPath() { pathRun++; pathPlaying = false; pathState = null; syncGlob
 // v58: закрыть страну («×», удаление) — как повторное касание: камера к общему виду, шапка и «+» возвращаются.
 // В «Планах» select(null) сам ведёт камеру к дому и маршрутам
 function closeCountry() {
-  const plans = globe && globe._plansTo === 1;
   select(null);
-  if (!plans) flyOverview();
+  flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
 }
 function select(id, city = null) {
   if (pathState && id) stopPath();
