@@ -1,5 +1,6 @@
 import { T as TH, rgba } from './theme.js';
-import { NAV, uiSvg, lineSvg } from './navicons.js';
+import { uiSvg, lineSvg } from './navicons.js';
+import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
@@ -12,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '107';
+const VERSION = '108';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -187,7 +188,7 @@ async function boot() {
   facts = catJson.facts;
   capitals = caps || {}; popul = pops || {}; areas = ars || {};
   store = new Store(catJson.catalog, { pickCity: homeCityFor, capitals });   // v100: перенос «Жил» в историю домов — при чтении данных
-  if (store.loadError) setTimeout(() => toast(store.readOnly ? 'Сохранённые данные не прочитались, а отложить их не хватило места. Чтобы их не затереть, World пока не сохраняет изменения\u00A0— освободите место и откройте World снова или восстановите копию в Профиле' : 'Сохранённые данные не прочитались. Мы отложили их отдельно и ничего не удалили\u00A0— восстановите копию в Профиле', 9000), 4000);
+  if (store.loadError) setTimeout(() => toast(store.readOnly ? 'Сохранённые данные не прочитались, а отложить их не хватило места. Чтобы их не затереть, World пока не сохраняет изменения\u00A0— освободите место и откройте World снова или восстановите копию в Настройках' : 'Сохранённые данные не прочитались. Мы отложили их отдельно и ничего не удалили\u00A0— восстановите копию в Настройках', 9000), 4000);
   store.dropUndo();   // v72: хвост «Вернуть как было» прошлых версий
   applyGender(store.data?.gender);
   photos = new Photos();
@@ -845,18 +846,26 @@ function glowStroke(ctx, pts, core = 1.8, alpha = 1, k = 1) {
   const c = TH.globe.routeGlow;
   for (const [w, a] of [[core * 5.2, 0.07], [core * 3.4, 0.13], [core * 2.1, 0.30]]) { ctx.globalAlpha = alpha * a * k; ctx.lineWidth = w; ctx.strokeStyle = c; strokePts(ctx, pts); }
 }
-// маршрут «Пути»: подложка ночи → свечение акцента → белое ядро. Часть за шаром — тонкая и тусклая, как у «Планов»
+// маршрут «Пути» (v108, решение Романа): так же, как маршруты «Планов» (strokeArc), только сплошной линией — T.pathRoute #AB83FF 1,7 px,
+// тёмная подложка, тусклая часть за шаром; без белого ядра и свечения. Только что прилетевшая дуга (hot) — чуть толще и светлее.
+// Переезд между домами — прежний нейтральный пунктир
 function strokeRoute(ctx, xy, alpha, { endDot = false, dash = false, hot = 0 } = {}) {
-  if (dash) ctx.setLineDash([6, 5]);
-  ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.3; ctx.strokeStyle = TH.globe.routeCore;
-  strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
-  const fr = xy.map(p => [p[0], p[1], !p[2]]);
-  ctx.globalAlpha = alpha; ctx.lineWidth = 4.2; ctx.strokeStyle = TH.globe.routeUnder; strokePts(ctx, fr);
-  glowStroke(ctx, fr, 1.7, alpha, 1 + hot * 1.4);
-  ctx.globalAlpha = alpha; ctx.lineWidth = dash ? 1.4 : 1.7; ctx.strokeStyle = dash ? rgba(TH.globe.neutral, 0.7) : TH.globe.routeCore; strokePts(ctx, fr);
-  if (dash) ctx.setLineDash([]);
-  if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = TH.globe.routeCore; ctx.beginPath(); ctx.arc(en[0], en[1], 3, 0, 7); ctx.fill(); }
+  if (dash) {   // переезд между домами — как в v107: подложка, слабое свечение, нейтральный пунктир
+    ctx.setLineDash([6, 5]);
+    ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.3; ctx.strokeStyle = TH.globe.routeCore;
+    strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
+    const fr = xy.map(p => [p[0], p[1], !p[2]]);
+    ctx.globalAlpha = alpha; ctx.lineWidth = 4.2; ctx.strokeStyle = TH.globe.routeUnder; strokePts(ctx, fr);
+    glowStroke(ctx, fr, 1.7, alpha, 1 + hot * 1.4);
+    ctx.globalAlpha = alpha; ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(TH.globe.neutral, 0.7); strokePts(ctx, fr);
+    ctx.setLineDash([]);
+    if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = TH.globe.routeCore; ctx.beginPath(); ctx.arc(en[0], en[1], 3, 0, 7); ctx.fill(); }
+    return;
+  }
+  const P = TH.pathRoute, c = hot > 0 ? mixHex(P.color, '#FFFFFF', P.hotLight * hot) : P.color;
+  strokeArc(ctx, xy, c, alpha, { endDot, w: P.w + P.hotW * hot });
 }
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 // 8 дек.: dash — массив штриха (маршруты «Планов» — пунктир без свечения, см. T.wishRoute), w — толщина линии
 function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 } = {}) {
   if (dash) ctx.setLineDash(Array.isArray(dash) ? dash : [6, 5]);   // v79: переезд между домами — пунктир
@@ -1005,7 +1014,7 @@ function drawPathRoutes(ctx) {
     const xy = routeXY(r, g < 1 ? Math.round(e * 400) / 400 : 1);
     // v76: штрих — общий с «Планами» (strokeArc), янтарём; «Был»/«Жил» одной толщины.
     // Только что прилетевшая дуга коротко светится, растущая — со светлым «кометным» концом (анимация проигрывания)
-    // v107: белое ядро + свечение акцента градиентом (слои штриха); только что прилетевшая дуга светится ярче (hot)
+    // v108: «Путь» — как «Планы», сплошной линией #AB83FF; только что прилетевшая дуга чуть толще и светлее (hot)
     strokeRoute(ctx, xy, fadeA, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot });
     if (g < 1) {
       const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
@@ -2208,25 +2217,33 @@ function renderSheet() {
 }
 
 // ——— плитки разделов внизу
-const TABS = [['countries', 'Страны'], ['years', 'Путь'], ['plans', 'Планы'], ['profile', 'Профиль']];
+// v108: меню «как Telegram» (DESIGN.md, v108): капсула-стекло 62, плашка 96×54 (нейтральная, темнее капсулы),
+// значки 28 (контур → заливка у выбранной) со своей короткой анимацией при нажатии, подписи 10/600; последняя вкладка — «Настройки»
+const TABS = [['countries', 'Страны'], ['years', 'Путь'], ['plans', 'Планы'], ['profile', 'Настройки']];
 function backupOverdue() {
   const lastB = +localStorage.getItem('moy-globus-last-backup') || 0;
   return store.all.length > 0 && (!lastB || Date.now() - lastB > 14 * 864e5);
 }
+// итог 7 дек.: меню с линзой Liquid Glass (js/tabbar.js) — строится один раз; при смене вкладки меняются только состояния,
+// при смене фото — только значок «Настроек». Повторное касание — линза «вздрагивает» на месте и значок проигрывает деталь
+const TB = { bar: null, cur: null };
 function renderTiles() {
   syncPlans();
   const el = $('#tiles'); if (!el) return;
-  // v74 (вариант Б, как «Локатор» в iOS 26): одна вкладка выбрана всегда — и при свёрнутой шторке, и с открытой страной
-  el.replaceChildren(...TABS.map(([k, t]) => {
-    const on = ui.tab === k;
-    // v94 (решение Романа): без фото — прежний значок «Профиль» с подписью; с фото — только кружок с фото без подписи,
-    // по высоте от верха значков до низа подписей соседних вкладок
-    if (k === 'profile' && photos && photos.avatarURL())
-      return h('button', { class: 'tile tile-av' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': t, onclick: () => openTab(k) },
-        h('span', { class: 'ic av-tab' }, avatarEl(42), backupOverdue() ? h('i', { class: 'dot' }) : null));
-    return h('button', { class: 'tile' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => openTab(k) },
-      h('span', { class: 'ic', html: `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round">${NAV[k][on ? 'on' : 'off']}</svg>` }, k === 'profile' && backupOverdue() ? h('i', { class: 'dot' }) : null), h('span', { class: 'lb' }, t));
-  }));
+  const av = (photos && photos.avatarURL()) || '';
+  const i = TABS.findIndex(t => t[0] === ui.tab);
+  if (!TB.bar) {
+    TB.bar = mountTabbar(el, { tabs: TABS, sel: i, photo: av, onTap: (k) => openTab(k) });
+    TB.bar.select(i, { instant: true }); TB.cur = ui.tab;
+  }
+  TB.bar.setPhoto(av);
+  TB.bar.setDot(backupOverdue());
+  // переключение не по касанию (из кода): без линзы, сразу
+  if (TB.cur !== ui.tab) { TB.bar.select(i, { instant: true }); TB.cur = ui.tab; }
+}
+function tabAnim(k) {
+  if (!TB.bar) return;
+  TB.bar.select(TABS.findIndex(t => t[0] === k)); TB.cur = k;
 }
 // Профиль — отдельный экран без глобуса: глобус, шапка и шторка скрыты и не рисуются; меню вкладок остаётся на месте
 function setScreen() {
@@ -2238,6 +2255,7 @@ function setScreen() {
 }
 function openTab(k) {
   haptic();
+  tabAnim(k);   // v108: линза летит сразу, повторное касание — значок играет свою анимацию
   if (k !== 'years' && pathState) stopPath();
   // с экрана страны или города повторное касание вкладки — к корню вкладки (ниже)
   // v77 (решение Романа): повторное касание вкладки с глобусом прячет открытую шторку (или открывает спрятанную);
@@ -2394,9 +2412,9 @@ function countryView(c) {
       // v72 (qa-a п.4): посещённая страна → «Хочу» только после вопроса — её города выпадут из подсчёта
       if (k === 'wish') {
         // v100: страна, где был дом, всегда «Был» — дом правится в Профиле («Где я жил»)
-        if (homesHere.length) { toast(`Здесь ${homeIsNow(homesHere[homesHere.length - 1]) ? 'ваш дом' : 'был ваш дом'}\u00A0— страна остаётся в\u00A0«${STATUS.visited.title}». Дома\u00A0— в\u00A0Профиле, «Личная информация»`, 4500); return; }
+        if (homesHere.length) { toast(`Здесь ${homeIsNow(homesHere[homesHere.length - 1]) ? 'ваш дом' : 'был ваш дом'}\u00A0— страна остаётся в\u00A0«${STATUS.visited.title}». Дома\u00A0— в\u00A0Настройках, «Личная информация»`, 4500); return; }
         // v105: страна рождения — тоже всегда «Был»
-        if (store.bornIn(c.id)) { toast(`Здесь вы родились\u00A0— страна остаётся в\u00A0«${STATUS.visited.title}». Место рождения\u00A0— в\u00A0Профиле, «Личная информация»`, 4500); return; }
+        if (store.bornIn(c.id)) { toast(`Здесь вы родились\u00A0— страна остаётся в\u00A0«${STATUS.visited.title}». Место рождения\u00A0— в\u00A0Настройках, «Личная информация»`, 4500); return; }
         const n = c.cities.length;
         confirmBox('Перенести в\u00A0планы?', n ? `${n}\u00A0${plural(n, 'город', 'города', 'городов')} не\u00A0будут учитываться в\u00A0подсчёте.` : `«${c.name}» не\u00A0будет учитываться в\u00A0подсчёте.`, 'Перенести в\u00A0планы', () => { haptic(); store.setStatus(c.id, 'wish'); });
         return;
@@ -3568,7 +3586,7 @@ function openFirstRun() {
         show(all, all.length ? '' : 'Ничего не нашлось. Попробуйте по-английски');
       } catch (e) {
         if (my !== seq || e?.name === 'AbortError') return;
-        show(own, e?.code === 'offline' ? 'Нет интернета\u00A0— дом можно указать потом в Профиле' : 'Поиск сейчас не отвечает\u00A0— дом можно указать потом в Профиле');
+        show(own, e?.code === 'offline' ? 'Нет интернета\u00A0— дом можно указать потом в Настройках' : 'Поиск сейчас не отвечает\u00A0— дом можно указать потом в Настройках');
       }
     }, 300);
   };
@@ -3593,10 +3611,10 @@ function openFirstRun() {
   const m = modal({ title: 'Пара вопросов', left: 'Пропустить', right: 'Готово', onRight: (close) => { if (gender) close(); else toast('Выберите: «Я\u00A0— был» или\u00A0«Я\u00A0— была»'); }, onClose: finish,
     content: [
       sec('Где ваш дом?'),
-      h('div', { class: 'note', style: 'padding-top:0' }, 'От дома считаем расстояния до ваших городов. Можно пропустить и указать потом в Профиле.'),
+      h('div', { class: 'note', style: 'padding-top:0' }, 'От дома считаем расстояния до ваших городов. Можно пропустить и указать потом в Настройках.'),
       box, results, chosen,
       sec('Как подписывать?'),
-      h('div', { class: 'note', style: 'padding-top:0' }, 'Так будут подписаны страны: «Был» или\u00A0«Была». Можно поменять в\u00A0Профиле.'),
+      h('div', { class: 'note', style: 'padding-top:0' }, 'Так будут подписаны страны: «Был» или\u00A0«Была». Можно поменять в\u00A0Настройках.'),
       gseg] });
   m.root.classList.add('first-run');
   // «Готово» неактивна, пока пол не выбран
@@ -4061,23 +4079,6 @@ function travelSince() {
   const ys = store.counted.filter(c => c.id !== hc).flatMap(tripYears).filter(Boolean);   // v102: транзит — не поездка
   return ys.length ? Math.min(...ys) : null;
 }
-function scoreCard() {
-  const n = store.countryCount;
-  const y0 = travelSince();
-  // v92 (вариант C): шапка карточки — фото профиля 56 px, рядом имя и «путешествую с 1998»
-  // v93 (решение Романа): вместо «Мой счёт» — имя; не задано — «Как вас зовут?» приглушённо, тап — ввод имени (как строка «Имя»).
-  // Цифры счёта (страны, города, % мира, континенты) из карточки убраны — они на «Странах»; остались шапка и «Поделиться паспортом»
-  const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
-  const sub = n && y0 ? `путешествую с\u00A0${y0}` : hasAv ? null : 'Нажмите на кружок, чтобы добавить фото';
-  return h('div', { class: 'score-card' },
-    h('div', { class: 'sc-me' },
-      h('button', { class: 'av-btn', onclick: avatarTap, 'aria-label': hasAv ? 'Фото профиля' : 'Добавить фото профиля' }, avatarEl(56), h('span', { class: 'av-cam', html: AV_CAM })),
-      h('div', { class: 'sc-me-t' },
-        h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor, 'aria-label': nm ? `Имя: ${nm}. Изменить` : 'Как вас зовут? Указать имя' }, nm || 'Как вас зовут?'),
-        sub ? h('div', { class: 'sub' }, sub) : null)),
-    n ? h('button', { class: 'btn secondary', onclick: openPassport }, icon('share'), 'Поделиться паспортом')
-      : h('div', { class: 'sc-note' }, 'Добавьте первый город\u00A0— и паспортом можно будет поделиться'));
-}
 // ——— v92: фото профиля (аватар). Хранится в IndexedDB (photos.setAvatar), 256×256
 const AV_PH = (sz) => `<svg viewBox="0 0 28 28" width="${sz}" height="${sz}" fill="none" stroke-linecap="round"><path d="M14 8a3.1 3.1 0 1 0 0 6.2A3.1 3.1 0 0 0 14 8zM9 20.4c.9-2.6 2.8-4 5-4s4.1 1.4 5 4" stroke="currentColor" stroke-width="1.8"/></svg>`;
 const AV_CAM = `<svg viewBox="0 0 28 28" width="12" height="12" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.67 9.92A1.75 1.75 0 0 1 6.42 8.17h2.57L10.85 5.83h6.3l1.87 2.33h2.57A1.75 1.75 0 0 1 23.33 9.92v10.5a1.75 1.75 0 0 1-1.75 1.75h-15.17A1.75 1.75 0 0 1 4.67 20.42zM14 19.13a3.97 3.97 0 1 0 0-7.93 3.97 3.97 0 0 0 0 7.93z" stroke="currentColor" stroke-width="2.4"/></svg>`;
@@ -4219,24 +4220,35 @@ function avatarCrop(src, onDone, onClose) {
   layout(true);
   requestAnimationFrame(() => { root.classList.add('show'); bar.querySelector('.avc-done').focus({ preventScroll: true }); });
 }
+// v108: экран «Настройки»: аватар 96 по центру, имя, подстрока; ниже — группы строк с плитками.
+// Содержимое прежнее (решение Романа «всё как есть»): Поделиться паспортом, Личная информация, Рекорды, Данные, На экран «Домой»
+function settingsHead() {
+  const n = store.countryCount, y0 = travelSince();
+  const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
+  const sub = n && y0 ? `путешествую с\u00A0${y0}` : hasAv ? null : 'Нажмите на кружок, чтобы добавить фото';
+  return h('div', { class: 'set-head' },
+    h('button', { class: 'av-btn', onclick: avatarTap, 'aria-label': hasAv ? 'Фото профиля' : 'Добавить фото профиля' }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
+    h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor, 'aria-label': nm ? `Имя: ${nm}. Изменить` : 'Как вас зовут? Указать имя' }, nm || 'Как вас зовут?'),
+    sub ? h('div', { class: 'sub' }, sub) : null);
+}
 function profileContent() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const n = store.countryCount;
+  const share = profTile('share', 'Поделиться паспортом', n ? null : 'нет стран', n ? openPassport : () => toast('Добавьте первый город\u00A0— и паспортом можно будет поделиться', 3500), { cls: 'prof-share' + (n ? '' : ' off') });
   return [
-    scoreCard(),
-    // v105 (решение Романа): имя, пол, фото, «Где я жил», место и дата рождения — одна плитка «Личная информация»
-    // (вложенный экран). Профиль короче: одна группа «Личная информация» + «Рекорды». v101: «Рекорды» — справа число строк; без стран строки нет
+    settingsHead(),
+    h('div', { class: 'list prof-rows' }, share),
     h('div', { class: 'list prof-rows' },
       profTile('me', 'Личная информация', null, () => openProfPage('me'), { cls: 'prof-me' }),
-      store.countryCount ? (() => { const n = myRecords().reduce((s, g) => s + g[1].length, 0);
-        return profTile('records', 'Рекорды', n ? String(n) : null, () => openProfPage('records'), { cls: 'prof-records' }); })() : null),
-    // v91: копия, восстановление и удаление — на экране «Данные»; янтарная точка — давно не было копии (как на вкладке)
+      n ? (() => { const k = myRecords().reduce((s, g) => s + g[1].length, 0);
+        return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })() : null),
     h('div', { class: 'list prof-rows' },
-      (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);   // на узком экране (320 px) слово «копия» прячется: «• 20 дней назад»
+      (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);
         return profTile('data', 'Данные', ago, () => openProfPage('data'), { cls: 'prof-data', dot: backupOverdue(), valNode: m ? [h('span', { class: 'kw' }, 'копия '), m[1]] : null }); })()),
-    standalone ? null : h('div', { class: 'note prof-foot' }, h('b', { style: 'color:var(--ink);font-weight:500' }, 'На экран «Домой». '), 'В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.'),
-    // диагностика — только если спутниковый глобус не работает, простыми словами
+    standalone ? null : h('div', { class: 'list prof-rows' },
+      profTile('addhome', 'На экран «Домой»', null, () => toast('В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.', 7000), { cls: 'prof-install' })),
     !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
-    h('div', { class: 'note prof-foot', style: 'text-align:center' }, `World, версия ${VERSION} · границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— © участники OpenStreetMap`),
+    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `World, версия ${VERSION}`), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— ©\u00A0OpenStreetMap')),
   ];
 }
 // ——— v101 (решение Романа): «Рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»

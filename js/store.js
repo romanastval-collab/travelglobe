@@ -232,8 +232,8 @@ export class Store {
     return this.byIso.has(iso) ? iso : '';
   }
   save() {
-    if (this.readOnly) { dispatchEvent(new CustomEvent('world-error', { detail: 'Изменение не сохранено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Профиле или освободите место и откройте World снова' })); this.emit(); return; }
-    try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в Профиле' })); }
+    if (this.readOnly) { dispatchEvent(new CustomEvent('world-error', { detail: 'Изменение не сохранено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Настройках или освободите место и откройте World снова' })); this.emit(); return; }
+    try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в Настройках' })); }
     this.emit();
   }
   onChange(f) { this.listeners.add(f); }
