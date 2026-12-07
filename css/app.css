@@ -409,7 +409,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .path-card .sub { height: 18px; line-height: 18px; font-size: 13px; color: var(--ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .path-card .ctl { display: flex; gap: 8px; align-items: center; }
 .path-card .ctl button { width: 44px; height: 44px; border-radius: 22px; background: var(--slate); color: var(--amber-ink); display: grid; place-items: center; }
-.path .curve { display: block; width: 100%; height: 240px; margin: 6px 0 4px; touch-action: none; overflow: visible; font-family: var(--ui); }
+.path .curve { display: block; width: 100%; height: 240px; margin: 2px 0 4px; touch-action: none; overflow: visible; font-family: var(--ui); }
 .path .curve:focus { outline: none; }
 .path .curve.kb:focus { outline: 2px solid var(--amber-ink); outline-offset: 4px; border-radius: 8px; }   /* рамка — только с клавиатуры; v101: без голубого */
 .path .curve .yr { font-family: var(--display); }

@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '108';
+const VERSION = '109';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1607,25 +1607,21 @@ function pathView() {
     return g.a + Math.max(0, Math.min(n - 1, Math.floor((Math.max(cx, g.x0) - g.x0) / Math.max(1e-6, g.x1 - g.x0) * n))); };
   // v104 (решение Романа): полос домов («жил · Ашхабад», «живу · Москва») над графиком больше нет — их место отдано кривой
   // (PLOT 150 → 180). Высота: запас под флаги-бусины (центр на 30 px выше ступени) + кривая + ось 30. v60: 1–2 года — кривая ниже
-  const PLOT = P.byYear.size <= 2 ? 64 : 180, PLOT_MIN = P.byYear.size <= 2 ? 48 : 84;
-  // v101: шторка посередине — график целиком над капсулой вкладок (ось лет не уходит под меню). Места мало — сначала ниже кривая
-  // (до PLOT_MIN), потом меньше запас над ней (до 40 px), потом кривая до 44 px
+  const PLOT = P.byYear.size <= 2 ? 64 : 180;
+  // v101: шторка посередине — график целиком над капсулой вкладок (ось лет не уходит под меню)
+  // v109 (Роман: «график сильно низко»): запас над кривой — 50 px только когда места вдоволь (кривая и так PLOT); иначе он
+  // ужимается до 20 px (подпись итога) и место отдаётся кривой. Флагам, которым запаса мало, — под ступенькой или сбоку (ниже)
   const sizes = (avail) => {
-    let hr = 50, pl = Math.min(PLOT, avail - 30 - hr);
-    if (pl < PLOT_MIN) { pl = PLOT_MIN; hr = Math.max(40, avail - 30 - pl); pl = Math.max(Math.min(44, PLOT_MIN), Math.min(PLOT_MIN, avail - 30 - hr)); }
-    // v103: и так не влезает (низкий экран, 320×568: середина шторки — 284 px) — кривая ещё ниже (до 24 px), потом меньше
-    // запас (до 24 px), чтобы ось лет не уходила под капсулу. Флаги, которым мало запаса, уходят под ступеньку или вбок (ниже)
-    if (hr + pl + 30 > avail) {
-      hr = 24;
-      pl = Math.max(24, avail - 30 - hr);
-    }
+    const hr = Math.max(20, Math.min(50, avail - 30 - PLOT)), pl = Math.max(24, Math.min(PLOT, avail - 30 - hr));
     return { TOPv: hr, CH: hr + pl + 30 };
   };
   const fitH = () => {
     const sh = $('#sheet'), sb = $('#sheet-body');
     if (!curve.isConnected || !sh || !sb || !sheet.snaps?.mid) return Infinity;
     const top = sb.getBoundingClientRect().top - sh.getBoundingClientRect().top + curve.getBoundingClientRect().top - sb.getBoundingClientRect().top + sb.scrollTop;
-    return sheet.snaps.mid - (sheet.barZone || 82) - top - 10;
+    // v109: верх капсулы — по живому прямоугольнику (barZone мог устареть: он считается в layout()); пересчёт и в конце снапа шторки
+    const tb = $('#tiles')?.getBoundingClientRect(), bz = tb?.height ? Math.round(appH() - tb.top) : (sheet.barZone || 82);
+    return sheet.snaps.mid - bz - top - 10;
   };
   // флаг над ступенькой: эмодзи 20px на подложке-кружке r=16 (тёмная середина + тонкая светлая кромка) — читается на реке и на фоне
   const BEAD = 36;   // шаг между бусинами
@@ -1830,7 +1826,9 @@ function pathView() {
   wrap.append(h('div', { class: 'path-h' }, h('h3', null, 'Год за годом'), h('span', null, 'нажмите год — глобус покажет его')), rib);
   // 12А: «С 1998 года» — год первой страны; всегда правда и не повторяет число стран сверху. v103: год первой поездки (P.T0, как в шапке и на оси)
   // v50: заголовок вкладки «Путь по годам» — тем же образцом, что у других вкладок; год начала — строкой под ним
-  setCard(P.T0 >= P.Y1 ? 'В этом году' : `С ${P.T0} года`, 'Путь по годам', null, innerWidth < 360 ? '▶ — страны по\u00A0годам' : '▶ — страны загорятся по\u00A0годам');
+  // v109 (просьба Романа): подсказки «▶ — страны загорятся по годам» больше нет; строка sub в покое пустая (высота карточки та же —
+  // при ▶ в ней города, график не прыгает)
+  setCard(P.T0 >= P.Y1 ? 'В этом году' : `С ${P.T0} года`, 'Путь по годам', null, '');
   const redraw = () => { const all = !pathState || pathState.all; drawCurve(all ? P.Y1 : pathState.year, all); };
   pathRedraw = () => { if (curve.isConnected) redraw(); };
   redraw(); markRibbon(pathState?.year ?? P.Y1, !pathState || pathState.all);
@@ -2034,14 +2032,14 @@ function snapTo(name, animate = true) {
   const sb = $('#sheet-body'); if (sb) { if (name === 'peek') sb.setAttribute('inert', ''); else sb.removeAttribute('inert'); }
   if (name === 'peek') { const b = $('#sheet-body'); if (b) b.scrollTop = 0; }
   const target = sheet.snaps[name];
-  if (!animate || rm()) { sheet.animating = false; setSheetY(target); return; }
+  if (!animate || rm()) { sheet.animating = false; setSheetY(target); pathRedraw?.(); return; }
   sheet.animating = { from: sheet.y, to: target, t0: performance.now(), dur: 380 };
 }
 function stepSheet(t) {
   const a = sheet.animating;
   const p = Math.min(1, (t - a.t0) / a.dur), e = 1 - Math.pow(1 - p, 3);
   setSheetY(a.from + (a.to - a.from) * e);
-  if (p >= 1) sheet.animating = false;
+  if (p >= 1) { sheet.animating = false; pathRedraw?.(); }   // v109: график «Пути» — по месту над капсулой после снапа
 }
 
 // кнопки камеры — над шторкой справа; верх сжимается, когда шторка высоко, выбрана страна или крупный зум
