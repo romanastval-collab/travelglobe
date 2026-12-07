@@ -64,6 +64,11 @@ export function placeDrop(ctx, x, y, s = 1, color = PLACE) {
 // с этого приближения места, которые всё ещё лежат друг на друге, раскрываются веером
 export const SPREAD_K = 60;
 // v76: капля страны на «Странах»: на общем виде мельче (34 страны в Европе не сливаются), при приближении — как у «Хочу»
+// v104: проявление пина на заставке: прозрачность 0 → 1 (ease-out), масштаб 0,6 → 1 с небольшим перелётом (~4%) — «приземление»
+const now0 = () => performance.now();
+const eOutQ = (x) => 1 - (1 - x) * (1 - x) * (1 - x);
+const introAlpha = (p) => p >= 1 ? 1 : eOutQ(Math.min(1, p / 0.7));
+const introScale = (p) => { const c1 = 1.70158, c3 = c1 + 1, x = p - 1; return 0.6 + 0.4 * (1 + c3 * x * x * x + c1 * x * x); };
 const dropScale = (R) => R < 200 ? 0.52 : R < 260 ? 0.58 : R < 520 ? 0.68 : 0.8;
 // страна шире этой доли экрана (приблизили к ней) показывает все свои города
 const DROP_OPEN = 0.5, DROP_OPEN_K = 1.8;
@@ -538,7 +543,7 @@ export class Globe {
 
     if (this.drawArcs) this.drawArcs(ctx);   // v52: маршруты «Планов» — под пинами и каплями
     this.drawPins(ctx);
-    this.dirty = !!this.ignite || !!this._ctr || !!this._plansAnim || !!this.pinsWave;   // пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
+    this.dirty = !!this.ignite || !!this._ctr || !!this._plansAnim || !!this.pinsWave || !!this.pinIntro;   // пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
   }
 
   drawPins(ctx) {
@@ -571,11 +576,21 @@ export class Globe {
       const d = wv.home ? angularDistance(wv.home.lon, wv.home.lat, pin.lon, pin.lat) / (wv.maxD || 1) : 0;
       return Math.max(0, Math.min(1, (wvT - d * wv.spread) / wv.fade));
     };
-    const pinFade = (pin) => (ig && (ig.ids ? ig.ids.has(pin.country) : pin.country === ig.id) ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1) * (pin.lon != null ? waveA(pin) : 1);
+    // v104: пины на заставке — пин проявляется, когда до него долетела дуга (остальные — вразнобой к концу); см. introProg
+    const pi = this.pinIntro;
+    if (pi && pi.tail && now0() - pi.tail.t0 > pi.tail.dur) this.pinIntro = null;
+    const introP = (pin) => this.pinIntro && pin.lon != null ? this.introProg(pin) : 1;
+    const pinFade = (pin) => (ig && (ig.ids ? ig.ids.has(pin.country) : pin.country === ig.id) ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1) * (pin.lon != null ? waveA(pin) : 1) * introAlpha(introP(pin));
+    // масштаб и «приземление» пина (только на заставке): 0,6 → 1 с лёгким перелётом; капля ещё и опускается на место на 5 px
+    const pinPose = (pins) => { if (!this.pinIntro) return null; const p = Math.max(...pins.map(introP)); return p >= 1 ? null : { s: introScale(p), dy: -5 * (1 - eOutQ(p)) }; };
+    const posed = (x, y, pose, drop, fn) => {
+      if (!pose) return fn();
+      ctx.save(); ctx.translate(x, y + (drop ? pose.dy : 0)); ctx.scale(pose.s, pose.s); ctx.translate(-x, -y); fn(); ctx.restore();
+    };
     const size = Math.max(3, Math.min(5.5, 2 + R / 300));
     // v76: «Страны» — одна капля на страну (без кружков с числами); выбранная или крупно приближенная страна — все её города
     const dropMode = !!this.dropMode;
-    const groups = dropMode ? this.dropGroups() : this.clusterGroups(R, (ig && igP < 1) || this.pinsWave ? pinFade : null);
+    const groups = dropMode ? this.dropGroups() : this.clusterGroups(R, (ig && igP < 1) || this.pinsWave || this.pinIntro ? pinFade : null);
     const now = performance.now(), tr = this._ctr, trE = tr ? Math.min(1, (now - tr.t0) / tr.dur) : 1;
     const ease = trE * trE * (3 - 2 * trE);
     const items = [];
@@ -662,13 +677,15 @@ export class Globe {
         // v98: кант → янтарное кольцо → крем → ночная цифра; внешний край = it.r (как раньше). На «Схеме» (без снимка) кант 1.5 px:
         // там заливка «Были» — сплошной янтарь, и кольцо без канта сливается с ней
         const e = this.textured ? 1 : 1.5, r = it.r - CL_RING_W - e;
-        if (this.pinsWave) ctx.globalAlpha = a * Math.max(...it.members.map(pinFade));
+        if (this.pinsWave || this.pinIntro) ctx.globalAlpha = a * Math.max(...it.members.map(pinFade));
+        const pose = pinPose(it.members); if (pose) { ctx.save(); ctx.translate(it.x, it.y); ctx.scale(pose.s, pose.s); ctx.translate(-it.x, -it.y); }
         ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
         ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = CL_EDGE; ctx.fill(); ctx.restore();
         ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = CL_RING; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = CL_FILL; ctx.fill();
         ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = CL_INK;
         ctx.fillText(String(it.n), it.x, it.y + 0.5);
+        if (pose) ctx.restore();
         if (live) {
           boxes.push([it.x - it.r, it.y - it.r, it.x + it.r, it.y + it.r]);
           drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
@@ -676,14 +693,14 @@ export class Globe {
       } else if (it.mini) {
         const f = pinFade(it.pin);
         ctx.globalAlpha = a * f;
-        cityDot(ctx, it.x, it.y, size * 0.7, 1.4);   // мини-точка страны: тот же крем с кантом, что у капли
+        posed(it.x, it.y, pinPose([it.pin]), false, () => cityDot(ctx, it.x, it.y, size * 0.7, 1.4));   // мини-точка страны: тот же крем с кантом, что у капли
         if (live) drawn.push({ x: it.x, y: it.y, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
       } else if (it.drop) {
         // v76: капля страны — тот же рисунок, что у «Хочу» в «Планах», v78 — кремовая; на общем виде меньше (Европа не сливается);
         // тап открывает страну; подписи у капли нет — страну подписывает атласный слой
-        const f = pinFade(it.pin), s = dropScale(R);
+        const f = pinFade(it.pin), s = dropScale(pi && pi.R ? pi.R : R);   // v104: на заставке — размер капли как на месте (без ступенек на переезде)
         ctx.globalAlpha = a * f;
-        placeDrop(ctx, it.x, it.y, s, PIN);
+        posed(it.x, it.y, pinPose([it.pin]), true, () => placeDrop(ctx, it.x, it.y, s, PIN));
         if (live) {
           boxes.push([it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1]);
           drawn.push({ x: it.x, y: it.y - 17 * s, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
@@ -694,8 +711,10 @@ export class Globe {
         const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
         ctx.globalAlpha = a * f;
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
-        if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
-        cityDot(ctx, it.x, it.y, sz, 1.5);
+        posed(it.x, it.y, pinPose([it.pin]), false, () => {
+          if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
+          cityDot(ctx, it.x, it.y, sz, 1.5);
+        });
         const e = it.r + 0.5;
         if (live) {
           boxes.push([it.x - e, it.y - e, it.x + e, it.y + e]);
@@ -729,9 +748,14 @@ export class Globe {
       ctx.globalAlpha = 1;
     }
     // 2б) при приближении — круглые миниатюры фото над пинами (до 12, ближние к центру важнее)
-    if ((dropMode || this._lvl == null) && R >= 900 && aMine > 0) this.drawThumbs(ctx, singles, boxes, blocked, drawn, aMine);
+    if ((dropMode || this._lvl == null) && R >= 900 && aMine > 0 && !this.pinIntro) this.drawThumbs(ctx, singles, boxes, blocked, drawn, aMine);
     // дом
-    for (const oh of this.oldHomes) this.drawOldHome(ctx, size, drawn, oh);
+    for (const oh of this.oldHomes) {   // v104: бывший дом на заставке проявляется так же, как пины
+      const p = introP(oh); ctx.globalAlpha = introAlpha(p);
+      const q = this.pinIntro && p < 1 ? this.project(oh.lon, oh.lat) : null;
+      posed(q ? q.x : 0, q ? q.y : 0, q ? { s: introScale(p), dy: 0 } : null, false, () => this.drawOldHome(ctx, size, drawn, oh));
+      ctx.globalAlpha = 1;
+    }
     if (this.home) this.drawHome(ctx, size, drawn);
     // места выбранной страны: одинаковые янтарные «капли» (остриё — в точке места);
     // места ближе 24 px сливаются в кружок с числом, при приближении раскрываются
@@ -767,7 +791,7 @@ export class Globe {
       }
     }
 
-    if (this.showLabels) {
+    if (this.showLabels && !this.pinIntro) {   // v104: на заставке подписей нет — только пины
       // 2в) «Планы»: название страны «Хочу» антиквой справа от капли (слева, если справа тесно)
       if (aWish > 0) {
         ctx.globalAlpha = aWish;
@@ -834,6 +858,25 @@ export class Globe {
 
   // v78: радиус дома — на ~2 px больше малого кластера (9 + кольцо 2): кружки «Пути» уступают ему место. v96: и на «Странах»/«Планах»
   homeR() { return 9; }
+  // v104: ход проявления пина на заставке, 0…1. pinIntro = { t, lands: [{ lon, lat, t, hit }], from, latest, dur, R, tail }:
+  // пин в точке, куда долетела дуга (ближе ~75 км), начинает проявляться в момент прилёта; к остальным дуги не летят —
+  // они начинают вразнобой между from и latest (порядок — по координатам, одинаковый от запуска к запуску).
+  // tail — после пропуска заставки тапом: недопроявленные пины доходят до конца за tail.dur
+  introProg(pin) {
+    const pi = this.pinIntro, key = pin.lon.toFixed(3) + ',' + pin.lat.toFixed(3);
+    pi.cache = pi.cache || new Map();
+    let st = pi.cache.get(key);
+    if (st == null) {
+      let best = null, bd = 0.012;
+      for (const l of pi.lands) { const d = angularDistance(l.lon, l.lat, pin.lon, pin.lat); if (d < bd) { bd = d; best = l; } }
+      if (best) { best.hit = true; st = Math.min(best.t, pi.latest); }
+      else { const h = Math.sin(pin.lon * 12.9898 + pin.lat * 78.233) * 43758.5453; st = pi.from + (h - Math.floor(h)) * (pi.latest - pi.from); }
+      pi.cache.set(key, st);
+    }
+    let p = Math.max(0, Math.min(1, (pi.t - st) / pi.dur));
+    if (pi.tail) p = Math.max(p, Math.min(1, (now0() - pi.tail.t0) / pi.tail.dur));
+    return p;
+  }
   // v94: дом — янтарный маяк с домиком (beaconHome); v96 (решение Романа) — на всех вкладках с глобусом, вместо розовой точки.
   // homePulse (0…1) — мягкий пульсирующий янтарный ореол заставки, гаснет к концу перехода
   drawHome(ctx, size, drawn) {

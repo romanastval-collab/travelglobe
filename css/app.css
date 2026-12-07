@@ -301,8 +301,10 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 #stats .facts { color: var(--ink-2); }
 
 /* ——— экран города */
-.backlink { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: 0 0 8px -4px; padding: 0 10px 0 4px; border-radius: 16px; color: var(--ink-2); font-size: 14px; font-weight: 500; }
-.backlink:active { background: var(--night-3); }
+/* v104: «назад» — одна стрелка-шеврон 30 px без подложки и без слова, цвет заголовков (песок); зона касания 44×44,
+   шеврон прижат к левому краю текста (кнопка сдвинута влево на −10 px); нажатие — тускнеет, как текстовые кнопки */
+.backlink { display: inline-flex; align-items: center; justify-content: flex-start; width: 44px; height: 44px; flex: none; margin: 0 0 0 -10px; padding: 0; border-radius: 0; background: none; color: var(--lived); transition: opacity .15s; }
+.backlink:active { background: none; opacity: .45; }
 .btn.secondary + .years-card, .cover.hero + input + .btn { margin-top: 10px; }
 
 /* ——— период «Жили» */
@@ -330,7 +332,6 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 
 /* экран города */
 .city-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 4px; }
-.city-top .backlink { margin: 0 0 0 -4px; }
 .city-top .acts { display: flex; gap: 8px; }
 .city-top .icon-btn { width: 36px; height: 36px; background: var(--night-3); -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink-2); position: relative; }
 .city-top .icon-btn::after, .ch .acts .icon-btn::after { content: ''; position: absolute; inset: -4px; }
@@ -360,7 +361,6 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 
 .seg button { color: var(--ink-2); }
 .rowwrap.focus > .row { background: rgba(243, 240, 234, 0.06); }
-.backlink { min-height: 44px; }
 .sec .act { position: relative; }
 .sec .act::after { content: ""; position: absolute; inset: -6px -4px; }
 
@@ -802,7 +802,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .prof-row > .dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--amber-ink); margin-right: -4px; }
 /* вложенный экран «Данные»: «‹ Профиль» слева, заголовок по центру; меню вкладок на месте */
 .sub-head { position: relative; display: flex; align-items: center; min-height: 44px; margin: -6px 0 0; }
-.sub-head .backlink { position: relative; z-index: 1; margin: 0 0 0 -4px; }
+.sub-head .backlink { position: relative; z-index: 1; }
 .sub-head .tab-title { position: absolute; left: 0; right: 0; text-align: center; font-size: 21px; letter-spacing: 0; pointer-events: none; }
 .prof.prof-sub > .sub-head + .list { margin-top: 16px; }
 .prof > .backup-out:not(:empty) { display: flex; flex-direction: column; gap: 10px; }
@@ -869,7 +869,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .note.home-now-note { padding-top: 0; color: var(--amber-ink); }
 .btn.del-home { width: 100%; margin-top: 18px; color: var(--danger); }
 .period label[hidden] { display: none; }
-/* v101: «Мои рекорды» (Профиль) — группы с тихой подписью над списком (как в Настройках iPhone, без капса);
+/* v101: «Рекорды» (Профиль) — группы с тихой подписью над списком (как в Настройках iPhone, без капса);
    строка: подпись слева, значение справа (флаг + название, под ним тихая строка — год, площадь, координаты) */
 .prof.prof-sub > .sub-head + .rec-group { margin-top: 12px; }
 .prof > .rec-group + .rec-group { margin-top: 22px; }
@@ -883,7 +883,6 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .rec-row .rv .v { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 16px; line-height: 1.25; color: var(--ink); font-variant-numeric: tabular-nums; }
 .rec-row .rv .vt { text-align: right; min-width: 0; }
 .rec-row .rv .vt .w { white-space: nowrap; }
-@media (max-width: 359px) { .sub-head.long .backlink > span:last-child { display: none; } }
 .rec-row .rv .fl { font-size: 18px; line-height: 1; flex: none; }
 .rec-row .rv .vs { margin-top: 2px; font-size: 13px; line-height: 1.3; color: var(--ink-3); }
 /* v102: «Только транзит» — iOS-переключатель в карточке страны «Был» (51×31, вкл — янтарь действия) */

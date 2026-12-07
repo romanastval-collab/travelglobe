@@ -10,7 +10,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '103';
+const VERSION = '104';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -39,6 +39,9 @@ const svg = { search: lineSvg('search', 18), share: lineSvg('share', 19), dots: 
 const icon = (name) => h('span', { html: svg[name], style: 'display:inline-flex' });
 // линейная иконка из общего набора: размер в px, толщина линии в сетке 28 (по умолчанию 1,8)
 const ico = (name, size = 18, w) => h('span', { style: 'display:inline-flex', html: lineSvg(name, size, w) });
+// v104: «назад» на вложенных экранах (Профиль: «Данные», «Где я жил», «Рекорды»; экран города) — одна стрелка-шеврон
+// в левом верхнем углу, без подложки и без слова: значок 30 px, зона касания 44×44, цвет заголовков (песок)
+const backBtn = (onclick) => h('button', { class: 'backlink', onclick, 'aria-label': 'Назад' }, ico('back', 30, 2.2));
 // v50: заголовок вкладки — один образец на всех вкладках (антиква 30 px; действие справа)
 function tabHead(title, { act, onAct, id } = {}) {
   return h('div', { class: 'sec tab-head', id }, h('h2', { class: 'tab-title' }, title),
@@ -51,7 +54,7 @@ function sec(title, { aside, act, onAct, id } = {}) {
 }
 // ————————————————————————————————— состояние
 let store, photos, globe, facts = {}, capitals = {}, popul = {}, areas = {};   // v90: capitals — iso2 → [широта, долгота] (data/capitals.json)
-// v101: popul, areas — iso2 → население и площадь, км² (data/population.json, data/area.json), для «Моих рекордов» в Профиле
+// v101: popul, areas — iso2 → население и площадь, км² (data/population.json, data/area.json), для «Рекордов» в Профиле
 const ui = { selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
 
 // Лёгкий отклик: на iPhone (iOS 18+) — через системный переключатель, на Android — vibrate.
@@ -116,7 +119,7 @@ async function boot() {
     getJSON('data/catalog.json'),
     getJSON('data/borders-lo.json'),
     getJSON('data/capitals.json').catch(e => { console.warn(e); return {}; }),   // нет файла — капля по старому правилу
-    getJSON('data/population.json').catch(e => { console.warn(e); return {}; }),   // v101: нет файла — в «Моих рекордах» нет строк про население
+    getJSON('data/population.json').catch(e => { console.warn(e); return {}; }),   // v101: нет файла — в «Рекордах» нет строк про население
     getJSON('data/area.json').catch(e => { console.warn(e); return {}; }),
   ]);
   facts = catJson.facts;
@@ -218,7 +221,11 @@ function introRoutes(cfg) {
     return routes;
   }
   const mine = [];
-  for (const c of store.countries) { if (c.status === 'wish') continue; for (const x of c.cities) mine.push([x.name, x.lon, x.lat]); }
+  // v104: на «Странах» дуги летят в капли стран (столица; нет координат — главный город): долетела — капля проявляется.
+  // Подпись — город столицы, если я в нём был, иначе без подписи
+  const drops = globe && globe.dropMode ? globe.pins.filter(p => !p.atHome && (p.capDrop || p.key) && p.lat != null) : [];
+  if (drops.length >= 3) for (const p of drops) mine.push([p.label || '', p.lon, p.lat]);   // меньше 3 капель — как раньше, мои города
+  else for (const c of store.countries) { if (c.status === 'wish') continue; for (const x of c.cities) mine.push([x.name, x.lon, x.lat]); }
   const pool = mine.length >= 3 || !store.data.home ? mine : INTRO_FALLBACK;
   const sorted = pool.map(p => ({ p, d: angularDistance(home.lon, home.lat, p[1], p[2]) })).filter(o => o.d > 0.04).sort((a, b) => b.d - a.d);
   const pick = [];
@@ -235,8 +242,8 @@ function introRoutes(cfg) {
   const step = Math.min(70, 1250 / list.length);
   // подписи: самые дальние в своих направлениях, не больше cfg.labels
   const byFar = [...list].sort((x, y) => y.d - x.d), lab = new Set();
-  for (const o of byFar) { if (lab.size >= cfg.labels) break; if (o.own && [...lab].every(q => Math.abs(Math.sin((q.br - o.br) / 2)) > 0.12)) lab.add(o); }
-  const routes = list.map((o, i) => ({ name: o.p[0], a, b: toVec(o.p[1], o.p[2]), t0: 150 + i * step, dur: 560 + o.d * 140, kind: 'home', label: lab.has(o), own: o.own }));
+  for (const o of byFar) { if (lab.size >= cfg.labels) break; if (o.own && o.p[0] && [...lab].every(q => Math.abs(Math.sin((q.br - o.br) / 2)) > 0.12)) lab.add(o); }
+  const routes = list.map((o, i) => ({ name: o.p[0], a, b: toVec(o.p[1], o.p[2]), lon: o.p[1], lat: o.p[2], t0: 150 + i * step, dur: 560 + o.d * 140, kind: 'home', label: lab.has(o), own: o.own }));
   if (cfg.net) {
     // перелёты между своими городами — после того, как веер раскрылся
     const own = pick.slice(0, nOwn), used = new Set();
@@ -311,7 +318,8 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   for (const L of landed) {
     const p = Math.min(1, L.since / 650);
     if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
-    ctx.globalAlpha = fade; ctx.fillStyle = '#F4D6B0'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill();
+    // v104: где уже проявляется пин глобуса (r.hit), своей точки заставки нет — пин и есть посадка
+    if (!L.r.hit) { ctx.globalAlpha = fade; ctx.fillStyle = '#F4D6B0'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill(); }
   }
   // дом (розовая точка — только если дом указан)
   const hp = store.data.home ? globe.project(store.data.home.lon, store.data.home.lat) : { visible: false };
@@ -328,7 +336,7 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   // подписываем свои города в порядке прилёта: кто сел раньше, тот и держит место (без мигания)
   let nLab = 0;
   for (const L of [...landed].sort((a, b) => b.since - a.since)) {
-    if (!L.r.own || nLab >= (cfg.labels || 9)) continue;
+    if (!L.r.own || !L.r.name || nLab >= (cfg.labels || 9)) continue;
     const a = Math.min(1, L.since / 300); if (a <= 0) continue;
     const tw = ctx.measureText(L.r.name).width;
     let lx = null, bx;
@@ -381,7 +389,8 @@ async function runIntro() {
   const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A;
   const sp = $('#splash');
   sp.dataset.v = INTRO_V;
-  globe.noPins = true;              // заставка — всегда глобус, без кружков городов (дом — есть)
+  // v104: пины видны и на заставке — каждый проявляется, когда до него долетела дуга (globe.pinIntro); подписей нет
+  globe.noPins = false;
   globe.home = store.data.home; globe.homePulse = 0;
   let skip; const skipped = new Promise(r => { skip = r; });
   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
@@ -393,6 +402,10 @@ async function runIntro() {
   const L = globeLayout(sheet.snaps[target]);
   const home = introHub() || NO_HUB;
   const routes = reduce ? [] : introRoutes(cfg);
+  // v104: время на заставке, когда дуга садится (часы дуг идут в 1,5 раза медленнее, с 1080 мс). Пины без дуги — вразнобой
+  // 2400…3475 мс, каждый за 500 мс, к концу переезда (IT.M1) все на месте. «Уменьшение движения» — пины сразу, без проявления
+  for (const r of routes) r.t = 1080 + 1.5 * (r.t0 + r.dur);
+  globe.pinIntro = reduce ? null : { t: 0, lands: routes.filter(r => r.kind === 'home' && r.lon != null), from: 2400, latest: IT.M1 - 500, dur: 500, R: L.baseR };
   // финальная долгота — между домом и своими городами (как считает приложение)
   let vx = 3 * Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = 3 * Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
   for (const r of routes) if (r.kind === 'home') { vx += r.b[0] * 0.5; vy += r.b[1] * 0.5; }
@@ -443,6 +456,8 @@ async function runIntro() {
         // свет катится по Земле с востока (справа сверху — оттуда, где встаёт солнце)
         // (ровно и неторопливо: линия рассвета проходит видимый край Земли за ~2 с, без рывка в середине)
         if (earth) earth.sunrise = sunOn && t < 2600 ? [0.75, 0.66, -1.1 + 2.1 * eOut(seg01(t, 250, 2600), 1.6)] : null;
+        // v104: пины идут по часам заставки; пропустили тапом — недопроявленные доходят за 350 мс (без скачка)
+        if (globe.pinIntro) { if (!done) globe.pinIntro.t = t; else if (!globe.pinIntro.tail) globe.pinIntro.tail = { t0: performance.now(), dur: 350 }; }
         applyGlobeLayout(); globe.frame(); globe.dirty = true;
         // маршруты — когда свет дошёл до дома; гаснут с переездом
         drawIntroArcs(ctx, routes, Math.max(0, (t - 1080) / 1.5), dpr, 1 - seg01(t, IT.M0, IT.M0 + 750), cfg);
@@ -474,12 +489,9 @@ async function runIntro() {
   sp.style.pointerEvents = 'none';
   document.body.classList.remove('intro');
   globe.noPins = false; globe.homePulse = 0; globe.dirty = true;
-  // v60 (motion.md п.4): пины не появляются одним кадром — зажигаются волной от дома: задержка 0–250 мс по расстоянию,
-  // каждый проявляется за 300 мс; при «уменьшении движения» — все вместе за 200 мс
-  { const hc = introHub() || NO_HUB; let maxD = 0;
-    for (const p of globe.pins) maxD = Math.max(maxD, angularDistance(hc.lon, hc.lat, p.lon, p.lat));
-    globe.pinsWave = reduce ? { t0: performance.now(), home: null, maxD: 1, spread: 0, fade: 200, dur: 220 }
-      : { t0: performance.now(), home: hc, maxD: maxD || 1, spread: 250, fade: 300, dur: 580 }; }
+  // v104: пины уже на месте — проявились на заставке (волны после заставки, v60, больше нет); после пропуска тапом
+  // pinIntro.tail доводит недопроявленные и сам снимается
+  if (globe.pinIntro && !globe.pinIntro.tail) globe.pinIntro = null;
   if (reduce) { statsShown = true; renderStats(); }
   snapTo(target);                                       // шторка с плитками выезжает в хвосте заставки (до 4,5 с)
   setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
@@ -1447,24 +1459,21 @@ function pathView() {
   const sw = () => (W - L - R - STUB) / (P.Y1 - B0 + 1);
   const X = y => y < B0 ? L + (y - A0 + .5) / Math.max(1, B0 - A0) * STUB : L + STUB + (y - B0 + .5) * sw();   // середина ячейки года
   const yearAt = cx => cx < L + STUB ? Math.min(B0 - 1, A0 + Math.floor(Math.max(0, cx - L) / STUB * (B0 - A0))) : B0 + Math.floor((cx - L - STUB) / sw());
-  // дома (v100: из истории домов) — тонкие полосы сверху; пересекаются по годам — раскладываются по строкам
-  const homesY = homePeriods().filter(p => p.h.from).map(p => ({ ...p, to: p.to === Infinity ? P.Y1 : Math.max(p.from, p.to) }));
-  { const ends = []; for (const p of homesY) { let k = ends.findIndex(e => e < p.from); if (k < 0) k = ends.length; ends[k] = p.to; p.lane = k; } }
-  const lvRows = homesY.length ? Math.max(...homesY.map(p => p.lane)) + 1 : 0;
-  // высота: строки домов (LB) + запас под флаги-бусины (центр на 30 px выше ступени) + сама кривая + ось 30. v60: 1–2 года — кривая ниже
-  const LB = lvRows ? 2 + lvRows * 17 : 0, PLOT = P.byYear.size <= 2 ? 64 : 150, PLOT_MIN = P.byYear.size <= 2 ? 48 : 84;
+  // v104 (решение Романа): полос домов («жил · Ашхабад», «живу · Москва») над графиком больше нет — их место отдано кривой
+  // (PLOT 150 → 180). Высота: запас под флаги-бусины (центр на 30 px выше ступени) + кривая + ось 30. v60: 1–2 года — кривая ниже
+  const PLOT = P.byYear.size <= 2 ? 64 : 180, PLOT_MIN = P.byYear.size <= 2 ? 48 : 84;
   // v101: шторка посередине — график целиком над капсулой вкладок (ось лет не уходит под меню). Места мало — сначала ниже кривая
-  // (до PLOT_MIN), потом меньше запас над ней (флаги поздних лет ложатся на полосы домов), потом кривая до 44 px
+  // (до PLOT_MIN), потом меньше запас над ней (до 40 px), потом кривая до 44 px
   const sizes = (avail) => {
-    let hr = 50, pl = Math.min(PLOT, avail - LB - 30 - hr);
-    if (pl < PLOT_MIN) { pl = PLOT_MIN; hr = Math.max(lvRows ? 18 : 40, avail - LB - 30 - pl); pl = Math.max(Math.min(44, PLOT_MIN), Math.min(PLOT_MIN, avail - LB - 30 - hr)); }
+    let hr = 50, pl = Math.min(PLOT, avail - 30 - hr);
+    if (pl < PLOT_MIN) { pl = PLOT_MIN; hr = Math.max(40, avail - 30 - pl); pl = Math.max(Math.min(44, PLOT_MIN), Math.min(PLOT_MIN, avail - 30 - hr)); }
     // v103: и так не влезает (низкий экран, 320×568: середина шторки — 284 px) — кривая ещё ниже (до 24 px), потом меньше
-    // запас (до 10 px с домами, 24 без), чтобы ось лет не уходила под капсулу. Экраны от 667 px высотой сюда не доходят
-    if (LB + hr + pl + 30 > avail) {
-      pl = Math.max(24, avail - LB - 30 - hr);
-      hr = Math.max(lvRows ? 10 : 24, Math.min(hr, avail - LB - 30 - pl));
+    // запас (до 24 px), чтобы ось лет не уходила под капсулу. Флаги, которым мало запаса, уходят под ступеньку или вбок (ниже)
+    if (hr + pl + 30 > avail) {
+      hr = 24;
+      pl = Math.max(24, avail - 30 - hr);
     }
-    return { TOPv: LB + hr, CH: LB + hr + pl + 30 };
+    return { TOPv: hr, CH: hr + pl + 30 };
   };
   const fitH = () => {
     const sh = $('#sheet'), sb = $('#sheet-body');
@@ -1490,23 +1499,11 @@ function pathView() {
     let news = all ? [] : (P.byYear.get(year) || []);
     const fi = pathState?.focus ? news.findIndex(c => c.id === pathState.focus) : -1;
     if (fi >= 0) news = news.slice(0, fi + 1);
-    // дома: тонкие янтарные полосы сверху, по строке на пересекающиеся периоды; подпись — над полосой, городом дома
-    const labEnd = [];
-    for (const p of homesY) {
-      const yk = 16 + p.lane * 17, on = all || p.from <= year;
-      const x0 = X(Math.max(A0, p.from)) - (p.from >= B0 ? sw() / 2 : 0), x1 = X(Math.min(P.Y1, p.to)) + (p.to >= B0 ? sw() / 2 : 0);
-      S += `<rect x="${x0}" y="${yk}" width="${Math.max(4, x1 - x0)}" height="3" rx="1.5" fill="${AMB}" fill-opacity="${on ? .85 : .3}"/>`;
-      const t = `${homeIsNow(p.h) ? 'живу' : gw('жили', 'жил', 'жила')} · ${p.h.city}`, tw = t.length * 5.9;
-      const tx = Math.max(L, Math.min(x0, W - R - tw));
-      if (tx < (labEnd[p.lane] ?? -99) + 8) continue;
-      labEnd[p.lane] = tx + tw;
-      S += `<text x="${tx}" y="${yk - 4}" fill="${AMB}" fill-opacity="${on ? 1 : .5}" font-size="11">${esc(t)}</text>`;
-    }
     const tl = `${total} ${plural(total, 'страна', 'страны', 'стран')}`, labW = tl.length * 6.2;
     const labLeft = !all && xc + news.length * BEAD / 2 > W - R - labW - 8 && (news.length > 0 || yc - Yc(total) < 16);   // бегунок или флаги под подписью — подпись влево
     S += `<line x1="${L}" x2="${W - R}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="${CRM}" stroke-opacity=".1" stroke-dasharray="3 4"/>`;
-    // v103: запас над кривой меньше 16 px (низкий экран) — подпись итога под пунктиром, иначе легла бы на полосу дома
-    S += `<text x="${labLeft ? L : W - R}" y="${lvRows && TOPv - LB < 16 ? Yc(total) + 14 : Yc(total) - 6}" fill="${MUT}" font-size="11.5" text-anchor="${labLeft ? 'start' : 'end'}">${tl}</text>`;
+    // v103: запас над кривой меньше 16 px — подпись итога под пунктиром, иначе вылезла бы за верх графика
+    S += `<text x="${labLeft ? L : W - R}" y="${TOPv < 16 ? Yc(total) + 14 : Yc(total) - 6}" fill="${MUT}" font-size="11.5" text-anchor="${labLeft ? 'start' : 'end'}">${tl}</text>`;
     S += `<line x1="${L}" x2="${W - R}" y1="${BASE}" y2="${BASE}" stroke="${CRM}" stroke-opacity=".1"/>`;
     // ступени: подъём — у левого края ячейки года; в сжатом отрезке — в его точке
     let d = `M${L},${Yc(0)}`, past = d;
@@ -1538,15 +1535,17 @@ function pathView() {
         const cap = Math.max(3, Math.min(6, Math.floor((W - L - R) / BEAD) - 1));
         const shown = news.length > cap ? news.slice(0, cap - 1) : news, more = news.length - shown.length, k = shown.length + (more ? 1 : 0);
         let bx = Math.max(19, Math.min(W - 19 - (k - 1) * BEAD, xc - (k - 1) * BEAD / 2));
-        // v103: флаги над ступенькой (кружок r=17, центр на 30 px выше) налезли бы на полосы домов (низкий экран: запас над
-        // кривой меньше 50 px). Тогда — под ступенькой, в заливке (число стран — над кружком), если там есть место; иначе —
-        // сбоку от бегунка (во второй половине графика — слева, в первой — справа), сразу под полосами; некуда — как было
+        // флаги — над ступенькой (кружок r=17, центр на 30 px выше). v104: полос домов нет, но флаги не вылезают за верх графика
+        // (на строки карточки; низкий экран, 320×568: запас над кривой меньше 47 px). Тогда — под ступенькой, в заливке (число
+        // стран — над кружком), если там есть место; иначе — сбоку от бегунка (во второй половине — слева, в первой — справа),
+        // у верха графика; некуда — прижаты к верху графика
         let by = yc - 30;
-        if (lvRows && by - 17 < LB + 1) {
-          const lo = Math.min(yc + 40, BASE - 19), sy = Math.max(LB + 18, by), gw = (k - 1) * BEAD;
+        if (by - 17 < 1) {
+          const lo = Math.min(yc + 40, BASE - 19), sy = 18, gw = (k - 1) * BEAD;
           const lx = xc - 49 - gw, rx = xc + 49, okL = lx >= 19, okR = rx + gw <= W - 19;
           if (lo - 17 >= yc + 7) { by = lo; below = true; }
           else if (sy + 17 <= BASE + 2 && (okL || okR)) { by = sy; bx = okL && (xc >= W / 2 || !okR) ? lx : rx; }
+          else by = 18;
         }
         shown.forEach((c, i) => { S += bead(bx + i * BEAD, by, c.iso2, pop && (i === shown.length - 1 || key.split(':')[0] !== drawn.split(':')[0])); });
         if (more) S += `<text x="${bx + shown.length * BEAD}" y="${by + 5}" fill="#AAB7CA" font-size="13" font-weight="600" text-anchor="middle">+${more}</text>`;
@@ -2207,7 +2206,7 @@ function summaryView() {
     // v48: массовый импорт фото переехал из Профиля сюда; когда фото уже есть — тихой строкой в конце вкладки
     const morePhotos = photos.count() > 0 && store.countries.length > 0 ? [sec('Фото'), h('button', { class: 'row single', onclick: importPhotos },
       h('span', { class: 'lead', style: 'color:var(--ink-2)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Страна и\u00A0город определятся по\u00A0геометке')), h('span', { class: 'chev', html: svg.chev }))] : null;
-    // v101 (решение Романа): «Крайние точки» переехали в Профиль → «Мои рекорды»
+    // v101 (решение Романа): «Крайние точки» переехали в Профиль → «Рекорды»
     if (morePhotos) main.append(...morePhotos);
   }
 
@@ -2390,14 +2389,14 @@ function cityView(c, x) {
   const wrap = h('div');
   const back = () => { ui.cityView = null; renderSheet(); $('#sheet-body').scrollTop = ui.countryScroll || 0; flyToCountry(c.id); };
   wrap.append(h('div', { class: 'city-top' },
-    h('button', { class: 'backlink', onclick: back, 'aria-label': `Назад: ${c.name}` }, ico('back', 18), h('span', null, flag(c.iso2) + ' ' + c.name)),
+    backBtn(back),
     h('div', { class: 'acts' },
       h('button', { class: 'icon-btn', 'aria-label': 'Поделиться', onclick: () => openCityShare(c, x), html: svg.share }),
       h('button', { class: 'icon-btn', 'aria-label': 'Ещё', onclick: () => cityMenu(c, x), html: svg.dots }))));
 
   const cp = photos.forCity(c.id, x.name);
   const ys = x.years || [];
-  const parts = [];
+  const parts = [flag(c.iso2) + '\u00A0' + c.name];   // v104: страна была подписью у «‹» — теперь первая в строке под названием
   if (cp.length) parts.push(`${cp.length}\u00A0фото`);
   if (store.isHome(x)) parts.push('здесь ваш дом');
   // 05.12: год — одна простая строка под названием, открывает выбор года: «2019 · изменить» / «Год не указан · отметить»
@@ -4070,9 +4069,9 @@ function profileContent() {
       // v100: «Дом» → «Где я жил»: история домов (нынешний и прошлые), справа «Москва · ещё 2»
       (() => { const hs = homesOrdered(), v = hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё\u00A0${hs.length - 1}` : '') : 'Не указано';
         return profTile('home', homesTitle(), v, () => openProfPage('homes'), { cls: 'prof-homes' }); })()),
-    // v101: «Мои рекорды» — справа число строк на экране рекордов; без стран строки нет
+    // v101: «Рекорды» — справа число строк на экране рекордов; без стран строки нет
     store.countryCount ? h('div', { class: 'list prof-rows' }, (() => { const n = myRecords().reduce((s, g) => s + g[1].length, 0);
-      return profTile('records', 'Мои рекорды', n ? String(n) : null, () => openProfPage('records'), { cls: 'prof-records' }); })()) : null,
+      return profTile('records', 'Рекорды', n ? String(n) : null, () => openProfPage('records'), { cls: 'prof-records' }); })()) : null,
     // v91: копия, восстановление и удаление — на экране «Данные»; янтарная точка — давно не было копии (как на вкладке)
     h('div', { class: 'list prof-rows' },
       (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);   // на узком экране (320 px) слово «копия» прячется: «• 20 дней назад»
@@ -4083,7 +4082,7 @@ function profileContent() {
     h('div', { class: 'note prof-foot', style: 'text-align:center' }, `World, версия ${VERSION} · границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— © участники OpenStreetMap`),
   ];
 }
-// ——— v101 (решение Романа): «Мои рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»
+// ——— v101 (решение Романа): «Рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»
 // (страны «Хочу» не считаются), транзитные страны (v102: «Только транзит») и их города — тоже нет. Километров нет (решение Романа).
 // Разделы: Охват / Крайние точки / Страны / Время; пустое не показываем (мало данных — меньше строк)
 const HEMI = ['Северное', 'Южное', 'Западное', 'Восточное'];
@@ -4170,9 +4169,9 @@ function recordsContent() {
     // название переносится только по пробелам: «Сейшельские о-ва» не рвётся на «о-» и «ва»
     h('div', { class: 'rv' }, h('div', { class: 'v' }, r.fl ? h('span', { class: 'fl' }, flag(r.fl)) : null, h('span', { class: 'vt' }, ...String(r.v).split(' ').flatMap((w, i) => [i ? ' ' : null, h('span', { class: 'w' }, w)]).filter(Boolean))), r.vs ? h('div', { class: 'vs' }, r.vs) : null));
   return [
-    h('div', { class: 'sub-head long' },   // long: на узком экране (320 px) у «‹» нет подписи — длинный заголовок не налезает
-      h('button', { class: 'backlink', onclick: () => openProfPage(null), 'aria-label': 'Назад: Профиль' }, ico('back', 18), h('span', null, 'Профиль')),
-      h('h2', { class: 'tab-title' }, 'Мои рекорды')),
+    h('div', { class: 'sub-head' },
+      backBtn(() => openProfPage(null)),
+      h('h2', { class: 'tab-title' }, 'Рекорды')),
     ...(groups.length ? groups.map(([t, rows]) => h('section', { class: 'rec-group', 'aria-label': t }, h('div', { class: 'rec-cap' }, t), h('div', { class: 'list prof-rows rec-list' }, rows.map(row))))
       : [h('div', { class: 'note prof-note' }, 'Добавьте страны и\u00A0города, где вы были,\u00A0— рекорды посчитаются сами.')]),
   ];
@@ -4196,7 +4195,7 @@ function homesContent() {
       h('span', { class: 'chev', html: svg.chev })); };
   return [
     h('div', { class: 'sub-head' },
-      h('button', { class: 'backlink', onclick: () => openProfPage(null), 'aria-label': 'Назад: Профиль' }, ico('back', 18), h('span', null, 'Профиль')),
+      backBtn(() => openProfPage(null)),
       h('h2', { class: 'tab-title' }, homesTitle())),
     hs.length ? h('div', { class: 'list prof-rows homes-list' }, hs.map(row)) : null,
     h('div', { class: 'list prof-rows' }, h('button', { class: 'row prof-row add-home', onclick: addHomeCity },
@@ -4289,7 +4288,7 @@ function dataContent() {
   }, { cls: 'save-backup', chev: false });
   return [
     h('div', { class: 'sub-head' },
-      h('button', { class: 'backlink', onclick: () => openProfPage(null), 'aria-label': 'Назад: Профиль' }, ico('back', 18), h('span', null, 'Профиль')),
+      backBtn(() => openProfPage(null)),
       h('h2', { class: 'tab-title' }, 'Данные')),
     h('div', { class: 'list prof-rows' },
       saveRow,
