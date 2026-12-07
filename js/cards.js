@@ -3,23 +3,24 @@
 // (кромка-пластик, глянец, перфорация), без прозрачных полей (Telegram заливает прозрачность белым — v42).
 // Страна, город и «Советы» — с общим подвалом: линия, янтарное «World» антиквой слева, справа год / координаты / кто советует.
 import { Globe, cityDot, placeDrop, placeCluster } from './globe.js';
+import { T, rgba as trgba } from './theme.js';   // v107: карточки — те же токены, что приложение
 import { flag, allYears, firstYear, plural, CONTINENTS, isTransit } from './store.js';
 
 const W = 1000, H = 1520;   // = PW×PH паспорта
 const X0 = 64;               // левое поле текста — как у паспорта
 const FOOT = H - 132;        // линия (перфорация) подвала
 const TB = FOOT - 44;        // нижняя граница текстового блока
-const SERIF = 'Cormorant, Georgia, serif';
-const SANS = 'Onest, -apple-system, system-ui, sans-serif';
+const SERIF = 'Manrope, -apple-system, system-ui, sans-serif';   // v107: Manrope везде
+const SANS = 'Manrope, -apple-system, system-ui, sans-serif';
 // палитра карточек = палитра приложения (DESIGN.md)
-const C = { bg0: '#1C2541', bg1: '#0B132B', bg2: '#0B132B', ink: '#F3F0EA', sand: '#F4D6B0', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', line: 'rgba(243, 240, 234,0.08)' };
+const C = { bg0: '#161921', bg1: '#06070B', bg2: '#06070B', ink: T.text.ink, sand: T.text.ink, ink2: T.text.ink2, ink3: '#8A92A0', amber: T.accent.ink, line: 'rgba(242,244,248,0.08)' };
 
 // временные холсты обнуляем сразу после использования: iOS держит их память до сборки мусора и после нескольких «Поделиться» рисует пустые карточки
 export const freeCanvas = (...cs) => { for (const c of cs) if (c && 'width' in c) { try { c.width = c.height = 0; } catch { } } };
 // фото из IndexedDB → картинка для canvas; закрываем сразу после рисования
 async function drawPhoto(ctx, blob, f) { const img = await createImageBitmap(blob); try { f(img); } finally { if (img.close) img.close(); } }
 async function fontsReady() {
-  try { await Promise.all(['500 64px Cormorant', '600 64px Cormorant', '400 32px Onest', '600 32px Onest'].map(f => document.fonts.load(f))); } catch { }
+  try { await Promise.all(['500 64px Manrope', '700 64px Manrope', '400 32px Manrope', '600 32px Manrope'].map(f => document.fonts.load(f))); } catch { }
 }
 function base() {
   const c = document.createElement('canvas');
@@ -50,7 +51,7 @@ function factLine(ctx, items, x, y, size = 38) {
 // справа — год, координаты или «советует Имя». Тот же кегль и цвет «World», что у паспорта, но в подвале.
 function footer(ctx, right, { perfLine = false } = {}) {
   if (perfLine) perf(ctx, FOOT);
-  else { ctx.fillStyle = 'rgba(243, 240, 234,0.14)'; ctx.fillRect(X0 - 4, FOOT, W - 2 * (X0 - 4), 1.5); }
+  else { ctx.fillStyle = 'rgba(242, 244, 248,0.14)'; ctx.fillRect(X0 - 4, FOOT, W - 2 * (X0 - 4), 1.5); }
   text(ctx, 'World', X0 - 2, H - 50, { font: `600 72px ${SERIF}`, color: C.amber });
   if (right) {
     ctx.save(); ctx.fontVariantNumeric = 'tabular-nums';
@@ -142,8 +143,8 @@ function countLines(ctx, s, maxW, maxLines, font) {
 }
 // цвета главной страны карточки: «Был» — янтарь (как на глобусе), Хочу — голубой пунктир (это сама «хочу»-страна)
 const STATUS = {
-  visited: { edge: '#F2A541', fill: 'rgba(242, 165, 65,0.18)' },
-  wish: { edge: '#5BC0DE', fill: 'rgba(91, 192, 222,0.20)', dash: [16, 11] },
+  visited: { edge: T.globe.frost, fill: trgba(T.globe.frost, 0.20) },
+  wish: { edge: T.wish, fill: trgba(T.wish, 0.20), dash: [16, 11] },
 };
 
 // Карта страны для «Поделиться»: спутник как в приложении; главная страна — самое заметное пятно, остальное приглушено
@@ -164,15 +165,15 @@ function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small, 
   const main = new Path2D();
   for (const r of rings.get(co.id) || []) g.ringPath(main, r, R, cx, cy);
   const veil = new Path2D(); veil.rect(0, 0, W, H); veil.addPath(main);
-  ctx.fillStyle = snap ? 'rgba(11, 19, 43,0.42)' : 'rgba(11, 19, 43,0.35)'; ctx.fill(veil, 'evenodd');
+  ctx.fillStyle = snap ? 'rgba(6, 7, 11,0.42)' : 'rgba(6, 7, 11,0.35)'; ctx.fill(veil, 'evenodd');
   const st = STATUS[co.status] || STATUS.visited;
   ctx.lineJoin = 'round';
   ctx.fillStyle = st.fill; ctx.fill(main);
-  ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = 10; ctx.stroke(main);   // тёмная подложка: контур читается на любой земле
+  ctx.strokeStyle = 'rgba(6, 7, 11,0.55)'; ctx.lineWidth = 10; ctx.stroke(main);   // тёмная подложка: контур читается на любой земле
   ctx.strokeStyle = st.edge; ctx.lineWidth = 4.5; if (st.dash) ctx.setLineDash(st.dash); ctx.stroke(main); ctx.setLineDash([]);
   if (small) {   // контур страны меньше пальца (Ватикан, Монако) — обводим кружком по центру контура
     const p = g.project(mark?.lon ?? lon, mark?.lat ?? lat);
-    ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(p.x, p.y, 42, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(6, 7, 11,0.55)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(p.x, p.y, 42, 0, 7); ctx.stroke();
     ctx.strokeStyle = st.edge; ctx.lineWidth = 4.5; if (st.dash) ctx.setLineDash([12, 9]); ctx.stroke(); ctx.setLineDash([]);
   }
   // города — кремовые точки с ночным кантом, как на глобусе (v78: круг = город)
@@ -201,7 +202,7 @@ const CONT_ORDER = ['europe', 'asia', 'africa', 'northAmerica', 'southAmerica', 
 // Тогда карточка прямоугольная, скругление — только кромкой внутри, вырезы-перфорация — тёмные «пробитые» полукруги.
 const PW = 1000, PH = 1520, PRAD = 56, PEX = PH - 1400;
 let SQ = false;   // рисуем «квадратную» карточку (формат card)
-const PC = { n0: '#0B132B', n1: '#1C2541', ink: '#F3F0EA', ink2: '#AAB7CA', ink3: '#8A9AB3', amber: '#F2A541', sand: '#F4D6B0' };
+const PC = { n0: '#06070B', n1: '#161921', ink: T.text.ink, ink2: T.text.ink2, ink3: '#8A92A0', amber: T.accent.ink, sand: T.text.ink };
 const prnd = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
 let noiseCv = null;
 function noise() {   // тонкая «бумажная» фактура пластика
@@ -268,7 +269,7 @@ function gloss(ctx, notch) {
   ctx.fillStyle = ctx.createPattern(noise(), 'repeat'); ctx.fillRect(0, 0, PW, PH); ctx.restore();
   // глубина: края чуть темнее середины — карточка «выпуклая»
   g = ctx.createRadialGradient(PW / 2, PH * 0.42, PW * 0.45, PW / 2, PH * 0.5, PH * 0.78);
-  g.addColorStop(0, 'rgba(4,8,22,0)'); g.addColorStop(1, 'rgba(4,8,22,0.28)');
+  g.addColorStop(0, 'rgba(4,5,8,0)'); g.addColorStop(1, 'rgba(4,5,8,0.28)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
   // v72: «билетные» вырезы (punches) на прямоугольной карточке убраны; перфорация линией в подвале осталась
   g = ctx.createLinearGradient(0, 0, 0, PH);   // кромка: светлая сверху, гаснет книзу
@@ -293,14 +294,14 @@ function pshadow(ctx, notch, soft = false) {
   ctx.restore();
 }
 function perf(ctx, N) {
-  ctx.strokeStyle = 'rgba(243,240,234,0.24)'; ctx.lineWidth = 3; ctx.setLineDash([2, 13]); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(242,244,248,0.24)'; ctx.lineWidth = 3; ctx.setLineDash([2, 13]); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(44, N); ctx.lineTo(PW - 44, N); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
 }
 // растворение снизу: глобус гаснет в ночь от y0 до y1
 function dissolve(ctx, y0, y1, a = 0.94) {
   const g = ctx.createLinearGradient(0, y0, 0, y1);
-  g.addColorStop(0, 'rgba(11,19,43,0)'); g.addColorStop(0.45, `rgba(11,19,43,${a * 0.6})`); g.addColorStop(1, `rgba(11,19,43,${a})`);
-  ctx.fillStyle = g; ctx.fillRect(0, y0, PW, y1 - y0); ctx.fillStyle = `rgba(11,19,43,${a})`; ctx.fillRect(0, y1, PW, PH - y1);
+  g.addColorStop(0, 'rgba(6,7,11,0)'); g.addColorStop(0.45, `rgba(6,7,11,${a * 0.6})`); g.addColorStop(1, `rgba(6,7,11,${a})`);
+  ctx.fillStyle = g; ctx.fillRect(0, y0, PW, y1 - y0); ctx.fillStyle = `rgba(6,7,11,${a})`; ctx.fillRect(0, y1, PW, PH - y1);
 }
 // г2: перфорация у самого низа — отрывной корешок только с флагами; глобус проходит через всю верхнюю часть
 function passG2(ctx, d, globe, soft = false) {
@@ -309,14 +310,14 @@ function passG2(ctx, d, globe, soft = false) {
   const gx = 500, gy = 650 + PEX * 0.55, gR = GR;   // v42: карточка выше на PEX — глобус крупнее и ниже
   pshadow(ctx, N, soft); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   let g = ctx.createLinearGradient(0, 0, 0, PH);
-  g.addColorStop(0, '#2B3A63'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
+  g.addColorStop(0, '#1A2032'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-  g = ctx.createRadialGradient(gx, gy, 40, gx, gy, gR * 1.6); g.addColorStop(0, 'rgba(217,119,6,0.15)'); g.addColorStop(1, 'rgba(217,119,6,0)');
+  g = ctx.createRadialGradient(gx, gy, 40, gx, gy, gR * 1.6); g.addColorStop(0, trgba(T.accent.base, 0.14)); g.addColorStop(1, trgba(T.accent.base, 0));
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
   if (globe) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, N); ctx.clip(); ctx.drawImage(globe, gx - 1.3 * gR, gy - 1.3 * gR, 2.6 * gR, 2.6 * gR); ctx.restore(); }
   dissolve(ctx, 860 + PEX + dy, 1200 + PEX + dy, 0.86);
   // шапка: вуаль сверху для читаемости
-  g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, 'rgba(22,31,62,0.92)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 300);
+  g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, 'rgba(14,16,22,0.92)'); g.addColorStop(1, 'rgba(14,16,22,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 300);
   // v92: фото профиля — кружок в янтарной рамке, как фото на странице паспорта. v93: с фото — фото слева, World справа.
   // v96 (решение Романа): имени на картинке нет совсем — только World (без фото — слева) и фото
   const AR = 62, ACX = 64 + AR, ACY = 118;
@@ -324,17 +325,17 @@ function passG2(ctx, d, globe, soft = false) {
     pt(ctx, 'World', PW - 62, 128, `600 88px ${SERIF}`, PC.amber, 'right');
     const im = d.avatar, k = Math.max(2 * AR / im.width, 2 * AR / im.height);
     ctx.save(); ctx.beginPath(); ctx.arc(ACX, ACY, AR, 0, 7); ctx.clip();
-    ctx.fillStyle = '#314462'; ctx.fillRect(ACX - AR, ACY - AR, 2 * AR, 2 * AR);
+    ctx.fillStyle = T.surface.raised; ctx.fillRect(ACX - AR, ACY - AR, 2 * AR, 2 * AR);
     ctx.drawImage(im, ACX - im.width * k / 2, ACY - im.height * k / 2, im.width * k, im.height * k); ctx.restore();
     ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = PC.amber; ctx.beginPath(); ctx.arc(ACX, ACY, AR + 5, 0, 7); ctx.stroke(); ctx.restore();
   } else pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, PC.amber);
   // «34 страны» по центру + строка фактов
   const y = 1094 + PEX + dy, nF = `600 180px ${SERIF}`, wF = `500 50px ${SANS}`, ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран');
   const x0 = 500 - (pwidth(ctx, ns, nF) + 18 + pwidth(ctx, ws, wF)) / 2;
-  ctx.save(); ctx.shadowColor = 'rgba(5,9,24,0.85)'; ctx.shadowBlur = 30;   // тень, чтобы цифра держалась на глобусе
+  ctx.save(); ctx.shadowColor = 'rgba(4,5,8,0.85)'; ctx.shadowBlur = 30;   // тень, чтобы цифра держалась на глобусе
   pt(ctx, ns, x0, y, nF, PC.sand); pt(ctx, ws, x0 + pwidth(ctx, ns, nF) + 18, y, wF, PC.ink2);
   ctx.shadowBlur = 16; if (d.facts.length) pfacts(ctx, d.facts, 500, y + 60, 32); ctx.restore();
-  g = ctx.createLinearGradient(0, N, 0, PH); g.addColorStop(0, '#141C3A'); g.addColorStop(1, PC.n0);
+  g = ctx.createLinearGradient(0, N, 0, PH); g.addColorStop(0, '#0F1118'); g.addColorStop(1, PC.n0);
   ctx.fillStyle = g; ctx.fillRect(0, N, PW, PH - N);
   perf(ctx, N);
   pflags(ctx, d.flags, PW / 2, N + Math.max(20, (PH - N - fc.rows * fc.cell) / 2 - 14), fc.cols, fc.cell);   // по центру корешка (на эталоне: 34 флага — отступ 26)
@@ -343,7 +344,7 @@ function passG2(ctx, d, globe, soft = false) {
 // фон-«ночь» для сторис/ленты: свет сверху, звёзды
 function night(ctx, W_, H_, seed) {
   const g = ctx.createRadialGradient(W_ / 2, H_ * 0.35, 0, W_ / 2, H_ * 0.4, H_ * 0.85);
-  g.addColorStop(0, '#26335A'); g.addColorStop(0.5, '#141C3A'); g.addColorStop(1, PC.n0);
+  g.addColorStop(0, '#191E2B'); g.addColorStop(0.5, '#0F1118'); g.addColorStop(1, PC.n0);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W_, H_);
   const r = prnd(seed);
   for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgba(255,255,255,${0.1 + r() * 0.35})`; ctx.beginPath(); ctx.arc(r() * W_, r() * H_, r() * 2 + 0.5, 0, 7); ctx.fill(); }
@@ -433,7 +434,7 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   }
   // мягкое затемнение под текстом — без перелома: несколько ступеней, карта уходит в ночь плавно
   const gy = textTop - 380, gr = ctx.createLinearGradient(0, gy, 0, H);
-  [[0, 0], [0.16, 0.22], [0.32, 0.55], [0.46, 0.8], [0.62, 0.9], [1, 0.94]].forEach(([o, a]) => gr.addColorStop(o, `rgba(11, 19, 43,${a})`));
+  [[0, 0], [0.16, 0.22], [0.32, 0.55], [0.46, 0.8], [0.62, 0.9], [1, 0.94]].forEach(([o, a]) => gr.addColorStop(o, `rgba(6, 7, 11,${a})`));
   ctx.fillStyle = gr; ctx.fillRect(0, gy, W, H - gy);
 
   let y = y0;
@@ -516,12 +517,12 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
     if (snap) g.textured = 'day';
     g.pins = []; g.render(); ctx.drawImage(cv, 0, 0); freeCanvas(snap, cv);
     cityDot(ctx, W / 2, cy, 13, 5);
-    ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(5, 10, 25,0.9)'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(4, 5, 8,0.9)'; ctx.lineJoin = 'round';
     const lab = ellipsis(ctx, x.name, ctx.font, W / 2 - 30 - 40); ctx.font = `600 34px ${SANS}`;   // v72: подпись у пина — до края
     ctx.strokeText(lab, W / 2 + 30, cy + 12); ctx.fillStyle = C.ink; ctx.fillText(lab, W / 2 + 30, cy + 12); ctx.restore();
   }
   const g = ctx.createLinearGradient(0, top * 0.55, 0, top + 2);
-  g.addColorStop(0, 'rgba(11, 19, 43,0)'); g.addColorStop(1, C.bg1);
+  g.addColorStop(0, 'rgba(6, 7, 11,0)'); g.addColorStop(1, C.bg1);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, top + 2);
 
   // текстовый блок прижат к подвалу
@@ -563,7 +564,7 @@ function tipsRows(ps, avail) {
 // пин с номером: номер в головке «капли» совпадает с номером в списке
 function numDrop(ctx, x, y, n, s) {
   placeDrop(ctx, x, y, s);
-  ctx.fillStyle = '#F2A541'; ctx.beginPath(); ctx.arc(x, y - 18 * s, 4.2 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = T.accent.base; ctx.beginPath(); ctx.arc(x, y - 18 * s, 4.2 * s, 0, 7); ctx.fill();
   ctx.fillStyle = PC.n0; ctx.font = `700 ${Math.round((n > 9 ? 10 : 12) * s)}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(String(n), x, y - 17.6 * s); ctx.textBaseline = 'alphabetic';
 }
@@ -588,7 +589,7 @@ function tipsMap(ctx, { co, city, places, store, rings, photo, s, MH }) {
   if (snap) ctx.drawImage(snap, 0, 0, PW, MH);
   ctx.drawImage(cv, 0, 0, PW, MH);
   freeCanvas(snap, cv);
-  ctx.fillStyle = 'rgba(11, 19, 43,0.12)'; ctx.fillRect(0, 0, PW, MH);
+  ctx.fillStyle = 'rgba(6, 7, 11,0.12)'; ctx.fillRect(0, 0, PW, MH);
   ctx.restore();
   // группы ближе 60 px — веер вокруг центра группы, порядок по направлению к своей точке
   const S = 2.2, groups = [];
@@ -607,9 +608,9 @@ function tipsMap(ctx, { co, city, places, store, rings, photo, s, MH }) {
     const a0 = ord[0].a;
     ord.forEach((e, k) => { const a = a0 + (k / n) * 2 * Math.PI; pins.push({ o: e.o, x: mx + r * Math.cos(a), y: my + 24 + r * Math.sin(a), fan: true }); });
   }
-  ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(243, 240, 234,0.7)';
+  ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(242, 244, 248,0.7)';
   for (const P of pins) if (P.fan) { ctx.beginPath(); ctx.moveTo(P.o.x, P.o.y); ctx.lineTo(P.x, P.y); ctx.stroke(); }
-  for (const P of pins) if (P.fan) { ctx.fillStyle = PC.n0; ctx.beginPath(); ctx.arc(P.o.x, P.o.y, 5.5, 0, 7); ctx.fill(); ctx.fillStyle = '#F2A541'; ctx.beginPath(); ctx.arc(P.o.x, P.o.y, 3.6, 0, 7); ctx.fill(); }
+  for (const P of pins) if (P.fan) { ctx.fillStyle = PC.n0; ctx.beginPath(); ctx.arc(P.o.x, P.o.y, 5.5, 0, 7); ctx.fill(); ctx.fillStyle = T.accent.base; ctx.beginPath(); ctx.arc(P.o.x, P.o.y, 3.6, 0, 7); ctx.fill(); }
   ctx.restore();
   pins.sort((a, b) => a.y - b.y).forEach(P => numDrop(ctx, P.x, P.y, P.o.i + 1, S));
 }
@@ -631,19 +632,19 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   ctx.save(); ctx.translate(x0, y0); ctx.scale(s, s);
   pshadow(ctx, N, !!F.card); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   let g = ctx.createLinearGradient(0, 0, 0, PH);
-  g.addColorStop(0, '#2B3A63'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
+  g.addColorStop(0, '#1A2032'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
   ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
   try { tipsMap(ctx, { co, city, places: rows.length < ps.length ? ps.slice(0, rows.length) : ps, store, rings, photo, s, MH }); } catch (e) { console.warn(e); }
   // карта гаснет в ночь к названию города
   g = ctx.createLinearGradient(0, MH - 170, 0, MH + 30);
-  g.addColorStop(0, 'rgba(22,31,62,0)'); g.addColorStop(0.6, 'rgba(22,31,62,0.8)'); g.addColorStop(1, 'rgba(22,31,62,0.97)');
+  g.addColorStop(0, 'rgba(14,16,22,0)'); g.addColorStop(0.6, 'rgba(14,16,22,0.8)'); g.addColorStop(1, 'rgba(14,16,22,0.97)');
   ctx.fillStyle = g; ctx.fillRect(0, MH - 170, PW, 200);
-  g = ctx.createLinearGradient(0, MH + 30, 0, PH); g.addColorStop(0, 'rgba(22,31,62,0.97)'); g.addColorStop(1, PC.n0);
+  g = ctx.createLinearGradient(0, MH + 30, 0, PH); g.addColorStop(0, 'rgba(14,16,22,0.97)'); g.addColorStop(1, PC.n0);
   ctx.fillStyle = g; ctx.fillRect(0, MH + 30, PW, PH - MH - 30);
   // v59: «World» — в общем подвале внизу (как у карточек страны и города), «советует Имя» — справа в подвале
-  g = ctx.createLinearGradient(0, 0, 0, 160); g.addColorStop(0, 'rgba(22,31,62,0.35)'); g.addColorStop(1, 'rgba(22,31,62,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 160);
+  g = ctx.createLinearGradient(0, 0, 0, 160); g.addColorStop(0, 'rgba(14,16,22,0.35)'); g.addColorStop(1, 'rgba(14,16,22,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 160);
   // флаг и страна, название города антиквой, число мест
-  ctx.save(); ctx.shadowColor = 'rgba(5,9,24,0.85)'; ctx.shadowBlur = 20;
+  ctx.save(); ctx.shadowColor = 'rgba(4,5,8,0.85)'; ctx.shadowBlur = 20;
   pt(ctx, `${flag(co.iso2)}  ${co.name}`, 64, MH - 12, `500 32px ${SANS}`, PC.ink2);
   let fs = 100; while (fs > 60 && pwidth(ctx, city.name, `600 ${fs}px ${SERIF}`) > PW - 128) fs -= 4;
   pt(ctx, ellipsis(ctx, city.name, `600 ${fs}px ${SERIF}`, PW - 128), 60, MH + 84, `600 ${fs}px ${SERIF}`, PC.ink);

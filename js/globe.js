@@ -1,12 +1,16 @@
 // Ночной глобус: ортографическая проекция на canvas с отсечением по горизонту.
+import { T as TH, rgba } from './theme.js';
 const D2R = Math.PI / 180;
+const G = TH.globe;
+const UIF = 'Manrope, -apple-system, system-ui, sans-serif';
 // v78 (схема C): капля = страна, круг = город/группа. Город — кремовая точка (цвет надписей атласа) с ночным кантом;
 // крем к янтарной заливке 4.7:1, к океану 10.6:1, на снегу «Спутника» держит кант.
-export const PIN = '#F3F0EA', PIN_EDGE = '#0B132B';
+export const PIN = G.pin, PIN_EDGE = G.pinEdge;
 // v98 (решение Романа, вариант 6 с правками консилиума): кластер «Пути» — кремовый круг --pin (тот же крем, что у городов и капель
 // «Стран»), янтарное кольцо цвета дуг строго 2 px, снаружи ночной кант ~1 px (отделяет от янтарной заливки, 9:1 — не убирать),
 // цифры ночные 16:1. Внешний радиус как у прежнего кластера (кант съедает 1 px крема) — круги не крупнее, маяк дома громче.
-export const CL_FILL = PIN, CL_RING = '#F2A541', CL_INK = PIN_EDGE, CL_RING_W = 2, CL_EDGE = PIN_EDGE;
+// v107: кластер — светлый круг, нейтральное кольцо, тёмный кант и цифры (акцента на площади кружков нет — картограф)
+export const CL_FILL = G.cluster, CL_RING = G.clusterRing, CL_INK = G.clusterInk, CL_RING_W = 1.5, CL_EDGE = G.clusterEdge;
 // город: кремовая точка с кантом 1.5 px (на любых экранах, включая карточки «Поделиться»)
 // v94: силуэт домика (5-угольник) по центру x,y; s = 1 — ~9×8.4 px. fill — заливка, stroke — контур (lw px)
 function houseGlyph(ctx, x, y, s, fill, stroke, lw = 1.5) {
@@ -31,26 +35,27 @@ export function shadeOn(ctx, color, blur, oy = 0) {
 // v106 (просьба Романа: «где жил — менее заметно, намного»): бывший дом — тихий значок без свечения, ореола и тени:
 // r = 8 (≈ 60 % маяка с ореолом, 13,5 px), ночная подложка 60 %, тонкое песочное кольцо пунктиром 1,3 px и контурный домик — песок 55 %.
 // От города (сплошная кремовая точка с кантом) и транзита (та же точка, .5) отличается пунктиром и домиком — полый, а не залитый.
-const HB_NIGHT = '#0B132B', HB_AMB = '#F2A541', HB_SAND = '#F4D6B0';
+const HB_NIGHT = G.homeHalo, HB_AMB = G.home, HB_SAND = G.homeRing, HB_OLD = G.neutral;
 export const OLD_HOME_R = 8;
 function beaconHome(ctx, x, y, r, old, big) {
   const hs = big ? 1.18 : 1.05;   // крупно (R ≥ 900) домик на ~12 % больше
   if (!old) {
-    const g = ctx.createRadialGradient(x, y, r + 3, x, y, r + 11);
-    g.addColorStop(0, 'rgba(242,165,65,0.3)'); g.addColorStop(1, 'rgba(242,165,65,0)');
-    ctx.beginPath(); ctx.arc(x, y, r + 11, 0, 7); ctx.fillStyle = g; ctx.fill();
+    // свечение маяка — радиальный градиент акцента (не shadowBlur): от кольца до r + 13
+    const g = ctx.createRadialGradient(x, y, r + 2, x, y, r + 13);
+    g.addColorStop(0, rgba(HB_AMB, 0.42)); g.addColorStop(0.45, rgba(HB_AMB, 0.16)); g.addColorStop(1, rgba(HB_AMB, 0));
+    ctx.beginPath(); ctx.arc(x, y, r + 13, 0, 7); ctx.fillStyle = g; ctx.fill();
     ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.55)', 5, 1);
     ctx.beginPath(); ctx.arc(x, y, r + 4.5, 0, 7); ctx.fillStyle = HB_NIGHT; ctx.fill(); ctx.restore();
     ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fillStyle = HB_SAND; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = HB_AMB; ctx.fill();
-    houseGlyph(ctx, x, y + 0.3, hs, HB_NIGHT);
+    houseGlyph(ctx, x, y + 0.3, hs, G.homeGlyph);
   } else {
     const a0 = ctx.globalAlpha, k = big ? 1.15 : 1;
-    ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fillStyle = 'rgba(11,19,43,0.6)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fillStyle = rgba(HB_NIGHT, 0.6); ctx.fill();
     ctx.save(); ctx.globalAlpha = a0 * 0.55; ctx.setLineDash([2.4, 1.9]);
-    ctx.beginPath(); ctx.arc(x, y, r * k - 0.6, 0, 7); ctx.lineWidth = 1.3; ctx.strokeStyle = HB_SAND; ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(x, y, r * k - 0.6, 0, 7); ctx.lineWidth = 1.3; ctx.strokeStyle = HB_OLD; ctx.stroke(); ctx.restore();
     ctx.save(); ctx.globalAlpha = a0 * 0.55;
-    houseGlyph(ctx, x, y + 0.2, 0.8 * k, null, HB_SAND, 1.2); ctx.restore();
+    houseGlyph(ctx, x, y + 0.2, 0.8 * k, null, HB_OLD, 1.2); ctx.restore();
   }
 }
 
@@ -60,17 +65,19 @@ export function cityDot(ctx, x, y, r, edge = 1.5) {
 }
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // пин места — янтарная «капля» с тёмной точкой (макет «Места · А»); s — масштаб (1 = 28 pt высотой)
-export const PLACE = '#F2A541';
+export const PLACE = G.pin;
 // v48: метка страны «Хочу» во вкладке «Планы» — та же капля, голубая #5BC0DE (цвет планов), меньше места
-export const WISH = '#5BC0DE';
+export const WISH = TH.wish;
 // кант капли не тоньше 1.4 px и на мелких каплях общего вида (крем на снегу держится только им)
-export function placeDrop(ctx, x, y, s = 1, color = PLACE) {
+export function placeDrop(ctx, x, y, s = 1, color = PLACE, dot = G.dropDot) {
   const r = 10 * s, cy = y - 18 * s;
   const p = new Path2D();
   p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
   ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.fillStyle = color; ctx.fill(p); ctx.restore();   // v106: тень — только у непрозрачной
-  ctx.lineWidth = Math.max(1.4, 1.4 * s); ctx.strokeStyle = 'rgba(11, 19, 43,0.9)'; ctx.stroke(p);
-  ctx.fillStyle = '#0B132B'; ctx.beginPath(); ctx.arc(x, cy, 3.6 * s, 0, 7); ctx.fill();
+  ctx.lineWidth = Math.max(1.4, 1.4 * s); ctx.strokeStyle = rgba(G.pinEdge, 0.9); ctx.stroke(p);
+  // точка в капле: акцент с тёмным кантом (картограф: «допустимо одно — маленькая точка акцента внутри капли»)
+  ctx.fillStyle = G.pinEdge; ctx.beginPath(); ctx.arc(x, cy, 4.3 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = dot; ctx.beginPath(); ctx.arc(x, cy, 3.3 * s, 0, 7); ctx.fill();
 }
 // с этого приближения места, которые всё ещё лежат друг на друге, раскрываются веером
 export const SPREAD_K = 60;
@@ -89,9 +96,9 @@ const DROP_OVER = 0.3;
 export function placeCluster(ctx, x, y, n, font, s = 1) {
   const cy = y - 14 * s;
   ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s);
-  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, cy, 14 * s, 0, 7); ctx.fill(); ctx.restore();
-  ctx.fillStyle = PLACE; ctx.beginPath(); ctx.arc(x, cy, 12 * s, 0, 7); ctx.fill();
-  ctx.fillStyle = '#0B132B'; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = G.pinEdge; ctx.beginPath(); ctx.arc(x, cy, 14 * s, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = G.cluster; ctx.beginPath(); ctx.arc(x, cy, 12.6 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = G.clusterInk; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(String(n), x, cy + 0.5 * s);
 }
 
@@ -380,7 +387,7 @@ export class Globe {
     };
     for (let lon = -180; lon < 180; lon += 30) { const pts = []; for (let la = -80; la <= 80; la += 4) pts.push([lon, la]); line(pts); }
     for (let lat = -60; lat <= 60; lat += 30) { const pts = []; for (let lo = -180; lo <= 180; lo += 4) pts.push([lo, lat]); line(pts); }
-    ctx.strokeStyle = 'rgba(91, 170, 222,0.10)';
+    ctx.strokeStyle = G.scheme.grat;
     ctx.lineWidth = 1;
     ctx.stroke();
   }
@@ -398,17 +405,16 @@ export class Globe {
       // звёзды
       for (const [x, y, r, a] of (this.flat ? [] : this.stars)) {
         if (this.textured && Math.hypot(x * this.w - cx, y * this.h - cy) < R * 1.02) continue;
-        ctx.fillStyle = `rgba(255,255,255,${a})`;
+        ctx.fillStyle = rgba(r > 0.9 ? TH.night.star : TH.night.starDim, Math.min(0.85, a * 1.1));
         ctx.beginPath(); ctx.arc(x * this.w, y * this.h, r, 0, 7); ctx.fill();
       }
-      // свечение атмосферы
-      if (!this.textured && !this.flat && R < 3 * Math.max(this.w, this.h)) {
-        const g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.16);
-        g.addColorStop(0, 'rgba(91, 192, 222,0.34)');
-        g.addColorStop(0.35, 'rgba(91, 192, 222,0.11)');
-        g.addColorStop(1, 'rgba(91, 192, 222,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(cx, cy, R * 1.16, 0, 7); ctx.fill();
+      // v107: синее свечение атмосферы вокруг диска, нарастающее в чёрную ночь (TH.night.atm: стопы от 1 R до 1,7 R).
+      // Только за краем диска (evenodd) — шар не туманится. Во всех режимах, кроме плоской карты
+      if (!this.flat && R < 3 * Math.max(this.w, this.h)) {
+        const st = TH.night.atm, r1 = st[st.length - 1][0];
+        const g = ctx.createRadialGradient(cx, cy, R, cx, cy, R * r1);
+        for (const [r, c, a] of st) g.addColorStop((r - 1) / (r1 - 1), rgba(c, a));
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * r1, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 0, 7, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
       }
     }
     const T = this.textured;
@@ -416,7 +422,7 @@ export class Globe {
     const lx = cx - R * 0.3, ly = cy - R * 0.35;
     if (!T && !this.flat) {
       const og = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.5);
-      og.addColorStop(0, '#223050'); og.addColorStop(1, '#0B132B');   // «Схема»: вода темнее суши #2E3D5E, как на плоской карте
+      og.addColorStop(0, G.scheme.water0); og.addColorStop(1, G.scheme.water1);   // «Схема»: вода темнее суши #2E3D5E, как на плоской карте
       ctx.fillStyle = og;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
     }
@@ -426,7 +432,7 @@ export class Globe {
     if (FL) {
       const top = cy - (90 - this.lat0) * fk, bot = cy + (90 + this.lat0) * fk;
       ctx.beginPath(); ctx.rect(0, top, this.w, bot - top); ctx.clip();
-      if (!T) { ctx.fillStyle = '#121B33'; ctx.fillRect(0, top, this.w, bot - top); }
+      if (!T) { ctx.fillStyle = G.scheme.water1; ctx.fillRect(0, top, this.w, bot - top); }
     } else {
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
       if (!T) this.graticule(ctx, R, cx, cy);
@@ -478,62 +484,67 @@ export class Globe {
         const night = this.textured === 'night';
         // обводки ~2 px и заметная заливка — карта читается и на солнце
         const lw = Math.min(2, 1.3 + R / 1200);
-        ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
+        ctx.strokeStyle = night ? G.borderNight : G.border; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
         // свои страны гаснут в «Планах»: их обводка уходит в тонкую границу, как у чужих
         if (aMine < 1) { ctx.globalAlpha = 1 - aMine; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.transit); }
         if (aMine > 0) {
           ctx.globalAlpha = aMine;
-          ctx.fillStyle = night ? 'rgba(242, 165, 65,0.14)' : 'rgba(242, 165, 65,0.18)'; ctx.fill(paths.visited);
-          ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = lw; ctx.stroke(paths.visited);
-          // v79: «Путь» с выбранной страной — остальные свои страны приглушены: тонкий янтарный контур без заливки
-          ctx.strokeStyle = 'rgba(242, 165, 65,0.32)'; ctx.lineWidth = 1; ctx.stroke(paths.dim);
-          // v102: «Только транзит» — янтарный пунктирный контур, заливка едва заметна (на снимке свечение слабое, как у dim)
-          ctx.fillStyle = 'rgba(242, 165, 65,0.06)'; ctx.fill(paths.transit);
-          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(242, 165, 65,0.85)'; ctx.lineWidth = Math.max(1.2, lw - 0.4); ctx.stroke(paths.transit); ctx.restore();
-          // «Жили» — песок: своя заливка, а не янтарная, как у «Были»
-          ctx.fillStyle = 'rgba(244, 214, 176,0.22)'; ctx.fill(paths.lived);
-          ctx.strokeStyle = '#F4D6B0'; ctx.lineWidth = lw; ctx.stroke(paths.lived);
+          // v107: «Был» — светлый «иней»: тёмная подложка контура (держит его на снегу и в пустыне) → заливка → светлый контур
+          ctx.strokeStyle = rgba(G.pinEdge, G.frostUnder); ctx.lineWidth = lw + 2.4; ctx.stroke(paths.visited); ctx.stroke(paths.lived);
+          ctx.fillStyle = rgba(G.frost, night ? G.frostFill * 0.8 : G.frostFill); ctx.fill(paths.visited);
+          ctx.strokeStyle = rgba(G.frost, G.frostStroke); ctx.lineWidth = lw; ctx.stroke(paths.visited);
+          // v79: «Путь» с выбранной страной — остальные свои страны приглушены: тонкий контур инея без заливки
+          ctx.strokeStyle = rgba(G.frost, 0.32); ctx.lineWidth = 1; ctx.stroke(paths.dim);
+          // транзит — тихий нейтральный пунктир, заливка едва заметна
+          ctx.fillStyle = rgba(G.neutral, 0.08); ctx.fill(paths.transit);
+          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = rgba(G.neutral, 0.6); ctx.lineWidth = Math.max(1.2, lw - 0.4); ctx.stroke(paths.transit); ctx.restore();
+          // «Жили» — тот же иней, плотнее
+          ctx.fillStyle = rgba(G.frost, G.frostLived); ctx.fill(paths.lived);
+          ctx.strokeStyle = G.frost; ctx.lineWidth = lw; ctx.stroke(paths.lived);
         }
         // «Хочу» (только в «Планах»): голубая заливка и сплошная граница на тёмной подложке — видна и на океане
         ctx.globalAlpha = 1 - aWish;
-        ctx.strokeStyle = night ? 'rgba(170, 215, 232,0.13)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.6; ctx.stroke(paths.wish);
+        ctx.strokeStyle = night ? G.borderNight : G.border; ctx.lineWidth = 0.6; ctx.stroke(paths.wish);
         if (aWish > 0) {
           ctx.globalAlpha = aWish;
-          ctx.fillStyle = 'rgba(91, 192, 222,0.22)'; ctx.fill(paths.wish);
-          ctx.strokeStyle = 'rgba(11, 19, 43,0.55)'; ctx.lineWidth = lw + 2; ctx.stroke(paths.wish);
-          ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 2; ctx.stroke(paths.wish);   // v50: сплошная граница (решение Романа)
+          ctx.fillStyle = rgba(TH.wish, 0.22); ctx.fill(paths.wish);
+          ctx.strokeStyle = rgba(G.pinEdge, 0.55); ctx.lineWidth = lw + 2; ctx.stroke(paths.wish);
+          ctx.strokeStyle = TH.wish; ctx.lineWidth = 2; ctx.stroke(paths.wish);   // v50: сплошная граница (решение Романа)
         }
         ctx.globalAlpha = 1;
         // выбранная: заливка цветом статуса, белая обводка 3 px без свечения
-        ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.22)' : selSt === 'lived' ? 'rgba(244, 214, 176,0.22)' : selSt ? 'rgba(242, 165, 65,0.18)' : 'rgba(243, 240, 234,0.08)'; ctx.fill(paths.sel);
-        ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 3; ctx.stroke(paths.sel);
+        ctx.fillStyle = selSt === 'wish' ? rgba(TH.wish, 0.22) : selSt ? rgba(G.frost, 0.30) : 'rgba(255,255,255,0.08)'; ctx.fill(paths.sel);
+        // выбранная: белая обводка 2,5 px на тёмной подложке 5 px (картограф) — не акцентом, чтобы не спорить с домом
+        ctx.strokeStyle = G.selUnder; ctx.lineWidth = 5; ctx.stroke(paths.sel);
+        ctx.strokeStyle = G.sel; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       } else {
-      ctx.fillStyle = '#2E3D5E'; ctx.fill(paths.base); ctx.fill(paths.dim); ctx.fill(paths.transit); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
+      ctx.fillStyle = G.scheme.land; ctx.fill(paths.base); ctx.fill(paths.dim); ctx.fill(paths.transit); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
       if (aMine > 0) {
         ctx.globalAlpha = aMine;
-        ctx.fillStyle = '#F2A541'; ctx.fill(paths.visited);
-        ctx.fillStyle = '#F4D6B0'; ctx.fill(paths.lived);
-        ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = '#F2A541'; ctx.fill(paths.dim);
+        ctx.fillStyle = G.scheme.visited; ctx.fill(paths.visited);
+        ctx.fillStyle = G.scheme.lived; ctx.fill(paths.lived);
+        ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.dim);
         ctx.globalAlpha = aMine * 0.25; ctx.fill(paths.transit);   // v102: транзит — заливка ~25%, пунктир ниже
       }
-      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.fillStyle = 'rgba(91, 192, 222,0.38)'; ctx.fill(paths.wish); }
+      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.fillStyle = rgba(TH.wish, 0.38); ctx.fill(paths.wish); }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = selSt === 'wish' ? 'rgba(91, 192, 222,0.45)' : selSt === 'lived' ? '#F4D6B0' : selSt ? '#F2A541' : '#3A506B';
+      ctx.fillStyle = selSt === 'wish' ? rgba(TH.wish, 0.45) : selSt === 'lived' ? G.scheme.lived : selSt ? G.scheme.sel : G.scheme.other;
       ctx.fill(paths.sel);
       const bw = Math.min(1.2, 0.5 + R / 2000);
-      ctx.strokeStyle = 'rgba(11, 19, 43,0.85)'; ctx.lineWidth = bw;
+      ctx.strokeStyle = G.scheme.edge; ctx.lineWidth = bw;
       ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.dim); ctx.stroke(paths.transit);
-      if (aMine > 0) { ctx.save(); ctx.globalAlpha = aMine; ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(242, 165, 65,0.9)'; ctx.lineWidth = 1.4; ctx.stroke(paths.transit); ctx.restore(); }
-      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.strokeStyle = 'rgba(91, 192, 222,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
-      ctx.strokeStyle = '#F3F0EA'; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
+      if (aMine > 0) { ctx.save(); ctx.globalAlpha = aMine; ctx.setLineDash([4, 3]); ctx.strokeStyle = rgba(G.neutral, 0.8); ctx.lineWidth = 1.4; ctx.stroke(paths.transit); ctx.restore(); }
+      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.strokeStyle = rgba(TH.wish, 0.9); ctx.lineWidth = 1.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = G.selUnder; ctx.lineWidth = 4.5; ctx.stroke(paths.sel);
+      ctx.strokeStyle = G.sel; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       }
       if (ig && igP < 1) {
         const ss = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
         const a1 = ss(0, 0.3, igP), flash = igP < 0.45 ? 0 : Math.sin(Math.PI * ss(0.45, 1, igP)) * (1 - ss(0.75, 1, igP) * 0.4);
         // снимок под страной уже «проснулся» (маска) — прикрываем его и открываем вместе со вспышкой
-        if (T && igP < 0.6) { ctx.fillStyle = `rgba(11, 19, 43,${0.45 * (1 - ss(0.3, 0.6, igP))})`; ctx.fill(paths.ign); }
-        if (flash > 0) { ctx.fillStyle = `rgba(242, 165, 65,${(0.5 * flash).toFixed(3)})`; ctx.fill(paths.ign); }
-        ctx.strokeStyle = `rgba(244, 214, 176,${(a1 * (1 - ss(0.7, 1, igP))).toFixed(3)})`; ctx.lineWidth = 2.5; ctx.stroke(paths.ign);
+        if (T && igP < 0.6) { ctx.fillStyle = rgba(G.pinEdge, 0.45 * (1 - ss(0.3, 0.6, igP))); ctx.fill(paths.ign); }
+        if (flash > 0) { ctx.fillStyle = rgba(G.frost, +(0.45 * flash).toFixed(3)); ctx.fill(paths.ign); }
+        ctx.strokeStyle = rgba(G.frost, +(a1 * (1 - ss(0.7, 1, igP))).toFixed(3)); ctx.lineWidth = 2.5; ctx.stroke(paths.ign);
       }
     }
 
@@ -548,7 +559,7 @@ export class Globe {
 
     // ободок
     if (this.decor && !T && !FL) {
-      ctx.strokeStyle = 'rgba(91, 192, 222,0.55)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = rgba(TH.night.rim, 0.5); ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
     }
 
@@ -564,10 +575,10 @@ export class Globe {
     const R = this.R;
     const boxes = [];                       // занятые места: пины и подписи
     const hit = (bx) => boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]));
-    const font = (w, px, fam) => `${w} ${px}px ${fam === 'serif' ? 'Cormorant, Georgia, serif' : 'Onest, -apple-system, system-ui, sans-serif'}`;
+    const font = (w, px, fam) => `${fam === 'serif' ? Math.max(600, w) : w} ${fam === 'serif' ? px - 2 : px}px ${UIF}`;   // v107: Manrope везде
     const label = (text, x, y, color, f, halo = 3) => {
       ctx.font = f; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = halo; ctx.strokeStyle = 'rgba(5, 10, 25,0.9)'; ctx.lineJoin = 'round';
+      ctx.lineWidth = halo; ctx.strokeStyle = G.labelHalo; ctx.lineJoin = 'round';
       ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
     };
 
@@ -696,7 +707,7 @@ export class Globe {
         ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = CL_EDGE; ctx.fill(); ctx.restore();
         ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = CL_RING; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = CL_FILL; ctx.fill();
-        ctx.font = font(600, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = CL_INK;
+        ctx.font = font(700, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = CL_INK;
         ctx.fillText(String(it.n), it.x, it.y + 0.5);
         if (pose) ctx.restore();
         if (live) {
@@ -753,7 +764,7 @@ export class Globe {
         if (hb && p.x + 10 > hb[0] && p.x - 10 < hb[2]) ha = Math.max(0, Math.min(1, (p.y - 26 - hb[3]) / 16));
         if (ha <= 0) continue;
         ctx.globalAlpha = aWish * ha;
-        placeDrop(ctx, p.x, p.y, 0.85, WISH);
+        placeDrop(ctx, p.x, p.y, 0.85, WISH, G.pinEdge);
         ctx.globalAlpha = aWish;
         if (ha >= 1) wishAt.push({ x: p.x, y: p.y, w });
         if (aWish >= 0.5 && ha >= 0.5) {
@@ -787,8 +798,8 @@ export class Globe {
       if (g.m.length > 1 && this.k >= SPREAD_K) {
         // приблизили до предела, а места всё ещё рядом (в одном квартале) — раскрываем веером вокруг точки
         const n = g.m.length, rr = Math.max(30, n * 26 / (2 * Math.PI));
-        ctx.save(); ctx.strokeStyle = 'rgba(243, 240, 234,0.75)'; ctx.lineWidth = 1.2;
-        ctx.fillStyle = '#F3F0EA'; ctx.beginPath(); ctx.arc(g.x, g.y, 3, 0, 7); ctx.fill();
+        ctx.save(); ctx.strokeStyle = rgba(G.pin, 0.75); ctx.lineWidth = 1.2;
+        ctx.fillStyle = G.pin; ctx.beginPath(); ctx.arc(g.x, g.y, 3, 0, 7); ctx.fill();
         const at = g.m.map((m, i) => { const a = -Math.PI / 2 + (i / n) * 2 * Math.PI; return [g.x + rr * Math.cos(a), g.y + rr * Math.sin(a)]; });
         for (const [x, y] of at) { ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(x, y); ctx.stroke(); }
         ctx.restore();
@@ -818,7 +829,7 @@ export class Globe {
           const opts = [[x + 11, cy - 9, x + 13 + tw, cy + 9, x + 12], [x - 13 - tw, cy - 9, x - 11, cy + 9, x - 12 - tw]];
           const o = opts.find(o => o[0] >= 4 && o[2] <= this.w - 4 && !hit(o) && !blocked(o)); if (!o) continue;
           boxes.push(o);
-          label(w.name, o[4], cy, '#F4D6B0', f, 3);
+          label(w.name, o[4], cy, G.label, f, 3);
         }
         ctx.globalAlpha = 1;
       }
@@ -844,11 +855,11 @@ export class Globe {
           boxes.push(bx);
           const x = bx[0] + 2, y = bx[1] + 9;
           // на снимке — песок с тёмным ореолом; в «Схеме» страна залита янтарём/песком — тёмные буквы с песочным ореолом 3 px
-          if (this.textured) label(cl.name, x, y, '#F4D6B0', font(600, 15, 'serif'), 3);
+          if (this.textured) label(cl.name, x, y, G.label, font(600, 15, 'serif'), 3.5);
           else {
             ctx.font = font(600, 15, 'serif'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-            ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(244, 214, 176,0.75)'; ctx.strokeText(cl.name, x, y);
-            ctx.fillStyle = '#0B132B'; ctx.fillText(cl.name, x, y);
+            ctx.lineWidth = 3; ctx.strokeStyle = rgba(G.frost, 0.75); ctx.strokeText(cl.name, x, y);
+            ctx.fillStyle = G.pinEdge; ctx.fillText(cl.name, x, y);
           }
         }
       }
@@ -865,7 +876,7 @@ export class Globe {
           const opts = [[d.x + g, d.y - 8, d.x + g + 2 + tw, d.y + 8, d.x + g], [d.x - g - 2 - tw, d.y - 8, d.x - g, d.y + 8, d.x - g - tw], [d.x - tw / 2, d.y + g - 2, d.x + tw / 2, d.y + g + 14, d.x - tw / 2]];
           const o = opts.find(o => o[0] >= 4 && o[2] <= this.w - 4 && !hit(o) && !blocked(o)); if (!o) continue;
           boxes.push(o);
-          label(d.pin.label, o[4], o[1] + 8, '#F3F0EA', font(500, 12), this.textured === 'day' ? 3.5 : 3);
+          label(d.pin.label, o[4], o[1] + 8, G.label, font(600, 12), 3.5);
         }
       }
       ctx.globalAlpha = 1;

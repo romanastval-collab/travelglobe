@@ -1,0 +1,88 @@
+// v107: бренд World «Фиолет» — ВСЕ цвета приложения из одного объекта токенов T (DESIGN.md, раздел «v107: бренд Фиолет»).
+// CSS получает те же токены как переменные :root (старые имена переменных сохранены — правила app.css не переписаны).
+// Решения Романа (7 дек.): главный цвет — Фиолет #9B6BFF; шторка №3 «Заметно, с кромкой» #191C23; маршруты «Планов» — вариант В
+// (Фиолет #AB83FF пунктиром 5/4, 1,7 px, тёмная подложка):
+//  • ночь чёрная, вокруг глобуса синее свечение атмосферы, уходящее в черноту;
+//  • один акцент: график «Пути», выбранная вкладка, дом-маяк (+ точка в капле страны, свечение маршрутов, одна кнопка);
+//  • страны «Был» — светлый «иней» с тёмной подложкой контура; пины и кластеры светлые с тёмным кантом;
+//  • маршруты — белое ядро, свечение акцента градиентом (слои штриха, без shadowBlur); бывший дом и транзит — тихий нейтральный пунктир;
+//  • без оранжевого / золотого / янтаря.
+
+// ——— цветовые помощники
+const hx = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+export const rgba = (h, a) => { const [r, g, b] = hx(h); return `rgba(${r},${g},${b},${a})`; };
+const mix = (a, b, t) => { const A0 = hx(a), B0 = hx(b); return '#' + A0.map((v, i) => Math.round(v + (B0[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+export const vec3 = (h) => hx(h).map(v => +(v / 255).toFixed(4));
+
+const NIGHT = '#040508';
+const FROST = '#EAF1FA';          // «иней»: свои страны — светлые, не акцент
+const NEUTRAL = '#C9D2DE';        // тихое: бывший дом, транзит
+const INK = '#F2F4F8';
+const ACCENT = '#9B6BFF';         // Фиолет
+const SHEET = '#191C23';          // шторка №3: 1,20 : 1 к ночи, кромка белым 10 % — 1,61 : 1
+
+export const T = {
+  night: {
+    bg: NIGHT, bgTop: '#080A10',
+    // синее свечение атмосферы: от края диска (r = 1 R) до полной ночи. [радиус в R, цвет, прозрачность]
+    atm: [[1.0, '#6E9BE0', 0.58], [1.04, '#3E63B8', 0.34], [1.13, '#1B2E63', 0.17], [1.33, '#0A1230', 0.07], [1.7, NIGHT, 0]],
+    rim: '#8FB4EC',               // кайма диска (шейдер)
+    atmShader: '#5D8FD8',         // ореол шейдера за краем диска
+    lit: '#DDE8FF',               // «Ночь»: огни своих стран — холодный белый, не оранжевый
+    dawn: '#A9C4FF',              // заставка: линия рассвета — холодный свет
+    star: '#E6ECFA', starDim: '#8E97AD',
+  },
+  surface: {
+    sheet: SHEET, sheetEdge: rgba('#FFFFFF', 0.10),
+    card: mix(SHEET, '#FFFFFF', 0.045), raised: mix(SHEET, '#FFFFFF', 0.09), plate: mix(SHEET, '#FFFFFF', 0.14),   // #23262D / #2E3037 / #393C42
+    line: 'rgba(255,255,255,0.08)', frame: mix(SHEET, '#FFFFFF', 0.12),
+    glass: 'rgba(20,22,28,0.80)', glassSolid: 'rgba(20,22,28,0.96)', pill: 'rgba(0,0,0,0.42)',
+    btnGlass: 'rgba(40,44,54,0.72)',
+  },
+  text: { ink: INK, ink2: '#A9B0BD', ink3: '#8D95A3', onAccent: '#24193B' },
+  // ступени Фиолета: base — заливки и знаки; ink — светлая ступень для текста и мелких знаков на тёмном (5,35 : 1 на карточке);
+  // label — запасная светлая ступень; deep — текст и знаки НА заливке Фиолетом (4,65 : 1); tile — плитка «Поделиться» под белый знак
+  accent: { base: ACCENT, ink: '#AB83FF', deep: '#24193B', label: '#A47AFF', tile: '#8656F0', soft: rgba(ACCENT, 0.16), glow: ACCENT },
+  // плитки строк Профиля: белый знак на приглушённой плитке; «me» — стальной синий (не спорит с Фиолетом), «home» — холодная бирюза
+  tiles: { share: '#8656F0', me: '#4F78B8', records: '#2F9A7E', data: '#66758C', home: '#3E8AA6' },
+  button: { bg: INK, text: NIGHT },              // кнопки действия — светлые (акцент только у одной главной, скупо)
+  danger: { base: '#FF6B6B', bg: rgba('#FF6B6B', 0.14) },
+  // «Хочу» / «Планы»: вариант В — Фиолет пунктиром без свечения, на тёмной подложке
+  wish: '#AB83FF', wishRoute: { dash: [5, 4], w: 1.7 },
+  globe: {
+    frost: FROST, frostFill: 0.20, frostLived: 0.30, frostStroke: 0.85, frostUnder: 0.55,
+    border: 'rgba(255,255,255,0.18)', borderNight: 'rgba(190,205,230,0.13)',
+    sel: '#FFFFFF', selUnder: rgba(NIGHT, 0.6),
+    pin: '#F4F6FA', pinEdge: '#05070C', dropDot: ACCENT,       // капля: светлая, тёмный кант, точка акцента
+    cluster: '#F4F6FA', clusterRing: '#AEB8C7', clusterInk: '#05070C', clusterEdge: '#05070C',
+    home: ACCENT, homeRing: '#FFFFFF', homeHalo: NIGHT, homeGlyph: '#24193B',
+    neutral: NEUTRAL,
+    routeCore: '#FFFFFF', routeUnder: rgba(NIGHT, 0.5), routeGlow: ACCENT,
+    label: INK, labelHalo: rgba(NIGHT, 0.82),
+    scheme: { water0: '#0A0D14', water1: '#05070B', land: '#262B35', visited: '#B7C3D3', lived: '#D3DCE8', sel: '#E8EEF6', other: '#3A404C', edge: rgba(NIGHT, 0.85), grat: 'rgba(255,255,255,0.05)' },
+  },
+};
+
+// ——— CSS: те же токены переменными (через CSSOM — CSP style-src 'self' это разрешает)
+if (typeof document !== 'undefined') {
+  const s = document.documentElement.style, t = T;
+  const V = {
+    '--night-0': t.night.bg, '--night-1': t.night.bg, '--night-top': t.night.bgTop,
+    '--night-2': t.surface.card, '--night-3': t.surface.raised, '--night-4': t.surface.plate,
+    '--sheet': t.surface.sheet, '--sheet-edge': t.surface.sheetEdge,
+    '--ink': t.text.ink, '--ink-2': t.text.ink2, '--ink-3': t.text.ink3, '--line': t.surface.line,
+    '--slate': t.surface.frame, '--frame': t.surface.frame, '--track': t.surface.frame,
+    // «янтарь» v106 больше не цвет: --amber — заливка кнопок действия (светлая), --amber-ink — выбранное текстом (светлое)
+    '--amber': t.button.bg, '--amber-ink': t.text.ink, '--on-btn': t.button.text,
+    '--sand': t.text.ink, '--lived': t.text.ink,
+    '--sky': t.wish, '--wish': t.wish, '--pin': t.globe.pin, '--pin-edge': t.globe.pinEdge, '--home': t.accent.base,
+    '--danger': t.danger.base, '--danger-bg': t.danger.bg,
+    '--accent': t.accent.base, '--accent-ink': t.accent.ink, '--accent-deep': t.accent.deep, '--accent-label': t.accent.label,
+    '--accent-tile': t.accent.tile, '--accent-soft': t.accent.soft, '--on-accent': t.text.onAccent,
+    '--tile-me': t.tiles.me, '--tile-records': t.tiles.records, '--tile-data': t.tiles.data, '--tile-home': t.tiles.home,
+    '--glass': t.surface.glass, '--glass-solid': t.surface.glassSolid, '--pill': t.surface.pill, '--btn-glass': t.surface.btnGlass,
+    '--frost': t.globe.frost,
+  };
+  for (const k in V) s.setProperty(k, V[k]);
+  const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.setAttribute('content', t.night.bg);
+}

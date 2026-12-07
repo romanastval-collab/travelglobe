@@ -1,33 +1,33 @@
-/* Мой глобус — «ночной перелёт и старый атлас».
-   Интерфейс: Onest. Цифры, названия и заголовки: Cormorant Garamond. Шрифты под OFL, см. fonts/. */
-@font-face { font-family: 'Onest'; src: url('../fonts/onest.woff') format('woff'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Cormorant'; src: url('../fonts/cormorant.woff') format('woff'); font-weight: 300 700; font-display: swap; }
+/* World — бренд «Фиолет» (v107, DESIGN.md). Один гротеск на всё: Manrope (переменный, wght 200–800), OFL — fonts/manrope-OFL.txt. */
+@font-face { font-family: 'Manrope'; src: url('../fonts/manrope.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
 
 :root {
-  /* нейтрали «ночное небо»: фон и окна / карточки и списки / поднятые элементы / выбранное (плашка) */
-  --night-0: #0B132B; --night-1: #0B132B; --night-2: #1C2541; --night-3: #243050; --night-4: #314462;
-  /* текст: основной / вторичный / тихий; тонкие разделители */
-  --ink: #F3F0EA; --ink-2: #AAB7CA; --ink-3: #8A9AB3; --line: rgba(122, 146, 178, 0.18);
-  /* огни: янтарь — действие (заливка) и янтарь текстом/иконкой («Были», «Жили», выбранное) */
-  --amber: #D97706; --amber-ink: #F2A541;
-  /* песок — антиква (числа, названия, заголовки); сланец — каркас (рамки, вторичные кнопки, полосы) */
-  --sand: #F4D6B0; --lived: #F4D6B0; --slate: #3A506B; --frame: #3A506B; --track: #3A506B;
-  /* голубой — время и планы; пины городов; дом; ошибки */
-  --sky: #5BC0DE; --wish: #5BC0DE; --pin: #F3F0EA; --pin-edge: #0B132B; --home: #FB7185; --danger: #F2777B;
+  /* v107: цвета задаёт js/theme.js (один объект токенов T) через CSSOM — значения ниже те же, запасные до запуска скрипта */
+  --night-0: #040508; --night-1: #040508; --night-top: #080A10; --night-2: #23262D; --night-3: #2E3037; --night-4: #393C42;
+  --sheet: #191C23; --sheet-edge: rgba(255,255,255,.10);
+  --ink: #F2F4F8; --ink-2: #A9B0BD; --ink-3: #8D95A3; --line: rgba(255,255,255,0.08);
+  /* «янтарь» v106 больше не цвет: --amber — светлая заливка кнопок действия, --amber-ink — выбранное текстом (светлое) */
+  --amber: #F2F4F8; --amber-ink: #F2F4F8; --on-btn: #040508;
+  --sand: #F2F4F8; --lived: #F2F4F8; --slate: #35373D; --frame: #35373D; --track: #35373D;
+  --sky: #AB83FF; --wish: #AB83FF; --pin: #F4F6FA; --pin-edge: #05070C; --home: #9B6BFF; --danger: #FF6B6B; --danger-bg: rgba(255,107,107,.14);
+  /* Фиолет и его ступени: заливка / светлая (текст на тёмном) / тёмная (текст на заливке) / плитка «Поделиться» */
+  --accent: #9B6BFF; --accent-ink: #AB83FF; --accent-deep: #24193B; --accent-label: #A47AFF; --accent-tile: #8656F0; --accent-soft: rgba(155,107,255,.16); --on-accent: #24193B;
+  --tile-me: #4F78B8; --tile-records: #2F9A7E; --tile-data: #66758C; --tile-home: #3E8AA6;
+  --glass: rgba(20,22,28,.8); --glass-solid: rgba(20,22,28,.96); --pill: rgba(0,0,0,.42); --btn-glass: rgba(40,44,54,.72); --frost: #EAF1FA;
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   /* v74: капсула вкладок — высота и отступ снизу (над полоской «Домой») */
   --tb-h: 62px; --tb-b: max(12px, calc(var(--sab) - 8px));
-  --display: 'Cormorant', 'Cormorant Garamond', Georgia, serif;
-  --ui: 'Onest', -apple-system, system-ui, sans-serif;
+  --display: 'Manrope', -apple-system, system-ui, sans-serif;
+  --ui: 'Manrope', -apple-system, system-ui, sans-serif;
   --ease: cubic-bezier(.22, .9, .3, 1);
   --r-control: 10px; --r-card: 16px; --r-panel: 22px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: var(--app-h, 100%); background: var(--night-1); color: var(--ink); font-family: var(--ui); font-size: 15px; line-height: 1.4; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; font-variant-numeric: tabular-nums; }
-body { background: radial-gradient(130% 80% at 50% 0%, #1C2541 0%, var(--night-1) 55%, var(--night-0) 100%) fixed; }
+body { background: radial-gradient(130% 80% at 50% 0%, var(--night-top) 0%, var(--night-1) 55%, var(--night-0) 100%) fixed; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 input, textarea { font: inherit; color: var(--ink); -webkit-user-select: text; user-select: text; caret-color: var(--amber); }
-::selection { background: rgba(217, 119, 6, 0.35); color: var(--ink); }
+::selection { background: var(--accent-soft); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
 svg { display: block; }
 
@@ -39,7 +39,7 @@ svg { display: block; }
 #topbar .row1 { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #topbar .acts { position: absolute; right: 16px; display: flex; gap: 8px; pointer-events: auto; }
 
-.icon-btn { display: inline-flex; align-items: center; justify-content: center; color: var(--ink); background: rgba(36, 48, 80, 0.78); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,0.06); transition: transform .18s var(--ease), background-color .18s; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; color: var(--ink); background: var(--btn-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,0.06); transition: transform .18s var(--ease), background-color .18s; }
 .icon-btn:active { transform: scale(0.92); background: var(--night-4); }
 #stats { text-align: left; }
 #stats .big { display: flex; align-items: baseline; gap: 8px; }
@@ -60,7 +60,7 @@ svg { display: block; }
 .searchrow { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; }
 .search { position: relative; flex: 1; }
 .search input { width: 100%; height: 44px; border-radius: 12px; border: 0; background: var(--night-3); padding: 0 40px; font-size: 16px; outline: none; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .2s; }
-.search input:focus { box-shadow: inset 0 0 0 1.5px rgba(217, 119, 6,0.6); }
+.search input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .search input::placeholder { color: var(--ink-3); }
 .search input::-webkit-search-cancel-button { display: none; }
 .search .ico { position: absolute; left: 13px; top: 13px; color: var(--ink-3); }
@@ -88,7 +88,7 @@ button.row:active { background: var(--night-3); }
 .row .t { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .s { font-size: 13px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
 .row .val { font-size: 15px; color: var(--ink-2); flex: none; }
-.row .chev { color: rgba(243, 240, 234,0.22); flex: none; }
+.row .chev { color: rgba(255,255,255,0.22); flex: none; }
 .tag { font-size: 12px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 5px; flex: none; }
 .tag i { width: 7px; height: 7px; border-radius: 4px; display: inline-block; }
 .bar { height: 3px; border-radius: 2px; background: var(--track); margin-top: 8px; overflow: hidden; }
@@ -102,10 +102,10 @@ button.row:active { background: var(--night-3); }
 .prompt-row .s { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
 
 /* кнопки */
-.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; border-radius: 14px; background: var(--amber); color: #0B132B; font-weight: 600; font-size: 16px; margin-top: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); transition: transform .15s var(--ease), opacity .15s; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; border-radius: 14px; background: var(--amber); color: var(--on-btn); font-weight: 600; font-size: 16px; margin-top: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); transition: transform .15s var(--ease), opacity .15s; }
 .btn:active { transform: scale(0.98); opacity: 0.9; }
 .btn.sec { background: var(--night-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
-.btn.danger { background: rgba(242, 119, 123, 0.12); color: var(--danger); box-shadow: none; font-weight: 500; }
+.btn.danger { background: var(--danger-bg); color: var(--danger); box-shadow: none; font-weight: 500; }
 .btn[disabled] { opacity: 0.4; }
 .link { color: var(--amber-ink); font-weight: 500; }
 
@@ -137,28 +137,28 @@ button.row:active { background: var(--night-3); }
 .years-card:active { background: var(--night-3); }
 .years-card .t { font-weight: 500; font-size: 16px; }
 .years-card .s { font-size: 13px; color: var(--ink-3); margin-top: 3px; line-height: 1.4; }
-.years-card .go { margin-left: auto; color: rgba(243, 240, 234,0.25); }
+.years-card .go { margin-left: auto; color: rgba(255,255,255,0.25); }
 
 .city-photos { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 12px 58px; scrollbar-width: none; }
 .city-photos img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
 .ibtn { width: 36px; height: 36px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-3); flex: none; }
 .ibtn:active { background: var(--night-4); }
 .citydot { width: 11px; height: 11px; border-radius: 6px; background: var(--pin); box-shadow: 0 0 0 1.5px var(--pin-edge); }
-.citydot.photo { box-shadow: 0 0 0 1.5px var(--pin-edge), 0 0 0 3px #F2A541; }
+.citydot.photo { box-shadow: 0 0 0 1.5px var(--pin-edge), 0 0 0 3px var(--amber-ink); }
 .citydot.home { background: var(--home); box-shadow: 0 0 0 2px var(--pin), 0 0 0 3.5px var(--pin-edge); }
-.row.focus { background: rgba(243, 240, 234, 0.06); }
+.row.focus { background: rgba(255,255,255, 0.06); }
 .kind { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .fact { padding: 14px 16px; font-size: 15px; line-height: 1.5; color: var(--ink-2); position: relative; }
 .fact + .fact::before { content: ''; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--line); }
 .fact:first-child { color: var(--ink); }
-.wishcard { margin-top: 16px; padding: 16px; border-radius: var(--r-card); background: rgba(91, 192, 222,0.08); box-shadow: inset 0 0 0 1px rgba(91, 192, 222,0.22); }
-.wishcard .t { font-weight: 500; color: #5BC0DE; }
+.wishcard { margin-top: 16px; padding: 16px; border-radius: var(--r-card); background: color-mix(in srgb, var(--wish) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wish) 22%, transparent); }
+.wishcard .t { font-weight: 500; color: var(--wish); }
 .wishcard .s { font-size: 14px; color: var(--ink-2); margin-top: 4px; line-height: 1.45; }
 
 /* ——— модальные окна */
 .modal.top { z-index: 90; }
 .modal { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; }
-.modal .scrim { position: absolute; inset: 0; background: rgba(3, 7, 18,0.6); opacity: 0; transition: opacity .3s; }
+.modal .scrim { position: absolute; inset: 0; background: rgba(0,0,0,0.6); opacity: 0; transition: opacity .3s; }
 .modal .panel { position: relative; background: var(--night-1); border-radius: var(--r-panel) var(--r-panel) 0 0; box-shadow: 0 -1px 0 var(--line); max-height: calc(100% - var(--sat) - 12px); display: flex; flex-direction: column; transform: translateY(100%); transition: transform .42s var(--ease); }
 .modal.full .panel { height: calc(100% - var(--sat) - 12px); }
 .modal.show .scrim { opacity: 1; }
@@ -172,7 +172,7 @@ button.row:active { background: var(--night-3); }
 .mb .sec { margin-top: 20px; }
 .mb .sec h3 { font-size: 21px; }
 .field { background: var(--night-2); border-radius: 12px; padding: 4px 14px; margin-bottom: 10px; box-shadow: inset 0 0 0 1px var(--line); }
-.field:focus-within { box-shadow: inset 0 0 0 1.5px rgba(217, 119, 6,0.55); }
+.field:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .field label { display: block; font-size: 12px; color: var(--ink-3); padding-top: 8px; cursor: text; }
 .field input, .field textarea { width: 100%; border: 0; background: none; outline: none; font-size: 16px; padding: 4px 0 10px; resize: none; }
 /* поле ввода не ниже 44 pt — касание с первого раза; подпись связана с полем (label for) */
@@ -207,16 +207,16 @@ button.row:active { background: var(--night-3); }
 .viewer .strip div { flex: none; width: 100%; height: 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; }
 .viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .viewer .bar2 { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--sat) + 8px) 14px 8px; display: flex; justify-content: space-between; align-items: center; }
-.viewer .pill { height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(36, 48, 80,0.8); font-weight: 500; }
+.viewer .pill { height: 36px; padding: 0 14px; border-radius: 18px; background: var(--btn-glass); font-weight: 500; }
 
 #toast { position: fixed; left: 16px; right: 16px; width: fit-content; margin: 0 auto; top: calc(var(--sat) + 112px); transform: translateY(-12px); display: flex; align-items: center; gap: 8px; background: var(--night-3); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0,0,0,0.45); padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity .3s var(--ease), transform .3s var(--ease); z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: left; }
 #toast.show { opacity: 1; transform: none; }
-#toast.error { box-shadow: 0 0 0 1px rgba(242, 119, 123, 0.45), 0 12px 32px rgba(0,0,0,0.45); }
+#toast.error { box-shadow: 0 0 0 1px var(--danger), 0 12px 32px rgba(0,0,0,0.45); }
 #toast .ti { color: var(--danger); flex: none; display: inline-flex; }
 /* ——— заставка */
 #splash { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 200; display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--sat) + 13vh);
   transition: opacity .7s var(--ease), transform .9s var(--ease); pointer-events: none; }
-#splash::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 80% at 50% 0%, #1C2541 0%, var(--night-1) 55%, var(--night-0) 100%); }
+#splash::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 80% at 50% 0%, var(--night-top) 0%, var(--night-1) 55%, var(--night-0) 100%); }
 #splash.clear::before { opacity: 0; }
 #splash.hide { opacity: 0; }
 #splash .wm { font-family: var(--display); font-weight: 500; font-size: 84px; line-height: 1; letter-spacing: 0.01em; display: flex; }
@@ -239,14 +239,14 @@ body.intro #topbar *, body.intro #globe { pointer-events: none; }
 
 /* ——— навигация: верх = «Я» и «+», камера — на карте, поиск — в шторке */
 .icon-btn { width: 44px; height: 44px; border-radius: 22px; }
-.icon-btn.primary { background: var(--amber); color: #0B132B; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.icon-btn.primary { background: var(--amber); color: var(--on-btn); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 #stats .n { font-size: 52px; transition: font-size .3s var(--ease); }
 #stats .u { color: var(--ink-2); transition: font-size .3s var(--ease); }
 #stats .facts { transition: opacity .25s, max-height .3s var(--ease); overflow: hidden; }
 
 #mapctl { position: fixed; right: 16px; top: 0; z-index: 6; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
-  background: rgba(36, 48, 80,0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); transition: opacity .25s; will-change: transform; }
+  background: var(--btn-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); transition: opacity .25s; will-change: transform; }
 #mapctl button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
 #mapctl button + button { box-shadow: inset 0 1px 0 var(--line); }
 #mapctl button:active { background: var(--night-4); }
@@ -259,7 +259,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .popover button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px; border-radius: 12px; text-align: left; }
 .popover button:active { background: var(--night-4); }
 .popover .thumb { border-radius: 10px; background-size: 200% auto; background-position: 62% 30%; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
-.popover .thumb.scheme { background: radial-gradient(circle at 40% 35%, #3A506B, #0B132B); }
+.popover .thumb.scheme { background: radial-gradient(circle at 40% 35%, #3A404C, #05070B); }
 .popover .t { font-weight: 500; }
 
 .popover .check { margin-left: auto; color: var(--amber-ink); }
@@ -282,10 +282,10 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 #update-bar b { color: var(--amber-ink); font-weight: 600; }
 
 /* ——— вкладки (v74, вариант Б как «Локатор» в iOS 26): капсула внизу экрана, всегда на одном месте и одного вида —
-   на «Странах», «Пути», «Планах» и в Профиле; шторка — над ней. Подложка выбранной — #314462, текст и иконка янтарём */
+   на «Странах», «Пути», «Планах» и в Профиле; шторка — над ней. Подложка выбранной — var(--night-4), текст и иконка янтарём */
 #tiles { position: fixed; z-index: 20; left: 50%; bottom: var(--tb-b); transform: translateX(-50%); width: min(calc(100% - 24px), 440px); height: var(--tb-h);
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 5px; border-radius: calc(var(--tb-h) / 2);
-  background: rgba(28, 37, 65, 0.93); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   box-shadow: inset 0 0 0 1px var(--frame), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px rgba(0, 0, 0, 0.45); transition: opacity .3s var(--ease); }
 #tiles .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink-3); transition: color .2s, background .2s; }
 #tiles .tile .ic { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; }   /* v93: поле значка 26×26 у всех вкладок — и у кружка с фото */
@@ -297,7 +297,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 #tiles .dot { position: absolute; border-radius: 4px; box-shadow: 0 0 0 2px var(--night-1); top: -1px; right: -3px; }
 
 /* ——— цифры вверху читаются на любом фоне */
-#topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: -1; pointer-events: none; display: block; height: calc(var(--sat) + 120px); transition: opacity .35s var(--ease); background: linear-gradient(to bottom, rgba(11, 19, 43, .75) 0%, rgba(11, 19, 43, .62) 45%, rgba(11, 19, 43, 0) 100%); }
+#topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: -1; pointer-events: none; display: block; height: calc(var(--sat) + 120px); transition: opacity .35s var(--ease); background: linear-gradient(to bottom, rgba(4,5,8,.75) 0%, rgba(4,5,8,.6) 45%, rgba(4,5,8,0) 100%); }
 #stats .facts { color: var(--ink-2); }
 
 /* ——— экран города */
@@ -340,7 +340,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .city-meta { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
 .city-meta .link { font-size: 14px; margin-left: 6px; }
 .city-head + .cover.hero, .city-head + input + .cover.hero { margin-top: 16px; }
-.photo-slot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 112px; margin: 16px 0 12px; border-radius: var(--r-card, 16px); border: 1.5px dashed rgba(243, 240, 234,0.16); color: var(--ink-2); font-size: 15px; font-weight: 500; }
+.photo-slot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 112px; margin: 16px 0 12px; border-radius: var(--r-card, 16px); border: 1.5px dashed rgba(255,255,255,0.16); color: var(--ink-2); font-size: 15px; font-weight: 500; }
 .photo-slot.small { height: 48px; margin-top: 10px; }
 .photo-slot:active { background: var(--night-2); }
 .note-row { margin-top: 10px; }
@@ -352,7 +352,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .period select { padding-right: 34px; background: var(--night-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238A9AB3' stroke-width='1.6'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 12px center; }
 .period label span { font-size: 13px; color: var(--ink-2); }
 
-/* «Быстрые годы»: выбранное — плашка #314462 и янтарный текст */
+/* «Быстрые годы»: выбранное — плашка var(--night-4) и янтарный текст */
 .qy-chips button.on { background: var(--night-4); color: var(--amber-ink); box-shadow: none; font-weight: 600; }
 
 /* UX — зоны касания 44, контраст, подсветка города */
@@ -360,13 +360,13 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .ibtn::after { content: ''; position: absolute; inset: -4px; }
 
 .seg button { color: var(--ink-2); }
-.rowwrap.focus > .row { background: rgba(243, 240, 234, 0.06); }
+.rowwrap.focus > .row { background: rgba(255,255,255, 0.06); }
 .sec .act { position: relative; }
 .sec .act::after { content: ""; position: absolute; inset: -6px -4px; }
 
 /* вид: глобус / карта в меню слоёв */
 
-/* меню слоёв по сетке 4 — выбранный слой плашкой #314462 на всю строку, название янтарём (как «Были»), без галочки */
+/* меню слоёв по сетке 4 — выбранный слой плашкой var(--night-4) на всю строку, название янтарём (как «Были»), без галочки */
 .popover { width: 240px; padding: 8px; }
 
 .popover button[role=menuitemradio] { gap: 12px; padding: 8px; min-height: 60px; border-radius: 12px; }
@@ -433,7 +433,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .path-h h3 { margin: 0; font-family: var(--display); font-size: 24px; font-weight: 600; color: var(--sand); white-space: nowrap; }
 .path-h span { color: var(--ink-3); text-align: right; }
 .ribbon { position: relative; margin: 0 -6px; }
-.ribbon .spine { position: absolute; left: 68px; width: 2px; top: 18px; bottom: 18px; background: rgba(91, 192, 222, 0.28); border-radius: 1px; }
+.ribbon .spine { position: absolute; left: 68px; width: 2px; top: 18px; bottom: 18px; background: color-mix(in srgb, var(--wish) 28%, transparent); border-radius: 1px; }
 .yr-row { position: relative; display: grid; grid-template-columns: 58px 22px minmax(0, 1fr); align-items: start; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; border-radius: 12px; }
 .yr-row.cur { background: var(--night-4); }
 button.yr-row:active { background: var(--night-3); }
@@ -476,19 +476,19 @@ button.yr-row:active { background: var(--night-3); }
 .list .row.no { opacity: .4; }
 .cont-head.empty .val { opacity: .6; }
 .check-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; font-size: 15px; color: var(--ink-2); min-height: 44px; cursor: pointer; }
-/* чекбокс: сланцевая рамка, янтарная галочка на плашке #314462 */
+/* чекбокс: сланцевая рамка, янтарная галочка на плашке var(--night-4) */
 .check-row input { width: 22px; height: 22px; margin: 0; flex: none; -webkit-appearance: none; appearance: none; border-radius: 6px; background: var(--night-2); box-shadow: inset 0 0 0 1.5px var(--ink-3); cursor: pointer; }
-.check-row input:checked { background: #314462 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23F2A541' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") no-repeat center; }
+.check-row input:checked { background: var(--night-4) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23F2F4F8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") no-repeat center; }
 .seg.three { display: grid; grid-template-columns: repeat(3, 1fr); }
 .seg.two { display: grid; grid-template-columns: repeat(2, 1fr); }
-/* пол: выбранный вариант — плашка #314462, янтарный текст и галочка, без рамки */
+/* пол: выбранный вариант — плашка var(--night-4), янтарный текст и галочка, без рамки */
 .seg.gender { margin-bottom: 14px; }
 .seg.gender button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 40px; }
 .seg.gender button.on { background: var(--night-4); color: var(--amber-ink); box-shadow: none; font-weight: 600; }
 
 /* четыре заметных цвета, у каждого своя работа.
-   янтарь #D97706 / #F2A541 — действие, «Были» и «Жили» (один цвет); песок #F4D6B0 — только антиква (числа, названия, заголовки);
-   голубой #5BC0DE — время и планы («Хочу», «Путь», подсказки); сланец #3A506B — каркас (рамки, плашки, выбранное, полосы).
+   янтарь #D97706 / var(--amber-ink) — действие, «Были» и «Жили» (один цвет); песок #F4D6B0 — только антиква (числа, названия, заголовки);
+   голубой var(--wish) — время и планы («Хочу», «Путь», подсказки); сланец #3A506B — каркас (рамки, плашки, выбранное, полосы).
    #0B132B и #1C2541 — холст: фон и карточки, акцентами не считаются. */
 
 /* песок: антиква */
@@ -500,8 +500,8 @@ button.yr-row:active { background: var(--night-3); }
 .seg .thumb, .view-toggle button.on { background: var(--night-4); }
 .seg button.on.visited, .seg button.on.lived, .seg button.on.wish { color: var(--amber-ink); }
 .ch .icon-btn, .city-top .icon-btn { background: var(--slate); color: var(--ink); }
-#mapctl, .icon-btn:not(.primary) { background: rgba(58, 80, 107, 0.72); }
-.handle { background: rgba(170, 183, 202, 0.5); }
+#mapctl, .icon-btn:not(.primary) { background: var(--btn-glass); }
+.handle { background: rgba(200,206,216,0.45); }
 /* v101: подпись над названием в карточке «Пути» — янтарь карточки (голубой — только «Хочу») */
 .path-card .kick { color: var(--amber-ink); }
 /* значок баннера нейтральный; голубой — только «Хочу» и «Путь» */
@@ -513,7 +513,7 @@ button.yr-row:active { background: var(--night-3); }
 /* меню — невыбранные плитки серые, янтарь только у выбранной (плашка + сплошная иконка) */
 #tiles .tile:not(.on), #tiles .tile:not(.on) .ic, #tiles .tile:not(.on) .lb { color: var(--ink-2); opacity: 1; }
 
-/* «выбрано» везде одинаково — плашка #314462, цвет роли только у иконки и текста;
+/* «выбрано» везде одинаково — плашка var(--night-4), цвет роли только у иконки и текста;
    сплошной янтарь — только кнопкам действия */
 #tiles .tile.on, #tiles .tile.on .ic, #tiles .tile.on .lb { color: var(--amber-ink); }
 #tiles .dot { background: var(--amber-ink); }
@@ -521,7 +521,7 @@ button.yr-row:active { background: var(--night-3); }
 #stats .u, #stats .facts, #stats .facts b, #stats .facts > span + span::before { color: var(--ink); }
 #topbar::before { opacity: 0; }
 #topbar.zoomed::before { opacity: 1; }
-/* окна «Новая страна» / «Новый город»: все статусы одним правилом: выбранный — плашка #314462, текст и квадратик янтарём;
+/* окна «Новая страна» / «Новый город»: все статусы одним правилом: выбранный — плашка var(--night-4), текст и квадратик янтарём;
    невыбранный — квадратик-контур цвета текста */
 .seg.pick button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-2); transition: color .2s, background-color .2s; }
 .seg.pick .sw { width: 9px; height: 9px; border-radius: 2px; flex: none; box-shadow: inset 0 0 0 1.5px currentColor; }
@@ -556,11 +556,11 @@ button.yr-row:active { background: var(--night-3); }
 #add-results .row .t { color: var(--ink-2); }
 .kind.plain { background: var(--night-3); color: var(--ink-2); }
 /* место — одна янтарная «капля», как пин на глобусе */
-.kind.place { background: rgba(242, 165, 65,0.12); }
+.kind.place { background: var(--accent-soft); }
 .have { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-2); flex: none; }
 .have span { color: var(--amber-ink); }
 .add-plus { color: var(--amber-ink); }
-.attrib { font-size: 11px; color: #8A9AB3; padding: 12px 4px 0; }
+.attrib { font-size: 11px; color: var(--ink-3); padding: 12px 4px 0; }
 .empty-note { color: var(--ink-2); font-size: 15px; padding: 16px 4px 4px; }
 .search-msg { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-top: 8px; background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--frame); }
 .search-msg .ico { color: var(--ink-2); padding-top: 1px; }
@@ -589,15 +589,15 @@ button.yr-row:active { background: var(--night-3); }
 
 /* «Отметить страны»: кнопка в пустом состоянии */
 .empty .many-btn { margin-top: 6px; }
-/* окно-сетка флагов: выбрано — плашка #314462, янтарная рамка и галочка; уже есть — приглушено, «есть» */
+/* окно-сетка флагов: выбрано — плашка var(--night-4), янтарная рамка и галочка; уже есть — приглушено, «есть» */
 .modal.many .mb { flex: 1; padding-bottom: 16px; }
 .many-search { margin-bottom: 4px; }
 .many-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 2px; }
 .many-grid button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 76px; padding: 8px 2px 6px; border-radius: 12px; transition: background-color .15s; }
 .many-grid .fl { font-size: 30px; line-height: 1; }
 .many-grid .nm { font-size: 10.5px; line-height: 1.2; color: var(--ink-2); text-align: center; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; hyphens: auto; -webkit-hyphens: auto; }
-.many-grid .tick { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 9px; background: var(--amber); color: #0B132B; display: none; align-items: center; justify-content: center; }
-.many-grid button.on { background: #314462; box-shadow: inset 0 0 0 2px var(--amber-ink); }
+.many-grid .tick { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 9px; background: var(--amber); color: var(--on-btn); display: none; align-items: center; justify-content: center; }
+.many-grid button.on { background: var(--night-4); box-shadow: inset 0 0 0 2px var(--amber-ink); }
 .many-grid button.on .nm { color: var(--amber-ink); font-weight: 600; }
 .many-grid button.on .tick { display: inline-flex; }
 .many-grid button.have { opacity: .5; }
@@ -608,35 +608,35 @@ button.yr-row:active { background: var(--night-3); }
 .many-foot .btn:disabled { opacity: .4; }
 /* первый запуск: «Где ваш дом?» и «я или мы» */
 .first-run .fr-results .list { margin-top: 8px; }
-.first-run .row.on { background: #314462; }
+.first-run .row.on { background: var(--night-4); }
 .first-run .seg.gender button { font-size: 14px; }
 
 /* ——— «+»: в стиле кнопок карты (#mapctl) — скруглённый квадрат 44px, тот же фон, рамка, тень, светлая иконка; и у нового пользователя тоже */
-#btn-add { width: 44px; height: 44px; border-radius: 14px; background: rgba(58, 80, 107, 0.72); color: var(--ink);
+#btn-add { width: 44px; height: 44px; border-radius: 14px; background: var(--btn-glass); color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 #btn-add:active { background: var(--night-4); }
 
 /* ——— «Точка на карте» — прицел над картой. Шапка и кнопки камеры прячутся, шторка уезжает вниз.
-   Капля как у мест (#F2A541), тень-«посадка» отмечает точное место; пока карта движется, капля приподнята. */
+   Капля как у мест (var(--amber-ink)), тень-«посадка» отмечает точное место; пока карта движется, капля приподнята. */
 body.aiming #topbar, body.aiming #mapctl { opacity: 0 !important; pointer-events: none !important; }
 body.aiming #topbar * { pointer-events: none !important; }
 #aim { position: fixed; inset: 0; height: var(--app-h, 100%); z-index: 40; pointer-events: none; }
 #aim .aim-hint { position: absolute; left: 50%; top: calc(var(--sat) + 14px); transform: translate(-50%, -8px); max-width: calc(100% - 32px); width: max-content;
-  padding: 11px 16px; border-radius: 14px; background: rgba(28, 37, 65, 0.94); box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0,0,0,0.4);
+  padding: 11px 16px; border-radius: 14px; background: var(--glass-solid); box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0,0,0,0.4);
   font-size: 14px; font-weight: 500; color: var(--ink); text-align: center; opacity: 0; transition: opacity .22s var(--ease), transform .22s var(--ease); }
 #aim .aim-at, #aim .aim-where { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 #aim .aim-drop { position: absolute; left: -20px; top: -51px; width: 40px; height: 52px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); transition: transform .18s var(--ease); }
-#aim .aim-shadow { position: absolute; left: -7px; top: -3.5px; width: 14px; height: 7px; border-radius: 50%; background: rgba(3, 7, 18, 0.55); box-shadow: 0 0 0 1.5px rgba(242, 165, 65, 0.9); transition: transform .18s var(--ease), opacity .18s; }
+#aim .aim-shadow { position: absolute; left: -7px; top: -3.5px; width: 14px; height: 7px; border-radius: 50%; background: rgba(0,0,0,0.55); box-shadow: 0 0 0 1.5px var(--accent); transition: transform .18s var(--ease), opacity .18s; }
 #aim .aim-at.lift .aim-drop { transform: translateY(-10px); }
 #aim .aim-at.lift .aim-shadow { transform: scale(1.5); opacity: 0.6; }
 #aim .aim-where .lbl { position: absolute; left: 0; top: 12px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-  padding: 5px 10px; border-radius: 10px; background: rgba(11, 19, 43, 0.84); box-shadow: 0 0 0 1px var(--line); font-size: 13px; font-weight: 500; color: var(--ink); transition: opacity .15s; }
+  padding: 5px 10px; border-radius: 10px; background: rgba(4,5,8,0.84); box-shadow: 0 0 0 1px var(--line); font-size: 13px; font-weight: 500; color: var(--ink); transition: opacity .15s; }
 #aim .aim-where .lbl .fl { font-size: 15px; line-height: 1; }
 #aim .aim-where.dim .lbl { opacity: 0.45; }
 #aim .aim-bar { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sab) + 16px); display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; pointer-events: auto;
   opacity: 0; transform: translateY(12px); transition: opacity .22s var(--ease), transform .22s var(--ease); }
 #aim .aim-bar .btn { margin-top: 0; height: 52px; }
-#aim .aim-bar .btn.sec { background: rgba(36, 48, 80, 0.96); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); }
+#aim .aim-bar .btn.sec { background: var(--glass-solid); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,0.35); }
 #aim .aim-bar .btn:not(.sec) { box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.35); }
 #aim.show .aim-hint { opacity: 1; transform: translate(-50%, 0); }
 #aim.show .aim-bar { opacity: 1; transform: none; }
@@ -653,7 +653,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 #sheet-body > div > :first-child, #sheet-body > div > .path > :first-child { margin-top: 0; }
 #sheet-body > div > .empty:first-child { padding-top: 8px; }
 
-/* ——— кнопки над картой — один почерк с меню: иконка 26 px в поле 44 px, линия 1,8, серая #AAB7CA, нажатая — янтарь #F2A541 */
+/* ——— кнопки над картой — один почерк с меню: иконка 26 px в поле 44 px, линия 1,8, серая #AAB7CA, нажатая — янтарь var(--amber-ink) */
 #btn-add, #mapctl button { color: var(--ink-2); transition: color .15s, background-color .15s; }
 #btn-add:active, #mapctl button:active { color: var(--amber-ink); background: var(--night-4); }
 #btn-add svg, #mapctl button svg { width: 26px; height: 26px; }
@@ -665,10 +665,10 @@ body.aiming #topbar * { pointer-events: none !important; }
 .prof-row { min-height: 52px; gap: 12px; }
 .prof-row .main { padding: 0; flex: 1 0 auto; max-width: 100%; }
 .prof-row .val { flex: 0 1 auto; min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: #314462; color: #F2A541; }   /* (решение Романа, вариант Б): плашка как у выбранной вкладки меню #314462, рисунок янтарный #F2A541 */
+.prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: var(--night-4); color: var(--amber-ink); }   /* (решение Романа, вариант Б): плашка как у выбранной вкладки меню var(--night-4), рисунок янтарный var(--amber-ink) */
 .prof-row .lead.chip svg { width: 22px; height: 22px; }
-/* квадратик — ровно как активная иконка «Профиль» в меню (NAV.profile.on: фигура залита currentColor = #F2A541,
-   рисунок — вырез маской, сквозь него видна плашка выбранной вкладки #314462): заливка #F2A541, рисунок #314462 (4,8:1).
+/* квадратик — ровно как активная иконка «Профиль» в меню (NAV.profile.on: фигура залита currentColor = var(--amber-ink),
+   рисунок — вырез маской, сквозь него видна плашка выбранной вкладки var(--night-4)): заливка var(--amber-ink), рисунок var(--night-4) (4,8:1).
    Линия на экране та же, что у меню и кнопок: 1,8 в сетке 28 при 26 px = 1,67 px; при 22 px это 2,13 в сетке */
 .prof-row .lead.chip svg path { stroke-width: 2.13; }
 .prof-row .val { color: var(--ink-3); }
@@ -681,7 +681,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 /* ——— один образец для всех вкладок. Отступ от меню — 8 px (поле шторки), первый элемент без своего отступа.
    Заголовок вкладки — антиква 500, 25 px, песок; действие («+ Страны», ▶) — справа, по центру строки.
    Заголовки разделов внутри — антиква 500, 21 px, песок («Европа», «Год за годом», «Резервная копия»): шаг 1,2 — иерархия видна.
-   Подписи — Onest 13 px, тихий #8A9AB3. */
+   Подписи — 13 px, тихий --ink-3. (v107: шрифт — Manrope, вес и размеры — блок v107 в конце файла) */
 .tab-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; height: 36px; }
 .tab-head .tab-title, .tab-title { font-family: var(--display); font-weight: 500; font-size: 25px; line-height: 1.1; letter-spacing: -0.005em; margin: 0; color: var(--lived); }
 #sheet-body > div > h2.tab-title { margin: 0 2px 12px; }
@@ -758,7 +758,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 
 /* ——— v74: Профиль — отдельный экран без глобуса (глобус, шапка, кнопки карты и шторка скрыты и не рисуются) */
 #profile { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 12; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-  padding: calc(var(--sat) + 22px) 16px calc(var(--tb-b) + var(--tb-h) + 28px); background: radial-gradient(130% 80% at 50% 0%, #1C2541 0%, var(--night-1) 55%, var(--night-0) 100%); scrollbar-width: none; }
+  padding: calc(var(--sat) + 22px) 16px calc(var(--tb-b) + var(--tb-h) + 28px); background: radial-gradient(130% 80% at 50% 0%, var(--night-top) 0%, var(--night-1) 55%, var(--night-0) 100%); scrollbar-width: none; }
 #profile::-webkit-scrollbar { display: none; }
 #profile[hidden] { display: none; }
 .prof { max-width: 560px; margin: 0 auto; }
@@ -777,7 +777,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .score-card .sc-me .nm.ask { color: var(--ink-3); }   /* v93: имя не задано — «Как вас зовут?» приглушённо */
 .score-card .sc-me .nm:active { opacity: .7; }
 .score-card .sc-me .sub { margin-top: 2px; font-size: 13px; color: var(--ink-3); }
-.av { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; overflow: hidden; background: #314462; color: #F2A541; font-family: var(--ui); font-weight: 600; line-height: 1; }
+.av { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; overflow: hidden; background: var(--night-4); color: var(--amber-ink); font-family: var(--ui); font-weight: 600; line-height: 1; }
 .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .av-btn { position: relative; flex: none; display: inline-flex; padding: 0; border-radius: 50%; }
 .av-btn:active .av { opacity: .8; }
@@ -811,7 +811,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .prof-row:disabled { opacity: 1; }
 .prof-row:disabled .t { color: var(--ink-2); }
 .prof-row.danger .t { color: var(--danger); }
-.prof-row.danger .lead.chip { background: rgba(242, 119, 123, 0.14); color: var(--danger); }
+.prof-row.danger .lead.chip { background: var(--danger-bg); color: var(--danger); }
 @media (prefers-reduced-motion: no-preference) {
   .prof.prof-sub.enter { animation: prof-in .28s var(--ease) both; }
   @keyframes prof-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
@@ -859,7 +859,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .home-line .hl-ico { display: inline-flex; color: var(--amber-ink); flex: none; }
 .home-line .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-line .t .c { color: var(--ink-3); }
-.home-line .go { margin-left: auto; color: rgba(243, 240, 234,0.25); flex: none; display: inline-flex; }
+.home-line .go { margin-left: auto; color: rgba(255,255,255,0.25); flex: none; display: inline-flex; }
 .prof-rows .home-row { min-height: 56px; gap: 12px; }
 .prof-rows .home-row .lead.fl30 { width: 32px; text-align: center; }
 .prof.prof-sub > .homes-list + .list { margin-top: 16px; }
@@ -938,3 +938,43 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
   .me-rows .prof-row:not(.ask):not(.me-photo) .me-sub { display: block; font-size: 14px; color: var(--ink-3); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .me-rows .prof-row:not(.ask):not(.me-photo) .me-sub .fl { font-size: 14px; }
 }
+
+/* ═══════════ v107: бренд «Фиолет» — Manrope, шторка №3, ступени акцента, плитки, опасное (DESIGN.md) ═══════════ */
+/* типографика: один гротеск. Там, где была антиква 500, — Manrope 700 чуть мельче и плотнее */
+#stats .n { font-weight: 700; letter-spacing: -0.035em; }
+#stats .n { font-size: 48px; }
+.tab-head .tab-title, .tab-title { font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
+.sec h3, .cont-head .t, .path-h h3 { font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
+.ch h2, .city-head h2, .empty h2 { font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
+.path-card .name { font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
+.path-recs .v, .yr-row .y { font-weight: 700; letter-spacing: -0.02em; }
+.path-recs .v { font-size: 28px; } .yr-row .y { font-size: 20px; }
+.path .curve .yr { font-family: var(--ui); font-weight: 600; font-size: 12px; }
+#splash .wm { font-weight: 700; letter-spacing: -0.03em; font-size: 72px; color: var(--ink); }
+#toast.record b { font-weight: 700; }
+
+/* шторка №3: светлее ночи, кромка сверху 1 px, тень вверх */
+#sheet { background: var(--sheet); box-shadow: inset 0 1px 0 var(--sheet-edge), 0 -24px 48px rgba(0,0,0,0.55); }
+
+/* ступени акцента: --accent — заливки (дом, точка, площадь графика, плитка); --accent-ink — светлая ступень для текста
+   и значков на тёмном (≥ 4,5 : 1 к карточке шторки); --accent-deep — текст на заливке акцентом */
+.search input:focus, .field:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent-ink); }
+.av { background: var(--night-4); color: var(--ink); }
+
+/* плитки строк Профиля: белый знак на приглушённой цветной плитке (вместо янтаря на плашке) */
+.prof-row .lead.chip { background: #3A404C; color: #FFFFFF; }
+.prof-me .lead.chip { background: var(--tile-me); }
+.prof-records .lead.chip { background: var(--tile-records); }
+.prof-data .lead.chip { background: var(--tile-data); }
+.prof-install .lead.chip { background: var(--tile-home); }
+.prof-share .lead.chip { background: var(--accent-tile); }
+.prof-row > .dot { background: var(--accent); }
+.prof-row.danger .lead.chip { background: var(--danger-bg); color: var(--danger); }
+
+/* опасное — не только цветом: корзина + слово («Удалить страну») + своя подложка */
+.btn.danger { background: var(--danger-bg); color: var(--danger); }
+.sheet-actions .grp button.danger { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; background: var(--danger-bg); }
+.sheet-actions .grp button .dz { display: inline-flex; }
+.btn.danger::before { content: ''; width: 20px; height: 20px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M5 8h18M11 8V5.5h6V8M7.5 8l1 14a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-14M12 12.5v7M16 12.5v7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M5 8h18M11 8V5.5h6V8M7.5 8l1 14a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-14M12 12.5v7M16 12.5v7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }

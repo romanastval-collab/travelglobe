@@ -1,5 +1,6 @@
 // Фотореалистичная Земля на WebGL: снимки NASA (ночные огни / Blue Marble), свет, блик на воде, атмосфера.
 // Рисуется под векторным слоем глобуса (страны, пины) в той же ортографической проекции.
+import { T, vec3 } from './theme.js';
 const VS = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
 const FS = `
 precision highp float;
@@ -15,6 +16,7 @@ uniform float mode;        // 0 — ночь, 1 — спутник
 uniform float hasWater;
 uniform float flatMap;     // 1 — плоская карта
 uniform vec2 ll;           // lon0, lat0 (радианы)
+uniform vec3 cAtm, cRim, cLit, cDawn;   // v107: цвета из токенов (theme.js): ореол, кайма, огни своих стран, рассвет
 const float PI = 3.14159265;
 void main() {
   vec2 p = (gl_FragCoord.xy - center) / R;
@@ -32,7 +34,7 @@ void main() {
       // атмосфера: мягкий ореол за краем диска
       float d = (sqrt(r2) - 1.0) * R / dpr;
       float a = (exp(-d / (14.0 * glow.y)) * 0.30 + exp(-d / (46.0 * glow.y)) * 0.08) * glow.x;
-      vec3 ac = mix(mode < 0.5 ? vec3(0.36, 0.66, 0.87) : vec3(0.36, 0.75, 0.87), vec3(0.62, 0.80, 1.0), glow.w);
+      vec3 ac = mix(cAtm, cRim, glow.w);
       gl_FragColor = vec4(ac * a, a);
       return;
     }
@@ -66,7 +68,7 @@ void main() {
     vec3 cn = texture2D(texN, uv).rgb;
     float lumN = dot(cn, vec3(0.3, 0.59, 0.11));
     vec3 oth = cn * 0.5; oth = mix(vec3(dot(oth, vec3(0.3, 0.59, 0.11))), oth, 0.55);
-    vec3 litN = cn * 1.2 + smoothstep(0.2, 0.55, lumN) * vec3(1.0, 0.72, 0.36) * 1.4 + vec3(0.13, 0.085, 0.02) * land;
+    vec3 litN = cn * 1.2 + smoothstep(0.2, 0.55, lumN) * cLit * 1.4 + cLit * 0.06 * land;
     vec3 nightC = mix(oth, litN, mine) * (0.84 + 0.28 * diff);
     nightPart = nightC;    // ночная часть; дневную считаем ниже как обычно и смешиваем
   }
@@ -76,11 +78,11 @@ void main() {
     float lights = smoothstep(0.2, 0.55, lum);
     vec3 other = col * 0.5;
     other = mix(vec3(dot(other, vec3(0.3, 0.59, 0.11))), other, 0.55);
-    vec3 lit = col * 1.2 + lights * vec3(1.0, 0.72, 0.36) * 1.4 + vec3(0.13, 0.085, 0.02) * land;
+    vec3 lit = col * 1.2 + lights * cLit * 1.4 + cLit * 0.06 * land;
     vec3 wished = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.75) * 0.82;
     col = mix(mix(other, wished, wish), lit, mine);
     col *= 0.84 + 0.28 * diff;
-    col = mix(col, vec3(0.3, 0.6, 0.82), rim * 0.35 * glow.z / 0.6);
+    col = mix(col, cRim, rim * 0.35 * glow.z / 0.6);
   } else {
     // спутник: ваши страны в полном цвете, чужая суша приглушена, океан не трогаем
     col *= 0.28 + 0.95 * diff;
@@ -90,10 +92,10 @@ void main() {
     vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
     // блик воды вдвое слабее и гаснет при приближении (иначе — огромное белое пятно)
     col += (1.0 - flat1) * water * pow(max(dot(n, H), 0.0), 60.0) * 0.275 * clamp(1.6 - R / (dpr * 300.0), 0.0, 1.0) * vec3(0.9, 0.95, 1.0);
-    // кайма — голубой палитры #5BC0DE
-    col = mix(col, mix(vec3(0.357, 0.753, 0.871), vec3(0.62, 0.80, 1.0), glow.w), rim * glow.z);
+    // кайма — T.night.rim
+    col = mix(col, cRim, rim * glow.z);
   }
-  if (sunrise.x > 0.5 && mode > 0.5) col = mix(nightPart, col, dayF) + vec3(1.0, 0.55, 0.2) * 0.16 * dawn;
+  if (sunrise.x > 0.5 && mode > 0.5) col = mix(nightPart, col, dayF) + cDawn * 0.16 * dawn;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -107,7 +109,7 @@ export class Earth {
     this.gen = 0;            // «поколение» контекста: картинка, догрузившаяся после потери контекста, не попадёт в новый
     this.mode = 'night';
     // v52: параметры свечения (ореол, ширина, кайма, холоднее); по умолчанию — как было. Варианты для Романа — в отчёте
-    this.glow = { a: 0.6, w: 1, rim: 0.36, cool: 0 };   // v54: вариант A — свечение на 40% слабее (выбор Романа); было { a: 1, w: 1, rim: 0.6, cool: 0 }
+    this.glow = { a: 0.45, w: 1, rim: 0.36, cool: 0 };   // v107: ореол шейдера тише — основное свечение рисует глобус градиентом (T.night.atm)   // v54: вариант A — свечение на 40% слабее (выбор Романа); было { a: 1, w: 1, rim: 0.6, cool: 0 }
     if (!gl) return;
     // iOS может отобрать WebGL при нехватке памяти или в фоне — тогда рисуем «схему», а после возврата перезагружаем
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gen++; this.ok = false; this.tex = {}; this.ready = {}; this.maskTex = null; this.onchange && this.onchange(); });
@@ -128,7 +130,7 @@ export class Earth {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll']) this.u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll', 'cAtm', 'cRim', 'cLit', 'cDawn']) this.u[n] = gl.getUniformLocation(pr, n);
     gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2); gl.uniform1i(this.u.texN, 3);
     if (this.maskCanvas) this.setMask(this.maskCanvas);
   }
@@ -217,6 +219,8 @@ export class Earth {
     gl.uniform1f(this.u.hasWater, hasW ? 1 : 0);
     gl.uniform1f(this.u.flatMap, g.flat ? 1 : 0);
     gl.uniform2f(this.u.ll, l, p);
+    gl.uniform3fv(this.u.cAtm, vec3(T.night.atmShader)); gl.uniform3fv(this.u.cRim, vec3(T.night.rim));
+    gl.uniform3fv(this.u.cLit, vec3(T.night.lit)); gl.uniform3fv(this.u.cDawn, vec3(T.night.dawn));
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

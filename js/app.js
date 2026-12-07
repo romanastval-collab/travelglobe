@@ -1,3 +1,4 @@
+import { T as TH, rgba } from './theme.js';
 import { NAV, uiSvg, lineSvg } from './navicons.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
 import {
@@ -11,7 +12,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '106';
+const VERSION = '107';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -261,7 +262,7 @@ const INTRO_CFG = {
   // C — «Сеть»: глобус целиком; из дома, между своими городами и тонкий трафик мира
   C: { own: 16, n: 22, labels: 7, lift: 0.18, spin: 70, latOff: 22, net: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
 };
-const INTRO_HOME = '#FB7185';   // дом — тот же розовый, что на глобусе (--home)
+const INTRO_HOME = TH.accent.base;   // v107: дом — акцент (маяк)
 let introRunning = false;
 // центр заставки: дом; нет дома — первый свой город, затем центр первой страны; совсем пусто — null (без хаба)
 const NO_HUB = { lon: 20, lat: 30 };
@@ -385,15 +386,13 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     const e = 1 - Math.pow(1 - g, 2.4);
     const pts = arcPoints(r, e, r.kind === 'world' ? 0.05 : cfg.lift);
     if (r.kind === 'world') {
-      ctx.globalAlpha = fade * 0.5; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(243, 240, 234,0.55)'; strokePts(ctx, pts);
+      ctx.globalAlpha = fade * 0.5; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; strokePts(ctx, pts);
       continue;
     }
     const core = r.kind === 'hop' || r.thin ? 1.2 : 1.8;
     ctx.globalAlpha = fade;
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineWidth = core * 4.5; ctx.strokeStyle = 'rgba(217, 119, 6,0.22)'; strokePts(ctx, pts);   // свечение #D97706
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? 'rgba(242, 165, 65,0.75)' : 'rgba(244, 214, 176,0.95)'; strokePts(ctx, pts);   // ядро — песок #F4D6B0
+    glowStroke(ctx, pts, core, fade);   // v107: свечение акцента слоями штриха, ядро белое
+    ctx.globalAlpha = fade; ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? rgba(TH.accent.base, 0.8) : 'rgba(255,255,255,0.95)'; strokePts(ctx, pts);
     const last = pts[pts.length - 1];
     if (!last || !last[2]) continue;
     if (g < 1) heads.push(last); else landed.push({ r, x: last[0], y: last[1], since: t - r.t0 - r.dur });
@@ -402,15 +401,15 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   // огонёк на конце растущего маршрута
   for (const [x, y] of heads) {
     const gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
-    gr.addColorStop(0, 'rgba(243, 240, 234,1)'); gr.addColorStop(0.3, 'rgba(217, 119, 6,0.75)'); gr.addColorStop(1, 'rgba(217, 119, 6,0)');
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, rgba(TH.accent.base, 0.7)); gr.addColorStop(1, rgba(TH.accent.base, 0));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
   }
   // город вспыхивает: точка и расходящееся голубое кольцо
   for (const L of landed) {
     const p = Math.min(1, L.since / 650);
-    if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = '#5BC0DE'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
+    if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = rgba(TH.accent.base, 0.9); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
     // v104: где уже проявляется пин глобуса (r.hit), своей точки заставки нет — пин и есть посадка
-    if (!L.r.hit) { ctx.globalAlpha = fade; ctx.fillStyle = '#F4D6B0'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill(); }
+    if (!L.r.hit) { ctx.globalAlpha = fade; ctx.fillStyle = TH.globe.pin; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill(); }
   }
   // дом (розовая точка — только если дом указан)
   const hp = store.data.home ? globe.project(store.data.home.lon, store.data.home.lat) : { visible: false };
@@ -423,7 +422,7 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     ctx.beginPath(); ctx.arc(hp.x, hp.y, Math.max(3, Math.min(5.5, 2 + globe.R / 300)) + 4.5, 0, 7); ctx.fill(); ctx.restore();
   }
   // подписи городов — антиква, как в атласе; только те, что целиком на экране и ни с чем не спорят
-  ctx.font = 'italic 600 17px Cormorant, Georgia, serif'; ctx.textBaseline = 'middle';
+  ctx.font = '600 14px Manrope, -apple-system, system-ui, sans-serif'; ctx.textBaseline = 'middle';
   // подписываем свои города в порядке прилёта: кто сел раньше, тот и держит место (без мигания)
   let nLab = 0;
   for (const L of [...landed].sort((a, b) => b.since - a.since)) {
@@ -440,8 +439,8 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     if (lx == null) continue;
     boxes.push(bx); nLab++;
     ctx.globalAlpha = fade * a;
-    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5, 10, 25,0.8)'; ctx.strokeText(L.r.name, lx, L.y);
-    ctx.fillStyle = '#F4D6B0'; ctx.fillText(L.r.name, lx, L.y);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = TH.globe.labelHalo; ctx.strokeText(L.r.name, lx, L.y);
+    ctx.fillStyle = TH.globe.label; ctx.fillText(L.r.name, lx, L.y);
   }
   ctx.globalAlpha = 1;
 }
@@ -464,15 +463,15 @@ function drawSunrise(ctx, t, dpr) {
   ctx.beginPath(); ctx.rect(0, 0, globe.w, globe.h); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 0, Math.PI * 2, true); ctx.clip('evenodd');
   ctx.globalCompositeOperation = 'lighter';
   const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, 260);
-  gr.addColorStop(0, `rgba(255,200,130,${0.55 * A})`); gr.addColorStop(0.25, `rgba(242,140,50,${0.25 * A})`); gr.addColorStop(1, 'rgba(217,119,6,0)');
+  gr.addColorStop(0, rgba('#E4EDFF', 0.55 * A)); gr.addColorStop(0.25, rgba(TH.night.dawn, 0.25 * A)); gr.addColorStop(1, rgba(TH.night.dawn, 0));   // v107: холодный свет, без оранжевого
   ctx.fillStyle = gr; ctx.fillRect(0, 0, globe.w, globe.h);
   ctx.lineWidth = 10;
-  for (let k = 0; k < 24; k++) { ctx.strokeStyle = `rgba(255,170,90,${A * 0.05 * (1 - k / 24)})`; ctx.beginPath(); ctx.arc(cx, cy, R + 3, sunA - 1.1 * k / 24, sunA + 1.1 * k / 24); ctx.stroke(); }
+  for (let k = 0; k < 24; k++) { ctx.strokeStyle = rgba(TH.night.dawn, A * 0.05 * (1 - k / 24)); ctx.beginPath(); ctx.arc(cx, cy, R + 3, sunA - 1.1 * k / 24, sunA + 1.1 * k / 24); ctx.stroke(); }
   ctx.restore();
   // солнечный диск у самой кромки — поверх Земли, как блик
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const r = 40 * rise, g2 = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
-  g2.addColorStop(0, `rgba(255,250,235,${A})`); g2.addColorStop(0.3, `rgba(255,190,110,${0.6 * A})`); g2.addColorStop(1, 'rgba(217,119,6,0)');
+  g2.addColorStop(0, rgba('#FFFFFF', A)); g2.addColorStop(0.3, rgba('#C9DAFF', 0.6 * A)); g2.addColorStop(1, rgba(TH.night.dawn, 0));
   ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.restore();
 }
 async function runIntro() {
@@ -563,9 +562,9 @@ async function runIntro() {
         const hm = store.data.home, hp = hm ? globe.project(hm.lon, hm.lat) : null;
         if (hp && hp.visible) {
           const k = seg01(t, 1140, 2100), hr = Math.max(3, Math.min(5.5, 2 + globe.R / 300)) + 4.5;
-          if (k > 0 && k < 1) { ctx.strokeStyle = `rgba(251,113,133,${1 - k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hp.x, hp.y, hr + 36 * eOut(k), 0, 7); ctx.stroke(); }
+          if (k > 0 && k < 1) { ctx.strokeStyle = rgba(TH.accent.base, 1 - k); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hp.x, hp.y, hr + 36 * eOut(k), 0, 7); ctx.stroke(); }
           const ga = 0.45 * (1 - seg01(t, IT.M1 - 225, IT.M1));
-          if (ga > 0) { const gl = ctx.createRadialGradient(hp.x, hp.y, hr, hp.x, hp.y, 22); gl.addColorStop(0, `rgba(251,113,133,${ga})`); gl.addColorStop(1, 'rgba(251,113,133,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hp.x, hp.y, 22, 0, 7); ctx.fill(); }
+          if (ga > 0) { const gl = ctx.createRadialGradient(hp.x, hp.y, hr, hp.x, hp.y, 22); gl.addColorStop(0, rgba(TH.accent.base, ga)); gl.addColorStop(1, rgba(TH.accent.base, 0)); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hp.x, hp.y, 22, 0, 7); ctx.fill(); }
         }
         // «World» уходит, когда Земля поднимается; на его месте проявляется шапка, число набегает с посадкой
         if (wm) { const wa = 1 - eOut(seg01(t, IT.M0 - 225, IT.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
@@ -839,14 +838,33 @@ function flyToHome() {
 }
 // v76: общий штрих дуг «Планов» и «Пути»: 2 px цветом, тёмная подложка 4,5 px; часть за шаром — 1,5 px, прозрачность 28%;
 // конец за шаром — тусклая точка. xy — экранные точки [x, y, за шаром].
-// Цвет: «Планы» — голубой WISH #5BC0DE, «Путь» — янтарь #F2A541.
-function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false } = {}) {
-  if (dash) ctx.setLineDash([6, 5]);   // v79: переезд между домами — пунктир
-  ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.5; ctx.strokeStyle = color;
+// Цвет (v107): «Планы» — T.wish пунктиром без свечения (вариант В: Фиолет #AB83FF, 5/4, 1,7 px), «Путь» — белое ядро + свечение акцента.
+// v107: свечение линии — три слоя штриха акцента (шире и прозрачнее → уже и плотнее): «градиент» поперёк линии.
+// Не shadowBlur: Safari рисует тень мимо globalAlpha
+function glowStroke(ctx, pts, core = 1.8, alpha = 1, k = 1) {
+  const c = TH.globe.routeGlow;
+  for (const [w, a] of [[core * 5.2, 0.07], [core * 3.4, 0.13], [core * 2.1, 0.30]]) { ctx.globalAlpha = alpha * a * k; ctx.lineWidth = w; ctx.strokeStyle = c; strokePts(ctx, pts); }
+}
+// маршрут «Пути»: подложка ночи → свечение акцента → белое ядро. Часть за шаром — тонкая и тусклая, как у «Планов»
+function strokeRoute(ctx, xy, alpha, { endDot = false, dash = false, hot = 0 } = {}) {
+  if (dash) ctx.setLineDash([6, 5]);
+  ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.3; ctx.strokeStyle = TH.globe.routeCore;
   strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
   const fr = xy.map(p => [p[0], p[1], !p[2]]);
-  ctx.globalAlpha = alpha; ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(11, 19, 43,0.45)'; strokePts(ctx, fr);   // тёмная подложка: читается на снимке и на янтарной заливке
-  ctx.lineWidth = 2; ctx.strokeStyle = color; strokePts(ctx, fr);
+  ctx.globalAlpha = alpha; ctx.lineWidth = 4.2; ctx.strokeStyle = TH.globe.routeUnder; strokePts(ctx, fr);
+  glowStroke(ctx, fr, 1.7, alpha, 1 + hot * 1.4);
+  ctx.globalAlpha = alpha; ctx.lineWidth = dash ? 1.4 : 1.7; ctx.strokeStyle = dash ? rgba(TH.globe.neutral, 0.7) : TH.globe.routeCore; strokePts(ctx, fr);
+  if (dash) ctx.setLineDash([]);
+  if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = TH.globe.routeCore; ctx.beginPath(); ctx.arc(en[0], en[1], 3, 0, 7); ctx.fill(); }
+}
+// 8 дек.: dash — массив штриха (маршруты «Планов» — пунктир без свечения, см. T.wishRoute), w — толщина линии
+function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 } = {}) {
+  if (dash) ctx.setLineDash(Array.isArray(dash) ? dash : [6, 5]);   // v79: переезд между домами — пунктир
+  ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = Math.min(1.5, w); ctx.strokeStyle = color;
+  strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
+  const fr = xy.map(p => [p[0], p[1], !p[2]]);
+  ctx.globalAlpha = alpha; ctx.lineWidth = w + 2.5; ctx.strokeStyle = rgba(TH.night.bg, 0.5); strokePts(ctx, fr);   // тёмная подложка: читается на снимке и на снегу
+  ctx.lineWidth = w; ctx.strokeStyle = color; strokePts(ctx, fr);
   if (dash) ctx.setLineDash([]);
   if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(en[0], en[1], 3.5, 0, 7); ctx.fill(); }
 }
@@ -866,7 +884,7 @@ function drawWishArcs(ctx) {
     const sm = wishArcSamples(a, b, e, (X, Y, Z) => globe.view(X, Y, Z));
     // страна на обратной стороне — тусклая точка в конце маршрута (капля там не рисуется)
     const end = sm[sm.length - 1];
-    strokeArc(ctx, sm.map(p => [cx + R * p[0], cy - R * p[1], p[3]]), '#5BC0DE', m, { endDot: e >= 1 && end[2] <= 0.05 });
+    strokeArc(ctx, sm.map(p => [cx + R * p[0], cy - R * p[1], p[3]]), TH.wish, m, { endDot: e >= 1 && end[2] <= 0.05, dash: TH.wishRoute.dash, w: TH.wishRoute.w });
   }
   ctx.restore();
 }
@@ -987,23 +1005,19 @@ function drawPathRoutes(ctx) {
     const xy = routeXY(r, g < 1 ? Math.round(e * 400) / 400 : 1);
     // v76: штрих — общий с «Планами» (strokeArc), янтарём; «Был»/«Жил» одной толщины.
     // Только что прилетевшая дуга коротко светится, растущая — со светлым «кометным» концом (анимация проигрывания)
-    if (hot > 0) {
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = fadeA * hot; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(217, 119, 6,0.3)'; strokePts(ctx, xy.map(p => [p[0], p[1], !p[2]]));   // свечение #D97706
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    strokeArc(ctx, xy, r.move ? '#F4D6B0' : '#F2A541', fadeA, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move });
+    // v107: белое ядро + свечение акцента градиентом (слои штриха); только что прилетевшая дуга светится ярче (hot)
+    strokeRoute(ctx, xy, fadeA, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot });
     if (g < 1) {
       const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
-      ctx.globalAlpha = fadeA; ctx.lineWidth = 2.5; ctx.strokeStyle = '#F4D6B0'; strokePts(ctx, tail);
+      ctx.globalAlpha = fadeA; ctx.lineWidth = 2.4; ctx.strokeStyle = TH.globe.routeCore; strokePts(ctx, tail);
       const hd = xy[xy.length - 1]; if (!hd[2]) heads.push(hd);
     } else if (hot > 0) { const hd = xy[xy.length - 1]; if (!hd[2]) heads.push([hd[0], hd[1], hot]); }
   }
   for (const [x, y, k] of heads) {
     const a = fadeA * (typeof k === 'number' ? k : 1), gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
-    gr.addColorStop(0, 'rgba(255, 240, 214,0.95)'); gr.addColorStop(0.35, 'rgba(242, 165, 65,0.55)'); gr.addColorStop(1, 'rgba(217, 119, 6,0)');
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, rgba(TH.accent.base, 0.55)); gr.addColorStop(1, rgba(TH.accent.base, 0));
     ctx.globalAlpha = a; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
-    ctx.fillStyle = '#FFF6E8'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
   }
   ctx.restore();
 }
@@ -1548,7 +1562,7 @@ function pathView() {
   const total = Math.max(1, store.countryCount);
   // v101 (вариант A, решение Романа): та же накопительная кривая, но годы до первой ПОЕЗДКИ (был только дом) сжаты
   // в отрезок STUB со знаком разрыва «//»; ось лет начинается с года первой поездки. Один год = одна ячейка шириной sw()
-  const L = 10, R = 10, AMB = '#F2A541', CRM = '#F3F0EA', MUT = '#8A9AB3';
+  const L = 10, R = 10, AMB = TH.accent.base, AMI = TH.accent.ink, CRM = TH.text.ink, MUT = TH.text.ink3;   // v107: график «Пути» — акцент
   const A0 = Math.min(P.Y0, P.Y1 - 3);   // у новичка ось хотя бы на 4 года
   const cum = new Map(); { let n = 0; for (let y = A0; y <= P.Y1; y++) { n += (P.byYear.get(y) || []).length; cum.set(y, n); } }
   const cumAt = y => y < A0 ? 0 : cum.get(Math.min(y, P.Y1));
@@ -1606,7 +1620,7 @@ function pathView() {
   };
   // флаг над ступенькой: эмодзи 20px на подложке-кружке r=16 (тёмная середина + тонкая светлая кромка) — читается на реке и на фоне
   const BEAD = 36;   // шаг между бусинами
-  const bead = (x, y, iso, pop) => `<g class="bead${pop ? ' pop' : ''}"><circle cx="${x}" cy="${y}" r="17" fill="#243050" stroke="#0B132B" stroke-width="2"/><circle cx="${x}" cy="${y}" r="15.5" fill="none" stroke="#F3F0EA" stroke-opacity=".22"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="20" class="fl">${flag(iso)}</text></g>`;
+  const bead = (x, y, iso, pop) => `<g class="bead${pop ? ' pop' : ''}"><circle cx="${x}" cy="${y}" r="17" fill="${TH.surface.raised}" stroke="${TH.night.bg}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="15.5" fill="none" stroke="#FFFFFF" stroke-opacity=".18"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="20" class="fl">${flag(iso)}</text></g>`;
   let drawn = '';
   curve.setAttribute('role', 'slider'); curve.setAttribute('tabindex', '0'); curve.setAttribute('aria-label', 'Год на глобусе');
   curve.setAttribute('aria-valuemin', String(A0)); curve.setAttribute('aria-valuemax', String(P.Y1));
@@ -1618,7 +1632,7 @@ function pathView() {
     curve.style.height = CH + 'px';
     curve.setAttribute('viewBox', `0 0 ${W} ${CH}`); curve.setAttribute('width', W); curve.setAttribute('height', CH);
     const cy = Math.min(P.Y1, Math.max(A0, year)), n = cumAt(year), xc = X(cy), yc = Yc(n), half = cellOf(cy)[2].gap ? 0 : (cellOf(cy)[1] - cellOf(cy)[0]) / 2;
-    let S = `<defs><linearGradient id="reka-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${AMB}" stop-opacity=".34"/><stop offset="1" stop-color="${AMB}" stop-opacity=".02"/></linearGradient></defs>`;
+    let S = `<defs><linearGradient id="reka-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${AMB}" stop-opacity=".32"/><stop offset="1" stop-color="${AMB}" stop-opacity="0"/></linearGradient></defs>`;
     // новые страны выбранного года — флаги над ступенькой (при ▶ — по очереди, до текущей)
     let news = all ? [] : (P.byYear.get(year) || []);
     const fi = pathState?.focus ? news.findIndex(c => c.id === pathState.focus) : -1;
@@ -1636,7 +1650,7 @@ function pathView() {
     const xe = all ? W - R : xc + half;
     // дальше бегунка — тонкая пунктирная, до бегунка — янтарная река (v101: синий из графика убран)
     S += `<path d="${d}" fill="none" stroke="${CRM}" stroke-opacity=".25" stroke-width="1.3" stroke-dasharray="3 3"/>`;
-    S += `<path d="${past}L${xe},${yc}L${xe},${BASE}L${L},${BASE}Z" fill="url(#reka-g)"/><path d="${past}L${xe},${yc}" fill="none" stroke="${AMB}" stroke-width="2" stroke-linejoin="round"/>`;
+    S += `<path d="${past}L${xe},${yc}L${xe},${BASE}L${L},${BASE}Z" fill="url(#reka-g)"/><path d="${past}L${xe},${yc}" fill="none" stroke="${AMI}" stroke-width="2.5" stroke-linejoin="round"/>`;
     // ось (v106): знак «//» на каждом сжатом участке; подписи — год первой поездки, края сжатых участков (последний год перед
     // разрывом и год, когда снова появились страны), лучший год, затем круглые годы — по важности, без наложений, не под плашкой
     // года и не под «сейчас»
@@ -1684,11 +1698,11 @@ function pathView() {
           else by = 18;
         }
         shown.forEach((c, i) => { S += bead(bx + i * BEAD, by, c.iso2, pop && (i === shown.length - 1 || key.split(':')[0] !== drawn.split(':')[0])); });
-        if (more) S += `<text x="${bx + shown.length * BEAD}" y="${by + 5}" fill="#AAB7CA" font-size="13" font-weight="600" text-anchor="middle">+${more}</text>`;
+        if (more) S += `<text x="${bx + shown.length * BEAD}" y="${by + 5}" fill="${TH.text.ink2}" font-size="13" font-weight="600" text-anchor="middle">+${more}</text>`;
       }
-      S += `<circle cx="${xc}" cy="${yc}" r="5.5" fill="#0B132B" stroke="${CRM}" stroke-width="2"/>`;
+      S += `<circle cx="${xc}" cy="${yc}" r="12" fill="${AMB}" fill-opacity=".28"/><circle cx="${xc}" cy="${yc}" r="5.5" fill="#FFFFFF" stroke="${AMI}" stroke-width="3"/>`;   // бегунок: белый, кольцо и ореол акцента
       if (n) S += `<text x="${xc > W / 2 ? xc - 10 : xc + 10}" y="${below ? yc - 9 : Math.min(BASE - 4, yc + 18)}" fill="${CRM}" font-size="12" font-weight="600" text-anchor="${xc > W / 2 ? 'end' : 'start'}">${n}</text>`;
-      S += `<rect x="${plaque - 23}" y="${CH - 21}" width="46" height="21" rx="10.5" fill="#314462"/><text class="yr" x="${plaque}" y="${CH - 5}" fill="${CRM}" font-size="16" font-weight="600" text-anchor="middle">${cy}</text>`;
+      S += `<rect x="${plaque - 23}" y="${CH - 21}" width="46" height="21" rx="10.5" fill="${TH.surface.plate}"/><text class="yr" x="${plaque}" y="${CH - 5}" fill="${CRM}" font-size="16" font-weight="600" text-anchor="middle">${cy}</text>`;
     }
     drawn = key;
     curve.innerHTML = S;
@@ -2356,7 +2370,7 @@ function summaryView() {
 }
 
 // значок места в списках: одна янтарная «капля», как пин на глобусе (типы мест не показываем)
-const DROP_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22.5s-7.5-6.9-7.5-12.6a7.5 7.5 0 0 1 15 0c0 5.7-7.5 12.6-7.5 12.6z" fill="#F2A541"/><circle cx="12" cy="10" r="2.7" fill="#0B132B"/></svg>';
+const DROP_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22.5s-7.5-6.9-7.5-12.6a7.5 7.5 0 0 1 15 0c0 5.7-7.5 12.6-7.5 12.6z" fill="${TH.globe.pin}" stroke="${TH.globe.pinEdge}" stroke-width="1.2"/><circle cx="12" cy="10" r="3" fill="${TH.accent.base}" stroke="${TH.globe.pinEdge}" stroke-width=".8"/></svg>`;
 const appleMapsUrl = (p) => `https://maps.apple.com/?q=${encodeURIComponent(p.name)}&ll=${(+p.lat).toFixed(5)},${(+p.lon).toFixed(5)}`;
 function placeDot() { return h('span', { class: 'kind place', html: DROP_SVG }); }
 
@@ -2771,7 +2785,7 @@ function actionSheet(title, items, { cancel = 'Отмена', onCancel } = {}) {
   const born = performance.now();
   const panel = h('div', { class: 'panel', style: 'background:transparent' },
     h('div', { class: 'sheet-actions' },
-      h('div', { class: 'grp' }, title ? h('div', { class: 'title', tabindex: '-1' }, title) : null, items.map(([t, f, cls]) => h('button', { class: cls || '', onclick: () => { picked = true; close(); setTimeout(f, 120); } }, t))),
+      h('div', { class: 'grp' }, title ? h('div', { class: 'title', tabindex: '-1' }, title) : null, items.map(([t, f, cls]) => h('button', { class: cls || '', onclick: () => { picked = true; close(); setTimeout(f, 120); } }, dangerIco(cls, t), t))),
       h('div', { class: 'grp' }, h('button', { class: 'cancel', onclick: close }, cancel))));
   root.append(h('div', { class: 'scrim', onclick: () => { if (performance.now() - born > 450) close(); } }), panel);
   $('#modals').append(root);
@@ -2780,6 +2794,8 @@ function actionSheet(title, items, { cancel = 'Отмена', onCancel } = {}) {
   setTimeout(() => { const b = panel.querySelector('.grp .title, .grp button'); if (b && !root.contains(document.activeElement)) b.focus({ preventScroll: true }); }, 60);
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('show')));
 }
+// v107: опасное читается не только цветом — у «Удалить / Убрать / Не сохранять» значок корзины (и для дальтоников)
+function dangerIco(cls, t) { return /(^|\s)danger(\s|$)/.test(cls || '') && /^(Удалить|Убрать|Не сохранять)/.test(t) ? h('span', { class: 'dz', html: lineSvg('trash', 20, 2) }) : null; }
 function confirmBox(title, text, ok, f) {
   actionSheet(title + (text ? '\n' + text : ''), [[ok, f, 'danger']]);
 }
@@ -3199,7 +3215,7 @@ function openConfirmPlace(item) {
 // ——— «Точка на карте» (v43): настоящая точка. Окно и шторка уезжают, в центре карты — янтарная капля-прицел;
 // пользователь двигает и приближает карту как обычно, «Поставить здесь» берёт центр. Страна — по контуру под точкой (офлайн).
 let aim = null;
-const AIM_SVG = '<svg viewBox="0 0 40 52" width="40" height="52" aria-hidden="true"><path d="M20 50.5S3 35.2 3 20.2a17 17 0 0 1 34 0C37 35.2 20 50.5 20 50.5z" fill="#F2A541" stroke="rgba(11,19,43,.9)" stroke-width="1.6"/><circle cx="20" cy="20" r="6" fill="#0B132B"/></svg>';
+const AIM_SVG = `<svg viewBox="0 0 40 52" width="40" height="52" aria-hidden="true"><path d="M20 50.5S3 35.2 3 20.2a17 17 0 0 1 34 0C37 35.2 20 50.5 20 50.5z" fill="${TH.globe.pin}" stroke="${TH.globe.pinEdge}" stroke-width="1.6"/><circle cx="20" cy="20" r="6.5" fill="${TH.globe.pinEdge}"/><circle cx="20" cy="20" r="5" fill="${TH.accent.base}"/></svg>`;
 function aimTarget(cid) {
   if (!cid) return null;
   const x = ui.focusCity && ui.selected === cid && store.city(cid, ui.focusCity);
