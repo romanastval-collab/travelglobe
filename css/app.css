@@ -905,3 +905,36 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .cont-transit .ct-c .fl { font-size: 16px; line-height: 1; }
 .cont-transit .ct-sep { margin-left: -4px; }
 .cont-transit + .note.cont-rest { margin-top: 0; }
+/* v105: ввод даты с гибкой точностью (dateInput в app.js): год, месяц (по желанию), день (после месяца), «Примерно».
+   Системные <select> — на iPhone колёса. «Где я жил» (с / по) и «Дата рождения» */
+.period.dps { display: block; margin: 6px 0 4px; }
+.dp { margin: 0 0 14px; }
+.dp[hidden], .dp-col[hidden], .dp-approx[hidden], .dp-err[hidden] { display: none; }
+.dp-cap { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
+.dp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.dp-grid[data-n="2"] { grid-template-columns: minmax(0, 104px) minmax(0, 1fr); }
+.dp-grid[data-n="3"] { grid-template-columns: minmax(0, 96px) minmax(0, 1fr) minmax(0, 76px); }
+.dp-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dp-col > span { font-size: 12px; color: var(--ink-3); }
+.dp select { width: 100%; min-width: 0; height: 48px; border-radius: 12px; border: 0; color: var(--ink); font-size: 17px; padding: 0 30px 0 12px; box-shadow: inset 0 0 0 1px var(--line); -webkit-appearance: none; appearance: none; background: var(--night-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238A9AB3' stroke-width='1.6'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 10px center; text-overflow: ellipsis; }
+.dp select:active { background-color: var(--night-4); }
+.dp-approx.switch-row { margin-top: 6px; min-height: 48px; padding: 4px 0 4px 2px; background: none; box-shadow: none; border-radius: 0; }
+.dp-approx .t { font-size: 15px; font-weight: 400; }
+.note.dp-err { color: var(--danger); padding-top: 0; }
+/* v105: «Личная информация» — пустое поле — приглашение «Добавить» янтарём, не ошибка */
+.prof-row.ask .val { color: var(--amber-ink); }
+.prof-row.me-photo .lead { width: 32px; display: inline-flex; justify-content: center; }
+.prof-row .val .fl { font-size: 15px; }
+.period.dps label.dp-approx { flex-direction: row; gap: 14px; }
+.period.dps .dp-approx .sw-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+.period.dps .dp-approx .t { font-size: 15px; color: var(--ink); }
+.period.dps .dp-approx .s { font-size: 13px; color: var(--ink-3); margin-top: 1px; }
+.prof-row.ask .val { max-width: none; flex: none; }
+@media (max-width: 359px) { .prof-row.ask .val { font-size: 14px; margin: 0 -5px; } }   /* 320 px: «Дата рождения» + «Добавить» без многоточия, заголовки строк на одной линии */
+.me-sub { display: none; }
+@media (max-width: 359px) {
+  .me-rows .prof-row:not(.ask):not(.me-photo) .val { display: none; }
+  .me-rows .prof-row:not(.ask):not(.me-photo) .main { flex: 1 1 auto; min-width: 0; }
+  .me-rows .prof-row:not(.ask):not(.me-photo) .me-sub { display: block; font-size: 14px; color: var(--ink-3); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .me-rows .prof-row:not(.ask):not(.me-photo) .me-sub .fl { font-size: 14px; }
+}

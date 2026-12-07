@@ -50,13 +50,48 @@ export function applyGender(g) {
 // не известен) }]. Нынешний дом — ровно одна запись с to === null; data.home = { name, lat, lon } — его копия для старого кода и копий
 export const homeIsNow = (x) => !!x && x.to === null;
 const nowY = () => new Date().getFullYear();
-// годы дома: «с 2010» (сейчас), «1992–2009», «2017», «до 2009», '' — не указаны
+// ——— v105: даты с гибкой точностью — год обязателен, месяц и день по желанию, «примерно» (≈). Дата — { y, m?, d?, a? }.
+// В домах хранится плоско и обратно совместимо: from / to — по-прежнему год (число; везде, где нужны годы, — он),
+// рядом необязательные fromM, fromD, fromA / toM, toD, toA. Старые записи (только годы) читаются как есть, перенос не нужен.
+// Дата рождения — data.birth = { y, m?, d? }
+export const MON_N = ['янв.', 'февр.', 'март', 'апр.', 'май', 'июнь', 'июль', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
+export const MON_G = ['янв.', 'февр.', 'марта', 'апр.', 'мая', 'июня', 'июля', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
+export const MON_FULL = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+export const daysIn = (y, m) => new Date(y || 2000, m, 0).getDate();
+const intIn = (v, a, b) => { const n = typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? +v : NaN; return Number.isInteger(n) && n >= a && n <= b ? n : null; };
+export function pdate(y, m, d, a) {
+  y = intIn(y, 1901, 2099); if (y == null) return null;
+  const o = { y }; m = intIn(m, 1, 12);
+  if (m) { o.m = m; d = intIn(d, 1, daysIn(y, m)); if (d) o.d = d; }
+  if (a === true) o.a = true;
+  return o;
+}
+// «2005», «сент. 2005», «12 сент. 2005», «≈2005»
+export function fmtPDate(p) {
+  if (!p) return '';
+  const s = p.m ? (p.d ? `${p.d}\u00A0${MON_G[p.m - 1]}\u00A0${p.y}` : `${MON_N[p.m - 1]}\u00A0${p.y}`) : String(p.y);
+  return (p.a ? '≈' : '') + s;
+}
+// сравнение с учётом точности: месяц и день сравниваются, только если указаны у обеих дат
+export const pdateCmp = (a, b) => a.y - b.y || (a.m && b.m ? a.m - b.m || (a.d && b.d ? a.d - b.d : 0) : 0);
+export const homeFrom = (x) => x && x.from != null ? pdate(x.from, x.fromM, x.fromD, x.fromA) : null;
+export const homeTo = (x) => x && x.to != null ? pdate(x.to, x.toM, x.toD, x.toA) : null;
+// поля точности дома из даты: { fromM, fromD, fromA } / { toM, toD, toA } — только заданные
+export const precFields = (p, pre) => { const o = {}; if (p && p.m) o[pre + 'M'] = p.m; if (p && p.m && p.d) o[pre + 'D'] = p.d; if (p && p.a) o[pre + 'A'] = true; return o; };
+// годы дома: «с 2010» (сейчас), «1992–2009», «2017», «до 2009», '' — не указаны.
+// v105: с месяцем или «примерно» — «сент. 1992 — июнь 2009», «с ≈2010»
 export function homeYears(x) {
   if (!x) return '';
-  if (homeIsNow(x)) return x.from ? `с\u00A0${x.from}` : '';
-  if (x.from && x.to) return x.from === x.to ? String(x.from) : `${x.from}–${x.to}`;
-  if (x.from) return `с\u00A0${x.from}`;
-  return x.to ? `до\u00A0${x.to}` : '';
+  const f = homeFrom(x), t = homeTo(x);
+  if (homeIsNow(x)) return f ? `с\u00A0${fmtPDate(f)}` : '';
+  const fine = !!((f && (f.m || f.a)) || (t && (t.m || t.a)));
+  if (f && t) {
+    if (!fine) return f.y === t.y ? String(f.y) : `${f.y}–${t.y}`;
+    const a = fmtPDate(f), b = fmtPDate(t);
+    return a === b ? a : `${a}\u00A0— ${b}`;
+  }
+  if (f) return `с\u00A0${fmtPDate(f)}`;
+  return t ? `до\u00A0${fmtPDate(t)}` : '';
 }
 // годы, которые дом покрывает (для «путешествую с» и «Рекордов»: годы жизни — не поездки). Нынешний дом без года — все годы
 export const homeCovers = (x, y) => homeIsNow(x) ? (x.from == null || y >= x.from) : x.from != null && y >= x.from && y <= (x.to ?? x.from);
@@ -129,6 +164,7 @@ export class Store {
   canon(d) {
     for (const c of d.countries) { const k = this.byId.get(c.id); if (k) Object.assign(c, { iso2: k.iso2, name: k.name, continent: k.continent, region: k.region, un: k.un }); }
     for (const x of d.homes || []) if (x.iso2 && !this.byIso.has(x.iso2)) x.iso2 = '';
+    if (d.born && d.born.iso2 && !this.byIso.has(d.born.iso2)) d.born.iso2 = '';
     return d;
   }
   // ——— v100: перенос статуса «Жил» в историю домов. Идемпотентно: второй запуск ничего не меняет.
@@ -173,14 +209,15 @@ export class Store {
     return changed || JSON.stringify(d.home ?? null) !== h0;
   }
   // страна каждого дома — «Был»: нет в списке — добавляется, «Хочу» — становится «Был» (в подсчёте и на глобусе)
+  // v105: страна рождения — тоже «Был» (как страна дома)
   ensureHomeCountries(d = this.data) {
     let n = 0;
-    for (const x of d.homes || []) {
+    for (const x of [...(d.homes || []), ...(d.born ? [d.born] : [])]) {
       const k = x.iso2 && this.byIso.get(x.iso2); if (!k) continue;
       const c = d.countries.find(c => c.id === k.id);
       if (!c) { d.countries.push({ id: k.id, iso2: k.iso2, name: k.name, continent: k.continent, region: k.region, un: k.un, status: 'visited', years: [], cities: [], places: [] }); n++; }
       else if (c.status !== 'visited') { c.status = 'visited'; n++; }
-      if (c && c.transit) { delete c.transit; n++; }   // v102: страна дома — не транзит
+      if (c && c.transit) { delete c.transit; n++; }   // v102: страна дома (v105: и рождения) — не транзит
     }
     return n > 0;
   }
@@ -278,9 +315,9 @@ export class Store {
     for (let i = 2; ; i++) { const n = `${name.slice(0, 74)} (${i})`; if (!has(n)) return n; }
   }
   // v100: страна, где был дом, всегда «Был» — в «Хочу» не переносится
-  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && this.homesIn(id).length)) { c.status = status; if (status === 'wish') delete c.transit; this.save(); } }
+  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && (this.homesIn(id).length || this.bornIn(id)))) { c.status = status; if (status === 'wish') delete c.transit; this.save(); } }
   // v102: «Только транзит» — только у страны «Был» и не у страны дома (там жил — это не пересадка)
-  canTransit(id) { const c = this.country(id); return !!c && c.status === 'visited' && !this.homesIn(id).length; }
+  canTransit(id) { const c = this.country(id); return !!c && c.status === 'visited' && !this.homesIn(id).length && !this.bornIn(id); }
   setTransit(id, on) { const c = this.country(id); if (!c || (on && !this.canTransit(id))) return false; if (on) c.transit = true; else delete c.transit; this.save(); return true; }
   setCountryYears(id, years) { const c = this.country(id); if (c) { c.years = uniq(years); this.save(); } }
   setCityYears(id, name, years) { const x = this.city(id, name); if (x) { x.years = uniq(years); this.save(); } }
@@ -289,10 +326,12 @@ export class Store {
   // места удалённого города остаются в стране «без города» — без ссылки на несуществующий город
   deleteCity(id, name) { const c = this.country(id); if (c) { c.cities = c.cities.filter(x => x.name !== name); for (const p of c.places) if (p.city === name) p.city = undefined; this.save(); } }
   // v100: удаляется и её дом из «Где я жил» (иначе страна вернулась бы «Был»); возвращает удалённые дома — для «Отменить»
+  // v105: страна рождения — место рождения тоже стирается (иначе страна вернулась бы «Был»); оно в gone.born — для «Отменить»
   deleteCountry(id) {
     const gone = this.homesIn(id);
     this.data.countries = this.data.countries.filter(c => c.id !== id);
     if (gone.length) { this.data.homes = this.homes.filter(x => !gone.includes(x)); syncHomeField(this.data); }
+    if (this.bornIn(id)) { gone.born = this.data.born; this.data.born = null; }
     this.save();
     return gone;
   }
@@ -320,7 +359,11 @@ export class Store {
     let ended = null;
     if (homeIsNow(clean)) for (const o of hs) if (o !== x && homeIsNow(o)) {
       const end = clean.from != null ? Math.max(o.from ?? clean.from - 1, clean.from - 1) : Math.max(o.from ?? nowY(), nowY());
-      o.to = end; ended = o;
+      delete o.toM; delete o.toD; delete o.toA;
+      // v105: переезд с известным месяцем — прежний дом закрывается тем же месяцем (не годом раньше)
+      if (clean.fromM && (o.from ?? clean.from) <= clean.from) { o.to = clean.from; o.toM = clean.fromM; if (clean.fromA) o.toA = true; }
+      else o.to = end;
+      ended = o;
     }
     if (x) { for (const k of Object.keys(x)) delete x[k]; Object.assign(x, clean); } else hs.push(clean);
     this.ensureHomeCountries(); syncHomeField(this.data); this.save();
@@ -334,6 +377,19 @@ export class Store {
     this.saveHome(cur ? { ...cur, ...pt } : { ...pt, from: null, to: null });
   }
   setOwnerName(n) { this.data.ownerName = n || null; this.save(); }
+  // ——— v105: «Личная информация» — где родился (страна — «Был») и дата рождения. Только в локальных данных и копии
+  get born() { return this.data.born || null; }
+  get birth() { return this.data.birth || null; }
+  bornIn(id) { const k = this.byId.get(id), b = this.data.born; return !!(k && b && b.iso2 === k.iso2); }
+  setBorn(pt) {
+    if (!pt) { this.data.born = null; this.save(); return null; }
+    const b = placeOf(pt); if (!b) return null;
+    if (b.iso2 && !this.byIso.has(b.iso2)) b.iso2 = '';
+    if (!b.iso2) b.iso2 = this.isoAt(b);
+    this.data.born = b; this.ensureHomeCountries(); this.save();
+    return b;
+  }
+  setBirth(p) { this.data.birth = p ? birthOf(p) : null; this.save(); return this.data.birth; }
   // первый запуск: вопрос «Где ваш дом? / я или мы» задаём один раз
   get needsIntro() { return !this.data.home && !this.data.introAsked; }
   setIntroAsked() { this.data.introAsked = true; this.save(); }
@@ -455,7 +511,24 @@ function homeOf(x) {
   const from = yearsOf([x.from])[0] ?? null;
   let to = x.to === null ? null : yearsOf([x.to])[0];
   if (to != null && from != null && to < from) to = from;
-  return { id: typeof x.id === 'string' && /^[\w-]{1,64}$/.test(x.id) ? x.id : uuid(), city, iso2: typeof x.iso2 === 'string' && /^[A-Za-z]{2}$/.test(x.iso2) ? x.iso2.toUpperCase() : '', ...p, from, ...(to === undefined ? {} : { to }) };
+  // v105: месяц, день и «примерно» — только при годе; «по» раньше «с» внутри одного года — точность «по» отбрасывается
+  const fp = from != null ? pdate(from, x.fromM, x.fromD, x.fromA) : null;
+  let tp = to != null ? pdate(to, x.toM, x.toD, x.toA) : null;
+  if (fp && tp && pdateCmp(tp, fp) < 0) tp = { y: tp.y, ...(tp.a ? { a: true } : {}) };
+  return { id: typeof x.id === 'string' && /^[\w-]{1,64}$/.test(x.id) ? x.id : uuid(), city, iso2: typeof x.iso2 === 'string' && /^[A-Za-z]{2}$/.test(x.iso2) ? x.iso2.toUpperCase() : '', ...p, from, ...(to === undefined ? {} : { to }), ...precFields(fp, 'from'), ...precFields(tp, 'to') };
+}
+// v105: место рождения { city, iso2, lat, lon } — город и координаты обязательны
+function placeOf(x) {
+  if (!x || typeof x !== 'object') return null;
+  const p = coord(x.lat, x.lon), city = (str(x.city, 80) || '').replace(/\s+/g, ' ').trim();
+  if (!p || !city) return null;
+  return { city, iso2: typeof x.iso2 === 'string' && /^[A-Za-z]{2}$/.test(x.iso2) ? x.iso2.toUpperCase() : '', ...p };
+}
+// дата рождения: год обязателен (не позже текущего), месяц и день — по желанию
+function birthOf(b) {
+  if (!b || typeof b !== 'object') return null;
+  const p = pdate(b.y, b.m, b.d);
+  return p && p.y <= nowY() ? p : null;
 }
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
@@ -466,6 +539,9 @@ function normalize(d) {
     introAsked: d.introAsked === true || undefined,
     ownerName: str(d.ownerName, 60) || null,
     gender: d.gender === 'm' || d.gender === 'f' ? d.gender : null,
+    // v105: «Личная информация» — место и дата рождения; в старых данных и копиях полей нет — null
+    born: placeOf(d.born),
+    birth: birthOf(d.birth),
     homes: [],
     countries: [],
   };
@@ -815,6 +891,10 @@ function parseBackup(json, store) {
   if (tooBig(data)) throw new Error(TOO_BIG);
   const clean = store.canon(normalize(data));
   clean.countries = clean.countries.filter(c => store.byId.has(c.id));        // только настоящие страны из каталога
+  // v105: в копии до v105 полей «где родился» и «дата рождения» нет — остаются нынешние (как фото профиля, v92);
+  // поле есть (даже null) — берём из копии
+  if (!Object.hasOwn(data, 'born') && store.data.born) clean.born = { ...store.data.born };
+  if (!Object.hasOwn(data, 'birth') && store.data.birth) clean.birth = { ...store.data.birth };
   store.migrateHomes(clean);   // v100: «Жил» из старой копии — в историю домов (окно и восстановление считают одинаково)
   const ids = new Set(clean.countries.map(c => c.id));
   const list = Array.isArray(json.photos) ? json.photos : [];

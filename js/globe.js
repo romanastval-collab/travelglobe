@@ -43,6 +43,22 @@ function beaconHome(ctx, x, y, r, old, big) {
   }
 }
 
+// v105 (решение Романа): место рождения — тихий маркер в стиле маяков, но отличимый: ночной ореол с тенью, ночной круг,
+// сплошное янтарное кольцо 1,5 px и янтарная звёздочка. Меньше маяка дома (r = 6,5 против 9) и без свечения; от бывшего дома
+// (пунктир, домик) и кластера (кремовый круг, цифра) отличается значком — и в ч/б тоже. badge — значок на краю маяка дома
+function starPath(ctx, x, y, R, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; ctx.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); }
+  ctx.closePath();
+}
+export const BORN_R = 6.5;
+function bornMark(ctx, x, y, r) {
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+  ctx.beginPath(); ctx.arc(x, y, r + 2.5, 0, 7); ctx.fillStyle = 'rgba(11,19,43,0.94)'; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = HB_AMB; ctx.stroke();
+  starPath(ctx, x, y + 0.4, r * 0.7, r * 0.29); ctx.fillStyle = HB_AMB; ctx.fill();
+}
+
 export function cityDot(ctx, x, y, r, edge = 1.5) {
   ctx.beginPath(); ctx.arc(x, y, r + edge, 0, 7); ctx.fillStyle = PIN_EDGE; ctx.fill();
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
@@ -161,6 +177,7 @@ export class Globe {
     this.pins = [];                   // {lon,lat,kind,label,photo}
     this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
+    this.born = null;                 // v105: место рождения { name, lon, lat, yrs } — «Страны» и «Путь», тихий маркер-звёздочка (bornMark)
     this.oldHomes = [];               // v79: бывшие дома («Путь», v96 — и «Страны»); рисуются пунктирным маяком (beaconHome)
     this.pathMode = false;            // v94: вкладка «Путь» (v96: маяк дома — на всех вкладках, флаг для отладки)
     this.wishMarks = [];              // v48: метки стран «Хочу» {lon,lat,name,country} — видны только в «Планах»
@@ -616,6 +633,7 @@ export class Globe {
       const hp = this.home ? this.project(this.home.lon, this.home.lat) : null, hz = this.homeR(size) + 6;
       if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: hz, fixed: true });
       for (const oh of this.oldHomes) { const q = this.project(oh.lon, oh.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: hz, fixed: true }); }
+      if (this.born) { const q = this.project(this.born.lon, this.born.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: BORN_R + 4.5, fixed: true }); }
       for (let it = 0; it < 6; it++) {
         let moved = false;
         for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -703,7 +721,7 @@ export class Globe {
         posed(it.x, it.y, pinPose([it.pin]), true, () => placeDrop(ctx, it.x, it.y, s, PIN));
         if (live) {
           boxes.push([it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1]);
-          drawn.push({ x: it.x, y: it.y - 17 * s, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
+          drawn.push({ x: it.x, y: it.y - 17 * s, tip: [it.x, it.y, s], pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
           // v90: у открытой страны капля стоит на месте столицы-города — подписываем город, как его точку
           if (it.open && it.pin.label) lab.push({ x: it.x, y: it.y, pin: { label: it.pin.label, prio: 2 } });
         }
@@ -757,6 +775,12 @@ export class Globe {
       ctx.globalAlpha = 1;
     }
     if (this.home) this.drawHome(ctx, size, drawn);
+    if (this.born) {   // v105: место рождения — поверх маяка (если совпало с домом, значок на его краю); на заставке проявляется, как пины
+      const p = introP(this.born); ctx.globalAlpha = introAlpha(p);
+      const q = this.pinIntro && p < 1 ? this.project(this.born.lon, this.born.lat) : null;
+      posed(q ? q.x : 0, q ? q.y : 0, q ? { s: introScale(p), dy: 0 } : null, false, () => this.drawBorn(ctx, size, drawn));
+      ctx.globalAlpha = 1;
+    }
     // места выбранной страны: одинаковые янтарные «капли» (остриё — в точке места);
     // места ближе 24 px сливаются в кружок с числом, при приближении раскрываются
     const mp = [];
@@ -858,23 +882,42 @@ export class Globe {
 
   // v78: радиус дома — на ~2 px больше малого кластера (9 + кольцо 2): кружки «Пути» уступают ему место. v96: и на «Странах»/«Планах»
   homeR() { return 9; }
-  // v104: ход проявления пина на заставке, 0…1. pinIntro = { t, lands: [{ lon, lat, t, hit }], from, latest, dur, R, tail }:
-  // пин в точке, куда долетела дуга (ближе ~75 км), начинает проявляться в момент прилёта; к остальным дуги не летят —
-  // они начинают вразнобой между from и latest (порядок — по координатам, одинаковый от запуска к запуску).
+  // v104/v105: ход проявления пина на заставке, 0…1. pinIntro = { t, lands: [{ lon, lat, t, hub, country }], dur, R, tail }.
+  // Правило (Роман): пин не виден раньше, чем голова дуги долетела до его точки. Пин начинает проявляться ровно в момент
+  // посадки дуги в его точку (ближе ~75 км; у дома — hub, ближе ~25 км, с вылетом первой дуги). Пина без своей дуги
+  // (город открытой страны) — каскадом 60–120 мс после посадки дуги в каплю его страны, от капли наружу.
   // tail — после пропуска заставки тапом: недопроявленные пины доходят до конца за tail.dur
-  introProg(pin) {
+  introLand(pin) {
     const pi = this.pinIntro, key = pin.lon.toFixed(3) + ',' + pin.lat.toFixed(3);
     pi.cache = pi.cache || new Map();
     let st = pi.cache.get(key);
     if (st == null) {
       let best = null, bd = 0.012;
-      for (const l of pi.lands) { const d = angularDistance(l.lon, l.lat, pin.lon, pin.lat); if (d < bd) { bd = d; best = l; } }
-      if (best) { best.hit = true; st = Math.min(best.t, pi.latest); }
-      else { const h = Math.sin(pin.lon * 12.9898 + pin.lat * 78.233) * 43758.5453; st = pi.from + (h - Math.floor(h)) * (pi.latest - pi.from); }
+      for (const l of pi.lands) { const d = angularDistance(l.lon, l.lat, pin.lon, pin.lat); if (d < (l.hub ? Math.min(bd, 0.004) : bd)) { bd = d; best = l; } }
+      if (!best && pin.country) {   // каскад от капли своей страны
+        let cd = 9;
+        for (const l of pi.lands) if (l.country === pin.country) { const d = angularDistance(l.lon, l.lat, pin.lon, pin.lat); if (d < cd) { cd = d; best = l; } }
+        if (best) st = { l: best, t: best.t + 60 + 60 * Math.min(1, cd / 0.15) };
+      }
+      if (best && !st) { best.hit = true; st = { l: best, t: best.t }; }
+      if (!st) st = { l: null, t: Math.max(...pi.lands.map(l => l.t)) + 60 };   // не должно случаться (сирота) — после всех посадок
       pi.cache.set(key, st);
     }
-    let p = Math.max(0, Math.min(1, (pi.t - st) / pi.dur));
+    return st;
+  }
+  introProg(pin) {
+    const pi = this.pinIntro, st = this.introLand(pin);
+    let p = Math.max(0, Math.min(1, (pi.t - st.t) / pi.dur));
     if (pi.tail) p = Math.max(p, Math.min(1, (now0() - pi.tail.t0) / pi.tail.dur));
+    // проверка правила (выключена): window.__introLog = [] до запуска — на каждом кадре пин с прозрачностью > 0 и
+    // долетела ли к нему дуга по её собственным часам (те же, что рисуют голову: (t − 1080) / 1,5 против t0 + dur)
+    const lg = typeof window !== 'undefined' && window.__introLog;
+    if (lg) window.__introGlobe = this;
+    if (lg && p > 0 && !pi.tail) {
+      const l = st.l, arcT = (pi.t - 1080) / 1.5;
+      const ok = !!l && (l.hub ? pi.t >= l.t : arcT >= l.t0 + l.dur);
+      lg.push([Math.round(pi.t), pin.kind || (pin.capDrop ? 'cap' : pin.key ? 'key' : 'city'), pin.label || pin.name || '', ok ? 1 : 0, l ? (l.hub ? 'hub' : 'arc') : 'orphan']);
+    }
     return p;
   }
   // v94: дом — янтарный маяк с домиком (beaconHome); v96 (решение Романа) — на всех вкладках с глобусом, вместо розовой точки.
@@ -890,6 +933,21 @@ export class Globe {
     }
     beaconHome(ctx, p.x, p.y, r, false, this.R >= 900);
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
+  }
+
+  // v105: место рождения. Ближе ~25 км к нынешнему или бывшему дому — маленький значок (r = 4,5) на правом верхнем краю маяка;
+  // на капле страны (родился в столице) — такой же значок на головке капли
+  drawBorn(ctx, size, drawn) {
+    const b = this.born, p = this.project(b.lon, b.lat);
+    if (!p.visible || p.z <= 0.02) return;
+    const near = [this.home, ...this.oldHomes].find(o => o && o.lon != null && angularDistance(o.lon, o.lat, b.lon, b.lat) < 0.004);
+    let x = p.x, y = p.y, r = BORN_R;
+    // капля страны стоит в городе рождения (столица) — звёздочка значком на правом верхнем краю её головки, капля не закрыта
+    const drop = near ? null : drawn.find(e => e.tip && Math.hypot(e.tip[0] - p.x, e.tip[1] - p.y) < 6);
+    if (near) { const q = this.project(near.lon, near.lat), d = (this.homeR(size) + 2.5) * 0.78; x = q.x + d; y = q.y - d; r = 4.5; }
+    else if (drop) { const [tx, ty, ds] = drop.tip; x = tx + 9 * ds; y = ty - 25 * ds; r = 4.5; }
+    bornMark(ctx, x, y, r);
+    drawn.push({ x, y, pin: { ...b, kind: 'born' } });
   }
 
   // v79: бывший дом; v94 — пунктирный маяк с контурным домиком (beaconHome, old). v96: в «Пути» и на «Странах» (в «Планах» бывших нет)
