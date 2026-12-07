@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '110';
+const VERSION = '111';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1614,14 +1614,18 @@ function pathView() {
     return g.a + Math.max(0, Math.min(n - 1, Math.floor((Math.max(cx, g.x0) - g.x0) / Math.max(1e-6, g.x1 - g.x0) * n))); };
   // v104 (решение Романа): полос домов («жил · Ашхабад», «живу · Москва») над графиком больше нет — их место отдано кривой
   // (PLOT 150 → 180). Высота: запас под флаги-бусины (центр на 30 px выше ступени) + кривая + ось 30. v60: 1–2 года — кривая ниже
-  const PLOT = P.byYear.size <= 2 ? 64 : 260;
+  const PLOT = P.byYear.size <= 2 ? 64 : 240;
   // v101: шторка посередине — график целиком над капсулой вкладок (ось лет не уходит под меню)
-  // v109 (Роман: «график сильно низко»): запас над кривой — 50 px только когда места вдоволь (кривая и так PLOT); иначе он
-  // ужимается до 20 px (подпись итога) и место отдаётся кривой. Флагам, которым запаса мало, — под ступенькой или сбоку (ниже)
-  // v110: в покое (весь путь, без флагов) запас над кривой — только под подпись итога (20 px), заголовок ближе к графику
+  // v111 (Роман: «надпись "34 страны" не нужна, на её месте — флаги»): подписи итога и пунктира максимума нет. Над кривой —
+  // постоянный запас HR = 48 под флаги-бусины (r=17, центр на 30 px выше ступени: верх бусины у самой верхней ступени — y=1),
+  // и в покое, и при ▶: флаги всегда внутри запаса и не заходят на строки карточки. Верх запаса — на том же отступе от
+  // середины строки заголовка, что и содержимое других вкладок (≈ 30 px, css .path-card + .curve). Кривая — остаток до меню
+  // Низкий экран (320×568, середина шторки 284 px): запас 48 px оставил бы кривой ~24 px при ▶ — там запас 20 px (тоже
+  // постоянный), флагам у верха — место под ступенькой или сбоку (ниже). Потолок кривой 240 (430×932: ~225 px, не упирается)
+  const HR = appH() < 600 ? 20 : 48;
   const sizes = (avail) => {
-    const hr = card.classList.contains('rest') ? 20 : Math.max(20, Math.min(50, avail - 30 - PLOT)), pl = Math.max(24, Math.min(PLOT, avail - 30 - hr));
-    return { TOPv: hr, CH: hr + pl + 30 };
+    const pl = Math.max(24, Math.min(PLOT, avail - 30 - HR));
+    return { TOPv: HR, CH: HR + pl + 30 };
   };
   const fitH = () => {
     const sh = $('#sheet'), sb = $('#sheet-body');
@@ -1650,11 +1654,6 @@ function pathView() {
     let news = all ? [] : (P.byYear.get(year) || []);
     const fi = pathState?.focus ? news.findIndex(c => c.id === pathState.focus) : -1;
     if (fi >= 0) news = news.slice(0, fi + 1);
-    const tl = `${total} ${plural(total, 'страна', 'страны', 'стран')}`, labW = tl.length * 6.2;
-    const labLeft = !all && xc + news.length * BEAD / 2 > W - R - labW - 8 && (news.length > 0 || yc - Yc(total) < 16);   // бегунок или флаги под подписью — подпись влево
-    S += `<line x1="${L}" x2="${W - R}" y1="${Yc(total)}" y2="${Yc(total)}" stroke="${CRM}" stroke-opacity=".1" stroke-dasharray="3 4"/>`;
-    // v103: запас над кривой меньше 16 px — подпись итога под пунктиром, иначе вылезла бы за верх графика
-    S += `<text x="${labLeft ? L : W - R}" y="${TOPv < 16 ? Yc(total) + 14 : Yc(total) - 6}" fill="${MUT}" font-size="11.5" text-anchor="${labLeft ? 'start' : 'end'}">${tl}</text>`;
     S += `<line x1="${L}" x2="${W - R}" y1="${BASE}" y2="${BASE}" stroke="${CRM}" stroke-opacity=".1"/>`;
     // ступени: подъём — у левого края ячейки года; в сжатом отрезке — в его точке
     let d = `M${L},${Yc(0)}`, past = d;
