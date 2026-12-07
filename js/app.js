@@ -11,7 +11,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '105';
+const VERSION = '106';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -324,8 +324,8 @@ function introRoutes(cfg) {
   introTargetArcs(routes, home, a, bearing);
   return routes;
 }
-// v105: ни один пин заставки не проявляется раньше, чем к нему прилетела дуга. У каждой капли страны, бывшего дома и
-// звёздочки рождения — своя дуга из дома (дуга веера в ту же точку — она и есть); пин ближе ~25 км к дому — «прилетает»
+// v105: ни один пин заставки не проявляется раньше, чем к нему прилетела дуга. У каждой капли страны и бывшего дома
+// (v106: места рождения на глобусе нет) — своя дуга из дома (дуга веера в ту же точку — она и есть); пин ближе ~25 км к дому — «прилетает»
 // в момент вылета первой дуги. Все дуги из дома — волной по кругу, и все садятся до INTRO_LAND_BY (часы заставки)
 const INTRO_LAND_BY = 3250;
 function introTargetArcs(routes, home, a, bearing) {
@@ -333,7 +333,6 @@ function introTargetArcs(routes, home, a, bearing) {
   const tg = [];
   if (g.dropMode) for (const p of g.pins) if (!p.atHome && (p.capDrop || p.key) && p.lat != null) tg.push({ lon: p.lon, lat: p.lat, name: p.label || '', country: p.country });
   for (const o of g.oldHomes || []) tg.push({ lon: o.lon, lat: o.lat, name: '', country: o.country });
-  if (g.born && g.born.lat != null) tg.push({ lon: g.born.lon, lat: g.born.lat, name: '', country: g.born.country });
   for (const p of tg) {
     if (angularDistance(home.lon, home.lat, p.lon, p.lat) < 0.004) continue;   // у самого дома — «прилетает» с первой дугой
     const r = routes.find(r => r.kind === 'home' && angularDistance(r.lon, r.lat, p.lon, p.lat) < 0.004);
@@ -532,6 +531,8 @@ async function runIntro() {
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
     const sunOn = earth && earth.mode === 'day';
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
+    // v106: ночь на Земле — с первого кадра, а не с первого шага часов заставки (раньше 0,1–0,3 с Земля была дневной и гасла)
+    if (sunOn) earth.sunrise = [0.75, 0.66, -1.1];
     await Promise.race([Promise.all([Promise.race([Promise.all([earthReady, nightP]), wait(900)]), wait(250)]), skipped]);
     // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как «World» начнёт проявляться:
     // иначе буквы замирали на 0,2–0,5 с. Два кадра на то, чтобы первый кадр с новыми текстурами ушёл в видеокарту
@@ -1147,10 +1148,8 @@ let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf =
 function syncHomes() {
   const home = store.data.home, ps = homePeriods();
   globe.oldHomes = []; globe.pathMode = !!pathState; globe.home = home;
-  // v105: место рождения — тихая звёздочка на «Странах» и в «Пути» (в «Планах» нет); в «Пути» с выбранной страной — только у неё
-  const b = store.born, bk = b && b.iso2 && store.byIso.get(b.iso2);
-  globe.born = b && (pathState || ui.tab === 'countries') && !(pathState && pathState.sel && (!bk || bk.id !== pathState.sel))
-    ? { name: b.city, lon: b.lon, lat: b.lat, country: bk ? bk.id : null } : null;
+  // v106 (решение Романа): места рождения на глобусе нет — ни звёздочки, ни значка на маяке или капле, ни тапа «Родился здесь»;
+  // оно остаётся в «Личной информации», строкой в карточке страны и в «Рекордах»
   if (!pathState && ui.tab !== 'countries') return;
   const y = !pathState || pathState.all ? Infinity : pathState.year;
   const ends = pathState && pathState.sel ? pathRouteWant().map(w => w.b) : null;
@@ -1467,7 +1466,6 @@ function onTap(x, y) {
     return;
   }
   if (pin && pin.kind === 'place') { const c = store.country(ui.selected); const p = c?.places.find(p => p.id === pin.place); if (p) openPlaceEditor(c, p); return; }
-  if (pin && pin.kind === 'born') { const by = store.birth; toast(`${bornWord()} здесь: ${pin.name}${by ? ', ' + fmtPDate(by) : ''}`); return; }
   if (pin && pin.country && pathState && pathState.sel !== pin.country) { pathSelect(pin.country); return; }   // v79: в «Пути» город — это его страна в пути
   if (pin && pin.country) { select(pin.country, pin.city); return; }
   if (pin && pin.kind === 'home') { toast('Дом: ' + (globe.home?.name || store.data.home?.name || '')); return; }
@@ -1525,6 +1523,9 @@ function pathRecords(P) {
   return out;
 }
 let pathRedraw = null;       // перерисовать график «Пути» под новую ширину (поворот, смена окна)
+// v106: сила сжатия оси «Пути»: gap — ширина участка «//» (px), flat — ячейка одиночного года без новых стран (доля полной).
+// Выбран вариант B (сильнее); вариант A { gap: 30, flat: 1 } — кадр review-v74/v106/path-variants-2018.png
+const PATH_Z = { gap: 22, flat: 0.5 };
 function pathView() {
   const P = pathData();
   pathRedraw = null;
@@ -1554,11 +1555,33 @@ function pathView() {
   // первая поездка: годы, когда в стране был дом (история домов), — не поездка; v103: как travelSince (P.T0)
   const T0 = P.T0;
   // сжимаем, только если это экономит место: 1–2 года дома до поездок и так уже узкие ячейки
-  const T1 = Math.max(A0, Math.min(T0, P.Y1 - 3)), B0 = T1 - A0 >= 3 ? T1 : A0, STUB = A0 < B0 ? 34 : 0;
-  let W = 320;
-  const sw = () => (W - L - R - STUB) / (P.Y1 - B0 + 1);
-  const X = y => y < B0 ? L + (y - A0 + .5) / Math.max(1, B0 - A0) * STUB : L + STUB + (y - B0 + .5) * sw();   // середина ячейки года
-  const yearAt = cx => cx < L + STUB ? Math.min(B0 - 1, A0 + Math.floor(Math.max(0, cx - L) / STUB * (B0 - A0))) : B0 + Math.floor((cx - L - STUB) / sw());
+  const T1 = Math.max(A0, Math.min(T0, P.Y1 - 3)), B0 = T1 - A0 >= 3 ? T1 : A0;
+  // v106 (просьба Романа: «длинный хвост лет с 1–2 странами — полоса графика пустая»): нелинейная ось. Годы с новыми странами —
+  // полная ячейка; плоский отрезок (подряд ≥ 3 лет без новых стран) — узкий участок GAP со знаком «//», как годы до первой
+  // поездки; одиночные плоские годы (1–2 подряд) — ячейка ×FLAT. Последний год (сейчас) не сжимается. Участки: { a, b, w, gap }
+  // в «ячейках» (w) или в пикселях (gap) — X(y) и yearAt(cx) считаются по ним
+  const Z = PATH_Z, segs = [];
+  if (B0 > A0) segs.push({ a: A0, b: B0 - 1, gap: true });
+  for (let y = B0; y <= P.Y1;) {
+    if (P.byYear.has(y) || y === P.Y1 || y === B0) { segs.push({ a: y, b: y, w: 1 }); y++; continue; }
+    let e = y; while (e + 1 < P.Y1 && !P.byYear.has(e + 1)) e++;
+    if (e - y + 1 >= 3) segs.push({ a: y, b: e, gap: true });
+    else for (let k = y; k <= e; k++) segs.push({ a: k, b: k, w: Z.flat });
+    y = e + 1;
+  }
+  const gaps = segs.filter(g => g.gap).length, units = segs.reduce((n, g) => n + (g.gap ? 0 : g.w), 0);
+  let W = 320, segX = null;
+  const layoutX = () => {   // пиксели участков под текущую ширину
+    const gw = Math.min(Z.gap, (W - L - R) * 0.12), cell = (W - L - R - gaps * gw) / Math.max(1, units);
+    let x = L; segX = segs.map(g => { const w = g.gap ? gw : g.w * cell, o = { ...g, x0: x, x1: x + w }; x += w; return o; });
+  };
+  const segOf = y => segX.find(g => y >= g.a && y <= g.b) || (y < A0 ? segX[0] : segX[segX.length - 1]);
+  // ячейка года: [x0, x1]; в сжатом участке — его доля
+  const cellOf = y => { const g = segOf(y), n = g.b - g.a + 1, k = Math.max(0, Math.min(n - 1, y - g.a)), w = (g.x1 - g.x0) / n; return [g.x0 + k * w, g.x0 + (k + 1) * w, g]; };
+  const X = y => { const [a, b] = cellOf(y); return (a + b) / 2; };   // середина ячейки года
+  const rise = y => { const [a, b, g] = cellOf(y); return g.gap ? (a + b) / 2 : a; };   // подъём ступени: у левого края ячейки, в сжатом — в её середине
+  const yearAt = cx => { const g = segX.find(g => cx < g.x1) || segX[segX.length - 1], n = g.b - g.a + 1;
+    return g.a + Math.max(0, Math.min(n - 1, Math.floor((Math.max(cx, g.x0) - g.x0) / Math.max(1e-6, g.x1 - g.x0) * n))); };
   // v104 (решение Романа): полос домов («жил · Ашхабад», «живу · Москва») над графиком больше нет — их место отдано кривой
   // (PLOT 150 → 180). Высота: запас под флаги-бусины (центр на 30 px выше ступени) + кривая + ось 30. v60: 1–2 года — кривая ниже
   const PLOT = P.byYear.size <= 2 ? 64 : 180, PLOT_MIN = P.byYear.size <= 2 ? 48 : 84;
@@ -1589,11 +1612,12 @@ function pathView() {
   curve.setAttribute('aria-valuemin', String(A0)); curve.setAttribute('aria-valuemax', String(P.Y1));
   const drawCurve = (year, all) => {
     W = Math.round(curve.getBoundingClientRect().width) || Math.max(260, (($('#sheet-body')?.clientWidth) || innerWidth) - 32);
+    layoutX();
     const { TOPv, CH } = sizes(fitH()), BASE = CH - 30;
     const Yc = n => BASE - n / total * (BASE - TOPv);
     curve.style.height = CH + 'px';
     curve.setAttribute('viewBox', `0 0 ${W} ${CH}`); curve.setAttribute('width', W); curve.setAttribute('height', CH);
-    const cy = Math.min(P.Y1, Math.max(A0, year)), n = cumAt(year), xc = X(cy), yc = Yc(n), half = cy >= B0 ? sw() / 2 : 0;
+    const cy = Math.min(P.Y1, Math.max(A0, year)), n = cumAt(year), xc = X(cy), yc = Yc(n), half = cellOf(cy)[2].gap ? 0 : (cellOf(cy)[1] - cellOf(cy)[0]) / 2;
     let S = `<defs><linearGradient id="reka-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${AMB}" stop-opacity=".34"/><stop offset="1" stop-color="${AMB}" stop-opacity=".02"/></linearGradient></defs>`;
     // новые страны выбранного года — флаги над ступенькой (при ▶ — по очереди, до текущей)
     let news = all ? [] : (P.byYear.get(year) || []);
@@ -1607,24 +1631,36 @@ function pathView() {
     S += `<line x1="${L}" x2="${W - R}" y1="${BASE}" y2="${BASE}" stroke="${CRM}" stroke-opacity=".1"/>`;
     // ступени: подъём — у левого края ячейки года; в сжатом отрезке — в его точке
     let d = `M${L},${Yc(0)}`, past = d;
-    for (let y = A0; y <= P.Y1; y++) { const x = y < B0 ? X(y) : X(y) - sw() / 2, s = `L${x},${Yc(cumAt(y - 1))}L${x},${Yc(cumAt(y))}`; d += s; if (y <= cy) past += s; }
+    for (let y = A0; y <= P.Y1; y++) { const x = rise(y), s = `L${x},${Yc(cumAt(y - 1))}L${x},${Yc(cumAt(y))}`; d += s; if (y <= cy) past += s; }
     d += `L${W - R},${Yc(cumAt(P.Y1))}`;
     const xe = all ? W - R : xc + half;
     // дальше бегунка — тонкая пунктирная, до бегунка — янтарная река (v101: синий из графика убран)
     S += `<path d="${d}" fill="none" stroke="${CRM}" stroke-opacity=".25" stroke-width="1.3" stroke-dasharray="3 3"/>`;
     S += `<path d="${past}L${xe},${yc}L${xe},${BASE}L${L},${BASE}Z" fill="url(#reka-g)"/><path d="${past}L${xe},${yc}" fill="none" stroke="${AMB}" stroke-width="2" stroke-linejoin="round"/>`;
-    // ось: знак разрыва на сжатом отрезке; первая подпись — год первой поездки, дальше — шаг по ширине; у плашки и «сейчас» не наезжают
-    const plaque = Math.max(23, Math.min(W - 23, xc)), st = [1, 2, 5, 10, 20, 50].find(s => s * sw() >= 52) || 50;
-    if (STUB) S += `<path d="M${L + STUB - 9},${BASE + 4}l4,-8M${L + STUB - 4},${BASE + 4}l4,-8" stroke="${MUT}" stroke-width="1.2"/>`;
-    let end = -Infinity;
-    const yl = (x, y, anchor) => { const w = 30, x0 = anchor === 'start' ? x : x - w / 2;
-      if (x0 < end + 10 || x0 + w > W - R - 48 ||(!all && Math.abs(x0 + w / 2 - plaque) < 23 + w / 2 + 4)) return;
-      end = x0 + w; S += `<text class="yr" x="${x}" y="${CH - 5}" fill="${MUT}" font-size="14" text-anchor="${anchor}">${y}</text>`; };
-    // v103: первая подпись оси — всегда год первой поездки (T0, как «с 1999» в шапке); годы до него (не сжатые 1–2 года
-    // или запас оси новичка) не подписаны
+    // ось (v106): знак «//» на каждом сжатом участке; подписи — год первой поездки, края сжатых участков (последний год перед
+    // разрывом и год, когда снова появились страны), лучший год, затем круглые годы — по важности, без наложений, не под плашкой
+    // года и не под «сейчас»
+    const plaque = Math.max(23, Math.min(W - 23, xc));
+    for (const g of segX) if (g.gap) { const m = (g.x0 + g.x1) / 2; S += `<path d="M${m - 4.5},${BASE + 4}l4,-8M${m + 0.5},${BASE + 4}l4,-8" stroke="${MUT}" stroke-width="1.2"/>`; }
+    const placed = [], LW = 30;
+    const yl = (y) => {
+      if (y < A0 || y > P.Y1 || placed.some(p => p.y === y)) return;
+      const [c0, c1, g] = cellOf(y); if (g.gap) return;   // в сжатом участке подписей нет
+      let x0 = (c0 + c1) / 2 - LW / 2;
+      if (x0 < L - 6) x0 = L - 6;
+      if (x0 + LW > W - R - 48) return;
+      if (placed.some(p => x0 < p.x1 + 8 && x0 + LW > p.x0 - 8)) return;
+      if (!all && Math.abs(x0 + LW / 2 - plaque) < 23 + LW / 2 + 4) return;
+      placed.push({ y, x0, x1: x0 + LW });
+    };
+    // v103: первая подпись оси — год первой поездки (T0, как «с 1999» в шапке); годы до него (сжатые или запас оси новичка) не подписаны
     const F = Math.max(B0, T0);
-    if (F === B0) yl(L + STUB + (STUB ? 2 : 0), B0, 'start'); else yl(X(F), F, 'middle');
-    for (let y = Math.ceil((F + 1) / st) * st; y <= P.Y1; y += st) yl(X(y), y, 'middle');
+    yl(F);
+    for (const g of segX) if (g.gap && g.b >= F) yl(g.b + 1);                 // снова пошли страны — после «//»
+    for (const g of segX) if (g.gap && g.a > F) yl(g.a - 1);                  // до «//»
+    if (P.rec) yl(P.rec);
+    for (const st of [10, 5]) for (let y = Math.ceil(F / st) * st; y <= P.Y1; y += st) if (y > F) yl(y);
+    for (const p of placed) S += `<text class="yr" x="${p.x0 + LW / 2}" y="${CH - 5}" fill="${MUT}" font-size="14" text-anchor="middle">${p.y}</text>`;
     if (all || W - R - plaque > 23 + 44) S += `<text x="${W - R}" y="${CH - 5}" fill="${MUT}" font-size="11.5" text-anchor="end">сейчас</text>`;
     const key = `${year}:${news.length}`, pop = key !== drawn && drawn.split(':')[0] !== '';
     if (!all) {
@@ -1681,7 +1717,7 @@ function pathView() {
     if (yi === P.Y0 && ei === 0) { show(P.Y0 - 1); await wait(300); }
     for (; yi <= P.Y1; yi++, ei = 0) {
       const evs = P.byYear.get(yi) || [];
-      if (!evs.length) { show(yi); await wait(160); if (my !== pathRun) return; continue; }
+      if (!evs.length) { show(yi); await wait(segX && cellOf(yi)[2].gap ? 50 : 160); if (my !== pathRun) return; continue; }   // v106: сжатые годы — бегом
       if (yi === P.rec && ei === 0) toast(h('span', null, `${yi} — рекорд: `, h('b', null, String(P.recN)), ` ${plural(P.recN, 'новая страна', 'новые страны', 'новых стран')}`), 1600, 'record');
       for (; ei < evs.length; ei++) {
         const c = evs[ei];
@@ -2390,7 +2426,7 @@ function countryView(c) {
       h('span', { class: 'hl-ico' }, ico('home', 18)),
       h('span', { class: 't' }, homeLine(x), h('span', { class: 'c' }, ' · ' + x.city)),
       h('span', { class: 'go', html: svg.chev })));
-    // v105: страна рождения — строка «Родился здесь · Ашхабад» со звёздочкой (как маркер на глобусе), тап — изменить место
+    // v105: страна рождения — строка «Родился здесь · Ашхабад» со звёздочкой (v106: на глобусе маркера нет), тап — изменить место
     if (store.bornIn(c.id)) wrap.append(h('button', { class: 'home-line born-line', onclick: openBornEditor },
       h('span', { class: 'hl-ico' }, ico('star', 18)),
       h('span', { class: 't' }, `${bornWord()} здесь` + (store.birth ? ` в\u00A0${store.birth.y}` : ''), h('span', { class: 'c' }, ' · ' + store.born.city)),

@@ -17,46 +17,41 @@ function houseGlyph(ctx, x, y, s, fill, stroke, lw = 1.5) {
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
+// v106: тень только у непрозрачной метки. iOS WebKit рисует заливку с тенью (shadowBlur) мимо globalAlpha — на заставке
+// при прозрачности 0 были видны белые капли без точки и канта и ночные ореолы бывших домов без кольца (скриншот Романа 07.12).
+// Полупрозрачная метка (проявление на заставке, транзит .5, край диска .45, кроссфейд «Планов») рисуется без тени.
+export function shadeOn(ctx, color, blur, oy = 0) {
+  if (ctx.globalAlpha < 0.995) return false;
+  ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy;
+  return true;
+}
 // v94 (решение Романа, вариант B «янтарный маяк с домиком») — дом во вкладке «Путь»; v96 — на всех вкладках с глобусом.
-// Нынешний: янтарное свечение → ночной ореол 4.5 px с тенью (отделяет маяк от янтарной суши и узла дуг) →
-// песочный кант 1.5 px → янтарный круг → ночной домик. Кластер (v98) — наоборот: кремовый круг в янтарном кольце, цифра.
-// Бывший: ночной ореол, ночной круг, янтарное кольцо ПУНКТИРОМ, контурный янтарный домик с прозрачной заливкой —
-// от кластера (сплошное кольцо и цифра) отличается и формой кольца, и значком, в т. ч. в ч/б.
+// Нынешний: янтарное свечение (v106 — тише: до r + 11, 30 %) → ночной ореол 4.5 px с тенью (отделяет маяк от янтарной суши
+// и узла дуг) → песочный кант 1.5 px → янтарный круг → ночной домик. Кластер (v98) — наоборот: кремовый круг в янтарном кольце, цифра.
+// v106 (просьба Романа: «где жил — менее заметно, намного»): бывший дом — тихий значок без свечения, ореола и тени:
+// r = 8 (≈ 60 % маяка с ореолом, 13,5 px), ночная подложка 60 %, тонкое песочное кольцо пунктиром 1,3 px и контурный домик — песок 55 %.
+// От города (сплошная кремовая точка с кантом) и транзита (та же точка, .5) отличается пунктиром и домиком — полый, а не залитый.
 const HB_NIGHT = '#0B132B', HB_AMB = '#F2A541', HB_SAND = '#F4D6B0';
+export const OLD_HOME_R = 8;
 function beaconHome(ctx, x, y, r, old, big) {
   const hs = big ? 1.18 : 1.05;   // крупно (R ≥ 900) домик на ~12 % больше
   if (!old) {
-    const g = ctx.createRadialGradient(x, y, r + 3, x, y, r + 15);
-    g.addColorStop(0, 'rgba(242,165,65,0.5)'); g.addColorStop(1, 'rgba(242,165,65,0)');
-    ctx.beginPath(); ctx.arc(x, y, r + 15, 0, 7); ctx.fillStyle = g; ctx.fill();
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1;
+    const g = ctx.createRadialGradient(x, y, r + 3, x, y, r + 11);
+    g.addColorStop(0, 'rgba(242,165,65,0.3)'); g.addColorStop(1, 'rgba(242,165,65,0)');
+    ctx.beginPath(); ctx.arc(x, y, r + 11, 0, 7); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.55)', 5, 1);
     ctx.beginPath(); ctx.arc(x, y, r + 4.5, 0, 7); ctx.fillStyle = HB_NIGHT; ctx.fill(); ctx.restore();
     ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fillStyle = HB_SAND; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = HB_AMB; ctx.fill();
     houseGlyph(ctx, x, y + 0.3, hs, HB_NIGHT);
   } else {
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-    ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.fillStyle = 'rgba(11,19,43,0.92)'; ctx.fill(); ctx.restore();
-    ctx.save(); ctx.setLineDash([3, 2.4]);
-    ctx.beginPath(); ctx.arc(x, y, r + 0.5, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = HB_AMB; ctx.stroke(); ctx.restore();
-    houseGlyph(ctx, x, y + 0.3, hs * 0.95, 'rgba(242,165,65,0.3)', HB_AMB, 1.5);
+    const a0 = ctx.globalAlpha, k = big ? 1.15 : 1;
+    ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fillStyle = 'rgba(11,19,43,0.6)'; ctx.fill();
+    ctx.save(); ctx.globalAlpha = a0 * 0.55; ctx.setLineDash([2.4, 1.9]);
+    ctx.beginPath(); ctx.arc(x, y, r * k - 0.6, 0, 7); ctx.lineWidth = 1.3; ctx.strokeStyle = HB_SAND; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a0 * 0.55;
+    houseGlyph(ctx, x, y + 0.2, 0.8 * k, null, HB_SAND, 1.2); ctx.restore();
   }
-}
-
-// v105 (решение Романа): место рождения — тихий маркер в стиле маяков, но отличимый: ночной ореол с тенью, ночной круг,
-// сплошное янтарное кольцо 1,5 px и янтарная звёздочка. Меньше маяка дома (r = 6,5 против 9) и без свечения; от бывшего дома
-// (пунктир, домик) и кластера (кремовый круг, цифра) отличается значком — и в ч/б тоже. badge — значок на краю маяка дома
-function starPath(ctx, x, y, R, r) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; ctx.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); }
-  ctx.closePath();
-}
-export const BORN_R = 6.5;
-function bornMark(ctx, x, y, r) {
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-  ctx.beginPath(); ctx.arc(x, y, r + 2.5, 0, 7); ctx.fillStyle = 'rgba(11,19,43,0.94)'; ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = HB_AMB; ctx.stroke();
-  starPath(ctx, x, y + 0.4, r * 0.7, r * 0.29); ctx.fillStyle = HB_AMB; ctx.fill();
 }
 
 export function cityDot(ctx, x, y, r, edge = 1.5) {
@@ -73,7 +68,7 @@ export function placeDrop(ctx, x, y, s = 1, color = PLACE) {
   const r = 10 * s, cy = y - 18 * s;
   const p = new Path2D();
   p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 5 * s; ctx.shadowOffsetY = 1.5 * s; ctx.fillStyle = color; ctx.fill(p); ctx.restore();
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.fillStyle = color; ctx.fill(p); ctx.restore();   // v106: тень — только у непрозрачной
   ctx.lineWidth = Math.max(1.4, 1.4 * s); ctx.strokeStyle = 'rgba(11, 19, 43,0.9)'; ctx.stroke(p);
   ctx.fillStyle = '#0B132B'; ctx.beginPath(); ctx.arc(x, cy, 3.6 * s, 0, 7); ctx.fill();
 }
@@ -93,7 +88,7 @@ const DROP_OVER = 0.3;
 // несколько мест рядом — кружок с числом над точкой
 export function placeCluster(ctx, x, y, n, font, s = 1) {
   const cy = y - 14 * s;
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 5 * s; ctx.shadowOffsetY = 1.5 * s;
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s);
   ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, cy, 14 * s, 0, 7); ctx.fill(); ctx.restore();
   ctx.fillStyle = PLACE; ctx.beginPath(); ctx.arc(x, cy, 12 * s, 0, 7); ctx.fill();
   ctx.fillStyle = '#0B132B'; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -177,7 +172,6 @@ export class Globe {
     this.pins = [];                   // {lon,lat,kind,label,photo}
     this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
-    this.born = null;                 // v105: место рождения { name, lon, lat, yrs } — «Страны» и «Путь», тихий маркер-звёздочка (bornMark)
     this.oldHomes = [];               // v79: бывшие дома («Путь», v96 — и «Страны»); рисуются пунктирным маяком (beaconHome)
     this.pathMode = false;            // v94: вкладка «Путь» (v96: маяк дома — на всех вкладках, флаг для отладки)
     this.wishMarks = [];              // v48: метки стран «Хочу» {lon,lat,name,country} — видны только в «Планах»
@@ -632,8 +626,8 @@ export class Globe {
       // встаёт в ~3,5 px от ночного ореола, а не впритык (при ночном круге кластера стык не был виден, при кремовом — слипался)
       const hp = this.home ? this.project(this.home.lon, this.home.lat) : null, hz = this.homeR(size) + 6;
       if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: hz, fixed: true });
-      for (const oh of this.oldHomes) { const q = this.project(oh.lon, oh.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: hz, fixed: true }); }
-      if (this.born) { const q = this.project(this.born.lon, this.born.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: BORN_R + 4.5, fixed: true }); }
+      // v106: бывший дом — тихий значок r = 8, зона r + 3 (кружки «Пути» не закрывают его, но и не отодвигаются далеко)
+      for (const oh of this.oldHomes) { const q = this.project(oh.lon, oh.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: OLD_HOME_R + 3, fixed: true }); }
       for (let it = 0; it < 6; it++) {
         let moved = false;
         for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -696,8 +690,9 @@ export class Globe {
         // там заливка «Были» — сплошной янтарь, и кольцо без канта сливается с ней
         const e = this.textured ? 1 : 1.5, r = it.r - CL_RING_W - e;
         if (this.pinsWave || this.pinIntro) ctx.globalAlpha = a * Math.max(...it.members.map(pinFade));
+        if (ctx.globalAlpha <= 0.004) { ctx.globalAlpha = 1; continue; }   // v106: невидимое не рисуем вовсе (и не ловит тап)
         const pose = pinPose(it.members); if (pose) { ctx.save(); ctx.translate(it.x, it.y); ctx.scale(pose.s, pose.s); ctx.translate(-it.x, -it.y); }
-        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+        ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 4, 1);
         ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = CL_EDGE; ctx.fill(); ctx.restore();
         ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = CL_RING; ctx.fill();
         ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = CL_FILL; ctx.fill();
@@ -711,6 +706,7 @@ export class Globe {
       } else if (it.mini) {
         const f = pinFade(it.pin);
         ctx.globalAlpha = a * f;
+        if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         posed(it.x, it.y, pinPose([it.pin]), false, () => cityDot(ctx, it.x, it.y, size * 0.7, 1.4));   // мини-точка страны: тот же крем с кантом, что у капли
         if (live) drawn.push({ x: it.x, y: it.y, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
       } else if (it.drop) {
@@ -718,6 +714,7 @@ export class Globe {
         // тап открывает страну; подписи у капли нет — страну подписывает атласный слой
         const f = pinFade(it.pin), s = dropScale(pi && pi.R ? pi.R : R);   // v104: на заставке — размер капли как на месте (без ступенек на переезде)
         ctx.globalAlpha = a * f;
+        if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         posed(it.x, it.y, pinPose([it.pin]), true, () => placeDrop(ctx, it.x, it.y, s, PIN));
         if (live) {
           boxes.push([it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1]);
@@ -728,6 +725,7 @@ export class Globe {
       } else {
         const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
         ctx.globalAlpha = a * f;
+        if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
         posed(it.x, it.y, pinPose([it.pin]), false, () => {
           if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
@@ -770,17 +768,12 @@ export class Globe {
     // дом
     for (const oh of this.oldHomes) {   // v104: бывший дом на заставке проявляется так же, как пины
       const p = introP(oh); ctx.globalAlpha = introAlpha(p);
+      if (ctx.globalAlpha <= 0.004) { ctx.globalAlpha = 1; continue; }   // v106: до прилёта дуги — ни ореола, ни тени
       const q = this.pinIntro && p < 1 ? this.project(oh.lon, oh.lat) : null;
       posed(q ? q.x : 0, q ? q.y : 0, q ? { s: introScale(p), dy: 0 } : null, false, () => this.drawOldHome(ctx, size, drawn, oh));
       ctx.globalAlpha = 1;
     }
     if (this.home) this.drawHome(ctx, size, drawn);
-    if (this.born) {   // v105: место рождения — поверх маяка (если совпало с домом, значок на его краю); на заставке проявляется, как пины
-      const p = introP(this.born); ctx.globalAlpha = introAlpha(p);
-      const q = this.pinIntro && p < 1 ? this.project(this.born.lon, this.born.lat) : null;
-      posed(q ? q.x : 0, q ? q.y : 0, q ? { s: introScale(p), dy: 0 } : null, false, () => this.drawBorn(ctx, size, drawn));
-      ctx.globalAlpha = 1;
-    }
     // места выбранной страны: одинаковые янтарные «капли» (остриё — в точке места);
     // места ближе 24 px сливаются в кружок с числом, при приближении раскрываются
     const mp = [];
@@ -935,26 +928,11 @@ export class Globe {
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
   }
 
-  // v105: место рождения. Ближе ~25 км к нынешнему или бывшему дому — маленький значок (r = 4,5) на правом верхнем краю маяка;
-  // на капле страны (родился в столице) — такой же значок на головке капли
-  drawBorn(ctx, size, drawn) {
-    const b = this.born, p = this.project(b.lon, b.lat);
-    if (!p.visible || p.z <= 0.02) return;
-    const near = [this.home, ...this.oldHomes].find(o => o && o.lon != null && angularDistance(o.lon, o.lat, b.lon, b.lat) < 0.004);
-    let x = p.x, y = p.y, r = BORN_R;
-    // капля страны стоит в городе рождения (столица) — звёздочка значком на правом верхнем краю её головки, капля не закрыта
-    const drop = near ? null : drawn.find(e => e.tip && Math.hypot(e.tip[0] - p.x, e.tip[1] - p.y) < 6);
-    if (near) { const q = this.project(near.lon, near.lat), d = (this.homeR(size) + 2.5) * 0.78; x = q.x + d; y = q.y - d; r = 4.5; }
-    else if (drop) { const [tx, ty, ds] = drop.tip; x = tx + 9 * ds; y = ty - 25 * ds; r = 4.5; }
-    bornMark(ctx, x, y, r);
-    drawn.push({ x, y, pin: { ...b, kind: 'born' } });
-  }
-
-  // v79: бывший дом; v94 — пунктирный маяк с контурным домиком (beaconHome, old). v96: в «Пути» и на «Странах» (в «Планах» бывших нет)
+  // v79: бывший дом; v94 — пунктирный маяк с контурным домиком (beaconHome, old), v106 — тихий значок r = 8. v96: в «Пути» и на «Странах» (в «Планах» бывших нет)
   drawOldHome(ctx, size, drawn, oh) {
     const p = this.project(oh.lon, oh.lat);
     if (!p.visible || p.z <= 0.02) return;
-    beaconHome(ctx, p.x, p.y, this.homeR(size), true, this.R >= 900);
+    beaconHome(ctx, p.x, p.y, OLD_HOME_R, true, this.R >= 900);
     drawn.push({ x: p.x, y: p.y, pin: { ...oh, kind: 'oldhome' } });
   }
 
@@ -1062,7 +1040,7 @@ export class Globe {
       placed.push(bx);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1.5; ctx.fillStyle = '#FFFFFF';
+      shadeOn(ctx, 'rgba(0,0,0,0.45)', 6, 1.5); ctx.fillStyle = '#FFFFFF';
       ctx.beginPath(); ctx.arc(tx, ty, rr + 2, 0, 7); ctx.fill();
       ctx.restore();
       ctx.beginPath(); ctx.moveTo(tx - 5, ty + rr); ctx.lineTo(tx, ty + rr + 7); ctx.lineTo(tx + 5, ty + rr); ctx.closePath();
