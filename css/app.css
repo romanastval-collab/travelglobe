@@ -704,6 +704,19 @@ body.aiming #topbar * { pointer-events: none !important; }
   .path-card .sub { margin-top: 0; }
   .path .curve { margin-top: 2px; }
 }
+/* v110: «Путь» в покое — только заголовок (строки kicker/sub пустые и не занимают места); отступ заголовок → подпись итога
+   над графиком — как «Мои страны» → первый блок (центр строки заголовка → верх содержимого ≈ 30 px). С ▶ строки возвращаются */
+.path-card.rest { height: 36px; }
+.path-card.rest .kick, .path-card.rest .sub { display: none; }
+.path-card.rest + .curve { margin-top: 6px; }
+/* кнопки 44 px — по центру строки заголовка (как «+ Страны» у других вкладок), иначе нижний край впритык к подписи итога.
+   Во всех состояниях одинаково: при ▶ кнопки не сдвигаются */
+.path-card .ctl { margin-top: -4px; }
+@media (max-height: 600px) {
+  .path-card .ctl { margin-top: -7px; }
+  .path-card.rest { height: 30px; }
+  .path-card.rest + .curve { margin-top: 9px; }
+}
 /* при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
 #topbar { transition: opacity .3s var(--ease); }
 #topbar.zoom-hide { opacity: 0; }

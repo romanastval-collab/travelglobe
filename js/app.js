@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '109';
+const VERSION = '110';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1559,7 +1559,14 @@ function pathView() {
   const curve = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   curve.classList.add('curve');
   if (P.byYear.size <= 2) curve.classList.add('short');
-  const setCard = (k, n, iso, t, lived) => { kick.textContent = k; kick.className = 'kick' + (lived ? ' lived' : ''); name.replaceChildren(iso ? h('span', { class: 'fl' }, flag(iso)) : '', h('span', null, n)); sub.textContent = t; };
+  // v110 (Роман): в покое — только заголовок «Путь по годам», без строк kicker/sub (карточка .rest ниже, отступ до графика — как
+  // на других вкладках). С ▶ / выбором года строки появляются и держат высоту до конца; график пересчитывается под новое место
+  const card = h('div', { class: 'path-card rest' });
+  const setCard = (k, n, iso, t, lived) => {
+    kick.textContent = k; kick.className = 'kick' + (lived ? ' lived' : ''); name.replaceChildren(iso ? h('span', { class: 'fl' }, flag(iso)) : '', h('span', null, n)); sub.textContent = t;
+    const r = !k && !t;
+    if (card.classList.contains('rest') !== r) { card.classList.toggle('rest', r); pathRedraw?.(); }
+  };
   const order = new Map(P.dated.map((c, i) => [c.id, i + 1]));
   const eventCard = (c) => {
     const y = pathFirst(c), cities = c.cities.slice(0, 3).map(x => x.name).join(', ');
@@ -1607,12 +1614,13 @@ function pathView() {
     return g.a + Math.max(0, Math.min(n - 1, Math.floor((Math.max(cx, g.x0) - g.x0) / Math.max(1e-6, g.x1 - g.x0) * n))); };
   // v104 (решение Романа): полос домов («жил · Ашхабад», «живу · Москва») над графиком больше нет — их место отдано кривой
   // (PLOT 150 → 180). Высота: запас под флаги-бусины (центр на 30 px выше ступени) + кривая + ось 30. v60: 1–2 года — кривая ниже
-  const PLOT = P.byYear.size <= 2 ? 64 : 180;
+  const PLOT = P.byYear.size <= 2 ? 64 : 260;
   // v101: шторка посередине — график целиком над капсулой вкладок (ось лет не уходит под меню)
   // v109 (Роман: «график сильно низко»): запас над кривой — 50 px только когда места вдоволь (кривая и так PLOT); иначе он
   // ужимается до 20 px (подпись итога) и место отдаётся кривой. Флагам, которым запаса мало, — под ступенькой или сбоку (ниже)
+  // v110: в покое (весь путь, без флагов) запас над кривой — только под подпись итога (20 px), заголовок ближе к графику
   const sizes = (avail) => {
-    const hr = Math.max(20, Math.min(50, avail - 30 - PLOT)), pl = Math.max(24, Math.min(PLOT, avail - 30 - hr));
+    const hr = card.classList.contains('rest') ? 20 : Math.max(20, Math.min(50, avail - 30 - PLOT)), pl = Math.max(24, Math.min(PLOT, avail - 30 - hr));
     return { TOPv: hr, CH: hr + pl + 30 };
   };
   const fitH = () => {
@@ -1786,7 +1794,8 @@ function pathView() {
       h('button', { class: 'btn', onclick: openQuickYears }, ico('calendar', 18), 'Отметить годы')));
     return wrap;
   }
-  wrap.append(h('div', { class: 'path-card' }, h('div', { class: 'info' }, kick, name, sub), h('div', { class: 'ctl' }, restart, play)), curve);
+  card.append(h('div', { class: 'info' }, kick, name, sub), h('div', { class: 'ctl' }, restart, play));
+  wrap.append(card, curve);
   // v65: маршруты на глобусе — дуги из дома к странам по мере загорания (v76: по умолчанию включено, выбор запоминается)
   wrap.append(h('label', { class: 'check-row path-routes' },
     h('input', { type: 'checkbox', checked: pathRoutes.on, onchange: e => setPathRoutes(e.target.checked) }),
@@ -1828,7 +1837,8 @@ function pathView() {
   // v50: заголовок вкладки «Путь по годам» — тем же образцом, что у других вкладок; год начала — строкой под ним
   // v109 (просьба Романа): подсказки «▶ — страны загорятся по годам» больше нет; строка sub в покое пустая (высота карточки та же —
   // при ▶ в ней города, график не прыгает)
-  setCard(P.T0 >= P.Y1 ? 'В этом году' : `С ${P.T0} года`, 'Путь по годам', null, '');
+  // v110 (Роман: «не нужна надпись "С 1992 года"»): в покое kicker пуст — год начала есть в шапке и на оси
+  setCard('', 'Путь по годам', null, '');
   const redraw = () => { const all = !pathState || pathState.all; drawCurve(all ? P.Y1 : pathState.year, all); };
   pathRedraw = () => { if (curve.isConnected) redraw(); };
   redraw(); markRibbon(pathState?.year ?? P.Y1, !pathState || pathState.all);
