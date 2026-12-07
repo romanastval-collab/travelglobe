@@ -1027,3 +1027,23 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
   left: 50%; transform: translateX(-50%); width: min(calc(100% - 2 * var(--tb-m)), 440px); bottom: var(--tb-b); height: var(--tb-h); }
 #tiles.tbx .tile, #tiles.tbx .tile:active, #tiles.tbx .tile.on, #tiles.tbx .tile:not(.on) { height: 100%; background: none; opacity: 1; color: inherit; border-radius: 27px; }
 #tiles.tbx .dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--tb-cap); background: var(--tb-sel); }
+
+/* ═══════════ v112: «Путь» — два блока-карточки (Роман: «по отдельности график и "год за годом"») ═══════════
+   Блок — поверхность карточки на шторке, как «Разложить фото» у «Стран»: var(--night-2), скругление var(--r-card) 16, кромка
+   var(--frame). Поля: слева 16 (текст на одной линии с карточками других вкладок), справа 12 (кнопки 44 не прижаты к кромке),
+   сверху 16, снизу 10 (под осью лет). Блок 1 — заголовок + ⏮ ▶ + график (весь блок над капсулой меню при шторке посередине:
+   fitH в app.js вычитает нижнее поле блока); блок 2 — «Год за годом». Между блоками — 16, как «Разложить фото» → «Флаги | Список» */
+.path-block { background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--frame); padding: 16px 12px 10px 16px; }
+.path-block .path-card { margin-top: 0; }
+.path-block .curve { margin-bottom: 0; }
+.path .check-row.path-routes { margin: 8px 2px 0; }
+.path .prompt-row { margin-top: 8px; }
+.path-years { margin-top: 16px; padding: 14px 12px 8px 12px; }
+.path-years .path-h { margin: 0 4px 8px; }
+/* ⏮ ▶ ⏸ — залитые значки почерком меню (js/app.js PLAY_SVG), рисунок — Фиолет светлой ступени #AB83FF, как кривая графика */
+.path-card .ctl button { color: var(--accent-ink); }
+.path-card .ctl button svg { display: block; }
+@media (max-height: 600px) {
+  .path-block.path-graph { padding-top: 10px; padding-bottom: 6px; }
+}
+.path-years .ribbon { margin: 0 -4px 0 -2px; }   /* «1993–97» не прижат к кромке блока */
