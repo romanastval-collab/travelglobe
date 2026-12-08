@@ -1,4 +1,4 @@
-import { T as TH, rgba, look, setLook, resetLook, onLook, lookPreset, routeKey, SWATCH, SWATCH_ORDER, PRESETS, SHAPES, PIN_LIGHT } from './theme.js';
+import { T as TH, rgba, look, setLook, resetLook, onLook, lookPreset, isDefaultLook, routeKey, SWATCH, SWATCH_ORDER, PRESETS, SHAPES, PIN_LIGHT } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '118';
+const VERSION = '119';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -227,7 +227,7 @@ async function boot() {
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
   $('#btn-map').setAttribute('aria-label', 'Настройки карты');
-  $('#btn-map').onclick = openMapPopover;
+  $('#btn-map').onclick = openLook;   // v119: слои → шторка «Вид глобуса»
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); pathRedraw?.(); });
 
@@ -644,7 +644,7 @@ function setMapMode(mode, announce = true) {
 // ступени посчитаны в theme.js (SWATCH). Хранится в localStorage 'world-look' — только этот телефон, в копию не входит.
 // Два входа, один экран: меню слоёв («Цвета»: 6 палитр + «Ещё ›») и Настройки → «Оформление». Шторка на полвысоты — сверху
 // виден настоящий глобус, он и есть превью (перекрашивается сразу)
-const lookUI = { root: null, body: null };
+const lookUI = { root: null, body: null, close: null, custom: false };
 const swName = (k) => k === 'home' ? 'как дом' : k === 'light' ? 'светлые' : SWATCH[k].name;
 const shapeName = (k) => (SHAPES.find(s => s[0] === k) || SHAPES[0])[1];
 function lookSummary() {
@@ -681,28 +681,60 @@ function shapeIcon(k) {
   }[k];
   return `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${body}</svg>`;
 }
+// v119 (Роман: «при тапе на слои — нижняя шторка: в ряд глобусы Ночь, Спутник, Схема; потом „Маршруты“; потом вид пинов;
+// потом палитра»): всплывающее меню слоёв убрано — кнопка слоёв и Настройки → «Оформление» открывают одну шторку «Вид глобуса».
+// Сверху вниз: Карта (3 карточки-глобуса) · Маршруты (переключатель) · Вид пинов (6 форм) · Палитра (6) · «Свои цвета ›»
+// (дом / маршруты / пины по отдельности — раскрываются внутри шторки) · «Сбросить». Шторка ≤ 55 % экрана, глобус над ней — превью.
+// превью — маленькие готовые глобусы (img/prev-*.webp, 168 px, ≈ 6 КБ каждый): ортографическая проекция тех же текстур, Европа и Африка
+const MAPS = [['night', 'Ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Схема', 'img/prev-scheme.webp']];
 function lookContent() {
   const H0 = look.home, others = SWATCH_ORDER.filter(k => k !== H0), flagOn = look.shape === 'flag';
   const row = (title, val, kids, cls = '') => h('div', { class: 'lk-row' + cls },
     h('div', { class: 'lk-h' }, h('span', { class: 't' }, title), h('span', { class: 'v' }, val)), kids);
+  const sec = (t, v) => h('div', { class: 'lk-sec' }, h('span', null, t), v ? h('span', { class: 'v' }, v) : null);
+  const curMap = earth ? earth.mode : 'scheme';
   const amberNight = earth && earth.mode === 'night' && [look.home, routeKey(), look.pin].includes('amber');
-  return [
-    h('div', { class: 'lk-sec' }, 'Палитры'),
-    presetRow(),
-    h('div', { class: 'lk-sec' }, 'По отдельности'),
+  // 1) Карта — три глобуса в ряд; выбранный — рамка акцента
+  const maps = h('div', { class: 'map-cards', role: 'radiogroup', 'aria-label': 'Карта' }, MAPS.map(([k, t, img]) => {
+    const on = k === curMap, off = !earth && k !== 'scheme';
+    return h('button', { type: 'button', class: 'map-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'map:' + k,
+      disabled: off || null, onclick: () => { haptic(); if (k !== (earth ? earth.mode : 'scheme')) { setMapMode(k, false); refreshLook(); } } },
+      h('span', { class: 'mc-globe ' + k, style: `background-image:url(${img})`, 'aria-hidden': 'true' }),
+      h('span', { class: 'mc-t' }, t));
+  }));
+  // 2) Маршруты — то же состояние, что было в меню слоёв (pathRoutes.on, 'world-path-routes')
+  const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
+    'aria-label': 'Маршруты: дуги из дома', 'data-k': 'routes',
+    onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); } });
+  const routes = h('label', { class: 'lk-switch' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, 'Дуги из дома')), rsw);
+  // 3) Вид пинов
+  const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Вид пинов' },
+    SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
+      'aria-label': `Вид пинов: ${t}`, 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
+  // 5) Свои цвета — свёрнуто; раскрывается здесь же
+  const open = !!lookUI.custom, pre = lookPreset();
+  const more = h('button', { type: 'button', class: 'lk-more' + (open ? ' open' : ''), 'aria-expanded': open ? 'true' : 'false', 'data-k': 'custom',
+    onclick: () => { haptic(); lookUI.custom = !lookUI.custom; refreshLook(); if (lookUI.custom) requestAnimationFrame(() => { const x = lookUI.body && lookUI.body.querySelector('.lk-custom'); x && x.scrollIntoView({ block: 'nearest', behavior: rm() ? 'auto' : 'smooth' }); }); } },
+    h('span', { class: 't' }, 'Свои цвета'), h('span', { class: 'v' }, pre ? '' : 'настроено'), h('span', { class: 'chev', html: lineSvg('chev', 14, 2.4) }));
+  const custom = open ? h('div', { class: 'lk-custom' },
     row('Дом и акцент', SWATCH[H0].name, h('div', { class: 'sw-line', role: 'radiogroup', 'aria-label': 'Дом и акцент' },
       SWATCH_ORDER.map(k => swatch('color', k, H0 === k, () => setLook({ home: k }), { sub: 'Дом и акцент' })))),
-    row('Маршруты', look.route === 'home' ? 'как дом' : SWATCH[look.route].name, h('div', { class: 'sw-line', role: 'radiogroup', 'aria-label': 'Маршруты' },
+    row('Маршруты', look.route === 'home' ? 'как дом' : SWATCH[look.route].name, h('div', { class: 'sw-line', role: 'radiogroup', 'aria-label': 'Цвет маршрутов' },
       swatch('home', 'home', look.route === 'home', () => setLook({ route: 'home' }), { sub: 'Маршруты' }),
       others.map(k => swatch('color', k, look.route === k, () => setLook({ route: k }), { sub: 'Маршруты' })))),
     row('Пины', flagOn ? 'у флагов свои цвета' : swName(look.pin), h('div', { class: 'sw-line', role: 'radiogroup', 'aria-label': 'Цвет пинов' },
       swatch('light', 'light', look.pin === 'light', () => setLook({ pin: 'light' }), { sub: 'Пины', dim: flagOn }),
-      others.map(k => swatch('color', k, look.pin === k, () => setLook({ pin: k }), { sub: 'Пины', dim: flagOn }))), flagOn ? ' off' : ''),
-    row('Форма пина', shapeName(look.shape), h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пина' },
-      SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
-        'aria-label': `Форма пина: ${t}`, 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })))),
-    amberNight ? h('div', { class: 'lk-note warn' }, 'На слое «Ночь» Янтарь похож на огни городов') : null,
-    h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. В копию данных не входит. Иконка и картинки «Поделиться» — в фирменном Фиолете.'),
+      others.map(k => swatch('color', k, look.pin === k, () => setLook({ pin: k }), { sub: 'Пины', dim: flagOn }))), flagOn ? ' off' : '')) : null;
+  return [
+    sec('Карта'), maps,
+    routes,
+    sec('Вид пинов', shapeName(look.shape)), shapes,
+    sec('Палитра', pre ? SWATCH[pre].name : 'свои цвета'), presetRow(),
+    amberNight ? h('div', { class: 'lk-note warn' }, 'На слое «Ночь» Янтарь похож на огни городов') : null,
+    more, custom,
+    h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultLook() || null,
+      onclick: () => { haptic(); resetLook(); toast('Вид глобуса: стандартный'); } }, 'Сбросить цвета и пины'),
+    h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. В копию данных не входит.'),
   ];
 }
 function refreshLook() {
@@ -712,18 +744,19 @@ function refreshLook() {
     lookUI.body.scrollTop = st;
     if (k) { const b = lookUI.body.querySelector(`[data-k="${k}"]`); if (b) b.focus({ preventScroll: true }); }
   }
-  for (const r of document.querySelectorAll('.popover .preset-row')) r.replaceWith(presetRow({ small: true }));
 }
 function openLook() {
-  if (lookUI.root || !globe) return;
+  if (lookUI.root) { lookUI.close && lookUI.close(); return; }   // кнопка слоёв — открыть/закрыть
+  if (!globe) return;
   const prevFocus = document.activeElement, prevSnap = sheet.snap, prevY = sheet.y;
-  const root = h('div', { class: 'modal look', role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Оформление' });
-  lookUI.root = root;
+  const root = h('div', { class: 'modal look', role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Вид глобуса', tabindex: '-1' });
+  lookUI.root = root; lookUI.custom = false;
   const body = h('div', { class: 'mb lk-body' });
   lookUI.body = body;
+  body.addEventListener('scroll', () => body.classList.toggle('scrolled', body.scrollTop > 2), { passive: true });
   const close = () => {
     if (!lookUI.root) return;
-    lookUI.root = lookUI.body = null;
+    lookUI.root = lookUI.body = lookUI.close = null;
     root.classList.remove('show'); setTimeout(() => root.remove(), 380);
     removeEventListener('keydown', onKey);
     document.body.classList.remove('look-open');
@@ -732,19 +765,22 @@ function openLook() {
     renderSheet();
     try { prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true }); } catch { }
   };
+  lookUI.close = close;
   const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) close(); };
   addEventListener('keydown', onKey);
   const panel = h('div', { class: 'panel' },
+    h('div', { class: 'grab', 'aria-hidden': 'true' }),
     h('div', { class: 'mh' },
-      h('button', { class: 'x', onclick: () => { haptic(); resetLook(); toast('Оформление: стандартное'); } }, 'Сбросить'),
-      h('h2', null, 'Оформление'),
+      h('span', { 'aria-hidden': 'true' }),
+      h('h2', null, 'Вид глобуса'),
       h('button', { class: 'x r', onclick: close }, 'Готово')),
     body);
   root.append(panel);
   body.append(...lookContent().filter(Boolean));
-  // глобус над шторкой: шторка «Оформления» — на высоту середины главной шторки (глобус вписан как раз над ней)
+  // глобус над шторкой: шторка — на высоту середины главной шторки, но не выше 55 % экрана (глобус виден всегда);
+  // что не влезло — прокрутка внутри; «Карта» и «Маршруты» видны сразу
   if (ui.tab !== 'profile' && sheet.snap !== 'mid') snapTo('mid');
-  panel.style.height = `${Math.max(sheet.barZone || 0, sheet.snaps.mid || Math.round(appH() * 0.5))}px`;
+  panel.style.height = `${Math.min(Math.round(appH() * 0.55), Math.max(sheet.barZone || 0, sheet.snaps.mid || Math.round(appH() * 0.5)))}px`;
   document.body.classList.add('look-open');
   setScreen();
   if (ui.tab === 'profile') { setSheetY(sheet.snaps.mid); }
@@ -754,7 +790,8 @@ function openLook() {
   if (hm && hm.lon != null) flyTo(hm.lon, clampLat(hm.lat), Math.min(globe.k, 1.4));
   globe.dirty = true;
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('show')));
-  setTimeout(() => { const f = root.querySelector('.mh button'); if (f && !root.contains(document.activeElement)) f.focus({ preventScroll: true }); }, 420);
+  // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
+  setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
 }
 // строка в Настройках: три точки текущих цветов — дом, маршруты, пины
 function lookTile() {
@@ -769,41 +806,6 @@ onLook(() => {
   refreshLook();
   if (store) renderSheet();
 });
-function openMapPopover() {
-  const old = $('.popover'); if (old) { old.remove(); return; }
-  const cur = earth ? earth.mode : 'scheme';
-  const mc = $('#mapctl').getBoundingClientRect();
-  const opts = [['night', 'Ночь', 'Огни городов', 'img/earth-night.jpg'], ['day', 'Спутник', 'Снимок NASA', 'img/earth-day.jpg'], ['scheme', 'Схема', 'Контрастные границы', null]].filter(o => earth || o[0] === 'scheme');
-  // v52: меню — над кнопкой, по её правому краю, с зазором 8 px
-  const bm = $('#btn-map').getBoundingClientRect();
-  const pop = h('div', { class: 'popover', role: 'menu', style: `bottom:${appH() - bm.top + 8}px;right:${innerWidth - mc.right}px` }, opts.map(([k, t, sub, img]) =>
-    // выбранный слой — как «Были»: плашка #314462 на всю строку, название янтарём; без галочки (v42)
-    h('button', { role: 'menuitemradio', class: k === cur ? 'on' : null, 'aria-checked': k === cur ? 'true' : 'false', onclick: () => { close(); if (k !== cur) setMapMode(k); } },
-      h('span', { class: 'thumb' + (img ? '' : ' scheme'), style: img ? `background-image:url(${img})` : '' }),
-      h('div', { class: 'tx' }, h('div', { class: 't' }, t), h('div', { class: 's' }, sub)))));
-  // v114 (Роман: «маршруты — вынести в слои»): «Маршруты» — iOS-переключатель под слоями, как «Только транзит»; то же
-  // состояние, что у прежней галочки «Показать маршруты» (pathRoutes.on, localStorage 'world-path-routes'). Меню слоёв есть на
-  // всех вкладках. v115: и работает на всех — «Страны»: дуги из дома к своим странам, «Путь»: как раньше, «Планы»: пунктир к «Хочу»;
-  // подпись одна — «Дуги из дома»
-  const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
-    'aria-label': 'Маршруты: дуги из дома',
-    onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); } });
-  pop.append(h('div', { class: 'pop-sep', 'aria-hidden': 'true' }), h('label', { class: 'pop-switch' },
-    h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, 'Дуги из\u00A0дома')), rsw));
-  // v117 (консилиум «Оформление», вариант В): строка «Цвета» — 6 палитр (касание сразу перекрашивает всё) и «Ещё ›» — шторка «Оформление»
-  pop.append(h('div', { class: 'pop-sep', 'aria-hidden': 'true' }), h('div', { class: 'pop-colors' },
-    h('div', { class: 'pc-head' }, h('span', { class: 't' }, 'Цвета'),
-      h('button', { class: 'pc-more', onclick: () => { close(); openLook(); } }, 'Ещё', h('span', { class: 'chev', html: lineSvg('chev', 12, 2.4) }))),
-    presetRow({ small: true })));
-  const close = () => { pop.classList.remove('show'); setTimeout(() => pop.remove(), 200); document.removeEventListener('pointerdown', outside, true); };
-  const outside = (e) => { if (!pop.contains(e.target) && !$('#btn-map').contains(e.target)) close(); };
-  document.body.append(pop);
-  // не влезло над кнопкой (шторка опущена низко не бывает, но экран маленький) — прижимаем к верху, под шапку
-  // v58: высоту берём без transform: scale(.96) (offsetHeight) — иначе на 320 px меню вылезало за верх на ~11 px
-  { const ph = pop.offsetHeight, top = appH() - (appH() - bm.top + 8) - ph, minTop = (sheet.sat || 0) + 8; if (top < minTop) pop.style.bottom = `${appH() - minTop - ph}px`; }
-  requestAnimationFrame(() => pop.classList.add('show'));
-  setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
-}
 function cycleMapMode() {
   const order = earth ? ['night', 'day', 'scheme'] : ['scheme'];
   const cur = earth ? earth.mode : 'scheme';
@@ -1944,7 +1946,7 @@ function pathView() {
   // v112 (Роман: «разделим всё на 2 блока»): блок 1 — v118: карточка-плеер; блок 2 — «Год за годом» (отступ 16).
   // «N стран без года» — строка между блоками (v114: «Маршруты» — в меню слоёв)
   wrap.append(h('div', { class: 'path-block path-player' }, player));
-  // v114 (Роман: «маршруты — вынести в слои»): переключатель «Маршруты» — в меню слоёв глобуса (openMapPopover), строки здесь нет
+  // v114 (Роман: «маршруты — вынести в слои»): переключатель «Маршруты» — в шторке «Вид глобуса» (openLook, v119), строки здесь нет
   if (P.undated.length) wrap.append(h('button', { class: 'prompt-row', onclick: openQuickYears },
     h('span', { class: 'ico' }, ico('calendar', 20)),
     h('div', null, h('div', { class: 't' }, `${P.undated.length} ${plural(P.undated.length, 'страна', 'страны', 'стран')} без года`),
@@ -2893,7 +2895,8 @@ function modal({ title, label, left = 'Закрыть', right, onRight, full, co
   const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) soft(); };
   const close = () => { root.classList.remove('show'); setTimeout(() => root.remove(), 380); removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch { } onClose && onClose(); };
   addEventListener('keydown', onKey);
-  setTimeout(() => { const f = root.querySelector('.mh button'); if (f && !root.contains(document.activeElement)) f.focus({ preventScroll: true }); }, 420);
+  // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
+  setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
   const rbtn = right ? h('button', { class: 'x r', onclick: () => onRight(close) }, right) : h('span', { class: 'x' });
   const panel = h('div', { class: 'panel' },
     h('div', { class: 'mh' }, h('button', { class: 'x', onclick: confirmClose ? () => confirmClose(close) : close }, left), h('h2', null, title), rbtn),

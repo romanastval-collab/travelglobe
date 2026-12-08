@@ -256,15 +256,7 @@ body.intro #topbar *, body.intro #globe { pointer-events: none; }
 #mapctl #btn-overview.off { display: none; }
 body.intro #mapctl { opacity: 0; pointer-events: none; }
 #sheet-body > div > .searchrow { position: sticky; top: 0; z-index: 2; background: var(--night-1); margin: 0 -16px 8px; padding: 4px 16px 8px; }
-.popover { position: fixed; z-index: 60; right: 70px; background: var(--night-3); border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(0,0,0,0.5); opacity: 0; transform: scale(0.96); transform-origin: right bottom; transition: opacity .18s, transform .22s var(--ease); }
-.popover.show { opacity: 1; transform: none; }
-.popover button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px; border-radius: 12px; text-align: left; }
-.popover button:active { background: var(--night-4); }
-.popover .thumb { border-radius: 10px; background-size: 200% auto; background-position: 62% 30%; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
-.popover .thumb.scheme { background: radial-gradient(circle at 40% 35%, #3A404C, #05070B); }
-.popover .t { font-weight: 500; }
 
-.popover .check { margin-left: auto; color: var(--amber-ink); }
 .btn.secondary { background: var(--night-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
 
 .qy-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -366,24 +358,8 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .sec .act { position: relative; }
 .sec .act::after { content: ""; position: absolute; inset: -6px -4px; }
 
-/* вид: глобус / карта в меню слоёв */
 
-/* меню слоёв по сетке 4 — выбранный слой плашкой var(--night-4) на всю строку, название янтарём (как «Были»), без галочки */
-.popover { width: 240px; padding: 8px; }
 
-.popover button[role=menuitemradio] { gap: 12px; padding: 8px; min-height: 60px; border-radius: 12px; }
-.popover button[role=menuitemradio] + button[role=menuitemradio] { margin-top: 4px; }
-.popover button[role=menuitemradio].on { background: var(--night-4); }
-.popover button[role=menuitemradio].on .t { color: var(--amber-ink); font-weight: 600; }
-.popover .thumb { width: 64px; height: 44px; }
-.popover .tx { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.popover .t { font-size: 16px; line-height: 20px; }
-.popover .s { font-size: 12px; line-height: 16px; margin-top: 0; color: var(--ink-3); }
-.popover button.on .s { color: var(--ink-2); }
-/* v114: «Маршруты» в меню слоёв — iOS-переключатель (.ios-switch, как «Только транзит») под тонким разделителем */
-.popover .pop-sep { height: 1px; margin: 8px 8px; background: var(--line); }
-.popover .pop-switch { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 8px; cursor: pointer; }
-.popover .pop-switch .tx { flex: 1; }
 /* страны по континентам */
 .cont-head { margin: 18px 2px 8px; }
 .cont-head .cont-top { display: flex; justify-content: space-between; align-items: baseline; }
@@ -1014,18 +990,11 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .sw .sw-l { font-size: 11px; line-height: 14px; color: var(--ink-3); white-space: nowrap; }
 .sw.on .sw-l { color: var(--ink); font-weight: 600; }
 .sw:disabled { opacity: .3; cursor: default; }
-.sw:focus-visible, .shp:focus-visible, .pc-more:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
+.sw:focus-visible, .shp:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
 .preset-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
 .preset-row .sw .sw-dot { width: 34px; height: 34px; }
 .preset-row.small .sw { min-height: 36px; padding: 4px 0; }
 .preset-row.small .sw .sw-dot { width: 26px; height: 26px; }
-.popover .pop-colors { padding: 2px 4px 2px; }
-.popover .pc-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; min-height: 32px; }
-.popover .pc-head .t { font-size: 16px; line-height: 20px; }
-.popover .pc-more { display: inline-flex; align-items: center; gap: 2px; width: auto; min-height: 32px; padding: 0 2px 0 8px; font-size: 14px; color: var(--ink-2); border-radius: 10px; }
-.popover .preset-row .sw { flex-direction: column; gap: 0; padding: 4px 0; border-radius: 12px; justify-content: center; }
-.popover .preset-row .sw:active { background: none; }
-.popover .pc-more .chev { display: inline-flex; color: var(--ink-3); }
 /* шторка: без затемнения — глобус сверху и есть превью; касания по глобусу проходят (вращать можно) */
 .modal.look { pointer-events: none; }
 .modal.look .panel { pointer-events: auto; background: var(--sheet); box-shadow: 0 -1px 0 var(--sheet-edge), 0 -12px 30px rgba(0,0,0,.45); max-height: calc(100% - var(--sat) - 120px); }
@@ -1048,6 +1017,47 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .lk-note { margin: 12px 4px 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); text-align: center; }
 .lk-note.warn { color: var(--ink-2); }
 @media (max-width: 359px) { .lk-row .sw-line .sw .sw-dot { width: 24px; height: 24px; } .preset-row .sw .sw-dot { width: 30px; height: 30px; } .modal.look .lk-body { padding-left: 10px; padding-right: 10px; } .shape-line { gap: 4px; } }
+/* v119: шторка «Вид глобуса» (кнопка слоёв и Настройки → «Оформление») — Карта · Маршруты · Вид пинов · Палитра · Свои цвета */
+.modal.look .grab { flex: none; width: 36px; height: 5px; margin: 6px auto 0; border-radius: 3px; background: var(--frame); }
+.modal.look .mh { padding-top: 2px; padding-bottom: 2px; }
+.modal.look .lk-body { padding-top: 0; scroll-padding-bottom: 16px; border-top: 1px solid transparent; transition: border-color .2s; }
+.modal.look .lk-body.scrolled { border-top-color: var(--line); }
+.lk-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 14px 2px 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+.lk-sec .v { font-weight: 400; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lk-sec:first-child { margin-top: 4px; }
+.map-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.map-card { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 44px; padding: 10px 4px 8px; border-radius: var(--r-card); background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .15s var(--ease); }
+.map-card.on { background: var(--night-3); box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.map-card:active .mc-globe { transform: scale(.94); }
+.map-card:disabled { opacity: .35; }
+.map-card:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.mc-globe { width: 56px; height: 56px; border-radius: 50%; background: center / cover no-repeat; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 4px 10px rgba(0,0,0,.35); transition: transform .15s var(--ease); }
+.modal.look:focus { outline: none; }
+.mc-t { font-size: 14px; line-height: 18px; color: var(--ink-2); }
+.map-card.on .mc-t { color: var(--ink); font-weight: 600; }
+.lk-switch { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 8px; padding: 6px 12px 6px 14px; border-radius: var(--r-card); background: var(--night-2); cursor: pointer; }
+.lk-switch .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lk-switch .t { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--ink); }
+.lk-switch .s { font-size: 13px; line-height: 17px; color: var(--ink-3); }
+.modal.look .shape-line { padding: 0; }
+.modal.look .shp { height: 48px; background: var(--night-2); }
+.modal.look .shp.on { background: var(--night-3); box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.modal.look .preset-row .sw { min-height: 56px; }
+.lk-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px 0 14px; border-radius: var(--r-card); background: var(--night-2); text-align: left; }
+.lk-more .t { flex: 1; font-size: 16px; font-weight: 500; color: var(--ink); }
+.lk-more .v { font-size: 13px; color: var(--ink-3); }
+.lk-more .chev { display: inline-flex; color: var(--ink-3); transition: transform .2s var(--ease); }
+.lk-more.open { border-radius: var(--r-card) var(--r-card) 0 0; }
+.lk-more.open .chev { transform: rotate(90deg); }
+.lk-more:focus-visible, .lk-reset:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.lk-custom { padding: 0 6px 8px; background: var(--night-2); border-radius: 0 0 var(--r-card) var(--r-card); }
+.lk-custom .lk-row { margin-top: 0; background: var(--night-3); }
+.lk-custom .lk-row + .lk-row { margin-top: 6px; }
+.lk-reset { display: block; width: 100%; min-height: 44px; margin-top: 8px; font-size: 15px; color: var(--ink-2); border-radius: 12px; }
+.lk-reset:disabled { color: var(--ink-3); opacity: .55; }
+.lk-reset:not(:disabled):active { opacity: .45; }
+.modal.look .lk-note { margin-top: 4px; }
+@media (max-width: 359px) { .mc-globe { width: 48px; height: 48px; } .map-card { padding: 8px 2px 6px; gap: 4px; } .map-cards { gap: 6px; } .lk-switch { min-height: 52px; } .modal.look .shp { height: 44px; } }
 body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibility: hidden; }
 /* Настройки → «Оформление»: три точки текущих цветов (дом, маршруты, пины) */
 .prof-look .lead.chip { background: var(--accent-tile); color: var(--act-ink); }
