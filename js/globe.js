@@ -74,22 +74,61 @@ export function cityDot(ctx, x, y, r, edge = 1.5, fill) {
 // а не цвет (на песке Сахары любой цвет 1,0–1,8 : 1). Кучки с числом всегда круглые. Флаг — свои цвета, цвет пинов не нужен.
 const FLAG_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const flagEmoji = (iso) => iso && /^[A-Za-z]{2}$/.test(iso) ? String.fromCodePoint(...[...iso.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : null;
+// v123 (Роман: «флаг полностью по кругу или по капле, иначе обрывисто»): эмодзи-флаг рисуется крупно на пробном холсте,
+// по непрозрачным пикселям находится сам флаг (без полей, волны и скруглений эмодзи — на iPhone они есть) и вписывается «с обрезкой»,
+// так что заливает всю фигуру без светлых полос. flagSrc — вырезанный прямоугольник флага (кэш по стране)
+const flagSrcCache = new Map();
+function flagSrc(iso) {
+  if (flagSrcCache.has(iso)) return flagSrcCache.get(iso);
+  const e = flagEmoji(iso); let out = null;
+  if (e) {
+    const D = 160, c = document.createElement('canvas'); c.width = c.height = D;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.font = `${Math.round(D * 0.8)}px ${FLAG_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(e, D / 2, D / 2);
+    let x0 = D, y0 = D, x1 = -1, y1 = -1;
+    try {
+      const px = x.getImageData(0, 0, D, D).data;
+      for (let yy = 0; yy < D; yy++) for (let xx = 0; xx < D; xx++) if (px[(yy * D + xx) * 4 + 3] > 200) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    } catch (_) { x0 = 0; y0 = 0; x1 = D - 1; y1 = D - 1; }
+    if (x1 > x0 + 8 && y1 > y0 + 8) {
+      // внутрь на 9 % по краям: у эмодзи края волнистые и скруглённые, у Apple ещё и с тенью
+      const iw = x1 - x0 + 1, ih = y1 - y0 + 1, mx = iw * 0.09, my = ih * 0.09;
+      out = { c, sx: x0 + mx, sy: y0 + my, sw: iw - 2 * mx, sh: ih - 2 * my };
+    }
+  }
+  if (flagSrcCache.size > 300) flagSrcCache.clear();
+  flagSrcCache.set(iso, out);
+  return out;
+}
+// флаг «с обрезкой» в прямоугольник (x, y, w, h) — вызывать внутри clip
+function drawFlagCover(ctx, f, x, y, w, h) {
+  const k = Math.max(w / f.sw, h / f.sh), cw = w / k, ch = h / k;
+  ctx.drawImage(f.c, f.sx + (f.sw - cw) / 2, f.sy + (f.sh - ch) / 2, cw, ch, x, y, w, h);
+}
 const flagCache = new Map();
-// круглый флаг диаметром d px (в пикселях холста): эмодзи-флаг крупно, обрезан кругом; кэш по стране и размеру
+// круглый флаг диаметром d px (в пикселях холста), без полей; кэш по стране и размеру
 function flagDisc(iso, d) {
   d = Math.max(8, Math.round(d));
   const key = iso + d; let c = flagCache.get(key);
   if (c) return c;
-  const e = flagEmoji(iso); if (!e) return null;
+  const f = flagSrc(iso); if (!f) return null;
   c = document.createElement('canvas'); c.width = c.height = d;
   const x = c.getContext('2d');
   x.beginPath(); x.arc(d / 2, d / 2, d / 2, 0, 7); x.clip();
-  x.fillStyle = '#E9EDF3'; x.fillRect(0, 0, d, d);
-  x.font = `${Math.round(d * 1.5)}px ${FLAG_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(e, d / 2, d / 2 + d * 0.06);
+  drawFlagCover(x, f, 0, 0, d, d);
   if (flagCache.size > 400) flagCache.clear();
   flagCache.set(key, c);
   return c;
+}
+// v123 (Роман: «где жил — тоже флаг»): у дома и бывших домов на «Странах» при флажных пинах — круглый флаг-значок сверху справа
+function flagBadge(ctx, x, y, r, iso) {
+  const sc = Math.abs(ctx.getTransform ? ctx.getTransform().a : 1) || 1, fd = flagDisc(iso, 2 * r * sc);
+  if (!fd) return;
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 3, 1);
+  ctx.beginPath(); ctx.arc(x, y, r + 2.2, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, r + 1.1, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.drawImage(fd, x - r, y - r, 2 * r, 2 * r);
 }
 // метка по центру (x, y) радиусом r (px): форма из оформления (капля здесь — круг, капля с флагом — круглый флаг). iso — для флага
 export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pin, colored = G.pinColored, iso = null } = {}) {
@@ -128,13 +167,21 @@ const dropPath = (x, y, s) => {
 // v121 (лаборатория pins-lab, ветка dropflag): капля с флагом — силуэт капли, в головке круглый флаг страны. Цвет пинов не нужен
 // (у флагов свои цвета): капля светлая с тёмным кантом, флаг в тонкой тёмной обводке. Нет флага (нет iso) — обычная капля
 export function dropFlag(ctx, x, y, s, iso) {
-  const sc = Math.abs(ctx.getTransform ? ctx.getTransform().a : 1) || 1, fd = flagDisc(iso, 2 * 7.4 * s * sc);
-  if (!fd) return placeDrop(ctx, x, y, s);
-  const p = dropPath(x, y, s), cy = y - 18 * s;
-  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.fillStyle = PIN_LIGHT0; ctx.fill(p); ctx.restore();
-  ctx.lineWidth = Math.max(1.4, 1.4 * s); ctx.strokeStyle = rgba(G.pinEdge, 0.9); ctx.stroke(p);
-  ctx.beginPath(); ctx.arc(x, cy, 7.9 * s, 0, 7); ctx.fillStyle = rgba(G.pinEdge, 0.35); ctx.fill();
-  ctx.drawImage(fd, x - 7.4 * s, cy - 7.4 * s, 14.8 * s, 14.8 * s);
+  // v123 (Роман: «флаг полностью по капле»): флаг заливает всю каплю; кайма — тёмный кант и белое кольцо, как у флага-круга
+  const f = flagSrc(iso);
+  if (!f) return placeDrop(ctx, x, y, s);
+  const p = dropPath(x, y, s), r = 10 * s;
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.fillStyle = G.pinEdge; ctx.fill(p); ctx.restore();
+  // головка и верх хвоста — флаг «с обрезкой» (по ширине видно ~70 % флага), остриё — нижний ряд флага, вытянутый вниз:
+  // у полосатых флагов полосы просто продолжаются (иначе капля в 28 px высотой срезала бы флаг до средней полосы)
+  const top = y - 28 * s, hh = 22 * s, k = Math.max(2 * r / f.sw, hh / f.sh), cw = 2 * r / k, ch = hh / k, sx = f.sx + (f.sw - cw) / 2, sy = f.sy + (f.sh - ch) / 2;
+  ctx.save(); ctx.clip(p);
+  ctx.drawImage(f.c, sx, sy, cw, ch, x - r, top, 2 * r, hh);
+  ctx.drawImage(f.c, sx, sy + ch - 2, cw, 2, x - r, top + hh - 0.5, 2 * r, 28 * s - hh + 1);
+  ctx.restore();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(2.6, 2.8 * s); ctx.strokeStyle = rgba(G.pinEdge, 0.95); ctx.stroke(p);
+  ctx.lineWidth = Math.max(1.1, 1.3 * s); ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p);
 }
 const PIN_LIGHT0 = '#F4F6FA';
 // v121 (Роман: «дом — как у маршрутов: как сейчас или как обычный пин»): дом-пин. Форма — из оформления (капля и капля с флагом —
@@ -1043,11 +1090,13 @@ export class Globe {
     if (G.homeStyle === 'pin') {   // v121: дом «как пин» — форма пинов, цвет дома, на 20 % крупнее
       const sh = markShape(), s = dropScale(this.R) * pinK() * 1.2 * hk;
       homePin(ctx, p.x, p.y, s, sh);
+      if (this.homeIso) { const cy = isAnchored(sh) ? p.y - 18 * s : p.y, rr = isAnchored(sh) ? 10 * s : 9.5 * s; flagBadge(ctx, p.x + rr * 0.78, cy - rr * 0.78, 5.5 * hk, this.homeIso); }
       drawn.push({ x: p.x, y: isAnchored(sh) ? p.y - 17 * s : p.y, pin: { ...this.home, kind: 'home' } });
       return;
     }
     if (hk !== 1) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(hk, hk); ctx.translate(-p.x, -p.y); }
     beaconHome(ctx, p.x, p.y, r, false, this.R >= 900);
+    if (this.homeIso) flagBadge(ctx, p.x + (r + 3) * 0.78, p.y - (r + 3) * 0.78, 5.8, this.homeIso);   // v123: флаг страны дома
     if (hk !== 1) ctx.restore();
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
   }
@@ -1057,6 +1106,7 @@ export class Globe {
     const p = this.project(oh.lon, oh.lat);
     if (!p.visible || p.z <= 0.02) return;
     beaconHome(ctx, p.x, p.y, OLD_HOME_R, true, this.R >= 900);
+    if (oh.iso) flagBadge(ctx, p.x + OLD_HOME_R * 0.82, p.y - OLD_HOME_R * 0.82, 5, oh.iso);   // v123: флаг страны, где жили
     drawn.push({ x: p.x, y: p.y, pin: { ...oh, kind: 'oldhome' } });
   }
 

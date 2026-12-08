@@ -1146,3 +1146,20 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .pp-trk:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 8px; }
 @media (max-width: 359px) { .pp-yr { font-size: 32px; } .pp-t { font-size: 17px; gap: 3px; } .pp-row { gap: 10px; } .pp-ctl { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .pp-t .f { transition: none; } }
+
+/* ═══════════ v123 (Роман): в шторке «Вид глобуса» выбранный вариант (Маяк/Пин, размеры, формы) залит акцентом — как карточка карты;
+   расстояния как на вкладке «Путь»: между блоками 16 px, внутри блока строки через 12 px, плитки через 10 px — отдельными плитками ═══════════ */
+.modal.look .lk-blk { margin-top: 16px; padding: 0 12px 12px; }
+.modal.look .map-cards { gap: 10px; }
+.modal.look .lk-blk .lk-hd { margin: 0 -12px 0; padding-left: 16px; padding-right: 14px; }
+.modal.look .lk-blk .lk-switch { margin: 0 -12px 0; }
+.modal.look .lk-blk .shape-line { gap: 10px; margin: 0 0 12px; }
+.modal.look .lk-seg:not(.mini) { gap: 10px; padding: 0; margin: 0 0 12px; background: none; }
+.modal.look .lk-seg:not(.mini) button { background: var(--night-3); border-radius: 12px; }
+.modal.look .lk-seg button.on { background: var(--act-bg); color: var(--act-ink); box-shadow: none; font-weight: 600; }
+.modal.look .lk-seg.mini button.on { background: var(--act-bg); }
+.modal.look .lk-blk .shp.on { background: var(--act-bg); box-shadow: none; }
+.modal.look .lk-blk .shp.on svg { filter: drop-shadow(0 0 1.2px rgba(255,255,255,.95)); }
+.modal.look .lk-blk .sw-line { margin: 0 -4px; }
+.modal.look .lk-reset { margin-top: 16px; }
+@media (max-width: 359px) { .modal.look .lk-blk { padding: 0 8px 10px; } .modal.look .lk-blk .lk-hd, .modal.look .lk-blk .lk-switch { margin: 0 -8px; } .modal.look .lk-blk .shape-line, .modal.look .lk-seg:not(.mini) { gap: 8px; } }

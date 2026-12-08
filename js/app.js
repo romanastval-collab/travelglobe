@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '122';
+const VERSION = '123';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -679,8 +679,8 @@ function shapeIcon(k) {
     drop: `<path d="M12 21.5s-6.2-5.8-6.2-10.6a6.2 6.2 0 0 1 12.4 0c0 4.8-6.2 10.6-6.2 10.6z" fill="${f}" stroke="${e}" stroke-width="1.3"/><circle cx="12" cy="10.8" r="2.3" fill="${TH.globe.dropDot}" stroke="${e}" stroke-width=".8"/>`,
     circle: `<circle cx="12" cy="12" r="6.4" fill="${e}"/><circle cx="12" cy="12" r="5.2" fill="${f}"${ring}/>`,
     flag: `<defs><clipPath id="lk-fc"><circle cx="12" cy="12" r="6.2"/></clipPath></defs><circle cx="12" cy="12" r="7.4" fill="${e}"/><circle cx="12" cy="12" r="6.6" fill="#FFFFFF"/><g clip-path="url(#lk-fc)"><rect x="5" y="5" width="4.6" height="14" fill="#2E9E57"/><rect x="9.6" y="5" width="4.8" height="14" fill="#F4F6FA"/><rect x="14.4" y="5" width="4.8" height="14" fill="#D9453F"/></g>`,
-    // v121: капля с флагом — светлая капля, в головке круглый флаг (полосы — условный флаг, как у «Флага страны»)
-    dropflag: `<defs><clipPath id="lk-dfc"><circle cx="12" cy="10.4" r="4.3"/></clipPath></defs><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="${PIN_LIGHT}" stroke="${e}" stroke-width="1.3"/><circle cx="12" cy="10.4" r="4.9" fill="${e}" opacity=".35"/><g clip-path="url(#lk-dfc)"><rect x="7.6" y="6" width="3" height="9" fill="#2E9E57"/><rect x="10.6" y="6" width="2.9" height="9" fill="#F4F6FA"/><rect x="13.5" y="6" width="3" height="9" fill="#D9453F"/></g>`,
+    // v123: капля с флагом — флаг заливает всю каплю (полосы — условный флаг), тёмный кант и белое кольцо
+    dropflag: `<defs><clipPath id="lk-dfc"><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z"/></clipPath></defs><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="${e}" stroke="${e}" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#lk-dfc)"><rect x="5" y="3" width="4.7" height="20" fill="#2E9E57"/><rect x="9.7" y="3" width="4.6" height="20" fill="#F4F6FA"/><rect x="14.3" y="3" width="4.7" height="20" fill="#D9453F"/></g><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linejoin="round"/>`,
   }[k];
   return `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${body}</svg>`;
 }
@@ -815,8 +815,10 @@ function lookPageContent() {
   ];
 }
 // перекраска на лету: глобус (токены читаются при рисовании), меню (CSS-переменные), график «Пути» и строки — перерисовкой
+let lookShape = look.shape;
 onLook(() => {
   if (globe) globe.dirty = true;
+  if (globe && store && look.shape !== lookShape) { lookShape = look.shape; syncGlobe(); }   // v123: флажные пины — флаг на доме вместо капли столицы
   refreshLook();
   if (store) renderSheet();
   if (ui.tab === 'profile' && ui.profPage === 'look') renderProfile();   // v120: страница «Оформление» — отметка акцента
@@ -1305,6 +1307,8 @@ function syncGlobe() {
   const firstPhoto = new Map();
   for (const p of photos.cache) { const k = p.country + '\u0001' + p.city, q = firstPhoto.get(k); if (!q || (p.added || 0) < (q.added || 0)) firstPhoto.set(k, p); }
   const pins = [], dropMode = ui.tab === 'countries' && !pathState;
+  const flagPins = dropMode && (look.shape === 'flag' || look.shape === 'dropflag'), homePts = flagPins ? homePeriods().map(p => p.pt) : [];
+  flagHomes = new Map();   // точка дома → iso страны, чья капля-флаг убрана ради значка на маяке
   for (const c of store.all) {
     if (c.status === 'wish' || !visibleStatus(c)) continue;
     if (pathState && pathState.sel && c.id !== pathState.sel) continue;   // v79: в «Пути» с выбранной страной — только её города
@@ -1313,8 +1317,11 @@ function syncGlobe() {
     // v90: «Страны» — капля в столице (отдельный пин capDrop); нет координат столицы — старое правило (pin.key у главного города)
     const cp = dropMode && c.cities.length ? capitalPoint(c) : null;
     const cc = cp ? capitalCity(c, cp) : null;
-    const capHome = !!cp && !!store.data.home && samePlace(store.data.home, cp);   // v96: капля столицы на доме — капли нет, только маяк дома
+    // v123 (Роман: «где жил — флаги не рисуются»): при флажных пинах столица на доме или бывшем доме своей капли не получает,
+    // а флаг страны встаёт значком на маяк дома (globe.homeIso, oldHomes[].iso — syncHomes); при капле и круге — как было
+    const capHome = !!cp && ((!!store.data.home && samePlace(store.data.home, cp)) || (flagPins && homePts.some(q => samePlace(q, cp))));
     if (cp) pins.push({ lon: cp.lon, lat: cp.lat, label: cc ? cc.name : '', country: c.id, iso: c.iso2, city: cc ? cc.name : null, capDrop: true, open: on, n: c.cities.length, atHome: capHome, faint });
+    if (capHome && flagPins && c.iso2) flagHomes.set(cp, c.iso2);
     const kc = cp ? null : keyCity(c);
     for (const x of c.cities) {
       const ph = firstPhoto.get(c.id + '\u0001' + x.name);
@@ -1377,9 +1384,12 @@ let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf =
 // бывшие — пунктирные. «Страны» — нынешний и все бывшие; «Планы» — только нынешний (дуги к «Хочу» идут от него);
 // «Путь» — нынешний всегда (все дуги из него, и при проигрывании), бывшие — с года переезда туда;
 // с выбранной страной бывший дом горит, только если дуга идёт к нему (страна бывшего дома)
+let flagHomes = new Map();
 function syncHomes() {
   const home = store.data.home, ps = homePeriods();
   globe.oldHomes = []; globe.pathMode = !!pathState; globe.home = home;
+  const flagAt = (pt) => { for (const [q, iso] of flagHomes) if (pt && samePlace(q, pt)) return iso; return null; };
+  globe.homeIso = flagAt(home);
   // v106 (решение Романа): места рождения на глобусе нет — ни звёздочки, ни значка на маяке или капле, ни тапа «Родился здесь»;
   // оно остаётся в «Личной информации», строкой в карточке страны и в «Рекордах»
   if (!pathState && ui.tab !== 'countries') return;
@@ -1388,7 +1398,7 @@ function syncHomes() {
   for (const p of ps) {
     if (p.from > y || samePlace(p.pt, home) || globe.oldHomes.some(o => samePlace(o, p.pt))) continue;
     if (ends && !ends.some(e => samePlace(e, p.pt))) continue;
-    globe.oldHomes.push({ name: p.pt.name, lon: p.pt.lon, lat: p.pt.lat, country: p.c.id, yrs: homeYears(p.h) });
+    globe.oldHomes.push({ name: p.pt.name, lon: p.pt.lon, lat: p.pt.lat, country: p.c.id, yrs: homeYears(p.h), iso: flagAt(p.pt) });
   }
 }
 function buildMask() {
@@ -1860,7 +1870,7 @@ function pathView() {
   // v122 (Роман: «чуть больше, чтобы показывать всплески стран»): над тонким ползунком — мини-гистограмма: столбик на год
   // высотой по числу новых стран (до 16 px у рекордного), выбранный год — акцентом, пройденные — приглушённым акцентом, будущие — тихие.
   // Высота блока ползунка 24 → 44 px; сам ползунок (линия, точки, бегунок) — в нижних 24 px, как был
-  const TP = 9, TH2 = 44, BH = 16, BB = 18;   // поля ползунка, высота, макс. столбик, низ столбиков
+  const TP = 9, TH2 = 44, BH = 22, BB = TH2 - 12;   // поля ползунка, высота, макс. столбик; v123 (Роман): столбики растут прямо из линии ползунка
   const maxN = Math.max(1, ...[...P.byYear.values()].map(a => a.length));
   const xOf = (w, y) => TP + (y - A0) / Math.max(1, P.Y1 - A0) * (w - 2 * TP);
   const yOf = (w, x) => Math.round(A0 + (x - TP) / Math.max(1, w - 2 * TP) * (P.Y1 - A0));
@@ -1868,7 +1878,7 @@ function pathView() {
     const all = !pathState || pathState.all, y = all ? P.Y1 : pathState.year;
     player.classList.toggle('rest', all);
     if (all) {
-      yr.textContent = ''; t.textContent = 'Путь по годам'; s.textContent = restSub(); cnt.textContent = '';
+      yr.textContent = ''; t.textContent = 'Путь по странам'; s.textContent = restSub(); cnt.textContent = '';
     } else {
       const a = yearList(y), air = pathState.arriving;
       yr.textContent = String(y);
@@ -1888,7 +1898,7 @@ function pathView() {
     for (const [yy, a] of P.byYear) {
       const bh = Math.max(3, Math.round(BH * a.length / maxN)), bx = xOf(w, yy) - bw / 2, sel = !all && yy === cy;
       const [cl, op] = sel ? [AMI, 1] : all || yy < cy ? [AMI, all ? .5 : .42] : [CRM, .2];
-      S += `<rect x="${bx.toFixed(1)}" y="${BB - bh}" width="${bw.toFixed(1)}" height="${bh}" rx="${Math.min(1.5, bw / 2)}" fill="${cl}" fill-opacity="${op}"/>`;
+      S += `<rect x="${bx.toFixed(1)}" y="${BB - bh}" width="${bw.toFixed(1)}" height="${bh + 1}" rx="${Math.min(1.5, bw / 2)}" fill="${cl}" fill-opacity="${op}"/>`;
     }
     S += `<line x1="${TP}" x2="${w - TP}" y1="${m}" y2="${m}" stroke="${CRM}" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/>`;
     S += `<line x1="${TP}" x2="${xc}" y1="${m}" y2="${m}" stroke="${AMI}" stroke-width="2" stroke-linecap="round"/>`;
