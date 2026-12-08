@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '112';
+const VERSION = '113';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2349,18 +2349,22 @@ function summaryView() {
         const others = [];
         const viaCities = store.counted.filter(c => c.continent !== k && countryContinents(c).has(k)).sort(byName);
         if (!cs.length && !viaCities.length) { rest.push(t); continue; }
-        main.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
-          h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`)),
-          h('div', { class: 'bar' }, h('i', { style: `width:${un ? Math.max(2, un / tot * 100) : 0}%` })),
+        // v113 (вариант Б): континент — блок-карточка; шапка в одну строку: название, «22 из 58» и кольцо прогресса (Фиолет)
+        const blk = h('div', { class: 'cont-block' });
+        main.append(blk);
+        const RG = 12.5, CIRC = 2 * Math.PI * RG, arc = un ? Math.max(2, Math.min(1, un / tot) * CIRC) : 0;
+        const ring = h('span', { class: 'ring', 'aria-hidden': 'true', html: `<svg width="28" height="28" viewBox="0 0 28 28"><circle class="trk" cx="14" cy="14" r="${RG}" fill="none" stroke-width="3"/>${arc ? `<circle class="arc" cx="14" cy="14" r="${RG}" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="${arc.toFixed(2)} ${CIRC.toFixed(2)}" transform="rotate(-90 14 14)"/>` : ''}</svg>` });
+        blk.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
+          h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`, ring)),
           viaCities.length ? h('div', { class: 'cont-via' }, `и по городам: ${viaCities.map(c => c.name).join(', ')}`) : null));
         if (!cs.length) continue;
         if (view === 'list') {
-          main.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c)),
+          blk.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c)),
             [...others].sort(byName).map(c => h('button', { class: 'row no', onclick: () => openConfirmCountry(c) },
               h('span', { class: 'lead fl30' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, c.name))))));
         } else {
           const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
-          main.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
+          blk.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
             h('button', { onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, h('span', { class: 'fl' }, flag(c.iso2))))));
         }
       }

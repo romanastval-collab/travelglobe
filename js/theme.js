@@ -45,7 +45,12 @@ export const T = {
   accent: { base: ACCENT, ink: '#AB83FF', deep: '#24193B', label: '#A47AFF', tile: '#8656F0', soft: rgba(ACCENT, 0.16), glow: ACCENT },
   // плитки строк Профиля: белый знак на приглушённой плитке; «me» — стальной синий (не спорит с Фиолетом), «home» — холодная бирюза
   tiles: { share: '#8656F0', me: '#4F78B8', records: '#2F9A7E', data: '#66758C', home: '#3E8AA6' },
-  button: { bg: INK, text: NIGHT },              // кнопки действия — светлые (акцент только у одной главной, скупо)
+  button: { bg: INK, text: NIGHT },
+  // v113 (решение Романа 8 дек., вариант В): «+ Страны» в шапке «Стран» и «Планов» — заливка Фиолетом-плиткой, белый текст и «+»
+  // (белый на #8656F0 — 4,56 : 1), нажатие — на ступень темнее
+  act: { bg: '#8656F0', press: '#7446E0', text: '#FFFFFF' },
+  // v113: прогресс — фиолетовый везде (кольцо континента, полоска загрузки копии): дуга — светлая ступень Фиолета, дорожка — тёмная
+  progress: { fill: '#AB83FF', track: rgba('#FFFFFF', 0.16) },              // кнопки действия — светлые (акцент только у одной главной, скупо)
   danger: { base: '#FF6B6B', bg: rgba('#FF6B6B', 0.14) },
   // «Хочу» / «Планы»: вариант В — Фиолет пунктиром без свечения, на тёмной подложке
   wish: '#AB83FF', wishRoute: { dash: [5, 4], w: 1.7 },
@@ -85,6 +90,8 @@ if (typeof document !== 'undefined') {
     '--tile-me': t.tiles.me, '--tile-records': t.tiles.records, '--tile-data': t.tiles.data, '--tile-home': t.tiles.home,
     '--glass': t.surface.glass, '--glass-solid': t.surface.glassSolid, '--pill': t.surface.pill, '--btn-glass': t.surface.btnGlass,
     '--frost': t.globe.frost,
+    '--act-bg': t.act.bg, '--act-press': t.act.press, '--act-ink': t.act.text,
+    '--progress': t.progress.fill, '--progress-track': t.progress.track,
   };
   for (const k in V) s.setProperty(k, V[k]);
   const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.setAttribute('content', t.night.bg);
