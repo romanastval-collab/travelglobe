@@ -121,15 +121,6 @@ function flagDisc(iso, d) {
   flagCache.set(key, c);
   return c;
 }
-// v123 (Роман: «где жил — тоже флаг»): у дома и бывших домов на «Странах» при флажных пинах — круглый флаг-значок сверху справа
-function flagBadge(ctx, x, y, r, iso) {
-  const sc = Math.abs(ctx.getTransform ? ctx.getTransform().a : 1) || 1, fd = flagDisc(iso, 2 * r * sc);
-  if (!fd) return;
-  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 3, 1);
-  ctx.beginPath(); ctx.arc(x, y, r + 2.2, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.arc(x, y, r + 1.1, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-  ctx.drawImage(fd, x - r, y - r, 2 * r, 2 * r);
-}
 // метка по центру (x, y) радиусом r (px): форма из оформления (капля здесь — круг, капля с флагом — круглый флаг). iso — для флага
 export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pin, colored = G.pinColored, iso = null } = {}) {
   const s = Math.max(0.6, r / 7);
@@ -323,6 +314,7 @@ export class Globe {
     this.pins = [];                   // {lon,lat,kind,label,photo}
     this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
+    this.homeMark = false;            // v124 (Роман: «место, где жили, — ровно таким же пином, как все»): ни маяка дома, ни значков бывших домов; дом — обычный пин своего города
     this.oldHomes = [];               // v79: бывшие дома («Путь», v96 — и «Страны»); рисуются пунктирным маяком (beaconHome)
     this.pathMode = false;            // v94: вкладка «Путь» (v96: маяк дома — на всех вкладках, флаг для отладки)
     this.wishMarks = [];              // v48: метки стран «Хочу» {lon,lat,name,country} — видны только в «Планах»
@@ -717,7 +709,7 @@ export class Globe {
 
   drawPins(ctx) {
     // v55: на заставке кружков городов нет, но дом рисуется тем же объектом, что и потом, — точка не мигает при переходе
-    if (this.noPins) { this._drawnPins = []; if (this.home) this.drawHome(ctx, Math.max(3, Math.min(5.5, 2 + this.R / 300)), []); return; }
+    if (this.noPins) { this._drawnPins = []; if (this.home && this.homeMark) this.drawHome(ctx, Math.max(3, Math.min(5.5, 2 + this.R / 300)), []); return; }
     const drawn = [];
     const R = this.R;
     const boxes = [];                       // занятые места: пины и подписи
@@ -783,10 +775,10 @@ export class Globe {
     if (this._lvl != null && !dropMode && items.length > 1) {
       // дом не двигается — кружки уступают ему место. v98: зона дома r + 6 (ореол маяка r + 4,5 и его тень) — кремовый кластер
       // встаёт в ~3,5 px от ночного ореола, а не впритык (при ночном круге кластера стык не был виден, при кремовом — слипался)
-      const hp = this.home ? this.project(this.home.lon, this.home.lat) : null, hz = this.homeR(size) + 6;
+      const hp = this.home && this.homeMark ? this.project(this.home.lon, this.home.lat) : null, hz = this.homeR(size) + 6;
       if (hp && hp.visible && hp.z > 0.02) items.push({ x: hp.x, y: hp.y, ax: hp.x, ay: hp.y, r: hz, fixed: true });
       // v106: бывший дом — тихий значок r = 8, зона r + 3 (кружки «Пути» не закрывают его, но и не отодвигаются далеко)
-      for (const oh of this.oldHomes) { const q = this.project(oh.lon, oh.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: OLD_HOME_R + 3, fixed: true }); }
+      for (const oh of this.homeMark ? this.oldHomes : []) { const q = this.project(oh.lon, oh.lat); if (q.visible && q.z > 0.02) items.push({ x: q.x, y: q.y, ax: q.x, ay: q.y, r: OLD_HOME_R + 3, fixed: true }); }
       for (let it = 0; it < 6; it++) {
         let moved = false;
         for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -929,14 +921,14 @@ export class Globe {
     // 2б) при приближении — круглые миниатюры фото над пинами (до 12, ближние к центру важнее)
     if ((dropMode || this._lvl == null) && R >= 900 && aMine > 0 && !this.pinIntro) this.drawThumbs(ctx, singles, boxes, blocked, drawn, aMine);
     // дом
-    for (const oh of this.oldHomes) {   // v104: бывший дом на заставке проявляется так же, как пины
+    for (const oh of this.homeMark ? this.oldHomes : []) {   // v104: бывший дом на заставке проявляется так же, как пины
       const p = introP(oh); ctx.globalAlpha = introAlpha(p);
       if (ctx.globalAlpha <= 0.004) { ctx.globalAlpha = 1; continue; }   // v106: до прилёта дуги — ни ореола, ни тени
       const q = this.pinIntro && p < 1 ? this.project(oh.lon, oh.lat) : null;
       posed(q ? q.x : 0, q ? q.y : 0, q ? { s: introScale(p), dy: 0 } : null, false, () => this.drawOldHome(ctx, size, drawn, oh));
       ctx.globalAlpha = 1;
     }
-    if (this.home) this.drawHome(ctx, size, drawn);
+    if (this.home && this.homeMark) this.drawHome(ctx, size, drawn);
     // места выбранной страны: одинаковые янтарные «капли» (остриё — в точке места);
     // места ближе 24 px сливаются в кружок с числом, при приближении раскрываются
     const mp = [];
@@ -1090,13 +1082,11 @@ export class Globe {
     if (G.homeStyle === 'pin') {   // v121: дом «как пин» — форма пинов, цвет дома, на 20 % крупнее
       const sh = markShape(), s = dropScale(this.R) * pinK() * 1.2 * hk;
       homePin(ctx, p.x, p.y, s, sh);
-      if (this.homeIso) { const cy = isAnchored(sh) ? p.y - 18 * s : p.y, rr = isAnchored(sh) ? 10 * s : 9.5 * s; flagBadge(ctx, p.x + rr * 0.78, cy - rr * 0.78, 5.5 * hk, this.homeIso); }
       drawn.push({ x: p.x, y: isAnchored(sh) ? p.y - 17 * s : p.y, pin: { ...this.home, kind: 'home' } });
       return;
     }
     if (hk !== 1) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(hk, hk); ctx.translate(-p.x, -p.y); }
     beaconHome(ctx, p.x, p.y, r, false, this.R >= 900);
-    if (this.homeIso) flagBadge(ctx, p.x + (r + 3) * 0.78, p.y - (r + 3) * 0.78, 5.8, this.homeIso);   // v123: флаг страны дома
     if (hk !== 1) ctx.restore();
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
   }
@@ -1106,7 +1096,6 @@ export class Globe {
     const p = this.project(oh.lon, oh.lat);
     if (!p.visible || p.z <= 0.02) return;
     beaconHome(ctx, p.x, p.y, OLD_HOME_R, true, this.R >= 900);
-    if (oh.iso) flagBadge(ctx, p.x + OLD_HOME_R * 0.82, p.y - OLD_HOME_R * 0.82, 5, oh.iso);   // v123: флаг страны, где жили
     drawn.push({ x: p.x, y: p.y, pin: { ...oh, kind: 'oldhome' } });
   }
 
@@ -1153,7 +1142,7 @@ export class Globe {
     } else {
       const cd = 64 * Math.pow(2, -L / 2), grid = new Map();
       // город у самого дома не рисуем отдельно: дом и так виден и не прячется в кластер
-      const hv = this.home ? toVec(this.home.lon, this.home.lat) : null, near = Math.cos(cd * 0.12 * D2R);
+      const hv = this.home && this.homeMark ? toVec(this.home.lon, this.home.lat) : null, near = Math.cos(cd * 0.12 * D2R);
       for (const pin of pins) {
         const v = toVec(pin.lon, pin.lat);
         if (hv && !pin.photo && v[0] * hv[0] + v[1] * hv[1] + v[2] * hv[2] > near) continue;

@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '123';
+const VERSION = '124';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -334,7 +334,7 @@ function introTargetArcs(routes, home, a, bearing) {
   const g = globe; if (!g) return;
   const tg = [];
   if (g.dropMode) for (const p of g.pins) if (!p.atHome && (p.capDrop || p.key) && p.lat != null) tg.push({ lon: p.lon, lat: p.lat, name: p.label || '', country: p.country });
-  for (const o of g.oldHomes || []) tg.push({ lon: o.lon, lat: o.lat, name: '', country: o.country });
+  for (const o of g.homeMark ? g.oldHomes || [] : []) tg.push({ lon: o.lon, lat: o.lat, name: '', country: o.country });
   for (const p of tg) {
     if (angularDistance(home.lon, home.lat, p.lon, p.lat) < 0.004) continue;   // у самого дома — «прилетает» с первой дугой
     const r = routes.find(r => r.kind === 'home' && angularDistance(r.lon, r.lat, p.lon, p.lat) < 0.004);
@@ -700,12 +700,6 @@ function lookContent() {
       h('span', { class: 'mc-globe ' + k, style: `background-image:url(${img})`, 'aria-hidden': 'true' }),
       h('span', { class: 'mc-t' }, t));
   }));
-  // 2) Дом — v122 (Роман: «Дом в 2 строчки, как „Маршруты“, и тогда маленький — большой»): шапка «Дом / Маяк · Лайм»,
-  // справа — компактный сегмент «Маяк | Пин»; ниже размер (Маленький ×0,8 / Большой — как было) и цвет
-  const homeStyleName = look.homeStyle === 'pin' ? 'Как пин' : 'Маяк';
-  const homeSeg = lkSeg('Дом', 'home', HOME_STYLES, look.homeStyle, (k) => setLook({ homeStyle: k }), 'mini');
-  const homeSize = lkSeg('Размер дома', 'hsize', HOME_SIZES, look.homeSize, (k) => setLook({ homeSize: k }));
-  const home = h('div', { class: 'lk-blk lk-home' }, lkHead('Дом', `${homeStyleName} · ${SWATCH[look.home].name}`, homeSeg), homeSize, swLine('home', 'Дом'));
   // 3) Маршруты — переключатель (pathRoutes.on, 'world-path-routes') и цвет
   const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
     'aria-label': 'Маршруты: дуги из дома', 'data-k': 'routes',
@@ -722,10 +716,10 @@ function lookContent() {
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    maps, home, routes, pins,
+    maps, routes, pins,   // v124 (Роман): дом — обычный пин, блока «Дом» в шторке нет
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
-    h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe() || null,
-      onclick: () => { haptic(); resetLook(); toast('Вид глобуса: стандартный'); } }, 'Сбросить дом, маршруты и пины'),
+    h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома в шторке нет
+      onclick: () => { haptic(); resetLook(); toast('Вид глобуса: стандартный'); } }, 'Сбросить маршруты и пины'),
     h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. Цвет меню и кнопок — в Настройках → «Оформление».'),
   ];
 }
@@ -815,10 +809,8 @@ function lookPageContent() {
   ];
 }
 // перекраска на лету: глобус (токены читаются при рисовании), меню (CSS-переменные), график «Пути» и строки — перерисовкой
-let lookShape = look.shape;
 onLook(() => {
   if (globe) globe.dirty = true;
-  if (globe && store && look.shape !== lookShape) { lookShape = look.shape; syncGlobe(); }   // v123: флажные пины — флаг на доме вместо капли столицы
   refreshLook();
   if (store) renderSheet();
   if (ui.tab === 'profile' && ui.profPage === 'look') renderProfile();   // v120: страница «Оформление» — отметка акцента
@@ -1307,8 +1299,6 @@ function syncGlobe() {
   const firstPhoto = new Map();
   for (const p of photos.cache) { const k = p.country + '\u0001' + p.city, q = firstPhoto.get(k); if (!q || (p.added || 0) < (q.added || 0)) firstPhoto.set(k, p); }
   const pins = [], dropMode = ui.tab === 'countries' && !pathState;
-  const flagPins = dropMode && (look.shape === 'flag' || look.shape === 'dropflag'), homePts = flagPins ? homePeriods().map(p => p.pt) : [];
-  flagHomes = new Map();   // точка дома → iso страны, чья капля-флаг убрана ради значка на маяке
   for (const c of store.all) {
     if (c.status === 'wish' || !visibleStatus(c)) continue;
     if (pathState && pathState.sel && c.id !== pathState.sel) continue;   // v79: в «Пути» с выбранной страной — только её города
@@ -1317,16 +1307,13 @@ function syncGlobe() {
     // v90: «Страны» — капля в столице (отдельный пин capDrop); нет координат столицы — старое правило (pin.key у главного города)
     const cp = dropMode && c.cities.length ? capitalPoint(c) : null;
     const cc = cp ? capitalCity(c, cp) : null;
-    // v123 (Роман: «где жил — флаги не рисуются»): при флажных пинах столица на доме или бывшем доме своей капли не получает,
-    // а флаг страны встаёт значком на маяк дома (globe.homeIso, oldHomes[].iso — syncHomes); при капле и круге — как было
-    const capHome = !!cp && ((!!store.data.home && samePlace(store.data.home, cp)) || (flagPins && homePts.some(q => samePlace(q, cp))));
+    const capHome = false;   // v124: дом и бывшие дома — обычные пины (капля столицы есть и на доме)
     if (cp) pins.push({ lon: cp.lon, lat: cp.lat, label: cc ? cc.name : '', country: c.id, iso: c.iso2, city: cc ? cc.name : null, capDrop: true, open: on, n: c.cities.length, atHome: capHome, faint });
-    if (capHome && flagPins && c.iso2) flagHomes.set(cp, c.iso2);
     const kc = cp ? null : keyCity(c);
     for (const x of c.cities) {
       const ph = firstPhoto.get(c.id + '\u0001' + x.name);
       pins.push({ lon: x.lon, lat: x.lat, label: x.name, country: c.id, iso: c.iso2, city: x.name, photo: !!ph, thumb: ph ? photos.thumbURL(ph.id) || null : null, always: on, prio: on ? 2 : 0,
-        key: x === kc, underDrop: x === cc && !capHome, atHome: store.isHome(x), n: c.cities.length, faint });   // v96: в «Странах» снова дом (маяк, как в «Пути»; v84 убирал)
+        key: x === kc, underDrop: x === cc && !capHome, atHome: false, n: c.cities.length, faint });   // v96: в «Странах» снова дом (маяк, как в «Пути»; v84 убирал)
     }
   }
   globe.pins = pathFlagsOn() ? [] : pins;   // v118: при ▶ / выбранном годе вместо кружков городов с числами — флаги года и точки прошлых (drawPathFlags)
@@ -1384,12 +1371,10 @@ let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf =
 // бывшие — пунктирные. «Страны» — нынешний и все бывшие; «Планы» — только нынешний (дуги к «Хочу» идут от него);
 // «Путь» — нынешний всегда (все дуги из него, и при проигрывании), бывшие — с года переезда туда;
 // с выбранной страной бывший дом горит, только если дуга идёт к нему (страна бывшего дома)
-let flagHomes = new Map();
 function syncHomes() {
   const home = store.data.home, ps = homePeriods();
   globe.oldHomes = []; globe.pathMode = !!pathState; globe.home = home;
-  const flagAt = (pt) => { for (const [q, iso] of flagHomes) if (pt && samePlace(q, pt)) return iso; return null; };
-  globe.homeIso = flagAt(home);
+
   // v106 (решение Романа): места рождения на глобусе нет — ни звёздочки, ни значка на маяке или капле, ни тапа «Родился здесь»;
   // оно остаётся в «Личной информации», строкой в карточке страны и в «Рекордах»
   if (!pathState && ui.tab !== 'countries') return;
@@ -1398,7 +1383,7 @@ function syncHomes() {
   for (const p of ps) {
     if (p.from > y || samePlace(p.pt, home) || globe.oldHomes.some(o => samePlace(o, p.pt))) continue;
     if (ends && !ends.some(e => samePlace(e, p.pt))) continue;
-    globe.oldHomes.push({ name: p.pt.name, lon: p.pt.lon, lat: p.pt.lat, country: p.c.id, yrs: homeYears(p.h), iso: flagAt(p.pt) });
+    globe.oldHomes.push({ name: p.pt.name, lon: p.pt.lon, lat: p.pt.lat, country: p.c.id, yrs: homeYears(p.h) });
   }
 }
 function buildMask() {
@@ -1886,7 +1871,9 @@ function pathView() {
       const fl = (k) => t.replaceChildren(...a.slice(0, k).map(c => h('span', { class: 'f' + (c.id === air ? ' air' : '') }, flag(c.iso2))), k < a.length ? h('span', { class: 'more' }, `+${a.length - k}`) : '');
       fl(a.length);
       for (let k = a.length - 1; k >= 1 && t.clientWidth && t.scrollWidth > t.clientWidth + 1; k--) fl(k);
-      s.textContent = a.length ? a.map(c => c.name).join(', ') : y < P.Y0 ? 'ещё до первой поездки' : 'новых стран не было';
+      // v124 (Роман: «не писать названия стран, а флаги побольше»): подпись только когда флагов нет
+      s.textContent = a.length ? '' : y < P.Y0 ? 'ещё до первой поездки' : 'новых стран не было';
+      player.classList.toggle('noflags', !a.length);
       cnt.replaceChildren(h('b', null, String(litCount())), ` из ${total}`);
     }
     // ползунок: тонкая линия, у каждого года с новыми странами точка (у щедрых крупнее); пройденное — акцентом. Цвета — из темы
