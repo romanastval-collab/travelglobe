@@ -71,7 +71,7 @@ export const T = {
   },
 };
 
-// ——— v117 «Оформление» (консилиум customize.md, вариант В): дом и акцент, маршруты, пины, форма пина — из готового набора.
+// ——— v117 «Оформление» (консилиум customize.md); v120 — акцент приложения отдельно от дома, маршруты, пины, форма пина — из готового набора.
 // BRAND — нетронутый Фиолет: иконка приложения и картинки «Поделиться» (cards.js) всегда в бренде.
 const clone = (o) => JSON.parse(JSON.stringify(o));
 export const BRAND = clone(T);
@@ -90,38 +90,42 @@ export const SWATCH = {
   rose: { name: 'Роза', base: '#FF5FA8', ink: '#FF79B6', deep: '#37192B', tile: '#CC3F84', press: '#B83978', text: '#FFFFFF' },
 };
 export const SWATCH_ORDER = ['violet', 'sapphire', 'azure', 'mint', 'lime', 'amber', 'coral', 'rose'];
-// палитры: одно касание — дом, акцент и маршруты («как дом»); пины и форма остаются
-export const PRESETS = ['violet', 'mint', 'sapphire', 'coral', 'amber', 'rose'];
+// v120 (Роман): акцент приложения отдельно от цвета дома. accent — меню, кнопки, переключатели, прогресс, график «Пути»
+// (Настройки → «Оформление»); home — только дом-маяк; route — маршруты; pin — пины («светлые» или цвет); shape — форма пина.
+// Наборы цветов везде одинаковые (8 SWATCH). Цвета глобуса — в шторке «Вид глобуса».
 export const SHAPES = [['drop', 'Капля'], ['circle', 'Круг'], ['ring', 'Кольцо'], ['diamond', 'Ромб'], ['flag', 'Флаг страны'], ['star', 'Звёздочка']];
 export const PIN_LIGHT = '#F4F6FA';
 export const LOOK_KEY = 'world-look';   // только этот телефон: в резервную копию не входит (store.js копирует свои ключи)
-const LOOK0 = { home: 'violet', route: 'home', pin: 'light', shape: 'drop' };
+const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'drop' };
 export const look = { ...LOOK0 };
-// приводит к допустимому: маршрут цвета дома — это «как дом»; пины цвета дома — светлые (дом не теряется среди пинов)
+// приводит к допустимому. Миграция v117–v119: акцента не было — он брал цвет дома (у людей ничего не меняется);
+// маршрут «как дом» ('home') становится самим цветом дома
 function normLook(l) {
   const o = { ...LOOK0 };
   if (l && SWATCH[l.home]) o.home = l.home;
-  if (l && (l.route === 'home' || SWATCH[l.route])) o.route = l.route === o.home ? 'home' : l.route;
-  if (l && (l.pin === 'light' || SWATCH[l.pin])) o.pin = l.pin === o.home ? 'light' : l.pin;
+  o.accent = l && SWATCH[l.accent] ? l.accent : o.home;
+  if (l && l.route === 'home') o.route = o.home; else if (l && SWATCH[l.route]) o.route = l.route;
+  if (l && (l.pin === 'light' || SWATCH[l.pin])) o.pin = l.pin;
   if (l && SHAPES.some(s => s[0] === l.shape)) o.shape = l.shape;
   return o;
 }
-export const lookPreset = (l = look) => l.route === 'home' && PRESETS.includes(l.home) ? l.home : null;
-export const isDefaultLook = (l = look) => l.home === LOOK0.home && l.route === LOOK0.route && l.pin === LOOK0.pin && l.shape === LOOK0.shape;
-export const routeKey = (l = look) => l.route === 'home' ? l.home : l.route;
+// «стандартный вид глобуса» — дом, маршруты, пины и форма (акцент не в счёт: он живёт в Настройках)
+export const isDefaultGlobe = (l = look) => l.home === LOOK0.home && l.route === LOOK0.route && l.pin === LOOK0.pin && l.shape === LOOK0.shape;
+export const isDefaultLook = (l = look) => isDefaultGlobe(l) && l.accent === LOOK0.accent;
+export const routeKey = (l = look) => l.route;
 const lookFns = new Set();
 export const onLook = (fn) => { lookFns.add(fn); return () => lookFns.delete(fn); };
 // перекрашивает T на месте (globe.js, app.js, tabbar читают токены при рисовании) и переменные CSS
 function paint() {
-  const H = SWATCH[look.home], R = SWATCH[routeKey()], P = look.pin === 'light' ? null : SWATCH[look.pin];
-  Object.assign(T.accent, { base: H.base, ink: H.ink, deep: H.deep, label: H.label || H.ink, tile: H.tile, soft: rgba(H.base, 0.16), glow: H.base });
-  T.text.onAccent = H.deep;
-  Object.assign(T.act, { bg: H.tile, press: H.press, text: H.text });
-  T.progress.fill = H.ink;
+  const A = SWATCH[look.accent], H = SWATCH[look.home], R = SWATCH[look.route], P = look.pin === 'light' ? null : SWATCH[look.pin];
+  Object.assign(T.accent, { base: A.base, ink: A.ink, deep: A.deep, label: A.label || A.ink, tile: A.tile, soft: rgba(A.base, 0.16), glow: A.base });
+  T.text.onAccent = A.deep;
+  Object.assign(T.act, { bg: A.tile, press: A.press, text: A.text });
+  T.progress.fill = A.ink;
   T.wish = R.ink; T.pathRoute.color = R.ink;
   Object.assign(T.globe, {
     home: H.base, homeGlyph: H.deep, routeGlow: R.base,
-    pin: P ? P.base : PIN_LIGHT, pinColored: !!P, dropDot: P ? '#FFFFFF' : H.base,
+    pin: P ? P.base : PIN_LIGHT, pinColored: !!P, dropDot: P ? '#FFFFFF' : A.base,
     clusterRing: P ? P.base : BRAND.globe.clusterRing, shape: look.shape,
   });
   if (typeof document !== 'undefined') cssVars();
@@ -132,7 +136,8 @@ export function setLook(patch, { save = true } = {}) {
   if (save) { try { isDefaultLook() ? localStorage.removeItem(LOOK_KEY) : localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch { } }
   for (const f of lookFns) { try { f(look); } catch (e) { console.warn(e); } }
 }
-export const resetLook = () => setLook({ ...LOOK0 });
+// «Сбросить» в шторке: дом, маршруты, пины, форма — акцент остаётся
+export const resetLook = () => setLook({ ...LOOK0, accent: look.accent });
 
 // ——— CSS: те же токены переменными (через CSSOM — CSP style-src 'self' это разрешает)
 function cssVars() {
@@ -146,7 +151,7 @@ function cssVars() {
     // «янтарь» v106 больше не цвет: --amber — заливка кнопок действия (светлая), --amber-ink — выбранное текстом (светлое)
     '--amber': t.button.bg, '--amber-ink': t.text.ink, '--on-btn': t.button.text,
     '--sand': t.text.ink, '--lived': t.text.ink,
-    '--sky': t.wish, '--wish': t.wish, '--pin': t.globe.pin, '--pin-edge': t.globe.pinEdge, '--home': t.accent.base,
+    '--sky': t.wish, '--wish': t.wish, '--pin': t.globe.pin, '--pin-edge': t.globe.pinEdge, '--home': t.globe.home,
     '--danger': t.danger.base, '--danger-bg': t.danger.bg,
     '--accent': t.accent.base, '--accent-ink': t.accent.ink, '--accent-deep': t.accent.deep, '--accent-label': t.accent.label,
     '--accent-tile': t.accent.tile, '--accent-soft': t.accent.soft, '--on-accent': t.text.onAccent,

@@ -991,10 +991,6 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .sw.on .sw-l { color: var(--ink); font-weight: 600; }
 .sw:disabled { opacity: .3; cursor: default; }
 .sw:focus-visible, .shp:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
-.preset-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
-.preset-row .sw .sw-dot { width: 34px; height: 34px; }
-.preset-row.small .sw { min-height: 36px; padding: 4px 0; }
-.preset-row.small .sw .sw-dot { width: 26px; height: 26px; }
 /* шторка: без затемнения — глобус сверху и есть превью; касания по глобусу проходят (вращать можно) */
 .modal.look { pointer-events: none; }
 .modal.look .panel { pointer-events: auto; background: var(--sheet); box-shadow: 0 -1px 0 var(--sheet-edge), 0 -12px 30px rgba(0,0,0,.45); max-height: calc(100% - var(--sat) - 120px); }
@@ -1016,7 +1012,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .shp:active { opacity: .6; }
 .lk-note { margin: 12px 4px 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); text-align: center; }
 .lk-note.warn { color: var(--ink-2); }
-@media (max-width: 359px) { .lk-row .sw-line .sw .sw-dot { width: 24px; height: 24px; } .preset-row .sw .sw-dot { width: 30px; height: 30px; } .modal.look .lk-body { padding-left: 10px; padding-right: 10px; } .shape-line { gap: 4px; } }
+@media (max-width: 359px) { .lk-row .sw-line .sw .sw-dot { width: 24px; height: 24px; } .modal.look .lk-body { padding-left: 10px; padding-right: 10px; } .shape-line { gap: 4px; } }
 /* v119: шторка «Вид глобуса» (кнопка слоёв и Настройки → «Оформление») — Карта · Маршруты · Вид пинов · Палитра · Свои цвета */
 .modal.look .grab { flex: none; width: 36px; height: 5px; margin: 6px auto 0; border-radius: 3px; background: var(--frame); }
 .modal.look .mh { padding-top: 2px; padding-bottom: 2px; }
@@ -1042,28 +1038,64 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .modal.look .shape-line { padding: 0; }
 .modal.look .shp { height: 48px; background: var(--night-2); }
 .modal.look .shp.on { background: var(--night-3); box-shadow: inset 0 0 0 2px var(--accent-ink); }
-.modal.look .preset-row .sw { min-height: 56px; }
-.lk-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px 0 14px; border-radius: var(--r-card); background: var(--night-2); text-align: left; }
-.lk-more .t { flex: 1; font-size: 16px; font-weight: 500; color: var(--ink); }
-.lk-more .v { font-size: 13px; color: var(--ink-3); }
-.lk-more .chev { display: inline-flex; color: var(--ink-3); transition: transform .2s var(--ease); }
-.lk-more.open { border-radius: var(--r-card) var(--r-card) 0 0; }
-.lk-more.open .chev { transform: rotate(90deg); }
-.lk-more:focus-visible, .lk-reset:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
-.lk-custom { padding: 0 6px 8px; background: var(--night-2); border-radius: 0 0 var(--r-card) var(--r-card); }
-.lk-custom .lk-row { margin-top: 0; background: var(--night-3); }
-.lk-custom .lk-row + .lk-row { margin-top: 6px; }
-.lk-reset { display: block; width: 100%; min-height: 44px; margin-top: 8px; font-size: 15px; color: var(--ink-2); border-radius: 12px; }
+.modal.look .lk-reset { display: block; width: 100%; min-height: 44px; margin-top: 8px; font-size: 15px; color: var(--ink-2); border-radius: 12px; }
 .lk-reset:disabled { color: var(--ink-3); opacity: .55; }
+.lk-reset:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .lk-reset:not(:disabled):active { opacity: .45; }
 .modal.look .lk-note { margin-top: 4px; }
 @media (max-width: 359px) { .mc-globe { width: 48px; height: 48px; } .map-card { padding: 8px 2px 6px; gap: 4px; } .map-cards { gap: 6px; } .lk-switch { min-height: 52px; } .modal.look .shp { height: 44px; } }
 body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibility: hidden; }
-/* Настройки → «Оформление»: три точки текущих цветов (дом, маршруты, пины) */
+/* Настройки → «Оформление»: точка акцента и его имя */
 .prof-look .lead.chip { background: var(--accent-tile); color: var(--act-ink); }
-.look-dots { display: inline-flex; gap: 5px; align-items: center; }
+.look-dots { display: inline-flex; gap: 7px; align-items: center; }
 .look-dots i { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
-.look-dots i.flag { background: linear-gradient(90deg, #2E9E57 0 33%, #F4F6FA 33% 66%, #D9453F 66%); }
+
+/* ═══════════ v120: шторка «Вид глобуса» без заголовков-подписей и палитр; блоки-карточки «Дом», «Маршруты», «Пины»;
+   выбранная карта залита акцентом (кнопочная ступень --act-bg, текст --act-ink — белый или тёмный по контрасту, как у «+ Страны») ═══════════ */
+.modal.look .lk-body { padding-top: 6px; }
+.map-card { gap: 6px; padding: 10px 4px 9px; }
+.map-card.on { background: var(--act-bg); box-shadow: none; }
+.map-card.on .mc-t { color: var(--act-ink); font-weight: 600; }
+.map-card.on .mc-globe { box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 4px 12px rgba(0,0,0,.35); }
+.map-card:focus-visible { outline-color: var(--ink); }
+.mc-globe { width: 68px; height: 68px; }
+.lk-blk { margin-top: 8px; padding: 10px 8px 6px; background: var(--night-2); border-radius: var(--r-card); }
+.lk-blk > .lk-h { padding: 0 6px 6px; }
+.lk-blk .lk-h .t { font-size: 16px; line-height: 20px; }
+.lk-blk .sw-line { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.lk-blk .sw-line.n9 { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.lk-blk .sw-line .sw { min-height: 40px; padding: 5px 0; }
+.lk-blk .sw-line .sw .sw-dot { width: 28px; height: 28px; }
+.lk-blk.lk-routes { padding-top: 0; }
+.lk-blk .lk-switch { margin: 0 -8px 2px; background: none; }
+.lk-blk.lk-pins .shape-line { margin-bottom: 4px; }
+.modal.look .lk-blk .shp { background: var(--night-3); }
+.modal.look .lk-blk .shp.on { background: var(--night-4); }
+.lk-reset { margin-top: 10px; }
+@media (max-width: 359px) {
+  .mc-globe { width: 56px; height: 56px; }
+  .lk-blk { padding-left: 4px; padding-right: 4px; }
+  .lk-blk .sw-line .sw .sw-dot { width: 24px; height: 24px; }
+  .lk-blk .sw-line.n9 .sw .sw-dot { width: 22px; height: 22px; }
+}
+/* Настройки → «Оформление» (ui.profPage = 'look'): акцент 4 × 2 с подписями, тема — сегмент (светлая и «как в системе» — скоро) */
+.look-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 16px 8px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.look-sec .v { font-weight: 400; }
+.prof.prof-sub > .sub-head + .look-sec { margin-top: 12px; }
+.look-card { padding: 10px 8px; background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--frame); }
+.acc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 8px; }
+.acc-grid .sw { min-height: 60px; gap: 6px; }
+.acc-grid .sw .sw-dot { width: 36px; height: 36px; }
+.acc-grid .sw .sw-l { font-size: 12px; }
+.look-card .theme-seg { box-shadow: none; background: var(--night-3); }
+.theme-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 44px; line-height: 1.15; }
+.theme-seg button.soon { color: var(--ink-3); cursor: default; }
+.theme-seg button.on { color: var(--ink); font-weight: 600; }
+.theme-seg .soon-l { font-size: 11px; font-weight: 400; color: var(--ink-3); opacity: .8; }
+.theme-seg .st { white-space: nowrap; }
+.look-card + .note.prof-note { padding-top: 8px; }
+.prof-globe-look .lead.chip { background: var(--tile-data); color: #fff; }
+@media (max-width: 359px) { .theme-seg button { font-size: 13px; } .acc-grid .sw .sw-dot { width: 32px; height: 32px; } }
 
 /* ═══════════ v118: «Путь» — карточка-плеер вместо лестницы (концепция 3 «Компактный плеер», лаборатория pathlab) ═══════════
    Блок 1 — низкая карточка (~94 px): строка 1 — крупный год (Manrope 700, 38), флаги стран года и их названия, ⏮ ▶ (44, значки

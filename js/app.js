@@ -1,4 +1,4 @@
-import { T as TH, rgba, look, setLook, resetLook, onLook, lookPreset, isDefaultLook, routeKey, SWATCH, SWATCH_ORDER, PRESETS, SHAPES, PIN_LIGHT } from './theme.js';
+import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_LIGHT } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '119';
+const VERSION = '120';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -393,7 +393,7 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     const core = r.kind === 'hop' || r.thin ? 1.2 : 1.8;
     ctx.globalAlpha = fade;
     glowStroke(ctx, pts, core, fade);   // v107: свечение акцента слоями штриха, ядро белое
-    ctx.globalAlpha = fade; ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? rgba(TH.accent.base, 0.8) : 'rgba(255,255,255,0.95)'; strokePts(ctx, pts);
+    ctx.globalAlpha = fade; ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? rgba(TH.globe.routeGlow, 0.8) : 'rgba(255,255,255,0.95)'; strokePts(ctx, pts);
     const last = pts[pts.length - 1];
     if (!last || !last[2]) continue;
     if (g < 1) heads.push(last); else landed.push({ r, x: last[0], y: last[1], since: t - r.t0 - r.dur });
@@ -402,7 +402,7 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
   // огонёк на конце растущего маршрута
   for (const [x, y] of heads) {
     const gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, rgba(TH.accent.base, 0.7)); gr.addColorStop(1, rgba(TH.accent.base, 0));
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, rgba(TH.globe.routeGlow, 0.7)); gr.addColorStop(1, rgba(TH.globe.routeGlow, 0));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
   }
   // город вспыхивает: точка и расходящееся голубое кольцо
@@ -563,9 +563,9 @@ async function runIntro() {
         const hm = store.data.home, hp = hm ? globe.project(hm.lon, hm.lat) : null;
         if (hp && hp.visible) {
           const k = seg01(t, 1140, 2100), hr = Math.max(3, Math.min(5.5, 2 + globe.R / 300)) + 4.5;
-          if (k > 0 && k < 1) { ctx.strokeStyle = rgba(TH.accent.base, 1 - k); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hp.x, hp.y, hr + 36 * eOut(k), 0, 7); ctx.stroke(); }
+          if (k > 0 && k < 1) { ctx.strokeStyle = rgba(TH.globe.home, 1 - k); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hp.x, hp.y, hr + 36 * eOut(k), 0, 7); ctx.stroke(); }
           const ga = 0.45 * (1 - seg01(t, IT.M1 - 225, IT.M1));
-          if (ga > 0) { const gl = ctx.createRadialGradient(hp.x, hp.y, hr, hp.x, hp.y, 22); gl.addColorStop(0, rgba(TH.accent.base, ga)); gl.addColorStop(1, rgba(TH.accent.base, 0)); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hp.x, hp.y, 22, 0, 7); ctx.fill(); }
+          if (ga > 0) { const gl = ctx.createRadialGradient(hp.x, hp.y, hr, hp.x, hp.y, 22); gl.addColorStop(0, rgba(TH.globe.home, ga)); gl.addColorStop(1, rgba(TH.globe.home, 0)); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hp.x, hp.y, 22, 0, 7); ctx.fill(); }
         }
         // «World» уходит, когда Земля поднимается; на его месте проявляется шапка, число набегает с посадкой
         if (wm) { const wa = 1 - eOut(seg01(t, IT.M0 - 225, IT.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
@@ -638,35 +638,27 @@ function setMapMode(mode, announce = true) {
   globe.dirty = true;
   if (announce) haptic();
 }
-// ————————————————————————————————— v117: «Оформление» (консилиум customize.md, вариант В — гибрид)
-// Четыре ручки: дом и акцент (один цвет: маяк, меню, график «Пути», «+ Страны», прогресс, переключатели), маршруты («как дом»
-// или свой; «Путь» сплошной, «Планы» пунктиром тем же цветом), пины (светлые или цвет), форма пина. Только 8 проверенных цветов,
-// ступени посчитаны в theme.js (SWATCH). Хранится в localStorage 'world-look' — только этот телефон, в копию не входит.
-// Два входа, один экран: меню слоёв («Цвета»: 6 палитр + «Ещё ›») и Настройки → «Оформление». Шторка на полвысоты — сверху
-// виден настоящий глобус, он и есть превью (перекрашивается сразу)
-const lookUI = { root: null, body: null, close: null, custom: false };
-const swName = (k) => k === 'home' ? 'как дом' : k === 'light' ? 'светлые' : SWATCH[k].name;
+// ————————————————————————————————— v117 → v120: «Оформление» и «Вид глобуса»
+// v120 (Роман): акцент — про само приложение (меню, кнопки, переключатели, прогресс, график и плеер «Пути») — живёт в Настройках
+// → «Оформление» (отдельная страница, ui.profPage = 'look'). Цвета глобуса — в шторке «Вид глобуса»: дом (только маяк), маршруты,
+// пины; у всех один набор из 8 проверенных цветов (theme.js SWATCH), у пинов ещё «светлые». Палитр больше нет.
+// Хранится в localStorage 'world-look' — только этот телефон, в копию не входит.
+const lookUI = { root: null, body: null, close: null };
+const swName = (k) => k === 'light' ? 'светлые' : SWATCH[k].name;
 const shapeName = (k) => (SHAPES.find(s => s[0] === k) || SHAPES[0])[1];
-function lookSummary() {
-  return `${SWATCH[look.home].name}, маршруты ${look.route === 'home' ? 'как дом' : SWATCH[look.route].name}, пины ${look.shape === 'flag' ? 'флаги' : swName(look.pin).toLowerCase()} · ${shapeName(look.shape).toLowerCase()}`;
-}
-// кружок-образец: kind — preset (палитра: две ступени цвета), color, home («как дом»: половина цвета дома), light (светлые пины)
+// кружок-образец: kind — color (один из 8) или light (светлые пины)
 function swatch(kind, key, on, onTap, { label, sub, dim } = {}) {
-  const c = SWATCH[key], dot = h('span', { class: 'sw-dot', 'aria-hidden': 'true' });
-  const st = dot.style;
-  if (kind === 'preset') st.background = `linear-gradient(135deg, ${c.ink} 0 50%, ${c.base} 50% 100%)`;
-  else if (kind === 'home') st.background = `linear-gradient(90deg, ${SWATCH[look.home].base} 0 50%, var(--night-4) 50% 100%)`;
-  else if (kind === 'light') st.background = PIN_LIGHT;
-  else st.background = c.base;
-  const b = h('button', { type: 'button', class: 'sw' + (on ? ' on' : '') + (label ? ' lab' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false',
-    'aria-label': sub ? `${sub}: ${label || swName(key)}` : label || swName(key), 'data-k': kind + ':' + key, disabled: dim || null,
+  const dot = h('span', { class: 'sw-dot', 'aria-hidden': 'true' });
+  dot.style.background = kind === 'light' ? PIN_LIGHT : SWATCH[key].base;
+  return h('button', { type: 'button', class: 'sw' + (on ? ' on' : '') + (label ? ' lab' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false',
+    'aria-label': sub ? `${sub}: ${label || swName(key)}` : label || swName(key), 'data-k': (sub ? sub + ':' : '') + key, disabled: dim || null,
     onclick: () => { haptic(); onTap(); } }, dot, label ? h('span', { class: 'sw-l' }, label) : null);
-  return b;
 }
-function presetRow({ small = false } = {}) {
-  const cur = lookPreset();
-  return h('div', { class: 'preset-row' + (small ? ' small' : ''), role: 'radiogroup', 'aria-label': 'Палитры' },
-    PRESETS.map(k => swatch('preset', k, cur === k, () => setLook({ home: k, route: 'home' }), { label: small ? null : SWATCH[k].name, sub: 'Палитра' })));
+// ряд из 8 цветов (+ «светлые» у пинов): field — поле look
+function swLine(field, sub, { light = false, dim = false } = {}) {
+  return h('div', { class: 'sw-line' + (light ? ' n9' : ''), role: 'radiogroup', 'aria-label': sub },
+    light ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim }) : null,
+    SWATCH_ORDER.map(k => swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim })));
 }
 // значок формы — тем же цветом, что пины на глобусе
 function shapeIcon(k) {
@@ -681,60 +673,45 @@ function shapeIcon(k) {
   }[k];
   return `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${body}</svg>`;
 }
-// v119 (Роман: «при тапе на слои — нижняя шторка: в ряд глобусы Ночь, Спутник, Схема; потом „Маршруты“; потом вид пинов;
-// потом палитра»): всплывающее меню слоёв убрано — кнопка слоёв и Настройки → «Оформление» открывают одну шторку «Вид глобуса».
-// Сверху вниз: Карта (3 карточки-глобуса) · Маршруты (переключатель) · Вид пинов (6 форм) · Палитра (6) · «Свои цвета ›»
-// (дом / маршруты / пины по отдельности — раскрываются внутри шторки) · «Сбросить». Шторка ≤ 55 % экрана, глобус над ней — превью.
-// превью — маленькие готовые глобусы (img/prev-*.webp, 168 px, ≈ 6 КБ каждый): ортографическая проекция тех же текстур, Европа и Африка
+// v119 → v120 (Роман: «удали заголовок „Карта“, блоки подними»; «палитру и акцент из шторки убрать»; «дом, маршруты, пины —
+// цвета независимо»). Сверху вниз: три карточки-глобуса (выбранная залита акцентом) · Дом (8) · Маршруты (переключатель + 8) ·
+// Пины (формы + светлые + 8) — каждый блок одной карточкой · «Сбросить» (дом, маршруты, пины, форма; не акцент).
+// превью — готовые глобусы (img/prev-*.webp, 240 px): ортографическая проекция тех же текстур, Европа и Африка
 const MAPS = [['night', 'Ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Схема', 'img/prev-scheme.webp']];
 function lookContent() {
-  const H0 = look.home, others = SWATCH_ORDER.filter(k => k !== H0), flagOn = look.shape === 'flag';
-  const row = (title, val, kids, cls = '') => h('div', { class: 'lk-row' + cls },
-    h('div', { class: 'lk-h' }, h('span', { class: 't' }, title), h('span', { class: 'v' }, val)), kids);
-  const sec = (t, v) => h('div', { class: 'lk-sec' }, h('span', null, t), v ? h('span', { class: 'v' }, v) : null);
+  const flagOn = look.shape === 'flag';
+  const blk = (cls, title, val, ...kids) => h('div', { class: 'lk-blk ' + cls },
+    h('div', { class: 'lk-h' }, h('span', { class: 't' }, title), val != null ? h('span', { class: 'v' }, val) : null), ...kids);
   const curMap = earth ? earth.mode : 'scheme';
-  const amberNight = earth && earth.mode === 'night' && [look.home, routeKey(), look.pin].includes('amber');
-  // 1) Карта — три глобуса в ряд; выбранный — рамка акцента
+  const amberNight = earth && earth.mode === 'night' && [look.home, look.route, look.pin].includes('amber');
+  // 1) Карта — три глобуса в ряд; выбранная карточка целиком залита акцентом
   const maps = h('div', { class: 'map-cards', role: 'radiogroup', 'aria-label': 'Карта' }, MAPS.map(([k, t, img]) => {
     const on = k === curMap, off = !earth && k !== 'scheme';
     return h('button', { type: 'button', class: 'map-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'map:' + k,
-      disabled: off || null, onclick: () => { haptic(); if (k !== (earth ? earth.mode : 'scheme')) { setMapMode(k, false); refreshLook(); } } },
+      'aria-label': 'Карта: ' + t, disabled: off || null, onclick: () => { haptic(); if (k !== (earth ? earth.mode : 'scheme')) { setMapMode(k, false); refreshLook(); } } },
       h('span', { class: 'mc-globe ' + k, style: `background-image:url(${img})`, 'aria-hidden': 'true' }),
       h('span', { class: 'mc-t' }, t));
   }));
-  // 2) Маршруты — то же состояние, что было в меню слоёв (pathRoutes.on, 'world-path-routes')
+  // 2) Дом — только маяк
+  const home = blk('lk-home', 'Дом', SWATCH[look.home].name, swLine('home', 'Дом'));
+  // 3) Маршруты — переключатель (pathRoutes.on, 'world-path-routes') и цвет
   const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
     'aria-label': 'Маршруты: дуги из дома', 'data-k': 'routes',
     onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); } });
-  const routes = h('label', { class: 'lk-switch' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, 'Дуги из дома')), rsw);
-  // 3) Вид пинов
-  const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Вид пинов' },
+  const routes = h('div', { class: 'lk-blk lk-routes' },
+    h('label', { class: 'lk-switch' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, `Дуги из дома · ${SWATCH[look.route].name}`)), rsw),
+    swLine('route', 'Маршруты'));
+  // 4) Пины — формы и цвет в одном блоке
+  const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
     SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
-      'aria-label': `Вид пинов: ${t}`, 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
-  // 5) Свои цвета — свёрнуто; раскрывается здесь же
-  const open = !!lookUI.custom, pre = lookPreset();
-  const more = h('button', { type: 'button', class: 'lk-more' + (open ? ' open' : ''), 'aria-expanded': open ? 'true' : 'false', 'data-k': 'custom',
-    onclick: () => { haptic(); lookUI.custom = !lookUI.custom; refreshLook(); if (lookUI.custom) requestAnimationFrame(() => { const x = lookUI.body && lookUI.body.querySelector('.lk-custom'); x && x.scrollIntoView({ block: 'nearest', behavior: rm() ? 'auto' : 'smooth' }); }); } },
-    h('span', { class: 't' }, 'Свои цвета'), h('span', { class: 'v' }, pre ? '' : 'настроено'), h('span', { class: 'chev', html: lineSvg('chev', 14, 2.4) }));
-  const custom = open ? h('div', { class: 'lk-custom' },
-    row('Дом и акцент', SWATCH[H0].name, h('div', { class: 'sw-line', role: 'radiogroup', 'aria-label': 'Дом и акцент' },
-      SWATCH_ORDER.map(k => swatch('color', k, H0 === k, () => setLook({ home: k }), { sub: 'Дом и акцент' })))),
-    row('Маршруты', look.route === 'home' ? 'как дом' : SWATCH[look.route].name, h('div', { class: 'sw-line', role: 'radiogroup', 'aria-label': 'Цвет маршрутов' },
-      swatch('home', 'home', look.route === 'home', () => setLook({ route: 'home' }), { sub: 'Маршруты' }),
-      others.map(k => swatch('color', k, look.route === k, () => setLook({ route: k }), { sub: 'Маршруты' })))),
-    row('Пины', flagOn ? 'у флагов свои цвета' : swName(look.pin), h('div', { class: 'sw-line', role: 'radiogroup', 'aria-label': 'Цвет пинов' },
-      swatch('light', 'light', look.pin === 'light', () => setLook({ pin: 'light' }), { sub: 'Пины', dim: flagOn }),
-      others.map(k => swatch('color', k, look.pin === k, () => setLook({ pin: k }), { sub: 'Пины', dim: flagOn }))), flagOn ? ' off' : '')) : null;
+      'aria-label': `Пины: ${t}`, 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
+  const pins = blk('lk-pins', 'Пины', shapeName(look.shape) + (flagOn ? ' · свои цвета' : ' · ' + swName(look.pin)), shapes, swLine('pin', 'Пины', { light: true, dim: flagOn }));
   return [
-    sec('Карта'), maps,
-    routes,
-    sec('Вид пинов', shapeName(look.shape)), shapes,
-    sec('Палитра', pre ? SWATCH[pre].name : 'свои цвета'), presetRow(),
+    maps, home, routes, pins,
     amberNight ? h('div', { class: 'lk-note warn' }, 'На слое «Ночь» Янтарь похож на огни городов') : null,
-    more, custom,
-    h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultLook() || null,
-      onclick: () => { haptic(); resetLook(); toast('Вид глобуса: стандартный'); } }, 'Сбросить цвета и пины'),
-    h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. В копию данных не входит.'),
+    h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe() || null,
+      onclick: () => { haptic(); resetLook(); toast('Вид глобуса: стандартный'); } }, 'Сбросить дом, маршруты и пины'),
+    h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. Цвет меню и кнопок — в Настройках → «Оформление».'),
   ];
 }
 function refreshLook() {
@@ -750,7 +727,7 @@ function openLook() {
   if (!globe) return;
   const prevFocus = document.activeElement, prevSnap = sheet.snap, prevY = sheet.y;
   const root = h('div', { class: 'modal look', role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Вид глобуса', tabindex: '-1' });
-  lookUI.root = root; lookUI.custom = false;
+  lookUI.root = root;
   const body = h('div', { class: 'mb lk-body' });
   lookUI.body = body;
   body.addEventListener('scroll', () => body.classList.toggle('scrolled', body.scrollTop > 2), { passive: true });
@@ -778,7 +755,7 @@ function openLook() {
   root.append(panel);
   body.append(...lookContent().filter(Boolean));
   // глобус над шторкой: шторка — на высоту середины главной шторки, но не выше 55 % экрана (глобус виден всегда);
-  // что не влезло — прокрутка внутри; «Карта» и «Маршруты» видны сразу
+  // что не влезло — прокрутка внутри; карточки карт и «Дом» видны сразу
   if (ui.tab !== 'profile' && sheet.snap !== 'mid') snapTo('mid');
   panel.style.height = `${Math.min(Math.round(appH() * 0.55), Math.max(sheet.barZone || 0, sheet.snaps.mid || Math.round(appH() * 0.5)))}px`;
   document.body.classList.add('look-open');
@@ -793,18 +770,41 @@ function openLook() {
   // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
   setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
 }
-// строка в Настройках: три точки текущих цветов — дом, маршруты, пины
+// строка в Настройках: точка и имя акцента → страница «Оформление»
 function lookTile() {
-  const pinC = look.shape === 'flag' ? null : look.pin === 'light' ? PIN_LIGHT : SWATCH[look.pin].base;
-  const d = (c, cls = '') => { const i = h('i', { class: cls }); if (c) i.style.background = c; return i; };
-  const dots = h('span', { class: 'look-dots', 'aria-hidden': 'true' }, d(SWATCH[look.home].base), d(SWATCH[routeKey()].ink), d(pinC, pinC ? '' : 'flag'));
-  return profTile('look', 'Оформление', lookSummary(), openLook, { cls: 'prof-look', valNode: dots });
+  const A = SWATCH[look.accent], dot = h('i'); dot.style.background = A.base;
+  return profTile('look', 'Оформление', `акцент ${A.name}`, () => openProfPage('look'), { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, A.name) });
+}
+// v120: Настройки → «Оформление» — акцент приложения (8 цветов) и тема. Светлая тема и «Как в системе» — в разработке: видны, недоступны
+function lookPageContent() {
+  const A = SWATCH[look.accent];
+  const acc = h('div', { class: 'acc-grid', role: 'radiogroup', 'aria-label': 'Акцент' },
+    SWATCH_ORDER.map(k => swatch('color', k, look.accent === k, () => setLook({ accent: k }), { label: SWATCH[k].name, sub: 'Акцент' })));
+  const THEMES = [['dark', 'Тёмная', true], ['light', 'Светлая', false], ['auto', 'Как в системе', false]];
+  const theme = h('div', { class: 'seg three theme-seg', role: 'radiogroup', 'aria-label': 'Тема' },
+    h('span', { class: 'thumb', 'aria-hidden': 'true' }),
+    THEMES.map(([k, t, ok]) => h('button', { type: 'button', class: ok ? 'on' : 'soon', role: 'radio', 'aria-checked': ok ? 'true' : 'false', 'data-k': 'theme:' + k,
+      'aria-disabled': ok ? null : 'true', 'aria-label': ok ? `Тема: ${t}` : `Тема: ${t} — скоро`,
+      onclick: () => { haptic(); if (!ok) toast('Светлая тема скоро появится', 2500); } }, h('span', { class: 'st' }, t), ok ? null : h('span', { class: 'soon-l' }, 'скоро'))));
+  return [
+    h('div', { class: 'sub-head' },
+      backBtn(() => openProfPage(null)),
+      h('h2', { class: 'tab-title' }, 'Оформление')),
+    h('div', { class: 'look-sec' }, h('span', null, 'Акцент'), h('span', { class: 'v' }, A.name)),
+    h('div', { class: 'look-card' }, acc),
+    h('div', { class: 'note prof-note' }, 'Меню, кнопки, переключатели, прогресс, график и плеер «Пути».'),
+    h('div', { class: 'look-sec' }, h('span', null, 'Тема')),
+    h('div', { class: 'look-card' }, theme),
+    h('div', { class: 'list prof-rows' }, profTile('layers', 'Вид глобуса', 'дом, маршруты, пины', openLook, { cls: 'prof-globe-look' })),
+    h('div', { class: 'note prof-note' }, 'Видно только на этом телефоне. В копию данных не входит.'),
+  ];
 }
 // перекраска на лету: глобус (токены читаются при рисовании), меню (CSS-переменные), график «Пути» и строки — перерисовкой
 onLook(() => {
   if (globe) globe.dirty = true;
   refreshLook();
   if (store) renderSheet();
+  if (ui.tab === 'profile' && ui.profPage === 'look') renderProfile();   // v120: страница «Оформление» — отметка акцента
 });
 function cycleMapMode() {
   const order = earth ? ['night', 'day', 'scheme'] : ['scheme'];
@@ -1218,7 +1218,7 @@ function drawPathRoutes(ctx) {
   }
   for (const [x, y, k] of heads) {
     const a = fadeA * (typeof k === 'number' ? k : 1), gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
-    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, rgba(TH.accent.base, 0.55)); gr.addColorStop(1, rgba(TH.accent.base, 0));
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, rgba(TH.globe.routeGlow, 0.55)); gr.addColorStop(1, rgba(TH.globe.routeGlow, 0));
     ctx.globalAlpha = a; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
     ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
   }
@@ -4184,8 +4184,8 @@ async function restoreFromFile(f, after = () => {}) {
 // v91 (решение Романа): без заголовков разделов — группы разделены отступом, как в Настройках iPhone;
 // копия, восстановление и удаление — на вложенном экране «Данные» (ui.profPage = 'data'), меню вкладок на месте
 function renderProfile() {
-  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records' || pg === 'me';
-  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : pg === 'me' ? meContent() : profileContent()).flat().filter(Boolean)));
+  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records' || pg === 'me' || pg === 'look';
+  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(pg === 'look' ? lookPageContent() : pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : pg === 'me' ? meContent() : profileContent()).flat().filter(Boolean)));
   el.scrollTop = st;
 }
 // v105: «Где я жил» вложен в «Личную информацию» (me → homes): прокрутка запоминается для каждого уровня
