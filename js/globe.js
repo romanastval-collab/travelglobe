@@ -645,13 +645,14 @@ export class Globe {
         ctx.strokeStyle = night ? G.borderNight : G.border; ctx.lineWidth = 0.6; ctx.stroke(paths.wish);
         if (aWish > 0) {
           ctx.globalAlpha = aWish;
-          ctx.fillStyle = rgba(TH.wish, 0.22); ctx.fill(paths.wish);
-          ctx.strokeStyle = rgba(G.pinEdge, 0.55); ctx.lineWidth = lw + 2; ctx.stroke(paths.wish);
-          ctx.strokeStyle = TH.wish; ctx.lineWidth = 2; ctx.stroke(paths.wish);   // v50: сплошная граница (решение Романа)
+          // v126 (Роман: «страны „Хочу“ зарисовываются так же»): тот же «иней», что у своих стран
+          ctx.strokeStyle = rgba(G.pinEdge, G.frostUnder); ctx.lineWidth = lw + 2.4; ctx.stroke(paths.wish);
+          ctx.fillStyle = rgba(G.frost, night ? G.frostFill * 0.8 : G.frostFill); ctx.fill(paths.wish);
+          ctx.strokeStyle = rgba(G.frost, G.frostStroke); ctx.lineWidth = lw; ctx.stroke(paths.wish);
         }
         ctx.globalAlpha = 1;
         // выбранная: заливка цветом статуса, белая обводка 3 px без свечения
-        ctx.fillStyle = selSt === 'wish' ? rgba(TH.wish, 0.22) : selSt ? rgba(G.frost, 0.30) : 'rgba(255,255,255,0.08)'; ctx.fill(paths.sel);
+        ctx.fillStyle = selSt ? rgba(G.frost, 0.30) : 'rgba(255,255,255,0.08)'; ctx.fill(paths.sel);
         // выбранная: белая обводка 2,5 px на тёмной подложке 5 px (картограф) — не акцентом, чтобы не спорить с домом
         ctx.strokeStyle = G.selUnder; ctx.lineWidth = 5; ctx.stroke(paths.sel);
         ctx.strokeStyle = G.sel; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
@@ -664,15 +665,14 @@ export class Globe {
         ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.dim);
         ctx.globalAlpha = aMine * 0.25; ctx.fill(paths.transit);   // v102: транзит — заливка ~25%, пунктир ниже
       }
-      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.fillStyle = rgba(TH.wish, 0.38); ctx.fill(paths.wish); }
+      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.wish); }   // v126: как свои страны
       ctx.globalAlpha = 1;
-      ctx.fillStyle = selSt === 'wish' ? rgba(TH.wish, 0.45) : selSt === 'lived' ? G.scheme.lived : selSt ? G.scheme.sel : G.scheme.other;
+      ctx.fillStyle = selSt === 'wish' ? G.scheme.sel : selSt === 'lived' ? G.scheme.lived : selSt ? G.scheme.sel : G.scheme.other;
       ctx.fill(paths.sel);
       const bw = Math.min(1.2, 0.5 + R / 2000);
       ctx.strokeStyle = G.scheme.edge; ctx.lineWidth = bw;
       ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.dim); ctx.stroke(paths.transit);
       if (aMine > 0) { ctx.save(); ctx.globalAlpha = aMine; ctx.setLineDash([4, 3]); ctx.strokeStyle = rgba(G.neutral, 0.8); ctx.lineWidth = 1.4; ctx.stroke(paths.transit); ctx.restore(); }
-      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.strokeStyle = rgba(TH.wish, 0.9); ctx.lineWidth = 1.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       ctx.strokeStyle = G.selUnder; ctx.lineWidth = 4.5; ctx.stroke(paths.sel);
       ctx.strokeStyle = G.sel; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       }
@@ -907,13 +907,16 @@ export class Globe {
         if (hb && p.x + 10 > hb[0] && p.x - 10 < hb[2]) ha = Math.max(0, Math.min(1, (p.y - 26 - hb[3]) / 16));
         if (ha <= 0) continue;
         ctx.globalAlpha = aWish * ha;
-        if (isAnchored(shp)) placeDrop(ctx, p.x, p.y, 0.85, TH.wish, G.pinEdge, true);   // v121: и у капли с флагом — капля цвета маршрутов
-        else shapeMark(ctx, p.x, p.y - 7, 7.2, { fill: TH.wish, colored: true, iso: w.iso });   // v117: «Хочу» — форма из «Оформления», цвет маршрутов
+        // v126 (Роман: «на „Хочу“ пины как на „Путь“ и „Странах“»): та же форма, цвет и размер пинов, что у своих стран (флаг — флагом страны);
+        // отличаются «Планы» только пунктиром маршрутов
+        const ws = dropScale(R) * pinK(), wd = isAnchored(shp), wr = 8.5 * ws + (shp === 'flag' ? 1.5 * ws : 0);
+        if (wd) anchoredMark(ctx, p.x, p.y, ws, shp, w.iso); else shapeMark(ctx, p.x, p.y, wr, { iso: w.iso });
         ctx.globalAlpha = aWish;
-        if (ha >= 1) wishAt.push({ x: p.x, y: p.y, w });
+        if (ha >= 1) wishAt.push({ x: p.x, y: wd ? p.y : p.y + 15, w });   // подпись — по центру круга
         if (aWish >= 0.5 && ha >= 0.5) {
-          boxes.push([p.x - 10, p.y - 26, p.x + 10, p.y + 1]);
-          drawn.push({ x: p.x, y: p.y - 14, pin: { kind: 'wish', country: w.country, label: w.name, wish: true } });
+          const e = wr + 3;
+          boxes.push(wd ? [p.x - 10 * ws, p.y - 28 * ws, p.x + 10 * ws, p.y + 1] : [p.x - e, p.y - e, p.x + e, p.y + e]);
+          drawn.push({ x: p.x, y: wd ? p.y - 17 * ws : p.y, pin: { kind: 'wish', country: w.country, label: w.name, wish: true } });
         }
       }
       ctx.globalAlpha = 1;
