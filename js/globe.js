@@ -112,12 +112,9 @@ export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pi
   if (colored) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill(); }
   ctx.beginPath(); ctx.arc(x, y, colored ? r - 1.3 * s : r, 0, 7); ctx.fillStyle = fill; ctx.fill();
 }
-// город на «Пути» и в открытой стране: форма из оформления; капля и круг — прежняя точка (капли у городов не бывает)
-export function cityMark(ctx, x, y, r, edge, iso) {
-  const sh = G.shape || 'drop';
-  if (sh === 'drop' || sh === 'circle') return cityDot(ctx, x, y, r, edge);
-  shapeMark(ctx, x, y, r + 1.6, { iso });   // флаг и капля с флагом — круглый флаг
-}
+// город на «Пути» и в открытой стране — v122 (Роман: «города — это всегда маленькие круги»): всегда круг-точка, цветом пинов;
+// форма из «Вида глобуса» (капля, флаг…) — только у пинов стран (капля в столице на «Странах», «Хочу» в «Планах»)
+export function cityMark(ctx, x, y, r, edge) { return cityDot(ctx, x, y, r, edge); }
 export const markShape = () => G.shape || 'drop';
 // v121: формы «остриём в точку» — капля и капля с флагом (остальные — по центру)
 export const isAnchored = (sh) => sh === 'drop' || sh === 'dropflag';
@@ -509,12 +506,14 @@ export class Globe {
         ctx.beginPath(); ctx.arc(x * this.w, y * this.h, r, 0, 7); ctx.fill();
       }
       // v107: синее свечение атмосферы вокруг диска, нарастающее в чёрную ночь (TH.night.atm: стопы от 1 R до 1,7 R).
-      // Только за краем диска (evenodd) — шар не туманится. Во всех режимах, кроме плоской карты
+      // Только за краем диска (evenodd) — шар не туманится. Во всех режимах, кроме плоской карты.
+      // v122: внутренний круг — ровно 2π против часовой (было arc(…, 0, 7, true): против часовой «0 → 7» — это лишь 2π − 0,72 рад,
+      // сектор 0…41° справа внизу замыкался хордой, и градиент ореола ложился на сам шар — «синий кусок справа»)
       if (!this.flat && R < 3 * Math.max(this.w, this.h)) {
         const st = TH.night.atm, r1 = st[st.length - 1][0];
         const g = ctx.createRadialGradient(cx, cy, R, cx, cy, R * r1);
         for (const [r, c, a] of st) g.addColorStop((r - 1) / (r1 - 1), rgba(c, a));
-        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * r1, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 0, 7, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * r1, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
       }
     }
     const T = this.textured;
@@ -713,7 +712,7 @@ export class Globe {
     const size = Math.max(3, Math.min(5.5, 2 + R / 300));
     // v76: «Страны» — одна капля на страну (без кружков с числами); выбранная или крупно приближенная страна — все её города
     const dropMode = !!this.dropMode;
-    const shp = markShape(), shpOn = shp !== 'drop' && shp !== 'circle';   // v117: форма пина из «Оформления»
+    const shp = markShape();   // v117: форма пина из «Оформления» (v122: только у стран; города — круги)
     const groups = dropMode ? this.dropGroups() : this.clusterGroups(R, (ig && igP < 1) || this.pinsWave || this.pinIntro ? pinFade : null);
     const now = performance.now(), tr = this._ctr, trE = tr ? Math.min(1, (now - tr.t0) / tr.dur) : 1;
     const ease = trE * trE * (3 - 2 * trE);
@@ -844,8 +843,8 @@ export class Globe {
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
         posed(it.x, it.y, pinPose([it.pin]), false, () => {
-          if (it.pin.photo && !shpOn) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
-          cityMark(ctx, it.x, it.y, sz + (it.pin.photo && shpOn ? 1.6 : 0), 1.5, it.pin.iso);
+          if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
+          cityMark(ctx, it.x, it.y, sz, 1.5);
         });
         const e = it.r + 0.5;
         if (live) {
@@ -991,7 +990,7 @@ export class Globe {
   }
 
   // v78: радиус дома — на ~2 px больше малого кластера (9 + кольцо 2): кружки «Пути» уступают ему место. v96: и на «Странах»/«Планах»
-  homeR() { return 9; }
+  homeR() { return 9 * (G.homeK || 1); }   // v122: маленький дом (×0,8) — и место под ним меньше
   // v104/v105: ход проявления пина на заставке, 0…1. pinIntro = { t, lands: [{ lon, lat, t, hub, country }], dur, R, tail }.
   // Правило (Роман): пин не виден раньше, чем голова дуги долетела до его точки. Пин начинает проявляться ровно в момент
   // посадки дуги в его точку (ближе ~75 км; у дома — hub, ближе ~25 км, с вылетом первой дуги). Пина без своей дуги
@@ -1035,19 +1034,21 @@ export class Globe {
   drawHome(ctx, size, drawn) {
     const p = this.project(this.home.lon, this.home.lat);
     if (!p.visible || p.z <= 0.02) return;
-    const r = this.homeR(size), hp = this.homePulse || 0;
+    const hk = G.homeK || 1, r = 9, hp = this.homePulse || 0;   // v122: размер дома — масштабом всего рисунка вокруг точки
     if (hp > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
       ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = G.home;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r + 7 + 3 * pulse, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, (r + 7 + 3 * pulse) * hk, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     }
     if (G.homeStyle === 'pin') {   // v121: дом «как пин» — форма пинов, цвет дома, на 20 % крупнее
-      const sh = markShape(), s = dropScale(this.R) * pinK() * 1.2;
+      const sh = markShape(), s = dropScale(this.R) * pinK() * 1.2 * hk;
       homePin(ctx, p.x, p.y, s, sh);
       drawn.push({ x: p.x, y: isAnchored(sh) ? p.y - 17 * s : p.y, pin: { ...this.home, kind: 'home' } });
       return;
     }
+    if (hk !== 1) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(hk, hk); ctx.translate(-p.x, -p.y); }
     beaconHome(ctx, p.x, p.y, r, false, this.R >= 900);
+    if (hk !== 1) ctx.restore();
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
   }
 

@@ -1,4 +1,4 @@
-import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, PIN_LIGHT } from './theme.js';
+import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '121';
+const VERSION = '122';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -461,7 +461,7 @@ function drawSunrise(ctx, t, dpr) {
   const sx = cx + R * Math.cos(sunA), sy = cy + R * Math.sin(sunA) - 6 * rise;
   ctx.save();
   // свечение солнца и тёплая кромка атмосферы — только за краем Земли (солнце позади неё)
-  ctx.beginPath(); ctx.rect(0, 0, globe.w, globe.h); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 0, Math.PI * 2, true); ctx.clip('evenodd');
+  ctx.beginPath(); ctx.rect(0, 0, globe.w, globe.h); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, Math.PI * 2, 0, true); ctx.clip('evenodd');
   ctx.globalCompositeOperation = 'lighter';
   const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, 260);
   gr.addColorStop(0, rgba('#E4EDFF', 0.55 * A)); gr.addColorStop(0.25, rgba(TH.night.dawn, 0.25 * A)); gr.addColorStop(1, rgba(TH.night.dawn, 0));   // v107: холодный свет, без оранжевого
@@ -664,11 +664,14 @@ function swLine(field, sub, { light = false, dim = false } = {}) {
     SWATCH_ORDER.map(k => swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim })));
 }
 // v121: сегмент шторки (вид дома, размер пинов): items — [ключ, подпись], выбранный — на подложке с кантом акцента
-function lkSeg(sub, key, items, cur, onPick) {
-  return h('div', { class: 'lk-seg n' + items.length, role: 'radiogroup', 'aria-label': sub }, items.map(([k, t]) =>
+function lkSeg(sub, key, items, cur, onPick, cls = '') {
+  return h('div', { class: 'lk-seg n' + items.length + (cls ? ' ' + cls : ''), role: 'radiogroup', 'aria-label': sub }, items.map(([k, t]) =>
     h('button', { type: 'button', class: k === cur ? 'on' : null, role: 'radio', 'aria-checked': k === cur ? 'true' : 'false', 'data-k': key + ':' + k,
       'aria-label': `${sub}: ${t}`, onclick: () => { haptic(); if (k !== cur) onPick(k); } }, t)));
 }
+// v122: шапка блока шторки — как у «Маршрутов»: название, под ним вторая строка (что выбрано), справа — управление
+const lkHead = (title, sub, right) => h('div', { class: 'lk-hd' },
+  h('span', { class: 'tx' }, h('span', { class: 't' }, title), h('span', { class: 's' }, sub)), right || null);
 // значок формы — тем же цветом, что пины на глобусе
 function shapeIcon(k) {
   const f = look.pin === 'light' ? PIN_LIGHT : SWATCH[look.pin].base, e = '#05070C', ring = look.pin === 'light' ? '' : ` stroke="#FFFFFF" stroke-width="1.4"`;
@@ -687,9 +690,6 @@ function shapeIcon(k) {
 // превью — готовые глобусы (img/prev-*.webp, 240 px): ортографическая проекция тех же текстур, Европа и Африка
 const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Схема', 'img/prev-scheme.webp']];
 function lookContent() {
-  const flagOn = look.shape === 'flag' || look.shape === 'dropflag';
-  const blk = (cls, title, val, ...kids) => h('div', { class: 'lk-blk ' + cls },
-    h('div', { class: 'lk-h' }, h('span', { class: 't' }, title), val != null ? h('span', { class: 'v' }, val) : null), ...kids);
   const curMap = earth ? earth.mode : 'scheme';
   const amberNight = earth && earth.mode === 'night' && [look.home, look.route, look.pin].includes('amber');
   // 1) Карта — три глобуса в ряд; выбранная карточка целиком залита акцентом
@@ -700,23 +700,27 @@ function lookContent() {
       h('span', { class: 'mc-globe ' + k, style: `background-image:url(${img})`, 'aria-hidden': 'true' }),
       h('span', { class: 'mc-t' }, t));
   }));
-  // 2) Дом — маяк или «как пин» (v121) и цвет
-  const homeSeg = lkSeg('Дом', 'home', HOME_STYLES, look.homeStyle, (k) => setLook({ homeStyle: k }));
-  const home = blk('lk-home', 'Дом', SWATCH[look.home].name + (look.homeStyle === 'pin' ? ' · как пин' : ''), homeSeg, swLine('home', 'Дом'));
+  // 2) Дом — v122 (Роман: «Дом в 2 строчки, как „Маршруты“, и тогда маленький — большой»): шапка «Дом / Маяк · Лайм»,
+  // справа — компактный сегмент «Маяк | Пин»; ниже размер (Маленький ×0,8 / Большой — как было) и цвет
+  const homeStyleName = look.homeStyle === 'pin' ? 'Как пин' : 'Маяк';
+  const homeSeg = lkSeg('Дом', 'home', HOME_STYLES, look.homeStyle, (k) => setLook({ homeStyle: k }), 'mini');
+  const homeSize = lkSeg('Размер дома', 'hsize', HOME_SIZES, look.homeSize, (k) => setLook({ homeSize: k }));
+  const home = h('div', { class: 'lk-blk lk-home' }, lkHead('Дом', `${homeStyleName} · ${SWATCH[look.home].name}`, homeSeg), homeSize, swLine('home', 'Дом'));
   // 3) Маршруты — переключатель (pathRoutes.on, 'world-path-routes') и цвет
   const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
     'aria-label': 'Маршруты: дуги из дома', 'data-k': 'routes',
     onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); } });
   const routes = h('div', { class: 'lk-blk lk-routes' },
-    h('label', { class: 'lk-switch' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, `Дуги из дома · ${SWATCH[look.route].name}`)), rsw),
+    h('label', { class: 'lk-switch lk-hd' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, `Дуги из дома · ${SWATCH[look.route].name}`)), rsw),
     swLine('route', 'Маршруты'));
-  // 4) Пины — формы и цвет в одном блоке
+  // 4) Пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
+  // цветом пинов, поэтому цвета не гаснут и у флагов
   const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
     SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
       'aria-label': `Пины: ${t}`, 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
   // v121: размер пинов — маленький / средний (как было) / большой
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
-  const pins = blk('lk-pins', 'Пины', shapeName(look.shape) + (flagOn ? ' · свои цвета' : ' · ' + swName(look.pin)), shapes, size, swLine('pin', 'Пины', { light: true, dim: flagOn }));
+  const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
     maps, home, routes, pins,
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
@@ -806,7 +810,7 @@ function lookPageContent() {
     h('div', { class: 'note prof-note' }, 'Меню, кнопки, переключатели, прогресс, график и плеер «Пути».'),
     h('div', { class: 'look-sec' }, h('span', null, 'Тема')),
     h('div', { class: 'look-card' }, theme),
-    h('div', { class: 'list prof-rows' }, profTile('layers', 'Вид глобуса', 'дом, маршруты, пины', openLook, { cls: 'prof-globe-look' })),
+    // v122 (Роман): строки «Вид глобуса ›» здесь больше нет — вид глобуса открывается только кнопкой слоёв на глобусе
     h('div', { class: 'note prof-note' }, 'Видно только на этом телефоне. В копию данных не входит.'),
   ];
 }
@@ -1853,7 +1857,11 @@ function pathView() {
   // покой: «34 страны · 🇹🇲 1992 → 🇸🇨 2024»
   const restSub = () => { const a = P.dated[0], b = P.dated[P.dated.length - 1], n = `${total} ${plural(total, 'страна', 'страны', 'стран')}`;
     return a === b ? `${n} · ${flag(a.iso2)} ${pathFirst(a)}` : `${n} · ${flag(a.iso2)} ${pathFirst(a)} → ${flag(b.iso2)} ${pathFirst(b)}`; };
-  const TP = 9, TH2 = 24;   // поля ползунка и его высота
+  // v122 (Роман: «чуть больше, чтобы показывать всплески стран»): над тонким ползунком — мини-гистограмма: столбик на год
+  // высотой по числу новых стран (до 16 px у рекордного), выбранный год — акцентом, пройденные — приглушённым акцентом, будущие — тихие.
+  // Высота блока ползунка 24 → 44 px; сам ползунок (линия, точки, бегунок) — в нижних 24 px, как был
+  const TP = 9, TH2 = 44, BH = 16, BB = 18;   // поля ползунка, высота, макс. столбик, низ столбиков
+  const maxN = Math.max(1, ...[...P.byYear.values()].map(a => a.length));
   const xOf = (w, y) => TP + (y - A0) / Math.max(1, P.Y1 - A0) * (w - 2 * TP);
   const yOf = (w, x) => Math.round(A0 + (x - TP) / Math.max(1, w - 2 * TP) * (P.Y1 - A0));
   const update = () => {
@@ -1873,9 +1881,16 @@ function pathView() {
     }
     // ползунок: тонкая линия, у каждого года с новыми странами точка (у щедрых крупнее); пройденное — акцентом. Цвета — из темы
     const AMB = TH.accent.base, AMI = TH.accent.ink, CRM = TH.text.ink;
-    const w = Math.round(trk.getBoundingClientRect().width) || 240, cy = Math.max(A0, Math.min(P.Y1, y)), xc = xOf(w, cy), m = TH2 / 2;
+    const w = Math.round(trk.getBoundingClientRect().width) || 240, cy = Math.max(A0, Math.min(P.Y1, y)), xc = xOf(w, cy), m = TH2 - 12;
     trk.setAttribute('viewBox', `0 0 ${w} ${TH2}`); trk.setAttribute('width', w); trk.setAttribute('height', TH2);
-    let S = `<line x1="${TP}" x2="${w - TP}" y1="${m}" y2="${m}" stroke="${CRM}" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/>`;
+    const bw = Math.max(2, Math.min(4, (w - 2 * TP) / Math.max(1, P.Y1 - A0) * 0.62));
+    let S = '';
+    for (const [yy, a] of P.byYear) {
+      const bh = Math.max(3, Math.round(BH * a.length / maxN)), bx = xOf(w, yy) - bw / 2, sel = !all && yy === cy;
+      const [cl, op] = sel ? [AMI, 1] : all || yy < cy ? [AMI, all ? .5 : .42] : [CRM, .2];
+      S += `<rect x="${bx.toFixed(1)}" y="${BB - bh}" width="${bw.toFixed(1)}" height="${bh}" rx="${Math.min(1.5, bw / 2)}" fill="${cl}" fill-opacity="${op}"/>`;
+    }
+    S += `<line x1="${TP}" x2="${w - TP}" y1="${m}" y2="${m}" stroke="${CRM}" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/>`;
     S += `<line x1="${TP}" x2="${xc}" y1="${m}" y2="${m}" stroke="${AMI}" stroke-width="2" stroke-linecap="round"/>`;
     for (const [yy, a] of P.byYear) { const on = yy <= cy, r = Math.min(3.6, 1.7 + 0.6 * a.length);
       S += `<circle cx="${xOf(w, yy)}" cy="${m}" r="${r}" fill="${on ? AMI : CRM}" fill-opacity="${on ? 1 : .32}"/>`; }

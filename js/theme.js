@@ -98,10 +98,12 @@ export const SWATCH_ORDER = ['violet', 'sapphire', 'azure', 'mint', 'lime', 'amb
 // homeStyle — дом маяком (как был) или пином текущей формы цветом дома
 export const SHAPES = [['drop', 'Капля'], ['dropflag', 'Капля с флагом'], ['flag', 'Флаг страны'], ['circle', 'Круг']];
 export const PIN_SIZES = [['s', 'Маленький', 0.8], ['m', 'Средний', 1], ['l', 'Большой', 1.25]];
-export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Как пин']];
+export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Пин']];
+// v122: размер дома — большой (как было, по умолчанию) или маленький (×0,8); и у маяка, и у дома-пина
+export const HOME_SIZES = [['s', 'Маленький', 0.8], ['l', 'Большой', 1]];
 export const PIN_LIGHT = '#F4F6FA';
 export const LOOK_KEY = 'world-look';   // только этот телефон: в резервную копию не входит (store.js копирует свои ключи)
-const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'drop', pinSize: 'm', homeStyle: 'beacon' };
+const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'drop', pinSize: 'm', homeStyle: 'beacon', homeSize: 'l' };
 export const look = { ...LOOK0 };
 // приводит к допустимому. Миграция v117–v119: акцента не было — он брал цвет дома (у людей ничего не меняется);
 // маршрут «как дом» ('home') становится самим цветом дома
@@ -115,10 +117,11 @@ function normLook(l) {
   else if (l && ['ring', 'diamond', 'star'].includes(l.shape)) o.shape = 'circle';   // v121: убранные формы → круг
   if (l && PIN_SIZES.some(s => s[0] === l.pinSize)) o.pinSize = l.pinSize;
   if (l && HOME_STYLES.some(s => s[0] === l.homeStyle)) o.homeStyle = l.homeStyle;
+  if (l && HOME_SIZES.some(s => s[0] === l.homeSize)) o.homeSize = l.homeSize;
   return o;
 }
 // «стандартный вид глобуса» — дом, маршруты, пины и форма (акцент не в счёт: он живёт в Настройках)
-export const isDefaultGlobe = (l = look) => ['home', 'route', 'pin', 'shape', 'pinSize', 'homeStyle'].every(k => l[k] === LOOK0[k]);
+export const isDefaultGlobe = (l = look) => ['home', 'route', 'pin', 'shape', 'pinSize', 'homeStyle', 'homeSize'].every(k => l[k] === LOOK0[k]);
 export const isDefaultLook = (l = look) => isDefaultGlobe(l) && l.accent === LOOK0.accent;
 export const routeKey = (l = look) => l.route;
 const lookFns = new Set();
@@ -136,6 +139,7 @@ function paint() {
     pin: P ? P.base : PIN_LIGHT, pinColored: !!P, dropDot: P ? '#FFFFFF' : A.base,
     clusterRing: P ? P.base : BRAND.globe.clusterRing, shape: look.shape,
     pinK: (PIN_SIZES.find(s => s[0] === look.pinSize) || PIN_SIZES[1])[2], homeStyle: look.homeStyle,
+    homeK: (HOME_SIZES.find(s => s[0] === look.homeSize) || HOME_SIZES[1])[2],
   });
   if (typeof document !== 'undefined') cssVars();
 }

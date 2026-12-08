@@ -1089,6 +1089,18 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
   .lk-blk .sw-line.n9 .sw .sw-dot { width: 22px; height: 22px; }
   .lk-seg button { font-size: 13px; }
 }
+/* v122: блоки Дом / Маршруты / Пины — одна шапка в 2 строки (.lk-hd, как у «Маршрутов»): название + что выбрано, справа управление.
+   У «Дома» справа — компактный сегмент «Маяк | Пин» (34 px, зона тапа 44 px через ::after) */
+.lk-blk.lk-home, .lk-blk.lk-pins { padding-top: 0; }
+.lk-hd { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0 -8px 2px; padding: 6px 12px 6px 14px; }
+.lk-hd .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lk-hd .t { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--ink); }
+.lk-hd .s { font-size: 13px; line-height: 17px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lk-seg.mini { flex: none; display: inline-grid; grid-template-columns: auto auto; gap: 2px; margin: 0; padding: 3px; border-radius: 10px; }
+.lk-seg.mini button { position: relative; overflow: visible; min-height: 32px; min-width: 58px; padding: 0 12px; border-radius: 8px; font-size: 14px; }
+.lk-seg.mini button::after { content: ''; position: absolute; inset: -6px 0; }
+.lk-blk.lk-home .lk-seg:not(.mini) { margin-bottom: 4px; }
+@media (max-width: 359px) { .lk-hd { padding-left: 10px; padding-right: 8px; margin-left: -4px; margin-right: -4px; gap: 8px; } .lk-seg.mini button { min-width: 50px; padding: 0 9px; } }
 /* Настройки → «Оформление» (ui.profPage = 'look'): акцент 4 × 2 с подписями, тема — сегмент (светлая и «как в системе» — скоро) */
 .look-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 16px 8px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
 .look-sec .v { font-weight: 400; }
@@ -1105,7 +1117,6 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .theme-seg .soon-l { font-size: 11px; font-weight: 400; color: var(--ink-3); opacity: .8; }
 .theme-seg .st { white-space: nowrap; }
 .look-card + .note.prof-note { padding-top: 8px; }
-.prof-globe-look .lead.chip { background: var(--tile-data); color: #fff; }
 @media (max-width: 359px) { .theme-seg button { font-size: 13px; } .acc-grid .sw .sw-dot { width: 32px; height: 32px; } }
 
 /* ═══════════ v118: «Путь» — карточка-плеер вместо лестницы (концепция 3 «Компактный плеер», лаборатория pathlab) ═══════════
@@ -1127,10 +1138,10 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .pp-ctl { display: flex; gap: 8px; flex: none; }
 .pp-b { width: 44px; height: 44px; border-radius: 22px; background: var(--slate); color: var(--accent-ink); display: grid; place-items: center; }
 .pp-b svg { display: block; }
-.pp-row2 { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-.pp-n { font-size: 13px; color: var(--ink-2); flex: none; font-variant-numeric: tabular-nums; min-width: 58px; }
+.pp-row2 { display: flex; align-items: flex-end; gap: 8px; margin-top: 2px; }   /* v122: ползунок со всплесками 44 px — счётчик по линии ползунка */
+.pp-n { font-size: 13px; line-height: 24px; color: var(--ink-2); flex: none; font-variant-numeric: tabular-nums; min-width: 58px; }
 .pp-n b { color: var(--ink); font-weight: 700; }
-.pp-trk { flex: 1; min-width: 0; height: 24px; display: block; touch-action: none; cursor: pointer; }
+.pp-trk { flex: 1; min-width: 0; height: 44px; display: block; touch-action: none; cursor: pointer; }
 .pp-trk:focus { outline: none; }
 .pp-trk:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 8px; }
 @media (max-width: 359px) { .pp-yr { font-size: 32px; } .pp-t { font-size: 17px; gap: 3px; } .pp-row { gap: 10px; } .pp-ctl { gap: 6px; } }
