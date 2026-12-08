@@ -1,16 +1,19 @@
 // Ночной глобус: ортографическая проекция на canvas с отсечением по горизонту.
-import { T as TH, rgba } from './theme.js';
+import { T as THEME, BRAND, rgba } from './theme.js';
 const D2R = Math.PI / 180;
-const G = TH.globe;
+// v117: токены читаются при рисовании (а не копируются при загрузке) — «Оформление» перекрашивает глобус на лету.
+// inBrand(fn): нарисовать fn бренд-Фиолетом (карточки «Поделиться», cards.js), не трогая оформление экрана
+let TH = THEME, G = TH.globe;
+export function inBrand(fn) { const a = TH, b = G; TH = BRAND; G = BRAND.globe; try { return fn(); } finally { TH = a; G = b; } }
 const UIF = 'Manrope, -apple-system, system-ui, sans-serif';
 // v78 (схема C): капля = страна, круг = город/группа. Город — кремовая точка (цвет надписей атласа) с ночным кантом;
 // крем к янтарной заливке 4.7:1, к океану 10.6:1, на снегу «Спутника» держит кант.
-export const PIN = G.pin, PIN_EDGE = G.pinEdge;
+export const PIN_EDGE = THEME.globe.pinEdge;
 // v98 (решение Романа, вариант 6 с правками консилиума): кластер «Пути» — кремовый круг --pin (тот же крем, что у городов и капель
 // «Стран»), янтарное кольцо цвета дуг строго 2 px, снаружи ночной кант ~1 px (отделяет от янтарной заливки, 9:1 — не убирать),
 // цифры ночные 16:1. Внешний радиус как у прежнего кластера (кант съедает 1 px крема) — круги не крупнее, маяк дома громче.
 // v107: кластер — светлый круг, нейтральное кольцо, тёмный кант и цифры (акцента на площади кружков нет — картограф)
-export const CL_FILL = G.cluster, CL_RING = G.clusterRing, CL_INK = G.clusterInk, CL_RING_W = 1.5, CL_EDGE = G.clusterEdge;
+export const CL_RING_W = 1.5;
 // город: кремовая точка с кантом 1.5 px (на любых экранах, включая карточки «Поделиться»)
 // v94: силуэт домика (5-угольник) по центру x,y; s = 1 — ~9×8.4 px. fill — заливка, stroke — контур (lw px)
 function houseGlyph(ctx, x, y, s, fill, stroke, lw = 1.5) {
@@ -35,9 +38,9 @@ export function shadeOn(ctx, color, blur, oy = 0) {
 // v106 (просьба Романа: «где жил — менее заметно, намного»): бывший дом — тихий значок без свечения, ореола и тени:
 // r = 8 (≈ 60 % маяка с ореолом, 13,5 px), ночная подложка 60 %, тонкое песочное кольцо пунктиром 1,3 px и контурный домик — песок 55 %.
 // От города (сплошная кремовая точка с кантом) и транзита (та же точка, .5) отличается пунктиром и домиком — полый, а не залитый.
-const HB_NIGHT = G.homeHalo, HB_AMB = G.home, HB_SAND = G.homeRing, HB_OLD = G.neutral;
 export const OLD_HOME_R = 8;
 function beaconHome(ctx, x, y, r, old, big) {
+  const HB_NIGHT = G.homeHalo, HB_AMB = G.home, HB_SAND = G.homeRing, HB_OLD = G.neutral;
   const hs = big ? 1.18 : 1.05;   // крупно (R ≥ 900) домик на ~12 % больше
   if (!old) {
     // свечение маяка — радиальный градиент акцента (не shadowBlur): от кольца до r + 13
@@ -59,22 +62,101 @@ function beaconHome(ctx, x, y, r, old, big) {
   }
 }
 
-export function cityDot(ctx, x, y, r, edge = 1.5) {
-  ctx.beginPath(); ctx.arc(x, y, r + edge, 0, 7); ctx.fillStyle = PIN_EDGE; ctx.fill();
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = PIN; ctx.fill();
+export function cityDot(ctx, x, y, r, edge = 1.5, fill) {
+  const col = fill || G.pin, ring = !fill && G.pinColored;   // v117: цветной пин — в кайме: тёмный кант + белое кольцо
+  ctx.beginPath(); ctx.arc(x, y, r + edge, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill();
+  if (ring) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill(); r = Math.max(1.2, r - Math.max(1, r * 0.28)); }
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill();
 }
+// ——— v117: формы пина (консилиум customize.md): капля (стандарт), круг, кольцо, ромб, флаг страны, звёздочка.
+// Кайма всегда: тёмный кант снаружи + белое кольцо (у светлых пинов белым кольцом служит сама заливка) — видимость держит она,
+// а не цвет (на песке Сахары любой цвет 1,0–1,8 : 1). Кучки с числом всегда круглые. Флаг — свои цвета, цвет пинов не нужен.
+const FLAG_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const flagEmoji = (iso) => iso && /^[A-Za-z]{2}$/.test(iso) ? String.fromCodePoint(...[...iso.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : null;
+const flagCache = new Map();
+// круглый флаг диаметром d px (в пикселях холста): эмодзи-флаг крупно, обрезан кругом; кэш по стране и размеру
+function flagDisc(iso, d) {
+  d = Math.max(8, Math.round(d));
+  const key = iso + d; let c = flagCache.get(key);
+  if (c) return c;
+  const e = flagEmoji(iso); if (!e) return null;
+  c = document.createElement('canvas'); c.width = c.height = d;
+  const x = c.getContext('2d');
+  x.beginPath(); x.arc(d / 2, d / 2, d / 2, 0, 7); x.clip();
+  x.fillStyle = '#E9EDF3'; x.fillRect(0, 0, d, d);
+  x.font = `${Math.round(d * 1.5)}px ${FLAG_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(e, d / 2, d / 2 + d * 0.06);
+  if (flagCache.size > 400) flagCache.clear();
+  flagCache.set(key, c);
+  return c;
+}
+function starPath(x, y, R) {
+  const p = new Path2D(), r = R * 0.48;
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; i ? p.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)) : p.moveTo(x + q * Math.cos(a), y + q * Math.sin(a)); }
+  p.closePath(); return p;
+}
+function diamondPath(x, y, R) { const p = new Path2D(); p.moveTo(x, y - R); p.lineTo(x + R, y); p.lineTo(x, y + R); p.lineTo(x - R, y); p.closePath(); return p; }
+// контур формы: тёмный кант + белое кольцо (обводкой снаружи), затем заливка
+function edged(ctx, p, fill, s, white) {
+  ctx.lineJoin = 'round';
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s);
+  ctx.lineWidth = (white ? 4.6 : 2.6) * s; ctx.strokeStyle = G.pinEdge; ctx.stroke(p); ctx.restore();
+  if (white) { ctx.lineWidth = 2.2 * s; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p); }
+  ctx.fillStyle = fill; ctx.fill(p);
+}
+// метка по центру (x, y) радиусом r (px): форма из оформления (капля здесь — круг). iso — для флага
+export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pin, colored = G.pinColored, iso = null } = {}) {
+  const s = Math.max(0.6, r / 7);
+  if (shape === 'flag') {
+    const fd = flagDisc(iso, 2 * r * (ctx.getTransform ? Math.abs(ctx.getTransform().a) || 1 : 1));
+    if (fd) {
+      ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s);
+      ctx.beginPath(); ctx.arc(x, y, r + 2.6 * s, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.arc(x, y, r + 1.3 * s, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.drawImage(fd, x - r, y - r, 2 * r, 2 * r);
+      return;
+    }
+    shape = 'circle'; fill = '#F4F6FA'; colored = false;
+  }
+  if (shape === 'star') { edged(ctx, starPath(x, y + 0.6 * s, r * 1.3), fill, s, colored); return; }
+  if (shape === 'diamond') { edged(ctx, diamondPath(x, y, r * 1.2), fill, s, colored); return; }
+  if (shape === 'ring') {
+    // кольцо: толстая (≥ 3 pt) цветная полоса; снаружи тёмный кант и белое кольцо, изнутри кант; в середине видна земля
+    const ann = (R0, r0, f) => { ctx.beginPath(); ctx.arc(x, y, R0, 0, 2 * Math.PI); ctx.moveTo(x + r0, y); ctx.arc(x, y, r0, 0, 2 * Math.PI, true); ctx.fillStyle = f; ctx.fill(); };
+    const hole = Math.max(1.6, r - 3.8 * s);
+    ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s); ann(r + 1.4 * s, hole - 1.1 * s, G.pinEdge); ctx.restore();
+    if (colored) { ann(r, hole, '#FFFFFF'); ann(r - 1.2 * s, hole, fill); } else ann(r, hole, fill);
+    return;
+  }
+  // круг (и капля в мелком масштабе)
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s);
+  ctx.beginPath(); ctx.arc(x, y, r + 1.4 * s, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
+  if (colored) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill(); }
+  ctx.beginPath(); ctx.arc(x, y, colored ? r - 1.3 * s : r, 0, 7); ctx.fillStyle = fill; ctx.fill();
+}
+// город на «Пути» и в открытой стране: форма из оформления; капля и круг — прежняя точка (капли у городов не бывает)
+export function cityMark(ctx, x, y, r, edge, iso) {
+  const sh = G.shape || 'drop';
+  if (sh === 'drop' || sh === 'circle') return cityDot(ctx, x, y, r, edge);
+  shapeMark(ctx, x, y, r + (sh === 'flag' ? 1.6 : 0.6), { iso });
+}
+export const markShape = () => G.shape || 'drop';
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // пин места — янтарная «капля» с тёмной точкой (макет «Места · А»); s — масштаб (1 = 28 pt высотой)
-export const PLACE = G.pin;
 // v48: метка страны «Хочу» во вкладке «Планы» — та же капля, голубая #5BC0DE (цвет планов), меньше места
-export const WISH = TH.wish;
 // кант капли не тоньше 1.4 px и на мелких каплях общего вида (крем на снегу держится только им)
-export function placeDrop(ctx, x, y, s = 1, color = PLACE, dot = G.dropDot) {
+export function placeDrop(ctx, x, y, s = 1, color = G.pin, dot = G.dropDot, colored = color === G.pin && G.pinColored) {
   const r = 10 * s, cy = y - 18 * s;
   const p = new Path2D();
   p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
+  if (colored) {   // v117: цветная капля — в кайме (тёмный кант + белое кольцо)
+    ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.8, 4.2 * s); ctx.strokeStyle = G.pinEdge; ctx.stroke(p); ctx.restore();
+    ctx.lineWidth = Math.max(1.4, 2 * s); ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p);
+    ctx.fillStyle = color; ctx.fill(p);
+  } else {
   ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.fillStyle = color; ctx.fill(p); ctx.restore();   // v106: тень — только у непрозрачной
   ctx.lineWidth = Math.max(1.4, 1.4 * s); ctx.strokeStyle = rgba(G.pinEdge, 0.9); ctx.stroke(p);
+  }
   // точка в капле: акцент с тёмным кантом (картограф: «допустимо одно — маленькая точка акцента внутри капли»)
   ctx.fillStyle = G.pinEdge; ctx.beginPath(); ctx.arc(x, cy, 4.3 * s, 0, 7); ctx.fill();
   ctx.fillStyle = dot; ctx.beginPath(); ctx.arc(x, cy, 3.3 * s, 0, 7); ctx.fill();
@@ -612,6 +694,7 @@ export class Globe {
     const size = Math.max(3, Math.min(5.5, 2 + R / 300));
     // v76: «Страны» — одна капля на страну (без кружков с числами); выбранная или крупно приближенная страна — все её города
     const dropMode = !!this.dropMode;
+    const shp = markShape(), shpOn = shp !== 'drop' && shp !== 'circle';   // v117: форма пина из «Оформления»
     const groups = dropMode ? this.dropGroups() : this.clusterGroups(R, (ig && igP < 1) || this.pinsWave || this.pinIntro ? pinFade : null);
     const now = performance.now(), tr = this._ctr, trE = tr ? Math.min(1, (now - tr.t0) / tr.dur) : 1;
     const ease = trE * trE * (3 - 2 * trE);
@@ -704,10 +787,10 @@ export class Globe {
         if (ctx.globalAlpha <= 0.004) { ctx.globalAlpha = 1; continue; }   // v106: невидимое не рисуем вовсе (и не ловит тап)
         const pose = pinPose(it.members); if (pose) { ctx.save(); ctx.translate(it.x, it.y); ctx.scale(pose.s, pose.s); ctx.translate(-it.x, -it.y); }
         ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 4, 1);
-        ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = CL_EDGE; ctx.fill(); ctx.restore();
-        ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = CL_RING; ctx.fill();
-        ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = CL_FILL; ctx.fill();
-        ctx.font = font(700, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = CL_INK;
+        ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = G.clusterEdge; ctx.fill(); ctx.restore();
+        ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = G.clusterRing; ctx.fill();
+        ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = G.cluster; ctx.fill();
+        ctx.font = font(700, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = G.clusterInk;
         ctx.fillText(String(it.n), it.x, it.y + 0.5);
         if (pose) ctx.restore();
         if (live) {
@@ -726,10 +809,13 @@ export class Globe {
         const f = pinFade(it.pin), s = dropScale(pi && pi.R ? pi.R : R);   // v104: на заставке — размер капли как на месте (без ступенек на переезде)
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
-        posed(it.x, it.y, pinPose([it.pin]), true, () => placeDrop(ctx, it.x, it.y, s, PIN));
+        // v117: форма из «Оформления»: капля — остриём в столицу; круг, кольцо, ромб, флаг, звёздочка — по центру столицы
+        const isDrop = shp === 'drop', mr = 8.5 * s + (shp === 'flag' ? 1.5 * s : 0);
+        posed(it.x, it.y, pinPose([it.pin]), isDrop, () => isDrop ? placeDrop(ctx, it.x, it.y, s) : shapeMark(ctx, it.x, it.y, mr, { iso: it.pin.iso }));
         if (live) {
-          boxes.push([it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1]);
-          drawn.push({ x: it.x, y: it.y - 17 * s, tip: [it.x, it.y, s], pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
+          const e = mr + 3;
+          boxes.push(isDrop ? [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1] : [it.x - e, it.y - e, it.x + e, it.y + e]);
+          drawn.push({ x: it.x, y: isDrop ? it.y - 17 * s : it.y, tip: [it.x, it.y, s], pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
           // v90: у открытой страны капля стоит на месте столицы-города — подписываем город, как его точку
           if (it.open && it.pin.label) lab.push({ x: it.x, y: it.y, pin: { label: it.pin.label, prio: 2 } });
         }
@@ -739,8 +825,8 @@ export class Globe {
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
         posed(it.x, it.y, pinPose([it.pin]), false, () => {
-          if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
-          cityDot(ctx, it.x, it.y, sz, 1.5);
+          if (it.pin.photo && !shpOn) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
+          cityMark(ctx, it.x, it.y, sz + (it.pin.photo && shpOn ? 1.6 : 0), 1.5, it.pin.iso);
         });
         const e = it.r + 0.5;
         if (live) {
@@ -764,7 +850,8 @@ export class Globe {
         if (hb && p.x + 10 > hb[0] && p.x - 10 < hb[2]) ha = Math.max(0, Math.min(1, (p.y - 26 - hb[3]) / 16));
         if (ha <= 0) continue;
         ctx.globalAlpha = aWish * ha;
-        placeDrop(ctx, p.x, p.y, 0.85, WISH, G.pinEdge);
+        if (shp === 'drop') placeDrop(ctx, p.x, p.y, 0.85, TH.wish, G.pinEdge, true);
+        else shapeMark(ctx, p.x, p.y - 7, 7.2, { fill: TH.wish, colored: true, iso: w.iso });   // v117: «Хочу» — форма из «Оформления», цвет маршрутов
         ctx.globalAlpha = aWish;
         if (ha >= 1) wishAt.push({ x: p.x, y: p.y, w });
         if (aWish >= 0.5 && ha >= 0.5) {

@@ -71,8 +71,71 @@ export const T = {
   },
 };
 
+// ——— v117 «Оформление» (консилиум customize.md, вариант В): дом и акцент, маршруты, пины, форма пина — из готового набора.
+// BRAND — нетронутый Фиолет: иконка приложения и картинки «Поделиться» (cards.js) всегда в бренде.
+const clone = (o) => JSON.parse(JSON.stringify(o));
+export const BRAND = clone(T);
+// 8 проверенных цветов. Ступени, как у Фиолета: base — заливка и знаки на карте; ink — светлая для текста и линий на тёмном
+// (≥ 6 : 1 к шторке #191C23, ≥ 5,3 : 1 к карточке); deep — знак на заливке (домик в маяке, текст на заливке, ≥ 4,6 : 1);
+// tile / press / text — кнопка «+ Страны» и переключатели: белый текст ≥ 4,5 : 1, а где белый не проходит и на сильно
+// затемнённой плитке (Мята, Лайм, Янтарь) — заливка самим цветом и тёмный текст (≥ 7 : 1). Проверка — tests в review v117.
+export const SWATCH = {
+  violet: { name: 'Фиолет', base: '#9B6BFF', ink: '#AB83FF', deep: '#24193B', label: '#A47AFF', tile: '#8656F0', press: '#7446E0', text: '#FFFFFF' },
+  sapphire: { name: 'Сапфир', base: '#4C8DFF', ink: '#699FFF', deep: '#13223D', tile: '#3A6FDB', press: '#3565C6', text: '#FFFFFF' },
+  azure: { name: 'Лазурь', base: '#33C6F0', ink: '#54CFF2', deep: '#0E2D3A', tile: '#0E7EA3', press: '#0D7294', text: '#FFFFFF' },
+  mint: { name: 'Мята', base: '#2ED3A3', ink: '#4FDAB2', deep: '#0D302A', tile: '#2ED3A3', press: '#2ABF94', text: '#0D302A' },
+  lime: { name: 'Лайм', base: '#A8E05A', ink: '#B6E574', deep: '#26321C', tile: '#A8E05A', press: '#98CA52', text: '#26321C' },
+  amber: { name: 'Янтарь', base: '#FFB23F', ink: '#FFBE5E', deep: '#372916', tile: '#FFB23F', press: '#E6A13A', text: '#372916' },
+  coral: { name: 'Коралл', base: '#FF6B57', ink: '#FF8372', deep: '#371B1B', tile: '#C24B3B', press: '#AF4436', text: '#FFFFFF' },
+  rose: { name: 'Роза', base: '#FF5FA8', ink: '#FF79B6', deep: '#37192B', tile: '#CC3F84', press: '#B83978', text: '#FFFFFF' },
+};
+export const SWATCH_ORDER = ['violet', 'sapphire', 'azure', 'mint', 'lime', 'amber', 'coral', 'rose'];
+// палитры: одно касание — дом, акцент и маршруты («как дом»); пины и форма остаются
+export const PRESETS = ['violet', 'mint', 'sapphire', 'coral', 'amber', 'rose'];
+export const SHAPES = [['drop', 'Капля'], ['circle', 'Круг'], ['ring', 'Кольцо'], ['diamond', 'Ромб'], ['flag', 'Флаг страны'], ['star', 'Звёздочка']];
+export const PIN_LIGHT = '#F4F6FA';
+export const LOOK_KEY = 'world-look';   // только этот телефон: в резервную копию не входит (store.js копирует свои ключи)
+const LOOK0 = { home: 'violet', route: 'home', pin: 'light', shape: 'drop' };
+export const look = { ...LOOK0 };
+// приводит к допустимому: маршрут цвета дома — это «как дом»; пины цвета дома — светлые (дом не теряется среди пинов)
+function normLook(l) {
+  const o = { ...LOOK0 };
+  if (l && SWATCH[l.home]) o.home = l.home;
+  if (l && (l.route === 'home' || SWATCH[l.route])) o.route = l.route === o.home ? 'home' : l.route;
+  if (l && (l.pin === 'light' || SWATCH[l.pin])) o.pin = l.pin === o.home ? 'light' : l.pin;
+  if (l && SHAPES.some(s => s[0] === l.shape)) o.shape = l.shape;
+  return o;
+}
+export const lookPreset = (l = look) => l.route === 'home' && PRESETS.includes(l.home) ? l.home : null;
+export const isDefaultLook = (l = look) => l.home === LOOK0.home && l.route === LOOK0.route && l.pin === LOOK0.pin && l.shape === LOOK0.shape;
+export const routeKey = (l = look) => l.route === 'home' ? l.home : l.route;
+const lookFns = new Set();
+export const onLook = (fn) => { lookFns.add(fn); return () => lookFns.delete(fn); };
+// перекрашивает T на месте (globe.js, app.js, tabbar читают токены при рисовании) и переменные CSS
+function paint() {
+  const H = SWATCH[look.home], R = SWATCH[routeKey()], P = look.pin === 'light' ? null : SWATCH[look.pin];
+  Object.assign(T.accent, { base: H.base, ink: H.ink, deep: H.deep, label: H.label || H.ink, tile: H.tile, soft: rgba(H.base, 0.16), glow: H.base });
+  T.text.onAccent = H.deep;
+  Object.assign(T.act, { bg: H.tile, press: H.press, text: H.text });
+  T.progress.fill = H.ink;
+  T.wish = R.ink; T.pathRoute.color = R.ink;
+  Object.assign(T.globe, {
+    home: H.base, homeGlyph: H.deep, routeGlow: R.base,
+    pin: P ? P.base : PIN_LIGHT, pinColored: !!P, dropDot: P ? '#FFFFFF' : H.base,
+    clusterRing: P ? P.base : BRAND.globe.clusterRing, shape: look.shape,
+  });
+  if (typeof document !== 'undefined') cssVars();
+}
+export function setLook(patch, { save = true } = {}) {
+  Object.assign(look, normLook({ ...look, ...patch }));
+  paint();
+  if (save) { try { isDefaultLook() ? localStorage.removeItem(LOOK_KEY) : localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch { } }
+  for (const f of lookFns) { try { f(look); } catch (e) { console.warn(e); } }
+}
+export const resetLook = () => setLook({ ...LOOK0 });
+
 // ——— CSS: те же токены переменными (через CSSOM — CSP style-src 'self' это разрешает)
-if (typeof document !== 'undefined') {
+function cssVars() {
   const s = document.documentElement.style, t = T;
   const V = {
     '--night-0': t.night.bg, '--night-1': t.night.bg, '--night-top': t.night.bgTop,
@@ -92,7 +155,10 @@ if (typeof document !== 'undefined') {
     '--frost': t.globe.frost,
     '--act-bg': t.act.bg, '--act-press': t.act.press, '--act-ink': t.act.text,
     '--progress': t.progress.fill, '--progress-track': t.progress.track,
+    '--tile-share': t.tiles.share, '--tb-accent': t.accent.ink,   // v117: плитка «Поделиться паспортом» — всегда Фиолет; меню — акцент оформления
   };
   for (const k in V) s.setProperty(k, V[k]);
   const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.setAttribute('content', t.night.bg);
 }
+// v117: своё оформление — до первой отрисовки (заставка уже в выбранных цветах)
+{ let saved = null; try { saved = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); } catch { } Object.assign(look, normLook(saved)); paint(); }

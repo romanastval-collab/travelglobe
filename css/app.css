@@ -12,7 +12,7 @@
   --sky: #AB83FF; --wish: #AB83FF; --pin: #F4F6FA; --pin-edge: #05070C; --home: #9B6BFF; --danger: #FF6B6B; --danger-bg: rgba(255,107,107,.14);
   /* Фиолет и его ступени: заливка / светлая (текст на тёмном) / тёмная (текст на заливке) / плитка «Поделиться» */
   --accent: #9B6BFF; --accent-ink: #AB83FF; --accent-deep: #24193B; --accent-label: #A47AFF; --accent-tile: #8656F0; --accent-soft: rgba(155,107,255,.16); --on-accent: #24193B;
-  --tile-me: #4F78B8; --tile-records: #2F9A7E; --tile-data: #66758C; --tile-home: #3E8AA6;
+  --tile-share: #8656F0; --tile-me: #4F78B8; --tile-records: #2F9A7E; --tile-data: #66758C; --tile-home: #3E8AA6;
   --glass: rgba(20,22,28,.8); --glass-solid: rgba(20,22,28,.96); --pill: rgba(0,0,0,.42); --btn-glass: rgba(40,44,54,.72); --frost: #EAF1FA;
   /* v113: «+ Страны» (вариант В) и прогресс — фиолетовые */
   --act-bg: #8656F0; --act-press: #7446E0; --act-ink: #FFFFFF; --progress: #AB83FF; --progress-track: rgba(255,255,255,.16);
@@ -985,7 +985,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .prof-records .lead.chip { background: var(--tile-records); }
 .prof-data .lead.chip { background: var(--tile-data); }
 .prof-install .lead.chip { background: var(--tile-home); }
-.prof-share .lead.chip { background: var(--accent-tile); }
+.prof-share .lead.chip { background: var(--tile-share, #8656F0); }
 .prof-row > .dot { background: var(--accent); }
 .prof-row.danger .lead.chip { background: var(--danger-bg); color: var(--danger); }
 
@@ -1020,7 +1020,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .prof-records .lead.chip { background: var(--tile-records); }
 .prof-data .lead.chip { background: var(--tile-data); }
 .prof-install .lead.chip { background: var(--tile-home); }
-.prof-share .lead.chip { background: var(--accent-tile); }
+.prof-share .lead.chip { background: var(--tile-share, #8656F0); }
 .prof-row.danger .lead.chip { background: var(--danger-bg); color: var(--danger); }
 .prof-share.off { opacity: .45; }
 .prof-rows .row + .row::before { left: 60px; }
@@ -1067,3 +1067,51 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .ring svg { display: block; }
 .ring .trk { stroke: var(--progress-track); }
 .ring .arc { stroke: var(--progress); }
+/* v117: «Оформление» (консилиум customize.md, вариант В). Кружки-образцы: цвет задаётся через CSSOM (style.background) */
+.sw { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 40px; padding: 5px 0 3px; border-radius: 12px; }
+.sw .sw-dot { position: relative; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); transition: transform .15s var(--ease); }
+.sw.on .sw-dot { box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), 0 0 0 2.5px var(--sheet), 0 0 0 4.5px var(--ink); }
+.sw:active .sw-dot { transform: scale(.9); }
+.sw .sw-l { font-size: 11px; line-height: 14px; color: var(--ink-3); white-space: nowrap; }
+.sw.on .sw-l { color: var(--ink); font-weight: 600; }
+.sw:disabled { opacity: .3; cursor: default; }
+.sw:focus-visible, .shp:focus-visible, .pc-more:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
+.preset-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
+.preset-row .sw .sw-dot { width: 34px; height: 34px; }
+.preset-row.small .sw { min-height: 36px; padding: 4px 0; }
+.preset-row.small .sw .sw-dot { width: 26px; height: 26px; }
+.popover .pop-colors { padding: 2px 4px 2px; }
+.popover .pc-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; min-height: 32px; }
+.popover .pc-head .t { font-size: 16px; line-height: 20px; }
+.popover .pc-more { display: inline-flex; align-items: center; gap: 2px; width: auto; min-height: 32px; padding: 0 2px 0 8px; font-size: 14px; color: var(--ink-2); border-radius: 10px; }
+.popover .preset-row .sw { flex-direction: column; gap: 0; padding: 4px 0; border-radius: 12px; justify-content: center; }
+.popover .preset-row .sw:active { background: none; }
+.popover .pc-more .chev { display: inline-flex; color: var(--ink-3); }
+/* шторка: без затемнения — глобус сверху и есть превью; касания по глобусу проходят (вращать можно) */
+.modal.look { pointer-events: none; }
+.modal.look .panel { pointer-events: auto; background: var(--sheet); box-shadow: 0 -1px 0 var(--sheet-edge), 0 -12px 30px rgba(0,0,0,.45); max-height: calc(100% - var(--sat) - 120px); }
+.modal.look .mh .x.r { color: var(--accent-ink); }
+.modal.look .lk-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 16px calc(var(--sab) + 18px); }
+.lk-sec { margin: 12px 2px 6px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.lk-sec:first-child { margin-top: 2px; }
+.lk-row { margin-top: 6px; padding: 8px 8px 4px; background: var(--night-2); border-radius: var(--r-card); }
+.lk-row + .lk-row { margin-top: 8px; }
+.lk-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 4px 2px; }
+.lk-h .t { font-size: 14px; font-weight: 500; color: var(--ink); }
+.lk-h .v { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lk-row .sw-line { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.lk-row .sw-line .sw .sw-dot { width: 28px; height: 28px; }
+.lk-row.off .lk-h .v { color: var(--ink-2); }
+.shape-line { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 4px 0 4px; }
+.shp { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 12px; background: var(--night-3); }
+.shp.on { background: var(--night-4); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.shp:active { opacity: .6; }
+.lk-note { margin: 12px 4px 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); text-align: center; }
+.lk-note.warn { color: var(--ink-2); }
+@media (max-width: 359px) { .lk-row .sw-line .sw .sw-dot { width: 24px; height: 24px; } .preset-row .sw .sw-dot { width: 30px; height: 30px; } .modal.look .lk-body { padding-left: 10px; padding-right: 10px; } .shape-line { gap: 4px; } }
+body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibility: hidden; }
+/* Настройки → «Оформление»: три точки текущих цветов (дом, маршруты, пины) */
+.prof-look .lead.chip { background: var(--accent-tile); color: var(--act-ink); }
+.look-dots { display: inline-flex; gap: 5px; align-items: center; }
+.look-dots i { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.look-dots i.flag { background: linear-gradient(90deg, #2E9E57 0 33%, #F4F6FA 33% 66%, #D9453F 66%); }

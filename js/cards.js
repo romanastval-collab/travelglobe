@@ -2,8 +2,10 @@
 // v59 (решение Романа, вопрос 5 Б): все четыре — одно семейство по образцу паспорта: холст 1000×1520 «документ в рамке»
 // (кромка-пластик, глянец, перфорация), без прозрачных полей (Telegram заливает прозрачность белым — v42).
 // Страна, город и «Советы» — с общим подвалом: линия, янтарное «World» антиквой слева, справа год / координаты / кто советует.
-import { Globe, cityDot, placeDrop, placeCluster } from './globe.js';
-import { T, rgba as trgba } from './theme.js';   // v107: карточки — те же токены, что приложение
+import { Globe, cityDot as cityDot0, placeDrop as placeDrop0, placeCluster, inBrand } from './globe.js';
+// v107: карточки — те же токены, что приложение; v117: всегда бренд Фиолет (BRAND), а не «Оформление» этого телефона
+import { BRAND as T, rgba as trgba } from './theme.js';
+const cityDot = (...a) => inBrand(() => cityDot0(...a)), placeDrop = (...a) => inBrand(() => placeDrop0(...a));
 import { flag, allYears, firstYear, plural, CONTINENTS, isTransit } from './store.js';
 
 const W = 1000, H = 1520;   // = PW×PH паспорта
@@ -84,7 +86,7 @@ function drawGlobe(ctx, { rings, store, cx, cy, R, lon, lat, k = 1, selected = n
     g.pins = [];
     for (const c of store.all) if (c.status !== 'wish') for (const x of c.cities) g.pins.push({ lon: x.lon, lat: x.lat });
   }
-  g.render();
+  inBrand(() => g.render());
   if (ph) ctx.drawImage(ph, cx - size / 2, cy - size / 2);
   ctx.drawImage(cv, cx - size / 2, cy - size / 2);
   freeCanvas(ph, cv);
@@ -156,7 +158,7 @@ function countryMap(ctx, { co, store, rings, R, lon, lat, cx, cy, photo, small, 
   g.styles = mapStyles(store.all.filter(x => x.id !== co.id));
   g.showLabels = false; g.noPins = true;
   if (snap) g.textured = 'day';
-  g.render();
+  inBrand(() => g.render());
   if (snap) ctx.drawImage(snap, 0, 0);
   ctx.drawImage(cv, 0, 0);
   freeCanvas(snap, cv);
@@ -515,7 +517,7 @@ export async function cityCard({ country: co, city: x, store, rings, photoBlob, 
     g.lo = rings; g.hi = rings; g.resize(W, top, W / 2, cy, R); g.k = 1;
     g.styles = mapStyles(store.all); g.selected = co.id; g.showLabels = false;
     if (snap) g.textured = 'day';
-    g.pins = []; g.render(); ctx.drawImage(cv, 0, 0); freeCanvas(snap, cv);
+    g.pins = []; inBrand(() => g.render()); ctx.drawImage(cv, 0, 0); freeCanvas(snap, cv);
     cityDot(ctx, W / 2, cy, 13, 5);
     ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(4, 5, 8,0.9)'; ctx.lineJoin = 'round';
     const lab = ellipsis(ctx, x.name, ctx.font, W / 2 - 30 - 40); ctx.font = `600 34px ${SANS}`;   // v72: подпись у пина — до края
@@ -584,7 +586,7 @@ function tipsMap(ctx, { co, city, places, store, rings, photo, s, MH }) {
   g.lo = rings; g.hi = rings; g.resize(mw, mh, cx * s, cy * s, R * s); g.k = 1;
   g.styles = mapStyles(store.all.filter(o => o.id !== co.id)); g.showLabels = false; g.noPins = true;
   if (snap) g.textured = 'day';
-  g.render();
+  inBrand(() => g.render());
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, MH); ctx.clip();
   if (snap) ctx.drawImage(snap, 0, 0, PW, MH);
   ctx.drawImage(cv, 0, 0, PW, MH);
