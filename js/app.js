@@ -1,4 +1,4 @@
-import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT } from './theme.js';
+import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '127';
+const VERSION = '128';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -529,7 +529,7 @@ async function runIntro() {
     const lon0i = endLon + 16, lat0i = Math.max(-40, home.lat - 40);
     globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
-    const sunOn = earth && earth.mode === 'day';
+    const sunOn = earth && earth.mode === 'day' && !earth.light;   // v125: в светлой теме восхода нет — шар сразу дневной
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
     // v106: ночь на Земле — с первого кадра, а не с первого шага часов заставки (раньше 0,1–0,3 с Земля была дневной и гасла)
     if (sunOn) earth.sunrise = [0.75, 0.66, -1.1];
@@ -558,7 +558,7 @@ async function runIntro() {
         // маршруты — когда свет дошёл до дома; гаснут с переездом
         drawIntroArcs(ctx, routes, Math.max(0, (t - 1080) / 1.5), dpr, 1 - seg01(t, IT.M0, IT.M0 + 750), cfg);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawSunrise(ctx, t, dpr);
+        if (sunOn) drawSunrise(ctx, t, dpr);
         // дом вспыхивает, когда до него доходит свет: кольцо и тёплый ореол (сама точка — на глобусе, сквозь вырез)
         const hm = store.data.home, hp = hm ? globe.project(hm.lon, hm.lat) : null;
         if (hp && hp.visible) {
@@ -626,10 +626,26 @@ function recreateEarth() {
   if (maskCanvas) earth.setMask(maskCanvas);
   setMapMode(mode, false);
 }
+// v125: снимки по теме. Тёмная — как было (ночь 4096, день 4096, маска воды). Светлая — запечённый «Голубой мрамор» (img/earth-day-marble.webp,
+// 4096, дневной тон уже посчитан) и на «Дне и ночи» ночной снимок; маска воды не нужна (вода — по цвету мрамора). Снимки другой темы
+// отпускаются сразу: два набора по ≈32 МБ видеопамяти iOS не держит. Мрамор грузится только в светлой теме
+const MARBLE_URL = 'img/earth-day-marble.webp';
+function setLightTextures(mode) {
+  earth.mode = mode;
+  for (const m of ['day', 'water', 'night2k']) earth.release(m);
+  if (mode !== 'night') earth.release('night');
+  if (mode === 'scheme') { earth.release('marble'); return; }
+  const ps = [earth.load('marble', MARBLE_URL)];
+  if (mode === 'night') ps.push(earth.load('night', 'img/earth-night.jpg'));
+  earthReady = Promise.all(ps).then(() => { globe.dirty = true; });
+}
 function setMapMode(mode, announce = true) {
   if (!earth && mode !== 'scheme') mode = 'scheme';
   try { localStorage.setItem('world-map', mode); } catch { }
-  if (earth) {
+  if (earth) earth.light = isLight();
+  if (earth && earth.light) setLightTextures(mode);
+  else if (earth) {
+    earth.release('marble');
     earth.mode = mode;
     const url = { night: 'img/earth-night.jpg', day: 'img/earth-day.jpg' }[mode];
     if (url) earthReady = earth.load(mode, url).then(() => { globe.dirty = true; });
@@ -647,12 +663,14 @@ function setMapMode(mode, announce = true) {
 // пины; у всех один набор из 8 проверенных цветов (theme.js SWATCH), у пинов ещё «светлые». Палитр больше нет.
 // Хранится в localStorage 'world-look' — только этот телефон, в копию не входит.
 const lookUI = { root: null, body: null, close: null };
-const swName = (k) => k === 'light' ? 'светлые' : SWATCH[k].name;
+// v125: стандартные пины в светлой теме тёмные (тело #22304D, белый кант) — так и называются, и образец такой же
+const pinStd = () => isLight() ? '#22304D' : PIN_LIGHT;
+const swName = (k) => k === 'light' ? (isLight() ? 'тёмные' : 'светлые') : SWATCH[k].name;
 const shapeName = (k) => (SHAPES.find(s => s[0] === k) || SHAPES[0])[1];
 // кружок-образец: kind — color (один из 8) или light (светлые пины)
 function swatch(kind, key, on, onTap, { label, sub, dim } = {}) {
   const dot = h('span', { class: 'sw-dot', 'aria-hidden': 'true' });
-  dot.style.background = kind === 'light' ? PIN_LIGHT : SWATCH[key].base;
+  dot.style.background = kind === 'light' ? pinStd() : SWATCH[key].base;
   return h('button', { type: 'button', class: 'sw' + (on ? ' on' : '') + (label ? ' lab' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false',
     'aria-label': sub ? `${sub}: ${label || swName(key)}` : label || swName(key), 'data-k': (sub ? sub + ':' : '') + key, disabled: dim || null,
     onclick: () => { haptic(); onTap(); } }, dot, label ? h('span', { class: 'sw-l' }, label) : null);
@@ -674,7 +692,7 @@ const lkHead = (title, sub, right) => h('div', { class: 'lk-hd' },
   h('span', { class: 'tx' }, h('span', { class: 't' }, title), h('span', { class: 's' }, sub)), right || null);
 // значок формы — тем же цветом, что пины на глобусе
 function shapeIcon(k) {
-  const f = look.pin === 'light' ? PIN_LIGHT : SWATCH[look.pin].base, e = '#05070C', ring = look.pin === 'light' ? '' : ` stroke="#FFFFFF" stroke-width="1.4"`;
+  const f = look.pin === 'light' ? pinStd() : SWATCH[look.pin].base, e = isLight() ? '#22304D' : '#05070C', ring = look.pin === 'light' ? '' : ` stroke="#FFFFFF" stroke-width="1.4"`;
   const body = {
     drop: `<path d="M12 21.5s-6.2-5.8-6.2-10.6a6.2 6.2 0 0 1 12.4 0c0 4.8-6.2 10.6-6.2 10.6z" fill="${f}" stroke="${e}" stroke-width="1.3"/><circle cx="12" cy="10.8" r="2.3" fill="${TH.globe.dropDot}" stroke="${e}" stroke-width=".8"/>`,
     circle: `<circle cx="12" cy="12" r="6.4" fill="${e}"/><circle cx="12" cy="12" r="5.2" fill="${f}"${ring}/>`,
@@ -689,6 +707,8 @@ function shapeIcon(k) {
 // Пины (формы + светлые + 8) — каждый блок одной карточкой · «Сбросить» (дом, маршруты, пины, форма; не акцент).
 // превью — готовые глобусы (img/prev-*.webp, 240 px): ортографическая проекция тех же текстур, Европа и Африка
 const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Схема', 'img/prev-scheme.webp']];
+// v125: в светлой теме — светлые шары «Голубого мрамора» (снято в лаборатории на 16:30 UTC; ночь на превью статичная)
+const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : img;
 function lookContent() {
   const curMap = earth ? earth.mode : 'scheme';
   const amberNight = earth && earth.mode === 'night' && [look.home, look.route, look.pin].includes('amber');
@@ -697,7 +717,7 @@ function lookContent() {
     const on = k === curMap, off = !earth && k !== 'scheme';
     return h('button', { type: 'button', class: 'map-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'map:' + k,
       'aria-label': 'Карта: ' + t, disabled: off || null, onclick: () => { haptic(); if (k !== (earth ? earth.mode : 'scheme')) { setMapMode(k, false); refreshLook(); } } },
-      h('span', { class: 'mc-globe ' + k, style: `background-image:url(${img})`, 'aria-hidden': 'true' }),
+      h('span', { class: 'mc-globe ' + k, style: `background-image:url(${mapPrev(k, img)})`, 'aria-hidden': 'true' }),
       h('span', { class: 'mc-t' }, t));
   }));
   // 3) Маршруты — переключатель (pathRoutes.on, 'world-path-routes') и цвет
@@ -784,17 +804,18 @@ function lookTile() {
   const A = SWATCH[look.accent], dot = h('i'); dot.style.background = A.base;
   return profTile('look', 'Оформление', `акцент ${A.name}`, () => openProfPage('look'), { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, A.name) });
 }
-// v120: Настройки → «Оформление» — акцент приложения (8 цветов) и тема. Светлая тема и «Как в системе» — в разработке: видны, недоступны
+// v120: Настройки → «Оформление» — акцент приложения (8 цветов) и тема. v125: три темы работают (светлая — «Голубой мрамор»)
 function lookPageContent() {
   const A = SWATCH[look.accent];
   const acc = h('div', { class: 'acc-grid', role: 'radiogroup', 'aria-label': 'Акцент' },
     SWATCH_ORDER.map(k => swatch('color', k, look.accent === k, () => setLook({ accent: k }), { label: SWATCH[k].name, sub: 'Акцент' })));
-  const THEMES = [['dark', 'Тёмная', true], ['light', 'Светлая', false], ['auto', 'Как в системе', false]];
+  // v125: «Как в системе» следует prefers-color-scheme и переключается на лету (theme.js); хранится в localStorage 'world-theme'
+  const THEMES = [['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в системе']];
+  const ti = Math.max(0, THEMES.findIndex(x => x[0] === themePref));
   const theme = h('div', { class: 'seg three theme-seg', role: 'radiogroup', 'aria-label': 'Тема' },
-    h('span', { class: 'thumb', 'aria-hidden': 'true' }),
-    THEMES.map(([k, t, ok]) => h('button', { type: 'button', class: ok ? 'on' : 'soon', role: 'radio', 'aria-checked': ok ? 'true' : 'false', 'data-k': 'theme:' + k,
-      'aria-disabled': ok ? null : 'true', 'aria-label': ok ? `Тема: ${t}` : `Тема: ${t} — скоро`,
-      onclick: () => { haptic(); if (!ok) toast('Светлая тема скоро появится', 2500); } }, h('span', { class: 'st' }, t), ok ? null : h('span', { class: 'soon-l' }, 'скоро'))));
+    h('span', { class: 'thumb', 'aria-hidden': 'true', style: `transform:translateX(${ti * 100}%)` }),
+    THEMES.map(([k, t]) => h('button', { type: 'button', class: k === themePref ? 'on' : null, role: 'radio', 'aria-checked': k === themePref ? 'true' : 'false', 'data-k': 'theme:' + k,
+      'aria-label': `Тема: ${t}`, onclick: () => { haptic(); if (k !== themePref) switchTheme(k); } }, h('span', { class: 'st' }, t))));
   return [
     h('div', { class: 'sub-head' },
       backBtn(() => openProfPage(null)),
@@ -815,6 +836,27 @@ onLook(() => {
   if (store) renderSheet();
   if (ui.tab === 'profile' && ui.profPage === 'look') renderProfile();   // v120: страница «Оформление» — отметка акцента
 });
+// v125: смена темы — фон плавно сменяется за 0,3 с. View Transitions (iOS 18+, Chrome): снимок старого экрана растворяется в новом;
+// новый кадр — когда догрузился снимок Земли новой темы (не дольше 0,8 с). Без них — слой цвета старого фона гаснет поверх.
+// prefers-reduced-motion — сразу, без анимации. Смена «Как в системе» на лету идёт тем же путём (themeFade из onTheme не нужен: фон CSS)
+function switchTheme(k) { themeFade(() => setTheme(k)); }
+function themeFade(apply) {
+  const was = isLight();
+  if ((RMQ && RMQ.matches) || document.hidden) { apply(); return; }
+  if (document.startViewTransition) {
+    try {
+      document.startViewTransition(async () => { apply(); if (isLight() !== was) await Promise.race([earthReady, wait(800)]); });
+      return;
+    } catch { }
+  }
+  const old = getComputedStyle(document.body).backgroundColor, f = h('div', { class: 'theme-fade', 'aria-hidden': 'true' });
+  f.style.backgroundColor = old;
+  document.body.append(f);
+  apply();
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.classList.add('go'); setTimeout(() => f.remove(), 400); }));
+}
+// светлая ↔ тёмная (в том числе «Как в системе» на лету): снимки Земли своей темы; превью шторки и меню перерисует onLook
+onTheme(() => { if (earth) setMapMode(earth.mode, false); if (globe) globe.dirty = true; });
 function cycleMapMode() {
   const order = earth ? ['night', 'day', 'scheme'] : ['scheme'];
   const cur = earth ? earth.mode : 'scheme';
@@ -4012,16 +4054,16 @@ async function earthSnapshot() {
     await earth.load('day', 'img/earth-day.jpg');
     if (!earth.ready.day) return null;
     return (w, hh, R, lon, lat, cx = w / 2, cy = hh / 2) => {
-      const prevMode = earth.mode;
+      const prevMode = earth.mode, prevLight = earth.light;
       try {
-        earth.mode = 'day';
+        earth.mode = 'day'; earth.light = false;   // v125: карточки — в бренде, и в светлой теме тоже
         earth.resize(w, hh, 1);
         earth.draw({ lon0: lon, lat0: lat, cx, cy, R, flat: false });
         const out = document.createElement('canvas'); out.width = w; out.height = hh;
         out.getContext('2d').drawImage(earth.canvas, 0, 0);
         return out;
       } catch { return null; }
-      finally { earth.mode = prevMode; if (prevMode === 'scheme') earth.release('day'); earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
+      finally { earth.mode = prevMode; earth.light = prevLight; if (prevMode === 'scheme' || prevLight) earth.release('day'); earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
     };
   } catch { return null; }
 }

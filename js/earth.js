@@ -1,7 +1,7 @@
 // Фотореалистичная Земля на WebGL: снимки NASA (ночные огни / Blue Marble), свет, блик на воде, атмосфера.
 // v121: слой «День и ночь» (режим night) — реальный терминатор: днём Blue Marble, ночью огни городов.
 // Рисуется под векторным слоем глобуса (страны, пины) в той же ортографической проекции.
-import { T, vec3 } from './theme.js';
+import { T, BRAND, vec3 } from './theme.js';
 const VS = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
 const FS = `
 precision highp float;
@@ -20,6 +20,8 @@ uniform vec2 ll;           // lon0, lat0 (радианы)
 uniform vec3 cAtm, cRim, cLit, cDawn;   // v107: цвета из токенов (theme.js): ореол, кайма, огни своих стран, рассвет
 uniform sampler2D texD;   // v121: «День и ночь» — дневной снимок для освещённой стороны
 uniform vec4 sun;         // v121: xyz — направление на Солнце (земные координаты: x — 0° д., z — Северный полюс), w: 1 — включено
+uniform float lt;         // v125: 1 — светлая тема «Голубой мрамор» (texD — запечённый снимок img/earth-day-marble.webp)
+uniform vec3 cNightL;     // v125: ночная сторона «Дня и ночи» в светлой теме — сумеречная синева
 const float PI = 3.14159265;
 const vec3 WARM = vec3(1.0, 0.56, 0.28);   // v121: тёплая кромка рассвета/заката
 void main() {
@@ -55,6 +57,37 @@ void main() {
     n = vec3(p.x, p.y, z);
     wv = vec3(X, Y, Z);
     rim = pow(1.0 - z, 2.2);
+  }
+  if (lt > 0.5 && sunrise.x < 0.5) {
+    // v125: светлая тема «Голубой мрамор». Дневной тон (глубокий синий океан со светлым шельфом, суша — экспозиция, вибранс, чёткость,
+    // поправка маски воды у берега) запечён заранее (bake_marble.py → img/earth-day-marble.webp): в лаборатории это было 11–16 выборок
+    // на пиксель, теперь 1 на «Спутнике» и 3 на «Дне и ночи» (снимок, огни, маска своих стран). Здесь — только то, что зависит от вида:
+    // объём, блик на воде, дымка края, ночь и терминатор
+    vec3 L = normalize(vec3(-0.45, 0.55, 0.7));
+    float diff = mix(max(dot(n, L), 0.0), 0.82, flat1);
+    vec3 dc = texture2D(texD, uv).rgb;
+    float wtr = smoothstep(0.12, 0.25, dc.b - dc.r);   // вода — по самому снимку: океан синий, суша и снег нет (маска воды не нужна)
+    dc *= mix(1.0, 0.64 + 0.44 * diff, 0.85 - 0.85 * flat1);   // мягкий свет: край не чёрный, а уходит в голубую дымку
+    vec3 H2 = normalize(L + vec3(0.0, 0.0, 1.0));
+    dc += (1.0 - flat1) * wtr * pow(max(dot(n, H2), 0.0), 48.0) * 0.26 * clamp(1.6 - R / (dpr * 300.0), 0.0, 1.0) * vec3(0.95, 0.98, 1.0);
+    dc = mix(dc, cRim, (1.0 - flat1) * pow(1.0 - n.z, 1.6) * glow.z);
+    if (mode < 0.5) {
+      // ночь — глубокая сумеречная синева (суша и вода различимы: под ней 36 % дневного тона); огни тёплые, по красному каналу
+      // (у ночного снимка суша подложена синим), в своих странах ярче; у терминатора — тёплая полоса заката
+      vec3 nl = texture2D(tex, uv).rgb;
+      float mine = (hasMask > 0.5 ? texture2D(mask, uv).r : 1.0) * (1.0 - plans);
+      float lm = dot(dc, vec3(0.299, 0.587, 0.114));
+      vec3 nc = mix(dc * 0.36, cNightL * (0.86 + 0.6 * lm), 0.62);
+      nc = mix(nc, cNightL * 0.80, wtr * 0.30);
+      nc += vec3(1.0, 0.80, 0.46) * smoothstep(0.05, 0.30, nl.r) * 1.6 * mix(1.1, 1.35, mine) + vec3(1.0, 0.62, 0.28) * smoothstep(0.03, 0.22, nl.r) * 0.24;
+      if (sun.w < 0.5) dc = nc;
+      else {
+        float cz = dot(wv, sun.xyz);
+        dc = mix(nc, dc, smoothstep(-0.16, 0.05, cz)) + vec3(1.0, 0.46, 0.24) * 0.15 * exp(-pow((cz + 0.03) / 0.07, 2.0)) * (1.0 - 0.5 * smoothstep(-0.16, 0.05, cz));
+      }
+    }
+    gl_FragColor = vec4(dc, 1.0);
+    return;
   }
   vec3 col = texture2D(tex, uv).rgb;
   vec3 L = normalize(vec3(-0.45, 0.55, 0.7));
@@ -170,7 +203,7 @@ export class Earth {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll', 'cAtm', 'cRim', 'cLit', 'cDawn', 'texD', 'sun']) this.u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll', 'cAtm', 'cRim', 'cLit', 'cDawn', 'texD', 'sun', 'lt', 'cNightL']) this.u[n] = gl.getUniformLocation(pr, n);
     gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2); gl.uniform1i(this.u.texN, 3); gl.uniform1i(this.u.texD, 4);
     if (this.maskCanvas) this.setMask(this.maskCanvas);
   }
@@ -224,7 +257,11 @@ export class Earth {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  get active() { return this.ok && this.mode !== 'scheme' && !!this.ready[this.mode]; }
+  // v125: light — светлая тема (app.js): «Спутник» — запечённый мрамор (marble), «День и ночь» — ночной снимок + мрамор
+  get active() {
+    if (!this.ok || this.mode === 'scheme') return false;
+    return this.light ? !!this.ready.marble && (this.mode !== 'night' || !!this.ready.night) : !!this.ready[this.mode];
+  }
 
   resize(w, h, dpr) {
     const c = this.canvas, pw = Math.round(w * dpr), ph = Math.round(h * dpr);
@@ -240,7 +277,8 @@ export class Earth {
     if (!this.active) return;
     const d = this.dpr, D2R = Math.PI / 180;
     const l = g.lon0 * D2R, p = g.lat0 * D2R;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[this.mode]);
+    const LT = !!this.light, N = LT ? T.night : BRAND.night;   // v125: тёмная Земля (и снимок для карточек «Поделиться») — всегда в цветах бренда
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LT && this.mode === 'day' ? this.tex.marble : this.tex[this.mode]);
     const hasW = !!this.ready.water;
     if (hasW) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.water); }
     if (this.maskTex) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex); }
@@ -257,15 +295,18 @@ export class Earth {
     gl.uniform4f(this.u.rot, Math.cos(l), Math.sin(l), Math.cos(p), Math.sin(p));
     gl.uniform1f(this.u.mode, this.mode === 'night' ? 0 : 1);
     // v121: «День и ночь» — подсолнечная точка на текущую минуту; пока дневной снимок не догрузился — просто ночь
-    const dOk = this.mode === 'night' && this.ready.day;
-    if (dOk) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex.day); }
+    const dOk = this.mode === 'night' && (LT || this.ready.day);
+    if (LT) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex.marble); }
+    else if (dOk) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex.day); }
     const S = dOk ? sunDir(nowUTC()) : [0, 0, 0];
     gl.uniform4f(this.u.sun, S[0], S[1], S[2], dOk ? 1 : 0);
     gl.uniform1f(this.u.hasWater, hasW ? 1 : 0);
     gl.uniform1f(this.u.flatMap, g.flat ? 1 : 0);
     gl.uniform2f(this.u.ll, l, p);
-    gl.uniform3fv(this.u.cAtm, vec3(T.night.atmShader)); gl.uniform3fv(this.u.cRim, vec3(T.night.rim));
-    gl.uniform3fv(this.u.cLit, vec3(T.night.lit)); gl.uniform3fv(this.u.cDawn, vec3(T.night.dawn));
+    gl.uniform3fv(this.u.cAtm, vec3(N.atmShader)); gl.uniform3fv(this.u.cRim, vec3(N.rim));
+    gl.uniform3fv(this.u.cLit, vec3(N.lit)); gl.uniform3fv(this.u.cDawn, vec3(N.dawn));
+    gl.uniform1f(this.u.lt, LT ? 1 : 0);
+    if (LT) gl.uniform3fv(this.u.cNightL, vec3(N.lg ? N.lg.night : '#2A4182'));
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

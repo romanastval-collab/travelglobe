@@ -80,16 +80,18 @@ export const BRAND = clone(T);
 // tile / press / text — кнопка «+ Страны» и переключатели: белый текст ≥ 4,5 : 1, а где белый не проходит и на сильно
 // затемнённой плитке (Мята, Лайм, Янтарь) — заливка самим цветом и тёмный текст (≥ 7 : 1). Проверка — tests в review v117.
 export const SWATCH = {
-  violet: { name: 'Фиолет', base: '#9B6BFF', ink: '#AB83FF', deep: '#24193B', label: '#A47AFF', tile: '#8656F0', press: '#7446E0', text: '#FFFFFF' },
-  sapphire: { name: 'Сапфир', base: '#4C8DFF', ink: '#699FFF', deep: '#13223D', tile: '#3A6FDB', press: '#3565C6', text: '#FFFFFF' },
-  azure: { name: 'Лазурь', base: '#33C6F0', ink: '#54CFF2', deep: '#0E2D3A', tile: '#0E7EA3', press: '#0D7294', text: '#FFFFFF' },
-  mint: { name: 'Мята', base: '#2ED3A3', ink: '#4FDAB2', deep: '#0D302A', tile: '#2ED3A3', press: '#2ABF94', text: '#0D302A' },
-  lime: { name: 'Лайм', base: '#A8E05A', ink: '#B6E574', deep: '#26321C', tile: '#A8E05A', press: '#98CA52', text: '#26321C' },
-  amber: { name: 'Янтарь', base: '#FFB23F', ink: '#FFBE5E', deep: '#372916', tile: '#FFB23F', press: '#E6A13A', text: '#372916' },
-  coral: { name: 'Коралл', base: '#FF6B57', ink: '#FF8372', deep: '#371B1B', tile: '#C24B3B', press: '#AF4436', text: '#FFFFFF' },
-  rose: { name: 'Роза', base: '#FF5FA8', ink: '#FF79B6', deep: '#37192B', tile: '#CC3F84', press: '#B83978', text: '#FFFFFF' },
+  violet: { lt: '#6A3FD9', name: 'Фиолет', base: '#9B6BFF', ink: '#AB83FF', deep: '#24193B', label: '#A47AFF', tile: '#8656F0', press: '#7446E0', text: '#FFFFFF' },
+  sapphire: { lt: '#1D58C4', name: 'Сапфир', base: '#4C8DFF', ink: '#699FFF', deep: '#13223D', tile: '#3A6FDB', press: '#3565C6', text: '#FFFFFF' },
+  azure: { lt: '#0A6A86', name: 'Лазурь', base: '#33C6F0', ink: '#54CFF2', deep: '#0E2D3A', tile: '#0E7EA3', press: '#0D7294', text: '#FFFFFF' },
+  mint: { lt: '#0D6D51', name: 'Мята', base: '#2ED3A3', ink: '#4FDAB2', deep: '#0D302A', tile: '#2ED3A3', press: '#2ABF94', text: '#0D302A' },
+  lime: { lt: '#476C14', name: 'Лайм', base: '#A8E05A', ink: '#B6E574', deep: '#26321C', tile: '#A8E05A', press: '#98CA52', text: '#26321C' },
+  amber: { lt: '#8C5400', name: 'Янтарь', base: '#FFB23F', ink: '#FFBE5E', deep: '#372916', tile: '#FFB23F', press: '#E6A13A', text: '#372916' },
+  coral: { lt: '#B23019', name: 'Коралл', base: '#FF6B57', ink: '#FF8372', deep: '#371B1B', tile: '#C24B3B', press: '#AF4436', text: '#FFFFFF' },
+  rose: { lt: '#B41E66', name: 'Роза', base: '#FF5FA8', ink: '#FF79B6', deep: '#37192B', tile: '#CC3F84', press: '#B83978', text: '#FFFFFF' },
 };
 export const SWATCH_ORDER = ['violet', 'sapphire', 'azure', 'mint', 'lime', 'amber', 'coral', 'rose'];
+// v125: lt — тёмная ступень для текста, значков и маршрутов в светлой теме (≥ 4,6 : 1 к плашке выбранной вкладки #E2E3E8,
+// ≥ 5,9 : 1 к белому; таблица — light-council.md). base текстом на белом нельзя (1,6–3,5 : 1)
 // v120 (Роман): акцент приложения отдельно от цвета дома. accent — меню, кнопки, переключатели, прогресс, график «Пути»
 // (Настройки → «Оформление»); home — только дом-маяк; route — маршруты; pin — пины («светлые» или цвет); shape — форма пина.
 // Наборы цветов везде одинаковые (8 SWATCH). Цвета глобуса — в шторке «Вид глобуса».
@@ -126,18 +128,89 @@ export const isDefaultLook = (l = look) => isDefaultGlobe(l) && l.accent === LOO
 export const routeKey = (l = look) => l.route;
 const lookFns = new Set();
 export const onLook = (fn) => { lookFns.add(fn); return () => lookFns.delete(fn); };
+// ——— v125: светлая тема «Голубой мрамор» (лаборатория lightlab3, light-globe2.md; выбор Романа — world-sky=marble).
+// world-theme: 'dark' (по умолчанию, ключа нет) | 'light' | 'auto' — «Как в системе» (prefers-color-scheme, переключается на лету).
+// Только этот телефон: в резервную копию не входит. Тёмная тема — ровно как была: светлые значения ложатся поверх только при isLight()
+export const THEME_KEY = 'world-theme';
+export let themePref = 'dark';
+try { const m = localStorage.getItem(THEME_KEY); if (m === 'light' || m === 'auto') themePref = m; } catch { }
+const MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
+export const isLight = () => themePref === 'light' || (themePref === 'auto' && !!MQ && MQ.matches);
+// поверхности и текст — как светлые группы iOS: серый фон, белые ячейки; ink3 #5F6673 — 5,2 : 1 к шторке #F2F3F7, 5,8 : 1 к белому
+const LIGHT = {
+  surface: { sheet: '#F2F3F7', sheetEdge: 'rgba(0,0,0,0.06)', card: '#FFFFFF', raised: '#FFFFFF', plate: '#E8E9EE',
+    line: 'rgba(16,20,30,0.09)', frame: '#D5D8DF', glass: 'rgba(249,249,251,0.82)', glassSolid: 'rgba(249,249,251,0.97)', pill: 'rgba(118,118,128,0.12)',
+    btnGlass: 'rgba(250,250,252,0.78)' },
+  text: { ink: '#0E1116', ink2: '#4A5160', ink3: '#5F6673' },
+  button: { bg: '#0E1116', text: '#FFFFFF' },
+  danger: { base: '#C62F2F', bg: 'rgba(198,47,47,0.10)' },
+};
+// небо, ореол и тень шара. atm — 2D-ореол (стопы от края диска: [радиус в R, цвет, прозрачность]); shadow — [цвет, сила, сдвиг вниз в R, радиус в R];
+// nightL — ночная сторона «Дня и ночи» (сумеречная синева, не чернота). Дневной тон шара запечён в img/earth-day-marble.webp
+const MARBLE = { bg: '#EEF5FC', bgTop: '#CFE3F7', rim: '#BCDCF6', atmShader: '#6FB0EE', nightL: '#2A4182',
+  atm: [[1.0, '#8EC2F0', 0.62], [1.025, '#A9D0F3', 0.40], [1.09, '#C6E0F7', 0.17], [1.3, '#DCEBF9', 0]],
+  shadow: ['#234478', 0.16, 0.09, 1.10] };
+// «Схема» — политический атлас: у каждой страны своя краска из 6 (globe.js, хэш id), свои — та же краска насыщеннее и контур #2F3E5C
+// (свои и чужие различаются не только цветом — для дальтоников контур обязателен). Сиреневого в палитре нет: на нём терялись маршруты
+const SCHEME_MARBLE = { water0: '#CBE7F7', water1: '#86C1E8', land: '#F4EEDC', visited: '#B8CBE4', lived: '#97B1D6', sel: '#8EA4C6', other: '#EDE6D2',
+  edge: 'rgba(92,80,64,0.55)', mineEdge: '#2F3E5C', neutral: '#6F6656', grat: 'rgba(40,90,150,0.13)', shade: 'rgba(30,60,110,0.14)',
+  pal: { other: ['#F6DA8F', '#F5BB98', '#C7DF92', '#E6D2AE', '#F2BCD0', '#B4DCC6'], mine: ['#EEC052', '#EC9A6E', '#A2CA66', '#D3AE72', '#E891AC', '#7AC39F'] } };
+// знаки на светлом шаре: тело пинов и кластеров тёмное, кант белый; свои страны на снимке — белый «иней» на тонкой тёмной подложке
+// (как выделение области в Apple Maps), границы чужих — белые полупрозрачные; подписи тёмные на белой подсветке
+const LIGHT_GLOBE = {
+  frost: '#FFFFFF', frostFill: 0.16, frostLived: 0.28, frostStroke: 0.9, frostUnder: 0.28, frostUnderC: '#0B1F45', frostW: 0.7,
+  border: 'rgba(255,255,255,0.42)', borderNight: 'rgba(255,255,255,0.26)', sel: '#17233D', selUnder: 'rgba(255,255,255,0.85)',
+  pin: '#22304D', pinEdge: '#FFFFFF', cluster: '#22304D', clusterInk: '#FFFFFF', clusterEdge: '#FFFFFF', clusterRing: '#9DB0D0',
+  homeRing: '#FFFFFF', homeHalo: '#FFFFFF', neutral: '#66718A', routeCore: '#FFFFFF', routeUnder: 'rgba(255,255,255,0.8)',
+  label: '#141A26', labelHalo: 'rgba(255,255,255,0.92)',
+};
+function applyTheme() {
+  // сначала — тёмные значения бренда (переключение на лету), затем светлые поверх
+  for (const k of ['night', 'surface', 'text', 'button', 'danger']) Object.assign(T[k], clone(BRAND[k]));
+  T.night.stars = true; T.night.shadow = null; T.night.lg = null;
+  T.progress.track = BRAND.progress.track;
+  T.globe.scheme = clone(BRAND.globe.scheme);
+  for (const k in LIGHT_GLOBE) T.globe[k] = BRAND.globe[k];
+  T.globe.frostUnderC = null; T.globe.frostW = 1;
+  if (!isLight()) return;
+  Object.assign(T.surface, LIGHT.surface); Object.assign(T.text, LIGHT.text); Object.assign(T.button, LIGHT.button); Object.assign(T.danger, LIGHT.danger);
+  T.progress.track = 'rgba(16,20,30,0.12)';
+  const S = MARBLE;
+  Object.assign(T.night, { bg: S.bg, bgTop: S.bgTop, atm: S.atm, stars: false, rim: S.rim, atmShader: S.atmShader, shadow: S.shadow, lg: { night: S.nightL } });
+  T.globe.scheme = clone(SCHEME_MARBLE);
+  Object.assign(T.globe, LIGHT_GLOBE);
+}
+export function setTheme(pref) {
+  themePref = pref === 'light' || pref === 'auto' ? pref : 'dark';
+  try { themePref === 'dark' ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, themePref); } catch { }
+  repaint();
+}
+const themeFns = new Set();
+// app.js: смена светлая ↔ тёмная (текстуры Земли, превью шторки); вызывается только когда isLight() действительно сменился
+export const onTheme = (fn) => { themeFns.add(fn); return () => themeFns.delete(fn); };
+let wasLight = isLight();
+function repaint() {
+  paint();
+  const L = isLight(); if (L !== wasLight) { wasLight = L; for (const f of themeFns) { try { f(L); } catch (e) { console.warn(e); } } }
+  for (const f of lookFns) { try { f(look); } catch (e) { console.warn(e); } }
+}
+if (MQ && MQ.addEventListener) MQ.addEventListener('change', () => { if (themePref === 'auto') repaint(); });
 // перекрашивает T на месте (globe.js, app.js, tabbar читают токены при рисовании) и переменные CSS
 function paint() {
+  applyTheme();
+  const L = isLight();
   const A = SWATCH[look.accent], H = SWATCH[look.home], R = SWATCH[look.route], P = look.pin === 'light' ? null : SWATCH[look.pin];
   Object.assign(T.accent, { base: A.base, ink: A.ink, deep: A.deep, label: A.label || A.ink, tile: A.tile, soft: rgba(A.base, 0.16), glow: A.base });
   T.text.onAccent = A.deep;
   Object.assign(T.act, { bg: A.tile, press: A.press, text: A.text });
   T.progress.fill = A.ink;
   T.wish = R.ink; T.pathRoute.color = R.ink;
+  // v125: светлая тема — текст, прогресс, меню и маршруты тёмной ступенью lt (светлая ступень на светлом тонет)
+  if (L) { Object.assign(T.accent, { ink: A.lt, label: A.lt, soft: rgba(A.base, 0.14) }); T.progress.fill = A.lt; T.wish = R.lt; T.pathRoute.color = R.lt; }
   Object.assign(T.globe, {
     home: H.base, homeGlyph: H.deep, routeGlow: R.base,
-    pin: P ? P.base : PIN_LIGHT, pinColored: !!P, dropDot: P ? '#FFFFFF' : A.base,
-    clusterRing: P ? P.base : BRAND.globe.clusterRing, shape: look.shape,
+    pin: P ? P.base : (L ? LIGHT_GLOBE.pin : PIN_LIGHT), pinColored: !!P, dropDot: P ? '#FFFFFF' : A.base,
+    clusterRing: P ? P.base : (L ? LIGHT_GLOBE.clusterRing : BRAND.globe.clusterRing), shape: look.shape,
     pinK: (PIN_SIZES.find(s => s[0] === look.pinSize) || PIN_SIZES[1])[2], homeStyle: look.homeStyle,
     homeK: (HOME_SIZES.find(s => s[0] === look.homeSize) || HOME_SIZES[1])[2],
   });
@@ -175,8 +248,17 @@ function cssVars() {
     '--progress': t.progress.fill, '--progress-track': t.progress.track,
     '--tile-share': t.tiles.share, '--tb-accent': t.accent.ink,   // v117: плитка «Поделиться паспортом» — всегда Фиолет; меню — акцент оформления
   };
+  const r = document.documentElement, L = isLight();
+  // v125: фон шторки, «Настроек», модалок (--night-0/1) — светлый; небо за глобусом — html[data-theme=light] (css/light.css)
+  if (L) { Object.assign(V, { '--night-0': t.surface.sheet, '--night-1': t.surface.sheet, '--night-top': t.surface.sheet }); r.dataset.theme = 'light'; }
+  else delete r.dataset.theme;
   for (const k in V) s.setProperty(k, V[k]);
-  const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.setAttribute('content', t.night.bg);
+  // v125: статус-бар iOS. В светлой теме — верх неба и 'default' (тёмные часы): при 'black-translucent' часы белые и тонут в светлом небе.
+  // iOS читает apple-mobile-web-app-status-bar-style при запуске PWA — после смены темы стиль применится со следующего запуска
+  const meta = (n, v) => { const m = document.querySelector(`meta[name="${n}"]`); if (m && m.getAttribute('content') !== v) m.setAttribute('content', v); };
+  meta('theme-color', L ? t.night.bgTop : t.night.bg);
+  meta('color-scheme', L ? 'light' : 'dark');
+  meta('apple-mobile-web-app-status-bar-style', L ? 'default' : 'black-translucent');
 }
 // v117: своё оформление — до первой отрисовки (заставка уже в выбранных цветах)
 { let saved = null; try { saved = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); } catch { } Object.assign(look, normLook(saved)); paint(); }

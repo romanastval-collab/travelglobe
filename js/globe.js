@@ -72,6 +72,9 @@ export function cityDot(ctx, x, y, r, edge = 1.5, fill) {
 // кольцо, ромб и звёздочка убраны (theme.js normLook переводит их в круг).
 // Кайма всегда: тёмный кант снаружи + белое кольцо (у светлых пинов белым кольцом служит сама заливка) — видимость держит она,
 // а не цвет (на песке Сахары любой цвет 1,0–1,8 : 1). Кучки с числом всегда круглые. Флаг — свои цвета, цвет пинов не нужен.
+// v125: светлая «Схема»-атлас — в какой набор контуров (по краске pi) попадает кольцо страны: свои (pm), «Хочу» (pw, видны в «Планах»), чужие (po).
+// Выбранная (key 'sel') — по своему статусу st
+const palPath = (paths, key, st, pi) => { const k = key === 'sel' ? st : key; return k === 'visited' || k === 'lived' ? paths.pm[pi] : k === 'wish' ? paths.pw[pi] : paths.po[pi]; };
 const FLAG_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const flagEmoji = (iso) => iso && /^[A-Za-z]{2}$/.test(iso) ? String.fromCodePoint(...[...iso.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : null;
 // v123 (Роман: «флаг полностью по кругу или по капле, иначе обрывисто»): эмодзи-флаг рисуется крупно на пробном холсте,
@@ -539,7 +542,7 @@ export class Globe {
 
     if (this.decor) {
       // звёзды
-      for (const [x, y, r, a] of (this.flat ? [] : this.stars)) {
+      for (const [x, y, r, a] of (this.flat || TH.night.stars === false ? [] : this.stars)) {   // v125: в светлой теме звёзд нет
         if (this.textured && Math.hypot(x * this.w - cx, y * this.h - cy) < R * 1.02) continue;
         ctx.fillStyle = rgba(r > 0.9 ? TH.night.star : TH.night.starDim, Math.min(0.85, a * 1.1));
         ctx.beginPath(); ctx.arc(x * this.w, y * this.h, r, 0, 7); ctx.fill();
@@ -548,6 +551,13 @@ export class Globe {
       // Только за краем диска (evenodd) — шар не туманится. Во всех режимах, кроме плоской карты.
       // v122: внутренний круг — ровно 2π против часовой (было arc(…, 0, 7, true): против часовой «0 → 7» — это лишь 2π − 0,72 рад,
       // сектор 0…41° справа внизу замыкался хордой, и градиент ореола ложился на сам шар — «синий кусок справа»)
+      // v125 (светлая тема «Голубой мрамор»): мягкая тень под шаром, смещена вниз — [цвет, сила, сдвиг в R, радиус в R]
+      if (!this.flat && TH.night.shadow && R < 3 * Math.max(this.w, this.h)) {
+        const [sc, sa, dy, sr] = TH.night.shadow, oy = cy + R * dy;
+        const g = ctx.createRadialGradient(cx, oy, R * 0.92, cx, oy, R * sr + 18);
+        g.addColorStop(0, rgba(sc, sa)); g.addColorStop(0.35, rgba(sc, sa * 0.45)); g.addColorStop(1, rgba(sc, 0));
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, oy, R * sr + 18, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
+      }
       if (!this.flat && R < 3 * Math.max(this.w, this.h)) {
         const st = TH.night.atm, r1 = st[st.length - 1][0];
         const g = ctx.createRadialGradient(cx, cy, R, cx, cy, R * r1);
@@ -590,16 +600,21 @@ export class Globe {
       const pk = this._pk || (this._pk = {});
       const same = pk.ig === igKey && pk.src === src && pk.styles === this.styles && pk.sel === this.selected && pk.flat === FL &&
         pk.lon === this.lon0 && pk.lat === this.lat0 && pk.R === R && pk.cx === cx && pk.cy === cy && pk.w === this.w && pk.h === this.h;
-      const paths = same ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), dim: new Path2D(), transit: new Path2D(), sel: new Path2D(), ign: new Path2D() };
-      if (!same) Object.assign(pk, { ig: igKey, src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
-      if (!same) for (const [id, rings] of src) {
+      // v125: светлая «Схема» — политический атлас: у каждой страны своя краска из 6 (хэш id), свои — та же краска насыщеннее
+      const PAL = !T && G.scheme.pal, same0 = same && pk.pal === PAL;
+      const paths = same0 ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), dim: new Path2D(), transit: new Path2D(), sel: new Path2D(), ign: new Path2D(),
+        po: PAL ? PAL.other.map(() => new Path2D()) : null, pm: PAL ? PAL.mine.map(() => new Path2D()) : null, pw: PAL ? PAL.mine.map(() => new Path2D()) : null };
+      pk.pal = PAL;
+      if (!same0) Object.assign(pk, { ig: igKey, src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
+      if (!same0) for (const [id, rings] of src) {
         let st = this.styles.get(id);
+        let pi = -1; if (PAL) { let hsh = 7; for (let q = 0; q < id.length; q++) hsh = (hsh * 31 + id.charCodeAt(q)) >>> 0; pi = hsh % PAL.other.length; }
         const igHere = igHas(id);
         if (igHere && igP < 0.45) st = null;                 // первая фаза: заливки ещё нет, только контур
         const key = id === this.selected && !(igHere && igP < 0.45) ? 'sel' : (st || 'base');
         for (const r of rings) {
           if (igHere) { if (FL) this.ringPathFlat(paths.ign, r); else this.ringPath(paths.ign, r, R, cx, cy); }
-          if (FL) { if (fk * r.rad / D2R < 0.35 && key === 'base') continue; this.ringPathFlat(paths[key], r); continue; }
+          if (FL) { if (fk * r.rad / D2R < 0.35 && key === 'base') continue; this.ringPathFlat(paths[key], r); if (pi >= 0) this.ringPathFlat(palPath(paths, key, st, pi), r); continue; }
           const c = r.c, v = this.view(c[0], c[1], c[2]);
           if (v[2] < -r.sinRad) continue;                   // целиком за горизонтом
           if (r.rad < 1.4 && v[2] > 0) {                     // за краем экрана
@@ -608,6 +623,7 @@ export class Globe {
           }
           if (R * r.sinRad < 0.35 && key === 'base') continue; // пылинки
           this.ringPath(paths[key], r, R, cx, cy);
+          if (pi >= 0) this.ringPath(palPath(paths, key, st, pi), r, R, cx, cy);
         }
       }
       ctx.lineJoin = 'round';
@@ -621,14 +637,14 @@ export class Globe {
         // «свет там, где вы были»: свечение своих стран делает шейдер (маска), здесь — только тонкие границы
         const night = this.textured === 'night';
         // обводки ~2 px и заметная заливка — карта читается и на солнце
-        const lw = Math.min(2, 1.3 + R / 1200);
+        const lw = Math.min(2, 1.3 + R / 1200) * (G.frostW || 1);   // v125: на светлом снимке иней тоньше
         ctx.strokeStyle = night ? G.borderNight : G.border; ctx.lineWidth = 0.6; ctx.stroke(paths.base);
         // свои страны гаснут в «Планах»: их обводка уходит в тонкую границу, как у чужих
         if (aMine < 1) { ctx.globalAlpha = 1 - aMine; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.transit); }
         if (aMine > 0) {
           ctx.globalAlpha = aMine;
           // v107: «Был» — светлый «иней»: тёмная подложка контура (держит его на снегу и в пустыне) → заливка → светлый контур
-          ctx.strokeStyle = rgba(G.pinEdge, G.frostUnder); ctx.lineWidth = lw + 2.4; ctx.stroke(paths.visited); ctx.stroke(paths.lived);
+          ctx.strokeStyle = rgba(G.frostUnderC || G.pinEdge, G.frostUnder); ctx.lineWidth = lw + 2.4; ctx.stroke(paths.visited); ctx.stroke(paths.lived);
           ctx.fillStyle = rgba(G.frost, night ? G.frostFill * 0.8 : G.frostFill); ctx.fill(paths.visited);
           ctx.strokeStyle = rgba(G.frost, G.frostStroke); ctx.lineWidth = lw; ctx.stroke(paths.visited);
           // v79: «Путь» с выбранной страной — остальные свои страны приглушены: тонкий контур инея без заливки
@@ -646,7 +662,7 @@ export class Globe {
         if (aWish > 0) {
           ctx.globalAlpha = aWish;
           // v126 (Роман: «страны „Хочу“ зарисовываются так же»): тот же «иней», что у своих стран
-          ctx.strokeStyle = rgba(G.pinEdge, G.frostUnder); ctx.lineWidth = lw + 2.4; ctx.stroke(paths.wish);
+          ctx.strokeStyle = rgba(G.frostUnderC || G.pinEdge, G.frostUnder); ctx.lineWidth = lw + 2.4; ctx.stroke(paths.wish);
           ctx.fillStyle = rgba(G.frost, night ? G.frostFill * 0.8 : G.frostFill); ctx.fill(paths.wish);
           ctx.strokeStyle = rgba(G.frost, G.frostStroke); ctx.lineWidth = lw; ctx.stroke(paths.wish);
         }
@@ -658,21 +674,30 @@ export class Globe {
         ctx.strokeStyle = G.sel; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       } else {
       ctx.fillStyle = G.scheme.land; ctx.fill(paths.base); ctx.fill(paths.dim); ctx.fill(paths.transit); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
-      if (aMine > 0) {
+      if (PAL) { PAL.other.forEach((c, i) => { ctx.fillStyle = c; ctx.fill(paths.po[i]); ctx.fill(paths.pm[i]); ctx.fill(paths.pw[i]); }); }
+      if (PAL && aWish > 0) { ctx.globalAlpha = aWish; PAL.mine.forEach((c, i) => { ctx.fillStyle = c; ctx.fill(paths.pw[i]); }); ctx.globalAlpha = 1; }   // v126 → v125: «Хочу» в «Планах» — как свои
+      if (PAL && aMine > 0) {
+        // v125: свои страны атласа — та же краска на ступень насыщеннее; приглушённые в «Пути» — лёгкий тон контура
+        ctx.globalAlpha = aMine; PAL.mine.forEach((c, i) => { ctx.fillStyle = c; ctx.fill(paths.pm[i]); });
+        ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = G.scheme.mineEdge; ctx.fill(paths.dim);
+      } else if (aMine > 0) {
         ctx.globalAlpha = aMine;
         ctx.fillStyle = G.scheme.visited; ctx.fill(paths.visited);
         ctx.fillStyle = G.scheme.lived; ctx.fill(paths.lived);
         ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.dim);
         ctx.globalAlpha = aMine * 0.25; ctx.fill(paths.transit);   // v102: транзит — заливка ~25%, пунктир ниже
       }
-      if (aWish > 0) { ctx.globalAlpha = aWish; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.wish); }   // v126: как свои страны
+      if (aWish > 0 && !PAL) { ctx.globalAlpha = aWish; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.wish); }   // v126: как свои страны
       ctx.globalAlpha = 1;
       ctx.fillStyle = selSt === 'wish' ? G.scheme.sel : selSt === 'lived' ? G.scheme.lived : selSt ? G.scheme.sel : G.scheme.other;
-      ctx.fill(paths.sel);
+      if (!PAL) ctx.fill(paths.sel);   // v125: в атласе выбранная остаётся своей краской, выделяет её обводка
       const bw = Math.min(1.2, 0.5 + R / 2000);
       ctx.strokeStyle = G.scheme.edge; ctx.lineWidth = bw;
       ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.dim); ctx.stroke(paths.transit);
-      if (aMine > 0) { ctx.save(); ctx.globalAlpha = aMine; ctx.setLineDash([4, 3]); ctx.strokeStyle = rgba(G.neutral, 0.8); ctx.lineWidth = 1.4; ctx.stroke(paths.transit); ctx.restore(); }
+      // v125: светлый атлас — контур своих стран (и «Хочу» в «Планах», v126) ≥ 3 : 1 к суше (заливка пастельная); свои и чужие различаются не только цветом
+      if (aMine > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aMine; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.globalAlpha = 1; }
+      if (aWish > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aWish; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
+      if (aMine > 0) { ctx.save(); ctx.globalAlpha = aMine; ctx.setLineDash([4, 3]); ctx.strokeStyle = rgba(G.scheme.neutral || G.neutral, 0.8); ctx.lineWidth = 1.4; ctx.stroke(paths.transit); ctx.restore(); }
       ctx.strokeStyle = G.selUnder; ctx.lineWidth = 4.5; ctx.stroke(paths.sel);
       ctx.strokeStyle = G.sel; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       }
@@ -689,7 +714,7 @@ export class Globe {
     // затенение к краю
     if (!T && !FL) {
       const sh = ctx.createRadialGradient(lx, ly, R * 0.75, lx, ly, R * 1.45);
-      sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.55)');
+      sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, G.scheme.shade || 'rgba(0,0,0,0.55)');   // v125: светлый атлас — тень мягкая, синеватая
       ctx.fillStyle = sh;
       ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
     }

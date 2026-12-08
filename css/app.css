@@ -1117,6 +1117,8 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .theme-seg .soon-l { font-size: 11px; font-weight: 400; color: var(--ink-3); opacity: .8; }
 .theme-seg .st { white-space: nowrap; }
 .look-card + .note.prof-note { padding-top: 8px; }
+/* v125: «Как в системе» на узком экране — в две строки, а не впритык к краям сегмента */
+@media (max-width: 359px) { .theme-seg .st { white-space: normal; text-align: center; padding: 0 4px; } }
 @media (max-width: 359px) { .theme-seg button { font-size: 13px; } .acc-grid .sw .sw-dot { width: 32px; height: 32px; } }
 
 /* ═══════════ v118: «Путь» — карточка-плеер вместо лестницы (концепция 3 «Компактный плеер», лаборатория pathlab) ═══════════

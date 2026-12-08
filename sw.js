@@ -2,12 +2,14 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v127';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'css/tabbar.css',
+const VERSION = 'world-v128';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'css/tabbar.css', 'css/light.css',
   'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 'data/capitals.json', 'data/population.json', 'data/area.json',
   'manifest.webmanifest', 'fonts/manrope.woff2',
   'img/earth-night.jpg', 'img/earth-day.jpg', 'img/earth-water.png', 'img/earth-night-2k.jpg', 'img/prev-night.webp', 'img/prev-day.webp', 'img/prev-scheme.webp',
+  'img/prev-marble-day.webp', 'img/prev-marble-night.webp', 'img/prev-marble-scheme.webp',
   'icons/apple-touch-icon-9.png', 'icons/icon-192-9.png', 'icons/icon-512-9.png', 'icons/icon-512-maskable-9.png', 'icons/favicon-32-9.png'];
+const LAZY = ['img/earth-day-marble.webp'];
 
 self.addEventListener('install', e => {
   // новая версия ставится целиком, одним набором файлов
@@ -22,6 +24,12 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     // страница — из кэша своей версии; сеть — только если кэша ещё нет (первый запуск)
     e.respondWith(caches.match('index.html', { cacheName: VERSION }).then(hit => hit || fetch(req)));
+    return;
+  }
+  // v125: снимок светлой темы (≈1 МБ) не входит в SHELL — его качают только те, кто включил светлую тему; при первой загрузке
+  // кладётся в кэш своей версии и дальше открывается без сети
+  if (LAZY.some(u => url.pathname.endsWith('/' + u))) {
+    e.respondWith(caches.open(VERSION).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true, cacheName: VERSION }).then(hit => hit || fetch(req)));
