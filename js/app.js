@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '113';
+const VERSION = '114';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -649,6 +649,15 @@ function openMapPopover() {
     h('button', { role: 'menuitemradio', class: k === cur ? 'on' : null, 'aria-checked': k === cur ? 'true' : 'false', onclick: () => { close(); if (k !== cur) setMapMode(k); } },
       h('span', { class: 'thumb' + (img ? '' : ' scheme'), style: img ? `background-image:url(${img})` : '' }),
       h('div', { class: 'tx' }, h('div', { class: 't' }, t), h('div', { class: 's' }, sub)))));
+  // v114 (Роман: «маршруты — вынести в слои»): «Маршруты» — iOS-переключатель под слоями, как «Только транзит»; то же
+  // состояние, что у прежней галочки «Показать маршруты» (pathRoutes.on, localStorage 'world-path-routes'). Меню слоёв есть на
+  // всех вкладках, а дуги рисуются только на «Пути» — вне «Пути» подпись говорит, где их видно; переключатель работает везде
+  const onPath = ui.tab === 'years';
+  const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
+    'aria-label': onPath ? 'Маршруты: дуги из дома к странам' : 'Маршруты на вкладке «Путь»',
+    onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); } });
+  pop.append(h('div', { class: 'pop-sep', 'aria-hidden': 'true' }), h('label', { class: 'pop-switch' },
+    h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, onPath ? 'Дуги из\u00A0дома к\u00A0странам' : 'Видны на\u00A0вкладке «Путь»')), rsw));
   const close = () => { pop.classList.remove('show'); setTimeout(() => pop.remove(), 200); document.removeEventListener('pointerdown', outside, true); };
   const outside = (e) => { if (!pop.contains(e.target) && !$('#btn-map').contains(e.target)) close(); };
   document.body.append(pop);
@@ -1789,12 +1798,9 @@ function pathView() {
   card.append(h('div', { class: 'info' }, kick, name, sub), h('div', { class: 'ctl' }, restart, play));
   // v112 (Роман: «разделим всё на 2 блока: по отдельности график и "год за годом"»): блок 1 — заголовок, кнопки и график
   // (поверхность карточки, как «Разложить фото» у «Стран»); блок 2 — «Год за годом». Плиток «Рекорды» (год / серия /
-  // континенты) под графиком больше нет. «Показать маршруты» и «N стран без года» — строки между блоками
+  // континенты) под графиком больше нет. «N стран без года» — строка между блоками (v114: «Маршруты» — в меню слоёв)
   wrap.append(h('div', { class: 'path-block path-graph' }, card, curve));
-  // v65: маршруты на глобусе — дуги из дома к странам по мере загорания (v76: по умолчанию включено, выбор запоминается)
-  wrap.append(h('label', { class: 'check-row path-routes' },
-    h('input', { type: 'checkbox', checked: pathRoutes.on, onchange: e => setPathRoutes(e.target.checked) }),
-    h('span', null, 'Показать маршруты')));
+  // v114 (Роман: «маршруты — вынести в слои»): переключатель «Маршруты» — в меню слоёв глобуса (openMapPopover), строки здесь нет
   if (P.undated.length) wrap.append(h('button', { class: 'prompt-row', onclick: openQuickYears },
     h('span', { class: 'ico' }, ico('calendar', 20)),
     h('div', null, h('div', { class: 't' }, `${P.undated.length} ${plural(P.undated.length, 'страна', 'страны', 'стран')} без года`),
@@ -2373,7 +2379,7 @@ function summaryView() {
       if (tr.length) main.append(h('div', { class: 'cont-transit', role: 'group', 'aria-label': 'Транзит, не входит в счёт стран' },
         h('span', { class: 'ct-t' }, 'Транзит:'), ...tr.flatMap((c, i) => [i ? h('span', { class: 'ct-sep' }, ',') : null,
           h('button', { class: 'ct-c', onclick: () => select(c.id), 'aria-label': `${c.name}, транзит` }, h('span', { class: 'fl' }, flag(c.iso2)), c.name)].filter(Boolean))));
-      if (rest.length) main.append(h('div', { class: 'note cont-rest' }, rest.length === 1 ? `Ещё ждёт: ${rest[0]}` : `Ещё ${rest.length} ${plural(rest.length, 'континент', 'континента', 'континентов')} ждут: ${rest.join(', ')}`));
+      // v114 (Роман: «удали коммент про новые континенты»): строки «Ещё N континентов ждут: …» внизу больше нет (оба режима)
     }
     // v48: массовый импорт фото переехал из Профиля сюда; когда фото уже есть — тихой строкой в конце вкладки
     const morePhotos = photos.count() > 0 && store.countries.length > 0 ? [sec('Фото'), h('button', { class: 'row single', onclick: importPhotos },
