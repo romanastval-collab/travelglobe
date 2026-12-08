@@ -93,10 +93,15 @@ export const SWATCH_ORDER = ['violet', 'sapphire', 'azure', 'mint', 'lime', 'amb
 // v120 (Роман): акцент приложения отдельно от цвета дома. accent — меню, кнопки, переключатели, прогресс, график «Пути»
 // (Настройки → «Оформление»); home — только дом-маяк; route — маршруты; pin — пины («светлые» или цвет); shape — форма пина.
 // Наборы цветов везде одинаковые (8 SWATCH). Цвета глобуса — в шторке «Вид глобуса».
-export const SHAPES = [['drop', 'Капля'], ['circle', 'Круг'], ['ring', 'Кольцо'], ['diamond', 'Ромб'], ['flag', 'Флаг страны'], ['star', 'Звёздочка']];
+// v121 (консилиум pins-council.md): 4 формы — капля (стандарт), капля с флагом, флаг страны, круг. Кольцо, ромб и звёздочка
+// убраны: сохранённые ring | diamond | star мягко становятся кругом (normLook). pinSize — размер пинов S/M/L (M — как было),
+// homeStyle — дом маяком (как был) или пином текущей формы цветом дома
+export const SHAPES = [['drop', 'Капля'], ['dropflag', 'Капля с флагом'], ['flag', 'Флаг страны'], ['circle', 'Круг']];
+export const PIN_SIZES = [['s', 'Маленький', 0.8], ['m', 'Средний', 1], ['l', 'Большой', 1.25]];
+export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Как пин']];
 export const PIN_LIGHT = '#F4F6FA';
 export const LOOK_KEY = 'world-look';   // только этот телефон: в резервную копию не входит (store.js копирует свои ключи)
-const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'drop' };
+const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'drop', pinSize: 'm', homeStyle: 'beacon' };
 export const look = { ...LOOK0 };
 // приводит к допустимому. Миграция v117–v119: акцента не было — он брал цвет дома (у людей ничего не меняется);
 // маршрут «как дом» ('home') становится самим цветом дома
@@ -107,10 +112,13 @@ function normLook(l) {
   if (l && l.route === 'home') o.route = o.home; else if (l && SWATCH[l.route]) o.route = l.route;
   if (l && (l.pin === 'light' || SWATCH[l.pin])) o.pin = l.pin;
   if (l && SHAPES.some(s => s[0] === l.shape)) o.shape = l.shape;
+  else if (l && ['ring', 'diamond', 'star'].includes(l.shape)) o.shape = 'circle';   // v121: убранные формы → круг
+  if (l && PIN_SIZES.some(s => s[0] === l.pinSize)) o.pinSize = l.pinSize;
+  if (l && HOME_STYLES.some(s => s[0] === l.homeStyle)) o.homeStyle = l.homeStyle;
   return o;
 }
 // «стандартный вид глобуса» — дом, маршруты, пины и форма (акцент не в счёт: он живёт в Настройках)
-export const isDefaultGlobe = (l = look) => l.home === LOOK0.home && l.route === LOOK0.route && l.pin === LOOK0.pin && l.shape === LOOK0.shape;
+export const isDefaultGlobe = (l = look) => ['home', 'route', 'pin', 'shape', 'pinSize', 'homeStyle'].every(k => l[k] === LOOK0[k]);
 export const isDefaultLook = (l = look) => isDefaultGlobe(l) && l.accent === LOOK0.accent;
 export const routeKey = (l = look) => l.route;
 const lookFns = new Set();
@@ -127,6 +135,7 @@ function paint() {
     home: H.base, homeGlyph: H.deep, routeGlow: R.base,
     pin: P ? P.base : PIN_LIGHT, pinColored: !!P, dropDot: P ? '#FFFFFF' : A.base,
     clusterRing: P ? P.base : BRAND.globe.clusterRing, shape: look.shape,
+    pinK: (PIN_SIZES.find(s => s[0] === look.pinSize) || PIN_SIZES[1])[2], homeStyle: look.homeStyle,
   });
   if (typeof document !== 'undefined') cssVars();
 }
@@ -136,7 +145,7 @@ export function setLook(patch, { save = true } = {}) {
   if (save) { try { isDefaultLook() ? localStorage.removeItem(LOOK_KEY) : localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch { } }
   for (const f of lookFns) { try { f(look); } catch (e) { console.warn(e); } }
 }
-// «Сбросить» в шторке: дом, маршруты, пины, форма — акцент остаётся
+// «Сбросить» в шторке: дом, маршруты, пины, форма, размер, вид дома — акцент остаётся
 export const resetLook = () => setLook({ ...LOOK0, accent: look.accent });
 
 // ——— CSS: те же токены переменными (через CSSOM — CSP style-src 'self' это разрешает)

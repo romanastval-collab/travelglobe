@@ -1,4 +1,4 @@
-import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_LIGHT } from './theme.js';
+import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, PIN_LIGHT } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '120';
+const VERSION = '121';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -598,7 +598,7 @@ async function runIntro() {
 // ————————————————————————————————— фото-Земля (WebGL) и режимы карты
 let earthReady = Promise.resolve();
 let earth = null, earthErr = '';
-const MAP_MODES = { night: 'Ночь', day: 'Спутник', scheme: 'Схема' };
+const MAP_MODES = { night: 'День и ночь', day: 'Спутник', scheme: 'Схема' };
 function setupEarth() {
   let mode = 'day';
   try { mode = localStorage.getItem('world-map') || 'day'; } catch { }
@@ -607,6 +607,8 @@ function setupEarth() {
   if (earth) earth.onchange = onEarthChange;
   globe.beforeRender = (g) => { if (earth) { earth.draw(g); g.textured = earth.active ? earth.mode : false; } };
   setMapMode(mode, false);
+  // v121: «День и ночь» — терминатор сдвигается на ¼° в минуту: раз в минуту один кадр (глобус стоит — больше не рисуем)
+  setInterval(() => { if (earth && earth.mode === 'night' && !document.hidden) globe.dirty = true; }, 60000);
 }
 function onEarthChange(restored) {
   if (restored) setMapMode(earth.mode, false);
@@ -632,7 +634,8 @@ function setMapMode(mode, announce = true) {
     const url = { night: 'img/earth-night.jpg', day: 'img/earth-day.jpg' }[mode];
     if (url) earthReady = earth.load(mode, url).then(() => { globe.dirty = true; });
     // второй снимок не держим в памяти (≈32 МБ видеопамяти каждый) — при возврате догрузится из кэша
-    for (const m of ['night', 'day']) if (m !== mode) earth.release(m);
+    for (const m of ['night', 'day']) if (m !== mode && !(mode === 'night' && m === 'day')) earth.release(m);
+    if (mode === 'night') earth.load('day', 'img/earth-day.jpg').then(() => { globe.dirty = true; });   // v121: «День и ночь» — дневная сторона
     earth.load('water', 'img/earth-water.png').then(() => { globe.dirty = true; });
   }
   globe.dirty = true;
@@ -660,16 +663,21 @@ function swLine(field, sub, { light = false, dim = false } = {}) {
     light ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim }) : null,
     SWATCH_ORDER.map(k => swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim })));
 }
+// v121: сегмент шторки (вид дома, размер пинов): items — [ключ, подпись], выбранный — на подложке с кантом акцента
+function lkSeg(sub, key, items, cur, onPick) {
+  return h('div', { class: 'lk-seg n' + items.length, role: 'radiogroup', 'aria-label': sub }, items.map(([k, t]) =>
+    h('button', { type: 'button', class: k === cur ? 'on' : null, role: 'radio', 'aria-checked': k === cur ? 'true' : 'false', 'data-k': key + ':' + k,
+      'aria-label': `${sub}: ${t}`, onclick: () => { haptic(); if (k !== cur) onPick(k); } }, t)));
+}
 // значок формы — тем же цветом, что пины на глобусе
 function shapeIcon(k) {
   const f = look.pin === 'light' ? PIN_LIGHT : SWATCH[look.pin].base, e = '#05070C', ring = look.pin === 'light' ? '' : ` stroke="#FFFFFF" stroke-width="1.4"`;
   const body = {
     drop: `<path d="M12 21.5s-6.2-5.8-6.2-10.6a6.2 6.2 0 0 1 12.4 0c0 4.8-6.2 10.6-6.2 10.6z" fill="${f}" stroke="${e}" stroke-width="1.3"/><circle cx="12" cy="10.8" r="2.3" fill="${TH.globe.dropDot}" stroke="${e}" stroke-width=".8"/>`,
     circle: `<circle cx="12" cy="12" r="6.4" fill="${e}"/><circle cx="12" cy="12" r="5.2" fill="${f}"${ring}/>`,
-    ring: `<circle cx="12" cy="12" r="6.8" fill="${e}"/><circle cx="12" cy="12" r="5.6" fill="${f}"/><circle cx="12" cy="12" r="3" fill="${e}"/>`,
-    diamond: `<path d="M12 4.6 19.4 12 12 19.4 4.6 12z" fill="${f}" stroke="${e}" stroke-width="1.3" stroke-linejoin="round"/>`,
     flag: `<defs><clipPath id="lk-fc"><circle cx="12" cy="12" r="6.2"/></clipPath></defs><circle cx="12" cy="12" r="7.4" fill="${e}"/><circle cx="12" cy="12" r="6.6" fill="#FFFFFF"/><g clip-path="url(#lk-fc)"><rect x="5" y="5" width="4.6" height="14" fill="#2E9E57"/><rect x="9.6" y="5" width="4.8" height="14" fill="#F4F6FA"/><rect x="14.4" y="5" width="4.8" height="14" fill="#D9453F"/></g>`,
-    star: `<path d="M12 4.4l2.2 4.6 5 .7-3.6 3.5.9 5L12 15.8l-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="${f}" stroke="${e}" stroke-width="1.3" stroke-linejoin="round"/>`,
+    // v121: капля с флагом — светлая капля, в головке круглый флаг (полосы — условный флаг, как у «Флага страны»)
+    dropflag: `<defs><clipPath id="lk-dfc"><circle cx="12" cy="10.4" r="4.3"/></clipPath></defs><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="${PIN_LIGHT}" stroke="${e}" stroke-width="1.3"/><circle cx="12" cy="10.4" r="4.9" fill="${e}" opacity=".35"/><g clip-path="url(#lk-dfc)"><rect x="7.6" y="6" width="3" height="9" fill="#2E9E57"/><rect x="10.6" y="6" width="2.9" height="9" fill="#F4F6FA"/><rect x="13.5" y="6" width="3" height="9" fill="#D9453F"/></g>`,
   }[k];
   return `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${body}</svg>`;
 }
@@ -677,9 +685,9 @@ function shapeIcon(k) {
 // цвета независимо»). Сверху вниз: три карточки-глобуса (выбранная залита акцентом) · Дом (8) · Маршруты (переключатель + 8) ·
 // Пины (формы + светлые + 8) — каждый блок одной карточкой · «Сбросить» (дом, маршруты, пины, форма; не акцент).
 // превью — готовые глобусы (img/prev-*.webp, 240 px): ортографическая проекция тех же текстур, Европа и Африка
-const MAPS = [['night', 'Ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Схема', 'img/prev-scheme.webp']];
+const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Схема', 'img/prev-scheme.webp']];
 function lookContent() {
-  const flagOn = look.shape === 'flag';
+  const flagOn = look.shape === 'flag' || look.shape === 'dropflag';
   const blk = (cls, title, val, ...kids) => h('div', { class: 'lk-blk ' + cls },
     h('div', { class: 'lk-h' }, h('span', { class: 't' }, title), val != null ? h('span', { class: 'v' }, val) : null), ...kids);
   const curMap = earth ? earth.mode : 'scheme';
@@ -692,8 +700,9 @@ function lookContent() {
       h('span', { class: 'mc-globe ' + k, style: `background-image:url(${img})`, 'aria-hidden': 'true' }),
       h('span', { class: 'mc-t' }, t));
   }));
-  // 2) Дом — только маяк
-  const home = blk('lk-home', 'Дом', SWATCH[look.home].name, swLine('home', 'Дом'));
+  // 2) Дом — маяк или «как пин» (v121) и цвет
+  const homeSeg = lkSeg('Дом', 'home', HOME_STYLES, look.homeStyle, (k) => setLook({ homeStyle: k }));
+  const home = blk('lk-home', 'Дом', SWATCH[look.home].name + (look.homeStyle === 'pin' ? ' · как пин' : ''), homeSeg, swLine('home', 'Дом'));
   // 3) Маршруты — переключатель (pathRoutes.on, 'world-path-routes') и цвет
   const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
     'aria-label': 'Маршруты: дуги из дома', 'data-k': 'routes',
@@ -705,10 +714,12 @@ function lookContent() {
   const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
     SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
       'aria-label': `Пины: ${t}`, 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
-  const pins = blk('lk-pins', 'Пины', shapeName(look.shape) + (flagOn ? ' · свои цвета' : ' · ' + swName(look.pin)), shapes, swLine('pin', 'Пины', { light: true, dim: flagOn }));
+  // v121: размер пинов — маленький / средний (как было) / большой
+  const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
+  const pins = blk('lk-pins', 'Пины', shapeName(look.shape) + (flagOn ? ' · свои цвета' : ' · ' + swName(look.pin)), shapes, size, swLine('pin', 'Пины', { light: true, dim: flagOn }));
   return [
     maps, home, routes, pins,
-    amberNight ? h('div', { class: 'lk-note warn' }, 'На слое «Ночь» Янтарь похож на огни городов') : null,
+    amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
     h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe() || null,
       onclick: () => { haptic(); resetLook(); toast('Вид глобуса: стандартный'); } }, 'Сбросить дом, маршруты и пины'),
     h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. Цвет меню и кнопок — в Настройках → «Оформление».'),
@@ -1972,9 +1983,7 @@ function pathView() {
       h('span', { class: 'what' }, names, cities.length ? h('span', { class: 'ci' }, cities.slice(0, 6).join(', ') + (cities.length > 6 ? ` и ещё ${cities.length - 6}` : '')) : null));
     rows.push({ el, y0: y, y1: y }); rib.append(el);
   }
-  const wishes = store.all.filter(c => c.status === 'wish');
-  if (wishes.length) rib.append(h('div', { class: 'yr-row next' }, h('span', { class: 'y' }, gw('Хотим', 'Хочу', 'Хочу')), h('span', { class: 'node' }),
-    h('span', { class: 'what' }, h('span', { class: 'cs' }, wishes.slice(0, 3).map(c => c.name).join(', ') + (wishes.length > 3 ? ` и ещё ${wishes.length - 3}` : '')), h('span', { class: 'ci' }, 'следующая страна загорится здесь'))));
+  // v121 (Роман: «„Хочу“ нужно убрать в „Год за годом“»): строки планов в конце ленты больше нет — только годы
   // v112: подсказки «нажмите год — глобус покажет его» нет (просьба Романа)
   wrap.append(h('div', { class: 'path-block path-years' }, h('div', { class: 'path-h' }, h('h3', null, 'Год за годом')), rib));
   pathRedraw = () => { if (trk.isConnected) update(); };
@@ -2494,14 +2503,12 @@ function summaryView() {
         const others = [];
         const viaCities = store.counted.filter(c => c.continent !== k && countryContinents(c).has(k)).sort(byName);
         if (!cs.length && !viaCities.length) { rest.push(t); continue; }
-        // v113 (вариант Б): континент — блок-карточка; шапка в одну строку: название, «22 из 58» и кольцо прогресса (Фиолет)
+        // v113 (вариант Б): континент — блок-карточка; шапка в одну строку: название и «22 из 58».
+        // v121 (Роман): кольца прогресса справа и строки «и по городам: Россия, Турция» больше нет
         const blk = h('div', { class: 'cont-block' });
         main.append(blk);
-        const RG = 12.5, CIRC = 2 * Math.PI * RG, arc = un ? Math.max(2, Math.min(1, un / tot) * CIRC) : 0;
-        const ring = h('span', { class: 'ring', 'aria-hidden': 'true', html: `<svg width="28" height="28" viewBox="0 0 28 28"><circle class="trk" cx="14" cy="14" r="${RG}" fill="none" stroke-width="3"/>${arc ? `<circle class="arc" cx="14" cy="14" r="${RG}" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="${arc.toFixed(2)} ${CIRC.toFixed(2)}" transform="rotate(-90 14 14)"/>` : ''}</svg>` });
         blk.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
-          h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`, ring)),
-          viaCities.length ? h('div', { class: 'cont-via' }, `и по городам: ${viaCities.map(c => c.name).join(', ')}`) : null));
+          h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`))));
         if (!cs.length) continue;
         if (view === 'list') {
           blk.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c)),
@@ -4005,7 +4012,7 @@ async function earthSnapshot() {
         out.getContext('2d').drawImage(earth.canvas, 0, 0);
         return out;
       } catch { return null; }
-      finally { earth.mode = prevMode; if (prevMode !== 'day') earth.release('day'); earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
+      finally { earth.mode = prevMode; if (prevMode === 'scheme') earth.release('day'); earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
     };
   } catch { return null; }
 }

@@ -1,4 +1,5 @@
 // Фотореалистичная Земля на WebGL: снимки NASA (ночные огни / Blue Marble), свет, блик на воде, атмосфера.
+// v121: слой «День и ночь» (режим night) — реальный терминатор: днём Blue Marble, ночью огни городов.
 // Рисуется под векторным слоем глобуса (страны, пины) в той же ортографической проекции.
 import { T, vec3 } from './theme.js';
 const VS = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
@@ -17,17 +18,22 @@ uniform float hasWater;
 uniform float flatMap;     // 1 — плоская карта
 uniform vec2 ll;           // lon0, lat0 (радианы)
 uniform vec3 cAtm, cRim, cLit, cDawn;   // v107: цвета из токенов (theme.js): ореол, кайма, огни своих стран, рассвет
+uniform sampler2D texD;   // v121: «День и ночь» — дневной снимок для освещённой стороны
+uniform vec4 sun;         // v121: xyz — направление на Солнце (земные координаты: x — 0° д., z — Северный полюс), w: 1 — включено
 const float PI = 3.14159265;
+const vec3 WARM = vec3(1.0, 0.56, 0.28);   // v121: тёплая кромка рассвета/заката
 void main() {
   vec2 p = (gl_FragCoord.xy - center) / R;
   vec2 uv = vec2(0.0, 0.0);
   vec3 n = vec3(0.0, 0.0, 1.0);
   float rim = 0.0;
+  vec3 wv = vec3(1.0, 0.0, 0.0);   // v121: точка на Земле (единичный вектор, земные координаты) — для терминатора
   float flat1 = step(0.5, flatMap);
   if (flat1 > 0.5) {
     float latF = ll.y + p.y;
     if (abs(latF) > PI * 0.5) { gl_FragColor = vec4(0.0); return; }
     uv = vec2(fract((ll.x + p.x + PI) / (2.0 * PI)), 0.5 - latF / PI);
+    if (sun.w > 0.5) wv = vec3(cos(latF) * cos(ll.x + p.x), cos(latF) * sin(ll.x + p.x), sin(latF));
   } else {
     float r2 = dot(p, p);
     if (r2 > 1.0) {
@@ -47,6 +53,7 @@ void main() {
     float lat = asin(clamp(Z, -1.0, 1.0));
     uv = vec2((lon + PI) / (2.0 * PI), 0.5 - lat / PI);
     n = vec3(p.x, p.y, z);
+    wv = vec3(X, Y, Z);
     rim = pow(1.0 - z, 2.2);
   }
   vec3 col = texture2D(tex, uv).rgb;
@@ -83,6 +90,18 @@ void main() {
     col = mix(mix(other, wished, wish), lit, mine);
     col *= 0.84 + 0.28 * diff;
     col = mix(col, cRim, rim * 0.35 * glow.z / 0.6);
+    if (sun.w > 0.5) {
+      // v121: «День и ночь» — где Солнце над горизонтом, дневной снимок (как «Спутник»), где нет — огни городов.
+      // cz — синус высоты Солнца; сумерки до −12° — мягкий градиент, у линии терминатора — тёплая кромка
+      float cz = dot(wv, sun.xyz);
+      vec3 cd = texture2D(texD, uv).rgb * (0.28 + 0.95 * diff) * mix(0.72, 1.0, smoothstep(0.0, 0.35, cz));
+      vec3 gd = mix(cd, vec3(dot(cd, vec3(0.3, 0.59, 0.11))), 0.6) * 0.62;
+      cd = mix(cd, mix(gd, cd, max(mine, wish * 0.85)), land);
+      cd = mix(cd, cRim, rim * glow.z);
+      float dayK = smoothstep(-0.21, 0.06, cz);      // −12° … +3,5°
+      float warm = exp(-pow((cz + 0.02) / 0.075, 2.0));
+      col = mix(col, cd, dayK) + WARM * 0.11 * warm * (0.4 + 0.6 * dayK);
+    }
   } else {
     // спутник: ваши страны в полном цвете, чужая суша приглушена, океан не трогаем
     col *= 0.28 + 0.95 * diff;
@@ -98,6 +117,27 @@ void main() {
   if (sunrise.x > 0.5 && mode > 0.5) col = mix(nightPart, col, dayF) + cDawn * 0.16 * dawn;
   gl_FragColor = vec4(col, 1.0);
 }`;
+
+// v121: положение Солнца (упрощённые формулы NOAA / Astronomical Almanac, точность ~0,01°–0,1° — для терминатора с запасом).
+// Возвращает единичный вектор на Солнце в земных координатах: x — (0° ш., 0° д.), y — (0°, 90° в. д.), z — Северный полюс.
+export function sunPos(ms) {
+  const D = Math.PI / 180, n = ms / 86400000 + 2440587.5 - 2451545.0;   // дни от J2000.0
+  const L = 280.460 + 0.9856474 * n, g = (357.528 + 0.9856003 * n) * D;
+  const lam = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * D;   // эклиптическая долгота
+  const eps = (23.439 - 0.0000004 * n) * D;
+  const dec = Math.asin(Math.sin(eps) * Math.sin(lam));                   // склонение
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));    // прямое восхождение
+  const gmst = (280.46061837 + 360.98564736629 * n) * D;                  // звёздное время Гринвича (уравнение времени — в разнице ra − gmst)
+  let lon = (ra - gmst) % (2 * Math.PI); if (lon > Math.PI) lon -= 2 * Math.PI; if (lon < -Math.PI) lon += 2 * Math.PI;
+  return { lat: dec / D, lon: lon / D };
+}
+export function sunDir(ms) {
+  const { lat, lon } = sunPos(ms), D = Math.PI / 180;
+  return [Math.cos(lat * D) * Math.cos(lon * D), Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D)];
+}
+// только для проверки: ?debugTime=2026-12-21T06:00Z — глобус показывает свет на это время
+const DEBUG_T = (() => { try { const v = new URLSearchParams(location.search).get('debugTime'); const t = v ? Date.parse(v) : NaN; return isNaN(t) ? null : t; } catch { return null; } })();
+const nowUTC = () => DEBUG_T ?? Date.now();
 
 export class Earth {
   constructor(canvas) {
@@ -130,8 +170,8 @@ export class Earth {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll', 'cAtm', 'cRim', 'cLit', 'cDawn']) this.u[n] = gl.getUniformLocation(pr, n);
-    gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2); gl.uniform1i(this.u.texN, 3);
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll', 'cAtm', 'cRim', 'cLit', 'cDawn', 'texD', 'sun']) this.u[n] = gl.getUniformLocation(pr, n);
+    gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2); gl.uniform1i(this.u.texN, 3); gl.uniform1i(this.u.texD, 4);
     if (this.maskCanvas) this.setMask(this.maskCanvas);
   }
 
@@ -216,6 +256,11 @@ export class Earth {
     gl.uniform1f(this.u.dpr, d);
     gl.uniform4f(this.u.rot, Math.cos(l), Math.sin(l), Math.cos(p), Math.sin(p));
     gl.uniform1f(this.u.mode, this.mode === 'night' ? 0 : 1);
+    // v121: «День и ночь» — подсолнечная точка на текущую минуту; пока дневной снимок не догрузился — просто ночь
+    const dOk = this.mode === 'night' && this.ready.day;
+    if (dOk) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex.day); }
+    const S = dOk ? sunDir(nowUTC()) : [0, 0, 0];
+    gl.uniform4f(this.u.sun, S[0], S[1], S[2], dOk ? 1 : 0);
     gl.uniform1f(this.u.hasWater, hasW ? 1 : 0);
     gl.uniform1f(this.u.flatMap, g.flat ? 1 : 0);
     gl.uniform2f(this.u.ll, l, p);

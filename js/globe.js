@@ -68,7 +68,8 @@ export function cityDot(ctx, x, y, r, edge = 1.5, fill) {
   if (ring) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill(); r = Math.max(1.2, r - Math.max(1, r * 0.28)); }
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill();
 }
-// ——— v117: формы пина (консилиум customize.md): капля (стандарт), круг, кольцо, ромб, флаг страны, звёздочка.
+// ——— v117: формы пина (консилиум customize.md). v121 (pins-council.md): капля (стандарт), капля с флагом, флаг страны, круг;
+// кольцо, ромб и звёздочка убраны (theme.js normLook переводит их в круг).
 // Кайма всегда: тёмный кант снаружи + белое кольцо (у светлых пинов белым кольцом служит сама заливка) — видимость держит она,
 // а не цвет (на песке Сахары любой цвет 1,0–1,8 : 1). Кучки с числом всегда круглые. Флаг — свои цвета, цвет пинов не нужен.
 const FLAG_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
@@ -90,23 +91,10 @@ function flagDisc(iso, d) {
   flagCache.set(key, c);
   return c;
 }
-function starPath(x, y, R) {
-  const p = new Path2D(), r = R * 0.48;
-  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; i ? p.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)) : p.moveTo(x + q * Math.cos(a), y + q * Math.sin(a)); }
-  p.closePath(); return p;
-}
-function diamondPath(x, y, R) { const p = new Path2D(); p.moveTo(x, y - R); p.lineTo(x + R, y); p.lineTo(x, y + R); p.lineTo(x - R, y); p.closePath(); return p; }
-// контур формы: тёмный кант + белое кольцо (обводкой снаружи), затем заливка
-function edged(ctx, p, fill, s, white) {
-  ctx.lineJoin = 'round';
-  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s);
-  ctx.lineWidth = (white ? 4.6 : 2.6) * s; ctx.strokeStyle = G.pinEdge; ctx.stroke(p); ctx.restore();
-  if (white) { ctx.lineWidth = 2.2 * s; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p); }
-  ctx.fillStyle = fill; ctx.fill(p);
-}
-// метка по центру (x, y) радиусом r (px): форма из оформления (капля здесь — круг). iso — для флага
+// метка по центру (x, y) радиусом r (px): форма из оформления (капля здесь — круг, капля с флагом — круглый флаг). iso — для флага
 export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pin, colored = G.pinColored, iso = null } = {}) {
   const s = Math.max(0.6, r / 7);
+  if (shape === 'dropflag') shape = 'flag';
   if (shape === 'flag') {
     const fd = flagDisc(iso, 2 * r * (ctx.getTransform ? Math.abs(ctx.getTransform().a) || 1 : 1));
     if (fd) {
@@ -118,16 +106,6 @@ export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pi
     }
     shape = 'circle'; fill = '#F4F6FA'; colored = false;
   }
-  if (shape === 'star') { edged(ctx, starPath(x, y + 0.6 * s, r * 1.3), fill, s, colored); return; }
-  if (shape === 'diamond') { edged(ctx, diamondPath(x, y, r * 1.2), fill, s, colored); return; }
-  if (shape === 'ring') {
-    // кольцо: толстая (≥ 3 pt) цветная полоса; снаружи тёмный кант и белое кольцо, изнутри кант; в середине видна земля
-    const ann = (R0, r0, f) => { ctx.beginPath(); ctx.arc(x, y, R0, 0, 2 * Math.PI); ctx.moveTo(x + r0, y); ctx.arc(x, y, r0, 0, 2 * Math.PI, true); ctx.fillStyle = f; ctx.fill(); };
-    const hole = Math.max(1.6, r - 3.8 * s);
-    ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s); ann(r + 1.4 * s, hole - 1.1 * s, G.pinEdge); ctx.restore();
-    if (colored) { ann(r, hole, '#FFFFFF'); ann(r - 1.2 * s, hole, fill); } else ann(r, hole, fill);
-    return;
-  }
   // круг (и капля в мелком масштабе)
   ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s);
   ctx.beginPath(); ctx.arc(x, y, r + 1.4 * s, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
@@ -138,17 +116,57 @@ export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pi
 export function cityMark(ctx, x, y, r, edge, iso) {
   const sh = G.shape || 'drop';
   if (sh === 'drop' || sh === 'circle') return cityDot(ctx, x, y, r, edge);
-  shapeMark(ctx, x, y, r + (sh === 'flag' ? 1.6 : 0.6), { iso });
+  shapeMark(ctx, x, y, r + 1.6, { iso });   // флаг и капля с флагом — круглый флаг
 }
 export const markShape = () => G.shape || 'drop';
+// v121: формы «остриём в точку» — капля и капля с флагом (остальные — по центру)
+export const isAnchored = (sh) => sh === 'drop' || sh === 'dropflag';
+// v121: размер пинов из «Вида глобуса» (S 0,8 · M 1 · L 1,25); кластеры с числом и зоны тапа не меняются
+export const pinK = () => G.pinK || 1;
+const dropPath = (x, y, s) => {
+  const r = 10 * s, cy = y - 18 * s, p = new Path2D();
+  p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
+  return p;
+};
+// v121 (лаборатория pins-lab, ветка dropflag): капля с флагом — силуэт капли, в головке круглый флаг страны. Цвет пинов не нужен
+// (у флагов свои цвета): капля светлая с тёмным кантом, флаг в тонкой тёмной обводке. Нет флага (нет iso) — обычная капля
+export function dropFlag(ctx, x, y, s, iso) {
+  const sc = Math.abs(ctx.getTransform ? ctx.getTransform().a : 1) || 1, fd = flagDisc(iso, 2 * 7.4 * s * sc);
+  if (!fd) return placeDrop(ctx, x, y, s);
+  const p = dropPath(x, y, s), cy = y - 18 * s;
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.fillStyle = PIN_LIGHT0; ctx.fill(p); ctx.restore();
+  ctx.lineWidth = Math.max(1.4, 1.4 * s); ctx.strokeStyle = rgba(G.pinEdge, 0.9); ctx.stroke(p);
+  ctx.beginPath(); ctx.arc(x, cy, 7.9 * s, 0, 7); ctx.fillStyle = rgba(G.pinEdge, 0.35); ctx.fill();
+  ctx.drawImage(fd, x - 7.4 * s, cy - 7.4 * s, 14.8 * s, 14.8 * s);
+}
+const PIN_LIGHT0 = '#F4F6FA';
+// v121 (Роман: «дом — как у маршрутов: как сейчас или как обычный пин»): дом-пин. Форма — из оформления (капля и капля с флагом —
+// капля, флаг и круг — круг), цвет дома в кайме (тёмный кант + белое кольцо), вместо точки или флага — домик цветом homeGlyph,
+// на 20 % крупнее пина. Свечения маяка нет: дом находят по цвету, размеру и домику
+function homePin(ctx, x, y, s, shape) {
+  if (isAnchored(shape)) {
+    const p = dropPath(x, y, s), cy = y - 18 * s;
+    ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.8, 4.2 * s); ctx.strokeStyle = G.pinEdge; ctx.stroke(p); ctx.restore();
+    ctx.lineWidth = Math.max(1.4, 2 * s); ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p);
+    ctx.fillStyle = G.home; ctx.fill(p);
+    houseGlyph(ctx, x, cy + 0.4 * s, 1.2 * s, G.homeGlyph);
+    return;
+  }
+  const r = 9.5 * s;
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s);
+  ctx.beginPath(); ctx.arc(x, y, r + 2.6 * s, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, r + 1.3 * s, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = G.home; ctx.fill();
+  houseGlyph(ctx, x, y + 0.3 * s, 1.15 * s, G.homeGlyph);
+}
+// пин остриём в точку: капля или капля с флагом
+export function anchoredMark(ctx, x, y, s, shape, iso) { return shape === 'dropflag' ? dropFlag(ctx, x, y, s, iso) : placeDrop(ctx, x, y, s); }
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // пин места — янтарная «капля» с тёмной точкой (макет «Места · А»); s — масштаб (1 = 28 pt высотой)
 // v48: метка страны «Хочу» во вкладке «Планы» — та же капля, голубая #5BC0DE (цвет планов), меньше места
 // кант капли не тоньше 1.4 px и на мелких каплях общего вида (крем на снегу держится только им)
 export function placeDrop(ctx, x, y, s = 1, color = G.pin, dot = G.dropDot, colored = color === G.pin && G.pinColored) {
-  const r = 10 * s, cy = y - 18 * s;
-  const p = new Path2D();
-  p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
+  const cy = y - 18 * s, p = dropPath(x, y, s);
   if (colored) {   // v117: цветная капля — в кайме (тёмный кант + белое кольцо)
     ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.8, 4.2 * s); ctx.strokeStyle = G.pinEdge; ctx.stroke(p); ctx.restore();
     ctx.lineWidth = Math.max(1.4, 2 * s); ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p);
@@ -710,7 +728,7 @@ export class Globe {
       }
       if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 40) continue;
       const n = g.members.length;
-      const r = n > 1 ? (n >= 50 ? 13 : n >= 10 ? 11 : 9) + CL_RING_W : size + (g.pin.photo ? 4.7 : 1.5);
+      const r = n > 1 ? (n >= 50 ? 13 : n >= 10 ? 11 : 9) + CL_RING_W : size * pinK() + (g.pin.photo ? 4.7 : 1.5);
       items.push({ x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin, drop: !!g.drop, open: !!g.open });
     }
     if (trE < 1) this.dirty = true;
@@ -757,7 +775,7 @@ export class Globe {
     // v76: капли, которые почти целиком лежат на другой капле (Европа на общем виде), рисуются маленькой точкой под каплями;
     // капля достаётся стране с бо́льшим числом городов. Точка тоже открывает страну.
     if (dropMode) {
-      const s = dropScale(R), placed = [];
+      const s = dropScale(R) * pinK(), placed = [];
       const drops = items.filter(it => it.drop).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0) || (a.pin.faint ? 1 : 0) - (b.pin.faint ? 1 : 0) || (b.pin.n || 0) - (a.pin.n || 0));   // v90 (v102: транзитная — уступает): капля открытой страны — всегда целиком
       for (const it of drops) {
         const bx = [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
@@ -802,17 +820,17 @@ export class Globe {
         const f = pinFade(it.pin);
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
-        posed(it.x, it.y, pinPose([it.pin]), false, () => cityDot(ctx, it.x, it.y, size * 0.7, 1.4));   // мини-точка страны: тот же крем с кантом, что у капли
+        posed(it.x, it.y, pinPose([it.pin]), false, () => cityDot(ctx, it.x, it.y, size * 0.7 * pinK(), 1.4));   // мини-точка страны: тот же крем с кантом, что у капли
         if (live) drawn.push({ x: it.x, y: it.y, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
       } else if (it.drop) {
         // v76: капля страны — тот же рисунок, что у «Хочу» в «Планах», v78 — кремовая; на общем виде меньше (Европа не сливается);
         // тап открывает страну; подписи у капли нет — страну подписывает атласный слой
-        const f = pinFade(it.pin), s = dropScale(pi && pi.R ? pi.R : R);   // v104: на заставке — размер капли как на месте (без ступенек на переезде)
+        const f = pinFade(it.pin), s = dropScale(pi && pi.R ? pi.R : R) * pinK();   // v104: на заставке — размер капли как на месте (без ступенек на переезде)
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
-        // v117: форма из «Оформления»: капля — остриём в столицу; круг, кольцо, ромб, флаг, звёздочка — по центру столицы
-        const isDrop = shp === 'drop', mr = 8.5 * s + (shp === 'flag' ? 1.5 * s : 0);
-        posed(it.x, it.y, pinPose([it.pin]), isDrop, () => isDrop ? placeDrop(ctx, it.x, it.y, s) : shapeMark(ctx, it.x, it.y, mr, { iso: it.pin.iso }));
+        // v117: форма из «Оформления»: капля — остриём в столицу; круг и флаг — по центру столицы. v121: капля с флагом — остриём
+        const isDrop = isAnchored(shp), mr = 8.5 * s + (shp === 'flag' ? 1.5 * s : 0);
+        posed(it.x, it.y, pinPose([it.pin]), isDrop, () => isDrop ? anchoredMark(ctx, it.x, it.y, s, shp, it.pin.iso) : shapeMark(ctx, it.x, it.y, mr, { iso: it.pin.iso }));
         if (live) {
           const e = mr + 3;
           boxes.push(isDrop ? [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1] : [it.x - e, it.y - e, it.x + e, it.y + e]);
@@ -821,7 +839,7 @@ export class Globe {
           if (it.open && it.pin.label) lab.push({ x: it.x, y: it.y, pin: { label: it.pin.label, prio: 2 } });
         }
       } else {
-        const f = pinFade(it.pin), sz = size * (0.4 + 0.6 * f);
+        const f = pinFade(it.pin), sz = size * pinK() * (0.4 + 0.6 * f);
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
@@ -851,7 +869,7 @@ export class Globe {
         if (hb && p.x + 10 > hb[0] && p.x - 10 < hb[2]) ha = Math.max(0, Math.min(1, (p.y - 26 - hb[3]) / 16));
         if (ha <= 0) continue;
         ctx.globalAlpha = aWish * ha;
-        if (shp === 'drop') placeDrop(ctx, p.x, p.y, 0.85, TH.wish, G.pinEdge, true);
+        if (isAnchored(shp)) placeDrop(ctx, p.x, p.y, 0.85, TH.wish, G.pinEdge, true);   // v121: и у капли с флагом — капля цвета маршрутов
         else shapeMark(ctx, p.x, p.y - 7, 7.2, { fill: TH.wish, colored: true, iso: w.iso });   // v117: «Хочу» — форма из «Оформления», цвет маршрутов
         ctx.globalAlpha = aWish;
         if (ha >= 1) wishAt.push({ x: p.x, y: p.y, w });
@@ -1020,8 +1038,14 @@ export class Globe {
     const r = this.homeR(size), hp = this.homePulse || 0;
     if (hp > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
-      ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = HB_AMB;
+      ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = G.home;
       ctx.beginPath(); ctx.arc(p.x, p.y, r + 7 + 3 * pulse, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    if (G.homeStyle === 'pin') {   // v121: дом «как пин» — форма пинов, цвет дома, на 20 % крупнее
+      const sh = markShape(), s = dropScale(this.R) * pinK() * 1.2;
+      homePin(ctx, p.x, p.y, s, sh);
+      drawn.push({ x: p.x, y: isAnchored(sh) ? p.y - 17 * s : p.y, pin: { ...this.home, kind: 'home' } });
+      return;
     }
     beaconHome(ctx, p.x, p.y, r, false, this.R >= 900);
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
