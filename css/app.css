@@ -404,25 +404,7 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .flag-grid .fl { font-size: 30px; line-height: 1; }
 .flag-grid .nm { font-size: 10.5px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 
-/* вкладка «Путь»: путь по годам */
-.path-card { display: flex; gap: 12px; height: 84px; margin-top: 4px; }   /* высота постоянная: три строки, каждая в одну строку */
-.path-card .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.path-card .kick { height: 17px; line-height: 17px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.path-card .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); white-space: nowrap; overflow: hidden; order: -1; }
-.path-card .name > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 360px) { .path-card .name { font-size: 26px; } .path-card .name .fl { font-size: 23px; } }
-.path-card .name .fl { font-family: -apple-system, system-ui, sans-serif; }
-.path-card .sub { height: 18px; line-height: 18px; font-size: 13px; color: var(--ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.path-card .ctl { display: flex; gap: 8px; align-items: center; }
-.path-card .ctl button { width: 44px; height: 44px; border-radius: 22px; background: var(--slate); color: var(--amber-ink); display: grid; place-items: center; }
-.path .curve { display: block; width: 100%; height: 240px; margin: 2px 0 4px; touch-action: none; overflow: visible; font-family: var(--ui); }
-.path .curve:focus { outline: none; }
-.path .curve.kb:focus { outline: 2px solid var(--amber-ink); outline-offset: 4px; border-radius: 8px; }   /* рамка — только с клавиатуры; v101: без голубого */
-.path .curve .yr { font-family: var(--display); }
-.path .curve .fl { font-family: -apple-system, system-ui, sans-serif; }
-.path .curve .bead.pop { transform-box: fill-box; transform-origin: center; animation: bead-pop .32s var(--ease) both; }
-@keyframes bead-pop { from { transform: translateY(8px) scale(.5); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .path .curve .bead.pop { animation: none; } }
+/* вкладка «Путь»: путь по годам (v118: карточка-плеер — блок v118 в конце файла) */
 /* «Рекорды»: до трёх плиток, только осмысленные */
 .path-recs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 14px 0 26px; }
 .path-recs.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -498,7 +480,7 @@ button.yr-row:active { background: var(--night-3); }
    #0B132B и #1C2541 — холст: фон и карточки, акцентами не считаются. */
 
 /* песок: антиква */
-#stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .city-head h2, .empty h2, .path-card .name { color: var(--lived); }
+#stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .city-head h2, .empty h2 { color: var(--lived); }
 #splash .wm { color: var(--amber-ink); }
 /* сланец: каркас */
 .list, .row.single, .years-card, .prompt-row, .field, .seg, .search input, .yeargrid button, .chips button, .qy-chips button { box-shadow: inset 0 0 0 1px var(--frame); }
@@ -508,8 +490,6 @@ button.yr-row:active { background: var(--night-3); }
 .ch .icon-btn, .city-top .icon-btn { background: var(--slate); color: var(--ink); }
 #mapctl, .icon-btn:not(.primary) { background: var(--btn-glass); }
 .handle { background: rgba(200,206,216,0.45); }
-/* v101: подпись над названием в карточке «Пути» — янтарь карточки (голубой — только «Хочу») */
-.path-card .kick { color: var(--amber-ink); }
 /* значок баннера нейтральный; голубой — только «Хочу» и «Путь» */
 .prompt-row .ico { color: var(--ink-2); }
 .path .prompt-row .ico { color: var(--amber-ink); }
@@ -693,36 +673,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 #sheet-body > div > h2.tab-title { margin: 0 2px 12px; }
 .cont-head .t, .path-h h3, .sec h3 { font-size: 21px; font-weight: 500; letter-spacing: 0; }
 .path-h span { font-size: 13px; }
-.path-card { align-items: flex-start; }
-.path-card .info { justify-content: flex-start; }
-.path-card .name { font-weight: 500; margin-top: 0; font-size: 25px; }
-.path-card .kick { margin-top: 4px; }
 .prompt-row + .view-toggle { margin-top: 16px; }
-.path-card .name .fl { font-size: 22px; }
-
-.path-card .name { height: 36px; line-height: 36px; }
-/* v103: низкий экран (320×568): середина шторки — 284 px; карточка «Пути» плотнее на 18 px (строки те же), график ближе —
-   ось лет над капсулой вкладок. Экраны от 667 px высотой не меняются */
-@media (max-height: 600px) {
-  .path-card { height: 66px; }
-  .path-card .name { height: 30px; line-height: 30px; }
-  .path-card .kick { margin-top: 1px; }
-  .path-card .sub { margin-top: 0; }
-  .path .curve { margin-top: 2px; }
-}
-/* v110: «Путь» в покое — только заголовок (строки kicker/sub пустые и не занимают места); отступ заголовок → верх графика
-   (v111: запас под флаги, подписи итога нет) — как «Мои страны» → первый блок (центр строки заголовка → верх содержимого ≈ 30 px). С ▶ строки возвращаются */
-.path-card.rest { height: 36px; }
-.path-card.rest .kick, .path-card.rest .sub { display: none; }
-.path-card.rest + .curve { margin-top: 12px; }   /* v111: верх запаса под флаги — 30 px от середины заголовка */
-/* кнопки 44 px — по центру строки заголовка (как «+ Страны» у других вкладок), иначе нижний край впритык к подписи итога.
-   Во всех состояниях одинаково: при ▶ кнопки не сдвигаются */
-.path-card .ctl { margin-top: -4px; }
-@media (max-height: 600px) {
-  .path-card .ctl { margin-top: -7px; }
-  .path-card.rest { height: 30px; }
-  .path-card.rest + .curve { margin-top: 15px; }
-}
 /* при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
 #topbar { transition: opacity .3s var(--ease); }
 #topbar.zoom-hide { opacity: 0; }
@@ -744,7 +695,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 
 /* отклик на нажатие (motion.md п.14): у всех кнопок, где его не было. Текстовые — тускнеют, плашки — темнеют до «выбранного» */
 .mh .x:active, .search .clear:active, .link:active, #update-bar:active { opacity: .45; }
-.path-card .ctl button:active, .viewer .pill:active { opacity: .6; }
+.pp-b:active, .viewer .pill:active { opacity: .6; }
 .seg button:active, .yeargrid button:active, .chips button:active, .qy-chips button:active, .many-grid button:active, .prompt-row:active { background-color: var(--night-4); }
 .check-row:active input { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 
@@ -752,8 +703,6 @@ body.aiming #topbar * { pointer-events: none !important; }
 .ygrid .note.ypicked { padding: 2px 4px 10px; color: var(--ink); }
 .ygrid .note.ypicked.empty { color: var(--ink-3); }
 .ygrid .yscroll { max-height: min(46vh, 380px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 2px 0; border-radius: 10px; }
-/* «Путь» с 1–2 годами — компактный график; континенты, где ещё не были, — одной строкой */
-.path .curve.short { height: 150px; }
 /* v72: счётчик стран в шапке нажимается — открывает паспорт; спрятанная шапка нажатия не ловит */
 #stats.tap { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #stats.tap:active { opacity: .6; }
@@ -964,10 +913,8 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .tab-head .tab-title, .tab-title { font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
 .sec h3, .cont-head .t, .path-h h3 { font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
 .ch h2, .city-head h2, .empty h2 { font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
-.path-card .name { font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
 .path-recs .v, .yr-row .y { font-weight: 700; letter-spacing: -0.02em; }
 .path-recs .v { font-size: 28px; } .yr-row .y { font-size: 20px; }
-.path .curve .yr { font-family: var(--ui); font-weight: 600; font-size: 12px; }
 #splash .wm { font-weight: 700; letter-spacing: -0.03em; font-size: 72px; color: var(--ink); }
 #toast.record b { font-weight: 700; }
 
@@ -1039,18 +986,10 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
    сверху 16, снизу 10 (под осью лет). Блок 1 — заголовок + ⏮ ▶ + график (весь блок над капсулой меню при шторке посередине:
    fitH в app.js вычитает нижнее поле блока); блок 2 — «Год за годом». Между блоками — 16, как «Разложить фото» → «Флаги | Список» */
 .path-block { background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--frame); padding: 16px 12px 10px 16px; }
-.path-block .path-card { margin-top: 0; }
-.path-block .curve { margin-bottom: 0; }
 /* v114: строки «Показать маршруты» больше нет (переключатель — в меню слоёв); «N стран без года» стоит между блоками — отступ 16, как между блоками */
 .path .prompt-row { margin-top: 16px; }
 .path-years { margin-top: 16px; padding: 14px 12px 8px 12px; }
 .path-years .path-h { margin: 0 4px 8px; }
-/* ⏮ ▶ ⏸ — залитые значки почерком меню (js/app.js PLAY_SVG), рисунок — Фиолет светлой ступени #AB83FF, как кривая графика */
-.path-card .ctl button { color: var(--accent-ink); }
-.path-card .ctl button svg { display: block; }
-@media (max-height: 600px) {
-  .path-block.path-graph { padding-top: 10px; padding-bottom: 6px; }
-}
 .path-years .ribbon { margin: 0 -4px 0 -2px; }   /* «1993–97» не прижат к кромке блока */
 
 /* ═══════════ v113: «Страны» — каждый континент в блоке-карточке (вариант Б, решение Романа 8 дек.) ═══════════
@@ -1115,3 +1054,31 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .look-dots { display: inline-flex; gap: 5px; align-items: center; }
 .look-dots i { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
 .look-dots i.flag { background: linear-gradient(90deg, #2E9E57 0 33%, #F4F6FA 33% 66%, #D9453F 66%); }
+
+/* ═══════════ v118: «Путь» — карточка-плеер вместо лестницы (концепция 3 «Компактный плеер», лаборатория pathlab) ═══════════
+   Блок 1 — низкая карточка (~94 px): строка 1 — крупный год (Manrope 700, 38), флаги стран года и их названия, ⏮ ▶ (44, значки
+   v112, рисунок — акцент темы); строка 2 — «12 из 34» и тонкий ползунок лет (js/app.js рисует в SVG цветами темы). В покое —
+   «Путь по годам» и «34 страны · 🇹🇲 1992 → 🇸🇨 2024», ползунок без бегунка. Блок 2 — «Год за годом», отступ 16 */
+.path-block.path-player { padding: 12px 10px 8px 16px; }
+.pp { font-family: var(--ui); }
+.pp-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.pp-yr { font-size: 38px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--lived); font-variant-numeric: lining-nums tabular-nums; flex: none; }
+.pp-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pp-t { display: flex; gap: 4px; font-size: 22px; line-height: 24px; height: 24px; font-family: -apple-system, "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif; white-space: nowrap; overflow: hidden; }
+.pp-t .f { flex: none; transition: opacity .3s var(--ease); }
+.pp-t .f.air { opacity: .35; }
+.pp-t .more { flex: none; font-family: var(--ui); font-size: 14px; font-weight: 700; color: var(--ink-2); line-height: 24px; padding-left: 2px; }   /* страна ещё «в пути»: флаг бледный, загорится по прилёте */
+.pp-s { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 17px; }
+.pp.rest .pp-yr, .pp.rest .pp-n { display: none; }
+.pp.rest .pp-t { display: block; font-family: var(--ui); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; color: var(--lived); }
+.pp-ctl { display: flex; gap: 8px; flex: none; }
+.pp-b { width: 44px; height: 44px; border-radius: 22px; background: var(--slate); color: var(--accent-ink); display: grid; place-items: center; }
+.pp-b svg { display: block; }
+.pp-row2 { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.pp-n { font-size: 13px; color: var(--ink-2); flex: none; font-variant-numeric: tabular-nums; min-width: 58px; }
+.pp-n b { color: var(--ink); font-weight: 700; }
+.pp-trk { flex: 1; min-width: 0; height: 24px; display: block; touch-action: none; cursor: pointer; }
+.pp-trk:focus { outline: none; }
+.pp-trk:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 8px; }
+@media (max-width: 359px) { .pp-yr { font-size: 32px; } .pp-t { font-size: 17px; gap: 3px; } .pp-row { gap: 10px; } .pp-ctl { gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .pp-t .f { transition: none; } }

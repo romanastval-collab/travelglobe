@@ -647,6 +647,7 @@ export class Globe {
 
     if (this.drawArcs) this.drawArcs(ctx);   // v52: маршруты «Планов» — под пинами и каплями
     this.drawPins(ctx);
+    if (this.drawOver) this.drawOver(ctx);   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
     this.dirty = !!this.ignite || !!this._ctr || !!this._plansAnim || !!this.pinsWave || !!this.pinIntro;   // пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
   }
 
