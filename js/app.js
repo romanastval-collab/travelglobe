@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '114';
+const VERSION = '115';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -580,6 +580,7 @@ async function runIntro() {
     if (!counted) { statsShown = false; renderStats(); }
   }
   introRunning = false;
+  revealPathRoutes();   // v115: дуги «Стран» — после заставки (на ней свои маршруты, drawIntroArcs), проявляются за ROUTE_FADE
   introLayout = L;                                      // глобус стоит на месте, пока выезжает шторка
   globe.lon0 = endLon; globe.lat0 = finalLat;
   sp.style.pointerEvents = 'none';
@@ -651,13 +652,13 @@ function openMapPopover() {
       h('div', { class: 'tx' }, h('div', { class: 't' }, t), h('div', { class: 's' }, sub)))));
   // v114 (Роман: «маршруты — вынести в слои»): «Маршруты» — iOS-переключатель под слоями, как «Только транзит»; то же
   // состояние, что у прежней галочки «Показать маршруты» (pathRoutes.on, localStorage 'world-path-routes'). Меню слоёв есть на
-  // всех вкладках, а дуги рисуются только на «Пути» — вне «Пути» подпись говорит, где их видно; переключатель работает везде
-  const onPath = ui.tab === 'years';
+  // всех вкладках. v115: и работает на всех — «Страны»: дуги из дома к своим странам, «Путь»: как раньше, «Планы»: пунктир к «Хочу»;
+  // подпись одна — «Дуги из дома»
   const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
-    'aria-label': onPath ? 'Маршруты: дуги из дома к странам' : 'Маршруты на вкладке «Путь»',
+    'aria-label': 'Маршруты: дуги из дома',
     onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); } });
   pop.append(h('div', { class: 'pop-sep', 'aria-hidden': 'true' }), h('label', { class: 'pop-switch' },
-    h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, onPath ? 'Дуги из\u00A0дома к\u00A0странам' : 'Видны на\u00A0вкладке «Путь»')), rsw));
+    h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, 'Дуги из\u00A0дома')), rsw));
   const close = () => { pop.classList.remove('show'); setTimeout(() => pop.remove(), 200); document.removeEventListener('pointerdown', outside, true); };
   const outside = (e) => { if (!pop.contains(e.target) && !$('#btn-map').contains(e.target)) close(); };
   document.body.append(pop);
@@ -886,8 +887,21 @@ function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 
   if (dash) ctx.setLineDash([]);
   if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(en[0], en[1], 3.5, 0, 7); ctx.fill(); }
 }
+// v115: маршруты «Хочу» тоже под общим переключателем «Маршруты» (pathRoutes.on): выключили — гаснут за ROUTE_FADE, включили — проявляются
+function syncWishRoutes() {
+  const W = pathRoutes.wish, to = pathRoutes.on ? 1 : 0;
+  if (W.to === to) return;
+  const now = performance.now(), v = wishRoutesA(now);
+  if (rm() || !globe) { pathRoutes.wish = { from: to, to, t0: 0 }; return; }
+  pathRoutes.wish = { from: v, to, t0: now }; pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_FADE); globe.dirty = true;
+}
+function wishRoutesA(now = performance.now()) {
+  const W = pathRoutes.wish; if (!W.t0) return W.to;
+  const k = Math.min(1, (now - W.t0) / ROUTE_FADE);
+  return W.from + (W.to - W.from) * k;
+}
 function drawWishArcs(ctx) {
-  const m = globe.plans, hm = store.data.home;
+  const m = globe.plans * wishRoutesA(), hm = store.data.home;
   if (m <= 0 || !hm || !globe.wishMarks.length) return;
   const a = toVec(hm.lon, hm.lat);
   const now = performance.now(), growing = globe._plansTo === 1;
@@ -913,7 +927,8 @@ function drawWishArcs(ctx) {
 // на кадр — только поворот к камере, и только если камера сдвинулась или дуга растёт.
 const ROUTE_GROW = 700, ROUTE_HOT = 600, ROUTE_FADE = 350;
 // v76: маршруты включены по умолчанию; выключили галочкой — запоминается ('0'; '' — так выключали до v76)
-const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0 };
+const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0, wish: null };
+pathRoutes.wish = { from: pathRoutes.on ? 1 : 0, to: pathRoutes.on ? 1 : 0, t0: 0 };
 const ID_VIEW = (X, Y, Z) => [X, Y, Z];
 function routeTarget(c) {
   const x = keyCity(c); if (x) return [x.lon, x.lat];   // v76: главный из ваших городов (v90: капля «Стран» — в столице, дуга «Пути» — в город, где были)
@@ -936,9 +951,11 @@ function routeEnd(c, ps) {
 // и при проигрывании по годам), к бывшему дому — своя дуга. Ближе 100 км к дому дуги нет (поездки по своему городу и окрестностям).
 // Выбрана страна — только её дуга: одна, из дома. Иначе — по одной дуге на страну, по порядку, до текущей загорающейся;
 // без дома — цепочкой от предыдущей страны
+// v115: вкладка, на которой сейчас рисуются дуги «Маршрутов» из pathRoutes.map: «Путь» или «Страны» (как у капель — globe.dropMode)
+const countriesRoutes = () => ui.tab === 'countries' && !pathState;
 function pathRouteWant() {
   const want = [], seen = new Set();
-  if (!pathState || !globe) return want;
+  if (!globe || !(pathState || countriesRoutes())) return want;
   const ps = homePeriods(), home = store.data.home;
   const add = (a, b, move, cid) => {
     if (!a || !b || distanceKm(a, b) <= 100) return;
@@ -946,6 +963,20 @@ function pathRouteWant() {
     if (seen.has(key)) return;
     seen.add(key); want.push({ key, a, b, move, cid });
   };
+  // v115 (Роман: «тоггл по маршрутам — рабочим на всех вкладках»): «Страны» — дуги из нынешнего дома к каждой своей стране,
+  // тем же штрихом, что на «Пути» (strokeRoute: #AB83FF 1,7 px, тёмная подложка, без свечения). Конец — там, где капля страны
+  // (столица, capitalPoint; без координат столицы — главный город), страна бывшего дома — сам бывший дом (как на «Пути»).
+  // Без нынешнего дома дуг нет (цепочка «Пути» держится на датах, а на «Странах» порядка нет). Открыта страна — только её дуга
+  if (!pathState) {
+    if (!home) return want;
+    for (const c of store.countries) {
+      if (c.status === 'wish' || (ui.selected && c.id !== ui.selected)) continue;
+      const p = ps.find(p => p.c.id === c.id && !samePlace(p.pt, home));
+      const cp = !p && c.cities.length ? capitalPoint(c) : null;
+      add(home, p ? p.pt : cp || routeEnd(c, ps), false, c.id);
+    }
+    return want;
+  }
   if (pathState.sel) {
     const c = store.country(pathState.sel);
     if (!c) return want;
@@ -970,7 +1001,8 @@ function pathRouteWant() {
 }
 function syncPathRoutes() {
   const M = pathRoutes.map, now = performance.now();
-  if (!pathRoutes.on || !pathState || !globe) {
+  syncWishRoutes();
+  if (!pathRoutes.on || !globe || !(pathState || countriesRoutes()) || introRunning) {
     if (M.size) { pathRoutes.fade = { t0: now, list: [...M.values()] }; pathRoutes.busy = now + ROUTE_FADE; M.clear(); globe.dirty = true; }
     return;
   }
@@ -981,8 +1013,11 @@ function syncPathRoutes() {
     if (!r) {
       const a = toVec(w.a.lon, w.a.lat), b = toVec(w.b.lon, w.b.lat);
       const grow = pathPlaying && w.cid === pathState.focus && !rm();
-      r = { key: w.key, a, b, move: w.move, world: wishArcSamples(a, b, 1, ID_VIEW), t0: grow ? now : 0, tf: null, cam: '', xy: null };
+      // v115: на «Странах» (и при включении переключателем) новые дуги проявляются за ROUTE_FADE, а не появляются рывком
+      const fi = !grow && !pathState && !rm() ? now : 0;
+      r = { key: w.key, a, b, move: w.move, world: wishArcSamples(a, b, 1, ID_VIEW), t0: grow ? now : 0, tf: null, cam: '', xy: null, fi };
       M.set(w.key, r);
+      if (fi) pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_FADE);
       if (grow) pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_GROW + ROUTE_HOT);
     } else if (r.tf != null && pathPlaying) { r.t0 += now - r.tf; r.tf = null; pathRoutes.busy = Math.max(pathRoutes.busy, r.t0 + ROUTE_GROW + ROUTE_HOT); }   // пауза снята — дуга продолжает с того же места
   }
@@ -1004,8 +1039,17 @@ function routeXY(r, e) {
   r.cam = cam; r.xy = xy;
   return xy;
 }
+// v115: на заставке дуги «Маршрутов» не рисуются (у неё свои, drawIntroArcs); после неё — проявляются за ROUTE_FADE
+function revealPathRoutes() {
+  syncPathRoutes();
+  if (rm()) return;
+  const now = performance.now();
+  for (const r of pathRoutes.map.values()) if (!r.t0) r.fi = now;
+  if (pathRoutes.map.size) { pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_FADE); globe.dirty = true; }
+}
 function drawPathRoutes(ctx) {
   const PR = pathRoutes, now = performance.now();
+  if (introRunning) return;
   let list = [...PR.map.values()], fadeA = 1;
   if (!list.length && PR.fade) {
     fadeA = 1 - (now - PR.fade.t0) / ROUTE_FADE;
@@ -1024,7 +1068,8 @@ function drawPathRoutes(ctx) {
     // v76: штрих — общий с «Планами» (strokeArc), янтарём; «Был»/«Жил» одной толщины.
     // Только что прилетевшая дуга коротко светится, растущая — со светлым «кометным» концом (анимация проигрывания)
     // v108: «Путь» — как «Планы», сплошной линией #AB83FF; только что прилетевшая дуга чуть толще и светлее (hot)
-    strokeRoute(ctx, xy, fadeA, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot });
+    const fa = fadeA * (r.fi ? Math.min(1, (now - r.fi) / ROUTE_FADE) : 1);
+    strokeRoute(ctx, xy, fa, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot });
     if (g < 1) {
       const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
       ctx.globalAlpha = fadeA; ctx.lineWidth = 2.4; ctx.strokeStyle = TH.globe.routeCore; strokePts(ctx, tail);
