@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '126';
+const VERSION = '127';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1010,14 +1010,11 @@ function glowStroke(ctx, pts, core = 1.8, alpha = 1, k = 1) {
 function strokeRoute(ctx, xy, alpha, { endDot = false, dash = false, hot = 0 } = {}) {
   if (dash) {   // переезд между домами — как в v107: подложка, слабое свечение, нейтральный пунктир
     ctx.setLineDash([6, 5]);
-    ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = 1.3; ctx.strokeStyle = TH.globe.routeCore;
-    strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
     const fr = xy.map(p => [p[0], p[1], !p[2]]);
     ctx.globalAlpha = alpha; ctx.lineWidth = 4.2; ctx.strokeStyle = TH.globe.routeUnder; strokePts(ctx, fr);
     glowStroke(ctx, fr, 1.7, alpha, 1 + hot * 1.4);
     ctx.globalAlpha = alpha; ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(TH.globe.neutral, 0.7); strokePts(ctx, fr);
     ctx.setLineDash([]);
-    if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = TH.globe.routeCore; ctx.beginPath(); ctx.arc(en[0], en[1], 3, 0, 7); ctx.fill(); }
     return;
   }
   const P = TH.pathRoute, c = hot > 0 ? mixHex(P.color, '#FFFFFF', P.hotLight * hot) : P.color;
@@ -1027,13 +1024,13 @@ const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice
 // 8 дек.: dash — массив штриха (маршруты «Планов» — пунктир без свечения, см. T.wishRoute), w — толщина линии
 function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 } = {}) {
   if (dash) ctx.setLineDash(Array.isArray(dash) ? dash : [6, 5]);   // v79: переезд между домами — пунктир
-  ctx.globalAlpha = alpha * 0.28; ctx.lineWidth = Math.min(1.5, w); ctx.strokeStyle = color;
-  strokePts(ctx, xy.map((p, i) => [p[0], p[1], p[2] || (i > 0 && xy[i - 1][2]) || (i < xy.length - 1 && xy[i + 1][2])]));
+  // v127 (Роман: «ужасно отображаются маршруты»): часть дуги за шаром и точка конца за шаром больше не рисуются —
+  // сквозь глобус просвечивал веер дуг на обратной стороне. Видно только то, что над видимой стороной шара
+  ctx.globalAlpha = alpha;
   const fr = xy.map(p => [p[0], p[1], !p[2]]);
-  ctx.globalAlpha = alpha; ctx.lineWidth = w + 2.5; ctx.strokeStyle = rgba(TH.night.bg, 0.5); strokePts(ctx, fr);   // тёмная подложка: читается на снимке и на снегу
+  ctx.lineWidth = w + 2.5; ctx.strokeStyle = rgba(TH.night.bg, 0.5); strokePts(ctx, fr);   // тёмная подложка: читается на снимке и на снегу
   ctx.lineWidth = w; ctx.strokeStyle = color; strokePts(ctx, fr);
   if (dash) ctx.setLineDash([]);
-  if (endDot) { const en = xy[xy.length - 1]; ctx.globalAlpha = alpha * 0.45; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(en[0], en[1], 3.5, 0, 7); ctx.fill(); }
 }
 // v115: маршруты «Хочу» тоже под общим переключателем «Маршруты» (pathRoutes.on): выключили — гаснут за ROUTE_FADE, включили — проявляются
 function syncWishRoutes() {
