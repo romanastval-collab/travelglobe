@@ -2,9 +2,9 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v133';
+const VERSION = 'world-v134';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'css/tabbar.css', 'css/light.css',
-  'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 'data/capitals.json', 'data/population.json', 'data/area.json',
+  'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'fonts/manrope.woff2',
   'img/earth-night.jpg', 'img/earth-day.jpg', 'img/earth-water.png', 'img/earth-night-2k.jpg', 'img/prev-night.webp', 'img/prev-day.webp', 'img/prev-scheme.webp',
   'img/prev-marble-day.webp', 'img/prev-marble-night.webp', 'img/prev-marble-scheme.webp',

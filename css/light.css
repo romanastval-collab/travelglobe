@@ -97,3 +97,6 @@ html[data-theme=light] .tbx .tbr.acc .lb { color: var(--tb-label, inherit); }
 .theme-fade { position: fixed; inset: 0; z-index: 400; pointer-events: none; opacity: 1; transition: opacity .3s ease; }
 .theme-fade.go { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } .theme-fade { display: none; } }
+
+/* v134: «Планы» — поле-кнопка поиска шага «Города» как поля поиска; чипы «Куда ещё» и «Популярные» — белые с серой обводкой (как .chips) */
+html[data-theme=light] .wc-search { background: var(--field, #E6E7EC); box-shadow: none; }

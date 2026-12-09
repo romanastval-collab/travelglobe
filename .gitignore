@@ -21,3 +21,5 @@ data/sample*.json
 # v68: ожидания и записанные ответы для tests/search_check.py
 !tests/search-cases.json
 !tests/fixtures/*.json
+# v134: популярные города — шаг «Города» в «Планах»
+!data/popular-cities.json

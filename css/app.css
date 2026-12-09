@@ -1214,3 +1214,42 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .modal.look.style .lk-blk:first-child { margin-top: 4px; }
 .modal.look .lk-blk.lk-theme .lk-seg, .modal.look .lk-blk.lk-acc .sw-line { margin-bottom: 0; }
 @media (max-width: 359px) { .lk-seg.theme3 button { white-space: normal; line-height: 1.15; font-size: 13px; } .lk-link { padding-left: 12px; } }
+
+/* ═══════════ v134: «Планы» (консилиум 9 дек., В1 + Д): строка с городами и расстоянием, «Куда ещё», шаг «Города» ═══════════ */
+.wish-row .s .cl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wish-row .add-cities { position: relative; flex: none; color: var(--accent-ink); font-weight: 500; }
+.wish-row .add-cities::after { content: ''; position: absolute; inset: -14px -10px -12px -12px; }   /* касание — не меньше 40 px по высоте */
+.wish-row .pin-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wish-row .add-cities + .pin-note { margin-left: -2px; }
+.wish-row .tl { display: flex; align-items: baseline; gap: 10px; }
+.wish-row .tl .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wish-row .tl .km { flex: none; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wish-row .add-cities:active { opacity: .45; }
+/* «Куда ещё»: второй блок той же формы; подзаголовки групп и чипы-флаги с «+» */
+.cont-block.ideas .cont-top { display: flex; justify-content: space-between; }
+.cont-block.ideas .cont-top .aside { font-size: 13px; color: var(--ink-3); }
+.idea-sub { font-size: 13px; color: var(--ink-3); margin: 2px 2px 8px; }
+.idea-chips button, .pop-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px 6px 10px; color: var(--ink); }
+.idea-chips button .fl { font-size: 17px; line-height: 1; }
+.idea-chips button .pl { color: var(--ink-3); margin-left: -1px; }
+.idea-chips button .pl, .pop-chips button .pl { display: inline-flex; align-items: center; }
+.cont-block .idea-chips:last-child { margin-bottom: 0; }
+/* шаг «Города» */
+.wish-cities .wc-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.wish-cities .wc-head .fl { font-size: 36px; line-height: 1; }
+.wish-cities .wc-head .main { flex: 1; min-width: 0; }
+.wish-cities .wc-head h2 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 28px; line-height: 1.05; color: var(--lived); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wish-cities .wc-head .s { font-size: 14px; color: var(--ink-3); margin-top: 4px; }
+.wish-cities .wc-step { flex: none; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.wc-search { display: flex; align-items: center; width: 100%; height: 44px; border-radius: 12px; background: var(--night-3); box-shadow: inset 0 0 0 1px var(--line); padding: 0 14px 0 40px; text-align: left; }
+.wc-search .ph { color: var(--ink-3); font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-search:active { background: var(--night-4); }
+.wish-cities .lk-sec { margin: 18px 2px 8px; }
+.pop-chips button .pl { color: var(--ink-3); }
+.pop-chips button.on .pl { color: var(--amber-ink); }
+.pop-chips button .cap { font-size: 11px; color: var(--ink-3); font-weight: 400; margin-left: 2px; }
+.wish-cities .list .row .kind.plain { color: var(--ink-3); }
+.wish-cities .wc-del { margin-right: -8px; }
+.wish-cities .wc-next { margin-top: 12px; }
+.btn.ghost { background: transparent; box-shadow: none; color: var(--accent-ink); font-weight: 500; height: 44px; margin-top: 4px; }
+@media (max-width: 359px) { .wish-row .pin-note .pk { display: none; } }   /* v134: 320 px — «+ Города · пин в стране» без многоточия */

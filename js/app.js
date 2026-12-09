@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '133';
+const VERSION = '134';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2564,6 +2564,151 @@ function countryRow(c, right) {
     h('span', { class: 'chev', html: svg.chev }));
 }
 
+// ————————————————————————————————— v134: «Планы» — строки с городами и расстоянием, «Куда ещё», шаг «Города» (консилиум 9 дек., В1 + Д)
+// популярные города (data/popular-cities.json): iso2 → [[название, широта, долгота]], сначала столица; грузим при первом обращении
+let popCities = null;
+const loadPopCities = () => popCities || (popCities = getJSON('data/popular-cities.json').catch(e => { console.warn(e); popCities = null; return {}; }));
+const popFor = (pc, iso2) => (pc[iso2] || []).map(([name, lat, lon]) => ({ name, lat, lon }));
+// v134: столица — город в 25 км от точки столицы (data/capitals.json)
+const isCapital = (iso2, x) => { const p = capitals[iso2]; return !!p && distanceKm(x, { lat: p[0], lon: p[1] }) < 25; };
+// v134: точка страны «Хочу» для расстояния: без городов — столица, иначе «середина» контура
+function wishAnchor(c) {
+  const p = capitals[c.iso2]; if (p) return { lat: p[0], lon: p[1] };
+  return countryPoint(c.id);
+}
+// v134: «6 700 км»: до ближайшего города страны (картограф: Лима ближе Куско), без городов — до столицы; от 1000 км — до сотен
+const kmText = (km) => `${fmtNum(km >= 1000 ? Math.round(km / 100) * 100 : Math.max(10, Math.round(km / 10) * 10))}\u00A0км`;
+function wishKm(c) {
+  const hm = store.data.home; if (!hm) return null;
+  const pts = c.cities.length ? c.cities : [wishAnchor(c)].filter(Boolean);
+  if (!pts.length) return null;
+  return Math.min(...pts.map(x => distanceKm(x, hm)));
+}
+// v134: строка страны «Хочу»: города через запятую (многоточие — CSS); без городов — «+ Города · пока пин в стране» (открывает шаг «Города»)
+function wishRow(c) {
+  const n = c.cities.length, km = wishKm(c);
+  const add = n ? null : h('span', { class: 'add-cities' }, '+\u00A0Города');
+  return h('button', { class: 'row wish-row', 'aria-label': `${c.name}, ${n ? c.cities.map(x => x.name).join(', ') : 'пока без городов'}${km != null ? ', ' + kmText(km) + ' от дома' : ''}`,
+    onclick: (e) => { if (add && add.contains(e.target)) { haptic(); openWishCities([c.id]); return; } select(c.id); } },
+    h('span', { class: 'lead fl30' }, flag(c.iso2)),
+    // расстояние — в строке названия справа: второй строке (города, «+ Города») остаётся вся ширина, и на 320 px тоже
+    h('div', { class: 'main' }, h('div', { class: 't tl' }, h('span', { class: 'nm' }, c.name), km != null ? h('span', { class: 'km' }, kmText(km)) : null),
+      h('div', { class: 's' + (n ? ' cities' : '') }, n ? h('span', { class: 'cl' }, c.cities.map(x => x.name).join(', ')) : [add, h('span', { class: 'pin-note' }, '·\u00A0', h('span', { class: 'pk' }, 'пока '), 'пин в\u00A0стране')])),
+    h('span', { class: 'chev', html: svg.chev }));
+}
+
+// v134: соседи по настоящим границам. Контуры borders-lo нарезаны из одной топологии: у соседей общие вершины совпадают точно.
+// Две общие вершины и больше — сосед (одна — касание в точке). Считается один раз (~16 тыс. вершин, < 20 мс)
+let neighbours = null;
+function neighbourMap() {
+  if (neighbours) return neighbours;
+  const at = new Map(), pairs = new Map();
+  for (const [id, rings] of globe.lo) for (const r of rings) {
+    const f = r.flat;
+    for (let i = 0; i < f.length; i += 2) {
+      const k = (((f[i] + 540) % 360) - 180).toFixed(3) + ',' + f[i + 1].toFixed(3);
+      let s = at.get(k); if (!s) at.set(k, s = new Set()); s.add(id);
+    }
+  }
+  for (const s of at.values()) if (s.size > 1) {
+    const a = [...s];
+    for (let i = 0; i < a.length; i++) for (let j = 0; j < a.length; j++) if (i !== j) { const k = a[i] + '|' + a[j]; pairs.set(k, (pairs.get(k) || 0) + 1); }
+  }
+  neighbours = new Map();
+  for (const [k, n] of pairs) { if (n < 2) continue; const [a, b] = k.split('|'); if (!neighbours.has(a)) neighbours.set(a, new Set()); neighbours.get(a).add(b); }
+  return neighbours;
+}
+// v134: «популярность» для порядка подсказок: сначала самые посещаемые туристами страны (UN Tourism, 2023–2024, примерно), дальше — по населению
+const TOURISM = 'FR ES US IT TR MX GB DE GR AT AE TH JP PT SA MY HR PL NL CN HK RU VN CA HU CZ CH KR EG ID MA SG DK IE BE SE NO IN ZA GE AL BG RO DO AR BR PE CO CR CL AU NZ IS FI EE LV LT SI ME TN JO OM QA UZ KZ AM AZ LK MV KE TZ PH KH LA NP CU JM'.split(' ');
+const popRank = (c) => { const i = TOURISM.indexOf(c.iso2); return i >= 0 ? i : 1000 - Math.log10((popul[c.iso2] || 1)); };
+// «Новый континент»: 2–3 самые посещаемые страны континента, где ещё не были (картограф: «список короткий, ручной»)
+const NEW_CONT = { europe: ['FR', 'IT', 'ES', 'GR'], asia: ['JP', 'TH', 'TR', 'VN'], africa: ['MA', 'EG', 'ZA', 'TZ'],
+  northAmerica: ['US', 'MX', 'CA', 'CU'], southAmerica: ['BR', 'AR', 'PE', 'CL'], oceania: ['AU', 'NZ', 'FJ'] };
+const CONT_SHORT = { europe: 'Европа', asia: 'Азия', africa: 'Африка', northAmerica: 'Сев. Америка', southAmerica: 'Юж. Америка', oceania: 'Океания' };
+function ideaGroups() {
+  const mine = new Set(store.all.map(c => c.id));
+  const own = store.all.filter(c => c.status !== 'wish');
+  const nb = neighbourMap(), near = new Set();
+  for (const c of own) for (const id of nb.get(c.id) || []) if (!mine.has(id)) near.add(id);
+  const ok = (cat) => cat && cat.un && !mine.has(cat.id);
+  // порядок: популярность, и выше — страна, которая граничит сразу с несколькими вашими (Польша рядом с Германией, Чехией и Белоруссией)
+  const touch = (id) => own.reduce((t, c) => t + (nb.get(c.id)?.has(id) ? 1 : 0), 0);
+  const score = (cat) => Math.min(popRank(cat), 100) - 8 * (touch(cat.id) - 1);
+  const ns = [...near].map(id => store.byId.get(id)).filter(ok).sort((a, b) => score(a) - score(b) || byName(a, b)).slice(0, 8);
+  const seen = store.continentSet, conts = [], nc = [];
+  if (own.length) for (const k of Object.keys(NEW_CONT)) {
+    if (seen.has(k)) continue;
+    const cs = NEW_CONT[k].map(i => store.byIso.get(i)).filter(c => ok(c) && !ns.includes(c)).slice(0, 3);
+    if (cs.length && nc.length < 8) { conts.push(k); nc.push(...cs.slice(0, 8 - nc.length)); }
+  }
+  return [ns.length ? { title: 'Соседи ваших стран', cs: ns } : null,
+    nc.length ? { title: `Новый континент: ${conts.filter(k => nc.some(c => c.continent === k)).map(k => CONT_SHORT[k]).join(', ')}`, cs: nc } : null].filter(Boolean);
+}
+// v134: блок «Куда ещё»: касание чипа — страна в «Хочу» (тост «Отменить»); нечего предложить — блока нет
+function ideasBlock() {
+  const gs = ideaGroups(); if (!gs.length) return null;
+  const add = (cat) => {
+    if (store.country(cat.id)) return;
+    haptic(); store.addCountry(cat, 'wish');
+    toastAction(`В планах: ${cat.name}`, 'Отменить', () => { const c = store.country(cat.id); if (c && c.status === 'wish' && !c.cities.length && !c.places.length) store.deleteCountry(cat.id); }, 6000);
+  };
+  return h('div', { class: 'cont-block ideas', role: 'group', 'aria-label': 'Куда ещё' },
+    h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('span', { class: 't' }, 'Куда ещё'), h('span', { class: 'aside' }, 'идеи'))),
+    gs.map(g => [h('div', { class: 'idea-sub' }, g.title),
+      h('div', { class: 'chips idea-chips' }, g.cs.map(cat => h('button', { type: 'button', 'aria-label': `${cat.name}: добавить в планы`, onclick: () => add(cat) },
+        h('span', { class: 'fl' }, flag(cat.iso2)), h('span', { class: 'nm' }, cat.name), h('span', { class: 'pl', 'aria-hidden': 'true' }, ico('plus', 14, 2.6)))))]));
+}
+
+// v134: шаг «Города» после «+ Страны» в «Планах» (и из строки «+ Города»): по экрану на страну — «1 из N».
+// Популярные — чипами (столица подписана), поиск — тот же, что у «+» (openAdd, только города этой страны, режим «Хочу»),
+// выбранные — списком с расстоянием от дома. Города сохраняются сразу (у страны «Хочу» — как её города), «Пропустить» —
+// к следующей стране, при N > 3 — «Пропустить для всех». Страна без городов остаётся с пином внутри контура.
+async function openWishCities(ids) {
+  ids = ids.filter(id => store.country(id)?.status === 'wish');
+  if (!ids.length) return;
+  const pc = await loadPopCities();
+  let i = 0;
+  const body = h('div', { class: 'wc' });
+  const m = modal({ title: 'Города', left: 'Закрыть', right: 'Далее', full: true, onRight: () => next(), content: body });
+  m.root.classList.add('wish-cities');
+  const next = () => { if (i < ids.length - 1) { i++; draw(); m.body.scrollTop = 0; } else done(); };
+  const done = () => { m.close(); if (ui.tab === 'plans' && !ui.selected) flyOverview(); };
+  function draw() {
+    const c = store.country(ids[i]);
+    if (!c) { next(); return; }
+    const last = i === ids.length - 1, n = c.cities.length;
+    m.setRight(last ? 'Готово' : 'Далее');
+    const has = (x) => c.cities.find(y => y.name.toLowerCase() === x.name.toLowerCase() || distanceKm(y, x) < 3);
+    const toggle = (x) => {
+      const ex = has(x);
+      haptic();
+      if (ex) store.deleteCity(c.id, ex.name); else store.addCity(c.id, { name: x.name, lat: x.lat, lon: x.lon, years: [] }, 'wish');
+      draw();
+    };
+    const pop = popFor(pc, c.iso2);
+    const hm = store.data.home;
+    body.replaceChildren(...[
+      h('div', { class: 'wc-head' }, h('span', { class: 'fl' }, flag(c.iso2)),
+        h('div', { class: 'main' }, h('h2', null, c.name), h('div', { class: 's' }, 'Куда хотите поехать?')),
+        ids.length > 1 ? h('span', { class: 'wc-step' }, `${i + 1} из ${ids.length}`) : null),
+      h('button', { type: 'button', class: 'search wc-search', onclick: () => openAdd({ country: c, only: 'city', wish: true, onCity: (it) => { store.addCity(c.id, { name: it.name.slice(0, 80), lat: it.lat, lon: it.lon, years: [] }, 'wish'); draw(); } }) },
+        h('span', { class: 'ico', html: svg.search }), h('span', { class: 'ph' }, `Найти город: ${c.name}`)),
+      pop.length ? [h('div', { class: 'lk-sec' }, 'Популярные'),
+        h('div', { class: 'chips pop-chips' }, pop.map(x => { const on = !!has(x); return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', onclick: () => toggle(x) },
+          h('span', { class: 'pl', 'aria-hidden': 'true' }, ico(on ? 'check' : 'plus', 14, 2.6)), x.name, isCapital(c.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null); }))] : null,
+      n ? [h('div', { class: 'lk-sec' }, `Выбрано · ${n}`),
+        h('div', { class: 'list' }, c.cities.map(x => h('div', { class: 'row' },
+          h('span', { class: 'lead' }, h('span', { class: 'kind plain' }, ico('pin', 17))),
+          h('div', { class: 'main' }, h('div', { class: 't' }, x.name), hm ? h('div', { class: 's' }, `${kmText(distanceKm(x, hm))} от\u00A0дома`) : null),
+          h('button', { type: 'button', class: 'ibtn wc-del', 'aria-label': `Убрать ${x.name}`, onclick: () => { haptic(); store.deleteCity(c.id, x.name); draw(); } }, icon('close')))))] : null,
+      h('div', { class: 'note' }, n ? 'Пины и\u00A0маршруты от\u00A0дома встанут в\u00A0эти города. Добавить или убрать город можно потом в\u00A0карточке страны.'
+        : 'Можно пропустить: тогда пин встанет в\u00A0стране, а\u00A0города добавите потом\u00A0— в\u00A0строке «Планов» или в\u00A0карточке страны.'),
+      h('button', { type: 'button', class: 'btn' + (n ? '' : ' secondary') + ' wc-next', onclick: next }, n ? (last ? 'Готово' : 'Далее') : 'Пропустить'),
+      ids.length > 3 && !last ? h('button', { type: 'button', class: 'btn ghost wc-skip-all', onclick: done }, 'Пропустить для всех') : null].flat(Infinity).filter(Boolean));
+  }
+  draw();
+}
+
 function summaryView() {
   const main = h('div', { id: 'summary-main' });
   // v58: пустые «Планы» — про планы, с кнопкой «+ Страны» (раньше — «Где вы уже были?»)
@@ -2661,8 +2806,10 @@ function summaryView() {
     // v129: как на «Странах» — заголовок, «+ Страны» и список в одном блоке
     const wb = h('div', { class: 'cont-block tab-blk' }, tabHead(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
     main.append(wb);
-    wb.append(...(wl.length ? [h('div', { class: 'list' }, wl.map(c => countryRow(c)))] : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
+    // v134: строка — города и расстояние от дома (wishRow); ниже — блок «Куда ещё» (ideasBlock)
+    wb.append(...(wl.length ? [h('div', { class: 'list' }, wl.map(c => wishRow(c)))] : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
       h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Страны')]));   // v71: массив разворачиваем — иначе «[object HTMLDivElement]…»
+    const ideas = ideasBlock(); if (ideas) main.append(ideas);
   }
   return main;
 }
@@ -3337,6 +3484,8 @@ function openAdd(opts = {}) {
   const searchLatin = () => { input.value = toLatin(S.q); onInput(); clearTimeout(S.tm); runWorld('suggest', S.q); input.focus(); };
 
   function pickMine(it) {
+    // v134: шаг «Города»: свой город этой страны уже выбран — просто закрываем; город другой страны сюда не подходит
+    if (opts.onCity) { if (it.type === 'city' && it.c.id === ctx?.id) m.close(); else toast(ctx ? `Это не\u00A0${ctx.name}` : 'Выберите город', 2600); return; }
     if (isHome) { if (it.type !== 'city') return; m.close(); setHomeCity({ name: it.x.name, lat: it.x.lat, lon: it.x.lon, iso2: it.c.iso2 }); return; }
     m.close(); openMine(it);
   }
@@ -3348,6 +3497,8 @@ function openAdd(opts = {}) {
     catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); toast(T.down.join('. '), 4000); return; }
     finally { S.picking = false; row?.removeAttribute('aria-busy'); }
     if (isHome) { m.close(); setHomeCity({ name: String(item.name).slice(0, 80), lat: item.lat, lon: item.lon, iso2: item.iso2 }); return; }
+    // v134: шаг «Города» в «Планах»: найденный город сразу уходит в страну «Хочу», без окна «Хочу в город»
+    if (opts.onCity) { if (item.kind !== 'city' || (ctx && item.iso2 && item.iso2 !== ctx.iso2)) { toast(ctx ? `Это не\u00A0${ctx.name}` : 'Выберите город', 2600); return; } m.close(); opts.onCity({ name: String(item.name).slice(0, 80), lat: item.lat, lon: item.lon }); return; }
     const have = wishAdd ? null : mineFor(item);
     if (have) { m.close(); openMine(have); return; }
     m.close();
@@ -3393,7 +3544,7 @@ function openAdd(opts = {}) {
     opts_ = [];
     const q = S.q, out = [];
     if (!q) {
-      out.push(h('div', { class: 'note' }, isHome ? (opts.note || 'Город, где вы живёте.') : only === 'city' ? 'Найдите город\u00A0— страна отметится сама.' : 'Свои страны, города и места найдутся сразу, даже без интернета.'));
+      out.push(h('div', { class: 'note' }, isHome ? (opts.note || 'Город, где вы живёте.') : opts.onCity && ctx ? `Город в\u00A0стране «${ctx.name}»\u00A0— он сразу добавится в\u00A0планы.` : only === 'city' ? 'Найдите город\u00A0— страна отметится сама.' : 'Свои страны, города и\u00A0места найдутся сразу, даже без интернета.'));
       if (only === 'place') out.push(h('div', { role: 'group', 'aria-label': 'Другие способы' }, h('div', { class: 'list' }, exit('pin', 'Поставить точку на карте', 'подвиньте карту\u00A0— точка встанет в\u00A0центр', manual))));
       else if (!isHome && only !== 'city' && !longPressKnown()) out.push(h('div', { class: 'note lp-hint' }, 'Нажмите и\u00A0подержите на\u00A0карте, чтобы поставить точку'));
     } else {
@@ -3795,7 +3946,7 @@ function openManyCountries(status = 'visited') {
   input.addEventListener('input', draw);
   const m = modal({ title: wish ? 'Куда хотите поехать' : 'Где вы были', left: 'Отмена', full: true, isDirty: () => picked.size > 0,
     content: [h('div', { class: 'search many-search' }, h('span', { class: 'ico', html: svg.search }), input),
-      h('div', { class: 'note', style: 'padding-top:0' }, wish ? 'Отметьте страны мечты\u00A0— они подсветятся на глобусе голубым.' : 'Отметьте все страны сразу\u00A0— годы, города и фото можно добавить потом.'),
+      h('div', { class: 'note', style: 'padding-top:0' }, wish ? 'Отметьте страны мечты. Следующим шагом можно выбрать в\u00A0них города\u00A0— к\u00A0ним протянутся маршруты от\u00A0дома.' : 'Отметьте все страны сразу\u00A0— годы, города и фото можно добавить потом.'),
       wish ? h('label', { class: 'check-row' },
         h('input', { type: 'checkbox', checked: hideBeen, onchange: (e) => { hideBeen = e.target.checked; try { localStorage.setItem('world-hide-been', hideBeen ? '1' : '0'); } catch { } draw(); } }),
         h('span', null, gw('Скрыть страны, где уже были', 'Скрыть страны, где уже был', 'Скрыть страны, где уже была'))) : null,
@@ -3803,9 +3954,12 @@ function openManyCountries(status = 'visited') {
   m.root.classList.add('many');
   addBtn.onclick = () => {
     const lit = wish ? [] : [...picked].filter(id => !store.country(id) || store.country(id).status === 'wish');
+    const fresh = wish ? [...picked].filter(id => !store.country(id)) : [];   // v134: новые страны «Хочу» — для шага «Города»
     const n = store.addCountries([...picked].map(id => store.byId.get(id)).filter(Boolean), status); if (!n) return;
     m.close(); haptic(); select(null); flyOverview(); igniteAfterFlight(lit);
-    toast(`${wish ? 'В планах' : 'Добавлено'}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
+    // v134: в «Планах» после «Добавить» — шаг «Города» по каждой новой стране (тост — в конце шага не нужен: страны уже видны)
+    if (fresh.length) setTimeout(() => openWishCities(fresh), 380);
+    else toast(`${wish ? 'В планах' : 'Добавлено'}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
     maybeFirstRun();
   };
   $('.panel', m.root).append(h('div', { class: 'many-foot' }, count, addBtn));
