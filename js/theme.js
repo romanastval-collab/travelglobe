@@ -164,9 +164,16 @@ export const LU_BTN = { id: 'B1', fill: 'base' };
 // ступени акцента: line — графика и значки (lt — тёмная, ln — «линия», base — сам цвет); route — маршруты; under — подложка под дугой
 // (текст акцентом — всегда lt)
 export const LU_ACC = { id: 'G2', line: 'ln', route: 'ink', under: 'rgba(8,14,28,0.5)' };
+// ——— v133: одна Земля в обеих темах (brand/v2/final/same-globes.md). «Спутник» и «День и ночь» одинаковые в тёмной и светлой:
+// вариант 3 «Лучшее из двух»: снимок «Голубого мрамора» (светлее и читаемее), свет — середина между мягким мрамором и объёмным «Глубоким», ночь #182A5E — между почти чёрной и сумеречной: огни горят, суша и вода различимы.
+// По теме меняются только небо, 2D-ореол и тень вокруг шара, пины и «Схема». Снимок один — смена темы без перезагрузки текстуры.
+// tex — запечённый дневной тон; night — цвет ночи; nk — ночь [доля дня под ночью, доля цвета ночи, сила огней, огни своих ×];
+// lk — свет [заполняющий, диффузный, степень каймы, блик воды]; rim — кайма у края диска; marks — иней своих стран и границы на снимке
+export const EARTH = { tex: 'img/earth-day-marble.webp', night: '#182A5E', nk: [0.22, 0.56, 1.8, 1.30], lk: [0.48, 0.64, 2.2, 0.24], rim: '#A6CCF4',
+  marks: { frost: '#FFFFFF', frostFill: 0.16, frostLived: 0.28, frostStroke: 0.92, frostUnder: 0.4, frostUnderC: '#0A1838', frostW: 0.75, border: 'rgba(255,255,255,0.38)', borderNight: 'rgba(255,255,255,0.22)' } };
 // небо, ореол и тень шара. atm — 2D-ореол (стопы от края диска: [радиус в R, цвет, прозрачность]); shadow — [цвет, сила, сдвиг вниз в R, радиус в R];
 // nightL — ночная сторона «Дня и ночи» (сумеречная синева, не чернота). Дневной тон шара запечён в img/earth-day-marble.webp
-const MARBLE = { bg: '#EEF5FC', bgTop: '#CFE3F7', rim: '#BCDCF6', atmShader: '#6FB0EE', nightL: '#2A4182',
+const MARBLE = { bg: '#EEF5FC', bgTop: '#CFE3F7', rim: EARTH.rim, atmShader: '#6FB0EE', nightL: EARTH.night,   // v133: кайма и ночь — общие (EARTH)
   atm: [[1.0, '#8EC2F0', 0.62], [1.025, '#A9D0F3', 0.40], [1.09, '#C6E0F7', 0.17], [1.3, '#DCEBF9', 0]],
   shadow: ['#234478', 0.16, 0.09, 1.10] };
 // «Схема» — политический атлас: у каждой страны своя краска из 6 (globe.js, хэш id), свои — та же краска насыщеннее и контур #2F3E5C
@@ -177,8 +184,7 @@ const SCHEME_MARBLE = { water0: '#CBE7F7', water1: '#86C1E8', land: '#F4EEDC', v
 // знаки на светлом шаре: тело пинов и кластеров тёмное, кант белый; свои страны на снимке — белый «иней» на тонкой тёмной подложке
 // (как выделение области в Apple Maps), границы чужих — белые полупрозрачные; подписи тёмные на белой подсветке
 const LIGHT_GLOBE = {
-  frost: '#FFFFFF', frostFill: 0.16, frostLived: 0.28, frostStroke: 0.9, frostUnder: 0.28, frostUnderC: '#0B1F45', frostW: 0.7,
-  border: 'rgba(255,255,255,0.42)', borderNight: 'rgba(255,255,255,0.26)', sel: '#17233D', selUnder: 'rgba(255,255,255,0.85)',
+  sel: '#17233D', selUnder: 'rgba(255,255,255,0.85)',
   pin: '#22304D', pinEdge: '#FFFFFF', cluster: '#22304D', clusterInk: '#FFFFFF', clusterEdge: '#FFFFFF', clusterRing: '#9DB0D0',
   homeRing: '#FFFFFF', homeHalo: '#FFFFFF', neutral: '#66718A', routeCore: '#FFFFFF', routeUnder: 'rgba(255,255,255,0.8)',
   label: '#141A26', labelHalo: 'rgba(255,255,255,0.92)',
@@ -192,8 +198,8 @@ const DARK_GLOBES = {
   // 2 «Глубокий мрамор»: тот же принцип, грейд под чёрное небо — океан на ступень глубже, суша плотнее и сочнее, ночь почти чёрная
   // синева. «Схема» — тёмный атлас: страны благородными «драгоценными» тонами, свои — та же краска светлой ступенью и контур инея
   deep: {
-    tex: 'img/earth-day-deep.webp', night: '#08122C', nk: [0.10, 0.50, 2.0, 1.35], lk: [0.36, 0.80, 3.0, 0.22],
-    rim: '#8FBDF2', atmShader: '#5B97E6',
+    tex: EARTH.tex, night: EARTH.night, nk: EARTH.nk, lk: EARTH.lk,   // v133: Земля — общая (EARTH)
+    rim: EARTH.rim, atmShader: '#5B97E6',
     atm: [[1.0, '#74A8EC', 0.60], [1.035, '#3F72C8', 0.34], [1.13, '#19357A', 0.16], [1.34, '#091331', 0.06], [1.7, NIGHT, 0]],
     scheme: { water0: '#153F73', water1: '#06142E', land: '#3A4150', visited: '#B8CBE4', lived: '#97B1D6', sel: '#8EA4C6', other: '#3A4150',
       edge: 'rgba(4,8,18,0.75)', mineEdge: '#F4F7FB', neutral: '#C9D2DE', grat: 'rgba(160,195,255,0.07)', shade: 'rgba(0,3,12,0.6)',
@@ -201,8 +207,7 @@ const DARK_GLOBES = {
   },
 };
 // знаки на ярком снимке (как в светлой теме): свои страны — белый иней тоньше и прозрачнее, на тёмной подложке; чужие границы — белые
-const DARK_BAKED_GLOBE = { frost: '#FFFFFF', frostFill: 0.16, frostLived: 0.28, frostStroke: 0.92, frostUnder: 0.5, frostUnderC: '#06102A', frostW: 0.8,
-  border: 'rgba(255,255,255,0.34)', borderNight: 'rgba(255,255,255,0.20)' };
+const DARK_BAKED_GLOBE = EARTH.marks;   // v133: иней и границы на снимке — общие для обеих тем
 export const darkGlobe = () => !isLight() ? DARK_GLOBES[darkSky] || null : null;
 // lightui: поверхности светлой темы из LU_SHEET / LU_TILE
 function luSurface() {
@@ -217,7 +222,7 @@ function applyTheme() {
   T.night.stars = true; T.night.shadow = null; T.night.lg = null;
   T.progress.track = BRAND.progress.track;
   T.globe.scheme = clone(BRAND.globe.scheme);
-  for (const k in LIGHT_GLOBE) T.globe[k] = BRAND.globe[k];
+  for (const k in { ...LIGHT_GLOBE, ...EARTH.marks }) T.globe[k] = BRAND.globe[k];
   T.globe.frostUnderC = null; T.globe.frostW = 1;
   const DG = darkGlobe();
   if (DG) {
@@ -229,9 +234,9 @@ function applyTheme() {
   Object.assign(T.surface, LIGHT.surface, luSurface()); Object.assign(T.text, LIGHT.text); Object.assign(T.button, LIGHT.button); Object.assign(T.danger, LIGHT.danger);
   T.progress.track = 'rgba(16,20,30,0.12)';
   const S = MARBLE;
-  Object.assign(T.night, { bg: S.bg, bgTop: S.bgTop, atm: S.atm, stars: false, rim: S.rim, atmShader: S.atmShader, shadow: S.shadow, lg: { night: S.nightL } });
+  Object.assign(T.night, { bg: S.bg, bgTop: S.bgTop, atm: S.atm, stars: false, rim: S.rim, atmShader: S.atmShader, shadow: S.shadow, lg: { night: EARTH.night, nk: EARTH.nk, lk: EARTH.lk } });
   T.globe.scheme = clone(SCHEME_MARBLE);
-  Object.assign(T.globe, LIGHT_GLOBE);
+  Object.assign(T.globe, LIGHT_GLOBE, EARTH.marks);
 }
 export function setTheme(pref) {
   themePref = pref === 'light' || pref === 'auto' ? pref : 'dark';

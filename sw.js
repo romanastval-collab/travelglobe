@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v132';
+const VERSION = 'world-v133';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'css/tabbar.css', 'css/light.css',
   'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 'data/capitals.json', 'data/population.json', 'data/area.json',
   'manifest.webmanifest', 'fonts/manrope.woff2',
@@ -10,7 +10,7 @@ const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'j
   'img/prev-marble-day.webp', 'img/prev-marble-night.webp', 'img/prev-marble-scheme.webp',
   'img/prev-ddeep-day.webp', 'img/prev-ddeep-night.webp', 'img/prev-ddeep-scheme.webp',
   'icons/apple-touch-icon-9.png', 'icons/icon-192-9.png', 'icons/icon-512-9.png', 'icons/icon-512-maskable-9.png', 'icons/favicon-32-9.png'];
-const LAZY = ['img/earth-day-marble.webp', 'img/earth-day-deep.webp'];
+const LAZY = ['img/earth-day-marble.webp'];   // v133: один снимок Земли на обе темы
 
 self.addEventListener('install', e => {
   // новая версия ставится целиком, одним набором файлов

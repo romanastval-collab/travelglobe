@@ -1033,8 +1033,8 @@ export class Globe {
           if (this.textured) label(cl.name, x, y, G.label, font(600, 15, 'serif'), 3.5);
           else {
             ctx.font = font(600, 15, 'serif'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-            ctx.lineWidth = 3; ctx.strokeStyle = rgba(G.frost, 0.75); ctx.strokeText(cl.name, x, y);
-            ctx.fillStyle = G.pinEdge; ctx.fillText(cl.name, x, y);
+            ctx.lineWidth = 3; ctx.strokeStyle = G.labelHalo; ctx.strokeText(cl.name, x, y);   // как подписи на снимке: в светлой — тёмные на белом
+            ctx.fillStyle = G.label; ctx.fillText(cl.name, x, y);
           }
         }
       }

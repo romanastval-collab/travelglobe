@@ -1,4 +1,4 @@
-import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, darkGlobe, darkSky } from './theme.js';
+import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, darkGlobe, darkSky, EARTH } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '132';
+const VERSION = '133';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -630,7 +630,7 @@ function recreateEarth() {
 // v125: снимки по теме. Тёмная — как было (ночь 4096, день 4096, маска воды). Светлая — запечённый «Голубой мрамор» (img/earth-day-marble.webp,
 // 4096, дневной тон уже посчитан) и на «Дне и ночи» ночной снимок; маска воды не нужна (вода — по цвету мрамора). Снимки другой темы
 // отпускаются сразу: два набора по ≈32 МБ видеопамяти iOS не держит. Мрамор грузится только в светлой теме
-const MARBLE_URL = 'img/earth-day-marble.webp';
+const MARBLE_URL = EARTH.tex;   // v133: один снимок в обеих темах — при смене темы текстура не перезагружается
 // v129: тёмные глобусы — свой запечённый снимок (marble — тот же мрамор, deep/vivid — свои 4096) под именем текстуры 'marble';
 // при смене направления старый снимок отпускается (в памяти всегда один 4096 дневного тона)
 const bakedURL = () => isLight() ? MARBLE_URL : (darkGlobe() || {}).tex || null;
@@ -1124,7 +1124,7 @@ function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 
   // сквозь глобус просвечивал веер дуг на обратной стороне. Видно только то, что над видимой стороной шара
   ctx.globalAlpha = alpha;
   const fr = xy.map(p => [p[0], p[1], !p[2]]);
-  ctx.lineWidth = w + 2.5; ctx.strokeStyle = rgba(TH.night.bg, 0.5); strokePts(ctx, fr);   // тёмная подложка: читается на снимке и на снегу
+  ctx.lineWidth = w + 2.5; ctx.strokeStyle = TH.globe.routeUnder; strokePts(ctx, fr);   // тёмная подложка (обе темы, T.globe.routeUnder): читается на снимке и на снегу
   ctx.lineWidth = w; ctx.strokeStyle = color; strokePts(ctx, fr);
   if (dash) ctx.setLineDash([]);
 }
