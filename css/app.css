@@ -1198,3 +1198,19 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 /* v130 (Роман: «большое расстояние между флагами и линией — сократить»): у ползунка сверху 10 px пусто (всплески до 22 px) — поднят на 8 px */
 .pp-line + .pp-row2 { margin-top: -8px; }
 .pp-line { margin-top: 0; }
+/* ═══════════ v131 (совет, «гибрид А3»): слои — только карта и «Маршруты» вкл/выкл; цвета, форма и размер пинов, цвет маршрутов,
+   тема и акцент — «Оформление»: та же шторка поверх живого глобуса (глобус вписан в верхние ~43 % экрана) ═══════════ */
+.modal.look .panel { transition: transform .42s var(--ease), height .38s var(--ease); }
+.modal.look .mh .lk-l { justify-self: start; display: flex; }
+.modal.look .mh .lk-r { justify-self: end; display: flex; }
+.modal.look .mh .x[hidden] { display: none; }
+.modal.look .mh .lk-back { display: inline-flex; align-items: center; justify-content: flex-start; width: 44px; margin-left: -4px; color: var(--ink); }
+.lk-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; padding: 0 10px 0 16px; border-radius: var(--r-card); font-size: 14px; text-align: left; }
+.lk-link-t { flex: 1; min-width: 0; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lk-link-v { flex: none; color: var(--ink-3); }
+.lk-link .chev { display: inline-flex; color: var(--ink-3); }
+.lk-link:active { opacity: .45; }
+.lk-link:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.modal.look.style .lk-blk:first-child { margin-top: 4px; }
+.modal.look .lk-blk.lk-theme .lk-seg, .modal.look .lk-blk.lk-acc .sw-line { margin-bottom: 0; }
+@media (max-width: 359px) { .lk-seg.theme3 button { white-space: normal; line-height: 1.15; font-size: 13px; } .lk-link { padding-left: 12px; } }

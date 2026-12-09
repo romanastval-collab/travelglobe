@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '130';
+const VERSION = '131';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -227,7 +227,7 @@ async function boot() {
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
   $('#btn-map').setAttribute('aria-label', 'Настройки карты');
-  $('#btn-map').onclick = openLook;   // v119: слои → шторка «Вид глобуса»
+  $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); pathRedraw?.(); });
 
@@ -666,7 +666,7 @@ function setMapMode(mode, announce = true) {
 // → «Оформление» (отдельная страница, ui.profPage = 'look'). Цвета глобуса — в шторке «Вид глобуса»: дом (только маяк), маршруты,
 // пины; у всех один набор из 8 проверенных цветов (theme.js SWATCH), у пинов ещё «светлые». Палитр больше нет.
 // Хранится в localStorage 'world-look' — только этот телефон, в копию не входит.
-const lookUI = { root: null, body: null, close: null };
+const lookUI = { root: null, body: null, close: null, kind: null, h: 0 };   // v131: kind — 'map' | 'style', h — высота шторки для глобуса
 // v125: стандартные пины в светлой теме тёмные (тело #22304D, белый кант) — так и называются, и образец такой же
 const pinStd = () => isLight() ? '#22304D' : PIN_LIGHT;
 const swName = (k) => k === 'light' ? (isLight() ? 'тёмные' : 'светлые') : SWATCH[k].name;
@@ -715,7 +715,6 @@ const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 
 const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe() ? `img/prev-d${darkSky}-${k}.webp` : img;
 function lookContent() {
   const curMap = earth ? earth.mode : 'scheme';
-  const amberNight = earth && earth.mode === 'night' && [look.home, look.route, look.pin].includes('amber');
   // 1) Карта — три глобуса в ряд; выбранная карточка целиком залита акцентом
   const maps = h('div', { class: 'map-cards', role: 'radiogroup', 'aria-label': 'Карта' }, MAPS.map(([k, t, img]) => {
     const on = k === curMap, off = !earth && k !== 'scheme';
@@ -724,121 +723,171 @@ function lookContent() {
       h('span', { class: 'mc-globe ' + k, style: `background-image:url(${mapPrev(k, img)})`, 'aria-hidden': 'true' }),
       h('span', { class: 'mc-t' }, t));
   }));
-  // 3) Маршруты — переключатель (pathRoutes.on, 'world-path-routes') и цвет
+  // 2) Маршруты — только переключатель (pathRoutes.on, 'world-path-routes'). v131: цвет дуг — в «Оформлении»
   const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
     'aria-label': 'Маршруты: дуги из дома', 'data-k': 'routes',
     onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); } });
   const routes = h('div', { class: 'lk-blk lk-routes' },
-    h('label', { class: 'lk-switch lk-hd' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, `Дуги из дома · ${SWATCH[look.route].name}`)), rsw),
-    swLine('route', 'Маршруты'));
-  // 4) Пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
-  // цветом пинов, поэтому цвета не гаснут и у флагов
+    h('label', { class: 'lk-switch lk-hd' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, 'Дуги из дома')), rsw));
+  // 3) v131: тихая строка-ссылка — цвета маршрутов и пинов, форма и размер пинов теперь в «Оформлении» (та же шторка, глобус виден)
+  const link = h('button', { type: 'button', class: 'lk-link', 'data-k': 'to-style', 'aria-label': 'Цвета и пины — открыть «Оформление»',
+    onclick: () => { haptic(); setLookKind('style'); } },
+    h('span', { class: 'lk-link-t' }, 'Цвета и пины'), h('span', { class: 'lk-link-v' }, 'Оформление'), h('span', { class: 'chev', html: svg.chev }));
+  return [maps, routes, link];
+}
+// v131 (совет, «гибрид А3»): «Оформление» — шторка поверх живого глобуса: тема, акцент, цвет маршрутов, пины (форма, размер, цвет),
+// «Сбросить». Блоки — те же, что были в «Виде глобуса» (v123–v129): между блоками 16, плитки через 10, строки через 12
+const THEMES = [['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в системе']];
+function styleContent() {
+  const amberNight = earth && earth.mode === 'night' && [look.route, look.pin].includes('amber');
+  const tName = (THEMES.find(x => x[0] === themePref) || THEMES[0])[1];
+  // тема — сегмент как «Размер» (выбранное залито акцентом); «Как в системе» следует prefers-color-scheme на лету (theme.js)
+  const theme = h('div', { class: 'lk-blk lk-theme' }, lkHead('Тема', themePref === 'auto' ? `Как в системе · сейчас ${isLight() ? 'светлая' : 'тёмная'}` : tName),
+    lkSeg('Тема', 'theme', THEMES, themePref, (k) => switchTheme(k), 'theme3'));
+  const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`), swLine('accent', 'Акцент'));
+  const routes = h('div', { class: 'lk-blk lk-rcol' }, lkHead('Маршруты', `${pathRoutes.on ? 'Цвет дуг' : 'Скрыты — включаются в «Виде глобуса»'} · ${SWATCH[look.route].name}`), swLine('route', 'Маршруты'));
+  // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
   const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
     SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
       'aria-label': `Пины: ${t}`, 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
-  // v121: размер пинов — маленький / средний (как было) / большой
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    maps, routes, pins,   // v124 (Роман): дом — обычный пин, блока «Дом» в шторке нет
+    theme, acc, routes, pins,
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
-    h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома в шторке нет
-      onclick: () => { haptic(); resetLook(); toast('Вид глобуса: стандартный'); } }, 'Сбросить маршруты и пины'),
-    h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. Цвет меню и кнопок — в Настройках → «Оформление».'),
+    h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
+      onclick: () => { haptic(); resetLook(); toast('Маршруты и пины: стандартные'); } }, 'Сбросить маршруты и пины'),
+    h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. В копию данных не входит.'),
   ];
 }
 function refreshLook() {
   if (lookUI.body) {
     const k = document.activeElement && lookUI.body.contains(document.activeElement) ? document.activeElement.dataset.k : null, st = lookUI.body.scrollTop;
-    lookUI.body.replaceChildren(...lookContent().filter(Boolean));
+    lookUI.body.replaceChildren(...(lookUI.kind === 'style' ? styleContent() : lookContent()).filter(Boolean));
     lookUI.body.scrollTop = st;
     if (k) { const b = lookUI.body.querySelector(`[data-k="${k}"]`); if (b) b.focus({ preventScroll: true }); }
   }
 }
-function openLook() {
+// v131: высота шторки. «Вид глобуса» — по содержимому (не выше 55 % экрана, на маленьких — 62 %); «Оформление» — 57 % экрана:
+// глобус целиком в верхних ~43 %
+function lookHeight(kind, panel) {
+  const H = appH();
+  if (kind === 'style') return Math.round(H * (H < 640 ? 0.6 : 0.57));
+  const cap = Math.round(H * (H < 700 ? 0.62 : 0.55));   // на 320×568 строка «Цвета и пины» тоже видна сразу
+  const body = panel.querySelector('.lk-body'), cs = getComputedStyle(body);
+  let need = 0; for (const el of panel.children) if (el !== body) need += el.offsetHeight;
+  for (const el of body.children) need += el.offsetHeight + parseFloat(getComputedStyle(el).marginTop);
+  need += parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2;
+  return Math.min(cap, Math.ceil(need));
+}
+// v131: глобус над шторкой — высота шторки плавно (0,38 с), глобус следует за ней каждый кадр (globeLayout читает lookUI.h)
+function animLookH(to) {
+  const from = lookUI.h || 0;
+  lookUI.hAnim = null;
+  if (rm() || Math.abs(to - from) < 1 || !from && !to) { lookUI.h = to; applyGlobeLayout(); globe.dirty = true; return; }
+  const a = lookUI.hAnim = { t0: performance.now() };
+  const step = (t) => {
+    if (lookUI.hAnim !== a) return;
+    const p = Math.min(1, (t - a.t0) / 380), e = 1 - Math.pow(1 - p, 3);
+    lookUI.h = from + (to - from) * e; applyGlobeLayout(); globe.dirty = true;
+    if (p < 1) requestAnimationFrame(step); else lookUI.hAnim = null;
+  };
+  requestAnimationFrame(step);
+}
+// v131: смена шторки на месте («Вид глобуса» ⇄ «Оформление»): шапка, содержимое, высота; камера «Оформления» — весь глобус
+function setLookKind(kind) {
+  const { root, panel, body } = lookUI;
+  if (!root) return;
+  const prev = lookUI.kind;
+  lookUI.kind = kind;
+  root.setAttribute('aria-label', kind === 'style' ? 'Оформление' : 'Вид глобуса');
+  lookUI.title.textContent = kind === 'style' ? 'Оформление' : 'Вид глобуса';
+  lookUI.backB.hidden = kind !== 'style';
+  lookUI.doneB.hidden = kind === 'style';
+  root.classList.toggle('style', kind === 'style');
+  body.scrollTop = 0; body.classList.remove('scrolled');
+  body.replaceChildren(...(kind === 'style' ? styleContent() : lookContent()).filter(Boolean));
+  const hh = lookHeight(kind, panel);
+  panel.style.height = hh + 'px';
+  if (lookUI.shown) animLookH(hh); else lookUI.h = hh;
+  if (kind === 'style' && prev !== 'style') fitStyleCam();
+  if (lookUI.shown) lookUI.root.focus({ preventScroll: true });   // фокус — на шторку (без рамки на кнопке); Tab ведёт по порядку
+}
+// камера «Оформления»: весь глобус (k = 1) с домом в центре — пины и дуги из дома видны целиком; при закрытии — прежняя камера
+function fitStyleCam() {
+  if (!lookUI.cam) lookUI.cam = { lon: globe.lon0, lat: globe.lat0, k: globe.k };
+  const hm = store.data.home, c = hm && hm.lon != null ? hm : { lon: globe.lon0, lat: globe.lat0 }, lat = clampLat(Math.max(-35, Math.min(45, c.lat)));
+  // из Настроек глобус был скрыт — сразу на место, без полёта; над картой — короткий перелёт
+  if (ui.tab === 'profile' && !lookUI.shown) { anim = null; inertia = null; spin = null; Object.assign(globe, { lon0: c.lon, lat0: lat, k: 1 }); globe.dirty = true; }
+  else flyTo(c.lon, lat, 1, 700);
+}
+// kind: 'map' — кнопка слоёв («Вид глобуса»), 'style' — Настройки → «Оформление» (с любой вкладки — та же шторка над глобусом)
+function openLook(kind = 'map') {
+  if (typeof kind !== 'string') kind = 'map';
   if (lookUI.root) { lookUI.close && lookUI.close(); return; }   // кнопка слоёв — открыть/закрыть
   if (!globe) return;
-  const prevFocus = document.activeElement, prevSnap = sheet.snap, prevY = sheet.y;
+  const prevFocus = document.activeElement;
   const root = h('div', { class: 'modal look', role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Вид глобуса', tabindex: '-1' });
-  lookUI.root = root;
   const body = h('div', { class: 'mb lk-body' });
-  lookUI.body = body;
   body.addEventListener('scroll', () => body.classList.toggle('scrolled', body.scrollTop > 2), { passive: true });
+  const from = kind;   // откуда открыли: «назад» из «Оформления» ведёт туда же (в Настройки или в «Вид глобуса»)
   const close = () => {
     if (!lookUI.root) return;
-    lookUI.root = lookUI.body = lookUI.close = null;
+    const cam = lookUI.cam;
+    Object.assign(lookUI, { root: null, body: null, close: null, panel: null, kind: null, cam: null, shown: false });
     root.classList.remove('show'); setTimeout(() => root.remove(), 380);
     removeEventListener('keydown', onKey);
     document.body.classList.remove('look-open');
     setScreen();
-    if (ui.tab === 'profile') setSheetY(prevY); else if (prevSnap !== sheet.snap) snapTo(prevSnap);
+    animLookH(0);
+    if (ui.tab === 'profile') {   // в Настройках глобуса не видно — камера на место сразу, строка «Оформление» — с новым акцентом
+      lookUI.hAnim = null; lookUI.h = 0; applyGlobeLayout();
+      if (cam) { anim = null; Object.assign(globe, { lon0: cam.lon, lat0: cam.lat, k: cam.k }); globe.dirty = true; }
+      syncGlobe();
+      renderProfile();
+    } else {
+      setSheetY(sheet.y);
+      if (cam) flyTo(cam.lon, cam.lat, cam.k, 600);
+    }
     renderSheet();
-    try { prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true }); } catch { }
+    try { prevFocus && prevFocus.isConnected && prevFocus.focus && prevFocus.focus({ preventScroll: true }); } catch { }
   };
-  lookUI.close = close;
-  const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) close(); };
+  // «назад»: «Оформление», открытое из «Вида глобуса», возвращает в него; иначе — закрыть (в Настройках — к списку)
+  const back = () => { if (lookUI.kind === 'style' && from === 'map') { haptic(); setLookKind('map'); } else close(); };
+  const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) back(); };
   addEventListener('keydown', onKey);
+  const title = h('h2', null, 'Вид глобуса');
+  const backB = h('button', { class: 'x lk-back', 'aria-label': 'Назад', onclick: back }, ico('back', 26, 2.2));
+  const doneB = h('button', { class: 'x r', onclick: close }, 'Готово');
   const panel = h('div', { class: 'panel' },
     h('div', { class: 'grab', 'aria-hidden': 'true' }),
-    h('div', { class: 'mh' },
-      h('span', { 'aria-hidden': 'true' }),
-      h('h2', null, 'Вид глобуса'),
-      h('button', { class: 'x r', onclick: close }, 'Готово')),
+    h('div', { class: 'mh' }, h('span', { class: 'lk-l' }, backB), title, h('span', { class: 'lk-r' }, doneB)),
     body);
   root.append(panel);
-  body.append(...lookContent().filter(Boolean));
-  // глобус над шторкой: шторка — на высоту середины главной шторки, но не выше 55 % экрана (глобус виден всегда);
-  // что не влезло — прокрутка внутри; карточки карт и «Дом» видны сразу
-  if (ui.tab !== 'profile' && sheet.snap !== 'mid') snapTo('mid');
-  panel.style.height = `${Math.min(Math.round(appH() * 0.55), Math.max(sheet.barZone || 0, sheet.snaps.mid || Math.round(appH() * 0.5)))}px`;
+  Object.assign(lookUI, { root, body, panel, close, title, backB, doneB, cam: null, shown: false });
+  $('#modals').append(root);
+  setLookKind(kind);
   document.body.classList.add('look-open');
   setScreen();
-  if (ui.tab === 'profile') { setSheetY(sheet.snaps.mid); }
-  $('#modals').append(root);
-  swipeToClose(panel, close);
-  const hm = store.data.home;
-  if (hm && hm.lon != null) flyTo(hm.lon, clampLat(hm.lat), Math.min(globe.k, 1.4));
+  if (ui.tab === 'profile') syncGlobe();   // v131: глобус «Стран» (globeTab)
+  applyGlobeLayout();
+  swipeToClose(panel, back);
+  if (kind === 'map') { const hm = store.data.home; if (hm && hm.lon != null) flyTo(hm.lon, clampLat(hm.lat), Math.min(globe.k, 1.4)); }
   globe.dirty = true;
-  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('show')));
+  requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('show'); lookUI.shown = true; }));
   // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
   setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
 }
-// строка в Настройках: точка и имя акцента → страница «Оформление»
+// строка в Настройках: точка и имя акцента → шторка «Оформление» над глобусом (v131; раньше — отдельная страница)
 function lookTile() {
   const A = SWATCH[look.accent], dot = h('i'); dot.style.background = A.base;
-  return profTile('look', 'Оформление', `акцент ${A.name}`, () => openProfPage('look'), { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, A.name) });
-}
-// v120: Настройки → «Оформление» — акцент приложения (8 цветов) и тема. v125: три темы работают (светлая — «Голубой мрамор»)
-function lookPageContent() {
-  const A = SWATCH[look.accent];
-  const acc = h('div', { class: 'acc-grid', role: 'radiogroup', 'aria-label': 'Акцент' },
-    SWATCH_ORDER.map(k => swatch('color', k, look.accent === k, () => setLook({ accent: k }), { label: SWATCH[k].name, sub: 'Акцент' })));
-  // v125: «Как в системе» следует prefers-color-scheme и переключается на лету (theme.js); хранится в localStorage 'world-theme'
-  const THEMES = [['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в системе']];
-  const ti = Math.max(0, THEMES.findIndex(x => x[0] === themePref));
-  const theme = h('div', { class: 'seg three theme-seg', role: 'radiogroup', 'aria-label': 'Тема' },
-    h('span', { class: 'thumb', 'aria-hidden': 'true', style: `transform:translateX(${ti * 100}%)` }),
-    THEMES.map(([k, t]) => h('button', { type: 'button', class: k === themePref ? 'on' : null, role: 'radio', 'aria-checked': k === themePref ? 'true' : 'false', 'data-k': 'theme:' + k,
-      'aria-label': `Тема: ${t}`, onclick: () => { haptic(); if (k !== themePref) switchTheme(k); } }, h('span', { class: 'st' }, t))));
-  return [
-    h('div', { class: 'sub-head' },
-      backBtn(() => openProfPage(null)),
-      h('h2', { class: 'tab-title' }, 'Оформление')),
-    h('div', { class: 'look-sec' }, h('span', null, 'Акцент'), h('span', { class: 'v' }, A.name)),
-    h('div', { class: 'look-card' }, acc),
-    h('div', { class: 'note prof-note' }, 'Меню, кнопки, переключатели, прогресс, график и плеер «Пути».'),
-    h('div', { class: 'look-sec' }, h('span', null, 'Тема')),
-    h('div', { class: 'look-card' }, theme),
-    // v122 (Роман): строки «Вид глобуса ›» здесь больше нет — вид глобуса открывается только кнопкой слоёв на глобусе
-    h('div', { class: 'note prof-note' }, 'Видно только на этом телефоне. В копию данных не входит.'),
-  ];
+  return profTile('look', 'Оформление', `акцент ${A.name}`, () => { haptic(); openLook('style'); }, { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, A.name) });
 }
 // перекраска на лету: глобус (токены читаются при рисовании), меню (CSS-переменные), график «Пути» и строки — перерисовкой
 onLook(() => {
   if (globe) globe.dirty = true;
   refreshLook();
   if (store) renderSheet();
-  if (ui.tab === 'profile' && ui.profPage === 'look') renderProfile();   // v120: страница «Оформление» — отметка акцента
 });
 // v125: смена темы — фон плавно сменяется за 0,3 с. View Transitions (iOS 18+, Chrome): снимок старого экрана растворяется в новом;
 // новый кадр — когда догрузился снимок Земли новой темы (не дольше 0,8 с). Без них — слой цвета старого фона гаснет поверх.
@@ -1143,7 +1192,9 @@ function routeEnd(c, ps) {
 // Выбрана страна — только её дуга: одна, из дома. Иначе — по одной дуге на страну, по порядку, до текущей загорающейся;
 // без дома — цепочкой от предыдущей страны
 // v115: вкладка, на которой сейчас рисуются дуги «Маршрутов» из pathRoutes.map: «Путь» или «Страны» (как у капель — globe.dropMode)
-const countriesRoutes = () => ui.tab === 'countries' && !pathState;
+// v131: «Оформление» из Настроек — над глобусом «Стран» (капли или флаги, дуги из дома): пины и маршруты меняются на глазах
+const globeTab = () => ui.tab === 'profile' && lookUI.root ? 'countries' : ui.tab;
+const countriesRoutes = () => globeTab() === 'countries' && !pathState;
 function pathRouteWant() {
   const want = [], seen = new Set();
   if (!globe || !(pathState || countriesRoutes())) return want;
@@ -1341,7 +1392,7 @@ function syncGlobe() {
   // первое фото города — миниатюра над пином при приближении (один проход по фото, а не поиск на каждый город)
   const firstPhoto = new Map();
   for (const p of photos.cache) { const k = p.country + '\u0001' + p.city, q = firstPhoto.get(k); if (!q || (p.added || 0) < (q.added || 0)) firstPhoto.set(k, p); }
-  const pins = [], dropMode = ui.tab === 'countries' && !pathState;
+  const pins = [], dropMode = globeTab() === 'countries' && !pathState;
   for (const c of store.all) {
     if (c.status === 'wish' || !visibleStatus(c)) continue;
     if (pathState && pathState.sel && c.id !== pathState.sel) continue;   // v79: в «Пути» с выбранной страной — только её города
@@ -1422,7 +1473,7 @@ function syncHomes() {
 
   // v106 (решение Романа): места рождения на глобусе нет — ни звёздочки, ни значка на маяке или капле, ни тапа «Родился здесь»;
   // оно остаётся в «Личной информации», строкой в карточке страны и в «Рекордах»
-  if (!pathState && ui.tab !== 'countries') return;
+  if (!pathState && globeTab() !== 'countries') return;
   const y = !pathState || pathState.all ? Infinity : pathState.year;
   const ends = pathState && pathState.sel ? pathRouteWant().map(w => w.b) : null;
   for (const p of ps) {
@@ -1497,7 +1548,8 @@ function rm() { return !!(RMQ && RMQ.matches); }
 function loop(t) {
   const dt = Math.min(50, t - (lastT || t)); lastT = t;
   // v74: открыт Профиль — глобус скрыт и не рисуется (батарея); при возврате кадр рисуется заново (setScreen)
-  if (ui.tab === 'profile' && !introRunning && !aim) { requestAnimationFrame(loop); return; }
+  // v131: «Оформление» из Настроек — над живым глобусом: кадры рисуются (раньше здесь стоял старый кадр — «огромный и обрезанный»)
+  if (ui.tab === 'profile' && !introRunning && !aim && !lookUI.root) { requestAnimationFrame(loop); return; }
   if (spin) {
     const p = Math.min(1, Math.max(0, (t - spin.t0) / spin.dur)), a = SPIN.ramp;
     const q = (p < a ? p * p / (2 * a) : p - a / 2) / (1 - a / 2), e = 1 - Math.pow(1 - q, 3);   // плавный разгон, потом долгое замедление
@@ -2205,11 +2257,15 @@ function layout() {
   sheet.midBase = sheet.snaps.mid;
   $('#sheet').style.height = sheet.fullMax + 'px';
   fitFull();
+  // v131: открыта шторка «Вид глобуса» / «Оформление» — её высота от нового размера экрана (поворот, клавиатура)
+  if (lookUI.root && lookUI.panel) { const hh = lookHeight(lookUI.kind, lookUI.panel); lookUI.panel.style.height = hh + 'px'; lookUI.hAnim = null; lookUI.h = hh; }
   setSheetY(aim ? 0 : sheet.snaps[sheet.snap] ?? sheet.snaps.peek);   // прицел «Точки на карте»: шторка спрятана
 }
 function globeLayout(v) {
   const H = appH(), W = innerWidth;
   const top = ($('#topbar')?.offsetHeight || sheet.sat + 110) - 12;
+  // v131: открыта шторка «Вид глобуса» / «Оформление» — глобус вписан в просвет над ней (шапка спрятана — от верхней безопасной зоны)
+  if (lookUI.h) { const t2 = sheet.sat + 10, av = Math.max(120, H - lookUI.h - t2); return { cx: W / 2, cy: t2 + av / 2, baseR: Math.min(W * 0.46, av * 0.45), avail: av }; }
   const sheetTop = H - Math.max(sheet.barZone || 0, Math.min(v, sheet.snaps.mid));
   const avail = Math.max(120, sheetTop - top);
   return { cx: W / 2, cy: top + avail / 2, baseR: Math.min(W * 0.46, avail * 0.44), avail };
@@ -4256,8 +4312,8 @@ async function restoreFromFile(f, after = () => {}) {
 // v91 (решение Романа): без заголовков разделов — группы разделены отступом, как в Настройках iPhone;
 // копия, восстановление и удаление — на вложенном экране «Данные» (ui.profPage = 'data'), меню вкладок на месте
 function renderProfile() {
-  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records' || pg === 'me' || pg === 'look';
-  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(pg === 'look' ? lookPageContent() : pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : pg === 'me' ? meContent() : profileContent()).flat().filter(Boolean)));
+  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records' || pg === 'me';
+  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : pg === 'me' ? meContent() : profileContent()).flat().filter(Boolean)));
   el.scrollTop = st;
 }
 // v105: «Где я жил» вложен в «Личную информацию» (me → homes): прокрутка запоминается для каждого уровня
