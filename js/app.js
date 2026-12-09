@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '128';
+const VERSION = '129';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -700,7 +700,7 @@ function shapeIcon(k) {
     // v123: капля с флагом — флаг заливает всю каплю (полосы — условный флаг), тёмный кант и белое кольцо
     dropflag: `<defs><clipPath id="lk-dfc"><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z"/></clipPath></defs><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="${e}" stroke="${e}" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#lk-dfc)"><rect x="5" y="3" width="4.7" height="20" fill="#2E9E57"/><rect x="9.7" y="3" width="4.6" height="20" fill="#F4F6FA"/><rect x="14.3" y="3" width="4.7" height="20" fill="#D9453F"/></g><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linejoin="round"/>`,
   }[k];
-  return `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${body}</svg>`;
+  return `<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">${body}</svg>`;   // v129 (Роман: «пины в шторке совсем не видно»): 26 → 36
 }
 // v119 → v120 (Роман: «удали заголовок „Карта“, блоки подними»; «палитру и акцент из шторки убрать»; «дом, маршруты, пины —
 // цвета независимо»). Сверху вниз: три карточки-глобуса (выбранная залита акцентом) · Дом (8) · Маршруты (переключатель + 8) ·
@@ -1413,6 +1413,8 @@ let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf =
 function syncHomes() {
   const home = store.data.home, ps = homePeriods();
   globe.oldHomes = []; globe.pathMode = !!pathState; globe.home = home;
+  // v129 (Роман: «Москва везде, а на „Планах“ нет — от неё идут маршруты»): страна дома — для пина дома на «Планах»
+  { const hp = home && homePeriods().find(p => samePlace(p.pt, home)); globe.homeIso = hp ? hp.c.iso2 : null; }
 
   // v106 (решение Романа): места рождения на глобусе нет — ни звёздочки, ни значка на маяке или капле, ни тапа «Родился здесь»;
   // оно остаётся в «Личной информации», строкой в карточке страны и в «Рекордах»
@@ -1877,8 +1879,12 @@ function pathView() {
   const trk = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); trk.classList.add('pp-trk');
   trk.setAttribute('role', 'slider'); trk.setAttribute('tabindex', '0'); trk.setAttribute('aria-label', 'Год на глобусе');
   trk.setAttribute('aria-valuemin', String(A0)); trk.setAttribute('aria-valuemax', String(P.Y1));
+  // v129 (Роман: «плеер прыгает и увеличивается; флаги спустить на строчку ниже, чтобы помещались все»):
+  // три строки постоянной высоты в покое и при ▶ — 1) «Путь по странам» / год и ⏮ ▶; 2) «34 страны · …» / флаги года на всю ширину; 3) ползунок
+  const ttl = h('div', { class: 'pp-ttl' });
   const player = h('div', { class: 'pp rest' },
-    h('div', { class: 'pp-row' }, yr, h('div', { class: 'pp-tx' }, t, s), h('div', { class: 'pp-ctl' }, restart, play)),
+    h('div', { class: 'pp-row' }, yr, ttl, h('div', { class: 'pp-ctl' }, restart, play)),
+    h('div', { class: 'pp-line' }, t, s),
     h('div', { class: 'pp-row2' }, cnt, trk));
   // страны года до текущей (при ▶ — по очереди); последняя может быть ещё «в пути» (arriving)
   const yearList = (y) => {
@@ -1902,10 +1908,10 @@ function pathView() {
     const all = !pathState || pathState.all, y = all ? P.Y1 : pathState.year;
     player.classList.toggle('rest', all);
     if (all) {
-      yr.textContent = ''; t.textContent = 'Путь по странам'; s.textContent = restSub(); cnt.textContent = '';
+      yr.textContent = ''; ttl.textContent = 'Путь по странам'; t.replaceChildren(); s.textContent = restSub(); cnt.textContent = '';
     } else {
       const a = yearList(y), air = pathState.arriving;
-      yr.textContent = String(y);
+      yr.textContent = String(y); ttl.textContent = '';
       // флаги года: сколько влезает в строку; не влезли — «+N» (щедрый год, узкий экран 320)
       const fl = (k) => t.replaceChildren(...a.slice(0, k).map(c => h('span', { class: 'f' + (c.id === air ? ' air' : '') }, flag(c.iso2))), k < a.length ? h('span', { class: 'more' }, `+${a.length - k}`) : '');
       fl(a.length);
@@ -2529,7 +2535,9 @@ function summaryView() {
   if (tab === 'years') { main.append(pathState && pathState.sel && store.country(pathState.sel) ? pathCountryView(store.country(pathState.sel)) : pathView()); return main; }
 
   if (tab === 'countries') {
-    main.append(tabHead('Мои страны', { act: 'Страны', onAct: () => openManyCountries() }));
+    // v129 (Роман: «Мои страны + „+ Страны“ + Флаги/Список — в плитку; на вкладке только блоки; шрифт как „Год за годом“»)
+    const topBlk = h('div', { class: 'cont-block tab-blk' }, tabHead('Мои страны', { act: 'Страны', onAct: () => openManyCountries() }));
+    main.append(topBlk);
     // напоминание о копии — только в Профиле (и точка на вкладке «Профиль»)
     if (photos.count() === 0 && store.countries.length > 0) {
       main.append(h('button', { class: 'prompt-row', onclick: importPhotos },
@@ -2537,10 +2545,10 @@ function summaryView() {
         h('div', null, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Выберите фото\u00A0— страна и\u00A0город определятся по\u00A0геометке'))));
     }
     // страны и континенты вместе: «Флаги» — значки по континентам, «Список» — континент → страны
-    if (!store.countries.length) main.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
+    if (!store.countries.length) topBlk.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
     else {
       const view = ui.countriesView || 'flags';
-      main.append(h('div', { class: 'seg two view-toggle', role: 'radiogroup', 'aria-label': 'Как показать страны' },
+      topBlk.append(h('div', { class: 'seg two view-toggle', role: 'radiogroup', 'aria-label': 'Как показать страны' },
         [['flags', 'Флаги'], ['list', 'Список']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': view === k ? 'true' : 'false', class: view === k ? 'on' : '',
           onclick: () => { ui.countriesView = k; try { localStorage.setItem('world-countries-view', k); } catch { } renderSheet(); } }, t))));
       // v72: флажок «Показывать все страны» убран — на подсчёт он не влиял (только показывал непосещённые флаги);
@@ -2587,8 +2595,10 @@ function summaryView() {
 
   if (tab === 'plans') {
     const wl = store.wishlist;
-    main.append(tabHead(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
-    main.append(...(wl.length ? [h('div', { class: 'list' }, wl.map(c => countryRow(c)))] : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
+    // v129: как на «Странах» — заголовок, «+ Страны» и список в одном блоке
+    const wb = h('div', { class: 'cont-block tab-blk' }, tabHead(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
+    main.append(wb);
+    wb.append(...(wl.length ? [h('div', { class: 'list' }, wl.map(c => countryRow(c)))] : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
       h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Страны')]));   // v71: массив разворачиваем — иначе «[object HTMLDivElement]…»
   }
   return main;

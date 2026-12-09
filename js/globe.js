@@ -318,6 +318,7 @@ export class Globe {
     this.markers = [];                // места выбранной страны {lon,lat,name,place}
     this.home = null;
     this.homeMark = false;            // v124 (Роман: «место, где жили, — ровно таким же пином, как все»): ни маяка дома, ни значков бывших домов; дом — обычный пин своего города
+    this.homeIso = null;              // v129: страна дома — флаг на пине дома в «Планах»
     this.oldHomes = [];               // v79: бывшие дома («Путь», v96 — и «Страны»); рисуются пунктирным маяком (beaconHome)
     this.pathMode = false;            // v94: вкладка «Путь» (v96: маяк дома — на всех вкладках, флаг для отладки)
     this.wishMarks = [];              // v48: метки стран «Хочу» {lon,lat,name,country} — видны только в «Планах»
@@ -924,7 +925,9 @@ export class Globe {
     const wishAt = [];
     if (aWish > 0) {
       ctx.globalAlpha = aWish;
-      for (const w of this.wishMarks) {
+      // v129: на «Планах» дом (откуда идут маршруты) — обычный пин своей страны, как на «Странах» и «Пути», с подписью города
+      const marks = this.home && this.wishMarks.length ? [{ lon: this.home.lon, lat: this.home.lat, name: this.home.name, iso: this.homeIso, home: true }, ...this.wishMarks] : this.wishMarks;
+      for (const w of marks) {
         const p = this.project(w.lon, w.lat);
         if (!p.visible || p.z < 0.05 || p.x < -20 || p.x > this.w + 20 || p.y < -20 || p.y > this.h + 40) continue;
         // v55: под шапкой со счётчиком метку не рисуем — плавно гаснет за 16 px до неё (дуга остаётся)
@@ -938,7 +941,7 @@ export class Globe {
         if (wd) anchoredMark(ctx, p.x, p.y, ws, shp, w.iso); else shapeMark(ctx, p.x, p.y, wr, { iso: w.iso });
         ctx.globalAlpha = aWish;
         if (ha >= 1) wishAt.push({ x: p.x, y: wd ? p.y : p.y + 15, w });   // подпись — по центру круга
-        if (aWish >= 0.5 && ha >= 0.5) {
+        if (aWish >= 0.5 && ha >= 0.5 && !w.home) {
           const e = wr + 3;
           boxes.push(wd ? [p.x - 10 * ws, p.y - 28 * ws, p.x + 10 * ws, p.y + 1] : [p.x - e, p.y - e, p.x + e, p.y + e]);
           drawn.push({ x: p.x, y: wd ? p.y - 17 * ws : p.y, pin: { kind: 'wish', country: w.country, label: w.name, wish: true } });
