@@ -15,52 +15,59 @@ html[data-theme=light] .icon-btn { background: rgba(255,255,255,.84); box-shadow
 html[data-theme=light] .searchrow .icon-btn, html[data-theme=light] .ch .icon-btn { background: var(--night-3); box-shadow: inset 0 0 0 1px var(--line); }
 
 /* ——— шторка, модалки: мягкая тень вместо чёрной */
-html[data-theme=light] #sheet { box-shadow: inset 0 .5px 0 rgba(0,0,0,.06), 0 -10px 32px rgba(10,20,50,.16); }
+html[data-theme=light] #sheet { box-shadow: inset 0 .5px 0 var(--sheet-edge), 0 -10px 32px rgba(10,20,50,.16); }
+/* lightui: стеклянная шторка (LU_SHEET.blur) — размытие неба и глобуса за шторкой; липкая строка поиска — тем же стеклом */
+html[data-theme=light] #sheet, html[data-theme=light] .modal .panel, html[data-theme=light] #sheet-body > div > .searchrow, html[data-theme=light] .add-top {
+  -webkit-backdrop-filter: var(--sheet-blur, none); backdrop-filter: var(--sheet-blur, none); }
 html[data-theme=light] .modal .scrim { background: rgba(10,14,24,.32); }
 html[data-theme=light] .modal.look .panel { box-shadow: 0 -.5px 0 rgba(0,0,0,.08), 0 -12px 30px rgba(10,20,50,.16); }
 html[data-theme=light] .handle { background: rgba(16,20,30,.18) !important; }
 
 /* списки и карточки: белые ячейки на сером, разделитель — серый; без рамок-«обводок» (iOS) */
-html[data-theme=light] .list, html[data-theme=light] .row.single, html[data-theme=light] .years-card, html[data-theme=light] .prompt-row, html[data-theme=light] .path-block { box-shadow: none; }
-html[data-theme=light] .field, html[data-theme=light] .search input { box-shadow: none; background: #E6E7EC; }
+/* lightui: карточки — цвет --night-2 (LU_TILE.card), обводка/тень --card-ring, стекло --card-blur */
+html[data-theme=light] .list, html[data-theme=light] .row.single, html[data-theme=light] .years-card, html[data-theme=light] .prompt-row, html[data-theme=light] .path-block,
+html[data-theme=light] .search-msg, html[data-theme=light] .score-card { box-shadow: var(--card-ring, none); -webkit-backdrop-filter: var(--card-blur, none); backdrop-filter: var(--card-blur, none); }
+html[data-theme=light] .field, html[data-theme=light] .search input { box-shadow: none; background: var(--field, #E6E7EC); }
 html[data-theme=light] .row .chev, html[data-theme=light] .years-card .go, html[data-theme=light] .home-line .go { color: rgba(16,20,30,.28); }
 html[data-theme=light] .row.focus, html[data-theme=light] .rowwrap.focus > .row { background: rgba(16,20,30,.05); }
 html[data-theme=light] .photo-slot { border-color: rgba(16,20,30,.18); }
 
 /* сегменты — как в iOS светлом: серая дорожка, белый «бегунок» с тенью */
-html[data-theme=light] .seg { background: #E6E7EC; box-shadow: none; }
+html[data-theme=light] .seg { background: var(--field, #E6E7EC); box-shadow: none; }
 html[data-theme=light] .seg .thumb, html[data-theme=light] .seg.pick button.on { background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
 html[data-theme=light] .yeargrid button, html[data-theme=light] .chips button, html[data-theme=light] .qy-chips button { box-shadow: inset 0 0 0 1px #D5D8DF; }
 html[data-theme=light] .view-toggle button.on { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
 
 /* переключатель: выкл. — серая дорожка iOS, бегунок белый с тенью */
 html[data-theme=light] .ios-switch:not(:checked) { background: #E3E4E9; box-shadow: none; }
+html[data-theme=light] .ios-switch:checked { background: var(--switch-on, var(--act-bg)); }
 html[data-theme=light] .ios-switch::before { background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.04); }
 
 /* «Путь»: узлы годов — тёмные точки; плеер ⏮ ▶ — значок тёмной ступенью акцента на его светлой подложке */
 html[data-theme=light] .yr-row .node { background: var(--ink); }
-html[data-theme=light] .pp-b { background: var(--accent-soft); }
+html[data-theme=light] .pp-b { background: var(--pp-back); color: var(--pp-back-ink); }
+html[data-theme=light] .pp-b.play { background: var(--pp-play); color: var(--pp-play-ink); }
 
 /* Настройки и «Оформление» */
-html[data-theme=light] #profile { background: #F2F3F7; }
-html[data-theme=light] .prof .list { background: #FFFFFF; }
-html[data-theme=light] .set-head .av-cam { background: #FFFFFF; box-shadow: 0 0 0 3px #F2F3F7, 0 1px 4px rgba(0,0,0,.12); }
+html[data-theme=light] #profile { background: var(--sheet); }
+html[data-theme=light] .prof .list { background: var(--night-2); }
+html[data-theme=light] .set-head .av-cam { background: #FFFFFF; box-shadow: 0 0 0 3px var(--sheet-solid), 0 1px 4px rgba(0,0,0,.12); }
 html[data-theme=light] .prof-row:not(.danger) .lead.chip { color: #FFFFFF; }
-html[data-theme=light] .look-card { box-shadow: none; background: #FFFFFF; }
-html[data-theme=light] .look-card .theme-seg { background: #E6E7EC; }
+html[data-theme=light] .look-card { box-shadow: var(--card-ring, none); background: var(--night-2); }
+html[data-theme=light] .look-card .theme-seg { background: var(--field, #E6E7EC); }
 
 /* шторка «Вид глобуса»: белые карточки, выбранная карта залита акцентом (как в тёмной), превью — светлые шары с мягкой тенью */
-html[data-theme=light] .map-card, html[data-theme=light] .lk-switch, html[data-theme=light] .modal.look .shp { background: #FFFFFF; box-shadow: none; }
+html[data-theme=light] .map-card, html[data-theme=light] .lk-switch, html[data-theme=light] .modal.look .shp { background: var(--night-2); box-shadow: var(--card-ring, none); }
 html[data-theme=light] .map-card.on { background: var(--act-bg); box-shadow: none; }
 html[data-theme=light] .modal.look .shp.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent-ink); }
-html[data-theme=light] .shp { background: #FFFFFF; }
+html[data-theme=light] .shp { background: var(--night-2); }
 html[data-theme=light] .mc-globe { box-shadow: 0 0 0 1px rgba(16,20,30,.06), 0 4px 10px rgba(30,50,90,.18); }
 html[data-theme=light] .sw .sw-dot { box-shadow: inset 0 0 0 1px rgba(0,0,0,.10); }
 html[data-theme=light] .sw.on .sw-dot { box-shadow: inset 0 0 0 1px rgba(0,0,0,.10), 0 0 0 2.5px var(--sheet), 0 0 0 4.5px var(--ink); }
 /* v125 → кольцо выбранного цвета в шторке (app.css, белое) на белой карточке не видно: зазор цвета карточки и тёмное кольцо */
-html[data-theme=light] .modal.look .lk-blk .sw.on .sw-dot { box-shadow: inset 0 0 0 1px rgba(0,0,0,.10), 0 0 0 2.5px #FFFFFF, 0 0 0 4.5px var(--ink); }
+html[data-theme=light] .modal.look .lk-blk .sw.on .sw-dot { box-shadow: inset 0 0 0 1px rgba(0,0,0,.10), 0 0 0 2.5px var(--sheet-solid), 0 0 0 4.5px var(--ink); }
 html[data-theme=light] .look-dots i { box-shadow: 0 0 0 1px rgba(0,0,0,.18); }
-html[data-theme=light] .lk-seg { background: #E6E7EC; box-shadow: none; }
+html[data-theme=light] .lk-seg { background: var(--field, #E6E7EC); box-shadow: none; }
 html[data-theme=light] .lk-seg button.on { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
 
 /* v131: «Оформление» — плитки форм и сегменты (тема, размер) на белой карточке блока: светло-серые; выбранное залито акцентом, как в тёмной */
@@ -81,6 +88,8 @@ html[data-theme=light] .tbx .lens .dk { background: rgba(118,118,128,.14); }
 html[data-theme=light] .tbx .lens .gl { background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.75), rgba(255,255,255,.35) 55%, rgba(255,255,255,.5));
   box-shadow: inset 0 0 0 .75px rgba(255,255,255,.9), inset 0 1.25px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(0,0,0,.05), 0 6px 16px rgba(10,20,50,.18); }
 html[data-theme=light] .tbx .tbr.base { color: #16181D; }
+/* lightui: выбранная вкладка — значок ступенью «линия» (--tb-accent), подпись — текстовой ступенью lt (--tb-label) */
+html[data-theme=light] .tbx .tbr.acc .lb { color: var(--tb-label, inherit); }
 
 /* ——— смена темы: фон сменяется за 0,3 с (js/app.js themeFade). View Transitions — растворение снимка старого экрана;
    без них — слой цвета старого фона гаснет поверх. prefers-reduced-motion — без анимации */
