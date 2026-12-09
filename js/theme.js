@@ -164,6 +164,27 @@ const LIGHT_GLOBE = {
   homeRing: '#FFFFFF', homeHalo: '#FFFFFF', neutral: '#66718A', routeCore: '#FFFFFF', routeUnder: 'rgba(255,255,255,0.8)',
   label: '#141A26', labelHalo: 'rgba(255,255,255,0.92)',
 };
+// ——— v129: тёмные глобусы «по принципу мрамора» (dark-globe.md). Земля — в истинных насыщенных цветах (запечённый снимок,
+// 1 выборка на «Спутнике», 3 на «Дне и ночи»), а тёмным остаётся только небо вокруг: чёрная ночь со звёздами и голубая атмосфера.
+export const darkSky = 'deep';
+// tex — запечённый дневной тон; nk — ночь [доля дня под ночью, доля цвета ночи, сила огней, огни своих ×]; lk — свет [заполняющий,
+// диффузный, степень каймы, блик воды]; atm — 2D-ореол за краем диска; scheme — «Схема»; globe — знаки поверх снимка
+const DARK_GLOBES = {
+  // 2 «Глубокий мрамор»: тот же принцип, грейд под чёрное небо — океан на ступень глубже, суша плотнее и сочнее, ночь почти чёрная
+  // синева. «Схема» — тёмный атлас: страны благородными «драгоценными» тонами, свои — та же краска светлой ступенью и контур инея
+  deep: {
+    tex: 'img/earth-day-deep.webp', night: '#08122C', nk: [0.10, 0.50, 2.0, 1.35], lk: [0.36, 0.80, 3.0, 0.22],
+    rim: '#8FBDF2', atmShader: '#5B97E6',
+    atm: [[1.0, '#74A8EC', 0.60], [1.035, '#3F72C8', 0.34], [1.13, '#19357A', 0.16], [1.34, '#091331', 0.06], [1.7, NIGHT, 0]],
+    scheme: { water0: '#153F73', water1: '#06142E', land: '#3A4150', visited: '#B8CBE4', lived: '#97B1D6', sel: '#8EA4C6', other: '#3A4150',
+      edge: 'rgba(4,8,18,0.75)', mineEdge: '#F4F7FB', neutral: '#C9D2DE', grat: 'rgba(160,195,255,0.07)', shade: 'rgba(0,3,12,0.6)',
+      pal: { other: ['#A3843E', '#A2634F', '#5F8C4A', '#958160', '#9A5F7E', '#3F897A'], mine: ['#E9C877', '#EBA184', '#B0D48A', '#DCC197', '#E8A6C0', '#8FD0B4'] } },
+  },
+};
+// знаки на ярком снимке (как в светлой теме): свои страны — белый иней тоньше и прозрачнее, на тёмной подложке; чужие границы — белые
+const DARK_BAKED_GLOBE = { frost: '#FFFFFF', frostFill: 0.16, frostLived: 0.28, frostStroke: 0.92, frostUnder: 0.5, frostUnderC: '#06102A', frostW: 0.8,
+  border: 'rgba(255,255,255,0.34)', borderNight: 'rgba(255,255,255,0.20)' };
+export const darkGlobe = () => !isLight() ? DARK_GLOBES[darkSky] || null : null;
 function applyTheme() {
   // сначала — тёмные значения бренда (переключение на лету), затем светлые поверх
   for (const k of ['night', 'surface', 'text', 'button', 'danger']) Object.assign(T[k], clone(BRAND[k]));
@@ -172,6 +193,12 @@ function applyTheme() {
   T.globe.scheme = clone(BRAND.globe.scheme);
   for (const k in LIGHT_GLOBE) T.globe[k] = BRAND.globe[k];
   T.globe.frostUnderC = null; T.globe.frostW = 1;
+  const DG = darkGlobe();
+  if (DG) {
+    Object.assign(T.night, { atm: DG.atm, rim: DG.rim, atmShader: DG.atmShader, lg: { night: DG.night, nk: DG.nk, lk: DG.lk } });
+    T.globe.scheme = clone(DG.scheme);
+    Object.assign(T.globe, DARK_BAKED_GLOBE);
+  }
   if (!isLight()) return;
   Object.assign(T.surface, LIGHT.surface); Object.assign(T.text, LIGHT.text); Object.assign(T.button, LIGHT.button); Object.assign(T.danger, LIGHT.danger);
   T.progress.track = 'rgba(16,20,30,0.12)';

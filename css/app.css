@@ -1195,3 +1195,6 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .tab-blk .list { margin: 0 -4px 0 -8px; }
 .tab-blk .note { margin: 0 0 10px; }
 .tab-blk + .prompt-row { margin-top: 16px; }
+/* v130 (Роман: «большое расстояние между флагами и линией — сократить»): у ползунка сверху 10 px пусто (всплески до 22 px) — поднят на 8 px */
+.pp-line + .pp-row2 { margin-top: -8px; }
+.pp-line { margin-top: 0; }

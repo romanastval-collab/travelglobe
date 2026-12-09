@@ -1,4 +1,4 @@
-import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight } from './theme.js';
+import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, darkGlobe, darkSky } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '129';
+const VERSION = '130';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -529,7 +529,7 @@ async function runIntro() {
     const lon0i = endLon + 16, lat0i = Math.max(-40, home.lat - 40);
     globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
-    const sunOn = earth && earth.mode === 'day' && !earth.light;   // v125: в светлой теме восхода нет — шар сразу дневной
+    const sunOn = earth && earth.mode === 'day' && !earth.light;   // v125: в светлой теме восхода нет — шар сразу дневной (в тёмной — и на запечённом снимке)
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
     // v106: ночь на Земле — с первого кадра, а не с первого шага часов заставки (раньше 0,1–0,3 с Земля была дневной и гасла)
     if (sunOn) earth.sunrise = [0.75, 0.66, -1.1];
@@ -630,20 +630,24 @@ function recreateEarth() {
 // 4096, дневной тон уже посчитан) и на «Дне и ночи» ночной снимок; маска воды не нужна (вода — по цвету мрамора). Снимки другой темы
 // отпускаются сразу: два набора по ≈32 МБ видеопамяти iOS не держит. Мрамор грузится только в светлой теме
 const MARBLE_URL = 'img/earth-day-marble.webp';
+// v129: тёмные глобусы — свой запечённый снимок (marble — тот же мрамор, deep/vivid — свои 4096) под именем текстуры 'marble';
+// при смене направления старый снимок отпускается (в памяти всегда один 4096 дневного тона)
+const bakedURL = () => isLight() ? MARBLE_URL : (darkGlobe() || {}).tex || null;
 function setLightTextures(mode) {
   earth.mode = mode;
   for (const m of ['day', 'water', 'night2k']) earth.release(m);
   if (mode !== 'night') earth.release('night');
   if (mode === 'scheme') { earth.release('marble'); return; }
-  const ps = [earth.load('marble', MARBLE_URL)];
+  if (earth.bakedURL !== earth.baked) { earth.release('marble'); earth.bakedURL = earth.baked; }
+  const ps = [earth.load('marble', earth.baked)];
   if (mode === 'night') ps.push(earth.load('night', 'img/earth-night.jpg'));
   earthReady = Promise.all(ps).then(() => { globe.dirty = true; });
 }
 function setMapMode(mode, announce = true) {
   if (!earth && mode !== 'scheme') mode = 'scheme';
   try { localStorage.setItem('world-map', mode); } catch { }
-  if (earth) earth.light = isLight();
-  if (earth && earth.light) setLightTextures(mode);
+  if (earth) { earth.light = isLight(); earth.baked = bakedURL(); }
+  if (earth && earth.baked) setLightTextures(mode);
   else if (earth) {
     earth.release('marble');
     earth.mode = mode;
@@ -708,7 +712,7 @@ function shapeIcon(k) {
 // превью — готовые глобусы (img/prev-*.webp, 240 px): ортографическая проекция тех же текстур, Европа и Африка
 const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Схема', 'img/prev-scheme.webp']];
 // v125: в светлой теме — светлые шары «Голубого мрамора» (снято в лаборатории на 16:30 UTC; ночь на превью статичная)
-const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : img;
+const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe() ? `img/prev-d${darkSky}-${k}.webp` : img;
 function lookContent() {
   const curMap = earth ? earth.mode : 'scheme';
   const amberNight = earth && earth.mode === 'night' && [look.home, look.route, look.pin].includes('amber');
@@ -4064,16 +4068,16 @@ async function earthSnapshot() {
     await earth.load('day', 'img/earth-day.jpg');
     if (!earth.ready.day) return null;
     return (w, hh, R, lon, lat, cx = w / 2, cy = hh / 2) => {
-      const prevMode = earth.mode, prevLight = earth.light;
+      const prevMode = earth.mode, prevLight = earth.light, prevBaked = earth.baked;
       try {
-        earth.mode = 'day'; earth.light = false;   // v125: карточки — в бренде, и в светлой теме тоже
+        earth.mode = 'day'; earth.light = false; earth.baked = null;   // v125: карточки — в бренде, и в светлой теме тоже
         earth.resize(w, hh, 1);
         earth.draw({ lon0: lon, lat0: lat, cx, cy, R, flat: false });
         const out = document.createElement('canvas'); out.width = w; out.height = hh;
         out.getContext('2d').drawImage(earth.canvas, 0, 0);
         return out;
       } catch { return null; }
-      finally { earth.mode = prevMode; earth.light = prevLight; if (prevMode === 'scheme' || prevLight) earth.release('day'); earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
+      finally { earth.mode = prevMode; earth.light = prevLight; earth.baked = prevBaked; if (prevMode === 'scheme' || prevBaked) earth.release('day'); earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
     };
   } catch { return null; }
 }
