@@ -1300,10 +1300,14 @@ body.on-profile::after { content: ''; position: fixed; left: 0; right: 0; top: 0
    Заставка красит её по небу (--edge-top, introDay) */
 /* v153: отдельный элемент #edge (index.html) вместо body::before; цвет строки часов iOS запоминает — при смене темы и экрана
    полоса на кадр снимается и возвращается (refreshEdge, app.js), и iOS берёт новый цвет */
-#edge { position: fixed; left: 0; right: 0; top: 0; height: 12px; z-index: 45; pointer-events: none; background-color: var(--edge-top, #05070A); }
+#edge { position: fixed; left: 0; right: 0; top: 0; height: 12px; z-index: 2147483000; pointer-events: none; background-color: var(--edge-top, #05070A); }
 #edge.off { display: none; }
 html[data-theme=light] #edge { background-color: var(--edge-top, #C3D8F0); }
 body.on-profile #edge, html[data-theme=light] body.on-profile #edge { background-color: var(--night-top); }
+/* v154: полоса — над всеми окнами (иначе iOS смотрит на окно и берёт цвет страницы под ним). Окно с затемнением — полоса того же
+   затемнённого тона, без светлой кромки сверху */
+body.edge-dim #edge { background-color: #020304; }
+html[data-theme=light] body.edge-dim #edge { background-color: #8897AB; }
 /* инструкция про иконку — свёрнута в строку */
 .lk-blk details.ic-note summary { list-style: none; cursor: pointer; color: var(--accent-ink); font-size: 13px; }
 .lk-blk details.ic-note summary::-webkit-details-marker { display: none; }

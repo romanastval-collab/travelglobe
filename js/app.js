@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '153';
+const VERSION = '154';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2386,7 +2386,8 @@ function refreshEdge() {
   e.classList.add('off'); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('off')));
 }
 // окна (#modals) закрываются — строка часов снова берёт цвет экрана под ними
-{ const m = document.getElementById('modals'); if (m) new MutationObserver(() => refreshEdge()).observe(m, { childList: true }); }
+{ const m = document.getElementById('modals');
+  if (m) new MutationObserver(() => { document.body.classList.toggle('edge-dim', !!m.querySelector('.modal:not(.look)')); refreshEdge(); }).observe(m, { childList: true }); }
 function satPx() { const d = h('div'); d.style.position = 'fixed'; d.style.paddingTop = 'env(safe-area-inset-top)'; d.style.visibility = 'hidden'; document.body.append(d); const v = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); return v; }
 // В приложении с экрана «Домой» iOS занижает innerHeight на высоту статус-бара — берём реальную высоту экрана.
 function appH() {
