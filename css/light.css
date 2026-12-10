@@ -106,3 +106,8 @@ html[data-theme=light] .wc-search { background: var(--field, #E6E7EC); box-shado
 /* v139: «Иконка» — невыбранная плитка на белом блоке «Оформления» — ступень плашки, как невыбранный сегмент «Темы» */
 html[data-theme=light] .modal.look .lk-blk .icon-card:not(.on) { background: var(--night-4); box-shadow: none; }
 html[data-theme=light] .ic-img { box-shadow: 0 0 0 1px rgba(20,50,100,.10), 0 3px 8px rgba(20,50,100,.18); }
+/* v141 (Роман: «почему не исправляешь часы»): белые часы iOS (статус-бар black-translucent в обеих темах) в светлой теме стоят на
+   полосе цвета верха неба #7FB2E8 — на любом экране, и в «Настройках», и при раскрытой шторке; на вкладках с глобусом полоса
+   совпадает с небом и не видна. Снизу — мягкий переход 10 px. Ниже окон (z 50) и заставки (z 200) */
+html[data-theme=light] body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: calc(var(--sat) + 10px); z-index: 40; pointer-events: none;
+  background: linear-gradient(180deg, #7FB2E8 0, #7FB2E8 calc(100% - 10px), rgba(127, 178, 232, 0) 100%); }
