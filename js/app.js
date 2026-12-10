@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '150';
+const VERSION = '151';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2372,6 +2372,13 @@ function setupSheet() {
   // v74: свёрнутая шторка (видны ручка и заголовок вкладки) — касание раскрывает её до середины
   el.addEventListener('click', (e) => { if (sheet.snap === 'peek' && !e.target.closest('#grab')) snapTo('mid'); });
   grab.addEventListener('click', () => { if (!drag) { fitFull(); snapTo(sheet.snap === 'peek' ? 'mid' : sheet.snap === 'mid' && sheet.snaps.full > sheet.snaps.mid + 4 ? 'full' : 'peek'); } });
+}
+// v151: какой режим строки с часами у этой установки (iOS запоминает его при «На экран „Домой“»): «сплошная» — новый, без размытия;
+// «под часами» — старая установка: iOS 26 размывает верх экрана, нужно переустановить
+function barMode() {
+  const sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!sa) return 'открыто в Safari';
+  return satPx() > 0 ? `строка часов: старая установка (${Math.round(satPx())} pt)` : 'строка часов: сплошная';
 }
 function satPx() { const d = h('div'); d.style.position = 'fixed'; d.style.paddingTop = 'env(safe-area-inset-top)'; d.style.visibility = 'hidden'; document.body.append(d); const v = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); return v; }
 // В приложении с экрана «Домой» iOS занижает innerHeight на высоту статус-бара — берём реальную высоту экрана.
@@ -4840,7 +4847,7 @@ function profileContent() {
     standalone ? null : h('div', { class: 'list prof-rows' },
       profTile('addhome', 'На экран «Домой»', null, () => toast('В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.', 7000), { cls: 'prof-install' })),
     !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
-    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `World, версия ${VERSION}`), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— ©\u00A0OpenStreetMap')),
+    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `World, версия ${VERSION}`), h('div', null, barMode()), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— ©\u00A0OpenStreetMap')),
   ];
 }
 // ——— v101 (решение Романа): «Рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»

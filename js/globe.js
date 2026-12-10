@@ -623,7 +623,7 @@ export class Globe {
       if (!same0) Object.assign(pk, { ig: igKey, src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
       if (!same0) for (const [id, rings] of src) {
         let st = this.styles.get(id);
-        let pi = -1; if (PAL) { let hsh = 7; for (let q = 0; q < id.length; q++) hsh = (hsh * 31 + id.charCodeAt(q)) >>> 0; pi = hsh % PAL.other.length; }
+        let pi = -1; if (PAL && PAL.idx) pi = PAL.idx[id] ?? 0; else if (PAL) { let hsh = 7; for (let q = 0; q < id.length; q++) hsh = (hsh * 31 + id.charCodeAt(q)) >>> 0; pi = hsh % PAL.other.length; }
         const igHere = igHas(id);
         if (igHere && igP < 0.45) st = null;                 // первая фаза: заливки ещё нет, только контур
         const key = id === this.selected && !(igHere && igP < 0.45) ? 'sel' : (st || 'base');
@@ -711,7 +711,10 @@ export class Globe {
       ctx.strokeStyle = G.scheme.edge; ctx.lineWidth = bw;
       ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.dim); ctx.stroke(paths.transit);
       // v125: светлый атлас — контур своих стран (и «Хочу» в «Планах», v126) ≥ 3 : 1 к суше (заливка пастельная); свои и чужие различаются не только цветом
+      // v151: «иней» своих стран на «Схеме» — тёмная подложка под белой линией (как на «Спутнике»): свои видны по контуру, не только по цвету
+      if (aMine > 0 && G.scheme.mineUnder) { ctx.globalAlpha = aMine; ctx.strokeStyle = G.scheme.mineUnder; ctx.lineWidth = bw + 2.6; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.globalAlpha = 1; }
       if (aMine > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aMine; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.globalAlpha = 1; }
+      if (aWish > 0 && G.scheme.mineUnder) { ctx.globalAlpha = aWish; ctx.strokeStyle = G.scheme.mineUnder; ctx.lineWidth = bw + 2.6; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       if (aWish > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aWish; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       if (aMine > 0) { ctx.save(); ctx.globalAlpha = aMine; ctx.setLineDash([4, 3]); ctx.strokeStyle = rgba(G.scheme.neutral || G.neutral, 0.8); ctx.lineWidth = 1.4; ctx.stroke(paths.transit); ctx.restore(); }
       ctx.strokeStyle = G.selUnder; ctx.lineWidth = 4.5; ctx.stroke(paths.sel);
