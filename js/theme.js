@@ -285,6 +285,13 @@ function paint() {
     // ▶ (главная) и ⏮; переключатель включён
     T.lu = { play: f === 'base' ? [A.base, A.deep] : [tint, line], back: [tint, line], sw: f === 'tile' ? A.tile : A.base };
   }
+  // v148 (совет, вариант D): «+» в шапке и ▶ плеера — одна логика знака в обеих темах. Тёмная — кнопочная ступень tile.
+  // Светлая: у пяти цветов с белым знаком (Фиолет, Сапфир, Лазурь, Коралл, Роза) — ступень ln и белый знак (3,96 : 1),
+  // у Мяты, Лайма, Янтаря — сам цвет, тёмный знак и тонкое кольцо, чтобы кнопка отделялась от светлого неба
+  const wk = A.text === '#FFFFFF';
+  T.plus = !L ? { bg: A.tile, press: A.press, ink: A.text, ring: 'transparent' }
+    : wk ? { bg: A.ln, press: mix(A.ln, '#0E1116', 0.14), ink: '#FFFFFF', ring: 'transparent' }
+      : { bg: A.base, press: mix(A.base, '#0E1116', 0.12), ink: A.deep, ring: 'rgba(0,0,0,.14)' };
   Object.assign(T.globe, {
     home: H.base, homeGlyph: H.deep, routeGlow: R.base,
     pin: P ? P.base : (L ? LIGHT_GLOBE.pin : PIN_LIGHT), pinColored: !!P, dropDot: P ? '#FFFFFF' : A.base,
@@ -323,6 +330,7 @@ function cssVars() {
     '--glass': t.surface.glass, '--glass-solid': t.surface.glassSolid, '--pill': t.surface.pill, '--btn-glass': t.surface.btnGlass,
     '--frost': t.globe.frost,
     '--act-bg': t.act.bg, '--act-press': t.act.press, '--act-ink': t.act.text,
+    '--plus-bg': t.plus.bg, '--plus-press': t.plus.press, '--plus-ink': t.plus.ink, '--plus-ring': t.plus.ring,
     '--progress': t.progress.fill, '--progress-track': t.progress.track,
     '--tile-share': t.tiles.share, '--tb-accent': t.accent.line || t.accent.ink, '--tb-label': t.accent.ink, '--accent-line': t.accent.line || t.accent.ink,   // v117: плитка «Поделиться паспортом» — всегда Фиолет; меню — акцент оформления
   };
@@ -332,7 +340,7 @@ function cssVars() {
     // lightui: шторка, карточки, плеер, переключатель
     '--sheet-solid': t.surface.sheetSolid, '--sheet-blur': t.surface.sheetBlur, '--field': t.surface.field,
     '--card-ring': t.surface.cardRing, '--card-blur': t.surface.cardBlur,
-    '--pp-play': t.lu.play[0], '--pp-play-ink': t.lu.play[1], '--pp-back': t.lu.back[0], '--pp-back-ink': t.lu.back[1], '--switch-on': t.lu.sw }); r.dataset.theme = 'light'; }
+    '--pp-back': t.lu.back[0], '--pp-back-ink': t.lu.back[1], '--switch-on': t.lu.sw }); r.dataset.theme = 'light'; }
   else delete r.dataset.theme;
   for (const k in V) s.setProperty(k, V[k]);
   // v138: статус-бар iOS — 'black-translucent' в обеих темах (index.html; iOS читает его только при запуске, и запуск всегда ночной —

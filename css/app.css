@@ -424,7 +424,7 @@ button.yr-row:active { background: var(--night-3); }
    на Земле по синим ступеням (цвет задаёт JS); «World» — белым с синей тенью, на светлом небе слово становится тёмным */
 .intro-night { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); pointer-events: none; background: radial-gradient(130% 80% at 50% 0%, #080A10 0%, #040508 55%, #040508 100%) fixed; }
 body.intro-sky #splash .wm svg { filter: drop-shadow(0 2px 7px rgba(8,24,64,.5)); }
-body.intro-sky #splash .wm svg.day { color: #13213F; filter: drop-shadow(0 1px 6px rgba(255,255,255,.7)); }
+body.intro-sky #splash .wm svg.day { color: #13213F; filter: drop-shadow(0 1px 6px rgba(195,216,240,.6)); }   /* v148: ореол цветом неба — без серой каймы */
 #splash .intro-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 #splash .wm { position: relative; z-index: 1; }
 #splash .wm svg { filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
@@ -1280,3 +1280,21 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 #stats .n { font-size: 61px; }
 /* v147: кнопка слоёв — круг, как «+» (две кнопки при приближении — капсула) */
 #mapctl { border-radius: 22px; }
+/* ═══ v148 (совет по v147, решения Романа) ═══
+   «+» и ▶ — вариант D: одна логика знака в обеих темах (токены --plus-* — theme.js paint); тонкое кольцо у Мяты, Лайма, Янтаря в светлой */
+#btn-add, html[data-theme=light] #btn-add { background: var(--plus-bg); color: var(--plus-ink); box-shadow: inset 0 0 0 1px var(--plus-ring), 0 2px 10px rgba(0,0,0,.22);
+  transition: transform .12s var(--ease); }
+#btn-add:active { background: var(--plus-press); filter: none; transform: scale(.94); }
+.pp-b.play, html[data-theme=light] .pp-b.play { background: var(--plus-bg); color: var(--plus-ink); box-shadow: inset 0 0 0 1px var(--plus-ring); }
+/* «+ Страны» и другие «+» в блоках — вторичные: подложка акцента без заливки; залитая кнопка на экране одна — «+» в шапке */
+.sec .act { background: var(--accent-soft); color: var(--accent-ink); }
+.sec .act:active { background: var(--accent-soft); opacity: .7; }
+/* «Оформление · Фиолет» на узком экране: название строки уступает место значению, а не обрезает его */
+@media (max-width: 359px) { .prof-look .look-dots .lk-nm { display: none; } }   /* узкий экран: только цветная точка, «Оформление» целиком */
+/* «Настройки»: под часами — растушёвка фоном экрана, как под шапкой на других вкладках */
+body:has(#profile:not([hidden]))::after { content: ''; position: fixed; left: 0; right: 0; top: 0; z-index: 13; pointer-events: none;
+  height: calc(var(--sat) + 16px); background: linear-gradient(to bottom, var(--night-top) 0%, var(--night-top) 50%, transparent 100%); }
+/* инструкция про иконку — свёрнута в строку */
+.lk-blk details.ic-note summary { list-style: none; cursor: pointer; color: var(--accent-ink); font-size: 13px; }
+.lk-blk details.ic-note summary::-webkit-details-marker { display: none; }
+.lk-blk details.ic-note[open] summary { margin-bottom: 6px; }

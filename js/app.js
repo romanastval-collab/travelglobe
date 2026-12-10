@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '147';
+const VERSION = '148';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -796,9 +796,9 @@ const pinStd = () => isLight() ? '#22304D' : PIN_LIGHT;
 const swName = (k) => k === 'light' ? (isLight() ? 'тёмные' : 'светлые') : SWATCH[k].name;
 const shapeName = (k) => (SHAPES.find(s => s[0] === k) || SHAPES[0])[1];
 // кружок-образец: kind — color (один из 8) или light (светлые пины)
-function swatch(kind, key, on, onTap, { label, sub, dim } = {}) {
+function swatch(kind, key, on, onTap, { label, sub, dim, tone } = {}) {
   const dot = h('span', { class: 'sw-dot', 'aria-hidden': 'true' });
-  dot.style.background = kind === 'light' ? pinStd() : SWATCH[key].base;
+  dot.style.background = kind === 'light' ? pinStd() : tone === 'ln' ? SWATCH[key].ln : SWATCH[key].base;   // v148: акцент в светлой — та ступень, что будет на экране
   return h('button', { type: 'button', class: 'sw' + (on ? ' on' : '') + (label ? ' lab' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false',
     'aria-label': sub ? `${sub}: ${label || swName(key)}` : label || swName(key), 'data-k': (sub ? sub + ':' : '') + key, disabled: dim || null,
     onclick: () => { haptic(); onTap(); } }, dot, label ? h('span', { class: 'sw-l' }, label) : null);
@@ -807,7 +807,7 @@ function swatch(kind, key, on, onTap, { label, sub, dim } = {}) {
 function swLine(field, sub, { light = false, dim = false } = {}) {
   return h('div', { class: 'sw-line' + (light ? ' n9' : ''), role: 'radiogroup', 'aria-label': sub },
     light ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim }) : null,
-    SWATCH_ORDER.map(k => swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim })));
+    SWATCH_ORDER.map(k => swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim, tone: field === 'accent' && isLight() ? 'ln' : 'base' })));
 }
 // v121: сегмент шторки (вид дома, размер пинов): items — [ключ, подпись], выбранный — на подложке с кантом акцента
 function lkSeg(sub, key, items, cur, onPick, cls = '') {
@@ -877,7 +877,7 @@ function styleContent() {
         'aria-label': 'Иконка: ' + t, onclick: () => { haptic(); if (k !== iconPref) { setIcon(k); refreshLook(); toast(isStandalone() ? 'Иконка сменится, только если выбрать её в Safari и добавить World на экран «Домой» заново — см. ниже' : 'Иконка выбрана. Теперь в Safari: «Поделиться» → «На экран „Домой“»', 6000); } } },
         h('img', { class: 'ic-img', src, alt: '', width: 60, height: 60, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
     })),
-    h('div', { class: 'lk-note ic-note' }, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите World с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У World на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.')));
+    h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите World с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У World на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
   const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`), swLine('accent', 'Акцент'));
   const routes = h('div', { class: 'lk-blk lk-rcol' }, lkHead('Маршруты', `${pathRoutes.on ? 'Цвет дуг' : 'Скрыты — включаются в «Виде глобуса»'} · ${SWATCH[look.route].name}`), swLine('route', 'Маршруты'));
   // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
@@ -1015,7 +1015,7 @@ function openLook(kind = 'map') {
 // строка в Настройках: точка и имя акцента → шторка «Оформление» над глобусом (v131; раньше — отдельная страница)
 function lookTile() {
   const A = SWATCH[look.accent], dot = h('i'); dot.style.background = A.base;
-  return profTile('look', 'Оформление', `акцент ${A.name}`, () => { haptic(); openLook('style'); }, { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, A.name) });
+  return profTile('look', 'Оформление', `акцент ${A.name}`, () => { haptic(); openLook('style'); }, { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, h('span', { class: 'lk-nm' }, A.name)) });
 }
 // перекраска на лету: глобус (токены читаются при рисовании), меню (CSS-переменные), график «Пути» и строки — перерисовкой
 onLook(() => {
@@ -2548,7 +2548,8 @@ function renderStats() {
   if (!statsShown && n > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     statsShown = true;
     const t0 = performance.now();
-    const tick = (t) => { const p = Math.min(1, (t - t0) / 1100); num.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
+    num.textContent = '0';   // v148: счёт сразу с нуля — без кадра с готовым числом перед набегом
+    const tick = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / 1100)); num.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   } else if (n > 0) statsShown = true;
 }
