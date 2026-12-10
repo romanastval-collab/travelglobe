@@ -1268,3 +1268,6 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .map-card:active .ic-img { transform: scale(.94); }
 .lk-blk .ic-note { margin: 8px 6px 4px; text-align: left; }
 @media (max-width: 359px) { .ic-img { width: 52px; height: 52px; border-radius: 11.7px; } }
+/* v142 (Роман: «наш плюсик должен быть ровно там же, где у Телеграма»): как кнопки в шапке Telegram на iPhone —
+   верх кнопки на 5 px ниже системной зоны (статус-бара), 44×44, 16 px от правого края */
+#topbar .acts { top: calc(var(--sat) + 5px); }

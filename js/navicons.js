@@ -24,7 +24,8 @@ export const NAV = {
 // v48: кнопки над картой — тем же почерком, что меню: «+», «настройки карты» и «весь глобус»
 const G = (d) => `<path d="${d}" stroke="currentColor" stroke-width="1.8" fill="none"/>`;
 export const UI = {
-  add: G('M14 6v16M6 14h16'),
+  // v142 (Роман: «сравни плюсик с Телеграмом»): знак как у Telegram — 19 pt и линия ~1,9 pt (было 16 pt и 1,7 pt)
+  add: `<path d="M14 4.6v18.8M4.6 14h18.8" stroke="currentColor" stroke-width="2.05" fill="none"/>`,
   // v117: «Оформление» — палитра художника с тремя красками
   look: G('M14 4.5a9.5 9.5 0 1 0 0 19c1.3 0 2-.8 2-1.9 0-.6-.3-1-.6-1.4-.3-.4-.6-.8-.6-1.4 0-1.1.9-2 2-2h2.4a4.3 4.3 0 0 0 4.3-4.3C23.5 8.1 19.3 4.5 14 4.5z') + '<circle cx="9.2" cy="13.2" r="1.6" fill="currentColor"/><circle cx="11.6" cy="8.9" r="1.6" fill="currentColor"/><circle cx="16.6" cy="8.9" r="1.6" fill="currentColor"/>',
   // v50: «настройки карты» — стопка слоёв (как в Apple и Google Картах): по тапу меню «Глобус / Карта» и снимок Земли
