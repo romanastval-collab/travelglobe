@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '156';
+const VERSION = '157';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -216,7 +216,8 @@ async function boot() {
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
   const introP = runIntro().catch(() => {});
   introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
-  introP.then(() => { endNight(); if (earth) earth.hold(false); });   // v138: тема пользователя — и если заставка оборвалась. v135: страховка — снимки не остаются придержанными, если заставка оборвалась
+  introP.then(() => { endNight(); if (earth) earth.hold(false); });
+  if (THEME_RELOAD === 'look') introP.then(() => openLook('style'));   // v157: вернуть «Оформление» после перезапуска   // v138: тема пользователя — и если заставка оборвалась. v135: страховка — снимки не остаются придержанными, если заставка оборвалась
 
   // подробные границы — не обязательны. v89: разбираем их после заставки, когда шторка выехала (≈1 с), — не во время «World»
   // v135: и скачиваем их тоже после заставки — разбор 0,85 МБ JSON в главном потоке попадал на её первые кадры
@@ -261,6 +262,8 @@ const INTRO_Q = new URLSearchParams(location.search);
 // ?intro=B|S|A|C — принудительно (проверки)
 const INTRO_DAY_KEY = 'world-intro-day';
 // v137 (Роман: «как посмотреть полную заставку, я пропустил»): «Показать заставку» в Настройках — флаг на один перезапуск
+const THEME_RELOAD_KEY = 'world-theme-reload';
+const THEME_RELOAD = (() => { try { const v = sessionStorage.getItem(THEME_RELOAD_KEY); sessionStorage.removeItem(THEME_RELOAD_KEY); return v; } catch { return null; } })();
 const INTRO_FORCE = (() => { try { const v = sessionStorage.getItem('world-intro-force'); sessionStorage.removeItem('world-intro-force'); return v; } catch { return null; } })();
 const INTRO_V = INTRO_Q.get('intro') || INTRO_FORCE || (() => {
   try { const d = new Date().toDateString(); if (localStorage.getItem(INTRO_DAY_KEY) === d) return 'S'; localStorage.setItem(INTRO_DAY_KEY, d); } catch { }
@@ -598,6 +601,7 @@ async function runIntro() {
   globe.home = store.data.home; globe.homePulse = 0;
   let skip; const skipped = new Promise(r => { skip = r; });
   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
+  if (THEME_RELOAD) skip();   // v157: перезапуск после смены темы — без заставки
   const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
   const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = appH();
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -1030,7 +1034,20 @@ onLook(() => {
 // новый кадр — когда догрузился снимок Земли новой темы (не дольше 0,8 с). Без них — слой цвета старого фона гаснет поверх.
 // prefers-reduced-motion — сразу, без анимации. Смена «Как в системе» на лету идёт тем же путём (themeFade из onTheme не нужен: фон CSS)
 // v138: шторка на смене темы спрятана под «Оформлением» — её перерисовка не задерживает кадр перехода (отдельной задачей после него)
-function switchTheme(k) { themeFade(() => { sheetHold = 1; setTheme(k); const sh = sheetHold === 2; sheetHold = 0; if (sh) setTimeout(renderSheet, 350); }); }
+// v157: в приложении с экрана «Домой» iOS не перекрашивает строку с часами, пока оно открыто (снимки Романа: после смены темы строка
+// оставалась прежнего цвета). На свежем запуске цвет верный — поэтому при смене светлая ↔ тёмная приложение быстро перезапускается
+// без заставки и снова открывает «Оформление». В Safari перезапуск не нужен
+let themeReloading = false;
+function themeReload(back) { if (themeReloading) return; themeReloading = true; try { sessionStorage.setItem(THEME_RELOAD_KEY, back); } catch { } location.reload(); }
+// «Как в системе»: iPhone сменил тему, пока приложение открыто — тот же быстрый перезапуск, на тот экран, где был человек
+{ const sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let lastL = wantsLight();
+  if (sa) onTheme(() => { const L = wantsLight(); if (L !== lastL && !introRunning && themePref === 'auto') themeReload('stay'); lastL = L; }); }
+function switchTheme(k) {
+  const sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const was = wantsLight();
+  if (sa) { setTheme(k); if (wantsLight() !== was) themeReload('look'); return; }
+  themeFade(() => { sheetHold = 1; setTheme(k); const sh = sheetHold === 2; sheetHold = 0; if (sh) setTimeout(renderSheet, 350); });
+}
 function themeFade(apply) {
   const was = isLight();
   if ((RMQ && RMQ.matches) || document.hidden) { apply(); return; }
