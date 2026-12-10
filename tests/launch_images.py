@@ -1,5 +1,6 @@
 # v142: картинки запуска iOS (apple-touch-startup-image) = первый кадр приложения: ночное небо, звёзды и «World» (css/app.css #splash).
-# Кадр снимается в браузере без скриптов (то, что видно до запуска js/app.js), в размере экрана, с --sat = верхний отступ этого iPhone.
+# Кадр снимается в браузере без скриптов (то, что видно до запуска js/app.js). v150: статус-бар 'default' — страница начинается под часами,
+# поэтому кадр — высотой экрана без строки часов (sat), а сверху строка часов заливается цветом верха страницы.
 # Запуск (из корня, сервер на порту): python3 -m http.server 9050 & python3 tests/launch_images.py 9050 → icons/launch-*.png + ссылки для index.html
 # Нужны playwright и Pillow. Поменяли заставку (фон, звёзды, «World», отступ) — перегенерировать и заменить ссылки в index.html
 import asyncio, io, os, sys
@@ -26,12 +27,14 @@ async def main(port, chrome=None):
     async with async_playwright() as p:
         b = await p.chromium.launch(**({'executable_path': chrome} if chrome else {}))
         for w, h, s, sat in DEVICES:
-            pg = await b.new_page(viewport={'width': w, 'height': h}, device_scale_factor=s, bypass_csp=True)
+            pg = await b.new_page(viewport={'width': w, 'height': h - sat}, device_scale_factor=s, bypass_csp=True)
             await pg.route('**/js/*.js', lambda r: r.abort())   # только HTML и CSS — первый кадр
             await pg.goto(f'http://localhost:{port}/')
-            await pg.add_style_tag(content=f':root {{ --sat: {sat}px !important; }}')
+            await pg.add_style_tag(content=':root { --sat: 0px !important; }')
             await pg.evaluate('document.fonts.ready'); await pg.wait_for_timeout(300)
-            im = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB')
+            page = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB')
+            im = Image.new('RGB', (w * s, h * s), page.getpixel((2, 2)))
+            im.paste(page, (0, sat * s))
             assert im.size == (w * s, h * s), im.size
             im.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(name(w, h, s), optimize=True)
             links.append(f'<link rel="apple-touch-startup-image" href="{name(w, h, s)}" media="(device-width: {w}px) and (device-height: {h}px) and (-webkit-device-pixel-ratio: {s}) and (orientation: portrait)">')

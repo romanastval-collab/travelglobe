@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '149';
+const VERSION = '150';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -554,6 +554,7 @@ function introDay(wm) {
     if (!sky) { sky = h('div', { class: 'intro-night', 'aria-hidden': 'true' }); document.body.prepend(sky); document.body.classList.add('intro-sky'); }
     const cs = us.map((u, j) => skyStop(j, u));
     sky.style.background = `linear-gradient(180deg, ${cs.map((c, j) => `rgb(${c.join(',')}) ${[0, 34, 70, 100][j]}%`).join(', ')})`;
+    document.documentElement.style.setProperty('--edge-top', `rgb(${cs[0].join(',')})`);   // v150: строка с часами — по небу
     const lb = lumRGB(cs[0].map((x, n) => (x + cs[1][n]) / 2));
     letters.forEach(el => el.classList.toggle('day', lb >= 0.2));
     globe.starK = 1 - us[0]; globe.dirty = true;
@@ -579,6 +580,7 @@ function introDay(wm) {
       if (D) night(1 - eInOut(seg01(t, t0, t1)));
     },
     done() {
+      document.documentElement.style.removeProperty('--edge-top');
       if (sky) { sky.remove(); sky = null; globe.starK = null; document.body.classList.remove('intro-sky'); letters.forEach(el => el.classList.remove('day')); }
       if (!D) { endNight(); return; }
       Object.assign(TH.globe, L); globe.nightK = null; globe.nightAtm = null; globe.dirty = true;
@@ -2371,11 +2373,15 @@ function setupSheet() {
   el.addEventListener('click', (e) => { if (sheet.snap === 'peek' && !e.target.closest('#grab')) snapTo('mid'); });
   grab.addEventListener('click', () => { if (!drag) { fitFull(); snapTo(sheet.snap === 'peek' ? 'mid' : sheet.snap === 'mid' && sheet.snaps.full > sheet.snaps.mid + 4 ? 'full' : 'peek'); } });
 }
+function satPx() { const d = h('div'); d.style.position = 'fixed'; d.style.paddingTop = 'env(safe-area-inset-top)'; d.style.visibility = 'hidden'; document.body.append(d); const v = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); return v; }
 // В приложении с экрана «Домой» iOS занижает innerHeight на высоту статус-бара — берём реальную высоту экрана.
 function appH() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const scr = innerWidth < innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  return standalone ? Math.max(innerHeight, scr) : innerHeight;
+  // v150: только когда страница идёт под часами (старые установки с 'black-translucent': отступ сверху > 0). С 'default' страница
+  // начинается под часами и innerHeight верный — высота экрана здесь вывела бы меню за низ
+  if (!standalone || !(appH.sat ??= satPx())) return innerHeight;
+  return Math.max(innerHeight, scr);
 }
 // v75: свайп вверх по капсуле вкладок открывает спрятанную шторку
 (() => { const t = document.getElementById('tiles'); if (!t) return; let y0 = null;
