@@ -1149,7 +1149,10 @@ export class Globe {
     if (geo) for (const [id, g] of geo) {
       if (open.has(id) || this.k < DROP_OPEN_K || this.R * Math.sin(Math.min(g.rad, 1.4)) * 2 < minS * DROP_OPEN) continue;
       const p = this.project(g.lon, g.lat);   // середина страны на экране (а не где-то за краем)
-      if (p.visible && (this.flat || p.z > 0.3) && p.x > 0 && p.x < this.w && p.y > 0 && p.y < this.h) open.add(id);
+      const onScr = (q) => q.visible && (this.flat || q.z > 0.3) && q.x > 0 && q.x < this.w && q.y > 0 && q.y < this.h;
+      // v138 (Роман: «пропадают города при приближении»): у большой страны середина бывает за краем экрана (Россия — в Сибири),
+      // и при приближении к Москве страна «закрывалась» — города исчезали. Теперь страна открыта и тогда, когда на экране её города
+      if (onScr(p) || this.pins.some(pin => pin.country === id && !pin.capDrop && pin.lon != null && onScr(this.project(pin.lon, pin.lat)))) open.add(id);
     }
     const list = [];
     for (const pin of this.pins) {
