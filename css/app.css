@@ -1292,8 +1292,13 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 /* «Оформление · Фиолет» на узком экране: название строки уступает место значению, а не обрезает его */
 @media (max-width: 359px) { .prof-look .look-dots .lk-nm { display: none; } }   /* узкий экран: только цветная точка, «Оформление» целиком */
 /* «Настройки»: под часами — растушёвка фоном экрана, как под шапкой на других вкладках */
-body:has(#profile:not([hidden]))::after { content: ''; position: fixed; left: 0; right: 0; top: 0; z-index: 13; pointer-events: none;
+body.on-profile::after { content: ''; position: fixed; left: 0; right: 0; top: 0; z-index: 13; pointer-events: none;
   height: calc(var(--sat) + 16px); background: linear-gradient(to bottom, var(--night-top) 0%, var(--night-top) 50%, transparent 100%); }
+/* v149: зона часов — сплошной полосой цвета неба (верх фона). Без неё iOS 26 сама размывает край экрана под часами (размывались «34» и «+»);
+   со сплошной закреплённой полосой iOS берёт её цвет и не размывает. Цвет — ровно верх фона, поэтому полосы не видно */
+body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: var(--sat); z-index: 30; pointer-events: none; background: #05070A; }   /* под окнами (50+) и заставкой (200): затемнение окон ложится ровно */
+html[data-theme=light] body::before { background: #C3D8F0; }
+body.on-profile::before, html[data-theme=light] body.on-profile::before { background: var(--night-top); }
 /* инструкция про иконку — свёрнута в строку */
 .lk-blk details.ic-note summary { list-style: none; cursor: pointer; color: var(--accent-ink); font-size: 13px; }
 .lk-blk details.ic-note summary::-webkit-details-marker { display: none; }

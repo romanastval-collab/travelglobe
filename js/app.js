@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '148';
+const VERSION = '149';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -691,7 +691,8 @@ async function runIntro() {
         // «World» уходит, когда Земля поднимается; на его месте проявляется шапка, число набегает с посадкой
         const hd = short ? it.M0 : it.M0 + 225;   // шапка: «Коротко» — пока садятся последние дуги
         // v142: пропустили тапом — слово не исчезает рывком, гаснет вместе с заставкой (.hide)
-        if (wm && !done) { const wa = 1 - eOut(seg01(t, short ? 850 : it.M0 - 225, short ? 1200 : it.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
+        // v149 (Роман): «World» — пока Земля большая; гаснет, как только она начинает уменьшаться
+        if (wm && !done) { const wa = 1 - eOut(seg01(t, short ? 0 : it.M0, short ? 450 : it.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
         if (t >= hd && !shown) { shown = true; document.body.classList.remove('intro'); }
         if (t >= hd && !counted && INTRO_AT == null) { counted = true; statsShown = false; renderStats(); }
         if (INTRO_AT != null || t < it.M1) requestAnimationFrame(step); else res();
@@ -729,7 +730,7 @@ function setupEarth() {
   try { earth = new Earth($('#earth')); } catch (e) { console.warn('webgl', e); earthErr = String(e && e.message || e).slice(0, 120); earth = null; }
   if (!earth || !earth.ok) { earth = null; mode = 'scheme'; }
   if (earth) earth.onchange = onEarthChange;
-  globe.beforeRender = (g) => { if (earth) { earth.draw(g); g.textured = earth.active ? earth.mode : false; } };
+  globe.beforeRender = (g) => { if (earth) { earth.draw(g); g.textured = earth.active ? earth.drawMode : false; } };
   setMapMode(mode, false);
   // v121: «День и ночь» — терминатор сдвигается на ¼° в минуту: раз в минуту один кадр (глобус стоит — больше не рисуем)
   setInterval(() => { if (earth && earth.mode === 'night' && !document.hidden) globe.dirty = true; }, 60000);

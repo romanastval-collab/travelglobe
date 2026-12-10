@@ -276,7 +276,12 @@ export class Earth {
   // v125: light — светлая тема (app.js): «Спутник» — запечённый мрамор (marble), «День и ночь» — ночной снимок + мрамор
   get active() {
     if (!this.ok || this.mode === 'scheme') return false;
-    return this.baked ? !!this.ready.marble && (this.mode !== 'night' || !!this.ready.night) : !!this.ready[this.mode];
+    return this.baked ? !!this.ready.marble : !!this.ready[this.mode] || (this.mode === 'night' && !!this.ready.day);
+  }
+  // v149: пока ночной снимок «Дня и ночи» грузится — рисуем «Спутник» (раньше на это время мигала «Схема»)
+  get drawMode() {
+    if (this.mode !== 'night') return this.mode;
+    return this.ready.night ? 'night' : 'day';
   }
 
   resize(w, h, dpr) {
@@ -291,11 +296,12 @@ export class Earth {
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     if (!this.active) return;
+    const M = this.drawMode;
     const d = this.dpr, D2R = Math.PI / 180;
     const l = g.lon0 * D2R, p = g.lat0 * D2R;
     // v129: baked — запечённый снимок (светлая тема и новые тёмные глобусы); тёмная классика и карточки «Поделиться» — в цветах бренда
     const LT = !!this.baked, N = LT ? T.night : BRAND.night;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LT && this.mode === 'day' ? this.tex.marble : this.tex[this.mode]);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LT && M === 'day' ? this.tex.marble : this.tex[M]);
     const hasW = !!this.ready.water;
     if (hasW) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.water); }
     if (this.maskTex) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex); }
@@ -310,9 +316,9 @@ export class Earth {
     gl.uniform1f(this.u.R, g.R * d);
     gl.uniform1f(this.u.dpr, d);
     gl.uniform4f(this.u.rot, Math.cos(l), Math.sin(l), Math.cos(p), Math.sin(p));
-    gl.uniform1f(this.u.mode, this.mode === 'night' ? 0 : 1);
+    gl.uniform1f(this.u.mode, M === 'night' ? 0 : 1);
     // v121: «День и ночь» — подсолнечная точка на текущую минуту; пока дневной снимок не догрузился — просто ночь
-    const dOk = this.mode === 'night' && (LT || this.ready.day);
+    const dOk = M === 'night' && (LT || this.ready.day);
     if (LT) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex.marble); }
     else if (dOk) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex.day); }
     const S = dOk ? sunDir(nowUTC()) : [0, 0, 0];
