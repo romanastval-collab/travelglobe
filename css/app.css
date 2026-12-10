@@ -1298,10 +1298,12 @@ body.on-profile::after { content: ''; position: fixed; left: 0; right: 0; top: 0
    и iOS 26 не кладёт на неё своё размытие (с 'black-translucent' размывала «34» и «+»). Цвет строки iOS берёт у закреплённой полосы
    во всю ширину выше 10 px у верхнего края — эта полоса невидима (background-clip: text без текста), только задаёт цвет.
    Заставка красит её по небу (--edge-top, introDay) */
-body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 12px; z-index: 45; pointer-events: none;
-  background-color: var(--edge-top, #05070A); }   /* v152: видимая сплошная (прозрачную iOS не учитывала и размывала верх); под окнами (50+) */
-html[data-theme=light] body::before { background-color: var(--edge-top, #C3D8F0); }
-body.on-profile::before, html[data-theme=light] body.on-profile::before { background-color: var(--night-top); }
+/* v153: отдельный элемент #edge (index.html) вместо body::before; цвет строки часов iOS запоминает — при смене темы и экрана
+   полоса на кадр снимается и возвращается (refreshEdge, app.js), и iOS берёт новый цвет */
+#edge { position: fixed; left: 0; right: 0; top: 0; height: 12px; z-index: 45; pointer-events: none; background-color: var(--edge-top, #05070A); }
+#edge.off { display: none; }
+html[data-theme=light] #edge { background-color: var(--edge-top, #C3D8F0); }
+body.on-profile #edge, html[data-theme=light] body.on-profile #edge { background-color: var(--night-top); }
 /* инструкция про иконку — свёрнута в строку */
 .lk-blk details.ic-note summary { list-style: none; cursor: pointer; color: var(--accent-ink); font-size: 13px; }
 .lk-blk details.ic-note summary::-webkit-details-marker { display: none; }

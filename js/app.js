@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '152';
+const VERSION = '153';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -580,7 +580,7 @@ function introDay(wm) {
       if (D) night(1 - eInOut(seg01(t, t0, t1)));
     },
     done() {
-      document.documentElement.style.removeProperty('--edge-top');
+      document.documentElement.style.removeProperty('--edge-top'); refreshEdge();
       if (sky) { sky.remove(); sky = null; globe.starK = null; document.body.classList.remove('intro-sky'); letters.forEach(el => el.classList.remove('day')); }
       if (!D) { endNight(); return; }
       Object.assign(TH.globe, L); globe.nightK = null; globe.nightAtm = null; globe.dirty = true;
@@ -1047,7 +1047,7 @@ function themeFade(apply) {
   requestAnimationFrame(() => requestAnimationFrame(() => { f.classList.add('go'); setTimeout(() => f.remove(), 400); }));
 }
 // светлая ↔ тёмная (в том числе «Как в системе» на лету): снимки Земли своей темы; превью шторки и меню перерисует onLook
-onTheme(() => { if (earth) setMapMode(earth.mode, false); if (globe) globe.dirty = true; });
+onTheme(() => { if (earth) setMapMode(earth.mode, false); if (globe) globe.dirty = true; refreshEdge(); });
 function cycleMapMode() {
   const order = earth ? ['night', 'day', 'scheme'] : ['scheme'];
   const cur = earth ? earth.mode : 'scheme';
@@ -2380,6 +2380,13 @@ function barMode() {
   if (!sa) return 'открыто в Safari';
   return satPx() > 0 ? `строка часов: старая установка (${Math.round(satPx())} pt)` : 'строка часов: сплошная';
 }
+// v153: iOS запоминает цвет строки с часами и сам не обновляет — снимаем полосу на кадр, и он перечитывает её цвет
+function refreshEdge() {
+  const e = document.getElementById('edge'); if (!e) return;
+  e.classList.add('off'); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('off')));
+}
+// окна (#modals) закрываются — строка часов снова берёт цвет экрана под ними
+{ const m = document.getElementById('modals'); if (m) new MutationObserver(() => refreshEdge()).observe(m, { childList: true }); }
 function satPx() { const d = h('div'); d.style.position = 'fixed'; d.style.paddingTop = 'env(safe-area-inset-top)'; d.style.visibility = 'hidden'; document.body.append(d); const v = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); return v; }
 // В приложении с экрана «Домой» iOS занижает innerHeight на высоту статус-бара — берём реальную высоту экрана.
 function appH() {
@@ -2675,6 +2682,7 @@ function setScreen() {
   const prof = ui.tab === 'profile' && !lookUI.root;   // v117: «Оформление» из Настроек — поверх глобуса
   if (document.body.classList.contains('on-profile') === prof) return;
   document.body.classList.toggle('on-profile', prof);
+  refreshEdge();
   $('#profile').hidden = !prof;
   if (!prof && globe) { globe.dirty = true; placeMapCtl(); }
 }
