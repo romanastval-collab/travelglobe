@@ -1271,3 +1271,6 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 /* v142 (Роман: «наш плюсик должен быть ровно там же, где у Телеграма»): как кнопки в шапке Telegram на iPhone —
    верх кнопки на 5 px ниже системной зоны (статус-бара), 44×44, 16 px от правого края */
 #topbar .acts { top: calc(var(--sat) + 5px); }
+/* v143 (Роман: «„+“ круглым и акцентным цветом из Оформления»): круг 44 pt, заливка — акцент (как кнопки «+ Страны»), знак — его надпись */
+#btn-add, html[data-theme=light] #btn-add { border-radius: 50%; background: var(--act-bg); color: var(--act-ink, #fff); box-shadow: 0 2px 10px rgba(0,0,0,.22); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#btn-add:active { background: var(--act-press, var(--act-bg)); filter: brightness(.9); }
