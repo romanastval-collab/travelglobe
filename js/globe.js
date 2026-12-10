@@ -81,6 +81,15 @@ const flagEmoji = (iso) => iso && /^[A-Za-z]{2}$/.test(iso) ? String.fromCodePoi
 // по непрозрачным пикселям находится сам флаг (без полей, волны и скруглений эмодзи — на iPhone они есть) и вписывается «с обрезкой»,
 // так что заливает всю фигуру без светлых полос. flagSrc — вырезанный прямоугольник флага (кэш по стране)
 const flagSrcCache = new Map();
+// v135 (Роман: «заставка тормозит в самом начале»): флаги пинов готовим заранее, порциями между кадрами, пока «World» ещё не пошёл —
+// иначе первые пины на заставке вырезали флаги (рисунок эмодзи + getImageData) прямо посреди анимации
+export function warmFlags(isos, budget = 6) {
+  const list = [...new Set(isos)].filter(i => i && !flagSrcCache.has(i));
+  return new Promise(res => {
+    const step = () => { const t0 = performance.now(); while (list.length && performance.now() - t0 < budget) flagSrc(list.shift()); list.length ? setTimeout(step, 0) : res(); };
+    step();
+  });
+}
 function flagSrc(iso) {
   if (flagSrcCache.has(iso)) return flagSrcCache.get(iso);
   const e = flagEmoji(iso); let out = null;
@@ -636,7 +645,8 @@ export class Globe {
       if (T) {
         // фото-режим: свои страны светятся поверх снимка, чужие — только тонкая граница
         // «свет там, где вы были»: свечение своих стран делает шейдер (маска), здесь — только тонкие границы
-        const night = this.textured === 'night';
+        // v135 (Роман: «Спутник — база, День и ночь наносится на Спутник»): границы и «иней» своих стран на «Дне и ночи» те же, что на «Спутнике»
+        const night = false;
         // обводки ~2 px и заметная заливка — карта читается и на солнце
         const lw = Math.min(2, 1.3 + R / 1200) * (G.frostW || 1);   // v125: на светлом снимке иней тоньше
         ctx.strokeStyle = night ? G.borderNight : G.border; ctx.lineWidth = 0.6; ctx.stroke(paths.base);

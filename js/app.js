@@ -1,7 +1,7 @@
 import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, darkGlobe, darkSky, EARTH } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '134';
+const VERSION = '135';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -216,10 +216,11 @@ async function boot() {
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
   const introP = runIntro().catch(() => {});
   introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
+  introP.then(() => { if (earth) earth.hold(false); });   // v135: страховка — снимки не остаются придержанными, если заставка оборвалась
 
   // подробные границы — не обязательны. v89: разбираем их после заставки, когда шторка выехала (≈1 с), — не во время «World»
-  const hiP = getJSON('data/borders-hi.json');
-  introP.then(() => wait(1100)).then(() => hiP).then(hi => { globe.hi = prepareRings(hi); syncGlobe(); }).catch(e => console.warn(e));
+  // v135: и скачиваем их тоже после заставки — разбор 0,85 МБ JSON в главном потоке попадал на её первые кадры
+  introP.then(() => wait(1100)).then(() => getJSON('data/borders-hi.json')).then(hi => { globe.hi = prepareRings(hi); syncGlobe(); }).catch(e => console.warn(e));
 
   $('#btn-add').innerHTML = uiSvg('add');
   $('#btn-overview').innerHTML = uiSvg('overview');
@@ -534,11 +535,15 @@ async function runIntro() {
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
     // v106: ночь на Земле — с первого кадра, а не с первого шага часов заставки (раньше 0,1–0,3 с Земля была дневной и гасла)
     if (sunOn) earth.sunrise = [0.75, 0.66, -1.1];
-    await Promise.race([Promise.all([Promise.race([Promise.all([earthReady, nightP]), wait(900)]), wait(250)]), skipped]);
+    // v135 (Роман: «заставка тормозит в самом начале — исключить»): пока на экране неподвижный фон, ждём снимки дольше (до 2,5 с, было 0,9):
+    // если снимок доезжал уже во время анимации, его отправка в видеокарту замораживала кадры. Заодно заранее готовим флаги пинов
+    const flagIsos = look.shape === 'flag' || look.shape === 'dropflag' ? store.all.map(c => c.iso2) : [];
+    await Promise.race([Promise.all([Promise.race([Promise.all([earthReady, nightP]), wait(2500)]), wait(250), warmFlags(flagIsos)]), skipped]);
     // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как «World» начнёт проявляться:
     // иначе буквы замирали на 0,2–0,5 с. Два кадра на то, чтобы первый кадр с новыми текстурами ушёл в видеокарту
     drawMask();
     await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), skipped]);
+    if (earth) earth.hold(true);                         // v135: не успевший снимок — после заставки, не посреди неё
     sp.classList.add('go', 'clear');                    // «World» проявляется, фон уходит — видна Земля
     const t0 = performance.now();
     let done = false; skipped.then(() => { done = true; });
@@ -576,7 +581,7 @@ async function runIntro() {
       };
       requestAnimationFrame(step);
     });
-    if (earth) { earth.sunrise = null; earth.release('night2k'); }   // ночной снимок заставки больше не держим в памяти
+    if (earth) { earth.sunrise = null; earth.release('night2k'); earth.hold(false); }   // ночной снимок заставки больше не держим в памяти
     sp.classList.add('hide');
     if (!counted) { statsShown = false; renderStats(); }
   }

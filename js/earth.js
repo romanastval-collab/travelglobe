@@ -225,6 +225,9 @@ export class Earth {
       // v89: снимок распаковывается в фоне (img.decode), в видеокарту уходит уже готовым — без замирания главного потока
       img.onload = () => { (img.decode ? img.decode().catch(() => { }) : Promise.resolve()).then(upload); };
       const upload = () => {
+        // v135: на время заставки снимок в видеокарту не отправляем (texImage2D 4096×2048 замораживает кадр на 0,1–0,3 с на iPhone) —
+        // он уйдёт сразу после неё (hold(false))
+        if (this.held) { this.held.push(upload); return; }
         // контекст потерян/пересоздан или текстуру уже отпустили (сменили режим) — не создаём её
         if (gen !== this.gen || this.tex[name] !== token || !this.ok) { if (this.tex[name] === token) delete this.tex[name]; res(); return; }
         const gl = this.gl, t = gl.createTexture();
@@ -240,6 +243,12 @@ export class Earth {
       img.onerror = () => { if (this.tex[name] === token) this.tex[name] = null; res(); };
       img.src = url;
     }).finally(() => { if (this.pending[name]) delete this.pending[name]; }));
+  }
+
+  // v135: придержать загрузку снимков в видеокарту (заставка) и отпустить — отложенные уходят разом
+  hold(on) {
+    if (on) { if (!this.held) this.held = []; return; }
+    const q = this.held || []; this.held = null; for (const f of q) f();
   }
 
   // отпустить текстуру неактивного режима (снимок 4096×2048 ≈ 32 МБ видеопамяти): iOS отбирает WebGL при нехватке памяти
