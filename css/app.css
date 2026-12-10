@@ -1274,3 +1274,9 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 /* v143 (Роман: «„+“ круглым и акцентным цветом из Оформления»): круг 44 pt, заливка — акцент (как кнопки «+ Страны»), знак — его надпись */
 #btn-add, html[data-theme=light] #btn-add { border-radius: 50%; background: var(--act-bg); color: var(--act-ink, #fff); box-shadow: 0 2px 10px rgba(0,0,0,.22); -webkit-backdrop-filter: none; backdrop-filter: none; }
 #btn-add:active { background: var(--act-press, var(--act-bg)); filter: brightness(.9); }
+/* v147 (Роман: «верх „34“ — по верху круга „+“, и цифра высотой как круг — на одной строке»): цифры 61 px — высота цифр ровно 44 px
+   (Manrope: 0,719 кегля), верх цифр — там же, где верх «+» (статус-бар + 5 px; у строки .n сверху 0,115 кегля воздуха — 7 px) */
+#topbar { padding-top: calc(var(--sat) - 1px); }
+#stats .n { font-size: 61px; }
+/* v147: кнопка слоёв — круг, как «+» (две кнопки при приближении — капсула) */
+#mapctl { border-radius: 22px; }
