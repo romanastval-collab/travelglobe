@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '136';
+const VERSION = '137';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -258,7 +258,9 @@ const INTRO_Q = new URLSearchParams(location.search);
 // заставка: первый запуск за день — полная «Горизонт» (B, ночь → день), остальные запуски этого дня — «Коротко» (S, ~2 с);
 // ?intro=B|S|A|C — принудительно (проверки)
 const INTRO_DAY_KEY = 'world-intro-day';
-const INTRO_V = INTRO_Q.get('intro') || (() => {
+// v137 (Роман: «как посмотреть полную заставку, я пропустил»): «Показать заставку» в Настройках — флаг на один перезапуск
+const INTRO_FORCE = (() => { try { const v = sessionStorage.getItem('world-intro-force'); sessionStorage.removeItem('world-intro-force'); return v; } catch { return null; } })();
+const INTRO_V = INTRO_Q.get('intro') || INTRO_FORCE || (() => {
   try { const d = new Date().toDateString(); if (localStorage.getItem(INTRO_DAY_KEY) === d) return 'S'; localStorage.setItem(INTRO_DAY_KEY, d); } catch { }
   return 'B';
 })();
@@ -4729,7 +4731,8 @@ function profileContent() {
       profTile('me', 'Личная информация', null, () => openProfPage('me'), { cls: 'prof-me' }),
       n ? (() => { const k = myRecords().reduce((s, g) => s + g[1].length, 0);
         return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })() : null),
-    h('div', { class: 'list prof-rows' }, lookTile()),
+    h('div', { class: 'list prof-rows' }, lookTile(),
+      profTile('restore', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', 'B'); } catch { } location.reload(); })),
     h('div', { class: 'list prof-rows' },
       (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);
         return profTile('data', 'Данные', ago, () => openProfPage('data'), { cls: 'prof-data', dot: backupOverdue(), valNode: m ? [h('span', { class: 'kw' }, 'копия '), m[1]] : null }); })()),
