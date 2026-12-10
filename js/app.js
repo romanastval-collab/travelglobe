@@ -1,4 +1,4 @@
-import { T as TH, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, darkGlobe, darkSky, EARTH } from './theme.js';
+import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, darkGlobe, darkSky, EARTH } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '135';
+const VERSION = '136';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -255,7 +255,13 @@ const INTRO_FALLBACK = [['Париж', 2.35, 48.86], ['Рим', 12.5, 41.9], ['�
 // мир за пределами ваших стран: Америки, Африка, Австралия, Азия
 const INTRO_WORLD = [['Нью-Йорк', -74.0, 40.71], ['Рио-де-Жанейро', -43.2, -22.9], ['Мехико', -99.13, 19.43], ['Кейптаун', 18.42, -33.92], ['Сидней', 151.21, -33.87], ['Буэнос-Айрес', -58.38, -34.6], ['Лос-Анджелес', -118.24, 34.05], ['Найроби', 36.82, -1.29], ['Каир', 31.24, 30.04], ['Сингапур', 103.82, 1.35], ['Рейкьявик', -21.9, 64.15], ['Мумбаи', 72.88, 19.08], ['Ванкувер', -123.12, 49.28], ['Лима', -77.04, -12.05], ['Пекин', 116.4, 39.9], ['Касабланка', -7.59, 33.57]];
 const INTRO_Q = new URLSearchParams(location.search);
-const INTRO_V = INTRO_Q.get('intro') || 'B';                       // заставка «Горизонт» (выбор Романа); ?intro=A|C — другие варианты
+// заставка: первый запуск за день — полная «Горизонт» (B, ночь → день), остальные запуски этого дня — «Коротко» (S, ~2 с);
+// ?intro=B|S|A|C — принудительно (проверки)
+const INTRO_DAY_KEY = 'world-intro-day';
+const INTRO_V = INTRO_Q.get('intro') || (() => {
+  try { const d = new Date().toDateString(); if (localStorage.getItem(INTRO_DAY_KEY) === d) return 'S'; localStorage.setItem(INTRO_DAY_KEY, d); } catch { }
+  return 'B';
+})();
 const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
 const INTRO_CFG = {
   // A — «Планета»: глобус целиком, 30 маршрутов высокими дугами, часть уходит за край Земли
@@ -265,7 +271,12 @@ const INTRO_CFG = {
   B: { own: 16, n: 19, labels: 9, lift: 0.15, spin: 35, latOff: 40, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.98, baseR: W * 1.08 }) },
   // C — «Сеть»: глобус целиком; из дома, между своими городами и тонкий трафик мира
   C: { own: 16, n: 22, labels: 7, lift: 0.18, spin: 70, latOff: 22, net: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
+  // S — «Коротко» (~2 с): Земля сразу на своём месте, без восхода и переезда; из дома веер дуг, пины — с посадкой дуг, шторка
+  S: { own: 16, n: 16, labels: 9, lift: 0.1, spin: 35, latOff: 40, sweep: true, short: true },
 };
+// часы дуг: дуги стартуют на off мс заставки, идут в slow раз медленнее своего времени и все садятся к landBy
+const IK_FULL = { off: 1080, slow: 1.5, landBy: 3250 }, IK_SHORT = { off: 200, slow: 1, landBy: 1250 };
+let IK = IK_FULL;
 let introRunning = false;
 // центр заставки: дом; нет дома — первый свой город, затем центр первой страны; совсем пусто — null (без хаба)
 const NO_HUB = { lon: 20, lat: 30 };
@@ -330,8 +341,7 @@ function introRoutes(cfg) {
 }
 // v105: ни один пин заставки не проявляется раньше, чем к нему прилетела дуга. У каждой капли страны и бывшего дома
 // (v106: места рождения на глобусе нет) — своя дуга из дома (дуга веера в ту же точку — она и есть); пин ближе ~25 км к дому — «прилетает»
-// в момент вылета первой дуги. Все дуги из дома — волной по кругу, и все садятся до INTRO_LAND_BY (часы заставки)
-const INTRO_LAND_BY = 3250;
+// в момент вылета первой дуги. Все дуги из дома — волной по кругу, и все садятся до IK.landBy (часы заставки)
 function introTargetArcs(routes, home, a, bearing) {
   const g = globe; if (!g) return;
   const tg = [];
@@ -347,7 +357,7 @@ function introTargetArcs(routes, home, a, bearing) {
   const hr = routes.filter(r => r.kind === 'home'), n = hr.length;
   for (const r of hr) { r.d = angularDistance(home.lon, home.lat, r.lon, r.lat); r.br = bearing([0, r.lon, r.lat]); }
   hr.sort((x, y) => ((x.br + 4.2) % (2 * Math.PI)) - ((y.br + 4.2) % (2 * Math.PI)));
-  const lim = (INTRO_LAND_BY - 1080) / 1.5, W = Math.min(70 * (n - 1), 700);
+  const lim = (IK.landBy - IK.off) / IK.slow, W = Math.min(70 * (n - 1), 700, lim * 0.5);
   hr.forEach((r, i) => {
     const h = Math.sin(r.lon * 12.9898 + r.lat * 78.233) * 43758.5453, jit = n > 19 ? (h - Math.floor(h) - 0.5) * Math.min(60, W / n) : 0;
     r.t0 = Math.max(150, 150 + (n > 1 ? i * W / (n - 1) : 0) + jit);
@@ -451,7 +461,8 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
 // Огромный край Земли и «World»; из-за горизонта встаёт солнце, свет катится по Земле; дойдя до дома, дом вспыхивает
 // и из него вылетают маршруты; затем Земля переезжает на место, «World» уходит, на его месте шапка, число набегает.
 // Точку дома рисует сам глобус (v55) — она не исчезает ни на кадр. «Уменьшение движения»: только дом, затем за 0,4 с — главный экран.
-const IT = { END: 4500, M0: 2925, M1: 3975 };   // прототип 3,0 с × 1,5: переезд на место — 2,93…3,98 с, хвост — выезд шторки и счёт
+const IT = { END: 4500, M0: 2925, M1: 3975 };
+const IT_S = { END: 1950, M0: 1250, M1: 1500 };   // «Коротко»: дуги садятся к 1,25 с, шапка — с 1,25 с, шторка выезжает с 1,5 с   // прототип 3,0 с × 1,5: переезд на место — 2,93…3,98 с, хвост — выезд шторки и счёт
 const seg01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const eOut = (x, p = 3) => 1 - Math.pow(1 - x, p);
 const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -477,9 +488,30 @@ function drawSunrise(ctx, t, dpr) {
   g2.addColorStop(0, rgba('#FFFFFF', A)); g2.addColorStop(0.3, rgba('#C9DAFF', 0.6 * A)); g2.addColorStop(1, rgba(TH.night.dawn, 0));
   ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.restore();
 }
+// заставка в светлой теме: своё небо под Землёй (холст под #earth), к концу растворяется в небе темы.
+// 'dusk' — предрассветная синева светлеет вместе с восходом; 'night' — космос со звёздами, день наступает на переезде
+const INTRO_SKY = 'night';
+function introSky(kind) {
+  const cv = h('canvas', { class: 'intro-sky' }); document.body.prepend(cv);
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = appH();
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const night = kind === 'night', g = c.createLinearGradient(0, 0, 0, H);
+  if (night) { g.addColorStop(0, BRAND.night.bgTop); g.addColorStop(1, BRAND.night.bg); }
+  else { g.addColorStop(0, '#2F4270'); g.addColorStop(0.55, '#5C76A6'); g.addColorStop(1, '#93ACD2'); }
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < (night ? 70 : 26); i++) {
+    const x = rnd() * W, y = rnd() * H * (night ? 1 : 0.45), r = rnd() * 1.2 + 0.4, a = (0.25 + rnd() * 0.5) * (night ? 1 : 0.6 * (1 - y / (H * 0.45)));
+    c.fillStyle = rgba(r > 0.9 ? BRAND.night.star : BRAND.night.starDim, Math.min(0.85, a * 1.1)); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+  cv.fade = night ? (t) => 1 - eInOut(seg01(t, IT.M0 - 300, IT.M0 + 450)) : (t) => 1 - eInOut(seg01(t, 400, IT.M0 + 300));
+  return cv;
+}
 async function runIntro() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A;
+  const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A, short = !!cfg.short, it = short ? IT_S : IT;
+  IK = short ? IK_SHORT : IK_FULL;
   const sp = $('#splash');
   sp.dataset.v = INTRO_V;
   // v104: пины видны и на заставке — каждый проявляется, когда до него долетела дуга (globe.pinIntro); подписей нет
@@ -497,9 +529,9 @@ async function runIntro() {
   const routes = reduce ? [] : introRoutes(cfg);
   // v104/v105: время на заставке, когда дуга садится (часы дуг идут в 1,5 раза медленнее, с 1080 мс) — в этот миг пин в её
   // точке начинает проявляться (500 мс). Пин у самого дома — с вылетом первой дуги. «Уменьшение движения» — пины сразу
-  for (const r of routes) r.t = 1080 + 1.5 * (r.t0 + r.dur);
+  for (const r of routes) r.t = IK.off + IK.slow * (r.t0 + r.dur);
   const lands = routes.filter(r => r.kind === 'home' && r.lon != null);
-  const t1 = 1080 + 1.5 * (lands.length ? Math.min(...lands.map(r => r.t0)) : 150);
+  const t1 = IK.off + IK.slow * (lands.length ? Math.min(...lands.map(r => r.t0)) : 150);
   lands.push({ lon: home.lon, lat: home.lat, t: t1, hub: true });
   globe.pinIntro = reduce ? null : { t: 0, lands, dur: 500, R: L.baseR };
   // финальная долгота — между домом и своими городами (как считает приложение)
@@ -526,12 +558,13 @@ async function runIntro() {
       requestAnimationFrame(st); });
     sp.classList.add('hide');
   } else {
-    const I = cfg.layout(W, H);
+    const I = short ? { cx: L.cx, cy: L.cy, baseR: L.baseR * 0.94 } : cfg.layout(W, H);   // «Коротко»: сразу на месте, лёгкий «вдох» 94 → 100 %
     introLayout = I; applyGlobeLayout();
-    const lon0i = endLon + 16, lat0i = Math.max(-40, home.lat - 40);
+    const lon0i = endLon + (short ? 12 : 16), lat0i = short ? finalLat : Math.max(-40, home.lat - 40);
     globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
-    const sunOn = earth && earth.mode === 'day' && !earth.light;   // v125: в светлой теме восхода нет — шар сразу дневной (в тёмной — и на запечённом снимке)
+    const sunOn = !short && earth && earth.mode === 'day';   // восход — в обеих темах (в светлой — на ночном небе introSky); «Коротко» — без восхода
+    const sky = !short && isLight() ? introSky(INTRO_SKY) : null;   // светлая тема — ночь на время заставки (и на «Схеме», и в «Дне и ночи»)
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
     // v106: ночь на Земле — с первого кадра, а не с первого шага часов заставки (раньше 0,1–0,3 с Земля была дневной и гасла)
     if (sunOn) earth.sunrise = [0.75, 0.66, -1.1];
@@ -550,8 +583,8 @@ async function runIntro() {
     let shown = false, counted = false;
     await new Promise(res => {
       const step = (now) => {
-        const t = INTRO_AT != null ? INTRO_AT : done ? IT.M1 : performance.now() - t0;
-        const p = Math.min(1, t / IT.M1), e = eInOut(seg01(t, IT.M0, IT.M1));
+        const t = INTRO_AT != null ? INTRO_AT : done ? it.M1 : performance.now() - t0;
+        const p = Math.min(1, t / it.M1), e = short ? eOut(seg01(t, 0, 900)) : eInOut(seg01(t, it.M0, it.M1));
         globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));
         introLayout = { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
         globe.lat0 = lat0i + (finalLat - lat0i) * e;
@@ -562,26 +595,29 @@ async function runIntro() {
         if (globe.pinIntro) { if (!done) globe.pinIntro.t = t; else if (!globe.pinIntro.tail) globe.pinIntro.tail = { t0: performance.now(), dur: 350 }; }
         applyGlobeLayout(); globe.frame(); globe.dirty = true;
         // маршруты — когда свет дошёл до дома; гаснут с переездом
-        drawIntroArcs(ctx, routes, Math.max(0, (t - 1080) / 1.5), dpr, 1 - seg01(t, IT.M0, IT.M0 + 750), cfg);
+        drawIntroArcs(ctx, routes, Math.max(0, (t - IK.off) / IK.slow), dpr, 1 - seg01(t, it.M0 + (short ? 50 : 0), it.M0 + (short ? 450 : 750)), cfg);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (sunOn) drawSunrise(ctx, t, dpr);
+        if (sky) sky.style.opacity = String(sky.fade(t));
         // дом вспыхивает, когда до него доходит свет: кольцо и тёплый ореол (сама точка — на глобусе, сквозь вырез)
         const hm = store.data.home, hp = hm ? globe.project(hm.lon, hm.lat) : null;
         if (hp && hp.visible) {
-          const k = seg01(t, 1140, 2100), hr = Math.max(3, Math.min(5.5, 2 + globe.R / 300)) + 4.5;
+          const k = seg01(t, IK.off + 60, IK.off + (short ? 700 : 1020)), hr = Math.max(3, Math.min(5.5, 2 + globe.R / 300)) + 4.5;
           if (k > 0 && k < 1) { ctx.strokeStyle = rgba(TH.globe.home, 1 - k); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hp.x, hp.y, hr + 36 * eOut(k), 0, 7); ctx.stroke(); }
-          const ga = 0.45 * (1 - seg01(t, IT.M1 - 225, IT.M1));
+          const ga = 0.45 * (1 - seg01(t, it.M1 - 225, it.M1));
           if (ga > 0) { const gl = ctx.createRadialGradient(hp.x, hp.y, hr, hp.x, hp.y, 22); gl.addColorStop(0, rgba(TH.globe.home, ga)); gl.addColorStop(1, rgba(TH.globe.home, 0)); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hp.x, hp.y, 22, 0, 7); ctx.fill(); }
         }
         // «World» уходит, когда Земля поднимается; на его месте проявляется шапка, число набегает с посадкой
-        if (wm) { const wa = 1 - eOut(seg01(t, IT.M0 - 225, IT.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
-        if (t >= IT.M0 + 225 && !shown) { shown = true; document.body.classList.remove('intro'); }
-        if (t >= IT.M0 + 225 && !counted && INTRO_AT == null) { counted = true; statsShown = false; renderStats(); }
-        if (INTRO_AT != null || t < IT.M1) requestAnimationFrame(step); else res();
+        const hd = short ? it.M0 : it.M0 + 225;   // шапка: «Коротко» — пока садятся последние дуги
+        if (wm) { const wa = 1 - eOut(seg01(t, short ? 850 : it.M0 - 225, short ? 1200 : it.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
+        if (t >= hd && !shown) { shown = true; document.body.classList.remove('intro'); }
+        if (t >= hd && !counted && INTRO_AT == null) { counted = true; statsShown = false; renderStats(); }
+        if (INTRO_AT != null || t < it.M1) requestAnimationFrame(step); else res();
       };
       requestAnimationFrame(step);
     });
-    if (earth) { earth.sunrise = null; earth.release('night2k'); earth.hold(false); }   // ночной снимок заставки больше не держим в памяти
+    if (earth) { earth.sunrise = null; earth.release('night2k'); earth.hold(false); }
+    if (sky) { sky.style.transition = 'opacity .35s'; sky.style.opacity = '0'; setTimeout(() => sky.remove(), 500); }   // ночной снимок заставки больше не держим в памяти
     sp.classList.add('hide');
     if (!counted) { statsShown = false; renderStats(); }
   }

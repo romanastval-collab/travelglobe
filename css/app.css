@@ -227,6 +227,8 @@ button.row:active { background: var(--night-3); }
 #splash.go .wm span { animation: wm-in 1s var(--ease) forwards; }
 #splash .wm span:nth-child(2) { animation-delay: .08s; } #splash .wm span:nth-child(3) { animation-delay: .16s; }
 #splash .wm span:nth-child(4) { animation-delay: .24s; } #splash .wm span:nth-child(5) { animation-delay: .32s; }
+#splash[data-v=S].go .wm span { animation-duration: .55s; }   /* «Коротко»: буквы проявляются вдвое быстрее */
+body.intro #sheet, html[data-theme=light] body.intro #sheet { box-shadow: none; }   /* «Коротко»: Земля не закрывает низ — тень спрятанной шторки не видна до её выезда */
 /* подпись «карта ваших путешествий» убрана — на заставке только «World» */
 @keyframes wm-in { to { opacity: 1; transform: none; filter: none; } }
 body.intro #topbar { opacity: 0 !important; pointer-events: none; }
@@ -419,6 +421,8 @@ button.yr-row:active { background: var(--night-3); }
 .yr-row.next .node { width: 11px; height: 11px; margin-top: 6px; background: var(--night-0); border: 2px solid var(--sky); }
 
 /* заставка: маршруты поверх вращающегося глобуса */
+/* заставка в светлой теме: своё небо под Землёй (app.js introSky) */
+.intro-sky { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); pointer-events: none; }
 #splash .intro-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 #splash .wm { position: relative; z-index: 1; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
 #splash::before { transition: opacity .6s var(--ease); }
