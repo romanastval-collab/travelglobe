@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '144';
+const VERSION = '145';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -267,6 +267,7 @@ const INTRO_V = INTRO_Q.get('intro') || INTRO_FORCE || (() => {
   return 'B';
 })();
 const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
+const INTRO_HOLD = INTRO_Q.has('hold');   // v142: стоп-кадр перед «go» — проверка картинок запуска (tests/launch_images.py)
 const INTRO_CFG = {
   // A — «Планета»: глобус целиком, 30 маршрутов высокими дугами, часть уходит за край Земли
   A: { own: 14, n: 19, labels: 9, lift: 0.2, spin: 70, latOff: 22, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
@@ -547,7 +548,7 @@ function introDay(wm) {
   let sky = null, D = null, L = null;
   const letters = wm ? [...wm.children] : [];
   // небо — свой слой под Землёй поверх фона; us — доли дня у четырёх ступеней (0 — ночь, 1 — день). Звёзды гаснут вместе с зенитом.
-  // «World» переходит из белого в тёмный (body.intro-sky .wm span.day) всем словом в один кадр, когда небо за словом (≈ 17 % высоты,
+  // «World» переходит из белого в тёмный (body.intro-sky .wm svg.day) всем словом в один кадр, когда небо за словом (≈ 17 % высоты,
   // середина ступеней 0 и 1) светлеет до яркости 0,2 — там обе краски ≈ 3,8 : 1 (совет intro2: по буквам выглядело как сбой)
   const paint = (us) => {
     if (!sky) { sky = h('div', { class: 'intro-night', 'aria-hidden': 'true' }); document.body.prepend(sky); document.body.classList.add('intro-sky'); }
@@ -622,7 +623,7 @@ async function runIntro() {
   if (reduce) {
     // «уменьшение движения»: глобус сразу на месте, на тёмном небе — только точка дома; через 0,25 с за 0,4 с проявляется главный экран
     introLayout = L; applyGlobeLayout(); globe.k = 1; globe.lon0 = endLon; globe.lat0 = finalLat; globe.dirty = true;
-    if (wm) wm.style.opacity = '0';
+    // v142: «World» виден с первого кадра — гаснет вместе с заставкой
     const hp = store.data.home ? globe.project(store.data.home.lon, store.data.home.lat) : null;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (hp && hp.visible) globe.drawHome(ctx, Math.max(3, Math.min(5.5, 2 + globe.R / 300)), []);
@@ -647,16 +648,17 @@ async function runIntro() {
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
     // v106: ночь на Земле — с первого кадра, а не с первого шага часов заставки (раньше 0,1–0,3 с Земля была дневной и гасла)
     if (sunOn) earth.sunrise = [0.75, 0.66, -1.1];
-    // v135 (Роман: «заставка тормозит в самом начале — исключить»): пока на экране неподвижный фон, ждём снимки дольше (до 2,5 с, было 0,9):
+    // v135 (Роман: «заставка тормозит в самом начале — исключить»): пока на экране неподвижный фон (v142: ночное небо и «World»), ждём снимки дольше (до 2,5 с, было 0,9):
     // если снимок доезжал уже во время анимации, его отправка в видеокарту замораживала кадры. Заодно заранее готовим флаги пинов
     const flagIsos = look.shape === 'flag' || look.shape === 'dropflag' ? store.all.map(c => c.iso2) : [];
     await Promise.race([Promise.all([Promise.race([Promise.all([earthReady, nightP]), wait(2500)]), wait(250), warmFlags(flagIsos)]), skipped]);
-    // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как «World» начнёт проявляться:
+    // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как Земля начнёт проявляться:
     // иначе буквы замирали на 0,2–0,5 с. Два кадра на то, чтобы первый кадр с новыми текстурами ушёл в видеокарту
     drawMask();
     await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), skipped]);
+    if (INTRO_HOLD) await new Promise(() => { });
     if (earth) earth.hold(true);                         // v135: не успевший снимок — после заставки, не посреди неё
-    sp.classList.add('go', 'clear');                    // «World» проявляется, фон уходит — видна Земля
+    sp.classList.add('go', 'clear');                    // фон уходит — проявляется Земля («World» уже на месте, v142)
     const t0 = performance.now();
     let done = false; skipped.then(() => { done = true; });
     let shown = false, counted = false;
@@ -688,7 +690,8 @@ async function runIntro() {
         }
         // «World» уходит, когда Земля поднимается; на его месте проявляется шапка, число набегает с посадкой
         const hd = short ? it.M0 : it.M0 + 225;   // шапка: «Коротко» — пока садятся последние дуги
-        if (wm) { const wa = 1 - eOut(seg01(t, short ? 850 : it.M0 - 225, short ? 1200 : it.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
+        // v142: пропустили тапом — слово не исчезает рывком, гаснет вместе с заставкой (.hide)
+        if (wm && !done) { const wa = 1 - eOut(seg01(t, short ? 850 : it.M0 - 225, short ? 1200 : it.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
         if (t >= hd && !shown) { shown = true; document.body.classList.remove('intro'); }
         if (t >= hd && !counted && INTRO_AT == null) { counted = true; statsShown = false; renderStats(); }
         if (INTRO_AT != null || t < it.M1) requestAnimationFrame(step); else res();

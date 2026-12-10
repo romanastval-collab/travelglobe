@@ -28,11 +28,40 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-10.png">
+<!-- v142: картинка запуска iOS = первый кадр приложения (ночное небо, звёзды, «World» на своём месте) — вместо пустого экрана.
+     Не в SHELL sw.js: iOS берёт её при добавлении на экран «Домой». Генератор — tests/launch_images.py (менять вместе с заставкой) -->
+<link rel="apple-touch-startup-image" href="icons/launch-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/launch-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="icon" type="image/png" href="icons/favicon-32-10.png">
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/tabbar.css">
 <link rel="stylesheet" href="css/light.css">
+<!-- v142: запуск короче — модули и справочники качаются сразу, параллельно с app.js (раньше — только после его разбора) -->
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/theme.js">
+<link rel="modulepreload" href="js/navicons.js">
+<link rel="modulepreload" href="js/tabbar.js">
+<link rel="modulepreload" href="js/globe.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/cards.js">
+<link rel="modulepreload" href="js/earth.js">
+<link rel="modulepreload" href="js/geo.js">
+<link rel="preload" href="data/catalog.json" as="fetch" crossorigin>
+<link rel="preload" href="data/borders-lo.json" as="fetch" crossorigin>
+<link rel="preload" href="data/capitals.json" as="fetch" crossorigin>
+<link rel="preload" href="data/population.json" as="fetch" crossorigin>
+<link rel="preload" href="data/area.json" as="fetch" crossorigin>
 </head>
 <body class="intro">
 <canvas id="earth"></canvas>
@@ -64,7 +93,7 @@
 <div id="modals"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<div id="splash" role="presentation"><div class="wm" aria-label="World"><span>W</span><span>o</span><span>r</span><span>l</span><span>d</span></div></div>
+<div id="splash" role="presentation"><div class="wm" role="img" aria-label="World"><svg viewBox="0 0 197.31 72" width="197.31" height="72" aria-hidden="true"><path fill="currentColor" d="M15.97 63.58 0.84 11.74H9.94L20.26 49.17L30.56 11.8L39.67 11.74L49.99 49.17L60.3 11.74H69.41L54.28 63.58H45.71L35.12 26.7L24.54 63.58ZM90.3 64.66Q84.45 64.66 80.1 62.03Q75.76 59.4 73.36 54.77Q70.96 50.14 70.96 44.13Q70.96 38.03 73.41 33.41Q75.85 28.79 80.21 26.2Q84.56 23.62 90.3 23.62Q96.16 23.62 100.52 26.24Q104.89 28.86 107.3 33.49Q109.7 38.12 109.7 44.13Q109.7 50.19 107.28 54.82Q104.85 59.45 100.48 62.05Q96.11 64.66 90.3 64.66ZM90.3 56.53Q95.46 56.53 97.99 53.06Q100.52 49.6 100.52 44.13Q100.52 38.48 97.96 35.11Q95.39 31.74 90.3 31.74Q86.81 31.74 84.56 33.31Q82.32 34.88 81.23 37.67Q80.14 40.45 80.14 44.13Q80.14 49.8 82.72 53.16Q85.3 56.53 90.3 56.53ZM115.46 63.58V24.7H123.13V34.16L122.19 32.94Q122.92 31 124.13 29.39Q125.33 27.78 127.02 26.74Q128.45 25.76 130.19 25.22Q131.94 24.68 133.78 24.55Q135.61 24.43 137.36 24.7V32.8Q135.61 32.28 133.38 32.48Q131.14 32.67 129.31 33.72Q127.53 34.7 126.4 36.21Q125.26 37.72 124.72 39.64Q124.18 41.57 124.18 43.82V63.58ZM142.76 63.58V10.66H151.43V63.58ZM175.68 64.66Q170.3 64.66 166.31 61.95Q162.33 59.25 160.13 54.6Q157.93 49.96 157.93 44.13Q157.93 38.22 160.15 33.59Q162.37 28.96 166.43 26.29Q170.49 23.62 176.01 23.62Q181.53 23.62 185.3 26.31Q189.08 29 191.02 33.64Q192.95 38.28 192.95 44.13Q192.95 49.95 191.01 54.6Q189.06 59.25 185.21 61.95Q181.37 64.66 175.68 64.66ZM177.01 56.89Q180.5 56.89 182.65 55.28Q184.79 53.67 185.77 50.78Q186.75 47.9 186.75 44.13Q186.75 40.34 185.77 37.46Q184.79 34.59 182.7 32.98Q180.62 31.38 177.3 31.38Q173.8 31.38 171.54 33.1Q169.28 34.81 168.19 37.71Q167.11 40.6 167.11 44.13Q167.11 47.69 168.17 50.59Q169.24 53.49 171.43 55.19Q173.61 56.89 177.01 56.89ZM186.75 63.58V36.28H185.69V11.74H194.42V63.58Z"/></svg></div></div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
