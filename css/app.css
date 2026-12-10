@@ -1298,8 +1298,8 @@ body.on-profile::after { content: ''; position: fixed; left: 0; right: 0; top: 0
    и iOS 26 не кладёт на неё своё размытие (с 'black-translucent' размывала «34» и «+»). Цвет строки iOS берёт у закреплённой полосы
    во всю ширину выше 10 px у верхнего края — эта полоса невидима (background-clip: text без текста), только задаёт цвет.
    Заставка красит её по небу (--edge-top, introDay) */
-body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 12px; z-index: 2147483647; pointer-events: none;
-  background-color: var(--edge-top, #05070A); -webkit-background-clip: text; background-clip: text; }
+body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 12px; z-index: 45; pointer-events: none;
+  background-color: var(--edge-top, #05070A); }   /* v152: видимая сплошная (прозрачную iOS не учитывала и размывала верх); под окнами (50+) */
 html[data-theme=light] body::before { background-color: var(--edge-top, #C3D8F0); }
 body.on-profile::before, html[data-theme=light] body.on-profile::before { background-color: var(--night-top); }
 /* инструкция про иконку — свёрнута в строку */
@@ -1308,5 +1308,5 @@ body.on-profile::before, html[data-theme=light] body.on-profile::before { backgr
 .lk-blk details.ic-note[open] summary { margin-bottom: 6px; }
 /* v150: статус-бар 'default' — страница начинается под часами (--sat = 0); «+» и число — на 9 pt ниже строки часов, как кнопки Telegram.
    У старых установок (страница под часами, --sat > 0) — как в v147 */
-#topbar .acts { top: max(calc(var(--sat) + 5px), 9px); }
-#topbar { padding-top: max(calc(var(--sat) - 1px), 3px); }
+#topbar .acts { top: max(calc(var(--sat) + 5px), 13px); }   /* v152: ниже сплошной полосы 12 px под часами */
+#topbar { padding-top: max(calc(var(--sat) - 1px), 7px); }
