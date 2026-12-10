@@ -137,7 +137,12 @@ export const THEME_KEY = 'world-theme';
 export let themePref = 'dark';
 try { const m = localStorage.getItem(THEME_KEY); if (m === 'light' || m === 'auto') themePref = m; } catch { }
 const MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
-export const isLight = () => themePref === 'light' || (themePref === 'auto' && !!MQ && MQ.matches);
+// v138 (Роман: «заставки в светлой и тёмной сильно отличаются»): заставка идёт в тёмной теме у всех — небо, звёзды, ореол, пины,
+// статус-бар и фон страницы; тема пользователя включается на переходе «ночь → день» (app.js runIntro → endNight)
+let night = true;
+export const wantsLight = () => themePref === 'light' || (themePref === 'auto' && !!MQ && MQ.matches);
+export const isLight = () => !night && wantsLight();
+export function endNight() { if (night) { night = false; if (wantsLight()) repaint(); } }   // тёмная тема: всё уже так, перерисовывать нечего
 // поверхности и текст — как светлые группы iOS: серый фон, белые ячейки; ink3 #5F6673 — 5,2 : 1 к шторке #F2F3F7, 5,8 : 1 к белому
 const LIGHT = {
   surface: { sheet: '#F2F3F7', sheetEdge: 'rgba(0,0,0,0.06)', card: '#FFFFFF', raised: '#FFFFFF', plate: '#E8E9EE',
@@ -327,12 +332,12 @@ function cssVars() {
     '--pp-play': t.lu.play[0], '--pp-play-ink': t.lu.play[1], '--pp-back': t.lu.back[0], '--pp-back-ink': t.lu.back[1], '--switch-on': t.lu.sw }); r.dataset.theme = 'light'; }
   else delete r.dataset.theme;
   for (const k in V) s.setProperty(k, V[k]);
-  // v125: статус-бар iOS. В светлой теме — верх неба и 'default' (тёмные часы): при 'black-translucent' часы белые и тонут в светлом небе.
-  // iOS читает apple-mobile-web-app-status-bar-style при запуске PWA — после смены темы стиль применится со следующего запуска
+  // v138: статус-бар iOS — 'black-translucent' в обеих темах (index.html; iOS читает его только при запуске, и запуск всегда ночной —
+  // заставка). Раньше в светлой теме здесь ставился 'default': на запуске он не действовал, а светлый фон страницы и color-scheme
+  // уже на заставке давали серую полосу под часами. theme-color и color-scheme — по теме (на заставке — ночь)
   const meta = (n, v) => { const m = document.querySelector(`meta[name="${n}"]`); if (m && m.getAttribute('content') !== v) m.setAttribute('content', v); };
   meta('theme-color', L ? t.night.bgTop : t.night.bg);
   meta('color-scheme', L ? 'light' : 'dark');
-  meta('apple-mobile-web-app-status-bar-style', L ? 'default' : 'black-translucent');
 }
 // v117: своё оформление — до первой отрисовки (заставка уже в выбранных цветах)
 { let saved = null; try { saved = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); } catch { } Object.assign(look, normLook(saved)); paint(); }

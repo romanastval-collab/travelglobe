@@ -551,10 +551,12 @@ export class Globe {
     const R = this.R, cx = this.cx, cy = this.cy;
 
     if (this.decor) {
+      // v138: nightK (0…1) — переход заставки «ночь → день» в светлой теме: звёзды и тёмный ореол (nightAtm) гаснут, светлые проявляются
+      const nk = this.nightK == null ? null : this.nightK, sa = TH.night.stars === false ? nk || 0 : 1;
       // звёзды
-      for (const [x, y, r, a] of (this.flat || TH.night.stars === false ? [] : this.stars)) {   // v125: в светлой теме звёзд нет
+      for (const [x, y, r, a] of (this.flat || !sa ? [] : this.stars)) {   // v125: в светлой теме звёзд нет
         if (this.textured && Math.hypot(x * this.w - cx, y * this.h - cy) < R * 1.02) continue;
-        ctx.fillStyle = rgba(r > 0.9 ? TH.night.star : TH.night.starDim, Math.min(0.85, a * 1.1));
+        ctx.fillStyle = rgba(r > 0.9 ? TH.night.star : TH.night.starDim, Math.min(0.85, a * 1.1) * sa);
         ctx.beginPath(); ctx.arc(x * this.w, y * this.h, r, 0, 7); ctx.fill();
       }
       // v107: синее свечение атмосферы вокруг диска, нарастающее в чёрную ночь (TH.night.atm: стопы от 1 R до 1,7 R).
@@ -562,17 +564,19 @@ export class Globe {
       // v122: внутренний круг — ровно 2π против часовой (было arc(…, 0, 7, true): против часовой «0 → 7» — это лишь 2π − 0,72 рад,
       // сектор 0…41° справа внизу замыкался хордой, и градиент ореола ложился на сам шар — «синий кусок справа»)
       // v125 (светлая тема «Голубой мрамор»): мягкая тень под шаром, смещена вниз — [цвет, сила, сдвиг в R, радиус в R]
-      if (!this.flat && TH.night.shadow && R < 3 * Math.max(this.w, this.h)) {
-        const [sc, sa, dy, sr] = TH.night.shadow, oy = cy + R * dy;
+      if (!this.flat && TH.night.shadow && nk !== 1 && R < 3 * Math.max(this.w, this.h)) {
+        const [sc, sa0, dy, sr] = TH.night.shadow, oy = cy + R * dy, sa = sa0 * (1 - (nk || 0));
         const g = ctx.createRadialGradient(cx, oy, R * 0.92, cx, oy, R * sr + 18);
         g.addColorStop(0, rgba(sc, sa)); g.addColorStop(0.35, rgba(sc, sa * 0.45)); g.addColorStop(1, rgba(sc, 0));
         ctx.save(); ctx.beginPath(); ctx.arc(cx, oy, R * sr + 18, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
       }
       if (!this.flat && R < 3 * Math.max(this.w, this.h)) {
-        const st = TH.night.atm, r1 = st[st.length - 1][0];
-        const g = ctx.createRadialGradient(cx, cy, R, cx, cy, R * r1);
-        for (const [r, c, a] of st) g.addColorStop((r - 1) / (r1 - 1), rgba(c, a));
-        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * r1, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
+        for (const [st, k] of nk == null ? [[TH.night.atm, 1]] : [[TH.night.atm, 1 - nk], [this.nightAtm || TH.night.atm, nk]]) {
+          if (k <= 0) continue;
+          const r1 = st[st.length - 1][0], g = ctx.createRadialGradient(cx, cy, R, cx, cy, R * r1);
+          for (const [r, c, a] of st) g.addColorStop((r - 1) / (r1 - 1), rgba(c, a * k));
+          ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * r1, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
+        }
       }
     }
     const T = this.textured;

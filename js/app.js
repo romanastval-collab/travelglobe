@@ -1,4 +1,4 @@
-import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, darkGlobe, darkSky, EARTH } from './theme.js';
+import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '138';
+const VERSION = '139';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -216,11 +216,13 @@ async function boot() {
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
   const introP = runIntro().catch(() => {});
   introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
-  introP.then(() => { if (earth) earth.hold(false); });   // v135: страховка — снимки не остаются придержанными, если заставка оборвалась
+  introP.then(() => { endNight(); if (earth) earth.hold(false); });   // v138: тема пользователя — и если заставка оборвалась. v135: страховка — снимки не остаются придержанными, если заставка оборвалась
 
   // подробные границы — не обязательны. v89: разбираем их после заставки, когда шторка выехала (≈1 с), — не во время «World»
   // v135: и скачиваем их тоже после заставки — разбор 0,85 МБ JSON в главном потоке попадал на её первые кадры
-  introP.then(() => wait(1100)).then(() => getJSON('data/borders-hi.json')).then(hi => { globe.hi = prepareRings(hi); syncGlobe(); }).catch(e => console.warn(e));
+  // v138: и включаем их, когда глобус не трогают и ничего не едет (пересчёт подписей и маски — ≈50 мс на iPhone, не посреди жеста)
+  const calm = () => new Promise(res => { const ck = () => globe.interacting || sheet.dragging || sheet.animating || anim || inertia || spin ? setTimeout(ck, 300) : res(); ck(); });
+  introP.then(() => wait(1100)).then(() => getJSON('data/borders-hi.json')).then(hi => { const r = prepareRings(hi); return calm().then(() => { globe.hi = r; syncGlobe(); }); }).catch(e => console.warn(e));
 
   $('#btn-add').innerHTML = uiSvg('add');
   $('#btn-overview').innerHTML = uiSvg('overview');
@@ -454,8 +456,8 @@ function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
     if (lx == null) continue;
     boxes.push(bx); nLab++;
     ctx.globalAlpha = fade * a;
-    ctx.lineWidth = 3.5; ctx.strokeStyle = TH.globe.labelHalo; ctx.strokeText(L.r.name, lx, L.y);
-    ctx.fillStyle = TH.globe.label; ctx.fillText(L.r.name, lx, L.y);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = BRAND.globe.labelHalo; ctx.strokeText(L.r.name, lx, L.y);   // v138: подписи заставки — ночные и на «ночь → день»
+    ctx.fillStyle = BRAND.globe.label; ctx.fillText(L.r.name, lx, L.y);
   }
   ctx.globalAlpha = 1;
 }
@@ -490,25 +492,47 @@ function drawSunrise(ctx, t, dpr) {
   g2.addColorStop(0, rgba('#FFFFFF', A)); g2.addColorStop(0.3, rgba('#C9DAFF', 0.6 * A)); g2.addColorStop(1, rgba(TH.night.dawn, 0));
   ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.restore();
 }
-// заставка в светлой теме: своё небо под Землёй (холст под #earth), к концу растворяется в небе темы.
-// 'dusk' — предрассветная синева светлеет вместе с восходом; 'night' — космос со звёздами, день наступает на переезде
-const INTRO_SKY = 'night';
-function introSky(kind) {
-  const cv = h('canvas', { class: 'intro-sky' }); document.body.prepend(cv);
-  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = appH();
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const night = kind === 'night', g = c.createLinearGradient(0, 0, 0, H);
-  if (night) { g.addColorStop(0, BRAND.night.bgTop); g.addColorStop(1, BRAND.night.bg); }
-  else { g.addColorStop(0, '#2F4270'); g.addColorStop(0.55, '#5C76A6'); g.addColorStop(1, '#93ACD2'); }
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < (night ? 70 : 26); i++) {
-    const x = rnd() * W, y = rnd() * H * (night ? 1 : 0.45), r = rnd() * 1.2 + 0.4, a = (0.25 + rnd() * 0.5) * (night ? 1 : 0.6 * (1 - y / (H * 0.45)));
-    c.fillStyle = rgba(r > 0.9 ? BRAND.night.star : BRAND.night.starDim, Math.min(0.85, a * 1.1)); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+// v138 (Роман: «заставки в светлой и тёмной разные — должно меняться только ночь на день»): заставка у всех идёт в тёмной теме
+// (theme.js, night) — небо, звёзды, ореол, пины, подписи, статус-бар одинаковые. В светлой теме на переходе тема включается, а ночь
+// гаснет поверх неё: небо — слоем .intro-night под Землёй, звёзды и тёмный ореол — в globe (nightK), цвета пинов и подписей — смесью
+// токенов ночь → день. В тёмной теме переход не нужен
+const cHex = (c) => { if (typeof c !== 'string') return null;
+  if (/^#[0-9a-f]{6}$/i.test(c)) return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).concat(1);
+  const m = c.match(/^rgba?\(([^)]+)\)$/); if (!m) return null; const v = m[1].split(',').map(Number); return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : null; };
+function mixTok(dst, a, b, k) {
+  for (const key in b) {
+    const x = a[key], y = b[key];
+    if (x === y || x == null || y == null) continue;
+    if (typeof y === 'object') { if (typeof x === 'object' && dst[key] && typeof dst[key] === 'object') mixTok(dst[key], x, y, k); continue; }
+    const p = cHex(x), q = cHex(y);
+    if (!p || !q) { dst[key] = k < 0.5 ? x : y; continue; }
+    const v = p.map((u, i) => u + (q[i] - u) * k);
+    dst[key] = x[0] === '#' && y[0] === '#' ? '#' + v.slice(0, 3).map(u => Math.round(u).toString(16).padStart(2, '0')).join('')
+      : `rgba(${v.slice(0, 3).map(Math.round).join(',')},${+v[3].toFixed(3)})`;
   }
-  cv.fade = night ? (t) => 1 - eInOut(seg01(t, IT.M0 - 300, IT.M0 + 450)) : (t) => 1 - eInOut(seg01(t, 400, IT.M0 + 300));
-  return cv;
+}
+function introDay() {
+  if (!wantsLight()) return { set() { }, done: endNight };
+  let lay = null, D = null, L = null;
+  const start = () => {
+    lay = h('div', { class: 'intro-night', 'aria-hidden': 'true' }); document.body.prepend(lay);
+    D = JSON.parse(JSON.stringify(TH.globe)); globe.nightAtm = TH.night.atm;
+    sheetHold = 1; endNight(); const sh = sheetHold === 2; sheetHold = 0;   // светлая тема: CSS, шапка, статус-бар — уже дневные
+    if (sh) requestAnimationFrame(() => setTimeout(renderSheet, 0));
+    L = JSON.parse(JSON.stringify(TH.globe));
+  };
+  return {
+    set(k) {   // k — доля ночи: 1 — ночь, 0 — день
+      if (!lay) { if (k >= 1) return; start(); }
+      lay.style.opacity = String(k);
+      globe.nightK = k; mixTok(TH.globe, D, L, 1 - k); globe.dirty = true;
+    },
+    done() {
+      if (!lay) { endNight(); return; }
+      Object.assign(TH.globe, L); globe.nightK = null; globe.nightAtm = null; globe.dirty = true;
+      lay.remove(); lay = null;
+    },
+  };
 }
 async function runIntro() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -543,6 +567,7 @@ async function runIntro() {
   const finalLat = Math.max(-35, Math.min(45, home.lat - 10));
   introRunning = true;
   const wm = $('.wm', sp);
+  const day = introDay();
 
   if (reduce) {
     // «уменьшение движения»: глобус сразу на месте, на тёмном небе — только точка дома; через 0,25 с за 0,4 с проявляется главный экран
@@ -556,8 +581,9 @@ async function runIntro() {
     document.body.classList.remove('intro');
     const top = $('#topbar'), f0 = performance.now();
     await new Promise(res => { const st = () => { const k = Math.min(1, (performance.now() - f0) / 400);
-      sp.style.opacity = String(1 - k); if (top) top.style.opacity = String(k); if (k < 1) requestAnimationFrame(st); else { if (top) top.style.opacity = ''; res(); } };
+      sp.style.opacity = String(1 - k); if (top) top.style.opacity = String(k); day.set(1 - k); if (k < 1) requestAnimationFrame(st); else { if (top) top.style.opacity = ''; res(); } };
       requestAnimationFrame(st); });
+    day.done();
     sp.classList.add('hide');
   } else {
     const I = short ? { cx: L.cx, cy: L.cy, baseR: L.baseR * 0.94 } : cfg.layout(W, H);   // «Коротко»: сразу на месте, лёгкий «вдох» 94 → 100 %
@@ -565,8 +591,9 @@ async function runIntro() {
     const lon0i = endLon + (short ? 12 : 16), lat0i = short ? finalLat : Math.max(-40, home.lat - 40);
     globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
-    const sunOn = !short && earth && earth.mode === 'day';   // восход — в обеих темах (в светлой — на ночном небе introSky); «Коротко» — без восхода
-    const sky = !short && isLight() ? introSky(INTRO_SKY) : null;   // светлая тема — ночь на время заставки (и на «Схеме», и в «Дне и ночи»)
+    const sunOn = !short && earth && earth.mode === 'day';   // восход — в обеих темах; «Коротко» — без восхода
+    // v138: «ночь → день» — в светлой теме ночь гаснет, пока Земля поднимается на место; «Коротко» — пока садятся последние дуги
+    const d0 = short ? 850 : it.M0 - 300, d1 = short ? it.M1 : it.M0 + 450;
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
     // v106: ночь на Земле — с первого кадра, а не с первого шага часов заставки (раньше 0,1–0,3 с Земля была дневной и гасла)
     if (sunOn) earth.sunrise = [0.75, 0.66, -1.1];
@@ -600,7 +627,7 @@ async function runIntro() {
         drawIntroArcs(ctx, routes, Math.max(0, (t - IK.off) / IK.slow), dpr, 1 - seg01(t, it.M0 + (short ? 50 : 0), it.M0 + (short ? 450 : 750)), cfg);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (sunOn) drawSunrise(ctx, t, dpr);
-        if (sky) sky.style.opacity = String(sky.fade(t));
+        day.set(1 - eInOut(seg01(t, d0, d1)));
         // дом вспыхивает, когда до него доходит свет: кольцо и тёплый ореол (сама точка — на глобусе, сквозь вырез)
         const hm = store.data.home, hp = hm ? globe.project(hm.lon, hm.lat) : null;
         if (hp && hp.visible) {
@@ -619,7 +646,7 @@ async function runIntro() {
       requestAnimationFrame(step);
     });
     if (earth) { earth.sunrise = null; earth.release('night2k'); earth.hold(false); }
-    if (sky) { sky.style.transition = 'opacity .35s'; sky.style.opacity = '0'; setTimeout(() => sky.remove(), 500); }   // ночной снимок заставки больше не держим в памяти
+    day.done();
     sp.classList.add('hide');
     if (!counted) { statsShown = false; renderStats(); }
   }
@@ -936,7 +963,8 @@ onLook(() => {
 // v125: смена темы — фон плавно сменяется за 0,3 с. View Transitions (iOS 18+, Chrome): снимок старого экрана растворяется в новом;
 // новый кадр — когда догрузился снимок Земли новой темы (не дольше 0,8 с). Без них — слой цвета старого фона гаснет поверх.
 // prefers-reduced-motion — сразу, без анимации. Смена «Как в системе» на лету идёт тем же путём (themeFade из onTheme не нужен: фон CSS)
-function switchTheme(k) { themeFade(() => setTheme(k)); }
+// v138: шторка на смене темы спрятана под «Оформлением» — её перерисовка не задерживает кадр перехода (отдельной задачей после него)
+function switchTheme(k) { themeFade(() => { sheetHold = 1; setTheme(k); const sh = sheetHold === 2; sheetHold = 0; if (sh) setTimeout(renderSheet, 350); }); }
 function themeFade(apply) {
   const was = isLight();
   if ((RMQ && RMQ.matches) || document.hidden) { apply(); return; }
@@ -2516,7 +2544,9 @@ function statsPlans(el) {
 const gw = (pl, m, f) => store.data.gender === 'f' ? f : m;   // v67: приложение личное — всегда «я»
 // статус страны словами (для экранного диктора и ярлыков)
 const statusWord = (c) => c.status === 'wish' ? gw('хотим поехать', 'хочу поехать', 'хочу поехать') : gw('были', 'был', 'была');
+let sheetHold = 0;   // v138: смена темы на заставке — шторка (спрятана) перерисуется отдельной задачей, не в кадре перехода
 function renderSheet() {
+  if (sheetHold) { sheetHold = 2; return; }
   applyGender(store.data.gender);
   renderStats();
   renderTiles();

@@ -3,13 +3,9 @@
    записано числом под тёмную тему. Тёмная тема этим файлом не затрагивается: каждое правило — под html[data-theme=light]. */
 html[data-theme=light] { color-scheme: light; }
 
-/* ——— небо за глобусом: голубое сверху, светлее к шторке; заставка — то же небо */
-html[data-theme=light] body, html[data-theme=light] #splash::before { background: linear-gradient(180deg, #CFE3F7 0%, #E2EEFA 34%, #F1F7FD 70%, #F6F9FD 100%) fixed; }
-/* заставка «Ночь → день»: в обеих темах начинается в ночном космосе (как системный экран запуска, manifest #040508; небо — introSky
-   в app.js), день наступает, когда Земля поднимается на место. «World» белым */
-html[data-theme=light] #splash::before { background: radial-gradient(120% 80% at 50% 0%, #080A10 0%, #040508 55%, #040508 100%); }
-html[data-theme=light] #splash .wm { color: #F4F6FA; text-shadow: 0 2px 12px rgba(10,20,50,.45); }
-html[data-theme=light] #splash[data-v=S] .wm { color: var(--ink); text-shadow: 0 2px 12px rgba(255,255,255,.7); }   /* «Коротко»: небо светлеет сразу — «World» тёмным */
+/* ——— небо за глобусом: голубое сверху, светлее к шторке */
+html[data-theme=light] body { background: linear-gradient(180deg, #CFE3F7 0%, #E2EEFA 34%, #F1F7FD 70%, #F6F9FD 100%) fixed; }
+/* v138: заставка — в тёмной теме у всех (theme.js night), светлая включается на «ночь → день» (app.js introDay); своих правил здесь нет */
 
 /* шапка над глобусом: тёмные цифры на светлом небе, подложка — тон неба */
 html[data-theme=light] #topbar::before { background: linear-gradient(to bottom, rgba(207,227,247,.85) 0%, rgba(207,227,247,.4) 55%, rgba(207,227,247,0) 100%); }

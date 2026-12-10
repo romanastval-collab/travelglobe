@@ -421,8 +421,8 @@ button.yr-row:active { background: var(--night-3); }
 .yr-row.next .node { width: 11px; height: 11px; margin-top: 6px; background: var(--night-0); border: 2px solid var(--sky); }
 
 /* заставка: маршруты поверх вращающегося глобуса */
-/* заставка в светлой теме: своё небо под Землёй (app.js introSky) */
-.intro-sky { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); pointer-events: none; }
+/* v138: заставка в светлой теме — ночное небо слоем под Землёй (app.js introDay): то же небо, что фон тёмной темы, гаснет на «ночь → день» */
+.intro-night { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); pointer-events: none; background: radial-gradient(130% 80% at 50% 0%, #080A10 0%, #040508 55%, #040508 100%) fixed; }
 #splash .intro-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 #splash .wm { position: relative; z-index: 1; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
 #splash::before { transition: opacity .6s var(--ease); }
@@ -895,7 +895,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .ch h2, .city-head h2, .empty h2 { font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
 .path-recs .v, .yr-row .y { font-weight: 700; letter-spacing: -0.02em; }
 .path-recs .v { font-size: 28px; } .yr-row .y { font-size: 20px; }
-#splash .wm { font-weight: 700; letter-spacing: -0.03em; font-size: 72px; color: var(--ink); }
+#splash .wm { font-weight: 700; letter-spacing: -0.03em; font-size: 72px; color: #F2F4F8; }   /* v138: «World» — всегда белым (ночь), и пока гаснет после смены темы */
 #toast.record b { font-weight: 700; }
 
 /* шторка №3: светлее ночи, кромка сверху 1 px, тень вверх */
