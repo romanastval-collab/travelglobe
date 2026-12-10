@@ -552,7 +552,8 @@ export class Globe {
 
     if (this.decor) {
       // v138: nightK (0…1) — переход заставки «ночь → день» в светлой теме: звёзды и тёмный ореол (nightAtm) гаснут, светлые проявляются
-      const nk = this.nightK == null ? null : this.nightK, sa = TH.night.stars === false ? nk || 0 : 1;
+      // v140: starK — звёзды гаснут, пока светлеет небо (до смены темы); null — как обычно
+      const nk = this.nightK == null ? null : this.nightK, sa = (TH.night.stars === false ? nk || 0 : 1) * (this.starK == null ? 1 : this.starK);
       // звёзды
       for (const [x, y, r, a] of (this.flat || !sa ? [] : this.stars)) {   // v125: в светлой теме звёзд нет
         if (this.textured && Math.hypot(x * this.w - cx, y * this.h - cy) < R * 1.02) continue;

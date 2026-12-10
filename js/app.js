@@ -1,4 +1,4 @@
-import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH } from './theme.js';
+import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '139';
+const VERSION = '140';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -473,7 +473,9 @@ const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 function drawSunrise(ctx, t, dpr) {
   const R = globe.R, cx = globe.cx, cy = globe.cy;
   const sunA = -Math.PI / 2 + 0.62 - 0.1 * eOut(seg01(t, 0, 2250));
-  const rise = eOut(seg01(t, 120, 1650), 2), set = 1 - eOut(seg01(t, IT.M0 - 150, IT.M0 + 675)), A = rise * set;
+  // v140 (Роман: «в тёмной теме при рассвете справа светлое, а потом исчезает моментально»): свечение солнца гаснет
+  // плавно и заранее — когда Земля уже освещена (1,5 с), за 1,4 с, а не в 0,2 с на старте переезда
+  const rise = eOut(seg01(t, 120, 1650), 2), set = 1 - eInOut(seg01(t, 1500, 2900)), A = rise * set;
   if (A <= 0) return;
   const sx = cx + R * Math.cos(sunA), sy = cy + R * Math.sin(sunA) - 6 * rise;
   ctx.save();
@@ -511,26 +513,74 @@ function mixTok(dst, a, b, k) {
       : `rgba(${v.slice(0, 3).map(Math.round).join(',')},${+v[3].toFixed(3)})`;
   }
 }
-function introDay() {
-  if (!wantsLight()) return { set() { }, done: endNight };
-  let lay = null, D = null, L = null;
+// v140 (Роман: «в светлой теме ночь потом резко меняется на день», затем «ночь уходит с глобуса, а потом через время с экрана —
+// должно быть синхронно»; совет brand/v2/final/intro2): в светлой теме небо светлеет по тем же часам, что и линия рассвета на Земле
+// (sunP): от горизонта к зениту, по ступеням ночь → глубокая синева → синий час → голубое → день; Земля освещена — небо уже дневное.
+// Каждая ступень насыщенно-синяя, смешение соседних не проходит через серое (раньше ночной слой гас прозрачностью — середина была серой).
+// Ступени — 0 / 34 / 70 / 100 % высоты, как фон светлой темы (css/light.css): последняя совпадает с ним, слой снимается без шва
+const SKY_KEYS = [
+  [0, ['#080A10', '#05070B', '#040508', '#040508']],
+  [0.30, ['#0A1433', '#0D1C47', '#163574', '#1E4588']],
+  [0.58, ['#1F4180', '#2E5DA3', '#5A8CCD', '#7FAADF']],
+  // v140 «Ясное небо»: последняя ступень = фон светлой темы (css/light.css), предпоследняя — между синим часом и ним
+  [0.80, ['#4F86CC', '#76A8E2', '#A4C9F0', '#C6DEF7']],
+  [1, ['#7FB2E8', '#9DC5EF', '#BAD7F5', '#CFE6FA']],
+];
+// ход восхода 0…1 (линия рассвета: earth.sunrise w = −1,1 + 2,1 · sunP); по Земле она проходит при sunP ≈ 0,18…0,68 (0,55…1,45 с)
+const sunP = (t) => eOut(seg01(t, 250, 2600), 1.6);
+// доля дня у ступеней (зенит … низ) по ходу: полная — по восходу, горизонт чуть раньше, все кончают вместе с Землёй;
+// «Коротко» (восхода нет) — по вееру дуг: с вылета первой (0,2 с) до посадки последних (1,25 с)
+const SKY_FULL = [[0.27, 0.72], [0.24, 0.72], [0.20, 0.70], [0.18, 0.68]];   // 0,72 ≈ 1,55 с — с Земли ушёл последний край ночи
+const SKY_SHORT = [[0.15, 1], [0.10, 1], [0.05, 0.95], [0, 0.9]];
+// тема пользователя включается под уже дневным небом — незаметно: полная — после восхода (смена темы отпускает его ночной снимок)
+const SKY_THEME = { full: [2750, IT.M0 + 450], short: [850, IT_S.M1] };
+function skyStop(j, u) {
+  let i = 0; while (i < SKY_KEYS.length - 2 && u > SKY_KEYS[i + 1][0]) i++;
+  const [a, A] = SKY_KEYS[i], [b, B] = SKY_KEYS[i + 1], k = Math.max(0, Math.min(1, (u - a) / (b - a)));
+  const p = cHex(A[j]), q = cHex(B[j]);
+  return p.slice(0, 3).map((x, n) => Math.round(x + (q[n] - x) * k));
+}
+const lumRGB = (c) => { const f = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+const smooth = (x) => x * x * (3 - 2 * x);
+function introDay(wm) {
+  if (!wantsLight()) return { set() { }, at() { }, done: endNight };
+  let sky = null, D = null, L = null;
+  const letters = wm ? [...wm.children] : [];
+  // небо — свой слой под Землёй поверх фона; us — доли дня у четырёх ступеней (0 — ночь, 1 — день). Звёзды гаснут вместе с зенитом.
+  // «World» переходит из белого в тёмный (body.intro-sky .wm span.day) всем словом в один кадр, когда небо за словом (≈ 17 % высоты,
+  // середина ступеней 0 и 1) светлеет до яркости 0,2 — там обе краски ≈ 3,8 : 1 (совет intro2: по буквам выглядело как сбой)
+  const paint = (us) => {
+    if (!sky) { sky = h('div', { class: 'intro-night', 'aria-hidden': 'true' }); document.body.prepend(sky); document.body.classList.add('intro-sky'); }
+    const cs = us.map((u, j) => skyStop(j, u));
+    sky.style.background = `linear-gradient(180deg, ${cs.map((c, j) => `rgb(${c.join(',')}) ${[0, 34, 70, 100][j]}%`).join(', ')})`;
+    const lb = lumRGB(cs[0].map((x, n) => (x + cs[1][n]) / 2));
+    letters.forEach(el => el.classList.toggle('day', lb >= 0.2));
+    globe.starK = 1 - us[0]; globe.dirty = true;
+  };
   const start = () => {
-    lay = h('div', { class: 'intro-night', 'aria-hidden': 'true' }); document.body.prepend(lay);
     D = JSON.parse(JSON.stringify(TH.globe)); globe.nightAtm = TH.night.atm;
     sheetHold = 1; endNight(); const sh = sheetHold === 2; sheetHold = 0;   // светлая тема: CSS, шапка, статус-бар — уже дневные
     if (sh) requestAnimationFrame(() => setTimeout(renderSheet, 0));
     L = JSON.parse(JSON.stringify(TH.globe));
   };
+  const night = (k) => { globe.nightK = k; mixTok(TH.globe, D, L, 1 - k); globe.dirty = true; };   // ореол, цвета пинов и подписей
   return {
-    set(k) {   // k — доля ночи: 1 — ночь, 0 — день
-      if (!lay) { if (k >= 1) return; start(); }
-      lay.style.opacity = String(k);
-      globe.nightK = k; mixTok(TH.globe, D, L, 1 - k); globe.dirty = true;
+    set(k) {   // «Уменьшение движения»: k — доля ночи (1 — ночь, 0 — день), все ступени вместе
+      if (!D) { if (k >= 1) return; start(); }
+      paint([1 - k, 1 - k, 1 - k, 1 - k]); night(k);
+    },
+    at(t, short) {   // небо — по ходу восхода (полная) или веера дуг («Коротко»); тема — позже, под дневным небом
+      const p = short ? seg01(t, IK_SHORT.off, IK_SHORT.landBy) : sunP(t), [t0, t1] = SKY_THEME[short ? 'short' : 'full'];
+      const us = (short ? SKY_SHORT : SKY_FULL).map(([a, b]) => smooth(Math.max(0, Math.min(1, (p - a) / (b - a)))));
+      if (us[3] <= 0 && !sky) return;
+      paint(us);
+      if (t >= t0 && !D) start();
+      if (D) night(1 - eInOut(seg01(t, t0, t1)));
     },
     done() {
-      if (!lay) { endNight(); return; }
+      if (sky) { sky.remove(); sky = null; globe.starK = null; document.body.classList.remove('intro-sky'); letters.forEach(el => el.classList.remove('day')); }
+      if (!D) { endNight(); return; }
       Object.assign(TH.globe, L); globe.nightK = null; globe.nightAtm = null; globe.dirty = true;
-      lay.remove(); lay = null;
     },
   };
 }
@@ -567,7 +617,7 @@ async function runIntro() {
   const finalLat = Math.max(-35, Math.min(45, home.lat - 10));
   introRunning = true;
   const wm = $('.wm', sp);
-  const day = introDay();
+  const day = introDay(wm);
 
   if (reduce) {
     // «уменьшение движения»: глобус сразу на месте, на тёмном небе — только точка дома; через 0,25 с за 0,4 с проявляется главный экран
@@ -592,8 +642,8 @@ async function runIntro() {
     globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
     const sunOn = !short && earth && earth.mode === 'day';   // восход — в обеих темах; «Коротко» — без восхода
-    // v138: «ночь → день» — в светлой теме ночь гаснет, пока Земля поднимается на место; «Коротко» — пока садятся последние дуги
-    const d0 = short ? 850 : it.M0 - 300, d1 = short ? it.M1 : it.M0 + 450;
+    // v140: «ночь → день» в светлой теме — небо светлеет вместе с восходом на Земле, в «Коротко» — с веером дуг (introDay.at)
+
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
     // v106: ночь на Земле — с первого кадра, а не с первого шага часов заставки (раньше 0,1–0,3 с Земля была дневной и гасла)
     if (sunOn) earth.sunrise = [0.75, 0.66, -1.1];
@@ -619,7 +669,7 @@ async function runIntro() {
         globe.lat0 = lat0i + (finalLat - lat0i) * e;
         // свет катится по Земле с востока (справа сверху — оттуда, где встаёт солнце)
         // (ровно и неторопливо: линия рассвета проходит видимый край Земли за ~2 с, без рывка в середине)
-        if (earth) earth.sunrise = sunOn && t < 2600 ? [0.75, 0.66, -1.1 + 2.1 * eOut(seg01(t, 250, 2600), 1.6)] : null;
+        if (earth) earth.sunrise = sunOn && t < 2600 ? [0.75, 0.66, -1.1 + 2.1 * sunP(t)] : null;
         // v104: пины идут по часам заставки; пропустили тапом — недопроявленные доходят за 350 мс (без скачка)
         if (globe.pinIntro) { if (!done) globe.pinIntro.t = t; else if (!globe.pinIntro.tail) globe.pinIntro.tail = { t0: performance.now(), dur: 350 }; }
         applyGlobeLayout(); globe.frame(); globe.dirty = true;
@@ -627,7 +677,7 @@ async function runIntro() {
         drawIntroArcs(ctx, routes, Math.max(0, (t - IK.off) / IK.slow), dpr, 1 - seg01(t, it.M0 + (short ? 50 : 0), it.M0 + (short ? 450 : 750)), cfg);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (sunOn) drawSunrise(ctx, t, dpr);
-        day.set(1 - eInOut(seg01(t, d0, d1)));
+        day.at(t, short);
         // дом вспыхивает, когда до него доходит свет: кольцо и тёплый ореол (сама точка — на глобусе, сквозь вырез)
         const hm = store.data.home, hp = hm ? globe.project(hm.lon, hm.lat) : null;
         if (hp && hp.visible) {
@@ -815,6 +865,16 @@ function styleContent() {
   // тема — сегмент как «Размер» (выбранное залито акцентом); «Как в системе» следует prefers-color-scheme на лету (theme.js)
   const theme = h('div', { class: 'lk-blk lk-theme' }, lkHead('Тема', themePref === 'auto' ? `Как в системе · сейчас ${isLight() ? 'светлая' : 'тёмная'}` : tName),
     lkSeg('Тема', 'theme', THEMES, themePref, (k) => switchTheme(k), 'theme3'));
+  // v139 (Роман: «иконка — обязательно наш спутник; выбор светлой или тёмной»): две плитки с самими иконками. iOS берёт иконку
+  // только в момент «На экран „Домой“», а у приложения на экране «Домой» своё хранилище, отдельное от Safari, — отсюда сноска
+  const icon = h('div', { class: 'lk-blk lk-icon' }, lkHead('Иконка', `На экране «Домой» · ${(ICONS.find(x => x[0] === iconPref) || ICONS[0])[1]}`),
+    h('div', { class: 'map-cards icon-cards', role: 'radiogroup', 'aria-label': 'Иконка' }, ICONS.map(([k, t, src]) => {
+      const on = k === iconPref;
+      return h('button', { type: 'button', class: 'map-card icon-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'icon:' + k,
+        'aria-label': 'Иконка: ' + t, onclick: () => { haptic(); if (k !== iconPref) { setIcon(k); refreshLook(); toast(isStandalone() ? 'Иконка сменится, только если выбрать её в Safari и добавить World на экран «Домой» заново — см. ниже' : 'Иконка выбрана. Теперь в Safari: «Поделиться» → «На экран „Домой“»', 6000); } } },
+        h('img', { class: 'ic-img', src, alt: '', width: 60, height: 60, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
+    })),
+    h('div', { class: 'lk-note ic-note' }, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите World с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У World на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.')));
   const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`), swLine('accent', 'Акцент'));
   const routes = h('div', { class: 'lk-blk lk-rcol' }, lkHead('Маршруты', `${pathRoutes.on ? 'Цвет дуг' : 'Скрыты — включаются в «Виде глобуса»'} · ${SWATCH[look.route].name}`), swLine('route', 'Маршруты'));
   // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
@@ -824,7 +884,7 @@ function styleContent() {
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    theme, acc, routes, pins,
+    theme, icon, acc, routes, pins,
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
     h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
       onclick: () => { haptic(); resetLook(); toast('Маршруты и пины: стандартные'); } }, 'Сбросить маршруты и пины'),

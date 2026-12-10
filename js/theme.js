@@ -156,7 +156,8 @@ const LIGHT = {
 // набора. Здесь — выбранные варианты; остальные — патчи в brand/v2/final/lightui/ (каждый меняет одну строку набора).
 // шторка: bg — фон шторки, «Настроек» и модалок (может быть полупрозрачным — тогда blur); solid — тот же тон без прозрачности
 // (для расчётов); plate — дорожки сегментов и плашки; field — поля ввода
-export const LU_SHEET = { id: 'S4', bg: '#EDF2F9', solid: '#EDF2F9', edge: 'rgba(20,50,100,0.08)', blur: 'none', plate: '#E0E7F1', field: '#E0E7F1' };
+// v140: «Иней» на тон голубее — продолжает «Ясное небо»; белые карточки на нём те же
+export const LU_SHEET = { id: 'S4', bg: '#EAF2FB', solid: '#EAF2FB', edge: 'rgba(20,50,100,0.08)', blur: 'none', plate: '#DCE6F2', field: '#DCE6F2' };
 // —
 // карточки: card — цвет карточек ('tone' — на тон темнее шторки, 'sheet' — цвет шторки); ring — обводка/тень; blur — для стеклянных
 // (у карточек и строк списков; поля ввода и сегменты — по шторке)
@@ -178,8 +179,10 @@ export const EARTH = { tex: 'img/earth-day-marble.webp', night: '#182A5E', nk: [
   marks: { frost: '#FFFFFF', frostFill: 0.16, frostLived: 0.28, frostStroke: 0.92, frostUnder: 0.4, frostUnderC: '#0A1838', frostW: 0.75, border: 'rgba(255,255,255,0.38)', borderNight: 'rgba(255,255,255,0.22)' } };
 // небо, ореол и тень шара. atm — 2D-ореол (стопы от края диска: [радиус в R, цвет, прозрачность]); shadow — [цвет, сила, сдвиг вниз в R, радиус в R];
 // nightL — ночная сторона «Дня и ночи» (сумеречная синева, не чернота). Дневной тон шара запечён в img/earth-day-marble.webp
-const MARBLE = { bg: '#EEF5FC', bgTop: '#CFE3F7', rim: EARTH.rim, atmShader: '#6FB0EE', nightL: EARTH.night,   // v133: кайма и ночь — общие (EARTH)
-  atm: [[1.0, '#8EC2F0', 0.62], [1.025, '#A9D0F3', 0.40], [1.09, '#C6E0F7', 0.17], [1.3, '#DCEBF9', 0]],
+// v140 «Ясное небо» (Роман: «день слишком светлый, нужен небесный цвет»; brand/v2/final/sky/sky.md): небо css/light.css
+// #7FB2E8 → #CFE6FA; bgTop — его верх (theme-color), ореол — светлая дымка на голубом. bg — кольцо точек «Пути» на шаре (прежний светлый тон)
+const MARBLE = { bg: '#EEF5FC', bgTop: '#7FB2E8', rim: EARTH.rim, atmShader: '#6FB0EE', nightL: EARTH.night,   // v133: кайма и ночь — общие (EARTH)
+  atm: [[1.0, '#A6D0F5', 0.66], [1.025, '#BCDCF7', 0.44], [1.09, '#D3E8FA', 0.2], [1.3, '#E2F0FC', 0]],
   shadow: ['#234478', 0.16, 0.09, 1.10] };
 // «Схема» — политический атлас: у каждой страны своя краска из 6 (globe.js, хэш id), свои — та же краска насыщеннее и контур #2F3E5C
 // (свои и чужие различаются не только цветом — для дальтоников контур обязателен). Сиреневого в палитре нет: на нём терялись маршруты
@@ -341,3 +344,24 @@ function cssVars() {
 }
 // v117: своё оформление — до первой отрисовки (заставка уже в выбранных цветах)
 { let saved = null; try { saved = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); } catch { } Object.assign(look, normLook(saved)); paint(); }
+
+// ——— v139: иконка World на экране «Домой» — «Спутник» на чёрном космосе (тёмная, по умолчанию) или на светлом небе (светлая).
+// Выбор — в «Оформлении», хранится в localStorage 'world-icon' (только этот браузер/телефон, в копию не входит).
+// Меняем ссылки в <head>: apple-touch-icon (iOS берёт её в момент «На экран „Домой“»), favicon и манифест (Android/Chrome —
+// при установке). Манифестов два статичных файла: blob-манифест запрещает CSP (manifest-src 'self')
+export const ICON_KEY = 'world-icon';
+export const ICONS = [['dark', 'Тёмная', 'icons/apple-touch-icon-10.png'], ['light', 'Светлая', 'icons/apple-touch-icon-10-light.png']];
+export let iconPref = 'dark';
+function applyIcon() {
+  const s = iconPref === 'light' ? '10-light' : '10';
+  const set = (sel, v) => { const el = document.querySelector(sel); if (el && el.getAttribute('href') !== v) el.setAttribute('href', v); };
+  set('link[rel="apple-touch-icon"]', `icons/apple-touch-icon-${s}.png`);
+  set('link[rel="icon"]', `icons/favicon-32-${s}.png`);
+  set('link[rel="manifest"]', iconPref === 'light' ? 'manifest-light.webmanifest' : 'manifest.webmanifest');
+}
+export function setIcon(k) {
+  iconPref = k === 'light' ? 'light' : 'dark';
+  try { localStorage.setItem(ICON_KEY, iconPref); } catch { }
+  applyIcon();
+}
+{ try { if (localStorage.getItem(ICON_KEY) === 'light') iconPref = 'light'; } catch { } applyIcon(); }

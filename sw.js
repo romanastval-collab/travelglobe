@@ -2,14 +2,16 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v139';
+const VERSION = 'world-v140';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'css/tabbar.css', 'css/light.css',
   'data/catalog.json', 'data/borders-lo.json', 'data/borders-hi.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
-  'manifest.webmanifest', 'fonts/manrope.woff2',
+  'manifest.webmanifest', 'manifest-light.webmanifest', 'fonts/manrope.woff2',
   'img/earth-night.jpg', 'img/earth-day.jpg', 'img/earth-water.png', 'img/earth-night-2k.jpg', 'img/prev-night.webp', 'img/prev-day.webp', 'img/prev-scheme.webp',
   'img/prev-marble-day.webp', 'img/prev-marble-night.webp', 'img/prev-marble-scheme.webp',
   'img/prev-ddeep-day.webp', 'img/prev-ddeep-night.webp', 'img/prev-ddeep-scheme.webp',
-  'icons/apple-touch-icon-9.png', 'icons/icon-192-9.png', 'icons/icon-512-9.png', 'icons/icon-512-maskable-9.png', 'icons/favicon-32-9.png'];
+  // v139: иконка «Спутник» — тёмная (-10) и светлая (-10-light), выбор в «Оформлении»
+  'icons/apple-touch-icon-10.png', 'icons/icon-192-10.png', 'icons/icon-512-10.png', 'icons/icon-512-maskable-10.png', 'icons/favicon-32-10.png',
+  'icons/apple-touch-icon-10-light.png', 'icons/icon-192-10-light.png', 'icons/icon-512-10-light.png', 'icons/icon-512-maskable-10-light.png', 'icons/favicon-32-10-light.png'];
 const LAZY = ['img/earth-day-marble.webp'];   // v133: один снимок Земли на обе темы
 
 self.addEventListener('install', e => {

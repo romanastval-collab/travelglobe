@@ -10,8 +10,8 @@
   "theme_color": "#040508",
   "lang": "ru",
   "icons": [
-    { "src": "icons/icon-192-9.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512-9.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512-maskable-9.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/icon-192-10.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512-10.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable-10.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
