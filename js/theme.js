@@ -181,7 +181,7 @@ export const EARTH = { tex: 'img/earth-day-marble.webp', night: '#182A5E', nk: [
 // nightL — ночная сторона «Дня и ночи» (сумеречная синева, не чернота). Дневной тон шара запечён в img/earth-day-marble.webp
 // v140 «Ясное небо» (Роман: «день слишком светлый, нужен небесный цвет»; brand/v2/final/sky/sky.md): небо css/light.css
 // #7FB2E8 → #CFE6FA; bgTop — его верх (theme-color), ореол — светлая дымка на голубом. bg — кольцо точек «Пути» на шаре (прежний светлый тон)
-const MARBLE = { bg: '#EEF5FC', bgTop: '#7FB2E8', rim: EARTH.rim, atmShader: '#6FB0EE', nightL: EARTH.night,   // v133: кайма и ночь — общие (EARTH)
+const MARBLE = { bg: '#EEF5FC', bgTop: '#C3D8F0', rim: EARTH.rim, atmShader: '#6FB0EE', nightL: EARTH.night,   // v133: кайма и ночь — общие (EARTH)
   atm: [[1.0, '#A6D0F5', 0.66], [1.025, '#BCDCF7', 0.44], [1.09, '#D3E8FA', 0.2], [1.3, '#E2F0FC', 0]],
   shadow: ['#234478', 0.16, 0.09, 1.10] };
 // «Схема» — политический атлас: у каждой страны своя краска из 6 (globe.js, хэш id), свои — та же краска насыщеннее и контур #2F3E5C

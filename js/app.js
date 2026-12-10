@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '145';
+const VERSION = '146';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -524,8 +524,8 @@ const SKY_KEYS = [
   [0.30, ['#0A1433', '#0D1C47', '#163574', '#1E4588']],
   [0.58, ['#1F4180', '#2E5DA3', '#5A8CCD', '#7FAADF']],
   // v140 «Ясное небо»: последняя ступень = фон светлой темы (css/light.css), предпоследняя — между синим часом и ним
-  [0.80, ['#4F86CC', '#76A8E2', '#A4C9F0', '#C6DEF7']],
-  [1, ['#7FB2E8', '#9DC5EF', '#BAD7F5', '#CFE6FA']],
+  [0.80, ['#6E9FDA', '#76A8E2', '#A4C9F0', '#C6DEF7']],
+  [1, ['#C3D8F0', '#9DC5EF', '#BAD7F5', '#CFE6FA']],   // v146: верх — светлый, как подложка iOS под часами
 ];
 // ход восхода 0…1 (линия рассвета: earth.sunrise w = −1,1 + 2,1 · sunP); по Земле она проходит при sunP ≈ 0,18…0,68 (0,55…1,45 с)
 const sunP = (t) => eOut(seg01(t, 250, 2600), 1.6);
