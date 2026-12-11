@@ -114,16 +114,26 @@ function flagSrc(iso) {
   return out;
 }
 // флаг «с обрезкой» в прямоугольник (x, y, w, h) — вызывать внутри clip
-function drawFlagCover(ctx, f, x, y, w, h) {
-  const k = Math.max(w / f.sw, h / f.sh), cw = w / k, ch = h / k;
-  ctx.drawImage(f.c, f.sx + (f.sw - cw) / 2, f.sy + (f.sh - ch) / 2, cw, ch, x, y, w, h);
+// v179 (Роман: «флаги в круге размазываются — нужно правило, чтобы флаг узнавался»): флаг в круге обрезается не всегда по центру.
+// FLAG_FX — какую часть ширины флага показывать: 0 — левый край (у древка), 0,5 — середина. Слева у древка главное у флагов
+// с крыжем (звёзды, «Юнион Джек»), треугольником, гербом или солнцем у древка; без записи — середина
+const FLAG_FX = {
+  US: 0, AU: 0, NZ: 0, FJ: 0, TV: 0, CK: 0, NU: 0, MY: 0, LR: 0, TW: 0, GR: 0.05, UY: 0.05, CL: 0.1, TG: 0.05, SB: 0.1, MH: 0.1,
+  BM: 0, KY: 0, VG: 0, FK: 0, MS: 0, AI: 0, TC: 0, SH: 0, IO: 0, PN: 0, UM: 0, CU: 0.1, CZ: 0.1, PH: 0.1, BS: 0.1, JO: 0.1, SD: 0.1,
+  PS: 0.1, KM: 0.1, MZ: 0.15, ST: 0.15, TL: 0.1, ER: 0.15, GY: 0.2, GQ: 0.15, DJ: 0.15, EH: 0.1, ZW: 0.1, SC: 0.1, PT: 0.35,
+  LK: 0.6, BT: 0.5, KN: 0.5, SS: 0.15, CF: 0.3, BI: 0.5, DZ: 0.5, KH: 0.5, AF: 0.5, SA: 0.5, IQ: 0.5, BY: 0.15, KZ: 0.45, TM: 0.15,
+  OM: 0.15, AE: 0.25, KW: 0.2, BH: 0.2, QA: 0.2, MV: 0.5, SR: 0.5, BR: 0.5, BB: 0.5, AS: 0.4, GU: 0.5, MP: 0.5, VI: 0.5, PR: 0.1,
+};
+function drawFlagCover(ctx, f, x, y, w, h, iso) {
+  const k = Math.max(w / f.sw, h / f.sh), cw = w / k, ch = h / k, fx = iso && FLAG_FX[iso] != null ? FLAG_FX[iso] : 0.5;
+  ctx.drawImage(f.c, f.sx + (f.sw - cw) * fx, f.sy + (f.sh - ch) / 2, cw, ch, x, y, w, h);
 }
 // v178 (Роман: «флаг в пине обрезан — полоса посередине»): круг радиусом r целиком залит флагом «с обрезкой» (флаги года «Пути»).
 // false — флага нет (нет эмодзи или iso)
 export function flagCircle(ctx, iso, x, y, r) {
   const f = iso ? flagSrc(iso) : null; if (!f) return false;
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip();
-  drawFlagCover(ctx, f, x - r, y - r, 2 * r, 2 * r);
+  drawFlagCover(ctx, f, x - r, y - r, 2 * r, 2 * r, iso);
   ctx.restore();
   return true;
 }
@@ -137,7 +147,7 @@ function flagDisc(iso, d) {
   c = document.createElement('canvas'); c.width = c.height = d;
   const x = c.getContext('2d');
   x.beginPath(); x.arc(d / 2, d / 2, d / 2, 0, 7); x.clip();
-  drawFlagCover(x, f, 0, 0, d, d);
+  drawFlagCover(x, f, 0, 0, d, d, iso);
   if (flagCache.size > 400) flagCache.clear();
   flagCache.set(key, c);
   return c;

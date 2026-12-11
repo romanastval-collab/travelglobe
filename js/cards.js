@@ -772,133 +772,211 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
   return c;
 }
 
-// ————— «Итоги года» (v166, выбор Романа — вариант Б; дизайн des163): глобус с дугами только этого года и открытка «Мои 2026» 1000×1520 —————
-// Глобус — тот же механизм, что у паспорта (снимок «Спутника» + свои страны), сверху — дуги «дом → город» этого года.
-// acc — акцент пользователя (SWATCH: base — заливки, ink — текст и линии на тёмном). Возвращает { canvas, arcs, pts, home },
-// arcs — ломаные в пикселях холста, рисуются отдельно (yearArcs)
+// ————— «Итоги года» (v179, выбор Романа — d179 вариант B «Карта года»; раньше — шар и «+N», v166) —————
+// Картинка просто фиксирует год: все страны года (новые — «впервые»), города года, «≈ км». Не паспорт: плоская карта
+// вместо шара, без неона, глянца, перфорации и фото профиля. acc — акцент пользователя (SWATCH: base — заливки, ink — текст)
 const D2 = Math.PI / 180;
-const v3 = (lon, lat) => [Math.cos(lat * D2) * Math.cos(lon * D2), Math.cos(lat * D2) * Math.sin(lon * D2), Math.sin(lat * D2)];
-function bestView(pts, home) {   // центр, при котором видно больше всего точек года (дом — с весом)
-  let best = null;
-  for (let lat = -30; lat <= 50; lat += 10) for (let lon = -180; lon < 180; lon += 10) {
-    const c = v3(lon, lat); let s = 0;
-    for (const p of pts) { const v = v3(p.lon, p.lat), d = v[0] * c[0] + v[1] * c[1] + v[2] * c[2]; if (d > 0.2) s += (p.w || 1) + d * 0.3; }
-    if (home) { const v = v3(home.lon, home.lat), d = v[0] * c[0] + v[1] * c[1] + v[2] * c[2]; if (d > 0.2) s += 2 + d; }
-    if (!best || s > best.s) best = { s, lon, lat };
-  }
-  return best || { lon: home ? home.lon : 30, lat: 30 };
-}
-function yearGlobe({ stats, store, rings, photo, size, R }) {
-  const pts = stats.cities.map(x => ({ lon: x.lon, lat: x.lat, w: x.isNew ? 2 : 1 }));
-  const v = bestView(pts, stats.home);
-  const cv = document.createElement('canvas'); cv.width = cv.height = size;
-  const ctx = cv.getContext('2d');
-  const ph = photo ? photo(size, size, R, v.lon, v.lat) : null;
-  const gc = document.createElement('canvas');
-  const g = new Globe(gc, { maxDpr: 1, decor: false, lon0: v.lon, lat0: v.lat });
-  g.lo = rings; g.hi = rings; g.resize(size, size, size / 2, size / 2, R); g.k = 1;
-  // только страны этого года — в цвет; остальные свои — не рисуем (глобус «про этот год»)
-  g.styles = new Map(stats.trips.map(t => [t.c.id, 'visited'])); g.showLabels = false; g.pins = [];
-  if (ph) g.textured = 'day';
-  inBrand(() => g.render());
-  if (ph) { ctx.filter = 'brightness(1.22) saturate(1.12)'; ctx.drawImage(ph, 0, 0); ctx.filter = 'none'; }   // «Спутник» ярче: на открытке Земля — герой
-  ctx.drawImage(gc, 0, 0);
-  freeCanvas(ph, gc);
-  // дуги: большой круг, приподнятый над поверхностью (высота ∝ длине), видимые участки
-  const P = (p) => { const q = g.view(p[0], p[1], p[2]); return { x: size / 2 + R * q[0], y: size / 2 - R * q[1], z: q[2] }; };
-  const arcs = [];
-  if (stats.home) for (const x of stats.cities) {
-    const a = v3(stats.home.lon, stats.home.lat), b = v3(x.lon, x.lat);
-    const om = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
-    if (om < 0.01) continue;
-    const lift = Math.min(0.28, 0.05 + om * 0.09), N = 48, line = [];
-    for (let i = 0; i <= N; i++) {
-      const t = i / N, s0 = Math.sin((1 - t) * om) / Math.sin(om), s1 = Math.sin(t * om) / Math.sin(om), k = 1 + lift * Math.sin(Math.PI * t);
-      const p = P([(a[0] * s0 + b[0] * s1) * k, (a[1] * s0 + b[1] * s1) * k, (a[2] * s0 + b[2] * s1) * k]);
-      p.vis = p.z > 0;   // за Землёй дугу не рисуем — она «уходит за горизонт»
-      line.push(p);
-    }
-    arcs.push({ line, isNew: x.isNew, end: P(b) });
-  }
-  const home = stats.home ? P(v3(stats.home.lon, stats.home.lat)) : null;
-  return { canvas: cv, arcs, home, R };
-}
-// p — доля прорисовки 0…1 (открытка — 1)
-function yearArcs(ctx, yg, acc, p = 1, k = 1) {
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  yg.arcs.forEach((a, i) => {
-    const q = Math.max(0, Math.min(1, p * (1 + yg.arcs.length * 0.12) - i * 0.12)); if (q <= 0) return;
-    const n = Math.max(1, Math.round((a.line.length - 1) * q));
-    for (const [w, col] of [[5.5 * k, 'rgba(6,7,11,0.55)'], [(a.isNew ? 3 : 2.2) * k, a.isNew ? acc.ink : trgba(acc.ink, 0.6)]]) {
-      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); let on = false;
-      for (let j = 0; j <= n; j++) { const pt = a.line[j]; if (!pt.vis) { on = false; continue; } if (!on) { ctx.moveTo(pt.x, pt.y); on = true; } else ctx.lineTo(pt.x, pt.y); }
-      ctx.stroke();
-    }
-    if (q >= 1 && a.end.z > 0) {   // точка прилёта
-      ctx.fillStyle = '#05070C'; ctx.beginPath(); ctx.arc(a.end.x, a.end.y, 6.5 * k, 0, 7); ctx.fill();
-      ctx.fillStyle = a.isNew ? '#FFFFFF' : '#C9D0DC'; ctx.beginPath(); ctx.arc(a.end.x, a.end.y, 4.2 * k, 0, 7); ctx.fill();
-    }
-  });
-  if (yg.home && yg.home.z > 0) {   // дом — точка акцента в белом кольце (без подписи: личных данных на картинке нет)
-    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(yg.home.x, yg.home.y, 8 * k, 0, 7); ctx.fill();
-    ctx.fillStyle = acc.base; ctx.beginPath(); ctx.arc(yg.home.x, yg.home.y, 5.5 * k, 0, 7); ctx.fill();
-  }
-  ctx.restore();
-}
-// Открытка «Мои 2026»: «World» и год сверху, глобус года, крупное «+3 страны», строка фактов, «дальше всего», корешок с флагами года
-export async function yearCard({ stats, store, rings, photo = null, acc }) {
-  await fontsReady();
-  const c = document.createElement('canvas'); c.width = PW; c.height = PH;
-  const ctx = c.getContext('2d');
-  const flags = stats.trips.map(t => t.c.iso2);
-  const fc = flagCells(flags.length, PW - 82, 2 * 76);
-  const N = Math.min(PH - 150, PH - 26 - fc.rows * fc.cell - 26);
-  const gR = 455, gx = 500, gy = 640, size = Math.ceil(gR * 2.6);
-  let yg = null;
-  try { yg = yearGlobe({ stats, store, rings, photo, size, R: gR }); } catch (e) { console.warn(e); }
-  SQ = true;
-  try {
-    ctx.save(); ctx.clip(cardPath(N), 'evenodd');
-    let g = ctx.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, '#1A2032'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-    g = ctx.createRadialGradient(gx, gy, 40, gx, gy, gR * 1.7); g.addColorStop(0, trgba(acc.base, 0.16)); g.addColorStop(1, trgba(acc.base, 0));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-    if (yg) {
-      const ox = gx - size / 2, oy = gy - size / 2;
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, N); ctx.clip();
-      ctx.drawImage(yg.canvas, ox, oy); ctx.translate(ox, oy); yearArcs(ctx, yg, acc, 1, 1.6); ctx.restore();
-      freeCanvas(yg.canvas);
-    }
-    dissolve(ctx, 880, 1130, 0.9);
-    g = ctx.createLinearGradient(0, 0, 0, 330); g.addColorStop(0, 'rgba(14,16,22,0.94)'); g.addColorStop(1, 'rgba(14,16,22,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, 330);
-    // шапка: «World» акцентом слева, «Мои 2026» — крупно справа
-    pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, acc.ink);
-    const yF = `700 120px ${SERIF}`, mF = `500 52px ${SANS}`, ys = String(stats.year);
-    pt(ctx, ys, PW - 62, 140, yF, PC.ink, 'right');
-    pt(ctx, 'Мои', PW - 62 - pwidth(ctx, ys, yF) - 18, 140, mF, PC.ink2, 'right');
-    // герой: «+3 новые страны»; без новых стран — «7 городов» за год
-    const nN = stats.newC.length, hn = nN ? '+' + nN : String(stats.cities.length);
-    const hw = nN ? plural(nN, 'новая страна', 'новые страны', 'новых стран') : plural(stats.cities.length, 'город', 'города', 'городов') + ' за год';
-    const y = 1150, nF = `700 190px ${SERIF}`, wF = `500 50px ${SANS}`;
-    const x0 = 500 - (pwidth(ctx, hn, nF) + 20 + pwidth(ctx, hw, wF)) / 2;
-    ctx.save(); ctx.shadowColor = 'rgba(4,5,8,0.85)'; ctx.shadowBlur = 30;
-    pt(ctx, hn, x0, y, nF, acc.ink); pt(ctx, hw, x0 + pwidth(ctx, hn, nF) + 20, y, wF, PC.ink);
-    ctx.shadowBlur = 14;
-    const facts = [];
-    if (nN && stats.cities.length) facts.push([stats.cities.length, plural(stats.cities.length, 'город', 'города', 'городов')]);
-    if (stats.km >= 100) facts.push(['≈ ' + fmtK(stats.km), 'км']);
-    if (stats.newCont.length) facts.push([stats.newCont.length, plural(stats.newCont.length, 'новый континент', 'новых континента', 'новых континентов')]);
-    else if (stats.trips.length > nN) facts.push([stats.trips.length - nN, plural(stats.trips.length - nN, 'возвращение', 'возвращения', 'возвращений')]);
-    if (facts.length) pfacts(ctx, facts.slice(0, 3), 500, y + 66, 32);
-    if (stats.far) pfacts(ctx, [['Дальше всего —', `${stats.far.name}, ${fmtK(stats.far.km)} км`]], 500, y + 116, 30);
-    ctx.restore();
-    g = ctx.createLinearGradient(0, N, 0, PH); g.addColorStop(0, '#0F1118'); g.addColorStop(1, PC.n0);
-    ctx.fillStyle = g; ctx.fillRect(0, N, PW, PH - N);
-    perf(ctx, N);
-    pflags(ctx, flags, PW / 2, N + Math.max(20, (PH - N - fc.rows * fc.cell) / 2 - 10), fc.cols, fc.cell);
-    gloss(ctx, N); ctx.restore();
-  } finally { SQ = false; }
-  return c;
-}
 // «≈ 51 000 км»: до сотен — округление до 10, от 10 000 — до 100 (точность «≈», а не GPS)
 const fmtK = (n) => { const q = n >= 10000 ? 100 : n >= 1000 ? 10 : 1; return (Math.round(n / q) * q).toLocaleString('ru-RU').replace(/[\s\u202F,]/g, '\u00A0'); };
+
+const YB = { bg0: '#11141C', bg1: '#06070B', land: '#1A1F2B', land2: '#252B39', grid: 'rgba(242,244,248,0.05)' };
+function yrRows(stats) {   // страны года: новые — сверху (порядок stats.trips), у каждой — города этого года
+  const pts = stats.allPts || stats.cities;
+  return stats.trips.map(t => {
+    const own = pts.filter(p => p.c === t.c);
+    return { c: t.c, isNew: t.isNew, cities: [...new Set(own.filter(p => !p.cap).map(p => p.name))], pts: own };
+  });
+}
+function yrNums(stats) {
+  const n = stats.trips.length, k = stats.cityN, out = [[String(n), plural(n, 'страна', 'страны', 'стран')]];
+  if (k) out.push([String(k), plural(k, 'город', 'города', 'городов')]);
+  if (stats.km >= 100) out.push(['≈ ' + fmtK(stats.km), 'км']);
+  return out;
+}
+function yrBack(ctx, acc, gy = 0, flat = false) {   // матовая ночь: без глянца и кромки, едва заметный свет акцента
+  let g = ctx.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, flat ? YB.bg1 : YB.bg0); g.addColorStop(0.5, YB.bg1); g.addColorStop(1, YB.bg1);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  g = ctx.createRadialGradient(PW * 0.2, gy, 20, PW * 0.2, gy, 760); g.addColorStop(0, trgba(acc.base, 0.16)); g.addColorStop(1, trgba(acc.base, 0));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+}
+function yrYearText(ctx, s, x, y, size, acc, align = 'left') {   // год: белый, книзу — в акцент
+  const f = `700 ${size}px ${SANS}`, w = pwidth(ctx, s, f), x0 = align === 'center' ? x - w / 2 : x;
+  const g = ctx.createLinearGradient(0, y - size * 0.75, 0, y); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, acc.ink);
+  ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = `${-size * 0.03}px`;
+  ctx.font = f; ctx.fillStyle = g; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, x0, y); ctx.restore();
+}
+function yrFoot(ctx, acc, y = PH - 58) {
+  ctx.fillStyle = 'rgba(242,244,248,0.10)'; ctx.fillRect(X0, y - 62, PW - 2 * X0, 2);
+  pt(ctx, 'World', X0, y, `600 52px ${SANS}`, acc.ink);
+  pt(ctx, 'карта путешествий', PW - X0, y - 6, `500 26px ${SANS}`, PC.ink3, 'right');
+}
+function yrNumRow(ctx, nums, y, acc, { size = 84, x0 = X0, x1 = PW - X0 } = {}) {   // 3 числа колонками с подписью
+  const w = (x1 - x0) / nums.length;
+  nums.forEach(([v, l], i) => {
+    const x = x0 + i * w;
+    if (i) { ctx.fillStyle = 'rgba(242,244,248,0.12)'; ctx.fillRect(x - 1, y - size * 0.8, 2, size * 0.8 + 52); }
+    const pad = i ? 28 : 0, f = (s) => `700 ${s}px ${SANS}`;
+    let s = size; while (s > 40 && pwidth(ctx, v, f(s)) > w - pad - 12) s -= 4;
+    pt(ctx, v, x + pad, y, f(s), i ? PC.ink : acc.ink);
+    pt(ctx, l, x + pad, y + 48, `500 30px ${SANS}`, PC.ink2);
+  });
+}
+function yrFlag(ctx, iso2, x, y, size) {   // флаг, левый край — x, середина по вертикали — y
+  ctx.font = `${size}px ${SANS}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  ctx.fillText(flag(iso2), x, y); const w = ctx.measureText(flag(iso2)).width; ctx.textBaseline = 'alphabetic'; return w;
+}
+const yrN = (n, a, b, c) => `${n} ${plural(n, a, b, c)}`;
+// плоская карта года (равнопромежуточная с поправкой на широту): видна вся «география года»
+function yrMap(ctx, { stats, store, rings, acc, x, y, w, h }) {
+  const rows = yrRows(stats), pts = rows.flatMap(r => r.pts), home = stats.home;
+  const all = [...pts, ...(home ? [home] : [])];
+  let lo0 = Math.min(...all.map(p => p.lon)), lo1 = Math.max(...all.map(p => p.lon)), la0 = Math.min(...all.map(p => p.lat)), la1 = Math.max(...all.map(p => p.lat));
+  const midLa = Math.max(-60, Math.min(60, (la0 + la1) / 2)), cs = Math.cos(midLa * D2) * 0.85 + 0.15;
+  let dLo = Math.max(40, (lo1 - lo0) * 1.3 + 16), dLa = Math.max(22, (la1 - la0) * 1.3 + 12);
+  const k = Math.min(w / (dLo * cs), h / dLa) * 1; dLo = w / (k * cs); dLa = h / k;
+  const cLo = (lo0 + lo1) / 2, cLa = Math.max(-90 + dLa / 2, Math.min(84 - dLa / 2, (la0 + la1) / 2));
+  const X = (lon) => x + w / 2 + (lon - cLo) * k * cs, Y = (lat) => y + h / 2 - (lat - cLa) * k;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = YB.grid; ctx.lineWidth = 1.5;   // сетка меридианов и параллелей каждые 15°
+  for (let l = -180; l <= 180; l += 15) { ctx.beginPath(); ctx.moveTo(X(l), y); ctx.lineTo(X(l), y + h); ctx.stroke(); }
+  for (let l = -75; l <= 75; l += 15) { ctx.beginPath(); ctx.moveTo(x, Y(l)); ctx.lineTo(x + w, Y(l)); ctx.stroke(); }
+  const yr = new Map(rows.map(r => [r.c.id, r.isNew])), mine = new Set(store.counted.map(c => c.id));
+  if (rings) for (const [id, rs] of rings) {
+    const st = yr.has(id) ? (yr.get(id) ? trgba(acc.base, 0.95) : trgba(acc.base, 0.5)) : mine.has(id) ? YB.land2 : YB.land;
+    ctx.fillStyle = st; ctx.beginPath();
+    for (const r of rs) for (const off of (r.wrap || cLo > 120 ? [0, -360] : [0])) {
+      const f = r.flat; for (let i = 0; i < r.n; i++) { const px = X(f[2 * i] + off), py = Y(f[2 * i + 1]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.closePath();
+    }
+    ctx.fill();
+    if (yr.has(id)) { ctx.strokeStyle = trgba(acc.ink, 0.9); ctx.lineWidth = 1.2; ctx.stroke(); }
+  }
+  // перелёты «из дома»: дуга вверх, новые — сплошные, возвращения — пунктир (дат внутри года нет — порядок не выдумываем)
+  if (home) {
+    const hx = X(home.lon), hy = Y(home.lat);
+    for (const r of [...rows].reverse()) {
+      const p = r.pts.reduce((m, q) => (!m || Math.abs(q.lon - home.lon) + Math.abs(q.lat - home.lat) > Math.abs(m.lon - home.lon) + Math.abs(m.lat - home.lat) ? q : m), null);
+      if (!p) continue;
+      const bx = X(p.lon), by = Y(p.lat), d = Math.hypot(bx - hx, by - hy); if (d < 6) continue;
+      const mx = (hx + bx) / 2, my = (hy + by) / 2 - Math.min(160, d * 0.28);
+      for (const [lw, col, dash] of [[7, 'rgba(6,7,11,0.6)', []], [r.isNew ? 3.5 : 2.6, r.isNew ? '#FFFFFF' : 'rgba(242,244,248,0.7)', r.isNew ? [] : [10, 9]]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+  }
+  for (const p of pts) { ctx.fillStyle = '#06070B'; ctx.beginPath(); ctx.arc(X(p.lon), Y(p.lat), 7, 0, 7); ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(X(p.lon), Y(p.lat), 4.5, 0, 7); ctx.fill(); }
+  if (home) { const hx = X(home.lon), hy = Y(home.lat); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(hx, hy, 11, 0, 7); ctx.fill(); ctx.fillStyle = acc.base; ctx.beginPath(); ctx.arc(hx, hy, 7, 0, 7); ctx.fill(); }
+  ctx.restore();
+  // края карты растворяются в фон
+  for (const [y0, y1, a0, a1] of [[y, y + 60, 1, 0], [y + h - 60, y + h, 0, 1]]) {
+    const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(6,7,11,${a0 * 0.9})`); g.addColorStop(1, `rgba(6,7,11,${a1 * 0.9})`);
+    ctx.fillStyle = g; ctx.fillRect(x, y0, w, y1 - y0);
+  }
+}
+// строки названия: перенос по пробелам и после дефиса («Южно-/Африканская Республика»); не влезает в maxLines — null
+function yrLines(ctx, s, maxW, font, maxLines = 2) {
+  ctx.font = font;
+  const toks = s.split(/(?<=-)|\s+/).filter(Boolean), out = [];
+  let line = '';
+  for (const t of toks) {
+    const test = !line ? t : line.endsWith('-') ? line + t : line + ' ' + t;
+    if (ctx.measureText(test).width <= maxW) { line = test; continue; }
+    if (!line || ctx.measureText(t).width > maxW) return null;
+    out.push(line); line = t;
+  }
+  if (line) out.push(line);
+  return out.length <= maxLines ? out : null;
+}
+// города года под страной — одной строкой; не влезают все — «Рим, Милан и ещё 2»
+function yrCities(ctx, cs, maxW, font) {
+  ctx.font = font;
+  for (let k = cs.length; k >= 1; k--) {
+    const s = cs.slice(0, k).join(', ') + (k < cs.length ? ` и ещё ${cs.length - k}` : '');
+    if (ctx.measureText(s).width <= maxW) return s;
+  }
+  return cs.length > 1 ? `${cs.length} ${plural(cs.length, 'город', 'города', 'городов')}` : ellipsis(ctx, cs[0], font, maxW);
+}
+// сетка «флаг + название» и под ним мелко: «впервые» (акцентом) и города этого года. Название не обрезается: переносится
+// на 2 строки, иначе мельче шрифт, иначе больше колонок; не влезло по высоте — последняя ячейка «и ещё N».
+// Возвращает раскладку (h — высота), рисует draw(top)
+function yrGridLayout(ctx, rows, { W_, maxH }) {
+  const N = rows.length;
+  const base = N <= 2 ? 44 : N <= 6 ? 38 : 32;
+  for (const cols0 of [N <= 2 ? Math.max(1, N) : N <= 6 ? 2 : 3, 3, 4]) {
+    const cols = Math.max(cols0, N <= 2 ? Math.max(1, N) : N <= 6 ? 2 : 3); if (cols > 4) continue;
+    for (let nameS = cols >= 3 ? Math.min(base, 32) : base; nameS >= 22; nameS -= 2) {
+      for (const withCities of [true, false]) {
+        const citS = Math.max(20, Math.round(nameS * 0.66)), cw = W_ / cols, fs = Math.round(nameS * 1.2), fw = fs * 1.35 + 12;
+        const nf = `600 ${nameS}px ${SANS}`, cf = `500 ${citS}px ${SANS}`, avail = cw - fw - 16;
+        const cells = rows.map(r => ({ r, lines: yrLines(ctx, r.c.name, avail, nf) }));
+        if (cells.some(c => !c.lines)) break;   // не влезло в 2 строки — мельче шрифт
+        // под названием: «впервые · Буэнос-Айрес, Ушуая»; не влезает в строку — города второй строкой
+        for (const c of cells) { const pre = c.r.isNew ? 'впервые' : '', pw = pre ? pwidth(ctx, pre + ' · ', `600 ${citS}px ${SANS}`) : 0;
+          let cs = withCities && c.r.cities.length ? yrCities(ctx, c.r.cities, avail - pw, cf) : '', own = false;
+          if (cs && pre) { const full = yrCities(ctx, c.r.cities, avail, cf); if (full !== cs) { cs = full; own = true; } }
+          c.sub = pre || cs ? { pre, cs, own, n: own ? 2 : 1 } : null; }
+        const rowsH = []; for (let i = 0; i < cells.length; i += cols) {
+          const g = cells.slice(i, i + cols);
+          rowsH.push(Math.max(...g.map(c => c.lines.length * nameS * 1.18 + (c.sub ? c.sub.n * citS * 1.45 : 0))) + Math.round(nameS * 0.62));
+        }
+        const h = rowsH.reduce((a, b) => a + b, 0);
+        if (h <= maxH) return { cells, cols, nameS, citS, fs, fw, cw, rowsH, h };
+        if (!withCities) continue;
+      }
+    }
+  }
+  // очень много стран: 4 колонки, мелко, без городов; лишние — «и ещё N»
+  const cols = 4, nameS = 22, fs = 26, fw = fs * 1.35 + 12, cw = W_ / cols, rowH = nameS * 2 * 1.18 + 14;
+  const per = Math.max(1, Math.floor(maxH / rowH)) * cols;
+  const cells = rows.slice(0, per - 1).map(r => ({ r, lines: yrLines(ctx, r.c.name, cw - fw - 16, `600 ${nameS}px ${SANS}`) || [ellipsis(ctx, r.c.name, `600 ${nameS}px ${SANS}`, cw - fw - 16)], sub: null }));
+  cells.push({ more: rows.length - cells.length });
+  const rowsH = []; for (let i = 0; i < cells.length; i += cols) rowsH.push(rowH);
+  return { cells, cols, nameS, citS: 20, fs, fw, cw, rowsH, h: rowsH.reduce((a, b) => a + b, 0) };
+}
+function yrGridDraw(ctx, L, { top, acc, x0 = X0, W_ = PW - 2 * X0 }) {
+  const { cells, cols, nameS, citS, fs, fw, cw, rowsH } = L;
+  let y = top;
+  rowsH.forEach((rh, ri) => {
+    const g = cells.slice(ri * cols, ri * cols + cols);
+    const off = cells.length <= cols && g.length < cols ? (W_ - g.length * cw) / 2 : 0;   // одна неполная строка — по центру
+    g.forEach((c, k) => {
+      const x = x0 + off + k * cw, ny = y + nameS * 0.95;
+      if (c.more) { pt(ctx, `и ещё ${yrN(c.more, 'страна', 'страны', 'стран')}`, x, ny, `500 ${nameS}px ${SANS}`, PC.ink2); return; }
+      yrFlag(ctx, c.r.c.iso2, x, ny - nameS * 0.36, fs);
+      c.lines.forEach((l, i) => pt(ctx, l, x + fw, ny + i * nameS * 1.18, `600 ${nameS}px ${SANS}`, PC.ink));
+      if (c.sub) {
+        const sy = ny + (c.lines.length - 1) * nameS * 1.18 + citS * 1.45;
+        let sx = x + fw, cy2 = sy;
+        if (c.sub.pre) { pt(ctx, c.sub.pre, sx, sy, `600 ${citS}px ${SANS}`, acc.ink); sx += pwidth(ctx, c.sub.pre, `600 ${citS}px ${SANS}`);
+          if (c.sub.cs && !c.sub.own) { pt(ctx, ' · ', sx, sy, `600 ${citS}px ${SANS}`, PC.ink3); sx += pwidth(ctx, ' · ', `600 ${citS}px ${SANS}`); } }
+        if (c.sub.own) { sx = x + fw; cy2 = sy + citS * 1.4; }
+        if (c.sub.cs) pt(ctx, c.sub.cs, sx, cy2, `500 ${citS}px ${SANS}`, PC.ink2);
+      }
+    });
+    y += rh;
+  });
+}
+// «Итоги года» 1000×1520: «Итоги года» и год, плоская карта с перелётами года из дома, три числа, сетка стран с городами
+export async function yearCard({ stats, store, rings, acc }) {
+  await fontsReady();
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
+  yrBack(ctx, acc, -200, true);   // ровный фон: карта растворяется в него без «ступеньки»
+  pt(ctx, 'Итоги года', X0, 112, `500 34px ${SANS}`, PC.ink2);
+  yrYearText(ctx, String(stats.year), X0 - 8, 300, 210, acc);
+  const rows = yrRows(stats);
+  // сетка — снизу до 1390; сколько она заняла, столько и не досталось карте (мало стран — карта выше, много — ниже, но ≥ 330)
+  const L = yrGridLayout(ctx, rows, { W_: PW - 2 * X0, maxH: 540 });
+  const extra = Math.round(Math.max(-190, 350 - L.h));
+  try { yrMap(ctx, { stats, store, rings, acc, x: 0, y: 340, w: PW, h: 520 + extra }); } catch (e) { console.warn(e); }
+  yrNumRow(ctx, yrNums(stats), 950 + extra, acc, { size: 76 });
+  yrGridDraw(ctx, L, { top: 1040 + extra, acc });
+  if (rows.some(r => r.isNew) && rows.some(r => !r.isNew)) {   // легенда линий
+    const ly = 320; ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(620, ly - 9); ctx.lineTo(668, ly - 9); ctx.stroke();
+    pt(ctx, 'впервые', 680, ly, `500 24px ${SANS}`, PC.ink2);
+    ctx.setLineDash([10, 9]); ctx.strokeStyle = 'rgba(242,244,248,0.7)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(800, ly - 9); ctx.lineTo(848, ly - 9); ctx.stroke(); ctx.setLineDash([]);
+    pt(ctx, 'снова', 860, ly, `500 24px ${SANS}`, PC.ink2);
+  }
+  yrFoot(ctx, acc);
+  return c;
+}

@@ -197,15 +197,22 @@ button.row:active { background: var(--night-3); }
 .sheet-actions .cancel { font-weight: 600; }
 .share-prev { display: flex; justify-content: center; padding: 6px 0 16px; }
 .share-prev canvas { width: min(70vw, 300px); height: auto; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px var(--line); }
-/* v63: окно «Паспорт» — карточка занимает всё место между шапкой и «Поделиться» (кнопка внизу, над safe-area) */
-.modal.pass .mb { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0 12px calc(var(--sab) + 16px); }
-.modal.pass .share-prev { flex: 1; min-height: 0; position: relative; padding: 0; margin-bottom: 14px; }
-.modal.pass .share-prev canvas { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
+/* v179 (d177, вариант B): окна «Паспорт» и «Итоги года» — шторка по высоте картинки (без пустых полос): ручка, заголовок по центру,
+   картинка без рамки (тонкий контур 1 px и мягкая тень), сразу под ней «Поделиться» и подсказка; фон — фон шторки, как «Оформление» */
+.modal.pass .panel, html[data-theme=light] .modal.pass .panel { height: auto; background: var(--sheet); box-shadow: 0 -1px 0 var(--sheet-edge), 0 -12px 30px rgba(0,0,0,.35); }
+.modal.pass .mb { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 4px 12px calc(var(--sab) + 16px); }
+.modal.pass .share-prev { flex: 0 1 auto; min-height: 0; display: flex; align-items: flex-start; justify-content: center; margin: 0; padding: 0; }
+.modal.pass .share-prev canvas { position: static; display: block; width: 100%; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--r-card); outline: 1px solid rgba(255,255,255,.1); outline-offset: -1px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
 .modal.pass .btn { flex: none; }
-/* v163 (Роман: «шторку — в цвет темы, и кнопку поделиться»): окно паспорта — фон шторки, как «Оформление»; «Поделиться» — залита акцентом, как «+» */
-.modal.pass .panel, html[data-theme=light] .modal.pass .panel { background: var(--sheet); box-shadow: 0 -1px 0 var(--sheet-edge), 0 -12px 30px rgba(0,0,0,.35); }
-.modal.pass .btn.pass-share, html[data-theme=light] .modal.pass .btn.pass-share { background: var(--plus-bg, var(--act-bg)); color: var(--plus-ink, var(--act-ink)); box-shadow: inset 0 0 0 1px var(--plus-ring, transparent); }
-.modal.pass .btn.pass-share:active { background: var(--plus-press, var(--act-press)); }
+.modal.pass .btn.pass-share, html[data-theme=light] .modal.pass .btn.pass-share { margin-top: 16px; height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
+.modal.pass .btn.pass-share:active { background: var(--act-press); }
+.modal.pass .btn.pass-share[hidden] { display: none; }
+.modal.pass .pass-cap { flex: none; margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--ink-3); text-align: center; text-wrap: balance; }
+.modal.pass .pass-cap:empty { display: none; }
+/* шапка без «Закрыть»: ручка сверху (тянется вниз), заголовок по центру */
+.modal .grab { flex: none; width: 36px; height: 5px; margin: 6px auto 0; border-radius: 3px; background: var(--frame); }
+.mh.bare { display: block; padding: 6px 16px 10px; }
+.mh.bare h2 { text-align: center; }
 .share-prev.card canvas { width: min(76vw, 320px); border-radius: 14px; box-shadow: 0 18px 44px rgba(0,0,0,0.5); }   /* картинка без прозрачных полей — скругляем, как мессенджер */
 .viewer { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 80; background: #000; display: flex; flex-direction: column; }
 .viewer .strip { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -859,9 +866,8 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .dp-approx.switch-row { margin-top: 6px; min-height: 48px; padding: 4px 0 4px 2px; background: none; box-shadow: none; border-radius: 0; }
 .dp-approx .t { font-size: 15px; font-weight: 400; }
 .note.dp-err { color: var(--danger); padding-top: 0; }
-/* v105: «Личная информация» — пустое поле — приглашение «Добавить» янтарём, не ошибка */
+/* пустое поле (например, «Где я жил») — приглашение «Добавить» янтарём, не ошибка */
 .prof-row.ask .val { color: var(--amber-ink); }
-.prof-row.me-photo .lead { width: 32px; display: inline-flex; justify-content: center; }
 .prof-row .val .fl { font-size: 15px; }
 .period.dps label.dp-approx { flex-direction: row; gap: 14px; }
 .period.dps .dp-approx .sw-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
@@ -869,13 +875,6 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .period.dps .dp-approx .s { font-size: 13px; color: var(--ink-3); margin-top: 1px; }
 .prof-row.ask .val { max-width: none; flex: none; }
 @media (max-width: 359px) { .prof-row.ask .val { font-size: 14px; margin: 0 -5px; } }   /* 320 px: «Дата рождения» + «Добавить» без многоточия, заголовки строк на одной линии */
-.me-sub { display: none; }
-@media (max-width: 359px) {
-  .me-rows .prof-row:not(.ask):not(.me-photo) .val { display: none; }
-  .me-rows .prof-row:not(.ask):not(.me-photo) .main { flex: 1 1 auto; min-width: 0; }
-  .me-rows .prof-row:not(.ask):not(.me-photo) .me-sub { display: block; font-size: 14px; color: var(--ink-3); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .me-rows .prof-row:not(.ask):not(.me-photo) .me-sub .fl { font-size: 14px; }
-}
 
 /* ═══════════ v107: бренд «Фиолет» — Manrope, шторка №3, ступени акцента, плитки, опасное (DESIGN.md) ═══════════ */
 /* типографика: один гротеск. Там, где была антиква 500, — Manrope 700 чуть мельче и плотнее */
@@ -1211,15 +1210,8 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .wish-row .tl .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wish-row .tl .km { flex: none; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wish-row .add-cities:active { opacity: .45; }
-/* «Куда ещё»: второй блок той же формы; подзаголовки групп и чипы-флаги с «+» */
-.cont-block.ideas .cont-top { display: flex; justify-content: space-between; }
-.cont-block.ideas .cont-top .aside { font-size: 13px; color: var(--ink-3); }
-.idea-sub { font-size: 13px; color: var(--ink-3); margin: 2px 2px 8px; }
-.idea-chips button, .pop-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px 6px 10px; color: var(--ink); }
-.idea-chips button .fl { font-size: 17px; line-height: 1; }
-.idea-chips button .pl { color: var(--ink-3); margin-left: -1px; }
-.idea-chips button .pl, .pop-chips button .pl { display: inline-flex; align-items: center; }
-.cont-block .idea-chips:last-child { margin-bottom: 0; }
+.pop-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px 6px 10px; color: var(--ink); }
+.pop-chips button .pl { display: inline-flex; align-items: center; }
 /* шаг «Города» */
 .wish-cities .wc-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
 .wish-cities .wc-head .fl { font-size: 36px; line-height: 1; }
@@ -1401,8 +1393,8 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 .yr-empty p { color: var(--ink-2); font-size: 15px; line-height: 1.45; margin: 0 auto 16px; max-width: 32ch; }
 /* экран — открытка сразу */
 .modal.yr-b .yr-btop:empty { display: none; }
-.modal.yr-b .yr-bline { flex: none; text-align: center; font-size: 14px; color: var(--ink-2); margin: -4px 8px 4px; min-height: 18px; }
 .modal.yr-b.yr-b-empty .share-prev { display: block; overflow: auto; }
+.modal.yr-b .yr-seg { margin: 2px 0 12px; }
 @media (max-height: 600px) { .yr-empty .yr-big { font-size: 80px; } }
 
 /* v175 (UI-разбор v174): текст помещается, без дробных кеглей, касание не меньше 44 px (рисунок прежний) */
@@ -1413,8 +1405,8 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 .flag-grid .nm, .many-grid .nm { font-size: 11px; }
 #toast.install .s { font-size: 14px; }
 .seg button::after { content: ''; position: absolute; inset: -4px 0; }
-.idea-chips button, .pop-chips button { position: relative; }
-.idea-chips button::after, .pop-chips button::after { content: ''; position: absolute; inset: -4px 0; }
+.pop-chips button { position: relative; }
+.pop-chips button::after { content: ''; position: absolute; inset: -4px 0; }
 .sw { position: relative; }
 .sw::after { content: ''; position: absolute; inset: -2px; }
 .set-head .nm { padding: 8px 12px; margin: 4px 0 -8px; max-width: calc(100% + 24px); border-radius: 12px; }
@@ -1445,6 +1437,26 @@ html:not([data-theme=light]) #edge { background-color: var(--edge-top, #1A2032);
 html:not([data-theme=light]) body.edge-dim #edge { background-color: #0A0D14; }   /* #1A2032 под затемнением окна rgba(0,0,0,.6) */
 html:not([data-theme=light]) body.on-profile #edge { background-color: var(--night-0); }
 
+/* ——— v179 (d177, вариант A): «Куда ещё» — список строк, как «Хочу поехать»: группы со счётчиком, по 3 строки, «Ещё N» */
+.ideas-a { margin-top: 16px; }
+.ia-h { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 2px 8px; }
+.ia-t { font-size: 15px; font-weight: 600; color: var(--ink); }
+.ia-n { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ia-grp + .ia-grp { margin-top: 18px; }
+.ideas-a .list { margin: 0 -12px 0 -16px; border-radius: 0; background: transparent; box-shadow: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ideas-a .ia-grp:last-child .list { border-bottom: 0; margin-bottom: -12px; border-radius: 0 0 var(--r-card) var(--r-card); }
+.ia-row { padding-right: 12px; }
+.ia-row .tl { display: flex; align-items: baseline; gap: 10px; }
+.ia-row .tl .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ia-row .tl .km { flex: none; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ia-row .s .cl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idea-add { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); position: relative; -webkit-tap-highlight-color: transparent; }
+.idea-add::after { content: ''; position: absolute; inset: -6px; }
+.idea-add:active { background: var(--night-4); }
+.ia-more { min-height: 48px; color: var(--accent-ink); font-size: 15px; font-weight: 500; }
+.ia-more .lead { width: 36px; }
+.ia-more .main { padding: 0; }
+
 /* v178 (Роман: «флаг отрывается от названия»): пара «флаг + название» не разрывается, флаг → название 6 px, между странами 14 px;
    «· жил до …» по-прежнему переносится целиком (.lv) */
 .yr-row .fn { display: inline-block; max-width: 100%; vertical-align: bottom; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1452,3 +1464,12 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .yr-row .cn { margin-right: 14px; }
 .yr-row .cn:last-child { margin-right: 0; }
 
+/* v179: «Личной информации» больше нет. Имя в шапке Настроек — с карандашом (ink-2): видно, что можно изменить */
+.set-head .nm:not(.ask) { display: inline-flex; align-items: center; gap: 6px; }
+.set-head .nm .nm-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-head .nm .nm-ed { flex: none; display: inline-flex; color: var(--ink-2); }
+/* редактор имени: «Был / Была» — сегмент как «Флаги / Список» (до выбора не выделено ничего), сноска мелко */
+.name-gf { margin: 14px 0 0; }
+.name-gl { margin: 0 2px 6px; font-size: 13px; color: var(--ink-3); }
+.name-gf .seg { margin: 0; }
+.note.name-note { margin: 12px 2px 0; padding: 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); }

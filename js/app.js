@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '178';
+const VERSION = '179';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -275,9 +275,6 @@ async function boot() {
 const BOOT_T0 = performance.now();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 // ——— заставка (~3 с): Земля вращается, из дома вырастают маршруты с огоньком на конце, города вспыхивают; шторка — после
-const INTRO_FALLBACK = [['Париж', 2.35, 48.86], ['Рим', 12.5, 41.9], ['Дубай', 55.27, 25.2], ['Токио', 139.69, 35.69], ['Стамбул', 28.98, 41.01], ['Барселона', 2.17, 41.39]];
-// мир за пределами ваших стран: Америки, Африка, Австралия, Азия
-const INTRO_WORLD = [['Нью-Йорк', -74.0, 40.71], ['Рио-де-Жанейро', -43.2, -22.9], ['Мехико', -99.13, 19.43], ['Кейптаун', 18.42, -33.92], ['Сидней', 151.21, -33.87], ['Буэнос-Айрес', -58.38, -34.6], ['Лос-Анджелес', -118.24, 34.05], ['Найроби', 36.82, -1.29], ['Каир', 31.24, 30.04], ['Сингапур', 103.82, 1.35], ['Рейкьявик', -21.9, 64.15], ['Мумбаи', 72.88, 19.08], ['Ванкувер', -123.12, 49.28], ['Лима', -77.04, -12.05], ['Пекин', 116.4, 39.9], ['Касабланка', -7.59, 33.57]];
 const INTRO_Q = new URLSearchParams(location.search);
 // заставка: первый запуск за день — полная «Горизонт» (B, ночь → день), остальные запуски этого дня — «Коротко» (S, ~2 с);
 // ?intro=B|S|A|C — принудительно (проверки)
@@ -292,19 +289,15 @@ const INTRO_V = INTRO_Q.get('intro') || INTRO_FORCE || (() => {
 })();
 const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
 const INTRO_HOLD = INTRO_Q.has('hold');   // v142: стоп-кадр перед «go» — проверка картинок запуска (tests/launch_images.py)
+// v179: дуги заставки — сами маршруты глобуса (d177, вариант A): растут цветом маршрутов и остаются, ничего не гаснет
 const INTRO_CFG = {
-  // A — «Планета»: глобус целиком, 30 маршрутов высокими дугами, часть уходит за край Земли
-  A: { own: 14, n: 19, labels: 9, lift: 0.2, spin: 70, latOff: 22, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
-  // B — «Горизонт»: как на иконке — большой край Земли, северные маршруты взлетают над горизонтом в небо
-  // 19 маршрутов, а не 30: веер не сливается в сплошное золото, подписи городов читаются
-  B: { own: 16, n: 19, labels: 9, lift: 0.15, spin: 35, latOff: 40, sweep: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.98, baseR: W * 1.08 }) },
-  // C — «Сеть»: глобус целиком; из дома, между своими городами и тонкий трафик мира
-  C: { own: 16, n: 22, labels: 7, lift: 0.18, spin: 70, latOff: 22, net: true, layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
-  // S — «Коротко» (~2 с): Земля сразу на своём месте, без восхода и переезда; из дома веер дуг, пины — с посадкой дуг, шторка
-  S: { own: 16, n: 16, labels: 9, lift: 0.1, spin: 35, latOff: 40, sweep: true, short: true },
+  A: { layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },        // «Планета»: глобус целиком
+  B: { layout: (W, H) => ({ cx: W / 2, cy: H * 0.98, baseR: W * 1.08 }) },       // «Горизонт»: большой край Земли, как на иконке
+  C: { layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
+  S: { short: true },   // «Коротко» (~2 с): Земля сразу на своём месте, без восхода и переезда
 };
-// часы дуг: дуги стартуют на off мс заставки, идут в slow раз медленнее своего времени и все садятся к landBy
-const IK_FULL = { off: 1080, slow: 1.5, landBy: 3250 }, IK_SHORT = { off: 200, slow: 1, landBy: 1250 };
+// часы дуг: маршруты вылетают из дома с off мс заставки и все садятся к landBy (introPlan)
+const IK_FULL = { off: 1080, landBy: 3250 }, IK_SHORT = { off: 200, landBy: 1250 };
 let IK = IK_FULL;
 let introRunning = false;
 // центр заставки: дом; нет дома — первый свой город, затем центр первой страны; совсем пусто — null (без хаба)
@@ -317,181 +310,34 @@ function introHub() {
   if (c && globe && globe.lo) { const pt = countryCenter(c.id); if (pt) return pt; }
   return null;
 }
-function introRoutes(cfg) {
-  const home = introHub();
-  // новый пользователь: ни дома, ни стран — только тонкий трафик мира, без веера из чужого города
-  if (!home) {
-    const W = INTRO_WORLD, routes = [];
-    for (let i = 0; i < W.length; i++) { const p = W[i], q = W[(i * 5 + 3) % W.length]; if (p === q) continue; routes.push({ name: '', a: toVec(p[1], p[2]), b: toVec(q[1], q[2]), t0: i * 70, dur: 1100, kind: 'world' }); }
-    return routes;
-  }
-  const mine = [];
-  // v104: на «Странах» дуги летят в капли стран (столица; нет координат — главный город): долетела — капля проявляется.
-  // Подпись — город столицы, если я в нём был, иначе без подписи
-  const drops = globe && globe.dropMode ? globe.pins.filter(p => !p.atHome && (p.capDrop || p.key) && p.lat != null) : [];
-  if (drops.length >= 3) for (const p of drops) mine.push([p.label || '', p.lon, p.lat]);   // меньше 3 капель — как раньше, мои города
-  else for (const c of store.countries) { if (c.status === 'wish') continue; for (const x of c.cities) mine.push([x.name, x.lon, x.lat]); }
-  const pool = mine.length >= 3 || !store.data.home ? mine : INTRO_FALLBACK;
-  const sorted = pool.map(p => ({ p, d: angularDistance(home.lon, home.lat, p[1], p[2]) })).filter(o => o.d > 0.04).sort((a, b) => b.d - a.d);
-  const pick = [];
-  for (const o of sorted) { if (pick.every(q => angularDistance(q[1], q[2], o.p[1], o.p[2]) > 0.085)) pick.push(o.p); if (pick.length >= cfg.own) break; }
-  const nOwn = pick.length;
-  for (const p of INTRO_WORLD) { if (pick.length >= cfg.n) break; if (pick.every(q => angularDistance(q[1], q[2], p[1], p[2]) > 0.15)) pick.push(p); }
-  const a = toVec(home.lon, home.lat);
-  // направление от дома: веер раскрывается по кругу
-  const bearing = (p) => { const f1 = home.lat * Math.PI / 180, f2 = p[2] * Math.PI / 180, dl = (p[1] - home.lon) * Math.PI / 180;
+// d177: расписание дуг заставки по маршрутам глобуса (pathRoutes.map — те же дуги, что останутся): волной по кругу от дома,
+// как прежний веер; вылет с tA, все садятся к tB (длинные летят дольше). Маршрутов нет (выключены, нет дома) — по тем же часам
+// зажигаются капли стран. Возвращает посадки для пинов (globe.pinIntro.lands): пин загорается, когда до него долетела дуга
+function introPlan(home, tA, tB) {
+  const bear = (p) => { const f1 = home.lat * Math.PI / 180, f2 = p.lat * Math.PI / 180, dl = (p.lon - home.lon) * Math.PI / 180;
     return Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)); };
-  let list = pick.map((p, i) => ({ p, own: i < nOwn, br: bearing(p), d: angularDistance(home.lon, home.lat, p[1], p[2]) }));
-  if (cfg.sweep) list.sort((x, y) => ((x.br + 4.2) % (2 * Math.PI)) - ((y.br + 4.2) % (2 * Math.PI)));
-  else list = list.map((o, i) => ({ o, k: (i * 7) % list.length })).sort((x, y) => x.k - y.k).map(o => o.o);
-  const step = Math.min(70, 1250 / list.length);
-  // подписи: самые дальние в своих направлениях, не больше cfg.labels
-  const byFar = [...list].sort((x, y) => y.d - x.d), lab = new Set();
-  for (const o of byFar) { if (lab.size >= cfg.labels) break; if (o.own && o.p[0] && [...lab].every(q => Math.abs(Math.sin((q.br - o.br) / 2)) > 0.12)) lab.add(o); }
-  const routes = list.map((o, i) => ({ name: o.p[0], a, b: toVec(o.p[1], o.p[2]), lon: o.p[1], lat: o.p[2], t0: 150 + i * step, dur: 560 + o.d * 140, kind: 'home', label: lab.has(o), own: o.own }));
-  if (cfg.net) {
-    // перелёты между своими городами — после того, как веер раскрылся
-    const own = pick.slice(0, nOwn), used = new Set();
-    let k = 0;
-    for (const p of own) {
-      let best = null, bd = 9;
-      for (const q of own) { if (q === p) continue; const d = angularDistance(p[1], p[2], q[1], q[2]); const key = [p[0], q[0]].sort().join('|'); if (d < bd && d > 0.06 && !used.has(key)) { bd = d; best = q; } }
-      if (!best) continue;
-      used.add([p[0], best[0]].sort().join('|'));
-      routes.push({ name: '', a: toVec(p[1], p[2]), b: toVec(best[1], best[2]), t0: 900 + k++ * 70, dur: 520, kind: 'hop' });
-    }
-    // тонкий трафик мира: дальние перелёты, не связанные с домом
-    const W = INTRO_WORLD;
-    for (let i = 0; i < W.length; i++) { const p = W[i], q = W[(i * 5 + 3) % W.length]; if (p === q) continue; routes.push({ name: '', a: toVec(p[1], p[2]), b: toVec(q[1], q[2]), t0: i * 55, dur: 900, kind: 'world' }); }
-  }
-  for (const r of routes) r.cam = r.kind === 'home';   // камера в конце заставки — по прежнему набору (без дуг-«доводок» ниже)
-  introTargetArcs(routes, home, a, bearing);
-  return routes;
-}
-// v105: ни один пин заставки не проявляется раньше, чем к нему прилетела дуга. У каждой капли страны и бывшего дома
-// (v106: места рождения на глобусе нет) — своя дуга из дома (дуга веера в ту же точку — она и есть); пин ближе ~25 км к дому — «прилетает»
-// в момент вылета первой дуги. Все дуги из дома — волной по кругу, и все садятся до IK.landBy (часы заставки)
-function introTargetArcs(routes, home, a, bearing) {
-  const g = globe; if (!g) return;
-  const tg = [];
-  if (g.dropMode) for (const p of g.pins) if (!p.atHome && (p.capDrop || p.key) && p.lat != null) tg.push({ lon: p.lon, lat: p.lat, name: p.label || '', country: p.country });
-  for (const o of g.homeMark ? g.oldHomes || [] : []) tg.push({ lon: o.lon, lat: o.lat, name: '', country: o.country });
-  for (const p of tg) {
-    if (angularDistance(home.lon, home.lat, p.lon, p.lat) < 0.004) continue;   // у самого дома — «прилетает» с первой дугой
-    const r = routes.find(r => r.kind === 'home' && angularDistance(r.lon, r.lat, p.lon, p.lat) < 0.004);
-    if (r) { r.hit = true; r.country = r.country || p.country; continue; }
-    routes.push({ name: p.name, a, b: toVec(p.lon, p.lat), lon: p.lon, lat: p.lat, kind: 'home', label: false, own: true, hit: true, country: p.country });
-  }
-  // волна: по кругу (направление от дома), шаг ≤ 70 мс, старт с небольшими сдвигами; длинные дуги поздней волны — чуть быстрее
-  const hr = routes.filter(r => r.kind === 'home'), n = hr.length;
-  for (const r of hr) { r.d = angularDistance(home.lon, home.lat, r.lon, r.lat); r.br = bearing([0, r.lon, r.lat]); }
-  hr.sort((x, y) => ((x.br + 4.2) % (2 * Math.PI)) - ((y.br + 4.2) % (2 * Math.PI)));
-  const lim = (IK.landBy - IK.off) / IK.slow, W = Math.min(70 * (n - 1), 700, lim * 0.5);
-  hr.forEach((r, i) => {
-    const h = Math.sin(r.lon * 12.9898 + r.lat * 78.233) * 43758.5453, jit = n > 19 ? (h - Math.floor(h) - 0.5) * Math.min(60, W / n) : 0;
-    r.t0 = Math.max(150, 150 + (n > 1 ? i * W / (n - 1) : 0) + jit);
-    r.dur = Math.max(480, Math.min(560 + r.d * 140, lim - r.t0));
-    r.t0 = Math.min(r.t0, lim - r.dur);
-    r.thin = n > 22;   // много дуг — тоньше, чтобы веер не сливался в сплошное золото
+  let items = [...pathRoutes.map.values()].filter(r => r.end && !r.move).map(r => ({ r, lon: r.end.lon, lat: r.end.lat, country: r.cid }));
+  if (!items.length && globe.dropMode) items = globe.pins.filter(p => !p.atHome && (p.capDrop || p.key) && p.lat != null).map(p => ({ lon: p.lon, lat: p.lat, country: p.country }));
+  for (const o of items) { o.d = angularDistance(home.lon, home.lat, o.lon, o.lat); o.br = bear(o); }
+  items.sort((x, y) => ((x.br + 4.2) % (2 * Math.PI)) - ((y.br + 4.2) % (2 * Math.PI)));
+  const n = items.length, W = Math.min(55 * Math.max(0, n - 1), (tB - tA) * 0.45);
+  return items.map((o, i) => {
+    const st = tA + (n > 1 ? i * W / (n - 1) : 0), dur = Math.max(300, (tB - st) * (0.62 + 0.38 * Math.min(1, o.d / 1.6)));
+    if (o.r) { o.r.it0 = st; o.r.idur = dur; }
+    return { lon: o.lon, lat: o.lat, t: st + dur, country: o.country };
   });
-}
-function arcPoints(r, e, lift, frontOnly) {
-  const dot = Math.max(-1, Math.min(1, r.a[0] * r.b[0] + r.a[1] * r.b[1] + r.a[2] * r.b[2])), om = Math.acos(dot), so = Math.sin(om) || 1;
-  const N = Math.max(14, Math.round(om * 36)), pts = [];
-  const w = globe.R, cx = globe.cx, cy = globe.cy;
-  const hmax = lift > 0.1 ? lift * Math.min(1, om / 1.3) : Math.min(lift, om * 0.035);
-  for (let i = 0; i <= N; i++) {
-    const s = Math.min(e, i / N), k1 = Math.sin((1 - s) * om) / so, k2 = Math.sin(s * om) / so;
-    const q = globe.view(r.a[0] * k1 + r.b[0] * k2, r.a[1] * k1 + r.b[1] * k2, r.a[2] * k1 + r.b[2] * k2);
-    const L = 1 + hmax * Math.sin(Math.PI * s);
-    // точка видна, если она на ближней стороне или поднята над краем диска
-    const vis = q[2] > 0.02 || !frontOnly && L * L * (q[0] * q[0] + q[1] * q[1]) > 1.002;
-    pts.push([cx + w * L * q[0], cy - w * L * q[1], vis]);
-    if (s >= e) break;
-  }
-  return pts;
 }
 function strokePts(ctx, pts) {
   ctx.beginPath(); let pen = false;
   for (const [x, y, v] of pts) { if (v) { pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false; }
   ctx.stroke();
 }
-function drawIntroArcs(ctx, routes, t, dpr, fade = 1, cfg = INTRO_CFG.A) {
-  const w = globe.w, hgt = globe.h;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, hgt);
-  if (fade <= 0) return;
-  globe.frame();
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const heads = [], landed = [];
-  for (const r of routes) {
-    const g = Math.max(0, Math.min(1, (t - r.t0) / r.dur)); if (!g) continue;
-    const e = 1 - Math.pow(1 - g, 2.4);
-    const pts = arcPoints(r, e, r.kind === 'world' ? 0.05 : cfg.lift);
-    if (r.kind === 'world') {
-      ctx.globalAlpha = fade * 0.5; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; strokePts(ctx, pts);
-      continue;
-    }
-    const core = r.kind === 'hop' || r.thin ? 1.2 : 1.8;
-    ctx.globalAlpha = fade;
-    glowStroke(ctx, pts, core, fade);   // v107: свечение акцента слоями штриха, ядро белое
-    ctx.globalAlpha = fade; ctx.lineWidth = core; ctx.strokeStyle = r.kind === 'hop' ? rgba(TH.globe.routeGlow, 0.8) : 'rgba(255,255,255,0.95)'; strokePts(ctx, pts);
-    const last = pts[pts.length - 1];
-    if (!last || !last[2]) continue;
-    if (g < 1) heads.push(last); else landed.push({ r, x: last[0], y: last[1], since: t - r.t0 - r.dur });
-  }
-  ctx.globalAlpha = fade;
-  // огонёк на конце растущего маршрута
-  for (const [x, y] of heads) {
-    const gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, rgba(TH.globe.routeGlow, 0.7)); gr.addColorStop(1, rgba(TH.globe.routeGlow, 0));
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
-  }
-  // город вспыхивает: точка и расходящееся голубое кольцо
-  for (const L of landed) {
-    const p = Math.min(1, L.since / 650);
-    if (p < 1) { ctx.globalAlpha = fade * (1 - p); ctx.strokeStyle = rgba(TH.accent.base, 0.9); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(L.x, L.y, 3 + 15 * p, 0, 7); ctx.stroke(); }
-    // v104: где уже проявляется пин глобуса (r.hit), своей точки заставки нет — пин и есть посадка
-    if (!L.r.hit) { ctx.globalAlpha = fade; ctx.fillStyle = TH.globe.pin; ctx.beginPath(); ctx.arc(L.x, L.y, L.r.kind === 'hop' ? 2 : 2.8, 0, 7); ctx.fill(); }
-  }
-  // дом (розовая точка — только если дом указан)
-  const hp = store.data.home ? globe.project(store.data.home.lon, store.data.home.lat) : { visible: false };
-  const boxes = [];
-  // v55: саму точку дома рисует глобус (тот же объект до и после заставки — не мигает); здесь — только место под неё
-  if (hp.visible) {
-    boxes.push([hp.x - 12, hp.y - 12, hp.x + 12, hp.y + 12]);
-    // маршруты не закрывают точку дома: в слое заставки вырезаем кружок — сквозь него видна точка глобуса
-    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(hp.x, hp.y, Math.max(3, Math.min(5.5, 2 + globe.R / 300)) + 4.5, 0, 7); ctx.fill(); ctx.restore();
-  }
-  // подписи городов — антиква, как в атласе; только те, что целиком на экране и ни с чем не спорят
-  ctx.font = '600 14px Manrope, -apple-system, system-ui, sans-serif'; ctx.textBaseline = 'middle';
-  // подписываем свои города в порядке прилёта: кто сел раньше, тот и держит место (без мигания)
-  let nLab = 0;
-  for (const L of [...landed].sort((a, b) => b.since - a.since)) {
-    if (!L.r.own || !L.r.name || nLab >= (cfg.labels || 9)) continue;
-    const a = Math.min(1, L.since / 300); if (a <= 0) continue;
-    const tw = ctx.measureText(L.r.name).width;
-    let lx = null, bx;
-    for (const cand of [L.x + 8, L.x - 8 - tw]) {          // справа от точки, иначе слева
-      bx = [cand - 3, L.y - 10, cand + tw + 3, L.y + 10];
-      if (bx[0] < 8 || bx[2] > w - 8 || bx[1] < 60 || bx[3] > hgt - 8) continue;
-      if (boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]))) continue;
-      lx = cand; break;
-    }
-    if (lx == null) continue;
-    boxes.push(bx); nLab++;
-    ctx.globalAlpha = fade * a;
-    ctx.lineWidth = 3.5; ctx.strokeStyle = BRAND.globe.labelHalo; ctx.strokeText(L.r.name, lx, L.y);   // v138: подписи заставки — ночные и на «ночь → день»
-    ctx.fillStyle = BRAND.globe.label; ctx.fillText(L.r.name, lx, L.y);
-  }
-  ctx.globalAlpha = 1;
-}
 // v57: заставка «Восход над горизонтом» (прототип big-2, выбор Романа), 4,5 с.
 // Огромный край Земли и «World»; из-за горизонта встаёт солнце, свет катится по Земле; дойдя до дома, дом вспыхивает
 // и из него вылетают маршруты; затем Земля переезжает на место, «World» уходит, на его месте шапка, число набегает.
 // Точку дома рисует сам глобус (v55) — она не исчезает ни на кадр. «Уменьшение движения»: только дом, затем за 0,4 с — главный экран.
 const IT = { END: 4500, M0: 2925, M1: 3975 };
-const IT_S = { END: 1950, M0: 1250, M1: 1500 };   // «Коротко»: дуги садятся к 1,25 с, шапка — с 1,25 с, шторка выезжает с 1,5 с   // прототип 3,0 с × 1,5: переезд на место — 2,93…3,98 с, хвост — выезд шторки и счёт
+const IT_S = { END: 1950, M0: 1250, M1: 1500 };   // «Коротко»: дуги садятся к 1,25 с, шапка — с 1,25 с, шторка выезжает с 1,5 с
 const seg01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const eOut = (x, p = 3) => 1 - Math.pow(1 - x, p);
 const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -617,6 +463,7 @@ function introDay(wm) {
 async function runIntro() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A, short = !!cfg.short, it = short ? IT_S : IT;
+  const SP = short ? 1 : 1.35;   // d177 A: полная заставка в 1,35 раза быстрее — 4,0 → 2,9 с
   IK = short ? IK_SHORT : IK_FULL;
   const sp = $('#splash');
   sp.dataset.v = INTRO_V;
@@ -633,17 +480,17 @@ async function runIntro() {
   const target = store.all.length ? 'peek' : 'mid';
   const L = globeLayout(sheet.snaps[target]);
   const home = introHub() || NO_HUB;
-  const routes = reduce ? [] : introRoutes(cfg);
-  // v104/v105: время на заставке, когда дуга садится (часы дуг идут в 1,5 раза медленнее, с 1080 мс) — в этот миг пин в её
-  // точке начинает проявляться (500 мс). Пин у самого дома — с вылетом первой дуги. «Уменьшение движения» — пины сразу
-  for (const r of routes) r.t = IK.off + IK.slow * (r.t0 + r.dur);
-  const lands = routes.filter(r => r.kind === 'home' && r.lon != null);
-  const t1 = IK.off + IK.slow * (lands.length ? Math.min(...lands.map(r => r.t0)) : 150);
+  // d177: дуги заставки и есть маршруты глобуса: собираем их сразу (на заставке они растут по её часам, после — остаются).
+  // Пин в точке посадки начинает проявляться (500 мс), когда до него долетела дуга; пин у дома — с вылетом первой. «Уменьшение движения» — сразу
+  introRunning = true; syncPathRoutes();
+  const lands = reduce ? [] : introPlan(home, IK.off + 60, IK.landBy);
+  const t1 = IK.off + 60;
+  if (lands.length) pathRoutes.intro = { live: true, t: 0, sp: SP, last: Math.max(...lands.map(l => l.t)) };
   lands.push({ lon: home.lon, lat: home.lat, t: t1, hub: true });
   globe.pinIntro = reduce ? null : { t: 0, lands, dur: 500, R: L.baseR };
   // финальная долгота — между домом и своими городами (как считает приложение)
   let vx = 3 * Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = 3 * Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
-  for (const r of routes) if (r.cam) { vx += r.b[0] * 0.5; vy += r.b[1] * 0.5; }
+  for (const l of lands) if (!l.hub) { const b = toVec(l.lon, l.lat); vx += b[0] * 0.5; vy += b[1] * 0.5; }
   const endLon = Math.atan2(vy, vx) * 180 / Math.PI;
   const finalLat = Math.max(-35, Math.min(45, home.lat - 10));
   introRunning = true;
@@ -690,11 +537,16 @@ async function runIntro() {
     if (earth) earth.hold(true);                         // v135: не успевший снимок — после заставки, не посреди неё
     sp.classList.add('go', 'clear');                    // фон уходит — проявляется Земля («World» уже на месте, v142)
     const t0 = performance.now();
-    let done = false; skipped.then(() => { done = true; });
+    let done = false, lastT = 0;
+    // d177: пропуск тапом — недолетевшие маршруты не выскакивают целиком, а проявляются за ROUTE_FADE
+    skipped.then(() => { done = true; const n = performance.now();
+      for (const r of pathRoutes.map.values()) if (r.it0 != null && r.it0 + r.idur > lastT) { r.it0 = -1e9; r.fi = n; } });
     let shown = false, counted = false;
     await new Promise(res => {
       const step = (now) => {
-        const t = INTRO_AT != null ? INTRO_AT : done ? it.M1 : performance.now() - t0;
+        const t = INTRO_AT != null ? INTRO_AT * SP : done ? it.M1 : (performance.now() - t0) * SP;
+        if (!done) lastT = t;
+        if (pathRoutes.intro) pathRoutes.intro.t = t;
         const p = Math.min(1, t / it.M1), e = short ? eOut(seg01(t, 0, 900)) : eInOut(seg01(t, it.M0, it.M1));
         globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));
         introLayout = { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
@@ -705,9 +557,8 @@ async function runIntro() {
         // v104: пины идут по часам заставки; пропустили тапом — недопроявленные доходят за 350 мс (без скачка)
         if (globe.pinIntro) { if (!done) globe.pinIntro.t = t; else if (!globe.pinIntro.tail) globe.pinIntro.tail = { t0: performance.now(), dur: 350 }; }
         applyGlobeLayout(); globe.frame(); globe.dirty = true;
-        // маршруты — когда свет дошёл до дома; гаснут с переездом
-        drawIntroArcs(ctx, routes, Math.max(0, (t - IK.off) / IK.slow), dpr, 1 - seg01(t, it.M0 + (short ? 50 : 0), it.M0 + (short ? 450 : 750)), cfg);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // d177: своих дуг у заставки нет — маршруты рисует глобус (растут, когда свет дошёл до дома, и остаются)
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
         if (sunOn) drawSunrise(ctx, t, dpr);
         day.at(t, short);
         // дом вспыхивает, когда до него доходит свет: кольцо и тёплый ореол (сама точка — на глобусе, сквозь вырез)
@@ -722,7 +573,8 @@ async function runIntro() {
         const hd = short ? it.M0 : it.M0 + 225;   // шапка: «Коротко» — пока садятся последние дуги
         // v142: пропустили тапом — слово не исчезает рывком, гаснет вместе с заставкой (.hide)
         // v149 (Роман): «World» — пока Земля большая; гаснет, как только она начинает уменьшаться
-        if (wm && !done) { const wa = 1 - eOut(seg01(t, short ? 0 : it.M0, short ? 450 : it.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
+        if (wm && !done) { const wa = 1 - eOut(seg01(t, short ? 0 : it.M0, short ? 450 : it.M0 + 450));
+          wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
         if (t >= hd && !shown) { shown = true; document.body.classList.remove('intro'); }
         if (t >= hd && !counted && INTRO_AT == null) { counted = true; statsShown = !!THEME_RELOAD; renderStats(); }   // v158: после смены темы — без набега
         if (INTRO_AT != null || t < it.M1) requestAnimationFrame(step); else res();
@@ -735,7 +587,9 @@ async function runIntro() {
     if (!counted) { statsShown = !!THEME_RELOAD; renderStats(); }
   }
   introRunning = false; spinSince = performance.now();   // v158: 30 с самовращения — после заставки
-  revealPathRoutes();   // v115: дуги «Стран» — после заставки (на ней свои маршруты, drawIntroArcs), проявляются за ROUTE_FADE
+  // d177: часы дуг идут дальше, пока не догорят «горячие» концы последних посадок; дуги остаются как есть
+  if (pathRoutes.intro) { const n = performance.now(); Object.assign(pathRoutes.intro, { live: false, tEnd: n }); pathRoutes.busy = Math.max(pathRoutes.busy, n + ROUTE_HOT + 100); }
+  revealPathRoutes();
   introLayout = L;                                      // глобус стоит на месте, пока выезжает шторка
   globe.lon0 = endLon; globe.lat0 = finalLat;
   sp.style.pointerEvents = 'none';
@@ -856,6 +710,8 @@ function lkSeg(sub, key, items, cur, onPick, cls = '') {
 const lkHead = (title, sub, right) => h('div', { class: 'lk-hd' },
   h('span', { class: 'tx' }, h('span', { class: 't' }, title), h('span', { class: 's' }, sub)), right || null);
 // значок формы — тем же цветом, что пины на глобусе
+// рамка рисунка формы с кантом (центр по y, высота) в единицах viewBox 24
+const SHAPE_BOX = { drop: [13.1, 18.1], dropflag: [12.95, 20.3], flag: [12, 14.8], circle: [12, 12.8] };
 function shapeIcon(k) {
   const f = look.pin === 'light' ? pinStd() : SWATCH[look.pin].base, e = isLight() ? '#22304D' : '#05070C', ring = look.pin === 'light' ? '' : ` stroke="#FFFFFF" stroke-width="1.4"`;
   const body = {
@@ -865,7 +721,10 @@ function shapeIcon(k) {
     // v123: капля с флагом — флаг заливает всю каплю (полосы — условный флаг), тёмный кант и белое кольцо
     dropflag: `<defs><clipPath id="lk-dfc"><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z"/></clipPath></defs><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="${e}" stroke="${e}" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#lk-dfc)"><rect x="5" y="3" width="4.7" height="20" fill="#2E9E57"/><rect x="9.7" y="3" width="4.6" height="20" fill="#F4F6FA"/><rect x="14.3" y="3" width="4.7" height="20" fill="#D9453F"/></g><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linejoin="round"/>`,
   }[k];
-  return `<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">${body}</svg>`;   // v129 (Роман: «пины в шторке совсем не видно»): 26 → 36
+  // v179 (Роман: значки форм разного размера): рисунок каждой формы (с кантом) вписан в одну рамку и стоит по центру плитки;
+  // круг на глаз крупнее капли той же высоты, поэтому круги — 17 из 24, капли — 20 из 24 (один визуальный размер)
+  const [cy, hh] = SHAPE_BOX[k] || [12, 19], sc = (k === 'flag' || k === 'circle' ? 17 : 20) / hh;
+  return `<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><g transform="translate(12 12) scale(${sc.toFixed(3)}) translate(-12 ${-cy})">${body}</g></svg>`;   // v129 (Роман: «пины в шторке совсем не видно»): 26 → 36
 }
 // v119 → v120 (Роман: «удали заголовок „Карта“, блоки подними»; «палитру и акцент из шторки убрать»; «дом, маршруты, пины —
 // цвета независимо»). Сверху вниз: три карточки-глобуса (выбранная залита акцентом) · Дом (8) · Маршруты (переключатель + 8) ·
@@ -1358,7 +1217,7 @@ function drawWishArcs(ctx) {
 // на кадр — только поворот к камере, и только если камера сдвинулась или дуга растёт.
 const ROUTE_GROW = 700, ROUTE_HOT = 600, ROUTE_FADE = 350;
 // v76: маршруты включены по умолчанию; выключили галочкой — запоминается ('0'; '' — так выключали до v76)
-const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0, wish: null };
+const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0, wish: null, intro: null };
 pathRoutes.wish = { from: pathRoutes.on ? 1 : 0, to: pathRoutes.on ? 1 : 0, t0: 0 };
 const ID_VIEW = (X, Y, Z) => [X, Y, Z];
 function routeTarget(c) {
@@ -1435,7 +1294,7 @@ function pathRouteWant() {
 function syncPathRoutes() {
   const M = pathRoutes.map, now = performance.now();
   syncWishRoutes();
-  if (!pathRoutes.on || !globe || !(pathState || countriesRoutes()) || introRunning) {
+  if (!pathRoutes.on || !globe || !(pathState || countriesRoutes())) {
     if (M.size) { pathRoutes.fade = { t0: now, list: [...M.values()] }; pathRoutes.busy = now + ROUTE_FADE; M.clear(); globe.dirty = true; }
     return;
   }
@@ -1447,8 +1306,8 @@ function syncPathRoutes() {
       const a = toVec(w.a.lon, w.a.lat), b = toVec(w.b.lon, w.b.lat);
       const grow = pathPlaying && w.cid === pathState.focus && !rm();
       // v115: на «Странах» (и при включении переключателем) новые дуги проявляются за ROUTE_FADE, а не появляются рывком
-      const fi = !grow && !pathState && !rm() ? now : 0;
-      r = { key: w.key, cid: w.cid, a, b, move: w.move, world: wishArcSamples(a, b, 1, ID_VIEW), t0: grow ? now : 0, tf: null, cam: '', xy: null, fi };
+      const fi = !grow && !pathState && !rm() && !introRunning ? now : 0;   // d177: на заставке растут по её часам (pathRoutes.intro)
+      r = { key: w.key, cid: w.cid, end: w.b, a, b, move: w.move, world: wishArcSamples(a, b, 1, ID_VIEW), t0: grow ? now : 0, tf: null, cam: '', xy: null, fi };
       M.set(w.key, r);
       if (fi) pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_FADE);
       if (grow) pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_GROW + ROUTE_HOT);
@@ -1472,17 +1331,13 @@ function routeXY(r, e) {
   r.cam = cam; r.xy = xy;
   return xy;
 }
-// v115: на заставке дуги «Маршрутов» не рисуются (у неё свои, drawIntroArcs); после неё — проявляются за ROUTE_FADE
-function revealPathRoutes() {
-  syncPathRoutes();
-  if (rm()) return;
-  const now = performance.now();
-  for (const r of pathRoutes.map.values()) if (!r.t0) r.fi = now;
-  if (pathRoutes.map.size) { pathRoutes.busy = Math.max(pathRoutes.busy, now + ROUTE_FADE); globe.dirty = true; }
-}
+// после заставки: дуги уже на глобусе — выросли на заставке (d177), ничего не проявляется заново
+function revealPathRoutes() { syncPathRoutes(); }
 function drawPathRoutes(ctx) {
   const PR = pathRoutes, now = performance.now();
-  if (introRunning) return;
+  // d177: часы заставки для дуг (PR.intro): live — t ставит runIntro; после заставки идут дальше, пока не догорят «горячие» концы
+  const IP = PR.intro, T = IP ? (IP.live ? IP.t : IP.t + (now - IP.tEnd) * IP.sp) : null;
+  if (IP && !IP.live && T > IP.last + ROUTE_HOT) PR.intro = null;
   let list = [...PR.map.values()], fadeA = 1;
   if (!list.length && PR.fade) {
     fadeA = 1 - (now - PR.fade.t0) / ROUTE_FADE;
@@ -1494,9 +1349,11 @@ function drawPathRoutes(ctx) {
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const heads = [];
   for (const r of list) {
-    const t = r.tf ?? now, g = r.t0 ? Math.max(0, Math.min(1, (t - r.t0) / ROUTE_GROW)) : 1;
+    const t = r.tf ?? now, iv = T != null && r.it0 != null;
+    const g = iv ? Math.max(0, Math.min(1, (T - r.it0) / r.idur)) : r.t0 ? Math.max(0, Math.min(1, (t - r.t0) / ROUTE_GROW)) : 1;
+    if (g <= 0) continue;   // d177: дуга заставки ещё не вылетела
     const e = Math.max(0.001, 1 - Math.pow(1 - g, 2.4));
-    const hot = r.t0 ? (g < 1 ? 1 : Math.max(0, 1 - (t - r.t0 - ROUTE_GROW) / ROUTE_HOT)) : 0;   // только что прилетела — ещё горит
+    const hot = iv ? (g < 1 ? 1 : Math.max(0, 1 - (T - r.it0 - r.idur) / ROUTE_HOT)) : r.t0 ? (g < 1 ? 1 : Math.max(0, 1 - (t - r.t0 - ROUTE_GROW) / ROUTE_HOT)) : 0;   // только что прилетела — ещё горит
     const xy = routeXY(r, g < 1 ? Math.round(e * 400) / 400 : 1);
     // v76: штрих — общий с «Планами» (strokeArc), янтарём; «Был»/«Жил» одной толщины.
     // Только что прилетевшая дуга коротко светится, растущая — со светлым «кометным» концом (анимация проигрывания)
@@ -2944,18 +2801,60 @@ function ideaGroups() {
     nc.length ? { title: `Новый континент: ${conts.filter(k => nc.some(c => c.continent === k)).map(k => CONT_SHORT[k]).join(', ')}`, cs: nc } : null].filter(Boolean);
 }
 // v134: блок «Куда ещё»: касание чипа — страна в «Хочу» (тост «Отменить»); нечего предложить — блока нет
+// причина и расстояние для подсказки: «Рядом: Германия, Чехия» / «Впервые Южная Америка» / «Популярное направление»
+function ideaFacts(cat, kind) {
+  const hm = store.data.home, p = wishAnchor(cat);
+  const km = hm && p ? distanceKm(p, hm) : null;
+  let why = '';
+  if (kind === 'near') {
+    const nb = neighbourMap();
+    const by = store.all.filter(c => c.status !== 'wish' && nb.get(c.id)?.has(cat.id)).sort((a, b) => popRank(a) - popRank(b)).map(c => c.name);
+    why = 'Рядом: ' + by.slice(0, 2).join(', ') + (by.length > 2 ? ` и ещё ${by.length - 2}` : '');
+  } else if (kind === 'cont') why = CONT_SHORT[cat.continent] || '';
+  else why = CONT_SHORT[cat.continent] || '';
+  return { km, why };
+}
+function ideaGroupsV2() {
+  const gs = ideaGroups(), out = [];
+  const used = new Set();
+  for (const g of gs) {
+    const near = g.title.startsWith('Соседи');
+    out.push({ key: near ? 'near' : 'cont', title: near ? 'Соседи ваших стран' : 'Новый континент', cs: g.cs });
+    g.cs.forEach(c => used.add(c.id));
+  }
+  const mine = new Set(store.all.map(c => c.id));
+  const pop = TOURISM.map(i => store.byIso.get(i)).filter(c => c && c.un && !mine.has(c.id) && !used.has(c.id)).slice(0, 8);
+  if (pop.length && store.all.length) out.push({ key: 'pop', title: 'Популярное', cs: pop });
+  return out;
+}
+function ideaAdd(cat) {
+  if (store.country(cat.id)) return;
+  haptic(); store.addCountry(cat, 'wish');
+  toastAction(`В планах: ${cat.name}`, 'Отменить', () => { const c = store.country(cat.id); if (c && c.status === 'wish' && !c.cities.length && !c.places.length) store.deleteCountry(cat.id); }, 6000);
+}
+const ideaPlus = (cat) => h('button', { type: 'button', class: 'idea-add', 'aria-label': `${cat.name}: добавить в планы`, onclick: (e) => { e.stopPropagation(); ideaAdd(cat); } }, ico('plus', 16, 2.4));
+// v179 (d177, вариант A): ровный список, как «Хочу поехать»: флаг · название · причина · расстояние · «+»; по 3 в группе, «Ещё N» раскрывает
+const ideasOpen = new Set();
 function ideasBlock() {
-  const gs = ideaGroups(); if (!gs.length) return null;
-  const add = (cat) => {
-    if (store.country(cat.id)) return;
-    haptic(); store.addCountry(cat, 'wish');
-    toastAction(`В планах: ${cat.name}`, 'Отменить', () => { const c = store.country(cat.id); if (c && c.status === 'wish' && !c.cities.length && !c.places.length) store.deleteCountry(cat.id); }, 6000);
-  };
-  return h('div', { class: 'cont-block ideas', role: 'group', 'aria-label': 'Куда ещё' },
-    h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('span', { class: 't' }, 'Куда ещё'), h('span', { class: 'aside' }, 'идеи'))),
-    gs.map(g => [h('div', { class: 'idea-sub' }, g.title),
-      h('div', { class: 'chips idea-chips' }, g.cs.map(cat => h('button', { type: 'button', 'aria-label': `${cat.name}: добавить в планы`, onclick: () => add(cat) },
-        h('span', { class: 'fl' }, flag(cat.iso2)), h('span', { class: 'nm' }, cat.name), h('span', { class: 'pl', 'aria-hidden': 'true' }, ico('plus', 14, 2.6)))))]));
+  const gs = ideaGroupsV2(); if (!gs.length) return null;
+  const blk = h('div', { class: 'cont-block tab-blk ideas-a', role: 'group', 'aria-label': 'Куда ещё' });
+  const draw = () => blk.replaceChildren(
+    h('div', { class: 'sec tab-head' }, h('h2', { class: 'tab-title' }, 'Куда ещё')),
+    ...gs.map(g => {
+      const open = ideasOpen.has(g.key), shown = open ? g.cs : g.cs.slice(0, 3), more = g.cs.length - shown.length;
+      return h('div', { class: 'ia-grp' },
+        h('div', { class: 'ia-h' }, h('span', { class: 'ia-t' }, g.title), h('span', { class: 'ia-n' }, String(g.cs.length))),
+        h('div', { class: 'list' }, shown.map(cat => { const f = ideaFacts(cat, g.key);
+          return h('div', { class: 'row ia-row' },
+            h('span', { class: 'lead fl30' }, flag(cat.iso2)),
+            h('div', { class: 'main' }, h('div', { class: 't tl' }, h('span', { class: 'nm' }, cat.name), f.km != null ? h('span', { class: 'km' }, kmText(f.km)) : null),
+              h('div', { class: 's' }, h('span', { class: 'cl' }, f.why))),
+            ideaPlus(cat)); }),
+          more > 0 || open && g.cs.length > 3 ? h('button', { type: 'button', class: 'row ia-more', onclick: () => { open ? ideasOpen.delete(g.key) : ideasOpen.add(g.key); draw(); } },
+            h('span', { class: 'lead' }), h('span', { class: 'main' }, open ? 'Свернуть' : `Ещё ${more}`)) : null));
+    }));
+  draw();
+  return blk;
 }
 
 // v134: шаг «Города» после «+ Страны» в «Планах» (и из строки «+ Города»): по экрану на страну — «1 из N».
@@ -3103,7 +3002,7 @@ function summaryView() {
   if (tab === 'plans') {
     const wl = store.wishlist;
     // v129: как на «Странах» — заголовок, «+ Страны» и список в одном блоке
-    const wb = h('div', { class: 'cont-block tab-blk' }, tabHead(gw('Хотим поехать', 'Хочу поехать', 'Хочу поехать'), { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
+    const wb = h('div', { class: 'cont-block tab-blk' }, tabHead('Хочу поехать', { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
     main.append(wb);
     // v134: строка — города и расстояние от дома (wishRow); ниже — блок «Куда ещё» (ideasBlock)
     wb.append(...(wl.length ? [h('div', { class: 'list' }, wl.map(c => wishRow(c)))] : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
@@ -3483,8 +3382,13 @@ function modal({ title, label, left = 'Закрыть', right, onRight, full, co
   // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
   setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
   const rbtn = right ? h('button', { class: 'x r', onclick: () => onRight(close) }, right) : h('span', { class: 'x' });
+  // v179 (Роман: «„Паспорт“ одним цветом, „Закрыть“ другим — режет глаз»): left: null — в шапке только заголовок по центру,
+  // сверху ручка; закрывают тап по затемнению, смахивание вниз и Esc; для VoiceOver — невидимая кнопка «Закрыть»
+  const bare = left === null;
   const panel = h('div', { class: 'panel' },
-    h('div', { class: 'mh' }, h('button', { class: 'x', onclick: confirmClose ? () => confirmClose(close) : close }, left), h('h2', null, title), rbtn),
+    bare ? h('div', { class: 'grab', 'aria-hidden': 'true' }) : null,
+    bare ? h('div', { class: 'mh bare' }, h('h2', null, title), h('button', { type: 'button', class: 'sr-only', onclick: soft }, 'Закрыть'))
+      : h('div', { class: 'mh' }, h('button', { class: 'x', onclick: confirmClose ? () => confirmClose(close) : close }, left), h('h2', null, title), rbtn),
     h('div', { class: 'mb' }, content));
   const born = performance.now();
   root.append(h('div', { class: 'scrim', onclick: () => { if (performance.now() - born > 450) soft(); } }), panel);
@@ -3497,6 +3401,7 @@ function modal({ title, label, left = 'Закрыть', right, onRight, full, co
 // Горизонтальные ленты (фото, чипы), поля ввода и списки, прокрученные вниз, жест не перехватывает.
 function swipeToClose(panel, close) {
   let st = null;
+  const scrim = panel.previousElementSibling && panel.previousElementSibling.classList.contains('scrim') ? panel.previousElementSibling : null;
   const scrolled = (el) => { for (; el && el !== panel; el = el.parentElement) if (el.scrollTop > 0) return true; return false; };
   panel.addEventListener('touchstart', (e) => {
     st = null;
@@ -3513,15 +3418,21 @@ function swipeToClose(panel, close) {
       if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
       if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) { st = null; return; }
       st.on = true; panel.style.transition = 'none';
+      if (scrim) scrim.style.transition = 'none';
     }
     e.preventDefault();
     st.dy = Math.max(0, dy);
+    // v179: скорость — по последним ~100 мс (быстрый короткий взмах тоже закрывает)
+    const now = performance.now(); st.v = (st.dy - (st.ly ?? 0)) / Math.max(1, now - (st.lt ?? st.t)) * 0.6 + (st.v || 0) * 0.4; st.ly = st.dy; st.lt = now;
     panel.style.transform = `translateY(${st.dy}px)`;
+    if (scrim) scrim.style.opacity = String(Math.max(0.15, 1 - st.dy / Math.max(1, panel.offsetHeight)));   // затемнение светлеет вслед за пальцем
   }, { passive: false });
+  // отпустили дальше ~100 px или быстро вниз — окно уезжает; иначе пружиной на место (переход панели; «уменьшение движения» — сразу)
   const end = () => {
     if (!st || !st.on) { st = null; return; }
-    const v = st.dy / Math.max(1, performance.now() - st.t), go = st.dy > 120 || (st.dy > 40 && v > 0.5);
+    const go = st.dy > 100 || (st.dy > 24 && (st.v || 0) > 0.5);
     panel.style.transition = ''; panel.style.transform = '';
+    if (scrim) { scrim.style.transition = ''; scrim.style.opacity = ''; }
     st = null;
     if (go) close();
   };
@@ -4294,7 +4205,7 @@ function openManyCountries(status = 'visited') {
 // ——— 11А: первый запуск — «Где ваш дом?» и «я или мы» в одном окне, один раз (флаг introAsked в данных)
 let askedThisRun = false;   // v74: «Пара вопросов» — не чаще раза за запуск
 // v164 (Роман): «Пропустить» в «Паре вопросов» — больше не спрашиваем (раньше окно возвращалось на каждом запуске);
-// подписи тогда нейтральные («Были», «Жили»). Выбрать можно в «Личной информации» → «Как подписывать»
+// подписи тогда нейтральные («Были», «Жили»). Выбрать можно в Настройках: карандаш у имени → «Был / Была» (v179)
 const ASK_SKIP_KEY = 'world-ask-skip';
 const askSkipped = () => { try { return localStorage.getItem(ASK_SKIP_KEY) === '1'; } catch { return false; } };
 const needsAsk = () => store.needsIntro || (!store.data.gender && !askedThisRun && !askSkipped());
@@ -4645,6 +4556,7 @@ async function earthSnapshot({ vivid = false } = {}) {
     };
   } catch { return null; }
 }
+const PASS_HINT = 'Сохраните в\u00A0«Фото» или отправьте в\u00A0чат';
 function openPassport() {
   if (!store.countryCount) { toast('Сначала добавьте страны'); return; }
   const prev = h('div', { class: 'share-prev card' });
@@ -4661,9 +4573,11 @@ function openPassport() {
     } catch (e) { console.warn(e); if (!cards.card) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить паспорт. Попробуйте ещё раз')); }
   };
   // v48: имя задаётся в Профиле (плитка «Имя»), здесь — только паспорт и «Поделиться»
-  const m = modal({ title: 'Паспорт', full: true, onClose: () => freeCanvas(cards.card), content: [prev,
-    h('button', { class: 'btn pass-share', onclick: () => shareCanvas(cards.card, 'world-passport.png', 'World') }, icon('share'), 'Поделиться')] });
-  m.root.classList.add('pass');   // v63: паспорт на всю высоту окна, «Поделиться» прижата к низу
+  // v179 (d177, вариант B): шторка по высоте картинки — ручка, «Паспорт», картинка, сразу под ней «Поделиться» и подсказка
+  const m = modal({ title: 'Паспорт', left: null, onClose: () => freeCanvas(cards.card), content: [prev,
+    h('button', { class: 'btn pass-share', onclick: () => shareCanvas(cards.card, 'world-passport.png', 'World') }, icon('share'), 'Поделиться'),
+    h('p', { class: 'pass-cap' }, PASS_HINT)] });
+  m.root.classList.add('pass');
   draw();
 }
 function openCountryShare(c) {
@@ -4678,7 +4592,7 @@ function openCountryShare(c) {
 }
 
 // ——— v166: «Итоги года» (выбор Романа — вариант Б «Открытка сразу», дизайн des163). Вход — строка в Профиле с 1 декабря
-// по 31 января (в январе — итоги прошлого года); экран — картинка «Мои 2026», одна строка и «Поделиться», переключатель годов.
+// по 31 января (в январе — итоги прошлого года); экран — картинка «Итоги года» (v179: карта года), одна строка и «Поделиться», переключатель годов.
 // Всё считается из данных; дат поездок нет (только годы), поэтому «дней в поездках» честно не показываем.
 function yrYear() {
   const d = new Date(), m = d.getMonth();
@@ -4708,7 +4622,7 @@ function yearStats(Y, shallow = false) {
   const before = new Set(store.counted.filter(c => pathFirst(c) && pathFirst(c) < Y).map(c => c.continent));
   const newCont = [...new Set(newC.map(c => c.continent))].filter(k => k && !before.has(k));
   const realCities = cities.filter(p => !p.cap);
-  const st = { year: Y, home, trips, newC, cities: realCities.length ? realCities : cities, cityN: realCities.length, km, far, newCont };
+  const st = { year: Y, home, trips, newC, cities: realCities.length ? realCities : cities, allPts: cities, cityN: realCities.length, km, far, newCont };
   if (!shallow) st.prev = yearStats(Y - 1, true);
   return st;
 }
@@ -4749,32 +4663,31 @@ function yrEmpty(s, close) {
     h('button', { class: 'btn yr-acc', onclick: () => { close(); setTimeout(() => openAdd({}), 320); } }, ico('pin', 18), `Отметить поездку ${s.year}`),
     wish ? h('button', { class: 'btn secondary', onclick: () => { close(); setTimeout(() => openTab('plans'), 320); } }, ico('flag', 18), `В планах ${yrN(wish, 'страна', 'страны', 'стран')} — выбрать на ${s.year + 1}`) : null);
 }
-// открытка «Мои 2026» 1000×1520
-async function makeYearCard(s) {
-  const photo = await earthSnapshot({ vivid: true });   // v166: яркая Земля, как у паспорта
-  return yearCard({ stats: s, store, rings: globe.hi || globe.lo, photo, acc: yrAcc() });
+// картинка «Итоги года» 1000×1520 (v179, d179 вариант B «Карта года»): своя плоская карта, снимок Земли не нужен
+function makeYearCard(s) {
+  return yearCard({ stats: s, store, rings: globe.hi || globe.lo, acc: yrAcc() });
 }
-// экран — это и есть картинка «Мои 2026»; под ней одна строка и «Поделиться»
+// экран — это и есть картинка «Итоги года»; под ней «Поделиться» и строка сравнения с прошлым годом
 function openYear(Y0) {
   let cv = null, m, cur = Y0;
   // v176 (выбор Романа): в пустой год сразу открывается последний год с новыми странами; переключатель годов остаётся
   const alt = yearStats(Y0, true).trips.length ? null : yrLastNew(Y0);
-  const top = h('div', { class: 'yr-btop' }), prev = h('div', { class: 'share-prev card' }), line = h('div', { class: 'yr-bline' });
-  const btn = h('button', { class: 'btn yr-acc', onclick: () => shareCanvas(cv, `world-${cur}.png`, `Мои ${cur}`) }, icon('share'), 'Поделиться');
+  // v179: окно — как «Паспорт» (шторка по высоте картинки, без «Закрыть»); подсказка под кнопкой — сравнение с прошлым годом
+  const top = h('div', { class: 'yr-btop' }), prev = h('div', { class: 'share-prev card' }), line = h('p', { class: 'pass-cap yr-bline' });
+  const btn = h('button', { class: 'btn pass-share', onclick: () => shareCanvas(cv, `world-${cur}.png`, `Итоги ${cur}`) }, icon('share'), 'Поделиться');
   const draw = (Y) => {
     cur = Y; freeCanvas(cv); cv = null;
     const s = yearStats(Y);
-    m.root.querySelector('.mh h2').textContent = `Мои ${Y}`;
     const seg = yrSeg(yrYear() || Y0, Y, draw, alt);
     top.replaceChildren(...[seg].filter(Boolean));
     if (!s.trips.length) { prev.replaceChildren(yrEmpty(s, m.close)); line.replaceChildren(); btn.hidden = true; m.root.classList.add('yr-b-empty'); return; }
     m.root.classList.remove('yr-b-empty'); btn.hidden = false;
     prev.replaceChildren(h('div', { class: 'loading' }, 'Готовим открытку…'));
     const cmp = yrCompare(s);
-    line.replaceChildren(cmp || (s.far ? `Дальше всего — ${s.far.name}` : ''));
+    line.replaceChildren(cmp || (s.far ? `Дальше всего — ${s.far.name}` : PASS_HINT));
     makeYearCard(s).then(c => { if (cur !== Y) { freeCanvas(c); return; } cv = c; prev.replaceChildren(c); revealCard(c); }).catch(e => { console.warn(e); prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить открытку')); });
   };
-  m = modal({ title: `Мои ${Y0}`, full: true, onClose: () => freeCanvas(cv), content: [top, prev, line, btn] });
+  m = modal({ title: 'Итоги года', left: null, onClose: () => freeCanvas(cv), content: [top, prev, btn, line] });
   m.root.classList.add('pass', 'yr-b');
   draw(alt ?? Y0);
 }
@@ -4796,26 +4709,27 @@ function restoreReason(e) {
   if (n === 'DataError' || n === 'SecurityError') return 'Файл копии повреждён';
   return 'Не удалось восстановить копию';
 }
-// v48: плитка Профиля «Имя» — имя для паспорта путешественника
+// v48: имя для паспорта путешественника. v179 («Личной информации» больше нет): в той же шторке — «Был / Была»
+// (то же поле, что «Как подписывать»: до выбора не выделено ничего, подписи нейтральные) и сноска «Всё необязательно…»
 function openNameEditor() {
   const input = h('input', { value: store.data.ownerName || '', placeholder: 'Например, Роман', autocomplete: 'name', enterkeyhint: 'done', maxlength: 60 });
-  const save = (close) => { store.setOwnerName(input.value.trim()); close(); renderSheet(); };
-  const m = modal({ title: 'Имя', left: 'Отмена', right: 'Готово', onRight: save, isDirty: () => input.value.trim() !== (store.data.ownerName || '').trim(),
-    content: [labeled('Ваше имя', input)] });   // v95: без подсказки под полем
+  let g = store.data.gender === 'm' || store.data.gender === 'f' ? store.data.gender : null;
+  const g0 = g;
+  const seg = h('div', { class: 'seg two view-toggle name-g', role: 'radiogroup', 'aria-label': 'Как подписывать страны' });
+  const drawG = () => seg.replaceChildren(...[['m', 'Был'], ['f', 'Была']].map(([k, t]) =>
+    h('button', { type: 'button', role: 'radio', 'aria-checked': g === k ? 'true' : 'false', class: g === k ? 'on' : '', onclick: () => { if (g === k) return; g = k; haptic(); drawG(); } }, t)));
+  drawG();
+  const save = (close) => {
+    store.setOwnerName(input.value.trim());
+    if (g !== g0) store.setGender(g);
+    close(); renderSheet(); renderProfile();
+  };
+  const m = modal({ title: 'Имя', left: 'Отмена', right: 'Готово', onRight: save, isDirty: () => input.value.trim() !== (store.data.ownerName || '').trim() || g !== g0,
+    content: [labeled('Ваше имя', input),
+      h('div', { class: 'name-gf' }, h('div', { class: 'name-gl', 'aria-hidden': 'true' }, 'Как подписывать страны'), seg),
+      h('div', { class: 'note name-note' }, 'Всё необязательно. Хранится только на\u00A0этом телефоне и\u00A0в\u00A0вашей копии, никуда не\u00A0публикуется.')] });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(m.close); } });
   setTimeout(() => { try { input.focus({ preventScroll: true }); } catch { } }, 420);
-}
-// v48: плитка Профиля «Пол» — от него формы «Был», «Была» или «Были»
-function openGenderPicker() {
-  const seg = h('div', { class: 'seg two gender', role: 'radiogroup', 'aria-label': 'Как подписывать' });
-  const draw = () => seg.replaceChildren(...[['m', 'Я\u00A0— был'], ['f', 'Я\u00A0— была']].map(([k, t]) => {
-    const on = store.data.gender === k;   // v74: до выбора не отмечено ничего
-    return h('button', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', class: on ? 'on' : '',
-      onclick: () => { if (on) return; store.setGender(k); haptic(); draw(); renderSheet(); toast(k === 'f' ? 'Теперь: «Была», «Хочу»' : 'Теперь: «Был», «Хочу»'); } }, on ? ico('check', 16, 2.8) : null, t);
-  }));
-  draw();
-  modal({ title: 'Как подписывать', right: 'Готово', onRight: (close) => close(),
-    content: [h('div', { class: 'note', style: 'padding-top:0' }, 'Так подписаны страны: «Был» или\u00A0«Была».'), seg] });
 }
 // v48: перед восстановлением из файла — копия текущих данных. Молча писать в «Файлы» iPhone не даёт,
 // поэтому копию отдаём так же, как кнопка «Сохранить копию» (окно «Поделиться» или загрузка), и только потом восстанавливаем.
@@ -4923,14 +4837,14 @@ async function restoreFromFile(f, after = () => {}) {
 // v91 (решение Романа): без заголовков разделов — группы разделены отступом, как в Настройках iPhone;
 // копия, восстановление и удаление — на вложенном экране «Данные» (ui.profPage = 'data'), меню вкладок на месте
 function renderProfile() {
-  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records' || pg === 'me';
-  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : pg === 'me' ? meContent() : profileContent()).flat().filter(Boolean)));
+  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records';
+  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : profileContent()).flat().filter(Boolean)));
   el.scrollTop = st;
 }
-// v105: «Где я жил» вложен в «Личную информацию» (me → homes): прокрутка запоминается для каждого уровня
+// вложенный экран Настроек (data, homes, records): прокрутка запоминается для каждого уровня
 function openProfPage(page) {
   haptic();
-  const deeper = page && (!ui.profPage || (ui.profPage === 'me' && page === 'homes'));
+  const deeper = page && !ui.profPage;
   ui.profScrolls = ui.profScrolls || {};
   if (deeper) ui.profScrolls[ui.profPage || 'root'] = $('#profile').scrollTop;
   ui.profPage = page; renderProfile();
@@ -5111,14 +5025,16 @@ function avatarCrop(src, onDone, onClose) {
   requestAnimationFrame(() => { root.classList.add('show'); bar.querySelector('.avc-done').focus({ preventScroll: true }); });
 }
 // v108: экран «Настройки»: аватар 96 по центру, имя, подстрока; ниже — группы строк с плитками.
-// Содержимое прежнее (решение Романа «всё как есть»): Поделиться паспортом, Личная информация, Рекорды, Данные, На экран «Домой»
+// Содержимое прежнее (решение Романа «всё как есть»): Поделиться паспортом, «Где я жил», Рекорды, Данные, На экран «Домой»
 function settingsHead() {
   const n = store.countryCount, y0 = travelSince();
   const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
   const sub = n && y0 ? `путешествую с\u00A0${y0}` : hasAv ? null : 'Нажмите на кружок, чтобы добавить фото';
   return h('div', { class: 'set-head' },
     h('button', { class: 'av-btn', onclick: avatarTap, 'aria-label': hasAv ? 'Фото профиля' : 'Добавить фото профиля' }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
-    h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor, 'aria-label': nm ? `Имя: ${nm}. Изменить` : 'Как вас зовут? Указать имя' }, nm || [ico('plus', 16, 2.4), 'Указать имя']),   // v176: «+ Указать имя» — капсула-кнопка
+    // v176: «+ Указать имя» — капсула-кнопка; v179: рядом с именем — карандаш (видно, что имя можно изменить)
+    h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor, 'aria-label': nm ? `Имя: ${nm}. Изменить` : 'Как вас зовут? Указать имя' },
+      nm ? [h('span', { class: 'nm-t' }, nm), h('span', { class: 'nm-ed', 'aria-hidden': 'true', html: lineSvg('pencil', 18, 2.2) })] : [ico('plus', 16, 2.4), 'Указать имя']),
     sub ? h('div', { class: 'sub' }, sub) : null);
 }
 function profileContent() {
@@ -5129,7 +5045,10 @@ function profileContent() {
     settingsHead(),
     h('div', { class: 'list prof-rows' }, share, yearTile()),
     h('div', { class: 'list prof-rows' },
-      profTile('me', 'Личная информация', null, () => openProfPage('me'), { cls: 'prof-me' }),
+      // v179: «Личной информации» больше нет (фото — кружок в шапке, имя и «Был / Была» — карандаш у имени);
+      // «Где я жил» — пока строкой здесь, справа «Москва · ещё 5»
+      (() => { const hs = homesOrdered();
+        return profTile('home', homesTitle(), hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : 'Добавить', () => openProfPage('homes'), { cls: 'prof-homes' + (hs.length ? '' : ' ask') }); })(),
       n ? (() => { const k = myRecords().reduce((s, g) => s + g[1].length, 0);
         return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })() : null),
     h('div', { class: 'list prof-rows' }, lookTile(),
@@ -5328,7 +5247,7 @@ function homesContent() {
       h('span', { class: 'chev', html: svg.chev })); };
   return [
     h('div', { class: 'sub-head' },
-      backBtn(() => openProfPage('me')),   // v105: «Где я жил» — внутри «Личной информации»
+      backBtn(() => openProfPage(null)),
       h('h2', { class: 'tab-title' }, homesTitle())),
     hs.length ? h('div', { class: 'list prof-rows homes-list' }, hs.map(row)) : null,
     h('div', { class: 'list prof-rows' }, h('button', { class: 'row prof-row add-home', onclick: addHomeCity },
@@ -5417,42 +5336,9 @@ function openHomeEditor(x0, isNew = false) {
       isNew ? null : h('button', { class: 'btn secondary danger del-home', onclick: () => confirmBox(`Удалить «${x0.city}» из «${homesTitle()}»?`, 'Страна и её города останутся.', 'Удалить', () => { m.close(); store.deleteHome(x0.id); toast('Удалено: ' + x0.city); }) }, 'Удалить из истории'),
     ] });
 }
-// ——— v105 (решение Романа): «Личная информация» — вложенный экран Профиля: фото, имя, пол; где родился и дата рождения
-// (необязательные); «Где я жил» (вложенный экран). Пустое — приглашение «Добавить» янтарём, не ошибка. Всё хранится
-// только на телефоне и в копии
+// ——— место рождения (v105; v163 — убрано из Настроек, осталось строкой в карточке страны и в «Рекордах»)
 const bornTitle = () => gw('Где я родился', 'Где я родился', 'Где я родилась');
 const bornWord = () => gw('Родились', 'Родился', 'Родилась');
-// на 320 px заполненное значение не помещается справа от названия — там оно второй строкой под названием (.me-sub)
-function meTile(k, title, value, onclick, cls, valNode) {
-  const empty = value == null, row = profTile(k, title, empty ? 'Добавить' : value, onclick, { cls: cls + (empty ? ' ask' : ''), valNode });
-  if (!empty) row.querySelector('.main').append(h('div', { class: 'me-sub', 'aria-hidden': 'true' }, valNode ? valNode.map(n => typeof n === 'string' ? n : n.cloneNode(true)) : value));
-  return row;
-}
-function meContent() {
-  const nm = (store.data.ownerName || '').trim(), g = store.data.gender, b = store.born, bd = store.birth;
-  const hs = homesOrdered();
-  const hasAv = !!photos.avatarURL();
-  const bk = b && b.iso2 && store.byIso.get(b.iso2);
-  const photoRow = h('button', { class: 'row prof-row me-photo' + (hasAv ? '' : ' ask'), onclick: avatarTap, 'aria-label': hasAv ? 'Фото профиля. Изменить' : 'Фото профиля. Добавить' },
-    h('span', { class: 'lead' }, avatarEl(32)),
-    h('div', { class: 'main' }, h('div', { class: 't' }, 'Фото')),
-    h('span', { class: 'val' }, hasAv ? 'Изменить' : 'Добавить'),
-    h('span', { class: 'chev', html: svg.chev }));
-  return [
-    h('div', { class: 'sub-head' },
-      backBtn(() => openProfPage(null)),
-      h('h2', { class: 'tab-title' }, 'Личная информация')),
-    h('div', { class: 'list prof-rows me-rows' },
-      photoRow,
-      meTile('name', 'Имя', nm || null, openNameEditor, 'me-name'),
-      g ? meTile('gender', 'Как подписывать', g === 'f' ? 'Я\u00A0— была' : 'Я\u00A0— был', openGenderPicker, 'me-gender') : profTile('gender', 'Как подписывать', 'Выбрать', openGenderPicker, { cls: 'me-gender ask' }),
-      // v163 (Роман): «Где я родился» и «Дата рождения» убраны из «Личной информации» (данные в копии не трогаем)
-      // v178 (Роман): «Где я жил» — в той же карточке, что фото, имя и подпись (одна карточка, сноска под ней)
-      // v100: история домов (нынешний и прошлые), справа «Москва · ещё 2»; v105 — здесь, а не в Профиле
-      meTile('home', homesTitle(), hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : null, () => openProfPage('homes'), 'prof-homes')),
-    h('div', { class: 'note prof-note' }, 'Всё необязательно. Хранится только на этом телефоне и в вашей копии, никуда не публикуется.'),
-  ];
-}
 // где родился: город — тот же поиск, что у «Где я жил»; страна становится «Был». Есть — меню «Изменить город / Убрать»
 function openBornEditor() {
   const pick = () => openAdd({ mode: 'home', title: bornTitle(), note: 'Найдите город, где вы родились.', onHome: pt => {
