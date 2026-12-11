@@ -313,7 +313,7 @@ function passG2(ctx, d, globe, soft = false) {
   const addr = 'World — карта путешествий · romanastval-collab.github.io/travelglobe';
   const fc = flagCells(d.flags.length, PW - 82, 3 * 72);
   const N = Math.min(1180 + PEX, PH - 26 - fc.rows * fc.cell - 64), dy = N - 1180 - PEX;   // под флагами — строка адреса
-  const gx = PGX, gy = 650 + PEX * 0.55, gR = PGR;
+  const gx = PGX, gy = 710 + PEX * 0.55, gR = PGR;   // v170 (Роман): шар ниже на 60 — наверху больше места
   pshadow(ctx, N, soft); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   let g = ctx.createLinearGradient(0, 0, 0, PH);
   g.addColorStop(0, '#1A2032'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
