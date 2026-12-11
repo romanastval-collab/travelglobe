@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '180';
+const VERSION = '181';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2176,6 +2176,7 @@ function pathView() {
     h('div', null, h('div', { class: 't' }, `${P.undated.length} ${plural(P.undated.length, 'страна', 'страны', 'стран')} без года`),
       h('div', { class: 's' }, `${P.undated.slice(0, 3).map(c => c.name).join(', ')}${P.undated.length > 3 ? ' и ещё ' + (P.undated.length - 3) : ''} — загорятся в конце`))));
   const tap = (y) => () => { haptic(); pick(y); flyToYear(); };
+  let anyMove = false;
   const rib = h('div', { class: 'ribbon' }, h('div', { class: 'spine', 'aria-hidden': 'true' }));
   for (let y = P.Y0; y <= P.Y1; y++) {
     const a = P.byYear.get(y);
@@ -2187,13 +2188,29 @@ function pathView() {
       rows.push({ el, y0: y, y1: e }); rib.append(el); y = e; continue;
     }
     // v178 (Роман): только страны — флаг + название неразрывной парой (.fn); строки городов под странами больше нет
+    const moves = [];
     const names = h('span', { class: 'cs' }, ...a.map(c => { const hm = store.homesIn(c.id).find(x => x.from === y);
+      const lv = hm ? (homeIsNow(hm) ? 'живу здесь' : hm.to ? `${gw('жили', 'жил', 'жила')} до ${hm.to}` : `${gw('жили', 'жил', 'жила')} здесь`) : '';
+      if (hm) moves.push(`${hm.city}, ${lv}`);
       return h('span', { class: 'cn' }, h('span', { class: 'fn' }, h('span', { class: 'fl' }, flag(c.iso2)), c.name),
-        hm ? h('span', { class: 'lv' }, homeIsNow(hm) ? ` · живу здесь` : hm.to ? ` · ${gw('жили', 'жил', 'жила')} до ${hm.to}` : ` · ${gw('жили', 'жил', 'жила')} здесь`) : null); }));
-    const el = h('button', { class: 'yr-row', onclick: tap(y) }, h('span', { class: 'y' }, String(y)), h('span', { class: 'node' }),
-      h('span', { class: 'what' }, names));
+        hm ? h('span', { class: 'lv' }, ` · ${lv}`) : null); }));
+    // v181 (Роман, «Где я жил» — вариант 1): строка переезда (узел дома, «жил до …») открывает «Где я жил»; справа — шеврон
+    const el = moves.length
+      ? h('button', { class: 'yr-row moved', onclick: openPathHomes, 'aria-label': `${homesTitle()}: ${y}, ${moves.join('; ')}` }, h('span', { class: 'y' }, String(y)), h('span', { class: 'node home' }),
+        h('span', { class: 'what' }, names), h('span', { class: 'chev', 'aria-hidden': 'true', html: svg.chev }))
+      : h('button', { class: 'yr-row', onclick: tap(y) }, h('span', { class: 'y' }, String(y)), h('span', { class: 'node' }),
+        h('span', { class: 'what' }, names));
+    if (moves.length) anyMove = true;
     rows.push({ el, y0: y, y1: y }); rib.append(el);
   }
+  // v181: дома нет — в конце одна строка «+ Указать дом» (выбор дома); дома есть, но ни одного переезда в ленте не видно
+  // (дом без года) — строка «Где я жил», чтобы экран переездов не потерялся (из Настроек строки больше нет)
+  if (!store.homes.length && !store.data.home) rib.append(h('button', { class: 'yr-row add-home-row', onclick: () => openAdd({ mode: 'home' }), 'aria-label': 'Указать дом' },
+    h('span', { class: 'y' }), h('span', { class: 'node' }), h('span', { class: 'what' }, h('span', { class: 'cs' }, ico('plus', 15, 2.4), 'Указать дом'))));
+  else if (!anyMove) { const hs = homesOrdered(), t = hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : store.data.home.name;
+    rib.append(h('button', { class: 'yr-row moved', onclick: openPathHomes, 'aria-label': `${homesTitle()}: ${t}` },
+      h('span', { class: 'y' }), h('span', { class: 'node home' }), h('span', { class: 'what' }, h('span', { class: 'cs' }, homesTitle(), h('span', { class: 'lv' }, ` · ${t}`))),
+      h('span', { class: 'chev', 'aria-hidden': 'true', html: svg.chev }))); }
   // v121 (Роман: «„Хочу“ нужно убрать в „Год за годом“»): строки планов в конце ленты больше нет — только годы
   // v112: подсказки «нажмите год — глобус покажет его» нет (просьба Романа)
   wrap.append(h('div', { class: 'path-block path-years' }, h('div', { class: 'path-h' }, h('h3', null, 'Год за годом')), rib));
@@ -2207,6 +2224,7 @@ function pathSelect(id) {
   if (!pathState) return;
   if (pathPlaying) { pathRun++; pathPlaying = false; freezePathRoutes(); }
   const was = pathState.sel;
+  ui.pathHomes = false;   // v181: тап по стране на глобусе — из «Где я жил» к стране
   pathState = { ...pathState, sel: id || null };
   if (id) haptic();
   syncGlobe(); renderSheet();
@@ -2247,6 +2265,20 @@ function pathCountryView(c) {
   wrap.append(h('div', { class: 'path-h' }, h('h3', null, p ? 'Жизнь и поездки' : n > 1 ? `${n} ${plural(n, 'поездка', 'поездки', 'поездок')}` : 'Поездка'), h('span', null, 'дуга — из нынешнего дома')), rib);
   return wrap;
 }
+// v181 (Роман, «Где я жил» — вариант 1): экран переездов открывается из «Года за годом» (строки в Настройках больше нет);
+// это тот же экран, в шторке «Пути»: «‹» и жест от левого края возвращают в «Путь» на прежнее место ленты
+function openPathHomes() {
+  haptic();
+  if (pathPlaying) { pathRun++; pathPlaying = false; freezePathRoutes(); }
+  ui.pathScroll = $('#sheet-body').scrollTop; ui.pathSnap = sheet.snap;
+  ui.pathHomes = true; renderSheet(); $('#sheet-body').scrollTop = 0;
+  if (sheet.snap !== 'full') snapTo('full');
+}
+function closePathHomes() {
+  haptic();
+  ui.pathHomes = false; renderSheet(); $('#sheet-body').scrollTop = ui.pathScroll || 0;
+  if (ui.pathSnap && ui.pathSnap !== sheet.snap) snapTo(ui.pathSnap);
+}
 function stopPath() { pathRun++; pathPlaying = false; pathState = null; syncGlobe(); renderStats(); }
 // v58: закрыть страну («×», удаление) — как повторное касание: камера к общему виду, шапка и «+» возвращаются.
 // В «Планах» select(null) сам ведёт камеру к дому и маршрутам
@@ -2255,6 +2287,7 @@ function closeCountry() {
   flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
 }
 function select(id, city = null) {
+  if (id) ui.pathHomes = false;
   if (pathState && id) stopPath();
   const changed = ui.selected !== id;
   // v54: в «Планах» закрыли страну — глобус возвращается к дому и маршрутам (раньше оставался на стране)
@@ -2635,7 +2668,8 @@ function renderSheet() {
   const x = c && ui.cityView && store.city(c.id, ui.cityView);
   body.replaceChildren(x ? cityView(c, x) : c ? countryView(c) : summaryView());
   body.scrollTop = st;
-  sheetMotion(x ? 2 : c ? 1 : 0, c ? c.id + '|' + (x ? x.name : '') : '');
+  const ph = !c && ui.tab === 'years' && ui.pathHomes;   // v181: «Где я жил» из «Пути» — уровень глубже, как страна
+  sheetMotion(x ? 2 : c || ph ? 1 : 0, c ? c.id + '|' + (x ? x.name : '') : ph ? 'homes' : '');
   // содержимое поменялось — пересчитать верхнюю точку шторки; если шторка поднята до верха, подстроить её
   fitFull();
   if ((sheet.snap === 'full' || sheet.snap === 'mid') && !sheet.dragging && !sheet.animating && Math.abs(sheet.y - sheet.snaps[sheet.snap]) > 1) snapTo(sheet.snap);
@@ -2713,7 +2747,8 @@ function openTab(k) {
   const fromProfile = ui.tab === 'profile';
   // app-review №1: у каждой вкладки своя прокрутка (раньше при смене вкладки список всегда начинался сверху)
   if (REV && ui.tab !== k && !ui.selected && !ui.profPage) ui.scrollMem[ui.tab] = (ui.tab === 'profile' ? $('#profile') : $('#sheet-body'))?.scrollTop || 0;
-  if (ui.tab !== k) ui.profPage = null;   // v91: вложенный экран «Данные» — только пока открыт Профиль
+  if (ui.tab === k && ui.pathHomes) { closePathHomes(); return; }   // v181: повторное касание «Пути» — из «Где я жил» назад
+  if (ui.tab !== k) { ui.profPage = null; ui.pathHomes = false; }   // v91: вложенный экран «Данные» — только пока открыт Профиль
   ui.tab = k;
   if (globe && globe.dropMode !== (k === 'countries' && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
   else if (globe) { syncHomes(); globe.dirty = true; }   // v96: бывшие дома — на «Странах», в «Планах» — нет
@@ -2956,6 +2991,7 @@ function summaryView() {
   }
   const tab = ui.tab || 'countries';
 
+  if (tab === 'years' && ui.pathHomes) { main.append(h('div', { class: 'prof prof-sub path-homes' }, ...homesContent(closePathHomes).filter(Boolean))); return main; }
   if (tab === 'years') { main.append(pathState && pathState.sel && store.country(pathState.sel) ? pathCountryView(store.country(pathState.sel)) : pathView()); return main; }
 
   if (tab === 'countries') {
@@ -4292,7 +4328,7 @@ function openFirstRun() {
         show(all, all.length ? '' : 'Ничего не нашлось. Попробуйте по-английски');
       } catch (e) {
         if (my !== seq || e?.name === 'AbortError') return;
-        show(own, e?.code === 'offline' ? 'Нет интернета\u00A0— дом можно указать потом в Настройках' : 'Поиск сейчас не отвечает\u00A0— дом можно указать потом в Настройках');
+        show(own, e?.code === 'offline' ? 'Нет интернета\u00A0— дом можно указать потом во\u00A0вкладке «Путь»' : 'Поиск сейчас не отвечает\u00A0— дом можно указать потом во\u00A0вкладке «Путь»');
       }
     }, 300);
   };
@@ -4318,7 +4354,7 @@ function openFirstRun() {
   const m = modal({ title: 'Пара вопросов', left: 'Пропустить', right: 'Готово', onRight: (close) => { if (gender) close(); else toast('Выберите: «Я\u00A0— был» или\u00A0«Я\u00A0— была»'); }, onClose: finish,
     content: [
       sec('Где ваш дом?'),
-      h('div', { class: 'note', style: 'padding-top:0' }, 'От дома считаем расстояния до ваших городов. Можно пропустить и указать потом в Настройках.'),
+      h('div', { class: 'note', style: 'padding-top:0' }, 'От дома считаем расстояния до ваших городов. Можно пропустить и\u00A0указать потом во\u00A0вкладке «Путь».'),
       box, results, chosen,
       sec('Как подписывать?'),
       h('div', { class: 'note', style: 'padding-top:0' }, 'Так будут подписаны страны: «Был» или\u00A0«Была». Можно поменять в\u00A0Настройках.'),
@@ -4681,7 +4717,7 @@ function yrEmpty(s, close) {
     h('button', { class: 'btn yr-acc', onclick: () => { close(); setTimeout(() => openAdd({}), 320); } }, ico('pin', 18), `Отметить поездку ${s.year}`),
     wish ? h('button', { class: 'btn secondary', onclick: () => { close(); setTimeout(() => openTab('plans'), 320); } }, ico('flag', 18), `В планах ${yrN(wish, 'страна', 'страны', 'стран')} — выбрать на ${s.year + 1}`) : null);
 }
-// картинка «Итоги года» 1000×1520 (v179, d179 вариант B «Карта года»): своя плоская карта, снимок Земли не нужен
+// картинка «Итоги года» 1000×1520 (v179 «Карта года»; v181 — d180 вариант A: без «впервые», без вуалей, раскладка 1…20 стран)
 function makeYearCard(s) {
   return yearCard({ stats: s, store, rings: globe.hi || globe.lo, acc: yrAcc() });
 }
@@ -5043,7 +5079,7 @@ function avatarCrop(src, onDone, onClose) {
   requestAnimationFrame(() => { root.classList.add('show'); bar.querySelector('.avc-done').focus({ preventScroll: true }); });
 }
 // v108: экран «Настройки»: аватар 96 по центру, имя, подстрока; ниже — группы строк с плитками.
-// Содержимое прежнее (решение Романа «всё как есть»): Поделиться паспортом, «Где я жил», Рекорды, Данные, На экран «Домой»
+// Содержимое прежнее (решение Романа «всё как есть»): Поделиться паспортом, Рекорды, Данные, На экран «Домой» (v181: «Где я жил» — в «Пути»)
 function settingsHead() {
   const n = store.countryCount, y0 = travelSince();
   const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
@@ -5062,13 +5098,11 @@ function profileContent() {
   return [
     settingsHead(),
     h('div', { class: 'list prof-rows' }, share, yearTile()),
-    h('div', { class: 'list prof-rows' },
-      // v179: «Личной информации» больше нет (фото — кружок в шапке, имя и «Был / Была» — карандаш у имени);
-      // «Где я жил» — пока строкой здесь, справа «Москва · ещё 5»
-      (() => { const hs = homesOrdered();
-        return profTile('home', homesTitle(), hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : 'Добавить', () => openProfPage('homes'), { cls: 'prof-homes' + (hs.length ? '' : ' ask') }); })(),
-      n ? (() => { const k = myRecords().reduce((s, g) => s + g[1].length, 0);
-        return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })() : null),
+    // v179: «Личной информации» больше нет (фото — кружок в шапке, имя и «Был / Была» — карандаш у имени);
+    // v181 (Роман, вариант 1): строки «Где я жил» здесь нет — экран открывается из «Пути» («Год за годом», строка переезда)
+    n ? h('div', { class: 'list prof-rows' },
+      (() => { const k = myRecords().reduce((s, g) => s + g[1].length, 0);
+        return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })()) : null,
     h('div', { class: 'list prof-rows' }, lookTile(),
       profTile('intro', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', 'B'); } catch { } location.reload(); })),
     h('div', { class: 'list prof-rows' },
@@ -5256,7 +5290,7 @@ function addHomeCity() {
   openAdd({ mode: 'home', title: 'Новый город', note: `Город, где вы ${gw('жили', 'жили', 'жили')} или живёте сейчас.`, onHome: pt =>
     setTimeout(() => openHomeEditor({ city: pt.name, lat: pt.lat, lon: pt.lon, iso2: pt.iso2 || '', from: null, ...(store.currentHome ? {} : { to: null }) }, true), 200) });
 }
-function homesContent() {
+function homesContent(back = () => openProfPage(null)) {
   const hs = homesOrdered();
   const row = (x) => { const k = x.iso2 && store.byIso.get(x.iso2);
     return h('button', { class: 'row home-row', onclick: () => openHomeEditor(x), 'aria-label': `${x.city}, ${homeRange(x).replace(/\u00A0/g, ' ')}` },
@@ -5265,7 +5299,7 @@ function homesContent() {
       h('span', { class: 'chev', html: svg.chev })); };
   return [
     h('div', { class: 'sub-head' },
-      backBtn(() => openProfPage(null)),
+      backBtn(back),
       h('h2', { class: 'tab-title' }, homesTitle())),
     hs.length ? h('div', { class: 'list prof-rows homes-list' }, hs.map(row)) : null,
     h('div', { class: 'list prof-rows' }, h('button', { class: 'row prof-row add-home', onclick: addHomeCity },

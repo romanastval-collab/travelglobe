@@ -795,6 +795,12 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .path-country .ch .s { color: var(--ink-2); }
 /* v94: узел «Жил / Переезд» — маленький янтарный маяк, как дом на глобусе «Пути» (песочный кант, ночной ореол) */
 .yr-row .node.home { width: 11px; height: 11px; margin-top: 7px; background: var(--amber-ink); box-shadow: 0 0 0 1.5px var(--sand), 0 0 0 4px var(--night-0); }
+/* v181: строка переезда открывает «Где я жил» — справа шеврон (ink-3); «+ Указать дом» — янтарём, как «Добавить город» */
+.yr-row.moved { grid-template-columns: 58px 22px minmax(0, 1fr) 20px; }
+.yr-row.moved .chev { align-self: center; justify-self: end; display: inline-flex; margin-right: 6px; color: var(--ink-3); }
+.yr-row.add-home-row .cs { display: inline-flex; align-items: center; gap: 6px; color: var(--amber-ink); font-weight: 600; }
+.yr-row.add-home-row .node { background: var(--slate); width: 5px; height: 5px; }
+.path-homes { padding-top: 6px; }
 .path-country .pc-open { width: 100%; margin: 4px 0 2px; }
 #stats .facts b.end { margin-right: 0; }
 
