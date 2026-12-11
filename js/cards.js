@@ -406,7 +406,7 @@ function arcPts(a, b, view, geo, turn = 0) {
 // v166: линия тоньше; у дома дуги начинаются не из одной точки, а с кольца вокруг пина — концы не сходятся в жгут
 function passRoutes(ctx, d, gx, gy, gR) {
   const P = (q) => [gx + gR * q[0], gy - gR * q[1]];
-  const hp = d.homeXY ? P(d.homeXY) : null, GAP = 26;
+  const hp = d.homeXY ? P(d.homeXY) : null, GAP = 0;   // v169 (Роман): дуги начинаются от самого дома
   const segs = [];
   for (const a of d.arcs) {
     let cur = null;
@@ -419,9 +419,9 @@ function passRoutes(ctx, d, gx, gy, gR) {
   const stroke = (w, col, alpha = 1) => { ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.strokeStyle = col; for (const s of segs) { if (s.length < 2) continue; ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]); ctx.stroke(); } };
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // v168 (Роман: «дуги сильно тоньше, чтобы были менее заметны»): тонкая линия, лёгкая подложка и едва заметное свечение
-  stroke(3.4, 'rgba(6,10,24,0.32)');
-  stroke(6, d.route, 0.08);
-  stroke(1.5, d.route, 0.9);
+  stroke(5, 'rgba(6,10,24,0.4)');
+  stroke(9, d.route, 0.1);
+  stroke(2.6, d.route);   // v169 (Роман: «дуг совсем не видно — чуть больше»)
   ctx.globalAlpha = 1;
   for (const q of d.pins) { const [x, y] = P(q); cityDot(ctx, x, y, 4, 1.8); }
   if (hp) {   // дом — точка отправления дуг: пин крупнее, в кайме цветом маршрутов
