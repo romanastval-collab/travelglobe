@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '179';
+const VERSION = '180';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -46,27 +46,36 @@ const ico = (name, size = 18, w) => h('span', { style: 'display:inline-flex', ht
 // в левом верхнем углу, без подложки и без слова: значок 30 px, зона касания 44×44, цвет заголовков (песок)
 const backBtn = (onclick) => { edgeBack.init(); return h('button', { class: 'backlink', onclick, 'aria-label': 'Назад' }, ico('back', 30, 2.2)); };
 // v105 (просьба Романа): «смахнуть назад», как в iOS — на каждом экране со стрелкой «назад» (общий компонент backBtn).
-// Свайп вправо от левого края (старт в первых 24 px): экран едет за пальцем; отпустили дальше 80 px или быстрым фликом —
-// возврат (тот же клик по стрелке), иначе экран откатывается. Жест берётся, только если палец пошёл скорее вбок, чем вверх-вниз,
-// и только внутри экрана со стрелкой (глобус, шторка, окна не трогаются); горизонтальные ленты внутри экрана после захвата
-// не прокручиваются. «Уменьшение движения» — экран не едет и не анимируется, возврат по тем же порогам
+// Свайп вправо от левого края (старт в первых 24 px): экран едет за пальцем и темнеет; отпустили дальше 35 % ширины или быстрым
+// фликом — возврат (тот же клик по стрелке), иначе экран пружиной откатывается. Жест берётся, только если палец пошёл скорее вбок,
+// чем вверх-вниз, и только внутри экрана со стрелкой (глобус и окна не трогаются); горизонтальные ленты внутри экрана после захвата
+// не прокручиваются. «Уменьшение движения» — экран не едет и не анимируется, возврат по тем же порогам.
+// v180 (Роман: «смахивание из „Оформления“ не работает»): то же на шторке «Оформление» (её «‹» — .lk-back: назад в «Вид глобуса»
+// или закрыть); прежний экран после возврата въезжает слева
 const edgeBack = {
-  EDGE: 24, DIST: 80, FLICK: 0.5,
+  EDGE: 24, PART: 0.35, FLICK: 0.5,
   init() {
     if (this.on) return; this.on = true;
     let g = null;
     const panelOf = (btn) => btn.closest('#profile .prof') || btn.closest('#sheet-body > *');
     const findBack = (t) => {
-      if (document.querySelector('#modals > *, .av-crop')) return null;   // открыто окно или кадрирование — жеста нет
+      if (document.querySelector('.av-crop')) return null;   // кадрирование аватара — жеста нет
+      const ms = document.querySelectorAll('#modals > *');
+      if (ms.length) {   // открыто окно: жест только на «Оформлении», если оно верхнее и у него видна «‹»
+        const m = ms[ms.length - 1], b = m.classList.contains('look') && m.classList.contains('show') && m.querySelector('.lk-back:not([hidden])'), p = b && m.querySelector('.panel');
+        return p && p.contains(t) ? { b, p, look: true } : null;
+      }
       for (const b of document.querySelectorAll('.backlink')) {
         const p = b.offsetParent && panelOf(b), scr = b.closest('#profile, #sheet-body');   // поля экрана у края — тоже его
         if (p && scr && scr.contains(t)) return { b, p };
       }
       return null;
     };
+    const clear = (p) => { p.style.transition = ''; p.style.transform = ''; p.style.opacity = ''; p.style.filter = ''; };
     const reset = (p, anim) => {
-      if (anim && !rm()) { p.style.transition = 'transform .22s var(--ease), opacity .22s var(--ease)'; setTimeout(() => { p.style.transition = ''; }, 240); }
-      p.style.transform = ''; p.style.opacity = '';
+      if (anim && !rm()) { p.style.transition = 'transform .3s cubic-bezier(.2, .9, .3, 1.15), filter .3s var(--ease)'; setTimeout(() => { if (!g || g.p !== p) p.style.transition = ''; }, 320); }
+      else p.style.transition = '';
+      p.style.transform = ''; p.style.filter = '';
     };
     addEventListener('touchstart', (e) => {
       g = null;
@@ -74,7 +83,7 @@ const edgeBack = {
       const t = e.touches[0];
       if (t.clientX > this.EDGE) return;
       const f = findBack(e.target); if (!f) return;
-      g = { ...f, x: t.clientX, y: t.clientY, t0: performance.now(), lock: 0, dx: 0, v: 0, lt: performance.now(), lx: t.clientX };
+      g = { ...f, x: t.clientX, y: t.clientY, lock: 0, dx: 0, v: 0, lt: e.timeStamp || performance.now(), lx: t.clientX };
     }, { passive: true, capture: true });
     addEventListener('touchmove', (e) => {
       if (!g || e.touches.length !== 1) return;
@@ -83,22 +92,30 @@ const edgeBack = {
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         g.lock = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 1 : -1;
         if (g.lock < 0) { g = null; return; }
+        g.p.classList.remove('enter');   // анимация въезда (fill: both) держит transform — иначе экран не поедет за пальцем
       }
       e.preventDefault(); e.stopPropagation();
-      const now = performance.now(); g.v = (t.clientX - g.lx) / Math.max(1, now - g.lt); g.lt = now; g.lx = t.clientX;
+      const now = e.timeStamp || performance.now(), v = (t.clientX - g.lx) / Math.max(1, now - g.lt); g.v = v * 0.6 + g.v * 0.4; g.lt = now; g.lx = t.clientX;
       g.dx = Math.max(0, dx);
-      if (!rm()) { g.p.style.transition = 'none'; g.p.style.transform = `translateX(${g.dx}px)`; g.p.style.opacity = String(1 - Math.min(0.35, g.dx / innerWidth * 0.5)); }
+      if (!rm()) { g.p.style.transition = 'none'; g.p.style.transform = `translateX(${g.dx}px)`; g.p.style.filter = `brightness(${(1 - Math.min(0.45, g.dx / innerWidth * 0.6)).toFixed(3)})`; }   // темнеет, но не просвечивает (под шторкой — меню вкладок)
     }, { passive: false, capture: true });
     const end = () => {
       if (!g) return;
-      const { b, p, dx, v, lock } = g; g = null;
+      const { b, p, dx, v, lock, look } = g; g = null;
       if (lock !== 1) return;
-      if (dx > this.DIST || (v > this.FLICK && dx > 24)) {
+      if (dx > innerWidth * this.PART || (v > this.FLICK && dx > 24)) {
         haptic();
-        if (rm()) { reset(p); b.click(); return; }
-        p.style.transition = 'transform .18s var(--ease), opacity .18s var(--ease)';
-        p.style.transform = `translateX(${innerWidth}px)`; p.style.opacity = '0';
-        setTimeout(() => { p.style.transition = ''; b.click(); if (p.isConnected) reset(p); }, 180);
+        const after = () => {
+          b.click();
+          if (look) {   // «Оформление»: либо шторка стала «Видом глобуса» (въезжает слева), либо закрылась
+            if (lookUI.root && lookUI.panel === p) { clear(p); if (!rm() && p.animate) p.animate([{ opacity: 0, transform: 'translateX(-30%)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: A_OUT }); }
+            // шторка закрылась — так и остаётся за правым краем, пока не удалится
+          } else if (p.isConnected) clear(p);
+        };
+        if (rm()) { clear(p); after(); return; }
+        p.style.transition = 'transform .2s var(--ease), filter .2s var(--ease)';
+        p.style.transform = `translateX(${innerWidth}px)`; p.style.filter = 'brightness(.55)';
+        setTimeout(after, 200);
       } else reset(p, true);
     };
     addEventListener('touchend', end, { capture: true });
@@ -902,6 +919,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
   if (ui.tab === 'profile') syncGlobe();   // v131: глобус «Стран» (globeTab)
   applyGlobeLayout();
   swipeToClose(panel, back);
+  edgeBack.init();   // v180: смахивание от левого края = «‹» (только когда «‹» видна — в «Оформлении»)
   if (kind === 'map') { const hm = store.data.home; if (hm && hm.lon != null) flyTo(hm.lon, clampLat(hm.lat), Math.min(globe.k, 1.4)); }
   globe.dirty = true;
   if (instant) { root.classList.add('instant', 'show'); lookUI.shown = true; requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('instant'))); }
