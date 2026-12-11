@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '163';
+const VERSION = '164';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2196,10 +2196,14 @@ function pathView() {
   const setPlaying = (v) => { pathPlaying = v; play.innerHTML = v ? PAUSE_SVG : PLAY_SVG; play.setAttribute('aria-label', v ? 'Пауза' : 'Проиграть путь'); };
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   let yi = P.Y0, ei = 0;
+  // v158: темп «Пути»: первые 3 страны — спокойно, дальше ×0,7; страна уже в кадре — без перелёта (только загорается)
+  const PACE = { fly: 1000, hold: 550, ramp: 3, fast: 0.6 };
+  const inView = (fit, k) => { const q = globe.project(fit.lon, fit.lat); if (!q || !q.visible) return false; const l = globeLayout(sheet.y); return Math.hypot(q.x - l.cx, q.y - l.cy) < availHalf() * 0.7 && Math.abs(Math.log(k / globe.k)) < 0.35; };
+  let played = 0;
   const finale = () => { show(P.Y1, null, true); flyOverview(); };
   const run = async () => {
     const my = ++pathRun;
-    if (yi === P.Y0 && ei === 0) { show(P.Y0 - 1); await wait(300); }
+    if (yi === P.Y0 && ei === 0) { played = 0; show(P.Y0 - 1); await wait(300); }
     for (; yi <= P.Y1; yi++, ei = 0) {
       const evs = P.byYear.get(yi) || [];
       if (!evs.length) { show(yi); await wait(fast.has(yi) ? 50 : 160); if (my !== pathRun) return; continue; }   // v106: долгие паузы — бегом
@@ -2210,11 +2214,13 @@ function pathView() {
         { // v65: с маршрутами в кадр берётся и начало дуги (дом или предыдущая страна) — видно, откуда она вылетает
           const from = pathRoutes.on ? (store.data.home || P.dated[P.dated.indexOf(c) - 1]?.cities[0]) : null;
           const fit = globe.fitFor((globe.hi || globe.lo).get(c.id) || [], from ? [...c.cities, from] : c.cities);   // умеренное приближение: видно соседей
-          if (fit) flyTo(fit.lon, Math.max(-40, Math.min(60, fit.lat)), Math.max(1.1, Math.min(3.2, zoomForRadius(Math.max(fit.rad * 1.6, 0.12), globe.baseR, availHalf())))); }
-        await wait(anim ? Math.min(1600, anim.dur) : 900);
+          const kk = fit && Math.max(1.1, Math.min(3.2, zoomForRadius(Math.max(fit.rad * 1.6, 0.12), globe.baseR, availHalf())));
+          if (fit && !inView(fit, kk)) flyTo(fit.lon, Math.max(-40, Math.min(60, fit.lat)), kk, Math.round(PACE.fly * (played < PACE.ramp ? 1 : PACE.fast))); }
+        const sp = played++ < PACE.ramp ? 1 : PACE.fast;
+        await wait(anim ? anim.dur : 250 * sp);
         if (my !== pathRun) return;
         show(yi, c); haptic();
-        await wait(1000);
+        await wait(PACE.hold * sp);
         if (my !== pathRun) return;
       }
     }
@@ -2678,7 +2684,7 @@ function statsPlans(el) {
   return true;
 }
 // слова по полу из Профиля: множественное (пара, «вы») / мужской / женский
-const gw = (pl, m, f) => store.data.gender === 'f' ? f : m;   // v67: приложение личное — всегда «я»
+const gw = (pl, m, f) => store.data.gender === 'f' ? f : store.data.gender === 'm' ? m : askSkipped() ? pl : m;   // v164: пропустили вопрос — нейтрально   // v67: приложение личное — всегда «я»
 // статус страны словами (для экранного диктора и ярлыков)
 const statusWord = (c) => c.status === 'wish' ? gw('хотим поехать', 'хочу поехать', 'хочу поехать') : gw('были', 'был', 'была');
 let sheetHold = 0;   // v138: смена темы на заставке — шторка (спрятана) перерисуется отдельной задачей, не в кадре перехода
@@ -4187,7 +4193,11 @@ function openManyCountries(status = 'visited') {
 
 // ——— 11А: первый запуск — «Где ваш дом?» и «я или мы» в одном окне, один раз (флаг introAsked в данных)
 let askedThisRun = false;   // v74: «Пара вопросов» — не чаще раза за запуск
-const needsAsk = () => store.needsIntro || (!store.data.gender && !askedThisRun);
+// v164 (Роман): «Пропустить» в «Паре вопросов» — больше не спрашиваем (раньше окно возвращалось на каждом запуске);
+// подписи тогда нейтральные («Были», «Жили»). Выбрать можно в «Личной информации» → «Как подписывать»
+const ASK_SKIP_KEY = 'world-ask-skip';
+const askSkipped = () => { try { return localStorage.getItem(ASK_SKIP_KEY) === '1'; } catch { return false; } };
+const needsAsk = () => store.needsIntro || (!store.data.gender && !askedThisRun && !askSkipped());
 function maybeFirstRun() {
   // «Пара вопросов» — пока не выбран пол (v74: выбор обязателен; закрыли — спросим при следующем открытии);
   // подсказка «На экран „Домой“» — после неё (или сразу, если вопросы уже были)
@@ -4271,6 +4281,7 @@ function openFirstRun() {
     if (saved) return; saved = true; clearTimeout(tm); ac?.abort();
     if (home && home !== home0) store.setHome(home);   // v100: дом — запись «сейчас» в истории домов (data.home — её копия)
     if (gender) { store.data.gender = gender; applyGender(gender); }
+    else { try { localStorage.setItem(ASK_SKIP_KEY, '1'); } catch { } renderSheet(); }   // v164: пропустили — больше не спрашиваем
     store.setIntroAsked();      // сохраняет всё разом и перерисовывает глобус (розовая точка — только если дом выбран)
     if (home && home !== home0) toast('Дом: ' + home.name);
     maybeInstallHint();
@@ -4495,12 +4506,15 @@ function openViewer(list, index) {
 }
 
 // ——— поделиться
+const APP_URL = 'https://romanastval-collab.github.io/travelglobe/';
 async function shareCanvas(canvas, filename, title) {
   if (!canvas) { toast('Карточка ещё готовится'); return; }
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
   const file = new File([blob], filename, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title }); } catch { }
+    // v164 (Роман): к картинке — ссылка на приложение, чтобы получатель знал, где взять World
+    const text = 'Моя карта путешествий в World — ' + APP_URL;
+    try { await navigator.share({ files: [file], title, text }); } catch { }
   } else {
     const u = URL.createObjectURL(blob); h('a', { href: u, download: filename }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
   }
