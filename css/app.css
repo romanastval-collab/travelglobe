@@ -1337,3 +1337,7 @@ button.row:active, .flag-grid button:active, .many-grid button:active, .seg butt
 html.reload #splash .wm { visibility: hidden; }
 html.reload-light #splash::before { background: linear-gradient(180deg, #C3D8F0 0%, #9DC5EF 34%, #BAD7F5 70%, #CFE6FA 100%); }
 html.reload #splash.hide { transition: opacity .2s var(--ease); }
+/* v163 (Роман): годы в ленте «Год за годом» не переносятся («1993–06» в одну строку) — колонка годов шире, линия правее */
+.yr-row { grid-template-columns: 74px 22px minmax(0, 1fr); }
+.yr-row .y { white-space: nowrap; }
+.ribbon .spine { left: 84px; }

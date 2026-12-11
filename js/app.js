@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '162';
+const VERSION = '163';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3060,7 +3060,7 @@ function countryView(c) {
         // v100: страна, где был дом, всегда «Был» — дом правится в Профиле («Где я жил»)
         if (homesHere.length) { toast(`Здесь ${homeIsNow(homesHere[homesHere.length - 1]) ? 'ваш дом' : 'был ваш дом'}\u00A0— страна остаётся в\u00A0«${STATUS.visited.title}». Дома\u00A0— в\u00A0Настройках, «Личная информация»`, 4500); return; }
         // v105: страна рождения — тоже всегда «Был»
-        if (store.bornIn(c.id)) { toast(`Здесь вы родились\u00A0— страна остаётся в\u00A0«${STATUS.visited.title}». Место рождения\u00A0— в\u00A0Настройках, «Личная информация»`, 4500); return; }
+        if (store.bornIn(c.id)) { toast(`Здесь вы родились\u00A0— страна остаётся в\u00A0«${STATUS.visited.title}»`, 4500); return; }
         const n = c.cities.length;
         confirmBox('Перенести в\u00A0планы?', n ? `${n}\u00A0${plural(n, 'город', 'города', 'городов')} не\u00A0${n % 10 === 1 && n % 100 !== 11 ? 'будет' : 'будут'} учитываться в\u00A0подсчёте.` : `«${c.name}» не\u00A0будет учитываться в\u00A0подсчёте.`, 'Перенести в\u00A0планы', () => { haptic(); store.setStatus(c.id, 'wish'); });
         return;
@@ -5166,13 +5166,11 @@ function meContent() {
       photoRow,
       meTile('name', 'Имя', nm || null, openNameEditor, 'me-name'),
       g ? meTile('gender', 'Как подписывать', g === 'f' ? 'Я\u00A0— была' : 'Я\u00A0— был', openGenderPicker, 'me-gender') : profTile('gender', 'Как подписывать', 'Выбрать', openGenderPicker, { cls: 'me-gender ask' })),
-    h('div', { class: 'list prof-rows me-rows' },
-      meTile('born', bornTitle(), b ? b.city : null, openBornEditor, 'me-born', b && bk ? [h('span', { class: 'fl' }, flag(b.iso2) + ' '), b.city] : null),
-      meTile('birthday', 'Дата рождения', bd ? fmtPDate(bd) : null, openBirthEditor, 'me-birth')),
+    // v163 (Роман): «Где я родился» и «Дата рождения» убраны из «Личной информации» (данные в копии не трогаем)
     h('div', { class: 'list prof-rows me-rows' },
       // v100: история домов (нынешний и прошлые), справа «Москва · ещё 2»; v105 — здесь, а не в Профиле
       meTile('home', homesTitle(), hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : null, () => openProfPage('homes'), 'prof-homes')),
-    h('div', { class: 'note prof-note' }, 'Всё необязательно. Хранится только на этом телефоне и в вашей копии, никуда не публикуется. Страна, где вы родились, считается посещённой.'),
+    h('div', { class: 'note prof-note' }, 'Всё необязательно. Хранится только на этом телефоне и в вашей копии, никуда не публикуется.'),
   ];
 }
 // где родился: город — тот же поиск, что у «Где я жил»; страна становится «Был». Есть — меню «Изменить город / Убрать»
