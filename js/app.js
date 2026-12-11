@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '160';
+const VERSION = '161';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -220,7 +220,7 @@ async function boot() {
   const introP = runIntro().catch(() => {});
   introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
   introP.then(() => { endNight(); if (earth) earth.hold(false); });
-  if (THEME_RELOAD === 'look') introP.then(() => openLook('style'));   // v157: вернуть «Оформление» после перезапуска   // v138: тема пользователя — и если заставка оборвалась. v135: страховка — снимки не остаются придержанными, если заставка оборвалась
+  // v158: «Оформление» после перезапуска открывает сама заставка (runIntro), до того как погаснет   // v157: вернуть «Оформление» после перезапуска   // v138: тема пользователя — и если заставка оборвалась. v135: страховка — снимки не остаются придержанными, если заставка оборвалась
 
   // подробные границы — не обязательны. v89: разбираем их после заставки, когда шторка выехала (≈1 с), — не во время «World»
   // v135: и скачиваем их тоже после заставки — разбор 0,85 МБ JSON в главном потоке попадал на её первые кадры
@@ -477,6 +477,9 @@ const IT_S = { END: 1950, M0: 1250, M1: 1500 };   // «Коротко»: дуг�
 const seg01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const eOut = (x, p = 3) => 1 - Math.pow(1 - x, p);
 const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+// v158: cubic-bezier как в CSS (решатель делением пополам, 20 шагов — точность 1e-6)
+const bezier = (x1, y1, x2, y2) => (x) => { let lo = 0, hi = 1, t = x; for (let i = 0; i < 20; i++) { t = (lo + hi) / 2; const xt = ((1 - 3 * x2 + 3 * x1) * t + (3 * x2 - 6 * x1)) * t * t + 3 * x1 * t; if (xt < x) lo = t; else hi = t; } return ((1 - 3 * y2 + 3 * y1) * t + (3 * y2 - 6 * y1)) * t * t + 3 * y1 * t; };
+const eCam = bezier(0.32, 0.72, 0, 1);   // --ease-drawer (iOS): короткий разгон, долгое торможение
 function drawSunrise(ctx, t, dpr) {
   const R = globe.R, cx = globe.cx, cy = globe.cy;
   const sunA = -Math.PI / 2 + 0.62 - 0.1 * eOut(seg01(t, 0, 2250));
@@ -703,7 +706,7 @@ async function runIntro() {
         // v149 (Роман): «World» — пока Земля большая; гаснет, как только она начинает уменьшаться
         if (wm && !done) { const wa = 1 - eOut(seg01(t, short ? 0 : it.M0, short ? 450 : it.M0 + 450)); wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
         if (t >= hd && !shown) { shown = true; document.body.classList.remove('intro'); }
-        if (t >= hd && !counted && INTRO_AT == null) { counted = true; statsShown = false; renderStats(); }
+        if (t >= hd && !counted && INTRO_AT == null) { counted = true; statsShown = !!THEME_RELOAD; renderStats(); }   // v158: после смены темы — без набега
         if (INTRO_AT != null || t < it.M1) requestAnimationFrame(step); else res();
       };
       requestAnimationFrame(step);
@@ -711,7 +714,7 @@ async function runIntro() {
     if (earth) { earth.sunrise = null; earth.release('night2k'); earth.hold(false); }
     day.done();
     sp.classList.add('hide');
-    if (!counted) { statsShown = false; renderStats(); }
+    if (!counted) { statsShown = !!THEME_RELOAD; renderStats(); }
   }
   introRunning = false; spinSince = performance.now();   // v158: 30 с самовращения — после заставки
   revealPathRoutes();   // v115: дуги «Стран» — после заставки (на ней свои маршруты, drawIntroArcs), проявляются за ROUTE_FADE
@@ -724,8 +727,14 @@ async function runIntro() {
   // pinIntro.tail доводит недопроявленные и сам снимается
   if (globe.pinIntro && !globe.pinIntro.tail) globe.pinIntro = null;
   if (reduce) { statsShown = true; renderStats(); }
-  snapTo(target);                                       // шторка с плитками выезжает в хвосте заставки (до 4,5 с)
-  setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
+  if (THEME_RELOAD) {   // v158: перезапуск после смены темы — тот же экран сразу, под гаснущей заставкой; ничего не выезжает
+    snapTo(target, false); introLayout = null;
+    if (THEME_RELOAD === 'look') openLook('style', { instant: true });
+    applyGlobeLayout(); globe.dirty = true;
+  } else {
+    snapTo(target);                                       // шторка с плитками выезжает в хвосте заставки (до 4,5 с)
+    setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
+  }
   setTimeout(() => sp.remove(), 800);
 }
 
@@ -962,11 +971,11 @@ function fitStyleCam() {
   if (!lookUI.cam) lookUI.cam = { lon: globe.lon0, lat: globe.lat0, k: globe.k };
   const hm = store.data.home, c = hm && hm.lon != null ? hm : { lon: globe.lon0, lat: globe.lat0 }, lat = clampLat(Math.max(-35, Math.min(45, c.lat)));
   // из Настроек глобус был скрыт — сразу на место, без полёта; над картой — короткий перелёт
-  if (ui.tab === 'profile' && !lookUI.shown) { anim = null; inertia = null; spin = null; Object.assign(globe, { lon0: c.lon, lat0: lat, k: 1 }); globe.dirty = true; }
+  if ((ui.tab === 'profile' || lookUI.instant) && !lookUI.shown) { anim = null; inertia = null; spin = null; Object.assign(globe, { lon0: c.lon, lat0: lat, k: 1 }); globe.dirty = true; }
   else flyTo(c.lon, lat, 1, 700);
 }
 // kind: 'map' — кнопка слоёв («Вид глобуса»), 'style' — Настройки → «Оформление» (с любой вкладки — та же шторка над глобусом)
-function openLook(kind = 'map') {
+function openLook(kind = 'map', { instant = false } = {}) {
   if (typeof kind !== 'string') kind = 'map';
   if (lookUI.root) { lookUI.close && lookUI.close(); return; }   // кнопка слоёв — открыть/закрыть
   if (!globe) return;
@@ -1008,7 +1017,7 @@ function openLook(kind = 'map') {
     h('div', { class: 'mh' }, h('span', { class: 'lk-l' }, backB), title, h('span', { class: 'lk-r' }, doneB)),
     body);
   root.append(panel);
-  Object.assign(lookUI, { root, body, panel, close, title, backB, doneB, cam: null, shown: false });
+  Object.assign(lookUI, { root, body, panel, close, title, backB, doneB, cam: null, shown: false, instant });
   $('#modals').append(root);
   setLookKind(kind);
   document.body.classList.add('look-open');
@@ -1018,7 +1027,8 @@ function openLook(kind = 'map') {
   swipeToClose(panel, back);
   if (kind === 'map') { const hm = store.data.home; if (hm && hm.lon != null) flyTo(hm.lon, clampLat(hm.lat), Math.min(globe.k, 1.4)); }
   globe.dirty = true;
-  requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('show'); lookUI.shown = true; }));
+  if (instant) { root.classList.add('instant', 'show'); lookUI.shown = true; requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('instant'))); }
+  else requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('show'); lookUI.shown = true; }));
   // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
   setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
 }
@@ -1721,7 +1731,7 @@ function loop(t) {
     globe.lon0 = spin.from + spin.total * e; globe.dirty = true;
     if (p >= 1) { spin = null; globe.interacting = false; }
   } else if (anim) {
-    const p = Math.min(1, (t - anim.t0) / anim.dur), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    const p = Math.min(1, (t - anim.t0) / anim.dur), e = anim.bump ? eInOut(p) : eCam(p);   // v158: «нырок» — симметрично (вверх-через-вниз), остальное — сразу в путь
     // дальний перелёт с приближенной карты: сначала отдаляемся, поворачиваем на «высоте», потом приближаемся
     const em = anim.bump ? Math.max(0, Math.min(1, (e - 0.18) / 0.64)) : e, ep = anim.bump ? em * em * (3 - 2 * em) : e;
     globe.lon0 = anim.lon[0] + anim.dlon * ep;
@@ -1791,11 +1801,12 @@ function flyTo(lon, lat, k, dur) {
   // иначе приближенная карта «размазывается» на тысячи пикселей в секунду
   const kFit = Math.max(minK(), zoomForRadius(Math.max(0.01, far * 0.6), globe.baseR, availHalf()));
   const kMid = Math.min(globe.k, k, kFit);
-  const bump = far > 0.12 ? Math.max(0, (Math.log(globe.k) + Math.log(k)) / 2 - Math.log(kMid)) : 0;
+  const out = Math.log(globe.k) - Math.log(kMid);   // v158: «нырок» — только если камере правда нужно отдалиться (с обзора k=1 — нет)
+  const bump = far > 0.12 && out > 0.1 ? Math.max(0, (Math.log(globe.k) + Math.log(k)) / 2 - Math.log(kMid)) : 0;
   spin = null;
   anim = {
     // «уменьшение движения»: камера переходит сразу, без полёта
-    t0: performance.now(), dur: rm() ? 1 : dur || Math.min(2000, 900 + far * 250 + 250 * Math.min(2.5, bump)),
+    t0: performance.now(), dur: rm() ? 1 : dur || (bump > 0.05 ? Math.min(1600, 700 + far * 250 + 250 * Math.min(2.5, bump)) : Math.min(1100, 600 + far * 250)),
     lon: [globe.lon0], dlon, lat: [globe.lat0, clampLat(lat)], k: [globe.k, k], bump: bump > 0.05 ? bump : 0, km: kMid,
   };
 }
@@ -2359,6 +2370,7 @@ function setupSheet() {
   const el = $('#sheet'), body = $('#sheet-body');
   let drag = null;
   const onStart = (y, fromBody) => {
+    sheet.animating = false;   // v158: схватили на лету — шторка у пальца, доводка не спорит с ним
     drag = { y0: y, v0: sheet.y, fromBody, active: !fromBody, t: performance.now(), last: y, vel: 0 };
     sheet.dragging = true;
   };
@@ -2385,9 +2397,9 @@ function setupSheet() {
       let best = 'peek', bd = Infinity;
       for (const s of order) { const d = Math.abs(sheet.snaps[s] - v); if (d < bd) { bd = d; best = s; } }
       const wasOpen = sheet.snap !== 'peek';
-      snapTo(best);
       // палец остановился перед отпусканием (>90 мс без движения) — это не смахивание
       const vEnd = performance.now() - drag.t > 90 ? 0 : drag.vel;
+      snapTo(best, true, -vEnd);   // v158: доводка пружиной со скоростью пальца (вниз у пальца — плюс, у шторки — минус)
       if (best === 'peek' && wasOpen) startSpin(vEnd);
     }
     drag = null; sheet.dragging = false;
@@ -2484,17 +2496,27 @@ function fitFull() {
   }
   sheet.snaps.full = f;
 }
-function snapTo(name, animate = true) {
+// v158: пружина доводки после броска — Apple-style { duration: .5, bounce: .2 }: k = (2π/0,5)² ≈ 158, c = 2·0,8·√158 ≈ 20, масса 1
+const SHEET_SPR = { k: 158, c: 20 };
+function snapTo(name, animate = true, v0 = 0) {
   sheet.snap = name;
   fitFull();
   const sb = $('#sheet-body'); if (sb) { if (name === 'peek') sb.setAttribute('inert', ''); else sb.removeAttribute('inert'); }
   if (name === 'peek') { const b = $('#sheet-body'); if (b) b.scrollTop = 0; }
   const target = sheet.snaps[name];
   if (!animate || rm()) { sheet.animating = false; setSheetY(target); pathRedraw?.(); return; }
-  sheet.animating = { from: sheet.y, to: target, t0: performance.now(), dur: 380 };
+  sheet.animating = v0 ? { spring: true, x: sheet.y, v: v0 * 1000, to: target, t: performance.now() } : { from: sheet.y, to: target, t0: performance.now(), dur: 380 };
 }
 function stepSheet(t) {
   const a = sheet.animating;
+  if (a.spring) {
+    for (let s = Math.min(48, t - a.t) / 1000; s > 0; s -= 0.004) { const h = Math.min(0.004, s), acc = -SHEET_SPR.k * (a.x - a.to) - SHEET_SPR.c * a.v; a.v += acc * h; a.x += a.v * h; }
+    a.t = t;
+    const done = Math.abs(a.x - a.to) < 0.5 && Math.abs(a.v) < 20;
+    setSheetY(done ? a.to : Math.max(sheet.snaps.peek - 40, Math.min(sheet.snaps.full + 20, a.x)));
+    if (done) { sheet.animating = false; pathRedraw?.(); }
+    return;
+  }
   const p = Math.min(1, (t - a.t0) / a.dur), e = 1 - Math.pow(1 - p, 3);
   setSheetY(a.from + (a.to - a.from) * e);
   if (p >= 1) { sheet.animating = false; pathRedraw?.(); }   // v109: ползунок «Пути» (v118) — точная ширина после снапа
@@ -3368,7 +3390,7 @@ function modal({ title, label, left = 'Закрыть', right, onRight, full, co
   const prevFocus = document.activeElement;
   const soft = () => { if (confirmClose) { confirmClose(close); return; } if (isDirty && isDirty()) actionSheet('Не сохранять изменения?', [['Не сохранять', close, 'danger discard']], { cancel: 'Продолжить' }); else close(); };
   const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) soft(); };
-  const close = () => { root.classList.remove('show'); setTimeout(() => root.remove(), 380); removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch { } onClose && onClose(); };
+  const close = () => { root.classList.remove('show'); setTimeout(() => root.remove(), 300); removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch { } onClose && onClose(); };
   addEventListener('keydown', onKey);
   // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
   setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);

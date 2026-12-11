@@ -1316,3 +1316,24 @@ html[data-theme=light] body.edge-dim #edge { background-color: #8897AB; }
    У старых установок (страница под часами, --sat > 0) — как в v147 */
 #topbar .acts { top: max(calc(var(--sat) + 5px), 13px); }   /* v152: ниже сплошной полосы 12 px под часами */
 #topbar { padding-top: max(calc(var(--sat) - 1px), 7px); }
+
+/* ——— v161 (навык animate) ——— */
+@media (prefers-reduced-motion: reduce) {   /* «уменьшение движения»: окна проявляются, а не выскакивают (глобальное правило выше гасит всё в 0) */
+  .modal .panel { transform: none; opacity: 0; transition: opacity .2s var(--ease) !important; }
+  .modal.show .panel { opacity: 1; }
+  .modal .scrim { transition: opacity .2s var(--ease) !important; }
+}
+/* окна: закрытие быстрее открытия (420 → 260 мс), та же кривая выхода; «Оформление» — тоже */
+.modal:not(.show) .panel, .modal.look:not(.show) .panel { transition-duration: .26s; }
+.modal:not(.show) .scrim { transition-duration: .2s; }
+.modal.instant .panel, .modal.instant .scrim { transition: none !important; }
+/* нажатие: подсветка — сразу (быстрый тап 50–90 мс), гаснет за .15 с */
+button.row:active, .flag-grid button:active, .many-grid button:active, .seg button:active, .yeargrid button:active, .chips button:active,
+.qy-chips button:active, .prompt-row:active, .years-card:active, .home-line:active, button.yr-row:active, #tiles .tile:active, .sheet-actions .grp button:active { transition-duration: 0s; }
+/* нажатие: широкие кнопки — scale(.97) за 100 мс, отпускание 160 мс */
+.btn, .sec .act { transition: transform .16s var(--ease), opacity .16s var(--ease), background-color .15s; }
+.btn:active, .sec .act:active { transform: scale(.97); transition-duration: .1s; }
+/* перезапуск после смены темы (html.reload — js/boot.js): без «World», фон новой темы, гаснет за 200 мс */
+html.reload #splash .wm { visibility: hidden; }
+html.reload-light #splash::before { background: linear-gradient(180deg, #C3D8F0 0%, #9DC5EF 34%, #BAD7F5 70%, #CFE6FA 100%); }
+html.reload #splash.hide { transition: opacity .2s var(--ease); }
