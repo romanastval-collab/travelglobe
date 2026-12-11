@@ -1437,3 +1437,10 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 
 /* v176: пустой год — «0» обычной строкой вместо огромной серой цифры */
 .yr-empty .yr-zero { font-size: 24px; line-height: 28px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* v177 (Роман: «ночь в паспорте светлее — сделай так же»): небо за глобусом — как в паспорте (cards.js passG2:
+   #1A2032 сверху → #161921 на 42 % → #06070B внизу). Строка часов (#edge) — цвет верха неба, без шва */
+html:not([data-theme=light]) body { background: linear-gradient(180deg, #1A2032 0%, #161921 42%, #06070B 100%) fixed; }
+html:not([data-theme=light]) #edge { background-color: var(--edge-top, #1A2032); }
+html:not([data-theme=light]) body.edge-dim #edge { background-color: #0A0D14; }   /* #1A2032 под затемнением окна rgba(0,0,0,.6) */
+html:not([data-theme=light]) body.on-profile #edge { background-color: var(--night-0); }

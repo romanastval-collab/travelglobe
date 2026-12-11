@@ -360,7 +360,7 @@ function cssVars() {
   // заставка). Раньше в светлой теме здесь ставился 'default': на запуске он не действовал, а светлый фон страницы и color-scheme
   // уже на заставке давали серую полосу под часами. theme-color и color-scheme — по теме (на заставке — ночь)
   const meta = (n, v) => { const m = document.querySelector(`meta[name="${n}"]`); if (m && m.getAttribute('content') !== v) m.setAttribute('content', v); };
-  meta('theme-color', L ? t.night.bgTop : t.night.bg);
+  meta('theme-color', L ? t.night.bgTop : '#1A2032');   // v177: верх неба, как в паспорте
   meta('color-scheme', L ? 'light' : 'dark');
 }
 // v117: своё оформление — до первой отрисовки (заставка уже в выбранных цветах)
