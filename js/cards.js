@@ -473,7 +473,7 @@ export async function passportCard({ store, rings, owner, photo = null, format =
       if (hq[2] < 0.3) continue;
       let sc = 0;
       for (const b of ev) { const q = v(b[0], b[1], b[2]); if (q[2] > 0.15 && Math.abs(q[0]) * PGR < 480 && q[1] * PGR < 520) sc += 1 + 0.2 * q[2]; }   // v168: и в рамке карточки (шар шире неё)
-      sc -= Math.hypot(dlat, dlon) / 1000;
+      sc -= Math.hypot(dlat, dlon) / 1000 + 8 * Math.abs(hq[1] - 0.3) + 4 * Math.abs(hq[0]);   // v171 (Роман): дом — ближе к середине видимой части шара (над числом)
       if (!best || sc > best.sc) best = { sc, lo, la };
     }
     if (best) { lon = best.lo; lat = best.la; }
