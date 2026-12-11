@@ -382,12 +382,18 @@ function gratPath(g, R, cx, cy) {
   return p;
 }
 // шар: ореол, океан, сетка, суша, свои страны, затенение к краю, тонкий контур
+// мягкий ореол шара цветом акцента — «небо» над шаром паспорта; v188: тот же ореол — над картой «Итогов года»
+function passHalo(ctx, acc, gx = PGX, gy = PGY, gR = PGR) {
+  const gr = ctx.createRadialGradient(gx, gy, gR * 0.96, gx, gy, gR * 1.16);
+  gr.addColorStop(0, trgba(acc.base, 0.30)); gr.addColorStop(0.3, trgba(acc.base, 0.10)); gr.addColorStop(1, trgba(acc.base, 0));
+  // только кольцо снаружи шара: внутри радиуса 0,96 градиент залил бы всё цветом первой точки (у паспорта там шар, у «Итогов» — карта)
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gx, gy, gR * 1.16, 0, 7); ctx.arc(gx, gy, gR * 0.96, 0, 7, true); ctx.fill('evenodd');
+}
 function passGlobe(ctx, d, gx, gy, gR, acc) {
   const g = new Globe(document.createElement('canvas'), { maxDpr: 1, decor: false, lon0: d.lon, lat0: d.lat });
   g.resize(1, 1, 0, 0, 1); g.frame();
-  let gr = ctx.createRadialGradient(gx, gy, gR * 0.96, gx, gy, gR * 1.16);   // мягкий ореол цветом акцента
-  gr.addColorStop(0, trgba(acc.base, 0.30)); gr.addColorStop(0.3, trgba(acc.base, 0.10)); gr.addColorStop(1, trgba(acc.base, 0));
-  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gx, gy, gR * 1.16, 0, 7); ctx.fill();
+  passHalo(ctx, acc, gx, gy, gR);
+  let gr;
   ctx.save(); ctx.beginPath(); ctx.arc(gx, gy, gR, 0, 7); ctx.clip();
   ctx.fillStyle = MAPT.sea; ctx.fillRect(gx - gR, gy - gR, 2 * gR, 2 * gR);
   ctx.strokeStyle = MAPT.grid; ctx.lineWidth = 1.5; ctx.stroke(gratPath(g, gR, gx, gy));
@@ -877,25 +883,30 @@ function yrFlag(ctx, iso2, x, y, size) {   // флаг, левый край — 
   ctx.fillText(flag(iso2), x, y); const w = ctx.measureText(flag(iso2)).width; ctx.textBaseline = 'alphabetic'; return w;
 }
 const yrN = (n, a, b, c) => `${n} ${plural(n, a, b, c)}`;
-// плоская карта года (равнопромежуточная с поправкой на широту): видна вся «география года»
-function yrMap(ctx, { stats, store, rings, acc, x, y, w, h }) {
+// плоская карта года (равнопромежуточная с поправкой на широту): видна вся «география года».
+// v188: fit — рамка, куда вписана география года; рисуется весь прямоугольник x, y, w, h (края потом растворяются — yearCard)
+function yrMap(ctx, { stats, store, rings, acc, x, y, w, h, fit = { x, y, w, h } }) {
   const rows = yrRows(stats), pts = rows.flatMap(r => r.pts), home = stats.home;
   const all = [...pts, ...(home ? [home] : [])];
   let lo0 = Math.min(...all.map(p => p.lon)), lo1 = Math.max(...all.map(p => p.lon)), la0 = Math.min(...all.map(p => p.lat)), la1 = Math.max(...all.map(p => p.lat));
   const midLa = Math.max(-60, Math.min(60, (la0 + la1) / 2)), cs = Math.cos(midLa * D2) * 0.85 + 0.15;
-  let dLo = Math.max(40, (lo1 - lo0) * 1.3 + 16), dLa = Math.max(22, (la1 - la0) * 1.3 + 12);
-  const k = Math.min(w / (dLo * cs), h / dLa) * 1; dLo = w / (k * cs); dLa = h / k;
-  const cLo = (lo0 + lo1) / 2, cLa = Math.max(-90 + dLa / 2, Math.min(84 - dLa / 2, (la0 + la1) / 2));
-  const X = (lon) => x + w / 2 + (lon - cLo) * k * cs, Y = (lat) => y + h / 2 - (lat - cLa) * k;
+  const dLo = Math.max(40, (lo1 - lo0) * 1.3 + 16), dLa = Math.max(22, (la1 - la0) * 1.3 + 12);
+  const k = Math.min(fit.w / (dLo * cs), fit.h / dLa), fc = fit.y + fit.h / 2;
+  const cLo = (lo0 + lo1) / 2, cLa = Math.max(-90 + (y + h - fc) / k, Math.min(84 - (fc - y) / k, (la0 + la1) / 2));
+  const X = (lon) => fit.x + fit.w / 2 + (lon - cLo) * k * cs, Y = (lat) => fc - (lat - cLa) * k;
+  const lonAt = (px) => cLo + (px - fit.x - fit.w / 2) / (k * cs), offs = [0];   // карта шире 360° по краям — повтор слева/справа
+  if (lonAt(x) < -180) offs.push(-360); if (lonAt(x + w) > 180) offs.push(360);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = MAPT.sea; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = MAPT.grid; ctx.lineWidth = 1.5;   // сетка меридианов и параллелей каждые 15°
-  for (let l = -180; l <= 180; l += 15) { ctx.beginPath(); ctx.moveTo(X(l), y); ctx.lineTo(X(l), y + h); ctx.stroke(); }
+  for (let l = -540; l <= 540; l += 15) { const gx = X(l); if (gx < x - 2 || gx > x + w + 2) continue; ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke(); }
   for (let l = -75; l <= 75; l += 15) { ctx.beginPath(); ctx.moveTo(x, Y(l)); ctx.lineTo(x + w, Y(l)); ctx.stroke(); }
-  const yr = new Map(rows.map(r => [r.c.id, r.isNew])), mine = new Set(store.counted.map(c => c.id));
+  // v188 (Роман: «те же цвета, что шар паспорта»): суша — MAPT.land, страны года — ownFill (повторные — бледнее), границы и сетка — как на шаре
+  const yr = new Map(rows.map(r => [r.c.id, r.isNew]));
   if (rings) for (const [id, rs] of rings) {
-    const st = yr.has(id) ? (yr.get(id) ? ownFill(acc) : ownFill(acc, 0.5)) : mine.has(id) ? MAPT.land2 : MAPT.land;
+    const st = yr.has(id) ? (yr.get(id) ? ownFill(acc) : ownFill(acc, 0.5)) : MAPT.land;
     ctx.fillStyle = st; ctx.beginPath();
-    for (const r of rs) for (const off of (r.wrap || cLo > 120 ? [0, -360] : [0])) {
+    for (const r of rs) for (const off of (r.wrap && !offs.includes(-360) ? [...offs, -360] : offs)) {
       const f = r.flat; for (let i = 0; i < r.n; i++) { const px = X(f[2 * i] + off), py = Y(f[2 * i + 1]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.closePath();
     }
     ctx.fill();
@@ -971,7 +982,8 @@ function yrCityLines(ctx, cs, maxW, font, maxLines) {
 function yrLayout(ctx, rows, W_, maxH, t) {
   const tries = [];
   // сначала — с городами (название не мельче name−6), потом без городов, потом шире сетка
-  if (t.cit) for (let s = t.name; s >= Math.max(30, t.name - 6); s -= 2) tries.push([t.cols, s, Math.max(28, Math.min(t.cit, Math.round(s * 0.8))), t.cl]);
+  // v188: карта выше — места под список меньше: с городами пробуем и мельче (до name−14), и в меньше строк городов
+  if (t.cit) for (let cl = t.cl; cl >= 1; cl--) for (let s = t.name; s >= Math.max(30, t.name - (cl < t.cl ? 14 : 6)); s -= 2) tries.push([t.cols, s, Math.max(28, Math.min(t.cit, Math.round(s * 0.8))), cl]);
   for (let s = t.name; s >= 30; s -= 2) tries.push([t.cols, s, 0, 0]);
   if (t.cols < 3) tries.push([3, 32, 0, 0], [3, 30, 0, 0]); else tries.push([2, 34, 0, 0], [2, 32, 0, 0], [2, 30, 0, 0]);
   for (const [cols, nameS, citS, cl] of tries) {
@@ -1011,21 +1023,47 @@ function yrGrid(ctx, L, { top, x0 = X0 }) {
     y += rh;
   });
 }
-// «Итоги года» 1000×1520: большой год (своя полоса, без подписи), под ним во всю ширину плоская карта — целиком,
-// без вуалей сверху и снизу; ниже на сплошном фоне — три числа и сетка стран с городами
+// «Итоги года» 1000×1520. v188 (Роман: «карту сделать на весь экран, как шар на паспорте, и верх карточки на итогах года и на паспорте
+// должны быть одинаковые — тот же цвет, те же оттенки»): верх — ровно как у паспорта над шаром (cardBg + ореол шара passHalo);
+// карта — во всю ширину и выше (примерно та же доля картинки, что шар паспорта: сверху от линии шара PGY − PGR), её края растворяются:
+// сверху — в «небо», по бокам — в ночь, снизу — в ночь под числами (как шар паспорта под «34 страны»). Тона — MAPT, как у шара.
+// Крупный год сверху; ниже — три числа и сетка стран (много стран — сетка плотнее, 3 колонки, без городов)
+const YR_MAPT = PGY - PGR;   // верх карты = верх шара паспорта
 export async function yearCard({ stats, store, rings, acc }) {
   await fontsReady();
   const rows = yrRows(stats), N = rows.length, t = YR_TIERS.find(q => N <= q.max);
   const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
-  cardBg(ctx, acc);   // фон, как у паспорта: ночь и едва заметный свет акцента за годом
+  cardBg(ctx, acc);   // фон, как у паспорта: ночь и свет акцента сверху слева
+  passHalo(ctx, acc);   // и ореол шара паспорта: «небо» над картой того же цвета
+  const L = yrLayout(ctx, rows, PW - 2 * X0, N <= 1 ? 300 : N <= 3 ? 380 : N <= 6 ? 390 : 400, t);
+  const gridTop = 1352 - L.h, numY = gridTop - 110;
+  // карта: рисуется от «неба» до чисел; география года вписана в ясную часть (между затуханиями)
+  const mT = YR_MAPT - 70, mB = numY + 20, fT = YR_MAPT + 50, fB = numY - Math.round(t.num * 0.78) - 150;
+  const mc = document.createElement('canvas'); mc.width = PW; mc.height = mB - mT;
+  const mx = mc.getContext('2d'); mx.translate(0, -mT);
+  try { yrMap(mx, { stats, store, rings, acc, x: 0, y: mT, w: PW, h: mB - mT, fit: { x: 110, y: fT, w: PW - 220, h: fB - fT } }); } catch (e) { console.warn(e); }
+  // растворение краёв: маска — сверху 0→1 за 150 px, снизу 1→0 от fB+40 до mB, по бокам — 0→1 за 110 px
+  mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalCompositeOperation = 'destination-in';
+  const H_ = mB - mT, vt = 150 / H_, vb = (fB + 40 - mT) / H_;
+  let g = mx.createLinearGradient(0, 0, 0, H_);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(vt * 0.5, 'rgba(0,0,0,0.55)'); g.addColorStop(vt, 'rgba(0,0,0,1)');
+  g.addColorStop(Math.max(vt, vb), 'rgba(0,0,0,1)'); g.addColorStop(Math.max(vt, vb) + (1 - Math.max(vt, vb)) * 0.5, 'rgba(0,0,0,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  mx.fillStyle = g; mx.fillRect(0, 0, PW, H_);
+  g = mx.createLinearGradient(0, 0, PW, 0);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.11, 'rgba(0,0,0,1)'); g.addColorStop(0.89, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  mx.fillStyle = g; mx.fillRect(0, 0, PW, H_);
+  ctx.drawImage(mc, 0, mT); mc.width = mc.height = 0;
+  // карта гаснет в ночь над числами (как шар паспорта под «34 страны»); ниже — ровная ночь (ореол шара туда не заходит)
+  g = ctx.createLinearGradient(0, fB, 0, mB);
+  g.addColorStop(0, 'rgba(6,7,11,0)'); g.addColorStop(0.5, 'rgba(6,7,11,0.72)'); g.addColorStop(1, 'rgba(6,7,11,0.96)');
+  ctx.fillStyle = g; ctx.fillRect(0, fB, PW, mB - fB);
+  ctx.fillStyle = MAPT.bg; ctx.fillRect(0, mB, PW, PH - mB);
+  // год — поверх растворённого верха карты, с тенью (как «34» паспорта)
   const yb = 58 + Math.round(t.year * 0.74);   // базовая линия года: верх цифр ≈ 58 px от края
+  ctx.save(); ctx.shadowColor = 'rgba(4,5,8,0.85)'; ctx.shadowBlur = 24;
   heroText(ctx, String(stats.year), X0 - 8, yb, t.year, acc);
-  const L = yrLayout(ctx, rows, PW - 2 * X0, N <= 3 ? 430 : N <= 6 ? 470 : 560, t);
-  const gridTop = 1352 - L.h, numY = gridTop - 110, mapY = yb + 40, mapB = numY - Math.round(t.num * 0.78) - 44;
-  ctx.fillStyle = MAPT.bg; ctx.fillRect(0, mapY, PW, PH - mapY);   // под годом — ровная ночь, без света акцента
-  ctx.fillStyle = MAPT.sea; ctx.fillRect(0, mapY, PW, mapB - mapY);   // карта — чёткая полоса во всю ширину
-  try { yrMap(ctx, { stats, store, rings, acc, x: 0, y: mapY, w: PW, h: mapB - mapY }); } catch (e) { console.warn(e); }
   yrNumRow(ctx, yrNums(stats), numY, acc, { size: t.num });
+  ctx.restore();
   yrGrid(ctx, L, { top: gridTop });
   cardFoot(ctx, acc);
   cardEdge(ctx);

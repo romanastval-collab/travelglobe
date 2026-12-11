@@ -689,7 +689,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 
 /* отклик на нажатие (motion.md п.14): у всех кнопок, где его не было. Текстовые — тускнеют, плашки — темнеют до «выбранного» */
 .mh .x:active, .search .clear:active, .link:active, #update-bar:active { opacity: .45; }
-.pp-b:active, .viewer .pill:active { opacity: .6; }
+.viewer .pill:active { opacity: .6; }
 .seg button:active, .yeargrid button:active, .chips button:active, .qy-chips button:active, .many-grid button:active, .prompt-row:active { background-color: var(--night-4); }
 .check-row:active input { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 
@@ -953,9 +953,6 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .path-block { background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--frame); padding: 16px 12px 10px 16px; }
 /* v114: строки «Показать маршруты» больше нет (переключатель — в меню слоёв); «N стран без года» стоит между блоками — отступ 16, как между блоками */
 .path .prompt-row { margin-top: 16px; }
-.path-years { margin-top: 16px; padding: 14px 12px 8px 12px; }
-.path-years .path-h { margin: 0 4px 8px; }
-.path-years .ribbon { margin: 0 -4px 0 -2px; }   /* «1993–97» не прижат к кромке блока */
 
 /* ═══════════ v113: «Страны» — каждый континент в блоке-карточке (вариант Б, решение Романа 8 дек.) ═══════════
    Шапка в одну строку: название слева, справа «22 из 58» (v121: кольца прогресса больше нет — правило .ring ниже нужно таббару).
@@ -1112,33 +1109,6 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 @media (max-width: 359px) { .theme-seg .st { white-space: normal; text-align: center; padding: 0 4px; } }
 @media (max-width: 359px) { .theme-seg button { font-size: 13px; } .acc-grid .sw .sw-dot { width: 32px; height: 32px; } }
 
-/* ═══════════ v118: «Путь» — карточка-плеер вместо лестницы (концепция 3 «Компактный плеер», лаборатория pathlab) ═══════════
-   Блок 1 — низкая карточка (~94 px): строка 1 — крупный год (Manrope 700, 38), флаги стран года и их названия, ⏮ ▶ (44, значки
-   v112, рисунок — акцент темы); строка 2 — «12 из 34» и тонкий ползунок лет (js/app.js рисует в SVG цветами темы). В покое —
-   «Путь по годам» и «34 страны · 🇹🇲 1992 → 🇸🇨 2024», ползунок без бегунка. Блок 2 — «Год за годом», отступ 16 */
-.path-block.path-player { padding: 12px 10px 8px 16px; }
-.pp { font-family: var(--ui); }
-.pp-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.pp-yr { font-size: 38px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--lived); font-variant-numeric: lining-nums tabular-nums; flex: none; }
-.pp-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pp-t { display: flex; gap: 4px; font-size: 22px; line-height: 24px; height: 24px; font-family: -apple-system, "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif; white-space: nowrap; overflow: hidden; }
-.pp-t .f { flex: none; transition: opacity .3s var(--ease); }
-.pp-t .f.air { opacity: .35; }
-.pp-t .more { flex: none; font-family: var(--ui); font-size: 14px; font-weight: 700; color: var(--ink-2); line-height: 24px; padding-left: 2px; }   /* страна ещё «в пути»: флаг бледный, загорится по прилёте */
-.pp-s { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 17px; }
-.pp.rest .pp-yr, .pp.rest .pp-n { display: none; }
-.pp.rest .pp-t { display: block; font-family: var(--ui); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; color: var(--lived); }
-.pp-ctl { display: flex; gap: 8px; flex: none; }
-.pp-b { width: 44px; height: 44px; border-radius: 22px; background: var(--slate); color: var(--accent-ink); display: grid; place-items: center; }
-.pp-b svg { display: block; }
-.pp-row2 { display: flex; align-items: flex-end; gap: 8px; margin-top: 2px; }   /* v122: ползунок со всплесками 44 px — счётчик по линии ползунка */
-.pp-n { font-size: 13px; line-height: 24px; color: var(--ink-2); flex: none; font-variant-numeric: tabular-nums; min-width: 58px; }
-.pp-n b { color: var(--ink); font-weight: 700; }
-.pp-trk { flex: 1; min-width: 0; height: 44px; display: block; touch-action: none; cursor: pointer; }
-.pp-trk:focus { outline: none; }
-.pp-trk:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 8px; }
-@media (max-width: 359px) { .pp-yr { font-size: 32px; } .pp-t { font-size: 17px; gap: 3px; } .pp-row { gap: 10px; } .pp-ctl { gap: 6px; } }
-@media (prefers-reduced-motion: reduce) { .pp-t .f { transition: none; } }
 
 /* ═══════════ v123 (Роман): в шторке «Вид глобуса» выбранный вариант (Маяк/Пин, размеры, формы) залит акцентом — как карточка карты;
    расстояния как на вкладке «Путь»: между блоками 16 px, внутри блока строки через 12 px, плитки через 10 px — отдельными плитками ═══════════ */
@@ -1156,28 +1126,9 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .modal.look .lk-blk .sw-line { margin: 0 -4px; }
 .modal.look .lk-reset { margin-top: 16px; }
 @media (max-width: 359px) { .modal.look .lk-blk { padding: 0 8px 10px; } .modal.look .lk-blk .lk-hd, .modal.look .lk-blk .lk-switch { margin: 0 -8px; } .modal.look .lk-blk .shape-line, .modal.look .lk-seg:not(.mini) { gap: 8px; } }
-/* v124 (Роман): плеер «Пути» — без названий стран, флаги года крупнее (подпись — только «новых стран не было») */
-.pp:not(.rest) .pp-t { font-size: 32px; line-height: 38px; height: 38px; gap: 6px; }
-.pp:not(.rest) .pp-t .more { font-size: 15px; line-height: 38px; }
-.pp:not(.rest) .pp-s:empty { display: none; }
-@media (max-width: 359px) { .pp:not(.rest) .pp-t { font-size: 26px; line-height: 32px; height: 32px; gap: 4px; } .pp:not(.rest) .pp-t .more { line-height: 32px; } }
 /* v125 (Роман: «кружочек цвета — белым контуром, акцентом не красить»): выбранный цвет — без заливки плитки, белое кольцо вокруг кружка */
 .modal.look .lk-blk .sw.on .sw-dot { box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), 0 0 0 2.5px var(--sheet), 0 0 0 4.5px #FFFFFF; }
 .modal.look .lk-blk .sw-line { gap: 2px; }
-/* v129 (Роман: «плеер при ▶ прыгает и растёт»): высота строк одна и та же в покое и при проигрывании.
-   1) 44 px — «Путь по странам» (покой) или год, справа ⏮ ▶; 2) 30 px — «34 страны · …» (покой) или флаги года на всю ширину
-   (влезает ~9 флагов на 390, не влезли — «+N»), «новых стран не было»; 3) ползунок со всплесками */
-.pp-row { height: 44px; min-height: 0; }
-.pp-ttl { flex: 1; min-width: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; color: var(--lived); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pp:not(.rest) .pp-ttl { flex: 1; }
-.pp-line { display: flex; align-items: center; height: 30px; margin-top: 2px; min-width: 0; }
-.pp-line .pp-t, .pp:not(.rest) .pp-line .pp-t { flex: none; max-width: 100%; font-size: 24px; line-height: 30px; height: 30px; gap: 5px; }
-.pp-line .pp-t:empty { display: none; }
-.pp-line .pp-t .more, .pp:not(.rest) .pp-line .pp-t .more { font-size: 15px; line-height: 30px; }
-.pp-line .pp-s, .pp:not(.rest) .pp-line .pp-s:empty { flex: 1; min-width: 0; font-size: 14px; line-height: 30px; }
-.pp-line .pp-s:empty { display: none; }
-.pp.rest .pp-line .pp-t { display: none; }
-@media (max-width: 359px) { .pp-line .pp-t, .pp:not(.rest) .pp-line .pp-t { font-size: 21px; gap: 3px; } .pp-ttl { font-size: 17px; } }
 /* v129: «Мои страны» и «Хочу поехать» — первым блоком-карточкой; заголовок как «Год за годом» (19 px, 700) */
 .cont-block.tab-blk { margin-top: 0; padding: 12px 12px 12px 16px; }
 .tab-blk .tab-head { margin: 0 0 10px; height: 36px; }
@@ -1186,9 +1137,6 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .tab-blk .list { margin: 0 -4px 0 -8px; }
 .tab-blk .note { margin: 0 0 10px; }
 .tab-blk + .prompt-row { margin-top: 16px; }
-/* v130 (Роман: «большое расстояние между флагами и линией — сократить»): у ползунка сверху 10 px пусто (всплески до 22 px) — поднят на 8 px */
-.pp-line + .pp-row2 { margin-top: -8px; }
-.pp-line { margin-top: 0; }
 /* ═══════════ v131 (совет, «гибрид А3»): слои — только карта и «Маршруты» вкл/выкл; цвета, форма и размер пинов, цвет маршрутов,
    тема и акцент — «Оформление»: та же шторка поверх живого глобуса (глобус вписан в верхние ~43 % экрана) ═══════════ */
 .modal.look .panel { transition: transform .42s var(--ease), height .38s var(--ease); }
@@ -1266,7 +1214,6 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 #btn-add, html[data-theme=light] #btn-add { background: var(--plus-bg); color: var(--plus-ink); box-shadow: inset 0 0 0 1px var(--plus-ring), 0 2px 10px rgba(0,0,0,.22);
   transition: transform .12s var(--ease); }
 #btn-add:active { background: var(--plus-press); filter: none; transform: scale(.94); }
-.pp-b.play, html[data-theme=light] .pp-b.play { background: var(--plus-bg); color: var(--plus-ink); box-shadow: inset 0 0 0 1px var(--plus-ring); }
 /* «+ Страны» и другие «+» в блоках — вторичные: подложка акцента без заливки; залитая кнопка на экране одна — «+» в шапке */
 .sec .act { background: var(--accent-soft); color: var(--accent-ink); }
 .sec .act:active { background: var(--accent-soft); opacity: .7; }
@@ -1323,7 +1270,7 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 .yr-row .y { white-space: nowrap; }
 .ribbon .spine { left: 84px; }
 
-/* ═══════════ v166: «Рекорды» — «Табло» (выбор Романа): три цифры наверху, группы разного вида ═══════════ */
+/* ═══════════ «Рекорды»: общая карточка (v166); виджеты — ниже, блок v188 «Рекорды» ═══════════ */
 .prof > .rx-card, .prof > .rx-sec { margin-top: 16px; }
 .prof.prof-sub > .sub-head + .rx-card { margin-top: 12px; }
 .prof > .rx-sec { margin-top: 26px; }
@@ -1333,50 +1280,6 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 .rx-card .c { font-size: 13px; line-height: 1.3; color: var(--ink-3); }
 .rx-card .s { font-size: 13px; line-height: 1.3; color: var(--ink-3); margin-top: 2px; }
 .rx-card .n { font-variant-numeric: tabular-nums lining-nums; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
-.rx-card .fn { display: flex; align-items: baseline; gap: 6px; font-size: 17px; line-height: 1.25; font-weight: 600; color: var(--ink); margin-top: 3px; min-width: 0; }
-.rx-card .fn .fl { font-size: 17px; line-height: 1; flex: none; }
-.rx-card .fn .nm { min-width: 0; overflow-wrap: normal; word-break: keep-all; }
-/* «Табло»: три равные колонки, цифра 34 px, подпись под ней; между колонками — волосяная линия */
-.rx-tablo { display: grid; grid-template-columns: repeat(3, 1fr); padding: 18px 4px 16px; }
-.rx-tablo.n2 { grid-template-columns: repeat(2, 1fr); }
-.rx-tablo .rx-h { padding: 0 12px; text-align: center; min-width: 0; }
-.rx-tablo .rx-h + .rx-h { box-shadow: inset 1px 0 0 var(--line); }
-.rx-tablo .n { font-size: 34px; line-height: 1.05; }
-.rx-tablo .u { margin-top: 4px; font-size: 14px; line-height: 1.25; font-weight: 500; color: var(--ink-2); }
-.rx-minis { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 4px; }
-.rx-mini { padding: 0 10px; text-align: center; min-width: 0; }
-.rx-mini + .rx-mini { box-shadow: inset 1px 0 0 var(--line); }
-.rx-mini .n { font-size: 22px; line-height: 1.15; }
-.rx-mini .u { margin-top: 2px; font-size: 13px; line-height: 1.25; color: var(--ink-3); }
-.rx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.rx-tile { padding: 12px 14px 13px; min-width: 0; }
-.rx-tile .c { display: flex; align-items: center; gap: 5px; }
-.rx-tile .ar { font-size: 13px; font-weight: 700; color: var(--accent-ink); }
-.rx-tl { padding: 6px 16px; }
-.rx-ev { display: grid; grid-template-columns: 64px 12px 1fr; column-gap: 10px; position: relative; padding: 10px 0; }
-.rx-ev .y { font-size: 17px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
-.rx-ev .node { width: 9px; height: 9px; border-radius: 50%; margin: 7px 0 0 1.5px; background: var(--accent-line); position: relative; z-index: 1; }
-.rx-ev::before { content: ''; position: absolute; left: 79px; top: 0; bottom: 0; width: 1.5px; background: var(--line); }
-.rx-ev:first-child::before { top: 17px; } .rx-ev:last-child::before { bottom: auto; height: 17px; }
-.rx-ev:only-child::before { display: none; }
-.rx-ev .t { font-size: 16px; line-height: 1.3; font-weight: 500; color: var(--ink); }
-.rx-ev .b .fn { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-top: 1px; }
-.rx-ev .b .fn .fl { font-size: 15px; }
-.rx-agecard { padding: 14px 16px; }
-.rx-ages { margin-top: 10px; display: grid; gap: 9px; }
-.rx-age { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; column-gap: 10px; }
-.rx-age .a { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.rx-age .tr { height: 8px; border-radius: 4px; background: var(--night-4); overflow: hidden; }
-.rx-age .fill { display: block; height: 100%; border-radius: 4px; background: var(--accent-line); }
-.rx-age .v { font-size: 14px; color: var(--ink-3); white-space: nowrap; min-width: 70px; text-align: left; }
-.rx-age .v b { font-size: 16px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-@media (max-width: 359px) {
-  .rx-tablo .n { font-size: 28px; } .rx-tablo .rx-h { padding: 0 6px; } .rx-tablo .u { font-size: 13px; }
-  .rx-mini { padding: 0 6px; } .rx-mini .n { font-size: 19px; } .rx-mini .u { font-size: 12px; }
-  .rx-tile { padding: 11px 11px 12px; } .rx-card .fn { font-size: 15px; } .rx-card .fn .fl { font-size: 15px; }
-  .rx-ev { grid-template-columns: 60px 12px 1fr; column-gap: 8px; } .rx-ev::before { left: 73px; } .rx-ev .y { font-size: 15px; letter-spacing: -0.02em; }
-  .rx-age { grid-template-columns: 40px 1fr auto; column-gap: 8px; } .rx-age .v { min-width: 62px; }
-}
 
 /* ═══════════ v166: значки «Настроек» — «Линия» (выбор Романа; дизайн des163): без цветных квадратов,
    значок 26 px цветом акцента (ступень «линия»: тёмная — ink, светлая — ln), линия 2 px как у текста 16/500. Опасное — цветом danger ═══════════ */
@@ -1429,7 +1332,7 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 /* v176 (выбор Романа, UI-разбор v174 «одна ступень на одну роль»): заголовок экрана 17/600/24 — как у окон и шторок;
    заголовок карточки и раздела 19/700/24 везде */
 .sub-head .tab-title { font-size: 17px; font-weight: 600; letter-spacing: 0; line-height: 24px; }
-.tab-blk .tab-head .tab-title, .cont-top .t, .pp-ttl, .path-h h3, .rx-cap { font-size: 19px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em; }
+.tab-blk .tab-head .tab-title, .cont-top .t, .path-h h3 { font-size: 19px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em; }
 
 /* v176: нет имени — капсула «+ Указать имя» акцентом (вместо серого «Как вас зовут?») */
 .set-head .nm.ask { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; margin-bottom: 0; min-height: 40px; padding: 0 16px; border-radius: 999px;
@@ -1483,3 +1386,110 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .name-gl { margin: 0 2px 6px; font-size: 13px; color: var(--ink-3); }
 .name-gf .seg { margin: 0; }
 .note.name-note { margin: 12px 2px 0; padding: 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); }
+
+/* ═══════════ v188 (выбор Романа, d188 A «как альбом в Музыке»): «Путь» — плеер и «Год за годом» одним блоком ═══════════ */
+.p5 { position: relative; }
+.p5-row { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.p5-play { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--act-bg); color: var(--act-ink); display: grid; place-items: center; transition: transform .15s var(--ease); }
+.p5-play:active { transform: scale(.92); }
+.p5-re { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--slate); color: var(--ink); display: grid; place-items: center; transition: opacity .25s var(--ease), transform .25s var(--ease), visibility 0s; }
+.p5.rest .p5-re { opacity: 0; transform: scale(.8); visibility: hidden; transition: opacity .2s, transform .2s, visibility 0s .2s; }
+.p5-meta { flex: 1; min-width: 0; }
+.p5-ttl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; line-height: 26px; color: var(--lived); font-variant-numeric: tabular-nums lining-nums; }
+.p5-sub { font-size: 13px; line-height: 18px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p5-sub b { color: var(--ink); font-weight: 700; }
+/* A: шапка липнет к верху шторки, лента едет под ней */
+.path-block.p5a { padding: 0 6px 8px; }
+.p5a .p5-head { position: sticky; top: -8px; z-index: 3; background: var(--night-2); margin: 0 -6px; padding: 14px 16px 2px; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: 0 1px 0 var(--line); }
+.p5a:not(.rest) .p5-ttl { font-size: 26px; letter-spacing: -0.02em; }
+.p5-bar { position: relative; height: 44px; display: flex; align-items: flex-start; padding-top: 12px; box-sizing: border-box; touch-action: none; cursor: pointer; margin: 2px -6px 0; }
+.p5-bar:focus { outline: none; }
+.p5-bar:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; border-radius: 8px; }
+.p5-rail { position: relative; flex: 1; height: 4px; margin: 0 10px; border-radius: 2px; background: var(--progress-track); }
+.p5-fill { position: absolute; inset: 0; border-radius: 2px; background: var(--ink); transform-origin: left center; transition: transform .45s var(--ease); }
+.p5-kw { position: absolute; inset: 0; pointer-events: none; transition: transform .45s var(--ease); }
+.p5-knob { position: absolute; left: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: scale(0); transition: transform .2s var(--ease); }
+.p5a:not(.rest) .p5-knob { transform: scale(1); }
+.p5-bar.drag .p5-knob { transform: scale(1.5); }
+.p5-bar.drag .p5-fill, .p5-bar.drag .p5-kw { transition: none; }
+.p5-ends { position: absolute; left: 10px; right: 10px; bottom: 6px; display: flex; justify-content: space-between; font-size: 11px; line-height: 13px; color: var(--ink-3); pointer-events: none; }
+.p5a .ribbon { margin: 6px 0 0; }
+.p5a .ribbon .spine, .p5a .yr-row .node { display: none; }
+.p5a .yr-row { grid-template-columns: 80px minmax(0, 1fr); isolation: isolate; padding: 10px 0; transition: opacity .35s var(--ease); }
+.p5a .yr-row.moved { grid-template-columns: 80px minmax(0, 1fr) 20px; }
+.p5a .yr-row.cur { background: none; }
+.p5a .yr-row::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 12px; background: rgba(242,244,248,.15); opacity: 0; transition: opacity .3s var(--ease); }
+.p5a .yr-row.cur::before { opacity: 1; }
+.p5a button.yr-row:active { background: none; }
+.p5a button.yr-row:active::before { opacity: .6; }
+.p5a .yr-row .y { text-align: left; padding-left: 10px; }
+.p5a .yr-row.fut { opacity: .4; }
+@media (max-width: 359px) { .p5-row { gap: 10px; } .p5-ttl { font-size: 17px; } .p5a:not(.rest) .p5-ttl { font-size: 24px; } .p5-sub { font-size: 12px; } }   /* v188: 320 — «Путь по странам» целиком */
+@media (prefers-reduced-motion: reduce) {
+  .p5-play, .p5-re, .p5-fill, .p5-kw, .p5-knob, .p5a .yr-row, .p5a .yr-row::before { transition: none; }
+}
+
+/* ═══════════ v188 (выбор Романа, d188 A «компактный»): «Рекорды» по правилам dataviz. Одна семья акцента: --accent (главное), --accent-ink (второе), --accent-soft (подложка);
+   нейтрали — тона карты паспорта (MAPT): фон #0F1219, трек #252B39, контекст (серые столбики) #5E6679 */
+.prof > .dv-card { margin-top: 10px; }
+.prof.prof-sub > .sub-head + .dv-card { margin-top: 12px; }
+.prof .dv-card { background: linear-gradient(180deg, #11141C, #0B0E15); padding: 14px 16px 14px; }
+.dv-hd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-bottom: 10px; }
+.dv-t { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
+.dv-as { min-width: 0; text-align: right; }
+.dv-read { font-size: 14px; line-height: 1.25; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dv-read b { color: var(--ink); font-weight: 700; }
+.dv-dim { font-size: 14px; color: var(--ink-3); }
+.dv-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; font-size: 13px; line-height: 1.3; color: var(--ink-3); }
+.dv-key { display: inline-flex; align-items: center; gap: 6px; }
+.dv-key .brk { flex: none; width: 16px; height: 4px; border: 1.5px solid var(--accent-ink); border-top: 0; border-radius: 0 0 2px 2px; }
+.dv-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.dv-svg .ax { stroke: rgba(242,244,248,0.18); stroke-width: 1; }
+.dv-svg .tk { font-size: 11px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.dv-svg .tk.hot { fill: var(--ink); font-weight: 700; }
+.dv-svg .val { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.dv-svg .bar { fill: #5E6679; }   /* v188: светлее (было #434A5C, 2,1:1) — контраст к фону карточки ≥ 3,2:1 */
+.dv-svg .bar.on { fill: #8A92A6; }
+.dv-svg .bar.hot { fill: var(--accent); }
+.dv-svg .brk { fill: none; stroke: var(--accent-ink); stroke-width: 1.5; }
+.dv-svg .hit { fill: transparent; }
+/* кольцо-метр */
+.dv-ring { position: relative; flex: none; }
+.dv-ring svg { display: block; }
+.dv-ring .trk { fill: none; stroke: #252B39; stroke-width: 8; }
+.dv-ring .arc { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; }
+.dv-ring .in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.dv-ring .n { font-size: 26px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dv-ring .u { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.dv-ring .u:empty { display: none; }
+/* метр-список */
+.dv-ms { display: grid; gap: 9px; min-width: 0; flex: 1; }
+.dv-m { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; align-items: baseline; }
+.dv-m .k { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-m .v { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dv-m .tr { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #252B39; overflow: hidden; }
+.dv-m .f { display: block; height: 100%; border-radius: 3px; background: var(--accent-ink); opacity: .55; }
+.dv-m .f.hot { background: var(--accent); opacity: 1; }
+/* охват */
+.dv-cov { display: flex; align-items: center; gap: 18px; }
+.dv-rw { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
+.dv-cap { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.dv-cover .dv-ms { gap: 8px; }
+/* карта и крайние точки */
+.dv-map { display: block; width: 100%; height: auto; border-radius: 10px; }
+.dv-ext { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 10px; }
+.dv-x { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.dv-x .ar { font-size: 13px; color: var(--accent-ink); width: 12px; flex: none; }
+.dv-x .fl { flex: none; }
+.dv-x .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-m .k .sm { display: none; }
+@media (max-width: 359px) {
+  .dv-m .k .lg { display: none; } .dv-m .k .sm { display: inline; }
+  .dv-cover .dv-ring svg { width: 100px; height: 100px; }
+  .dv-card { padding: 12px 12px; }
+  .dv-cov { gap: 12px; }
+  .dv-ring .n { font-size: 22px; }
+  .dv-t { font-size: 16px; }
+  .dv-read { font-size: 13px; }
+  .dv-x { font-size: 14px; }
+}
