@@ -310,7 +310,7 @@ function dissolve(ctx, y0, y1, a = 0.94) {
 const PGR = 575, PGX = 500;   // v168 (Роман: «шар как было»): радиус и центр — как у варианта «Ночь» дизайнера (575, y = 650 + PEX·0,55)   // радиус и центр шара паспорта на холсте 1000×1520
 function passG2(ctx, d, globe, soft = false) {
   const K = { ink: PC.sand, ink2: PC.ink2, ink3: PC.ink3, brand: PC.amber, fade: [6, 7, 11], stub0: '#0F1118', stub1: PC.n0, perf: 'rgba(242,244,248,0.24)', shadow: 'rgba(4,5,8,0.85)' };
-  const addr = 'World — карта путешествий · romanastval-collab.github.io/travelglobe';
+  const addr = 'World — карта путешествий';   // v172 (Роман): внизу только подпись, без адреса
   const fc = flagCells(d.flags.length, PW - 82, 3 * 72);
   const N = Math.min(1180 + PEX, PH - 26 - fc.rows * fc.cell - 64), dy = N - 1180 - PEX;   // под флагами — строка адреса
   const gx = PGX, gy = 710 + PEX * 0.55, gR = PGR;   // v170 (Роман): шар ниже на 60 — наверху больше места
@@ -338,7 +338,7 @@ function passG2(ctx, d, globe, soft = false) {
   // v92: фото профиля — кружок в рамке, как фото на странице паспорта; v96 (решение Романа): имени на картинке нет — только World и фото
   const AR = 62, ACX = 64 + AR, ACY = 118;
   if (d.avatar) {
-    pt(ctx, 'World', PW - 62, 128, `600 88px ${SERIF}`, K.brand, 'right');
+    // v172 (Роман): вместо «World» — круг профиля; надпись «World» остаётся только без фото
     const im = d.avatar, k = Math.max(2 * AR / im.width, 2 * AR / im.height);
     ctx.save(); ctx.beginPath(); ctx.arc(ACX, ACY, AR, 0, 7); ctx.clip();
     ctx.fillStyle = T.surface.raised; ctx.fillRect(ACX - AR, ACY - AR, 2 * AR, 2 * AR);
@@ -419,9 +419,8 @@ function passRoutes(ctx, d, gx, gy, gR) {
   const stroke = (w, col, alpha = 1) => { ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.strokeStyle = col; for (const s of segs) { if (s.length < 2) continue; ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]); ctx.stroke(); } };
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // v168 (Роман: «дуги сильно тоньше, чтобы были менее заметны»): тонкая линия, лёгкая подложка и едва заметное свечение
-  stroke(5, 'rgba(6,10,24,0.4)');
-  stroke(9, d.route, 0.1);
-  stroke(2.6, d.route);   // v169 (Роман: «дуг совсем не видно — чуть больше»)
+  // v172 (Роман выбрал «неон», вариант B): широкое мягкое свечение цветом маршрутов, яркая линия и светлая сердцевина
+  stroke(6, 'rgba(6,10,24,0.45)'); stroke(22, d.route, 0.14); stroke(11, d.route, 0.35); stroke(4, d.route); stroke(1.6, 'rgba(255,255,255,0.85)');
   ctx.globalAlpha = 1;
   for (const q of d.pins) { const [x, y] = P(q); cityDot(ctx, x, y, 4, 1.8); }
   if (hp) {   // дом — точка отправления дуг: пин крупнее, в кайме цветом маршрутов
