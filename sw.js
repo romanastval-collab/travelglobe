@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v164';
+const VERSION = 'world-v165';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'css/tabbar.css', 'css/light.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-light.webmanifest', 'icons/favicon-32-10.png', 'icons/favicon-32-10-light.png', 'icons/apple-touch-icon-10.png', 'icons/apple-touch-icon-10-light.png'];

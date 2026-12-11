@@ -1,4 +1,4 @@
-import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
+import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags } from './globe.js';
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '164';
+const VERSION = '165';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -906,7 +906,7 @@ function styleContent() {
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    theme, icon, acc, routes, pins,
+    ...(LIGHT_OFF ? [] : [theme]), icon, acc, routes, pins,
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
     h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
       onclick: () => { haptic(); resetLook(); toast('Маршруты и пины: стандартные'); } }, 'Сбросить маршруты и пины'),

@@ -134,13 +134,16 @@ export const onLook = (fn) => { lookFns.add(fn); return () => lookFns.delete(fn)
 // world-theme: 'dark' (по умолчанию, ключа нет) | 'light' | 'auto' — «Как в системе» (prefers-color-scheme, переключается на лету).
 // Только этот телефон: в резервную копию не входит. Тёмная тема — ровно как была: светлые значения ложатся поверх только при isLight()
 export const THEME_KEY = 'world-theme';
+// v165 (Роман: «временно удалим светлую тему — сначала дорабатываем тёмную, потом быстро перекрасим»): LIGHT_OFF — светлая
+// тема выключена целиком: выбор темы скрыт, сохранённый выбор не читается и не стирается. Вернуть — LIGHT_OFF = false
+export const LIGHT_OFF = true;
 export let themePref = 'dark';
-try { const m = localStorage.getItem(THEME_KEY); if (m === 'light' || m === 'auto') themePref = m; } catch { }
+try { const m = localStorage.getItem(THEME_KEY); if (!LIGHT_OFF && (m === 'light' || m === 'auto')) themePref = m; } catch { }
 const MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
 // v138 (Роман: «заставки в светлой и тёмной сильно отличаются»): заставка идёт в тёмной теме у всех — небо, звёзды, ореол, пины,
 // статус-бар и фон страницы; тема пользователя включается на переходе «ночь → день» (app.js runIntro → endNight)
 let night = true;
-export const wantsLight = () => themePref === 'light' || (themePref === 'auto' && !!MQ && MQ.matches);
+export const wantsLight = () => !LIGHT_OFF && themePref === 'light' || (!LIGHT_OFF && themePref === 'auto' && !!MQ && MQ.matches);
 export const isLight = () => !night && wantsLight();
 export function endNight() { if (night) { night = false; if (wantsLight()) repaint(); } }   // тёмная тема: всё уже так, перерисовывать нечего
 // поверхности и текст — как светлые группы iOS: серый фон, белые ячейки; ink3 #5F6673 — 5,2 : 1 к шторке #F2F3F7, 5,8 : 1 к белому
@@ -256,6 +259,7 @@ function applyTheme() {
   Object.assign(T.globe, LIGHT_GLOBE, EARTH.marks);
 }
 export function setTheme(pref) {
+  if (LIGHT_OFF) return;
   themePref = pref === 'light' || pref === 'auto' ? pref : 'dark';
   try { themePref === 'dark' ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, themePref); } catch { }
   repaint();
