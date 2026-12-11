@@ -302,8 +302,8 @@ function cardBg(ctx, acc) {
 function heroText(ctx, s, x, y, size, acc, align = 'left') {
   ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = `${-size * 0.03}px`;
   ctx.font = `700 ${size}px ${SANS}`; const w = ctx.measureText(s).width, x0 = align === 'center' ? x - w / 2 : x;
-  const g = ctx.createLinearGradient(0, y - size * 0.75, 0, y); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, acc.ink);
-  ctx.fillStyle = g; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, x0, y); ctx.restore();
+  // v186 (Роман): одним светлым цветом, без перехода в акцент
+  ctx.fillStyle = '#F2F4F8'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, x0, y); ctx.restore();
   return w;
 }
 // подвал: линия, «World» акцентом слева, «карта путешествий» справа
