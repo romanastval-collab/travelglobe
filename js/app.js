@@ -1,7 +1,7 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '177';
+const VERSION = '178';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2103,7 +2103,8 @@ function drawPathFlags(ctx) {
     ctx.shadowColor = 'transparent';
     ctx.save(); ctx.beginPath(); ctx.arc(bx, by, R, 0, 7); ctx.clip();
     ctx.fillStyle = TH.surface.raised; ctx.fillRect(bx - R, by - R, 2 * R, 2 * R);
-    ctx.fillText(flag(o.c.iso2), bx, by + 1.5);
+    // v178: флаг заливает всю головку («с обрезкой» по кругу), а не эмодзи-прямоугольник с тёмными полями сверху и снизу
+    if (!flagCircle(ctx, o.c.iso2, bx, by, R)) ctx.fillText(flag(o.c.iso2), bx, by + 1.5);
     ctx.restore();
     ctx.restore();
   }
@@ -2310,14 +2311,12 @@ function pathView() {
         h('span', { class: 'y' }, e > y ? `${y}–${String(e).slice(2)}` : String(y)), h('span', { class: 'node' }), h('span', { class: 'what' }, h('span', { class: 'ci' }, txt)));
       rows.push({ el, y0: y, y1: e }); rib.append(el); y = e; continue;
     }
-    const cs = [];
-    for (const c of [...a, ...store.counted.filter(c => !a.includes(c))]) for (const x of c.cities) if ((x.years || []).includes(y) || (a.includes(c) && !(x.years || []).length)) cs.push(x.name);
-    const cities = [...new Set(cs)];
+    // v178 (Роман): только страны — флаг + название неразрывной парой (.fn); строки городов под странами больше нет
     const names = h('span', { class: 'cs' }, ...a.map(c => { const hm = store.homesIn(c.id).find(x => x.from === y);
-      return h('span', { class: 'cn' }, h('span', { class: 'fl' }, flag(c.iso2)), c.name,
+      return h('span', { class: 'cn' }, h('span', { class: 'fn' }, h('span', { class: 'fl' }, flag(c.iso2)), c.name),
         hm ? h('span', { class: 'lv' }, homeIsNow(hm) ? ` · живу здесь` : hm.to ? ` · ${gw('жили', 'жил', 'жила')} до ${hm.to}` : ` · ${gw('жили', 'жил', 'жила')} здесь`) : null); }));
     const el = h('button', { class: 'yr-row', onclick: tap(y) }, h('span', { class: 'y' }, String(y)), h('span', { class: 'node' }),
-      h('span', { class: 'what' }, names, cities.length ? h('span', { class: 'ci' }, cities.slice(0, 6).join(', ') + (cities.length > 6 ? ` и ещё ${cities.length - 6}` : '')) : null));
+      h('span', { class: 'what' }, names));
     rows.push({ el, y0: y, y1: y }); rib.append(el);
   }
   // v121 (Роман: «„Хочу“ нужно убрать в „Год за годом“»): строки планов в конце ленты больше нет — только годы
@@ -4726,7 +4725,7 @@ function yrCompare(s) {
 function yearTile() {
   const Y = yrYear(); if (!Y || !store.countryCount) return null;
   const s = yearStats(Y, true);
-  return profTile('records', `Итоги ${Y}`, s.newC.length ? '+' + yrN(s.newC.length, 'страна', 'страны', 'стран') : null, () => openYear(Y), { cls: 'prof-year' });
+  return profTile('records', 'Итоги года', s.newC.length ? '+' + yrN(s.newC.length, 'страна', 'страны', 'стран') : null, () => openYear(Y), { cls: 'prof-year' });
 }
 // v176: последний год до Y, где были новые страны (пустой год открывается сразу на нём); нет — null
 function yrLastNew(Y) {
@@ -5446,9 +5445,9 @@ function meContent() {
     h('div', { class: 'list prof-rows me-rows' },
       photoRow,
       meTile('name', 'Имя', nm || null, openNameEditor, 'me-name'),
-      g ? meTile('gender', 'Как подписывать', g === 'f' ? 'Я\u00A0— была' : 'Я\u00A0— был', openGenderPicker, 'me-gender') : profTile('gender', 'Как подписывать', 'Выбрать', openGenderPicker, { cls: 'me-gender ask' })),
-    // v163 (Роман): «Где я родился» и «Дата рождения» убраны из «Личной информации» (данные в копии не трогаем)
-    h('div', { class: 'list prof-rows me-rows' },
+      g ? meTile('gender', 'Как подписывать', g === 'f' ? 'Я\u00A0— была' : 'Я\u00A0— был', openGenderPicker, 'me-gender') : profTile('gender', 'Как подписывать', 'Выбрать', openGenderPicker, { cls: 'me-gender ask' }),
+      // v163 (Роман): «Где я родился» и «Дата рождения» убраны из «Личной информации» (данные в копии не трогаем)
+      // v178 (Роман): «Где я жил» — в той же карточке, что фото, имя и подпись (одна карточка, сноска под ней)
       // v100: история домов (нынешний и прошлые), справа «Москва · ещё 2»; v105 — здесь, а не в Профиле
       meTile('home', homesTitle(), hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : null, () => openProfPage('homes'), 'prof-homes')),
     h('div', { class: 'note prof-note' }, 'Всё необязательно. Хранится только на этом телефоне и в вашей копии, никуда не публикуется.'),

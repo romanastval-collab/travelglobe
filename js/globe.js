@@ -118,6 +118,15 @@ function drawFlagCover(ctx, f, x, y, w, h) {
   const k = Math.max(w / f.sw, h / f.sh), cw = w / k, ch = h / k;
   ctx.drawImage(f.c, f.sx + (f.sw - cw) / 2, f.sy + (f.sh - ch) / 2, cw, ch, x, y, w, h);
 }
+// v178 (Роман: «флаг в пине обрезан — полоса посередине»): круг радиусом r целиком залит флагом «с обрезкой» (флаги года «Пути»).
+// false — флага нет (нет эмодзи или iso)
+export function flagCircle(ctx, iso, x, y, r) {
+  const f = iso ? flagSrc(iso) : null; if (!f) return false;
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip();
+  drawFlagCover(ctx, f, x - r, y - r, 2 * r, 2 * r);
+  ctx.restore();
+  return true;
+}
 const flagCache = new Map();
 // круглый флаг диаметром d px (в пикселях холста), без полей; кэш по стране и размеру
 function flagDisc(iso, d) {
@@ -235,6 +244,11 @@ const eOutQ = (x) => 1 - (1 - x) * (1 - x) * (1 - x);
 const introAlpha = (p) => p >= 1 ? 1 : eOutQ(Math.min(1, p / 0.7));
 const introScale = (p) => { const c1 = 1.70158, c3 = c1 + 1, x = p - 1; return 0.6 + 0.4 * (1 + c3 * x * x * x + c1 * x * x); };
 const dropScale = (R) => R < 200 ? 0.52 : R < 260 ? 0.58 : R < 520 ? 0.68 : 0.8;
+// v178 (Роман: «должен быть один размер и формат — круглый шар с флагом, чуть больше»): пин страны на «Странах» — один размер
+// при любом приближении и у любой формы (не зависит от числа городов, важности и ступени масштаба); ×1,15 к прежнему «Среднему»
+// на общем виде (0,52). Размер S/M/L из «Оформления» — множителем pinK. «Хочу» и дом — по-прежнему dropScale
+const PIN_S = 0.7;   // v178: Роман — «чуть больше» (0,6 при приближении мелко)
+const countryS = () => PIN_S * pinK();
 // страна шире этой доли экрана (приблизили к ней) показывает все свои города
 const DROP_OPEN = 0.5, DROP_OPEN_K = 1.8;
 // капля, закрытая другой больше чем на эту долю, становится точкой
@@ -867,7 +881,7 @@ export class Globe {
     // v76: капли, которые почти целиком лежат на другой капле (Европа на общем виде), рисуются маленькой точкой под каплями;
     // капля достаётся стране с бо́льшим числом городов. Точка тоже открывает страну.
     if (dropMode) {
-      const s = dropScale(R) * pinK(), placed = [];
+      const s = countryS(), placed = [];
       const drops = items.filter(it => it.drop).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0) || (a.pin.faint ? 1 : 0) - (b.pin.faint ? 1 : 0) || (b.pin.n || 0) - (a.pin.n || 0));   // v90 (v102: транзитная — уступает): капля открытой страны — всегда целиком
       for (const it of drops) {
         const bx = [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
@@ -917,11 +931,11 @@ export class Globe {
       } else if (it.drop) {
         // v76: капля страны — тот же рисунок, что у «Хочу» в «Планах», v78 — кремовая; на общем виде меньше (Европа не сливается);
         // тап открывает страну; подписи у капли нет — страну подписывает атласный слой
-        const f = pinFade(it.pin), s = dropScale(pi && pi.R ? pi.R : R) * pinK();   // v104: на заставке — размер капли как на месте (без ступенек на переезде)
+        const f = pinFade(it.pin), s = countryS();   // v178: один размер всегда (и на заставке — без ступенек на переезде)
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // v117: форма из «Оформления»: капля — остриём в столицу; круг и флаг — по центру столицы. v121: капля с флагом — остриём
-        const isDrop = isAnchored(shp), mr = 8.5 * s + (shp === 'flag' ? 1.5 * s : 0);
+        const isDrop = isAnchored(shp), mr = 10 * s;   // v178: круг — того же размера, что флаг (и головка капли)
         if (pdHit([it.pin])) ripples.push(it);
         posed(it.x, it.y, pinPose([it.pin]), isDrop, () => isDrop ? anchoredMark(ctx, it.x, it.y, s, shp, it.pin.iso) : shapeMark(ctx, it.x, it.y, mr, { iso: it.pin.iso }));
         if (live) {

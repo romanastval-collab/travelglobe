@@ -100,6 +100,7 @@ export const SWATCH_ORDER = ['violet', 'sapphire', 'azure', 'mint', 'lime', 'amb
 // v121 (консилиум pins-council.md): 4 формы — капля (стандарт), капля с флагом, флаг страны, круг. Кольцо, ромб и звёздочка
 // убраны: сохранённые ring | diamond | star мягко становятся кругом (normLook). pinSize — размер пинов S/M/L (M — как было),
 // homeStyle — дом маяком (как был) или пином текущей формы цветом дома
+// v178 (Роман): по умолчанию — круглый флаг страны (LOOK0.shape); сохранённый выбор формы не меняется
 export const SHAPES = [['drop', 'Капля'], ['dropflag', 'Капля с флагом'], ['flag', 'Флаг страны'], ['circle', 'Круг']];
 export const PIN_SIZES = [['s', 'Маленький', 0.8], ['m', 'Средний', 1], ['l', 'Большой', 1.25]];
 export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Пин']];
@@ -107,7 +108,7 @@ export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Пин']];
 export const HOME_SIZES = [['s', 'Маленький', 0.8], ['l', 'Большой', 1]];
 export const PIN_LIGHT = '#F4F6FA';
 export const LOOK_KEY = 'world-look';   // только этот телефон: в резервную копию не входит (store.js копирует свои ключи)
-const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'drop', pinSize: 'm', homeStyle: 'beacon', homeSize: 'l' };
+const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'flag', pinSize: 'm', homeStyle: 'beacon', homeSize: 'l' };
 export const look = { ...LOOK0 };
 // приводит к допустимому. Миграция v117–v119: акцента не было — он брал цвет дома (у людей ничего не меняется);
 // маршрут «как дом» ('home') становится самим цветом дома
