@@ -689,7 +689,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 
 /* отклик на нажатие (motion.md п.14): у всех кнопок, где его не было. Текстовые — тускнеют, плашки — темнеют до «выбранного» */
 .mh .x:active, .search .clear:active, .link:active, #update-bar:active { opacity: .45; }
-.viewer .pill:active { opacity: .6; }
+.pp-b:active, .viewer .pill:active { opacity: .6; }
 .seg button:active, .yeargrid button:active, .chips button:active, .qy-chips button:active, .many-grid button:active, .prompt-row:active { background-color: var(--night-4); }
 .check-row:active input { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 
@@ -1112,58 +1112,33 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 @media (max-width: 359px) { .theme-seg .st { white-space: normal; text-align: center; padding: 0 4px; } }
 @media (max-width: 359px) { .theme-seg button { font-size: 13px; } .acc-grid .sw .sw-dot { width: 32px; height: 32px; } }
 
-/* ═══════════ v182: «Путь» — блок-карточка «Шкала времени» (вариант B d181, решение Романа; правка: шкала — внутри блока) ═══════════
-   Карточка как остальные на шторке (.path-block: var(--night-2), скругление 16, кромка var(--frame)), поля 16.
-   Верхний ряд: слева крупно «34 страны» (на паузе — год, 40 px 800), под ним 14 px «1992 — 2026 · потяните шкалу» / «21 из 34 · +2 за год»;
-   справа ⏮ 44 (не в покое) и ▶ 60 акцентом (токены --plus-*). Ниже — лента лет во всю ширину карточки (поля -16): обрезается
-   краями карточки, края гаснут маской 20 px. Шаг 44 px на год, круглые флаги 30 px над своим годом (до 2 стопкой, сдвиг 24, и «+N»),
-   у лет со странами — точка акцентом, подписи у них и у каждого пятого года. На паузе — засечка-курсор по центру карточки.
-   Лента едет только transform (js/app.js, el.style.transform), во время протяжки — без анимации */
-.path-block.pb { padding: 16px 16px 8px; font-family: var(--ui); overflow: hidden; }
-.pb-top { display: flex; align-items: center; gap: 12px; min-height: 64px; }
-.pb-info { flex: 1; min-width: 0; }
-.pb-big { font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -0.03em; color: var(--lived); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pb.rest .pb-big { font-size: 34px; letter-spacing: -0.025em; }
-.pb-sub { font-size: 14px; line-height: 20px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.pb-sub b { color: var(--ink); font-weight: 700; }
-.pb-ctl { display: flex; align-items: center; gap: 10px; flex: none; }
-.pb-re { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--slate); color: var(--accent-ink); display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
-.pb-re svg { display: block; }
-.pb-re:active { opacity: .6; }
-.pb.rest .pb-re { display: none; }
-.pb-play { flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--plus-bg); color: var(--plus-ink); box-shadow: inset 0 0 0 1px var(--plus-ring), 0 6px 18px rgba(0,0,0,.3); transition: transform .16s var(--ease); -webkit-tap-highlight-color: transparent; }
-.pb-play svg { display: block; width: 30px; height: 30px; }
-.pb-play:active { transform: scale(.94); }
-.fd { display: block; flex: none; border-radius: 50%; }
-.fd.s30 { width: 30px; height: 30px; }
-.pb-tl { position: relative; height: 108px; margin: 6px -16px 0; overflow: hidden; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
-.pb-tl:focus { outline: none; }
-.pb-tl:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; border-radius: 12px; }
-.pb-rail { position: absolute; left: 0; top: 0; bottom: 0; display: flex; will-change: transform; }
-.pb-rail::after { content: ''; position: absolute; left: 0; right: 0; bottom: 27px; height: 2px; border-radius: 1px; background: var(--track); }
-.pb-rail.anim { transition: transform .42s var(--ease); }
-.pb-y { position: relative; flex: none; width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 2px; }
-.pb-fl { display: flex; flex-direction: column-reverse; align-items: center; margin-bottom: 6px; transition: transform .3s var(--ease), opacity .3s var(--ease); transform-origin: 50% 100%; }
-.pb-fl .fd { box-shadow: 0 0 0 1.5px var(--night-2); }
-.pb-fl .fd + .fd { margin-bottom: -6px; }
-.pb-more { order: 9; margin-bottom: 1px; font-size: 11px; line-height: 14px; font-weight: 800; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.pb-tick { position: relative; z-index: 1; width: 2px; height: 6px; border-radius: 1px; background: var(--ink-3); opacity: .5; margin-bottom: 4px; }
-.pb-y.has .pb-tick { width: 6px; height: 6px; border-radius: 3px; background: var(--accent-ink); opacity: 1; }
-.pb-l { font-size: 11px; line-height: 14px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; opacity: 0; }
-.pb-y.five .pb-l, .pb-y.has .pb-l { opacity: 1; }
-.pb-y.has .pb-l { color: var(--ink-2); }
-.pb-y.fut .pb-fl { opacity: .3; }
-.pb-y.on .pb-fl { transform: scale(1.12); }
-.pb-y.on .pb-l { opacity: 1; color: var(--accent-ink); font-weight: 800; }
-.pb-cur { position: absolute; left: 50%; top: 2px; bottom: 18px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent-ink); opacity: .9; pointer-events: none; transition: opacity .2s var(--ease); }
-.pb.rest .pb-cur { opacity: 0; }
-.pb.drag .pb-tl { cursor: grabbing; }
-@media (max-width: 359px) { .pb-big { font-size: 34px; } .pb.rest .pb-big { font-size: 28px; } .pb-sub { font-size: 13px; } .pb-ctl { gap: 8px; } .pb-play { width: 56px; height: 56px; } }
-/* низкий экран (iPhone SE 1-го поколения, 320×568): карточка целиком над капсулой меню при шторке посередине — поля и флаги чуть меньше */
-@media (max-height: 600px) { .path-block.pb { padding: 12px 16px 6px; } .pb-top { min-height: 56px; } .pb-big { line-height: 38px; } .pb-sub { line-height: 18px; }
-  .pb-tl { height: 92px; margin-top: 4px; } .pb-fl { margin-bottom: 4px; } .fd.s30 { width: 26px; height: 26px; } .pb-fl .fd + .fd { margin-bottom: -5px; } }
-@media (prefers-reduced-motion: reduce) { .pb-rail.anim, .pb-fl, .pb-cur { transition: none; } }
+/* ═══════════ v118: «Путь» — карточка-плеер вместо лестницы (концепция 3 «Компактный плеер», лаборатория pathlab) ═══════════
+   Блок 1 — низкая карточка (~94 px): строка 1 — крупный год (Manrope 700, 38), флаги стран года и их названия, ⏮ ▶ (44, значки
+   v112, рисунок — акцент темы); строка 2 — «12 из 34» и тонкий ползунок лет (js/app.js рисует в SVG цветами темы). В покое —
+   «Путь по годам» и «34 страны · 🇹🇲 1992 → 🇸🇨 2024», ползунок без бегунка. Блок 2 — «Год за годом», отступ 16 */
+.path-block.path-player { padding: 12px 10px 8px 16px; }
+.pp { font-family: var(--ui); }
+.pp-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.pp-yr { font-size: 38px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--lived); font-variant-numeric: lining-nums tabular-nums; flex: none; }
+.pp-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pp-t { display: flex; gap: 4px; font-size: 22px; line-height: 24px; height: 24px; font-family: -apple-system, "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif; white-space: nowrap; overflow: hidden; }
+.pp-t .f { flex: none; transition: opacity .3s var(--ease); }
+.pp-t .f.air { opacity: .35; }
+.pp-t .more { flex: none; font-family: var(--ui); font-size: 14px; font-weight: 700; color: var(--ink-2); line-height: 24px; padding-left: 2px; }   /* страна ещё «в пути»: флаг бледный, загорится по прилёте */
+.pp-s { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 17px; }
+.pp.rest .pp-yr, .pp.rest .pp-n { display: none; }
+.pp.rest .pp-t { display: block; font-family: var(--ui); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; color: var(--lived); }
+.pp-ctl { display: flex; gap: 8px; flex: none; }
+.pp-b { width: 44px; height: 44px; border-radius: 22px; background: var(--slate); color: var(--accent-ink); display: grid; place-items: center; }
+.pp-b svg { display: block; }
+.pp-row2 { display: flex; align-items: flex-end; gap: 8px; margin-top: 2px; }   /* v122: ползунок со всплесками 44 px — счётчик по линии ползунка */
+.pp-n { font-size: 13px; line-height: 24px; color: var(--ink-2); flex: none; font-variant-numeric: tabular-nums; min-width: 58px; }
+.pp-n b { color: var(--ink); font-weight: 700; }
+.pp-trk { flex: 1; min-width: 0; height: 44px; display: block; touch-action: none; cursor: pointer; }
+.pp-trk:focus { outline: none; }
+.pp-trk:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 8px; }
+@media (max-width: 359px) { .pp-yr { font-size: 32px; } .pp-t { font-size: 17px; gap: 3px; } .pp-row { gap: 10px; } .pp-ctl { gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .pp-t .f { transition: none; } }
 
 /* ═══════════ v123 (Роман): в шторке «Вид глобуса» выбранный вариант (Маяк/Пин, размеры, формы) залит акцентом — как карточка карты;
    расстояния как на вкладке «Путь»: между блоками 16 px, внутри блока строки через 12 px, плитки через 10 px — отдельными плитками ═══════════ */
@@ -1181,9 +1156,28 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .modal.look .lk-blk .sw-line { margin: 0 -4px; }
 .modal.look .lk-reset { margin-top: 16px; }
 @media (max-width: 359px) { .modal.look .lk-blk { padding: 0 8px 10px; } .modal.look .lk-blk .lk-hd, .modal.look .lk-blk .lk-switch { margin: 0 -8px; } .modal.look .lk-blk .shape-line, .modal.look .lk-seg:not(.mini) { gap: 8px; } }
+/* v124 (Роман): плеер «Пути» — без названий стран, флаги года крупнее (подпись — только «новых стран не было») */
+.pp:not(.rest) .pp-t { font-size: 32px; line-height: 38px; height: 38px; gap: 6px; }
+.pp:not(.rest) .pp-t .more { font-size: 15px; line-height: 38px; }
+.pp:not(.rest) .pp-s:empty { display: none; }
+@media (max-width: 359px) { .pp:not(.rest) .pp-t { font-size: 26px; line-height: 32px; height: 32px; gap: 4px; } .pp:not(.rest) .pp-t .more { line-height: 32px; } }
 /* v125 (Роман: «кружочек цвета — белым контуром, акцентом не красить»): выбранный цвет — без заливки плитки, белое кольцо вокруг кружка */
 .modal.look .lk-blk .sw.on .sw-dot { box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), 0 0 0 2.5px var(--sheet), 0 0 0 4.5px #FFFFFF; }
 .modal.look .lk-blk .sw-line { gap: 2px; }
+/* v129 (Роман: «плеер при ▶ прыгает и растёт»): высота строк одна и та же в покое и при проигрывании.
+   1) 44 px — «Путь по странам» (покой) или год, справа ⏮ ▶; 2) 30 px — «34 страны · …» (покой) или флаги года на всю ширину
+   (влезает ~9 флагов на 390, не влезли — «+N»), «новых стран не было»; 3) ползунок со всплесками */
+.pp-row { height: 44px; min-height: 0; }
+.pp-ttl { flex: 1; min-width: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; color: var(--lived); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp:not(.rest) .pp-ttl { flex: 1; }
+.pp-line { display: flex; align-items: center; height: 30px; margin-top: 2px; min-width: 0; }
+.pp-line .pp-t, .pp:not(.rest) .pp-line .pp-t { flex: none; max-width: 100%; font-size: 24px; line-height: 30px; height: 30px; gap: 5px; }
+.pp-line .pp-t:empty { display: none; }
+.pp-line .pp-t .more, .pp:not(.rest) .pp-line .pp-t .more { font-size: 15px; line-height: 30px; }
+.pp-line .pp-s, .pp:not(.rest) .pp-line .pp-s:empty { flex: 1; min-width: 0; font-size: 14px; line-height: 30px; }
+.pp-line .pp-s:empty { display: none; }
+.pp.rest .pp-line .pp-t { display: none; }
+@media (max-width: 359px) { .pp-line .pp-t, .pp:not(.rest) .pp-line .pp-t { font-size: 21px; gap: 3px; } .pp-ttl { font-size: 17px; } }
 /* v129: «Мои страны» и «Хочу поехать» — первым блоком-карточкой; заголовок как «Год за годом» (19 px, 700) */
 .cont-block.tab-blk { margin-top: 0; padding: 12px 12px 12px 16px; }
 .tab-blk .tab-head { margin: 0 0 10px; height: 36px; }
@@ -1192,6 +1186,9 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .tab-blk .list { margin: 0 -4px 0 -8px; }
 .tab-blk .note { margin: 0 0 10px; }
 .tab-blk + .prompt-row { margin-top: 16px; }
+/* v130 (Роман: «большое расстояние между флагами и линией — сократить»): у ползунка сверху 10 px пусто (всплески до 22 px) — поднят на 8 px */
+.pp-line + .pp-row2 { margin-top: -8px; }
+.pp-line { margin-top: 0; }
 /* ═══════════ v131 (совет, «гибрид А3»): слои — только карта и «Маршруты» вкл/выкл; цвета, форма и размер пинов, цвет маршрутов,
    тема и акцент — «Оформление»: та же шторка поверх живого глобуса (глобус вписан в верхние ~43 % экрана) ═══════════ */
 .modal.look .panel { transition: transform .42s var(--ease), height .38s var(--ease); }
@@ -1265,7 +1262,7 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 #btn-add, html[data-theme=light] #btn-add { background: var(--plus-bg); color: var(--plus-ink); box-shadow: inset 0 0 0 1px var(--plus-ring), 0 2px 10px rgba(0,0,0,.22);
   transition: transform .12s var(--ease); }
 #btn-add:active { background: var(--plus-press); filter: none; transform: scale(.94); }
-.pb-play, html[data-theme=light] .pb-play { background: var(--plus-bg); color: var(--plus-ink); box-shadow: inset 0 0 0 1px var(--plus-ring), 0 6px 18px rgba(0,0,0,.3); }
+.pp-b.play, html[data-theme=light] .pp-b.play { background: var(--plus-bg); color: var(--plus-ink); box-shadow: inset 0 0 0 1px var(--plus-ring); }
 /* «+ Страны» и другие «+» в блоках — вторичные: подложка акцента без заливки; залитая кнопка на экране одна — «+» в шапке */
 .sec .act { background: var(--accent-soft); color: var(--accent-ink); }
 .sec .act:active { background: var(--accent-soft); opacity: .7; }
@@ -1428,7 +1425,7 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 /* v176 (выбор Романа, UI-разбор v174 «одна ступень на одну роль»): заголовок экрана 17/600/24 — как у окон и шторок;
    заголовок карточки и раздела 19/700/24 везде */
 .sub-head .tab-title { font-size: 17px; font-weight: 600; letter-spacing: 0; line-height: 24px; }
-.tab-blk .tab-head .tab-title, .cont-top .t, .path-h h3, .rx-cap { font-size: 19px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em; }
+.tab-blk .tab-head .tab-title, .cont-top .t, .pp-ttl, .path-h h3, .rx-cap { font-size: 19px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em; }
 
 /* v176: нет имени — капсула «+ Указать имя» акцентом (вместо серого «Как вас зовут?») */
 .set-head .nm.ask { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; margin-bottom: 0; min-height: 40px; padding: 0 16px; border-radius: 999px;

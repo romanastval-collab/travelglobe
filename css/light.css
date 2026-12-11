@@ -50,7 +50,7 @@ html[data-theme=light] .ios-switch::before { background: #FFFFFF; box-shadow: 0 
 
 /* «Путь»: узлы годов — тёмные точки; плеер ⏮ ▶ — значок тёмной ступенью акцента на его светлой подложке */
 html[data-theme=light] .yr-row .node { background: var(--ink); }
-html[data-theme=light] .pb-re { background: var(--pp-back); color: var(--pp-back-ink); }
+html[data-theme=light] .pp-b { background: var(--pp-back); color: var(--pp-back-ink); }
 
 /* Настройки и «Оформление» */
 html[data-theme=light] #profile { background: var(--sheet); }

@@ -327,7 +327,7 @@ function cardEdge(ctx) {
 // тёмный океан, серая суша, свои страны — акцентом, тонкие границы, лёгкая сетка, мягкий ореол по краю; без снимка Земли.
 // Место и размер шара — как у шар-паспорта v182; ракурс — дом ближе к середине, как можно больше столиц в кадре.
 // Дуги из дома — «неон» v172 (подложка, свечение, линия, светлая сердцевина); страна за краем шара — дуга низко по шару в её сторону,
-// гаснет у края. Раскладка: шапка (фото в неоновом круге, годы), шар, «34 страны» с фактами, корешок с флагами, общий подвал (cardFoot).
+// гаснет у края. Раскладка: шапка (фото в неоновом круге; v185 — без годов), шар, «34 страны» с фактами, корешок с флагами, общий подвал (cardFoot).
 const PGR = 575, PGX = 500, PGY = 710 + PEX * 0.55;   // радиус и центр шара на холсте 1000×1520 — как v170–v182
 // флаги сеткой с центровкой неполного ряда (корешок v63–v182)
 function pflags(ctx, list, cx, top, cols, cell) {
@@ -458,15 +458,25 @@ function passCard(ctx, d, soft, acc) {
   pshadow(ctx, N, soft); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   cardBg(ctx, acc);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, N); ctx.clip();
-  try { passGlobe(ctx, d, PGX, PGY, PGR, acc); passRoutes(ctx, d, PGX, PGY, PGR); } catch (e) { console.warn(e); }
+  try {
+    passGlobe(ctx, d, PGX, PGY, PGR, acc);
+    // v185 (Роман: «дуга к Сейшелам мешает тексту»): дуги и точки рисуем на отдельном слое и стираем его над строкой «34 страны» —
+    // сверху мягкое затухание 80 px, ниже — ничего, чтобы между числом и словом не проходила ни одна линия
+    const rc = document.createElement('canvas'); rc.width = PW; rc.height = N;
+    const rx = rc.getContext('2d'); passRoutes(rx, d, PGX, PGY, PGR);
+    const zt = numY - HERO * 0.75 - 30, eg = rx.createLinearGradient(0, zt - 80, 0, zt);
+    eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,1)');
+    rx.globalCompositeOperation = 'destination-out'; rx.fillStyle = eg; rx.fillRect(0, zt - 80, PW, 80);
+    rx.fillStyle = '#000'; rx.fillRect(0, zt, PW, N - zt);
+    ctx.drawImage(rc, 0, 0); rc.width = rc.height = 0;
+  } catch (e) { console.warn(e); }
   ctx.restore();
   // шар гаснет в ночь под числом
   let g = ctx.createLinearGradient(0, numY - 230, 0, N);
   g.addColorStop(0, 'rgba(6,7,11,0)'); g.addColorStop(0.5, 'rgba(6,7,11,0.72)'); g.addColorStop(1, 'rgba(6,7,11,0.96)');
   ctx.fillStyle = g; ctx.fillRect(0, numY - 230, PW, N - numY + 230);
-  // шапка: фото слева, годы справа
+  // шапка: фото слева (v185: годы справа убраны — Роман)
   const AY = 118; passAvatar(ctx, d, 64 + 62, AY, 62, acc);
-  if (d.years) { ctx.save(); ctx.shadowColor = 'rgba(4,5,8,0.9)'; ctx.shadowBlur = 18; pt(ctx, d.years, PW - X0, AY + 16, `600 46px ${SANS}`, PC.ink2, 'right'); ctx.restore(); }
   // «34 страны»: число как год в «Итогах» (heroText), справа — слово сверху и факты снизу
   const ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран'), wF = `500 52px ${SANS}`;
   ctx.save(); ctx.shadowColor = 'rgba(4,5,8,0.85)'; ctx.shadowBlur = 24;
@@ -548,9 +558,8 @@ export async function passportCard({ store, rings, format = 'story', avatar = nu
     if (seen) pins.push([q[0], q[1]]);
   }
   const homeXY = a ? (() => { const q = view(a[0], a[1], a[2]); return q[2] > 0.05 ? [q[0], q[1]] : null; })() : null;
-  const ys = cs.flatMap(co => allYears(co)).filter(Number.isFinite), y0 = ys.length ? Math.min(...ys) : 0, y1 = ys.length ? Math.max(...ys) : 0;
   const d = { n, facts, flags: ordered.map(co => co.iso2), avatar, route: route || T.pathRoute.color, rings, ids: cs.map(co => co.id),
-    lon, lat, arcs, pins, homeXY, years: !ys.length ? '' : y0 === y1 ? String(y0) : `${y0} — ${y1}` };
+    lon, lat, arcs, pins, homeXY };
   if (!F.card) night(ctx, F.w, F.h, F.seed);
   const s = F.cw / PW, ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = cardY(format, F, ch);
   SQ = !!F.card;
