@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '175';
+const VERSION = '176';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -154,6 +154,22 @@ function toast(msg, ms = 2200, cls = '') {
 function toastAction(msg, label, f, ms = 6000) {
   const t = $('#toast');
   toast(h('span', { class: 'ta' }, h('span', null, ty(msg)), h('button', { type: 'button', class: 'tact', onclick: (e) => { e.stopPropagation(); clearTimeout(toast.tm); t.classList.remove('show'); f(); } }, label)), ms, 'act');
+}
+// ——— v176 (выбор Романа, моушн-разбор v174): плавная смена вкладок, «вглубь/назад», перекат счётчика, появление картинки «Поделиться».
+// Только transform и opacity (WAAPI — на видеокарте, не ждёт перерисовки); «уменьшение движения» — только прозрачность.
+const A_OUT = 'cubic-bezier(.23, 1, .32, 1)';   // сильный ease-out навыка animate (--ease-out)
+const aReduce = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// смена содержимого: въезд на dist px по направлению (1 — вперёд/вглубь, −1 — назад, 0 — только проявление)
+function swapIn(el, dir = 0, { dist = 12, dur = 200 } = {}) {
+  if (!el || document.hidden || !el.animate) return;
+  const dx = aReduce() ? 0 : dist * Math.sign(dir);
+  el.animate([{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: aReduce() ? 150 : dur, easing: A_OUT });
+}
+// готовая картинка (паспорт, «Мои 2026», карточка страны) — не «щёлкает» вместо «Готовим…», а проявляется
+function revealCard(el) {
+  if (!el || !el.animate) return;
+  el.animate(aReduce() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(10px) scale(.96)' }, { opacity: 1, transform: 'none' }],
+    { duration: aReduce() ? 200 : 520, easing: A_OUT });
 }
 // JSON из своих файлов: ответ 404/500 — это ошибка, а не «пустые данные»
 const getJSON = (u) => fetch(u).then(r => { if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); });
@@ -2591,6 +2607,30 @@ function updateChrome() {
 
 // ————————————————————————————————— содержимое шторки
 var statsShown = false;
+// v176: число стран изменилось (добавили / удалили) — старое уезжает, новое приезжает (больше — снизу вверх, меньше — сверху).
+// Если поверх открыто окно, момент ждёт его закрытия: иначе его никто не увидит
+const ROLL = { n: null, pend: null, mo: null };
+function rollCount(el, num, n) {
+  const was = ROLL.n; ROLL.n = n;
+  if (!statsShown || was == null || was === n || aReduce()) return;
+  const play = () => {
+    const cur = el.querySelector('.big .n'); if (!cur || !cur.animate || cur.textContent !== String(ROLL.n)) return;
+    const d = ROLL.n > was ? 1 : -1, big = cur.parentElement;
+    const ghost = h('span', { class: 'n n-ghost', 'aria-hidden': 'true' }, String(was));
+    big.classList.add('rolling'); big.prepend(ghost);
+    const o = { duration: 460, easing: A_OUT };
+    ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-0.45 * d}em)` }], { ...o, duration: 300, fill: 'forwards' }).onfinish = () => { ghost.remove(); big.classList.remove('rolling'); };
+    cur.animate([{ opacity: 0, transform: `translateY(${0.45 * d}em)` }, { opacity: 1, transform: 'none' }], { ...o, delay: 60, fill: 'backwards' });
+    const f = el.querySelector('.facts'); if (f) f.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 400, delay: 160, easing: A_OUT, fill: 'backwards' });
+    // подпись уже в новом падеже («стран» для 35): прячем её, пока уходит старое число, — иначе мелькает «34 стран»
+    const u = big.querySelector('.u'); if (u) u.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 220, easing: A_OUT, fill: 'backwards' });
+  };
+  const box = $('#modals');
+  if (!box || !box.children.length) { requestAnimationFrame(play); return; }
+  ROLL.pend = play;
+  if (!ROLL.mo) ROLL.mo = new MutationObserver(() => { if (!box.children.length && ROLL.pend) { const f = ROLL.pend; ROLL.pend = null; setTimeout(f, 120); } });
+  ROLL.mo.observe(box, { childList: true });
+}
 // подпись глобуса для экранного диктора: обновляется при каждом изменении данных
 function globeLabel() {
   const cnt = (s) => store.all.filter(c => c.status === s).length;
@@ -2638,6 +2678,7 @@ function renderStats() {
       cc ? fact(cc, plural(cc, 'город', 'города', 'городов')) : null,   // v159: «0 городов» не показываем
       fact(store.worldPercent + '%', 'мира'),
       fact(store.continentsVisited, plural(store.continentsVisited, 'континент', 'континента', 'континентов'))));
+  rollCount(el, num, n);
   // v72 (ux): касание по счётчику стран открывает паспорт
   el.onclick = () => { haptic(); openPassport(); }; el.classList.add('tap');
   // v158 (design-review): число нажимается — для VoiceOver это кнопка «Открыть паспорт»
@@ -2713,16 +2754,36 @@ function renderSheet() {
   renderStats();
   renderTiles();
   setScreen();
-  if (ui.tab === 'profile') { renderProfile(); return; }
+  if (ui.tab === 'profile') { renderProfile(); sheetMotion(-1, ''); return; }
   const body = $('#sheet-body');
   const st = body.scrollTop;
   const c = ui.selected && store.country(ui.selected);
   const x = c && ui.cityView && store.city(c.id, ui.cityView);
   body.replaceChildren(x ? cityView(c, x) : c ? countryView(c) : summaryView());
   body.scrollTop = st;
+  sheetMotion(x ? 2 : c ? 1 : 0, c ? c.id + '|' + (x ? x.name : '') : '');
   // содержимое поменялось — пересчитать верхнюю точку шторки; если шторка поднята до верха, подстроить её
   fitFull();
   if ((sheet.snap === 'full' || sheet.snap === 'mid') && !sheet.dragging && !sheet.animating && Math.abs(sheet.y - sheet.snaps[sheet.snap]) > 1) snapTo(sheet.snap);
+}
+
+// v176: шторка и шапка меняются не «склейкой». Смена вкладки — въезд 12 px в сторону вкладки; вглубь (страна → город) — справа,
+// назад — слева; другая страна на том же уровне — проявление. Перерисовка того же экрана (данные обновились) — без движения
+const SM = { tab: null, depth: null, key: null };
+function sheetMotion(depth, key) {
+  const prev = { ...SM }; SM.tab = ui.tab; SM.depth = depth; SM.key = key;
+  if (prev.tab == null) return;
+  const ti = (t) => TABS.findIndex(x => x[0] === t);
+  if (prev.tab !== ui.tab) {
+    const dir = Math.sign(ti(ui.tab) - ti(prev.tab));
+    if (ui.tab === 'profile') { swapIn($('#profile'), dir, { dist: 16, dur: 240 }); return; }
+    swapIn($('#sheet-body'), dir); swapIn($('#stats'), dir, { dist: 8 });
+    if (prev.tab === 'profile') for (const q of ['#earth', '#globe', '#sheet', '#mapctl']) swapIn($(q), 0, { dur: 260 });
+    return;
+  }
+  if (prev.key === key) return;
+  if (prev.depth !== depth) swapIn($('#sheet-body'), depth - prev.depth, { dist: 24, dur: 280 });   // как въезд экранов в Настройках
+  else swapIn($('#sheet-body'), 0, { dur: 220 });
 }
 
 // ——— плитки разделов внизу
@@ -3644,6 +3705,13 @@ function localMatches(query, only) {
   const countries = only ? [] : store.catalog.filter(c => !store.country(c.id) && isCountry(c)).sort((a, b) => score(a.name) - score(b.name) || byName(a, b));
   return { mine: mine.slice(0, 8), countries: countries.slice(0, 4) };
 }
+// v176: последние добавленные города — по времени добавления (added), у старых данных без него — по году и порядку добавления
+function recentCities(ctx, n = 5) {
+  const cs = ctx ? [store.country(ctx.id)].filter(Boolean) : store.all, all = [];
+  // r — место от конца списка страны (0 — добавлен последним), k — порядок страны: без дат идут последние города каждой страны по очереди
+  cs.forEach((c, k) => c.cities.forEach((x, i) => all.push({ type: 'city', c, x, name: x.name, r: c.cities.length - 1 - i, k, y: Math.max(0, ...(x.years || [])), t: x.added || 0 })));
+  return all.sort((a, b) => b.t - a.t || b.y - a.y || a.r - b.r || b.k - a.k).slice(0, n);
+}
 // результат из мира уже есть у вас?
 function mineFor(r) {
   const c = store.all.find(c => c.iso2 && c.iso2 === r.iso2);
@@ -3792,6 +3860,8 @@ function openAdd(opts = {}) {
     const q = S.q, out = [];
     if (!q) {
       out.push(h('div', { class: 'note' }, isHome ? (opts.note || 'Город, где вы живёте.') : opts.onCity && ctx ? `Город в\u00A0стране «${ctx.name}»\u00A0— он сразу добавится в\u00A0планы.` : only === 'city' ? 'Найдите город\u00A0— страна отметится сама.' : REV && ctx ? `Сначала\u00A0— города и\u00A0места в\u00A0стране «${ctx.name}». Можно найти и\u00A0любое другое место мира.` : 'Свои страны, города и\u00A0места найдутся сразу, даже без интернета.'));
+      // v176 (выбор Романа): до ввода — до 5 последних добавленных городов строками (из карточки страны — города этой страны)
+      if (!isHome && !only && !opts.onCity && (ctx || !wishAdd)) out.push(group('Недавние города', recentCities(ctx).map(mineRow)));
       if (only === 'place') out.push(h('div', { role: 'group', 'aria-label': 'Другие способы' }, h('div', { class: 'list' }, exit('pin', 'Поставить точку на карте', 'подвиньте карту\u00A0— точка встанет в\u00A0центр', manual))));
       else if (!isHome && only !== 'city' && !longPressKnown()) out.push(h('div', { class: 'note lp-hint' }, 'Нажмите и\u00A0подержите на\u00A0карте, чтобы поставить точку'));
     } else {
@@ -4588,7 +4658,7 @@ function openPassport() {
       const photo = await earthSnapshot({ vivid: true }), args = { store, rings: globe.hi || globe.lo, owner: (store.data.ownerName || '').trim(), photo, route: TH.pathRoute.color, caps: capitals };
       const au = photos.avatarURL();   // v92: фото профиля — кружок в янтарной рамке в шапке паспорта; нет фото — паспорт как раньше
       if (au) args.avatar = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = au; });
-      cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card);
+      cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card); revealCard(cards.card);
     } catch (e) { console.warn(e); if (!cards.card) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить паспорт. Попробуйте ещё раз')); }
   };
   // v48: имя задаётся в Профиле (плитка «Имя»), здесь — только паспорт и «Поделиться»
@@ -4605,7 +4675,7 @@ function openCountryShare(c) {
   // без своего фото — спутниковый снимок тем же WebGL, что и глобус (новый контекст iOS отберёт у глобуса)
   earthSnapshot().then(async photo => countryCard({ country: c, store, rings: globe.hi || globe.lo, facts: facts[c.iso2] || [], photoBlob: ph ? await photos.fullBlob(ph.id) : null, photo })
     .catch(() => countryCard({ country: c, store, rings: globe.hi || globe.lo, facts: facts[c.iso2] || [], photoBlob: null, photo })))
-    .then(cv => { canvas = cv; prev.replaceChildren(cv); }).catch(() => prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить карточку. Попробуйте ещё раз')));
+    .then(cv => { canvas = cv; prev.replaceChildren(cv); revealCard(cv); }).catch(() => prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить карточку. Попробуйте ещё раз')));
 }
 
 // ——— v166: «Итоги года» (выбор Романа — вариант Б «Открытка сразу», дизайн des163). Вход — строка в Профиле с 1 декабря
@@ -4658,17 +4728,22 @@ function yearTile() {
   const s = yearStats(Y, true);
   return profTile('records', `Итоги ${Y}`, s.newC.length ? '+' + yrN(s.newC.length, 'страна', 'страны', 'стран') : null, () => openYear(Y), { cls: 'prof-year' });
 }
-// годы-переключатель: этот и прошлый (если в прошлом были поездки)
-function yrSeg(Y, cur, go) {
-  const ys = [Y - 1, Y].filter(y => y === Y || yearStats(y, true).trips.length);
+// v176: последний год до Y, где были новые страны (пустой год открывается сразу на нём); нет — null
+function yrLastNew(Y) {
+  const ys = store.counted.map(pathFirst).filter(y => y && y < Y);
+  return ys.length ? Math.max(...ys) : null;
+}
+// годы-переключатель: этот и прошлый (если в прошлом были поездки); v176: и год, на который перешли из пустого (alt)
+function yrSeg(Y, cur, go, alt = null) {
+  const ys = [...new Set([alt, Y - 1, Y])].filter(y => y != null && (y === Y || y === alt || yearStats(y, true).trips.length)).sort((a, b) => a - b);
   if (ys.length < 2) return null;
-  return h('div', { class: 'seg two yr-seg', role: 'radiogroup', 'aria-label': 'Год' }, ys.map(y => h('button', { type: 'button', role: 'radio', 'aria-checked': y === cur ? 'true' : 'false', class: y === cur ? 'on' : '', onclick: () => { if (y !== cur) { haptic(); go(y); } } }, String(y))));
+  return h('div', { class: 'seg yr-seg ' + (ys.length === 2 ? 'two' : 'three'), role: 'radiogroup', 'aria-label': 'Год' }, ys.map(y => h('button', { type: 'button', role: 'radio', 'aria-checked': y === cur ? 'true' : 'false', class: y === cur ? 'on' : '', onclick: () => { if (y !== cur) { haptic(); go(y); } } }, String(y))));
 }
 // честный пустой год: без стыда, с понятным следующим шагом; «Поделиться» нет — делиться нулём незачем
 function yrEmpty(s, close) {
   const wish = store.wishlist.length, back = s.trips;
   return h('div', { class: 'yr-empty' },
-    h('div', { class: 'yr-big dim' }, '0'),
+    h('div', { class: 'yr-zero' }, '0'),   // v176: вместо огромного серого «0» — обычная строка
     h('h2', null, `${s.year} без новых стран`),
     h('p', null, back.length ? `Зато вы возвращались: ${back.map(t => flag(t.c.iso2) + ' ' + t.c.name).join(', ')}. Новые страны — в следующем году.`
       : 'Так бывает: год ушёл на дом, работу или поездки рядом. Если вы всё-таки ездили — отметьте поездку, и итоги соберутся сами.'),
@@ -4683,24 +4758,26 @@ async function makeYearCard(s) {
 // экран — это и есть картинка «Мои 2026»; под ней одна строка и «Поделиться»
 function openYear(Y0) {
   let cv = null, m, cur = Y0;
+  // v176 (выбор Романа): в пустой год сразу открывается последний год с новыми странами; переключатель годов остаётся
+  const alt = yearStats(Y0, true).trips.length ? null : yrLastNew(Y0);
   const top = h('div', { class: 'yr-btop' }), prev = h('div', { class: 'share-prev card' }), line = h('div', { class: 'yr-bline' });
   const btn = h('button', { class: 'btn yr-acc', onclick: () => shareCanvas(cv, `world-${cur}.png`, `Мои ${cur}`) }, icon('share'), 'Поделиться');
   const draw = (Y) => {
     cur = Y; freeCanvas(cv); cv = null;
     const s = yearStats(Y);
     m.root.querySelector('.mh h2').textContent = `Мои ${Y}`;
-    const seg = yrSeg(yrYear() || Y, Y, draw);
+    const seg = yrSeg(yrYear() || Y0, Y, draw, alt);
     top.replaceChildren(...[seg].filter(Boolean));
     if (!s.trips.length) { prev.replaceChildren(yrEmpty(s, m.close)); line.replaceChildren(); btn.hidden = true; m.root.classList.add('yr-b-empty'); return; }
     m.root.classList.remove('yr-b-empty'); btn.hidden = false;
     prev.replaceChildren(h('div', { class: 'loading' }, 'Готовим открытку…'));
     const cmp = yrCompare(s);
     line.replaceChildren(cmp || (s.far ? `Дальше всего — ${s.far.name}` : ''));
-    makeYearCard(s).then(c => { if (cur !== Y) { freeCanvas(c); return; } cv = c; prev.replaceChildren(c); }).catch(e => { console.warn(e); prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить открытку')); });
+    makeYearCard(s).then(c => { if (cur !== Y) { freeCanvas(c); return; } cv = c; prev.replaceChildren(c); revealCard(c); }).catch(e => { console.warn(e); prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить открытку')); });
   };
   m = modal({ title: `Мои ${Y0}`, full: true, onClose: () => freeCanvas(cv), content: [top, prev, line, btn] });
   m.root.classList.add('pass', 'yr-b');
-  draw(Y0);
+  draw(alt ?? Y0);
 }
 
 // ——— настройки
@@ -4859,7 +4936,8 @@ function openProfPage(page) {
   if (deeper) ui.profScrolls[ui.profPage || 'root'] = $('#profile').scrollTop;
   ui.profPage = page; renderProfile();
   $('#profile').scrollTop = deeper ? 0 : ui.profScrolls[page || 'root'] || 0;
-  if (deeper) $('#profile .prof')?.classList.add('enter');   // въезд справа — только при переходе вглубь (v105: назад в «Личную информацию» — без въезда)
+  if (deeper) $('#profile .prof')?.classList.add('enter');   // въезд справа — при переходе вглубь
+  else swapIn($('#profile .prof'), -1, { dist: 24, dur: 280 });   // v176: назад — слева, тем же путём, что вглубь
 }
 // v54: строка как в Настройках iPhone — значок в скруглённом квадратике, название, значение справа серым, шеврон
 function profTile(k, title, value, onclick, { cls = '', dot = false, chev = true, valNode = null } = {}) {
@@ -5041,7 +5119,7 @@ function settingsHead() {
   const sub = n && y0 ? `путешествую с\u00A0${y0}` : hasAv ? null : 'Нажмите на кружок, чтобы добавить фото';
   return h('div', { class: 'set-head' },
     h('button', { class: 'av-btn', onclick: avatarTap, 'aria-label': hasAv ? 'Фото профиля' : 'Добавить фото профиля' }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
-    h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor, 'aria-label': nm ? `Имя: ${nm}. Изменить` : 'Как вас зовут? Указать имя' }, nm || 'Как вас зовут?'),
+    h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor, 'aria-label': nm ? `Имя: ${nm}. Изменить` : 'Как вас зовут? Указать имя' }, nm || [ico('plus', 16, 2.4), 'Указать имя']),   // v176: «+ Указать имя» — капсула-кнопка
     sub ? h('div', { class: 'sub' }, sub) : null);
 }
 function profileContent() {

@@ -1038,8 +1038,10 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
    выбранная карта залита акцентом (кнопочная ступень --act-bg, текст --act-ink — белый или тёмный по контрасту, как у «+ Страны») ═══════════ */
 .modal.look .lk-body { padding-top: 6px; }
 .map-card { gap: 6px; padding: 10px 4px 9px; }
-.map-card.on { background: var(--act-bg); box-shadow: none; }
-.map-card.on .mc-t { color: var(--act-ink); font-weight: 600; }
+/* v176 (выбор Романа): выбранная плитка не заливается акцентом — плашка как у выбранного сегмента и кольцо 2 px акцентом, подпись обычным цветом */
+.map-card.on { background: var(--night-4); box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.modal.look .lk-blk .icon-card.on { background: var(--night-4); }
+.map-card.on .mc-t { color: var(--ink); font-weight: 600; }
 .map-card.on .mc-globe { box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 4px 12px rgba(0,0,0,.35); }
 .map-card:focus-visible { outline-color: var(--ink); }
 .mc-globe { width: 68px; height: 68px; }
@@ -1201,7 +1203,7 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 
 /* ═══════════ v134: «Планы» (консилиум 9 дек., В1 + Д): строка с городами и расстоянием, «Куда ещё», шаг «Города» ═══════════ */
 .wish-row .s .cl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wish-row .add-cities { position: relative; flex: none; color: var(--accent-ink); font-weight: 500; }
+.wish-row .add-cities { position: relative; flex: none; color: var(--ink-2); font-weight: 500; }   /* v176: серое — акцент только у главной «+ Страны» */
 .wish-row .add-cities::after { content: ''; position: absolute; inset: -14px -10px -12px -12px; }   /* касание — не меньше 40 px по высоте */
 .wish-row .pin-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wish-row .add-cities + .pin-note { margin-left: -2px; }
@@ -1417,3 +1419,21 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 .sw::after { content: ''; position: absolute; inset: -2px; }
 .set-head .nm { padding: 8px 12px; margin: 4px 0 -8px; max-width: calc(100% + 24px); border-radius: 12px; }
 .set-head .nm:active { opacity: 1; background: var(--night-3); }
+
+/* v176 (выбор Романа, моушн v174): счётчик «34 → 35» — старое число уходит поверх нового (js: rollCount) */
+#stats .big.rolling { position: relative; }
+#stats .n.n-ghost { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+/* v176 (выбор Романа, UI-разбор v174 «одна ступень на одну роль»): заголовок экрана 17/600/24 — как у окон и шторок;
+   заголовок карточки и раздела 19/700/24 везде */
+.sub-head .tab-title { font-size: 17px; font-weight: 600; letter-spacing: 0; line-height: 24px; }
+.tab-blk .tab-head .tab-title, .cont-top .t, .pp-ttl, .path-h h3, .rx-cap { font-size: 19px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em; }
+
+/* v176: нет имени — капсула «+ Указать имя» акцентом (вместо серого «Как вас зовут?») */
+.set-head .nm.ask { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; margin-bottom: 0; min-height: 40px; padding: 0 16px; border-radius: 999px;
+  font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--accent-ink); background: var(--accent-soft); }
+.set-head .nm.ask svg { flex: none; }
+.set-head .nm.ask:active { background: var(--accent-soft); opacity: .7; }
+
+/* v176: пустой год — «0» обычной строкой вместо огромной серой цифры */
+.yr-empty .yr-zero { font-size: 24px; line-height: 28px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }

@@ -301,7 +301,7 @@ export class Store {
     const ex = this.sameCity(c, city.name, city);
     let name = ex ? ex.name : this.freeName(c, city.name, city.hint);
     if (ex) { ex.years = uniq([...(ex.years || []), ...(city.years || [])]); }
-    else c.cities.push({ name, lat: city.lat, lon: city.lon, note: city.note || undefined, years: uniq(city.years || []) });
+    else c.cities.push({ name, lat: city.lat, lon: city.lon, note: city.note || undefined, years: uniq(city.years || []), added: Date.now() });   // v176: added — для «Недавних» в «Добавить»
     this.save();
     return name;
   }
@@ -572,7 +572,7 @@ function normalize(d) {
       // v102: «Только транзит» — только true и только у «Был»; старые копии без поля — как раньше
       ...(c.transit === true && c.status !== 'wish' ? { transit: true } : {}),
       cities: (Array.isArray(c.cities) ? c.cities : []).slice(0, LIMIT.cities).filter(x => x && coord(x.lat, x.lon) && str(x.name))
-        .map(x => ({ name: str(x.name, 80), ...coord(x.lat, x.lon), note: str(x.note, 300) || undefined, years: yearsOf(x.years) })),
+        .map(x => ({ name: str(x.name, 80), ...coord(x.lat, x.lon), note: str(x.note, 300) || undefined, years: yearsOf(x.years), ...(num(x.added) > 0 ? { added: num(x.added) } : {}) })),
       places: (Array.isArray(c.places) ? c.places : []).slice(0, LIMIT.places).filter(p => p && str(p.name)).map(p => ({
         id: typeof p.id === 'string' && /^[\w-]{1,64}$/.test(p.id) ? p.id : uuid(),
         kind: typeof p.kind === 'string' && Object.hasOwn(PLACE_KINDS, p.kind) ? p.kind : 'sight',
