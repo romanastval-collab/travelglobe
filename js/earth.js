@@ -23,6 +23,7 @@ uniform vec4 sun;         // v121: xyz — направление на Солн�
 uniform float lt;         // v125: 1 — светлая тема «Голубой мрамор» (texD — запечённый снимок img/earth-day-marble.webp)
 uniform vec3 cNightL;     // v125: ночная сторона «Дня и ночи» в светлой теме — сумеречная синева (в тёмной — глубокая ночь)
 uniform vec4 nk;          // v129: ночь — x: доля дневного тона под ночью, y: доля цвета ночи, z: сила огней, w: огни своих стран (×)
+uniform vec2 oceanK;    // glob-ui: океан — x: яркость, y: насыщенность (1, 1 — как было)
 uniform vec4 lk;          // v129: свет — x: заполняющий свет, y: сила диффузного, z: степень каймы, w: сила блика воды
 const float PI = 3.14159265;
 const vec3 WARM = vec3(1.0, 0.56, 0.28);   // v121: тёплая кромка рассвета/заката
@@ -137,6 +138,7 @@ void main() {
       vec3 cd = texture2D(texD, uv).rgb * (0.28 + 0.95 * diff) * mix(0.72, 1.0, smoothstep(0.0, 0.35, cz));
       vec3 gd = mix(cd, vec3(dot(cd, vec3(0.3, 0.59, 0.11))), 0.6) * 0.62;
       cd = mix(cd, mix(gd, cd, max(mine, wish * 0.85)), land);
+      cd = mix(cd, mix(vec3(dot(cd, vec3(0.3, 0.59, 0.11))), cd, oceanK.y) * oceanK.x, water);
       cd = mix(cd, cRim, rim * glow.z);
       float dayK = smoothstep(-0.21, 0.06, cz);      // −12° … +3,5°
       float warm = exp(-pow((cz + 0.02) / 0.075, 2.0));
@@ -148,6 +150,7 @@ void main() {
     vec3 grey = vec3(dot(col, vec3(0.3, 0.59, 0.11)));
     vec3 other = mix(col, grey, 0.6) * 0.62;
     col = mix(col, mix(other, col, max(mine, wish * 0.85)), land);
+    col = mix(col, mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, oceanK.y) * oceanK.x, water);
     vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
     // блик воды вдвое слабее и гаснет при приближении (иначе — огромное белое пятно)
     col += (1.0 - flat1) * water * pow(max(dot(n, H), 0.0), 60.0) * 0.275 * clamp(1.6 - R / (dpr * 300.0), 0.0, 1.0) * vec3(0.9, 0.95, 1.0);
@@ -179,6 +182,8 @@ export function sunDir(ms) {
 const DEBUG_T = (() => { try { const v = new URLSearchParams(location.search).get('debugTime'); const t = v ? Date.parse(v) : NaN; return isNaN(t) ? null : t; } catch { return null; } })();
 const nowUTC = () => DEBUG_T ?? Date.now();
 
+// glob-ui (проба дизайнера): океан на 20 % темнее и на 30 % спокойнее — суша «своих» стран и дуги читаются первыми. Без ключа — (1, 1)
+const GUI_OCEAN = [0.8, 0.7];   // v174: выбрано Романом
 export class Earth {
   constructor(canvas) {
     this.canvas = canvas;
@@ -210,7 +215,7 @@ export class Earth {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll', 'cAtm', 'cRim', 'cLit', 'cDawn', 'texD', 'sun', 'lt', 'cNightL', 'nk', 'lk']) this.u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['tex', 'water', 'mask', 'hasMask', 'plans', 'glow', 'texN', 'sunrise', 'center', 'R', 'dpr', 'rot', 'mode', 'hasWater', 'flatMap', 'll', 'cAtm', 'cRim', 'cLit', 'cDawn', 'texD', 'sun', 'lt', 'cNightL', 'nk', 'lk', 'oceanK']) this.u[n] = gl.getUniformLocation(pr, n);
     gl.uniform1i(this.u.tex, 0); gl.uniform1i(this.u.water, 1); gl.uniform1i(this.u.mask, 2); gl.uniform1i(this.u.texN, 3); gl.uniform1i(this.u.texD, 4);
     if (this.maskCanvas) this.setMask(this.maskCanvas);
   }
@@ -320,6 +325,7 @@ export class Earth {
     if (this.maskTex) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex); }
     gl.uniform1f(this.u.hasMask, this.maskTex ? 1 : 0);
     gl.uniform1f(this.u.plans, g.plans || 0);
+    gl.uniform2f(this.u.oceanK, GUI_OCEAN[0], GUI_OCEAN[1]);
     // v57: заставка «Восход» — ночной снимок (2048) и линия рассвета; вне заставки выключено
     const sr = this.sunrise, nOk = sr && this.ready.night2k;
     if (nOk) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.night2k); }

@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '173';
+const VERSION = '174';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1720,11 +1720,23 @@ function startSpin(v) {
 // «уменьшение движения»: без самовращения, камера и шторка — сразу
 const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 function rm() { return !!(RMQ && RMQ.matches); }
+// v174 (Роман: «движение — ок»; моушн-дизайнер, навык animate):
+// 1) самовращение набирает и теряет скорость плавно (было: рывок с места и стоп-кадр на 30-й секунде / при подъёме шторки);
+// 2) новый город в уже открытой стране «приземляется» с одним кольцом (было: точка просто появлялась);
+// 3) бросок пальцем не быстрее 0,75°/мс (~12° за кадр) — сильный бросок больше не «стробит»
+const GA = true;
+let spinA = 0, pendingDrop = null;
 function loop(t) {
   const dt = Math.min(50, t - (lastT || t)); lastT = t;
   // v74: открыт Профиль — глобус скрыт и не рисуется (батарея); при возврате кадр рисуется заново (setScreen)
   // v131: «Оформление» из Настроек — над живым глобусом: кадры рисуются (раньше здесь стоял старый кадр — «огромный и обрезанный»)
   if (ui.tab === 'profile' && !introRunning && !aim && !lookUI.root) { requestAnimationFrame(loop); return; }
+  if (GA) {   // скорость самовращения 0…1: разгон ~0,45 с, выбег ~0,6 с (постоянная времени, до остановки ~2 с); палец, полёт, «уменьшение движения» — сразу 0
+    const tgt = autoSpin() ? 1 : 0;
+    if (ui.touched || spin || anim || inertia || globe.interacting || rm()) spinA = 0;
+    else spinA += (tgt - spinA) * (1 - Math.exp(-dt / (tgt ? 450 : 600)));
+    if (spinA < 0.03 && !tgt) spinA = 0;   // 0,04°/с — глазу уже стоит; дальше кадры не тратим
+  }
   if (spin) {
     const p = Math.min(1, Math.max(0, (t - spin.t0) / spin.dur)), a = SPIN.ramp;
     const q = (p < a ? p * p / (2 * a) : p - a / 2) / (1 - a / 2), e = 1 - Math.pow(1 - q, 3);   // плавный разгон, потом долгое замедление
@@ -1748,8 +1760,8 @@ function loop(t) {
     inertia.vx *= Math.pow(0.94, dt / 16); inertia.vy *= Math.pow(0.94, dt / 16);
     globe.dirty = true;
     if (Math.abs(inertia.vx) + Math.abs(inertia.vy) < 0.0005) { inertia = null; globe.interacting = false; }
-  } else if (autoSpin()) {
-    globe.lon0 -= 0.0012 * dt;   // медленное вращение до первого касания
+  } else if (GA ? spinA > 0 : autoSpin()) {
+    globe.lon0 -= 0.0012 * dt * (GA ? spinA : 1);   // медленное вращение до первого касания
     globe.dirty = true;
   }
   if (globe.arcT0 && globe._plansTo === 1 && t < globe.arcT0 + 600 + 60 * globe.wishMarks.length) globe.dirty = true;
@@ -1757,15 +1769,19 @@ function loop(t) {
   if (pathFlagsBusy) globe.dirty = true;   // v118: флаг года вырастает
   if (sheet.animating) stepSheet(t);
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
-  const moving = introRunning || !!spin || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin();
+  const moving = introRunning || !!spin || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0;
   if (moving) { globe.moving = true; loop.still = 0; }
   else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { globe.moving = false; globe.dirty = true; } }
   updateChrome();
   if (aim) aimFrame();
   // v60: загорание страны после добавления — когда полёт закончился (motion.md п.5)
   if (pendingIgnite && !anim && !introRunning) startIgnite();
+  if (pendingDrop && !anim && !introRunning && !sheet.animating) {
+    if (performance.now() - pendingDrop.at < 6000) { globe.pinDrop = { country: pendingDrop.country, city: pendingDrop.city, t0: performance.now(), dur: 650 }; globe.dirty = true; }
+    pendingDrop = null;
+  }
   // v60: самовращение (единственное движение) — кадр не чаще ~30 в секунду: сдвиг за кадр меньше пикселя, на глаз так же плавно
-  const onlyAuto = autoSpin() && !spin && !anim && !inertia && !sheet.animating && !sheet.dragging && !globe.interacting && !globe.ignite && !globe.pinsWave && !globe._plansAnim;
+  const onlyAuto = (autoSpin() || spinA > 0) && !spin && !anim && !inertia && !sheet.animating && !sheet.dragging && !globe.interacting && !globe.ignite && !globe.pinsWave && !globe._plansAnim;
   if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) { globe.render(); loop.drawn = t; }
   requestAnimationFrame(loop);
 }
@@ -1934,6 +1950,7 @@ function setupGestures() {
       const sx = recent.reduce((a, s) => a + s.dx, 0), sy = recent.reduce((a, s) => a + s.dy, 0);
       const f = degPerPx();
       inertia = { vx: (sx / span) * f.x, vy: (sy / span) * f.y };
+      if (GA) { const sp = Math.hypot(inertia.vx, inertia.vy), cap = 0.75; if (sp > cap) { inertia.vx *= cap / sp; inertia.vy *= cap / sp; } }
     } else { globe.interacting = false; globe.dirty = true; }
   };
   cv.addEventListener('pointerup', end);
@@ -4070,6 +4087,7 @@ function openConfirmCity(item, presetCountry, { wish = false } = {}) {
       if (ui.selected !== cat.id) select(cat.id);
       ui.focusCity = nm; ui.cityView = null; renderSheet();
       if (fresh) igniteAfterFlight(cat.id);
+      else if (GA && !rm()) pendingDrop = { country: cat.id, city: nm, at: performance.now() };
       maybeFirstRun();
     },
     content: [

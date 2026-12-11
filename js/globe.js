@@ -310,6 +310,8 @@ function pointInRing(lon, lat, flat) {
   return inside;
 }
 
+// glob-ui (проба дизайнера): контур «инея» своих стран ×0,7 (0,85 → 0,6) (и подложка), чтобы белые границы не спорили с дугами и пинами
+const GUI_FROST = 0.7;   // v174: выбрано Романом
 export class Globe {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
@@ -660,9 +662,9 @@ export class Globe {
         if (aMine > 0) {
           ctx.globalAlpha = aMine;
           // v107: «Был» — светлый «иней»: тёмная подложка контура (держит его на снегу и в пустыне) → заливка → светлый контур
-          ctx.strokeStyle = rgba(G.frostUnderC || G.pinEdge, G.frostUnder); ctx.lineWidth = lw + 2.4; ctx.stroke(paths.visited); ctx.stroke(paths.lived);
+          ctx.strokeStyle = rgba(G.frostUnderC || G.pinEdge, G.frostUnder * GUI_FROST); ctx.lineWidth = lw + 2.4; ctx.stroke(paths.visited); ctx.stroke(paths.lived);
           ctx.fillStyle = rgba(G.frost, night ? G.frostFill * 0.8 : G.frostFill); ctx.fill(paths.visited);
-          ctx.strokeStyle = rgba(G.frost, G.frostStroke); ctx.lineWidth = lw; ctx.stroke(paths.visited);
+          ctx.strokeStyle = rgba(G.frost, G.frostStroke * GUI_FROST); ctx.lineWidth = lw; ctx.stroke(paths.visited);   // glob-ui: иней тише — главная линия на шаре дуга
           // v79: «Путь» с выбранной страной — остальные свои страны приглушены: тонкий контур инея без заливки
           ctx.strokeStyle = rgba(G.frost, 0.32); ctx.lineWidth = 1; ctx.stroke(paths.dim);
           // транзит — тихий нейтральный пунктир, заливка едва заметна
@@ -785,9 +787,17 @@ export class Globe {
     const pi = this.pinIntro;
     if (pi && pi.tail && now0() - pi.tail.t0 > pi.tail.dur) this.pinIntro = null;
     const introP = (pin) => this.pinIntro && pin.lon != null ? this.introProg(pin) : 1;
-    const pinFade = (pin) => (ig && (ig.ids ? ig.ids.has(pin.country) : pin.country === ig.id) ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1) * (pin.lon != null ? waveA(pin) : 1) * introAlpha(introP(pin));
+    const pinFade = (pin) => (ig && (ig.ids ? ig.ids.has(pin.country) : pin.country === ig.id) ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1) * (pin.lon != null ? waveA(pin) : 1) * introAlpha(introP(pin)) * (pdHit([pin]) ? introAlpha(pdP) : 1);
     // масштаб и «приземление» пина (только на заставке): 0,6 → 1 с лёгким перелётом; капля ещё и опускается на место на 5 px
-    const pinPose = (pins) => { if (!this.pinIntro) return null; const p = Math.max(...pins.map(introP)); return p >= 1 ? null : { s: introScale(p), dy: -5 * (1 - eOutQ(p)) }; };
+    // glob-anim: новый город «приземляется» — тот же масштаб с перелётом, что на заставке, капля падает на 10 px, от точки расходится одно кольцо
+    const pd = this.pinDrop, pdP = pd ? Math.min(1, (now0() - pd.t0) / pd.dur) : 1;
+    if (pd && pdP >= 1) this.pinDrop = null;
+    const pdHit = (pins) => pd && pdP < 1 && pins.some(m => m && m.country === pd.country && (pd.city == null || m.city === pd.city));
+    const pinPose = (pins) => {
+      if (pdHit(pins)) return { s: introScale(pdP), dy: -10 * (1 - eOutQ(pdP)) };
+      if (!this.pinIntro) return null; const p = Math.max(...pins.map(introP)); return p >= 1 ? null : { s: introScale(p), dy: -5 * (1 - eOutQ(p)) };
+    };
+    const ripples = [];
     const posed = (x, y, pose, drop, fn) => {
       if (!pose) return fn();
       ctx.save(); ctx.translate(x, y + (drop ? pose.dy : 0)); ctx.scale(pose.s, pose.s); ctx.translate(-x, -y); fn(); ctx.restore();
@@ -886,7 +896,7 @@ export class Globe {
         const e = this.textured ? 1 : 1.5, r = it.r - CL_RING_W - e;
         if (this.pinsWave || this.pinIntro) ctx.globalAlpha = a * Math.max(...it.members.map(pinFade));
         if (ctx.globalAlpha <= 0.004) { ctx.globalAlpha = 1; continue; }   // v106: невидимое не рисуем вовсе (и не ловит тап)
-        const pose = pinPose(it.members); if (pose) { ctx.save(); ctx.translate(it.x, it.y); ctx.scale(pose.s, pose.s); ctx.translate(-it.x, -it.y); }
+        const pose = pinPose(it.members); if (pose && pdHit(it.members)) ripples.push(it); if (pose) { ctx.save(); ctx.translate(it.x, it.y); ctx.scale(pose.s, pose.s); ctx.translate(-it.x, -it.y); }
         ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 4, 1);
         ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = G.clusterEdge; ctx.fill(); ctx.restore();
         ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = G.clusterRing; ctx.fill();
@@ -912,6 +922,7 @@ export class Globe {
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // v117: форма из «Оформления»: капля — остриём в столицу; круг и флаг — по центру столицы. v121: капля с флагом — остриём
         const isDrop = isAnchored(shp), mr = 8.5 * s + (shp === 'flag' ? 1.5 * s : 0);
+        if (pdHit([it.pin])) ripples.push(it);
         posed(it.x, it.y, pinPose([it.pin]), isDrop, () => isDrop ? anchoredMark(ctx, it.x, it.y, s, shp, it.pin.iso) : shapeMark(ctx, it.x, it.y, mr, { iso: it.pin.iso }));
         if (live) {
           const e = mr + 3;
@@ -925,6 +936,7 @@ export class Globe {
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
+        if (pdHit([it.pin])) ripples.push(it);
         posed(it.x, it.y, pinPose([it.pin]), false, () => {
           if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
           cityMark(ctx, it.x, it.y, sz, 1.5);
@@ -938,6 +950,14 @@ export class Globe {
         if (f >= 1 && it.z >= 0.25) singles.push(it);
       }
       ctx.globalAlpha = 1;
+    }
+    if (pd && pdP < 1) {   // одно кольцо 0,15–0,85 хода: радиус r → r + 22, тонкое и гаснущее (stroke, без теней и градиентов)
+      const q = Math.max(0, Math.min(1, (pdP - 0.15) / 0.7)), qe = eOutQ(q);
+      if (q > 0 && q < 1) for (const it of ripples.slice(0, 1)) {
+        ctx.strokeStyle = rgba(G.frost, +(0.85 * (1 - q)).toFixed(3)); ctx.lineWidth = 2 * (1 - q) + 0.6;
+        ctx.beginPath(); ctx.arc(it.x, it.y, it.r + 22 * qe, 0, 7); ctx.stroke();
+      }
+      this.dirty = true;
     }
     // v48: «Планы» — у каждой страны «Хочу» голубая капля в глубине контура; тап — открыть страну
     const wishAt = [];
@@ -1124,7 +1144,7 @@ export class Globe {
     if (!p.visible || p.z <= 0.02) return;
     const hk = G.homeK || 1, r = 9, hp = this.homePulse || 0;   // v122: размер дома — масштабом всего рисунка вокруг точки
     if (hp > 0) {
-      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 400);   // v174: спокойное «дыхание» ≈2,5 с (было 1,1 с — нервно)
       ctx.globalAlpha = hp * (0.25 + 0.2 * pulse); ctx.fillStyle = G.home;
       ctx.beginPath(); ctx.arc(p.x, p.y, (r + 7 + 3 * pulse) * hk, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     }
