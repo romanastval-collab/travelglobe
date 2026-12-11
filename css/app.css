@@ -170,7 +170,7 @@ button.row:active { background: var(--night-3); }
 .mh .x { color: var(--ink-2); font-size: 16px; text-align: left; height: 44px; min-width: 44px; padding: 0 4px; justify-self: start; }
 .mh .x.r { justify-self: end; text-align: right; color: var(--amber-ink); font-weight: 600; }
 
-.mb { overflow-y: auto; padding: 0 16px calc(var(--sab) + 24px); -webkit-overflow-scrolling: touch; }
+.mb { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(var(--sab) + 24px); -webkit-overflow-scrolling: touch; }
 .mb .sec { margin-top: 20px; }
 .mb .sec h3 { font-size: 21px; }
 .field { background: var(--night-2); border-radius: 12px; padding: 4px 14px; margin-bottom: 10px; box-shadow: inset 0 0 0 1px var(--line); }
@@ -945,7 +945,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .prof-row .t { font-size: 16px; font-weight: 500; }
 .prof-row .lead.chip { width: 30px; height: 30px; border-radius: 8px; background: #3A404C; color: #FFFFFF; }
 .prof-row .lead.chip svg { width: 20px; height: 20px; }
-.prof-row .lead.chip svg path { stroke-width: 2.4; }
+.prof-row .lead.chip svg path { stroke-width: 2px; vector-effect: non-scaling-stroke; }   /* v158 (better-ui): толщина в пикселях экрана — линии значков рисуются без масштабирования */
 .prof-me .lead.chip { background: var(--tile-me); }
 .prof-records .lead.chip { background: var(--tile-records); }
 .prof-data .lead.chip { background: var(--tile-data); }

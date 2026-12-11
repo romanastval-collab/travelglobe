@@ -227,6 +227,9 @@ export class Store {
     let best = null, bd = 30;
     for (const c of d.countries) for (const x of c.cities) { const k = distanceKm(x, pt); if (k < bd) { bd = k; best = c; } }
     if (best) return best.iso2 || '';
+    // v158 (картограф): сначала контуры стран (opts.countryAt — из глобуса), столица — только запасной путь:
+    // по ближайшей столице Мальмё попадал в Данию, Ницца — в Монако, Тель-Авив — в Палестину
+    try { const id = this.opts.countryAt && this.opts.countryAt(pt.lon, pt.lat); const c = id && this.byId.get(id); if (c && c.iso2) return c.iso2; } catch { }
     let iso = '', cd = 150;
     for (const [k, v] of Object.entries(this.opts.capitals || {})) { if (!Array.isArray(v) || v.length !== 2) continue; const dd = distanceKm({ lat: v[0], lon: v[1] }, pt); if (dd < cd) { cd = dd; iso = k; } }
     return this.byIso.has(iso) ? iso : '';

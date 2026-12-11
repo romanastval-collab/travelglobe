@@ -83,6 +83,9 @@ const WEIGHT = { close: BOLD, chev: BOLD };
 // иконка строкой SVG: name — из LINE, size — px, w — толщина линии в сетке 28 (по умолчанию 1,8)
 export function lineSvg(name, size = 20, w) {
   const d = LINE[name] || '';
-  const body = name === 'dots' ? `<path d="${d}" fill="currentColor"/>` : `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w || WEIGHT[name] || 1.8}"/>`;
+  // v158 (better-ui): толщина — в пикселях экрана, не тоньше 1,5 px (у «×» и «›» — 2 px): раньше линия уменьшалась вместе
+  // с маленькими значками до 1,16 px и рядом стоящие значки выглядели разной толщины
+  const px = Math.max(WEIGHT[name] && !w ? 2 : 1.5, (w || WEIGHT[name] || 1.8) * size / 28);
+  const body = name === 'dots' ? `<path d="${d}" fill="currentColor"/>` : `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${+px.toFixed(2)}" vector-effect="non-scaling-stroke"/>`;
   return `<svg viewBox="0 0 28 28" width="${size}" height="${size}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }

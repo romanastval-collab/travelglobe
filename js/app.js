@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '158';
+const VERSION = '159';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -200,6 +200,7 @@ async function boot() {
   { const c0 = introHub() || NO_HUB;
     globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) }); }
   globe.lo = prepareRings(lo);
+  store.opts.countryAt = (lon, lat) => globe.countryAt(((lon + 540) % 360) - 180, Math.max(-89.9, Math.min(89.9, lat)));   // v158
   globe.drawArcs = (ctx) => { drawWishArcs(ctx); drawPathRoutes(ctx); };   // v65: + маршруты «Пути»
   globe.drawOver = drawPathFlags;   // v118: флаги года «Пути» — поверх пинов
   setupEarth();
@@ -1043,7 +1044,12 @@ let themeReloading = false;
 function themeReload(back) { if (themeReloading) return; themeReloading = true; try { sessionStorage.setItem(THEME_RELOAD_KEY, back); } catch { } location.reload(); }
 // «Как в системе»: iPhone сменил тему, пока приложение открыто — тот же быстрый перезапуск, на тот экран, где был человек
 { const sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let lastL = wantsLight();
-  if (sa) onTheme(() => { const L = wantsLight(); if (L !== lastL && !introRunning && themePref === 'auto') themeReload('stay'); lastL = L; }); }
+  // v158: не прямо сейчас (стёр бы набранный текст и мог прервать восстановление копии) — когда приложение уйдёт в фон
+  let pend = false;
+  if (sa) {
+    onTheme(() => { const L = wantsLight(); if (L !== lastL && !introRunning && themePref === 'auto') pend = true; lastL = L; });
+    document.addEventListener('visibilitychange', () => { if (pend && document.hidden) themeReload('stay'); });
+  } }
 function switchTheme(k) {
   const sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const was = wantsLight();
@@ -2587,6 +2593,8 @@ function renderStats() {
       fact(store.continentsVisited, plural(store.continentsVisited, 'континент', 'континента', 'континентов'))));
   // v72 (ux): касание по счётчику стран открывает паспорт
   el.onclick = () => { haptic(); openPassport(); }; el.classList.add('tap');
+  // v158 (design-review): число нажимается — для VoiceOver это кнопка «Открыть паспорт»
+  { const big = el.querySelector('.big'); if (big) { big.setAttribute('role', 'button'); big.tabIndex = 0; big.setAttribute('aria-label', `${n} ${plural(n, 'страна', 'страны', 'стран')}, ${cc} ${plural(cc, 'город', 'города', 'городов')}. Открыть паспорт`); big.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); haptic(); openPassport(); } }; } }
   // один авторский момент: при первом показе число стран «набегает»
   if (!statsShown && n > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     statsShown = true;
@@ -4887,7 +4895,7 @@ function profileContent() {
     standalone ? null : h('div', { class: 'list prof-rows' },
       profTile('addhome', 'На экран «Домой»', null, () => toast('В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.', 7000), { cls: 'prof-install' })),
     !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
-    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `World, версия ${VERSION}`), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— ©\u00A0OpenStreetMap')),
+    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `World, версия ${VERSION}`), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0—\u00A0©\u00A0OpenStreetMap')),
   ];
 }
 // ——— v101 (решение Романа): «Рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»
