@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '159';
+const VERSION = '160';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -234,7 +234,7 @@ async function boot() {
   $('#btn-add').onclick = () => ui.tab === 'plans' && !ui.selected ? openAdd({ wish: true }) : openAdd(ui.selected ? { country: store.country(ui.selected), wish: store.country(ui.selected)?.status === 'wish' } : {});
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
-  $('#btn-map').setAttribute('aria-label', 'Настройки карты');
+  $('#btn-map').setAttribute('aria-label', 'Вид глобуса');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); pathRedraw?.(); });
@@ -2588,7 +2588,7 @@ function renderStats() {
   el.replaceChildren(
     h('div', { class: 'big' }, num, unit),
     h('div', { class: 'facts' },
-      fact(cc, plural(cc, 'город', 'города', 'городов')),
+      cc ? fact(cc, plural(cc, 'город', 'города', 'городов')) : null,   // v159: «0 городов» не показываем
       fact(store.worldPercent + '%', 'мира'),
       fact(store.continentsVisited, plural(store.continentsVisited, 'континент', 'континента', 'континентов'))));
   // v72 (ux): касание по счётчику стран открывает паспорт
@@ -2813,7 +2813,7 @@ const popRank = (c) => { const i = TOURISM.indexOf(c.iso2); return i >= 0 ? i : 
 // «Новый континент»: 2–3 самые посещаемые страны континента, где ещё не были (картограф: «список короткий, ручной»)
 const NEW_CONT = { europe: ['FR', 'IT', 'ES', 'GR'], asia: ['JP', 'TH', 'TR', 'VN'], africa: ['MA', 'EG', 'ZA', 'TZ'],
   northAmerica: ['US', 'MX', 'CA', 'CU'], southAmerica: ['BR', 'AR', 'PE', 'CL'], oceania: ['AU', 'NZ', 'FJ'] };
-const CONT_SHORT = { europe: 'Европа', asia: 'Азия', africa: 'Африка', northAmerica: 'Сев. Америка', southAmerica: 'Юж. Америка', oceania: 'Океания' };
+const CONT_SHORT = { europe: 'Европа', asia: 'Азия', africa: 'Африка', northAmerica: 'Северная Америка', southAmerica: 'Южная Америка', oceania: 'Океания' };
 function ideaGroups() {
   const mine = new Set(store.all.map(c => c.id));
   const own = store.all.filter(c => c.status !== 'wish');
@@ -2939,7 +2939,7 @@ function summaryView() {
     if (photos.count() === 0 && store.countries.length > 0) {
       main.append(h('button', { class: 'prompt-row', onclick: importPhotos },
         h('span', { class: 'ico' }, ico('camera', 20)),
-        h('div', null, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Выберите фото\u00A0— страна и\u00A0город определятся по\u00A0геометке'))));
+        h('div', null, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Выберите фото\u00A0— страна и\u00A0город определятся по\u00A0геопозиции'))));
     }
     // страны и континенты вместе: «Флаги» — значки по континентам, «Список» — континент → страны
     if (!store.countries.length) topBlk.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
@@ -2985,7 +2985,7 @@ function summaryView() {
     }
     // v48: массовый импорт фото переехал из Профиля сюда; когда фото уже есть — тихой строкой в конце вкладки
     const morePhotos = photos.count() > 0 && store.countries.length > 0 ? [sec('Фото'), h('button', { class: 'row single', onclick: importPhotos },
-      h('span', { class: 'lead', style: 'color:var(--ink-2)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Страна и\u00A0город определятся по\u00A0геометке')), h('span', { class: 'chev', html: svg.chev }))] : null;
+      h('span', { class: 'lead', style: 'color:var(--ink-2)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Страна и\u00A0город определятся по\u00A0геопозиции')), h('span', { class: 'chev', html: svg.chev }))] : null;
     // v101 (решение Романа): «Крайние точки» переехали в Профиль → «Рекорды»
     if (morePhotos) main.append(...morePhotos);
   }
@@ -3261,7 +3261,7 @@ function openCityTips(c, x) {
   const shareText = async () => {
     const text = tipsText(c, x, ps);
     if (navigator.share) { try { await navigator.share({ title: x.name, text }); } catch { } return; }
-    try { await navigator.clipboard.writeText(text); toast('Список скопирован\u00A0— вставьте в сообщение'); } catch { toast('Не удалось поделиться текстом'); }
+    try { await navigator.clipboard.writeText(text); toast('Список скопирован\u00A0— вставьте в сообщение'); } catch { toast('Не удалось скопировать список. Попробуйте ещё раз'); }
   };
   modal({ title: 'Советы другу', full: true, onClose: () => freeCanvas(cards.card), content: [prev,
     h('button', { class: 'btn', onclick: () => shareCanvas(cards.card, file + '.png', x.name) }, icon('share'), 'Поделиться картинкой'),
@@ -3547,7 +3547,7 @@ function openQuickYears() {
 const T = {
   ph: 'Город, место или адрес',
   loading: 'Ищем…',
-  empty: 'Ничего не нашлось. Проверьте название или попробуйте по-английски',
+  empty: 'Ничего не нашлось. Проверьте название или попробуйте латиницей',
   offline: ['Нет интернета', 'Свои страны и города ищутся и без него'],
   down: ['Поиск сейчас не отвечает', 'Попробуйте через минуту'],
 };
@@ -4236,7 +4236,7 @@ function openFirstRun() {
     }, 300);
   };
   input.addEventListener('input', run);
-  const gseg = h('div', { class: 'seg two gender', role: 'radiogroup', 'aria-label': 'Как писать' });
+  const gseg = h('div', { class: 'seg two gender', role: 'radiogroup', 'aria-label': 'Как подписывать' });
   const drawG = () => gseg.replaceChildren(...[['m', 'Я\u00A0— был'], ['f', 'Я\u00A0— была']].map(([k, t]) =>
     h('button', { type: 'button', role: 'radio', 'aria-checked': gender === k ? 'true' : 'false', class: gender === k ? 'on' : '', onclick: () => { gender = k; haptic(); drawG(); syncDone(); } }, gender === k ? ico('check', 16, 2.8) : null, t)));
   let syncDone = () => {};
@@ -4318,7 +4318,7 @@ function openPlaceEditor(c, place) {
 // ——— фото
 async function addPhotosTo(c, x, files) {
   if (!files || !files.length) return;
-  toast('Сохранение фото…', 10000);
+  toast('Сохраняем фото…', 10000);
   let n = 0;
   const ys = [];
   for (const f of files) {
@@ -4427,8 +4427,8 @@ function importPhotos() {
     }
     let restDone = !rest.length;   // v72 (qa v70 п.1): фото без места не пропадают молча при «Закрыть»
     const restBlock = rest.length ? [
-      h('div', { class: 'note' }, (!nowhere.length ? `У ${rest.length} фото нет геометки` : !noGps.length ? `Для ${rest.length} фото страна не определилась: сняты в море или у самой границы` :
-        `Для ${rest.length} фото место не определилось: у ${noGps.length} нет геометки, ${nowhere.length} — в море или у самой границы`) + '. Выберите, куда их положить.' +
+      h('div', { class: 'note' }, (!nowhere.length ? `У ${rest.length} фото нет геопозиции` : !noGps.length ? `Для ${rest.length} фото страна не определилась: сняты в море или у самой границы` :
+        `Для ${rest.length} фото место не определилось: у ${noGps.length} нет геопозиции, ${nowhere.length} — в море или у самой границы`) + '. Выберите, куда их положить.' +
         (noGps.length ? ' В следующий раз: в окне выбора фото нажмите «Параметры» и включите «Геопозиция».' : '')),
       h('div', { class: 'cover', style: 'margin:0 0 10px' }, urls.map(u => h('img', { src: u, alt: '', style: 'height:90px' }))),
       h('div', { class: 'list' }, targets.map(({ c, x }) => h('button', { class: 'row', onclick: async (e) => {
@@ -4563,14 +4563,14 @@ function openNameEditor() {
 }
 // v48: плитка Профиля «Пол» — от него формы «Был», «Была» или «Были»
 function openGenderPicker() {
-  const seg = h('div', { class: 'seg two gender', role: 'radiogroup', 'aria-label': 'Пол' });
-  const draw = () => seg.replaceChildren(...[['m', 'Мужской'], ['f', 'Женский']].map(([k, t]) => {
+  const seg = h('div', { class: 'seg two gender', role: 'radiogroup', 'aria-label': 'Как подписывать' });
+  const draw = () => seg.replaceChildren(...[['m', 'Я\u00A0— был'], ['f', 'Я\u00A0— была']].map(([k, t]) => {
     const on = store.data.gender === k;   // v74: до выбора не отмечено ничего
     return h('button', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', class: on ? 'on' : '',
       onclick: () => { if (on) return; store.setGender(k); haptic(); draw(); renderSheet(); toast(k === 'f' ? 'Теперь: «Была», «Хочу»' : 'Теперь: «Был», «Хочу»'); } }, on ? ico('check', 16, 2.8) : null, t);
   }));
   draw();
-  modal({ title: 'Пол', right: 'Готово', onRight: (close) => close(),
+  modal({ title: 'Как подписывать', right: 'Готово', onRight: (close) => close(),
     content: [h('div', { class: 'note', style: 'padding-top:0' }, 'Так подписаны страны: «Был» или\u00A0«Была».'), seg] });
 }
 // v48: перед восстановлением из файла — копия текущих данных. Молча писать в «Файлы» iPhone не даёт,
@@ -4580,7 +4580,7 @@ async function copyBeforeRestore(next) {
   toast('Готовим копию того, что сейчас на телефоне…', 60000);
   let blob;
   try { blob = await makeBackupBlob(store, photos); }
-  catch (e) { console.warn(e); toast('Не получилось сделать копию', 3000, 'error'); noCopy('Копию текущих данных сделать не получилось.'); return; }
+  catch (e) { console.warn(e); toast('Не удалось сделать копию', 3000, 'error'); noCopy('Копию текущих данных сделать не получилось.'); return; }
   $('#toast').classList.remove('show');
   const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
   const fn = `world-до-восстановления-${d.toLocaleDateString('sv-SE')}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
@@ -5143,7 +5143,7 @@ function meContent() {
     h('div', { class: 'list prof-rows me-rows' },
       photoRow,
       meTile('name', 'Имя', nm || null, openNameEditor, 'me-name'),
-      g ? meTile('gender', 'Пол', g === 'f' ? 'Женский' : 'Мужской', openGenderPicker, 'me-gender') : profTile('gender', 'Пол', 'Выбрать', openGenderPicker, { cls: 'me-gender ask' })),
+      g ? meTile('gender', 'Как подписывать', g === 'f' ? 'Я\u00A0— была' : 'Я\u00A0— был', openGenderPicker, 'me-gender') : profTile('gender', 'Как подписывать', 'Выбрать', openGenderPicker, { cls: 'me-gender ask' })),
     h('div', { class: 'list prof-rows me-rows' },
       meTile('born', bornTitle(), b ? b.city : null, openBornEditor, 'me-born', b && bk ? [h('span', { class: 'fl' }, flag(b.iso2) + ' '), b.city] : null),
       meTile('birthday', 'Дата рождения', bd ? fmtPDate(bd) : null, openBirthEditor, 'me-birth')),
@@ -5184,7 +5184,7 @@ function dataContent() {
   const saveRow = profTile('save', 'Сохранить копию', null, async (ev) => {
     const btn = ev.currentTarget, t = btn.querySelector('.t');
     if (btn.disabled) return;
-    btn.disabled = true; t.textContent = 'Подготовка копии…'; out.replaceChildren();
+    btn.disabled = true; t.textContent = 'Готовим копию…'; out.replaceChildren();
     let blob;
     try { blob = await makeBackupBlob(store, photos); }
     catch (e) { console.warn(e); toast('Не удалось подготовить копию. Освободите место на телефоне и попробуйте ещё раз', 6000); btn.disabled = false; t.textContent = 'Сохранить копию'; return; }
