@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '188';
+const VERSION = '189';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2169,7 +2169,7 @@ function pathBlock(o) {
   const bar = h('div', { class: 'p5-bar', role: 'slider', tabindex: '0', 'aria-label': 'Год на глобусе', 'aria-valuemin': String(A0), 'aria-valuemax': String(P.Y1) },
     h('span', { class: 'p5-rail' }, fill, kw));
   const ends = h('div', { class: 'p5-ends', 'aria-hidden': 'true' }, h('span', null, String(A0)), h('span', null, String(P.Y1)));
-  const head = h('div', { class: 'p5-head' }, h('div', { class: 'p5-row' }, play, h('div', { class: 'p5-meta' }, ttl, sub), restart), bar, ends);
+  const head = h('div', { class: 'p5-head' }, h('div', { class: 'p5-row' }, h('div', { class: 'p5-meta' }, ttl, sub), restart, play), bar, ends);
   const blk = h('div', { class: 'path-block p5 p5a rest' }, head, rib);
   const yOf = (x) => { const r = bar.getBoundingClientRect(), k = Math.max(0, Math.min(1, (x - r.left - 10) / Math.max(1, r.width - 20))); return Math.round(A0 + k * (P.Y1 - A0)); };
   const go = (y) => { if (!pathState || pathState.all || pathState.year !== y) haptic(); pick(y); };
@@ -4589,6 +4589,8 @@ async function earthSnapshot() {
     };
   } catch { return null; }
 }
+// фото профиля картинкой для паспорта и «Итогов года»; нет фото или не загрузилось — null
+const avatarImage = () => { const au = photos.avatarURL(); return au ? new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = au; }) : Promise.resolve(null); };
 const PASS_HINT = 'Сохраните в\u00A0«Фото» или отправьте в\u00A0чат';
 function openPassport() {
   if (!store.countryCount) { toast('Сначала добавьте страны'); return; }
@@ -4600,8 +4602,7 @@ function openPassport() {
     try {
       // v184: паспорт — векторный шар в тонах карты «Итогов года» (снимок Земли не нужен); дуги — цветом маршрутов, в столицы стран; акцент — как у «Итогов»
       const args = { store, rings: globe.hi || globe.lo, route: TH.pathRoute.color, caps: capitals, acc: yrAcc() };
-      const au = photos.avatarURL();   // v92: фото профиля — кружок в янтарной рамке в шапке паспорта; нет фото — паспорт как раньше
-      if (au) args.avatar = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = au; });
+      args.avatar = await avatarImage();   // v92: фото профиля — кружок в янтарной рамке в шапке паспорта; нет фото — паспорт как раньше
       cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card); revealCard(cards.card);
     } catch (e) { console.warn(e); if (!cards.card) prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить паспорт. Попробуйте ещё раз')); }
   };
@@ -4697,8 +4698,9 @@ function yrEmpty(s, close) {
     wish ? h('button', { class: 'btn secondary', onclick: () => { close(); setTimeout(() => openTab('plans'), 320); } }, ico('flag', 18), `В планах ${yrN(wish, 'страна', 'страны', 'стран')} — выбрать на ${s.year + 1}`) : null);
 }
 // картинка «Итоги года» 1000×1520 (v179 «Карта года»; v181 — d180 вариант A: без «впервые», без вуалей, раскладка 1…20 стран)
-function makeYearCard(s) {
-  return yearCard({ stats: s, store, rings: globe.hi || globe.lo, acc: yrAcc() });
+// v189: раскладка паспорта — фото профиля в неоновом круге цвета маршрутов
+async function makeYearCard(s) {
+  return yearCard({ stats: s, store, rings: globe.hi || globe.lo, acc: yrAcc(), avatar: await avatarImage(), route: TH.pathRoute.color });
 }
 // экран — это и есть картинка «Итоги года»; под ней «Поделиться» и строка сравнения с прошлым годом
 function openYear(Y0) {

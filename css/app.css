@@ -1392,8 +1392,9 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .p5-row { display: flex; align-items: center; gap: 12px; min-height: 52px; }
 .p5-play { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--act-bg); color: var(--act-ink); display: grid; place-items: center; transition: transform .15s var(--ease); }
 .p5-play:active { transform: scale(.92); }
-.p5-re { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--slate); color: var(--ink); display: grid; place-items: center; transition: opacity .25s var(--ease), transform .25s var(--ease), visibility 0s; }
-.p5.rest .p5-re { opacity: 0; transform: scale(.8); visibility: hidden; transition: opacity .2s, transform .2s, visibility 0s .2s; }
+/* v189 (Роман): ▶ — справа, крайней; ⏮ — слева от неё и только во время игры; в покое ⏮ не занимает места — заголовок до ▶ */
+.p5-re { flex: none; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; background: var(--slate); color: var(--ink); display: grid; place-items: center; transition: opacity .25s var(--ease), transform .25s var(--ease), width .25s var(--ease), margin .25s var(--ease), visibility 0s; }
+.p5.rest .p5-re { width: 0; margin-left: -12px; opacity: 0; transform: scale(.8); visibility: hidden; transition: opacity .2s, transform .2s, width .2s .1s, margin .2s .1s, visibility 0s .2s; }
 .p5-meta { flex: 1; min-width: 0; }
 .p5-ttl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; line-height: 26px; color: var(--lived); font-variant-numeric: tabular-nums lining-nums; }
 .p5-sub { font-size: 13px; line-height: 18px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1424,7 +1425,7 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .p5a button.yr-row:active::before { opacity: .6; }
 .p5a .yr-row .y { text-align: left; padding-left: 10px; }
 .p5a .yr-row.fut { opacity: .4; }
-@media (max-width: 359px) { .p5-row { gap: 10px; } .p5-ttl { font-size: 17px; } .p5a:not(.rest) .p5-ttl { font-size: 24px; } .p5-sub { font-size: 12px; } }   /* v188: 320 — «Путь по странам» целиком */
+@media (max-width: 359px) { .p5-row { gap: 10px; } .p5.rest .p5-re { margin-left: -10px; } .p5-ttl { font-size: 17px; } .p5a:not(.rest) .p5-ttl { font-size: 24px; } .p5-sub { font-size: 12px; } }   /* v188: 320 — «Путь по странам» целиком */
 @media (prefers-reduced-motion: reduce) {
   .p5-play, .p5-re, .p5-fill, .p5-kw, .p5-knob, .p5a .yr-row, .p5a .yr-row::before { transition: none; }
 }
