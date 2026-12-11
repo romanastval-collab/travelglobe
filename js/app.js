@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '157';
+const VERSION = '158';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -192,7 +192,9 @@ async function boot() {
   store.dropUndo();   // v72: хвост «Вернуть как было» прошлых версий
   applyGender(store.data?.gender);
   photos = new Photos();
-  try { await photos.init(); await relinkPhotos(); await finishPendingDelete(); photos.clearTrash().catch(e => console.warn(e)); } catch (e) { console.warn('photos', e); }
+  // v158: база фото на iPhone иногда не отвечает — не ждём её дольше 3 с, иначе World навсегда остаётся на заставке
+  const photosUp = (async () => { await photos.init(); await relinkPhotos(); await finishPendingDelete(); photos.clearTrash().catch(e => console.warn(e)); })();
+  try { await Promise.race([photosUp, new Promise((_, rej) => setTimeout(() => rej(new Error('photos timeout')), 3000))]); } catch (e) { console.warn('photos', e); photosUp.catch(() => { }); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
 
   { const c0 = introHub() || NO_HUB;
@@ -710,7 +712,7 @@ async function runIntro() {
     sp.classList.add('hide');
     if (!counted) { statsShown = false; renderStats(); }
   }
-  introRunning = false;
+  introRunning = false; spinSince = performance.now();   // v158: 30 с самовращения — после заставки
   revealPathRoutes();   // v115: дуги «Стран» — после заставки (на ней свои маршруты, drawIntroArcs), проявляются за ROUTE_FADE
   introLayout = L;                                      // глобус стоит на месте, пока выезжает шторка
   globe.lon0 = endLon; globe.lat0 = finalLat;
@@ -1136,7 +1138,7 @@ function syncPlans() {
     // самовращение — как на «Странах», до первого касания уже в «Планах» (касание на «Странах» его не отменяет).
     // Ушли из «Планов» — масштаб обратно к обзорному (если его не меняли руками), а «трогали ли» — как было на «Странах»
     if (on) {
-      ui.touchedOut = ui.touched; ui.touched = false;
+      ui.touchedOut = ui.touched; ui.touched = false; spinSince = performance.now();
       syncPlans.k = plansK();
       if (!ui.selected && Math.abs(globe.k - 1) < 0.05) flyTo(globe.lon0, globe.lat0, syncPlans.k, 900);
     } else {
@@ -1764,7 +1766,14 @@ function startIgnite() {
 }
 // медленное самовращение до первого касания
 // v93: и в «Планах» (решение Романа); касание там останавливает его так же (см. syncPlans)
-function autoSpin() { return !ui.touched && !ui.selected && !introRunning && !rm(); }
+// v158 (скорость, батарея): самовращение — не дольше 30 с и только когда глобус виден (шторка внизу, окон нет);
+// раньше крутилось до первого касания, в том числе под поднятой шторкой и окнами, 30 кадров в секунду
+let spinSince = performance.now();
+function autoSpin() {
+  if (ui.touched || ui.selected || introRunning || rm()) return false;
+  if (performance.now() - spinSince > 30000) return false;
+  return sheet.snap === 'peek' && !document.querySelector('#modals .modal');
+}
 const clampLat = (v) => Math.max(-80, Math.min(80, v));
 const norm180 = (v) => ((v + 540) % 360) - 180;
 
@@ -2277,6 +2286,7 @@ function pathCountryView(c) {
   const ps = homePeriods(), p = ps.find(p => p.c.id === c.id && p.h.from), ys = allYears(c);
   const sub = p ? homeLine(p.h) + ` · ${p.pt.name}` : ys.length ? `Впервые\u00A0— в\u00A0${ys[0]}\u00A0году` : (c.region || '');
   const wrap = h('div', { class: 'path path-country' });
+  fitTitle(wrap);
   wrap.append(h('div', { class: 'ch' },
     h('span', { class: 'fl' }, flag(c.iso2)),
     h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name), h('div', { class: 's' }, sub)),
@@ -2389,13 +2399,6 @@ function setupSheet() {
   // v74: свёрнутая шторка (видны ручка и заголовок вкладки) — касание раскрывает её до середины
   el.addEventListener('click', (e) => { if (sheet.snap === 'peek' && !e.target.closest('#grab')) snapTo('mid'); });
   grab.addEventListener('click', () => { if (!drag) { fitFull(); snapTo(sheet.snap === 'peek' ? 'mid' : sheet.snap === 'mid' && sheet.snaps.full > sheet.snaps.mid + 4 ? 'full' : 'peek'); } });
-}
-// v151: какой режим строки с часами у этой установки (iOS запоминает его при «На экран „Домой“»): «сплошная» — новый, без размытия;
-// «под часами» — старая установка: iOS 26 размывает верх экрана, нужно переустановить
-function barMode() {
-  const sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (!sa) return 'открыто в Safari';
-  return satPx() > 0 ? `строка часов: старая установка (${Math.round(satPx())} pt)` : 'строка часов: сплошная';
 }
 // v153: iOS запоминает цвет строки с часами и сам не обновляет — снимаем полосу на кадр, и он перечитывает её цвет
 function refreshEdge() {
@@ -2566,6 +2569,7 @@ function renderStats() {
   }
   const n = store.countryCount, cc = store.cityCount;
   const num = h('span', { class: 'n' }, String(n));
+  const unit = h('span', { class: 'u' }, plural(n, 'страна', 'страны', 'стран'));
   const fact = (v, l) => h('span', null, h('b', null, v), l);
   // класс пустого состояния на body — is-new (раньше «empty»: он совпадал с .empty и красил заголовки всех окон)
   document.body.classList.toggle('is-new', !store.all.length);
@@ -2576,7 +2580,7 @@ function renderStats() {
     return;
   }
   el.replaceChildren(
-    h('div', { class: 'big' }, num, h('span', { class: 'u' }, plural(n, 'страна', 'страны', 'стран'))),
+    h('div', { class: 'big' }, num, unit),
     h('div', { class: 'facts' },
       fact(cc, plural(cc, 'город', 'города', 'городов')),
       fact(store.worldPercent + '%', 'мира'),
@@ -2587,8 +2591,8 @@ function renderStats() {
   if (!statsShown && n > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     statsShown = true;
     const t0 = performance.now();
-    num.textContent = '0';   // v148: счёт сразу с нуля — без кадра с готовым числом перед набегом
-    const tick = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / 1100)); num.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
+    num.textContent = '0'; unit.textContent = 'стран';   // v148: счёт сразу с нуля — без кадра с готовым числом перед набегом
+    const tick = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / 1100)); const v = Math.round(n * (1 - Math.pow(1 - p, 3))); num.textContent = v; unit.textContent = plural(v, 'страна', 'страны', 'стран'); if (p < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   } else if (n > 0) statsShown = true;
 }
@@ -2639,7 +2643,7 @@ function statsPlans(el) {
     newK.length ? plus(newK.length, plural(newK.length, 'континент', 'континента', 'континентов')) : null].filter(Boolean);
   el.classList.remove('is-empty', 'tap'); el.onclick = null; el.classList.add('plan');
   el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, String(ws.length)), h('span', { class: 'u' }, plural(ws.length, 'страна', 'страны', 'стран') + ' в\u00A0планах')),
-    facts.length ? h('div', { class: 'facts' }, ...facts) : null);
+    ...(facts.length ? [h('div', { class: 'facts' }, ...facts)] : []));   // v158: без «null» на экране, когда прибавок нет
   el.setAttribute('aria-label', `${ws.length} ${plural(ws.length, 'страна', 'страны', 'стран')} в планах${newK.length ? `, новые континенты: ${newK.map(k => CONTINENTS[k] || k).join(', ')}` : ''}`);
   return true;
 }
@@ -2997,8 +3001,16 @@ const appleMapsUrl = (p) => `https://maps.apple.com/?q=${encodeURIComponent(p.na
 function placeDot() { return h('span', { class: 'kind place', html: DROP_SVG() }); }
 
 // ————————————————————————————————— карточка страны
+// v158: название страны в шапке карточки не переносим посреди слова («Ав-стрия») — уменьшаем шрифт, пока слово не влезет
+function fitTitle(root) {
+  requestAnimationFrame(() => root.querySelectorAll('.ch h2').forEach(t => {
+    t.style.fontSize = ''; let fs = parseFloat(getComputedStyle(t).fontSize);
+    while (t.scrollWidth > t.clientWidth + 1 && fs > 18) { fs -= 1; t.style.fontSize = fs + 'px'; }
+  }));
+}
 function countryView(c) {
   const wrap = h('div');
+  fitTitle(wrap);
   wrap.append(h('div', { class: 'ch' },
     h('span', { class: 'fl' }, flag(c.iso2)),
     h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name), h('div', { class: 's' }, c.region || CONTINENTS[c.continent])),
@@ -3020,7 +3032,7 @@ function countryView(c) {
         // v105: страна рождения — тоже всегда «Был»
         if (store.bornIn(c.id)) { toast(`Здесь вы родились\u00A0— страна остаётся в\u00A0«${STATUS.visited.title}». Место рождения\u00A0— в\u00A0Настройках, «Личная информация»`, 4500); return; }
         const n = c.cities.length;
-        confirmBox('Перенести в\u00A0планы?', n ? `${n}\u00A0${plural(n, 'город', 'города', 'городов')} не\u00A0будут учитываться в\u00A0подсчёте.` : `«${c.name}» не\u00A0будет учитываться в\u00A0подсчёте.`, 'Перенести в\u00A0планы', () => { haptic(); store.setStatus(c.id, 'wish'); });
+        confirmBox('Перенести в\u00A0планы?', n ? `${n}\u00A0${plural(n, 'город', 'города', 'городов')} не\u00A0${n % 10 === 1 && n % 100 !== 11 ? 'будет' : 'будут'} учитываться в\u00A0подсчёте.` : `«${c.name}» не\u00A0будет учитываться в\u00A0подсчёте.`, 'Перенести в\u00A0планы', () => { haptic(); store.setStatus(c.id, 'wish'); });
         return;
       }
       haptic(); thumb.style.transform = `translateX(${i * 100}%)`;
@@ -4150,7 +4162,7 @@ function maybeFirstRun() {
   // «Пара вопросов» — пока не выбран пол (v74: выбор обязателен; закрыли — спросим при следующем открытии);
   // подсказка «На экран „Домой“» — после неё (или сразу, если вопросы уже были)
   // v72 (ux п.3): не поверх загорания первой страны — через 4 с; открыто окно или прицел — при следующем добавлении
-  if (needsAsk()) { clearTimeout(maybeFirstRun.tm); maybeFirstRun.tm = setTimeout(() => { if (needsAsk() && !introRunning && !$('.modal.first-run') && !$('#modals .modal') && !aim) openFirstRun(); else maybeInstallHint(); }, 4000); return; }
+  if (needsAsk()) { clearTimeout(maybeFirstRun.tm); maybeFirstRun.tm = setTimeout(() => { if (needsAsk() && !introRunning && !$('.modal.first-run') && !$('#modals .modal') && !aim && !pathPlaying) openFirstRun(); else maybeInstallHint(); }, 4000); return; }
   maybeInstallHint();
 }
 // v60 (pm.md К2, dev.md п.3): World открыт во вкладке Safari, а не с экрана «Домой» — после первого добавления один раз
@@ -4174,7 +4186,9 @@ function maybeInstallHint() {
 function openFirstRun() {
   // v72: пол заранее не выбран; v74: выбор обязателен — «Готово» неактивна, пока не выбрано «Я — был» / «Я — была»
   askedThisRun = true;
-  let home = null, gender = store.data.gender || null, seq = 0, tm = 0, ac = null;
+  // v158: дом уже есть (восстановили копию, указали раньше) — показываем его, а не пустое поле
+  const home0 = store.data.home || null;
+  let home = home0, gender = store.data.gender || null, seq = 0, tm = 0, ac = null;
   const input = h('input', { type: 'search', placeholder: 'Город', 'aria-label': 'Где ваш дом: город', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search' });
   const box = h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input);
   const results = h('div', { class: 'fr-results' });
@@ -4225,10 +4239,10 @@ function openFirstRun() {
   store.data.introAsked = true; store.save();
   const finish = () => {
     if (saved) return; saved = true; clearTimeout(tm); ac?.abort();
-    if (home) store.setHome(home);   // v100: дом — запись «сейчас» в истории домов (data.home — её копия)
+    if (home && home !== home0) store.setHome(home);   // v100: дом — запись «сейчас» в истории домов (data.home — её копия)
     if (gender) { store.data.gender = gender; applyGender(gender); }
     store.setIntroAsked();      // сохраняет всё разом и перерисовывает глобус (розовая точка — только если дом выбран)
-    if (home) toast('Дом: ' + home.name);
+    if (home && home !== home0) toast('Дом: ' + home.name);
     maybeInstallHint();
   };
   const m = modal({ title: 'Пара вопросов', left: 'Пропустить', right: 'Готово', onRight: (close) => { if (gender) close(); else toast('Выберите: «Я\u00A0— был» или\u00A0«Я\u00A0— была»'); }, onClose: finish,
@@ -4873,7 +4887,7 @@ function profileContent() {
     standalone ? null : h('div', { class: 'list prof-rows' },
       profTile('addhome', 'На экран «Домой»', null, () => toast('В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.', 7000), { cls: 'prof-install' })),
     !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
-    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `World, версия ${VERSION}`), h('div', null, barMode()), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— ©\u00A0OpenStreetMap')),
+    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `World, версия ${VERSION}`), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0— ©\u00A0OpenStreetMap')),
   ];
 }
 // ——— v101 (решение Романа): «Рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»

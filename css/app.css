@@ -45,7 +45,7 @@ svg { display: block; }
 .icon-btn:active { transform: scale(0.92); background: var(--night-4); }
 #stats { text-align: left; }
 #stats .big { display: flex; align-items: baseline; gap: 8px; }
-#stats .n { font-family: var(--display); font-weight: 500; line-height: 0.9; letter-spacing: -0.02em; font-variant-numeric: lining-nums; color: var(--ink); }
+#stats .n { font-family: var(--display); font-weight: 500; line-height: 0.9; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
 #stats .u { font-size: 17px; font-weight: 450; }
 #stats .facts { display: flex; white-space: nowrap; }
 #stats .facts b { color: var(--ink); }
@@ -550,7 +550,7 @@ body.intro-sky #splash .wm svg.day { color: #13213F; filter: drop-shadow(0 1px 6
 #add-results .row[aria-busy="true"] { background: var(--night-4); opacity: .7; }
 
 /* ——— длинное имя страны не залезает под кнопки (320 px: «Центральноафриканская Республика») */
-.ch h2 { overflow-wrap: anywhere; }
+.ch h2 { overflow-wrap: normal; hyphens: manual; -webkit-hyphens: manual; }   /* v158: без переносов посреди слова — fitTitle() уменьшает шрифт */
 @media (max-width: 380px) { .ch h2 { font-size: 30px; } .ch .fl { font-size: 34px; } }
 @media (max-width: 340px) { .ch h2 { font-size: 26px; } }
 .ch h2.long { font-size: 26px; line-height: 1.05; }

@@ -192,8 +192,8 @@ export class Earth {
     this.glow = { a: 0.45, w: 1, rim: 0.36, cool: 0 };   // v107: ореол шейдера тише — основное свечение рисует глобус градиентом (T.night.atm)   // v54: вариант A — свечение на 40% слабее (выбор Романа); было { a: 1, w: 1, rim: 0.6, cool: 0 }
     if (!gl) return;
     // iOS может отобрать WebGL при нехватке памяти или в фоне — тогда рисуем «схему», а после возврата перезагружаем
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gen++; this.ok = false; this.tex = {}; this.ready = {}; this.maskTex = null; this.onchange && this.onchange(); });
-    canvas.addEventListener('webglcontextrestored', () => { this.gen++; this.ok = true; try { this.init(); } catch { this.ok = false; } this.onchange && this.onchange(true); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gen++; this.ok = false; this.tex = {}; this.ready = {}; this.maskTex = null; this.lastKey = null; this.onchange && this.onchange(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.gen++; this.ok = true; this.lastKey = null; try { this.init(); } catch { this.ok = false; } this.onchange && this.onchange(true); });
     this.init();
   }
 
@@ -264,6 +264,7 @@ export class Earth {
     if (!this.ok) return;
     const gl = this.gl;
     if (!this.maskTex) this.maskTex = gl.createTexture();
+    this.maskGen = (this.maskGen | 0) + 1;   // v158: новая маска — кадр Земли перерисовать
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maskTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -290,9 +291,21 @@ export class Earth {
     this.dpr = dpr; this.h = h;
   }
 
+  frameKey(g) {
+    if (!this.active) return 'off|' + this.canvas.width + 'x' + this.canvas.height;
+    const M = this.drawMode, LT = !!this.baked, N = LT ? T.night : BRAND.night, lg = (LT && N.lg) || {}, G = this.glow, sr = this.sunrise;
+    return [this.canvas.width, this.canvas.height, this.dpr, M, g.lon0, g.lat0, g.R, g.cx, g.cy, g.plans || 0, g.flat ? 1 : 0,
+      sr ? sr.join(',') : '', G.a, G.w, G.rim, G.cool, this.light, LT, Object.keys(this.ready).filter(k => this.ready[k]).join(','), this.maskGen | 0,
+      M === 'night' ? Math.floor(Date.now() / 60000) : 0, N.atmShader, N.rim, N.lit, N.dawn, lg.night, String(lg.nk), String(lg.lk)].join('|');
+  }
   draw(g) {
     const gl = this.gl;
     if (!this.ok) return;
+    // v158 (скорость): Земля не двигалась и ничего в ней не менялось — кадр прошлый, не перерисовываем (на «Пути» и «Планах»
+    // 2D-слой анимируется каждый кадр, а WebGL-шар раньше пересчитывался весь заново)
+    const key = this.frameKey(g);
+    if (key === this.lastKey) return;
+    this.lastKey = key;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     if (!this.active) return;
