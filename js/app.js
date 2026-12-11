@@ -8,12 +8,12 @@ import {
   applyGender, countryContinents, homeIsNow, homeYears, homeCovers, isTransit,
   MON_FULL, daysIn, pdate, fmtPDate, pdateCmp, homeFrom, homeTo, precFields,
 } from './store.js';
-import { passportCard, countryCard, cityCard, tipsCard, freeCanvas } from './cards.js';
+import { passportCard, countryCard, cityCard, tipsCard, freeCanvas, yearCard } from './cards.js';
 import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '165';
+const VERSION = '166';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -4521,22 +4521,27 @@ async function shareCanvas(canvas, filename, title) {
 }
 // снимок спутниковой Земли для карточек (отдельный WebGL-контекст, сразу освобождается)
 // снимок спутниковой Земли для карточек: рисуем тем же WebGL, что и глобус (новые контексты iOS отбирает у глобуса)
-async function earthSnapshot() {
+// v163: vivid — паспорт: тот же сочный «Голубой мрамор», что «Спутник» в приложении (запечённый снимок marble), а не старый тусклый earth-day.jpg
+async function earthSnapshot({ vivid = false } = {}) {
   try {
     if (!earth || !earth.ok) return null;
-    await earth.load('day', 'img/earth-day.jpg');
-    if (!earth.ready.day) return null;
+    const hadMarble = !!earth.ready.marble && earth.bakedURL === EARTH.tex;
+    if (vivid) { if (!hadMarble) { earth.release('marble'); earth.bakedURL = EARTH.tex; await earth.load('marble', EARTH.tex); } if (!earth.ready.marble) vivid = false; }
+    if (!vivid) { await earth.load('day', 'img/earth-day.jpg'); if (!earth.ready.day) return null; }
     return (w, hh, R, lon, lat, cx = w / 2, cy = hh / 2) => {
       const prevMode = earth.mode, prevLight = earth.light, prevBaked = earth.baked;
       try {
-        earth.mode = 'day'; earth.light = false; earth.baked = null;   // v125: карточки — в бренде, и в светлой теме тоже
+        earth.mode = 'day'; earth.light = false; earth.baked = vivid ? EARTH.tex : null;   // v125: карточки — в бренде, и в светлой теме тоже
         earth.resize(w, hh, 1);
         earth.draw({ lon0: lon, lat0: lat, cx, cy, R, flat: false });
         const out = document.createElement('canvas'); out.width = w; out.height = hh;
         out.getContext('2d').drawImage(earth.canvas, 0, 0);
         return out;
       } catch { return null; }
-      finally { earth.mode = prevMode; earth.light = prevLight; earth.baked = prevBaked; if (prevMode === 'scheme' || prevBaked) earth.release('day'); earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
+      finally { earth.mode = prevMode; earth.light = prevLight; earth.baked = prevBaked; earth.lastKey = null;
+        if (!vivid && (prevMode === 'scheme' || prevBaked)) earth.release('day');
+        if (vivid && !hadMarble && !prevBaked) { earth.release('marble'); earth.bakedURL = null; }   // мрамор грузили только для паспорта — отпускаем
+        earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
     };
   } catch { return null; }
 }
@@ -4548,7 +4553,8 @@ function openPassport() {
   const draw = async () => {
     freeCanvas(cards.card); cards.card = null;
     try {
-      const photo = await earthSnapshot(), args = { store, rings: globe.hi || globe.lo, owner: (store.data.ownerName || '').trim(), photo };
+      // v166 (выбор Романа): карточка «Ночь» в обеих темах; Земля — яркий «Голубой мрамор»; дуги — цветом маршрутов, в столицы стран
+      const photo = await earthSnapshot({ vivid: true }), args = { store, rings: globe.hi || globe.lo, owner: (store.data.ownerName || '').trim(), photo, route: TH.pathRoute.color, caps: capitals };
       const au = photos.avatarURL();   // v92: фото профиля — кружок в янтарной рамке в шапке паспорта; нет фото — паспорт как раньше
       if (au) args.avatar = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = au; });
       cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card);
@@ -4556,7 +4562,7 @@ function openPassport() {
   };
   // v48: имя задаётся в Профиле (плитка «Имя»), здесь — только паспорт и «Поделиться»
   const m = modal({ title: 'Паспорт', full: true, onClose: () => freeCanvas(cards.card), content: [prev,
-    h('button', { class: 'btn', onclick: () => shareCanvas(cards.card, 'world-passport.png', 'World') }, icon('share'), 'Поделиться')] });
+    h('button', { class: 'btn pass-share', onclick: () => shareCanvas(cards.card, 'world-passport.png', 'World') }, icon('share'), 'Поделиться')] });
   m.root.classList.add('pass');   // v63: паспорт на всю высоту окна, «Поделиться» прижата к низу
   draw();
 }
@@ -4569,6 +4575,101 @@ function openCountryShare(c) {
   earthSnapshot().then(async photo => countryCard({ country: c, store, rings: globe.hi || globe.lo, facts: facts[c.iso2] || [], photoBlob: ph ? await photos.fullBlob(ph.id) : null, photo })
     .catch(() => countryCard({ country: c, store, rings: globe.hi || globe.lo, facts: facts[c.iso2] || [], photoBlob: null, photo })))
     .then(cv => { canvas = cv; prev.replaceChildren(cv); }).catch(() => prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить карточку. Попробуйте ещё раз')));
+}
+
+// ——— v166: «Итоги года» (выбор Романа — вариант Б «Открытка сразу», дизайн des163). Вход — строка в Профиле с 1 декабря
+// по 31 января (в январе — итоги прошлого года); экран — картинка «Мои 2026», одна строка и «Поделиться», переключатель годов.
+// Всё считается из данных; дат поездок нет (только годы), поэтому «дней в поездках» честно не показываем.
+function yrYear() {
+  const d = new Date(), m = d.getMonth();
+  return m === 11 ? d.getFullYear() : m === 0 ? d.getFullYear() - 1 : null;
+}
+const yrAcc = () => { const a = SWATCH[look.accent] || SWATCH.violet; return { base: a.base, ink: a.ink }; };
+const yrN = (n, a, b, c) => `${n} ${plural(n, a, b, c)}`;
+function yearStats(Y, shallow = false) {
+  const home = homeAt(Y), trips = [], cities = [];
+  for (const c of store.counted) {
+    const ty = tripYears(c); if (!ty.includes(Y)) continue;
+    const isNew = pathFirst(c) === Y;
+    const xs = c.cities.filter(x => !isTransit(x) && x.lat != null && x.lon != null && ((x.years || []).includes(Y) || (isNew && !(x.years || []).length)));
+    const pts = xs.map(x => ({ name: x.name, lat: x.lat, lon: x.lon, isNew: isNew || Math.min(...(x.years || [Y])) === Y, c }));
+    if (!pts.length) { const cp = capitalPoint(c); if (cp) pts.push({ name: c.name, lat: cp.lat, lon: cp.lon, isNew, c, cap: true }); }
+    trips.push({ c, isNew });
+    cities.push(...pts);
+  }
+  trips.sort((a, b) => b.isNew - a.isNew || byName(a.c, b.c));
+  const newC = trips.filter(t => t.isNew).map(t => t.c);
+  let km = 0, far = null;
+  if (home) for (const t of trips) {
+    let m = 0; for (const p of cities.filter(p => p.c === t.c)) { const d = distanceKm(home, p); if (d > m) m = d; if (!far || d > far.km) far = { name: p.name, iso2: t.c.iso2, km: d }; }
+    km += 2 * m;   // туда и обратно до самой дальней точки страны — грубая оценка, поэтому «≈»
+  }
+  if (far && far.km < 150) far = null;
+  const before = new Set(store.counted.filter(c => pathFirst(c) && pathFirst(c) < Y).map(c => c.continent));
+  const newCont = [...new Set(newC.map(c => c.continent))].filter(k => k && !before.has(k));
+  const realCities = cities.filter(p => !p.cap);
+  const st = { year: Y, home, trips, newC, cities: realCities.length ? realCities : cities, cityN: realCities.length, km, far, newCont };
+  if (!shallow) st.prev = yearStats(Y - 1, true);
+  return st;
+}
+// сравнение с прошлым годом — одной фразой, без «хуже»
+function yrCompare(s) {
+  const a = s.newC.length, b = s.prev.newC.length, Y = s.year;
+  if (!a && !b) return null;
+  const p = `В ${Y - 1} — ${b ? yrN(b, 'новая страна', 'новые страны', 'новых стран') : 'без новых стран'}`;
+  if (a > b) return `${p}. В ${Y} — на ${yrN(a - b, 'страну', 'страны', 'стран')} больше`;
+  if (a === b) return `${p}. В ${Y} — столько же`;
+  return `${p}. В ${Y} — ${a ? 'меньше новых, зато ' + yrN(s.cityN, 'город', 'города', 'городов') : 'время возвращений'}`;
+}
+// строка в Профиле
+function yearTile() {
+  const Y = yrYear(); if (!Y || !store.countryCount) return null;
+  const s = yearStats(Y, true);
+  return profTile('records', `Итоги ${Y}`, s.newC.length ? '+' + yrN(s.newC.length, 'страна', 'страны', 'стран') : null, () => openYear(Y), { cls: 'prof-year' });
+}
+// годы-переключатель: этот и прошлый (если в прошлом были поездки)
+function yrSeg(Y, cur, go) {
+  const ys = [Y - 1, Y].filter(y => y === Y || yearStats(y, true).trips.length);
+  if (ys.length < 2) return null;
+  return h('div', { class: 'seg two yr-seg', role: 'radiogroup', 'aria-label': 'Год' }, ys.map(y => h('button', { type: 'button', role: 'radio', 'aria-checked': y === cur ? 'true' : 'false', class: y === cur ? 'on' : '', onclick: () => { if (y !== cur) { haptic(); go(y); } } }, String(y))));
+}
+// честный пустой год: без стыда, с понятным следующим шагом; «Поделиться» нет — делиться нулём незачем
+function yrEmpty(s, close) {
+  const wish = store.wishlist.length, back = s.trips;
+  return h('div', { class: 'yr-empty' },
+    h('div', { class: 'yr-big dim' }, '0'),
+    h('h2', null, `${s.year} без новых стран`),
+    h('p', null, back.length ? `Зато вы возвращались: ${back.map(t => flag(t.c.iso2) + ' ' + t.c.name).join(', ')}. Новые страны — в следующем году.`
+      : 'Так бывает: год ушёл на дом, работу или поездки рядом. Если вы всё-таки ездили — отметьте поездку, и итоги соберутся сами.'),
+    h('button', { class: 'btn yr-acc', onclick: () => { close(); setTimeout(() => openAdd({}), 320); } }, ico('pin', 18), `Отметить поездку ${s.year}`),
+    wish ? h('button', { class: 'btn secondary', onclick: () => { close(); setTimeout(() => openTab('plans'), 320); } }, ico('flag', 18), `В планах ${yrN(wish, 'страна', 'страны', 'стран')} — выбрать на ${s.year + 1}`) : null);
+}
+// открытка «Мои 2026» 1000×1520
+async function makeYearCard(s) {
+  const photo = await earthSnapshot({ vivid: true });   // v166: яркая Земля, как у паспорта
+  return yearCard({ stats: s, store, rings: globe.hi || globe.lo, photo, acc: yrAcc() });
+}
+// экран — это и есть картинка «Мои 2026»; под ней одна строка и «Поделиться»
+function openYear(Y0) {
+  let cv = null, m, cur = Y0;
+  const top = h('div', { class: 'yr-btop' }), prev = h('div', { class: 'share-prev card' }), line = h('div', { class: 'yr-bline' });
+  const btn = h('button', { class: 'btn yr-acc', onclick: () => shareCanvas(cv, `world-${cur}.png`, `Мои ${cur}`) }, icon('share'), 'Поделиться');
+  const draw = (Y) => {
+    cur = Y; freeCanvas(cv); cv = null;
+    const s = yearStats(Y);
+    m.root.querySelector('.mh h2').textContent = `Мои ${Y}`;
+    const seg = yrSeg(yrYear() || Y, Y, draw);
+    top.replaceChildren(...[seg].filter(Boolean));
+    if (!s.trips.length) { prev.replaceChildren(yrEmpty(s, m.close)); line.replaceChildren(); btn.hidden = true; m.root.classList.add('yr-b-empty'); return; }
+    m.root.classList.remove('yr-b-empty'); btn.hidden = false;
+    prev.replaceChildren(h('div', { class: 'loading' }, 'Готовим открытку…'));
+    const cmp = yrCompare(s);
+    line.replaceChildren(cmp || (s.far ? `Дальше всего — ${s.far.name}` : ''));
+    makeYearCard(s).then(c => { if (cur !== Y) { freeCanvas(c); return; } cv = c; prev.replaceChildren(c); }).catch(e => { console.warn(e); prev.replaceChildren(h('div', { class: 'loading' }, 'Не удалось подготовить открытку')); });
+  };
+  m = modal({ title: `Мои ${Y0}`, full: true, onClose: () => freeCanvas(cv), content: [top, prev, line, btn] });
+  m.root.classList.add('pass', 'yr-b');
+  draw(Y0);
 }
 
 // ——— настройки
@@ -4918,13 +5019,13 @@ function profileContent() {
   const share = profTile('share', 'Поделиться паспортом', n ? null : 'нет стран', n ? openPassport : () => toast('Добавьте первый город\u00A0— и паспортом можно будет поделиться', 3500), { cls: 'prof-share' + (n ? '' : ' off') });
   return [
     settingsHead(),
-    h('div', { class: 'list prof-rows' }, share),
+    h('div', { class: 'list prof-rows' }, share, yearTile()),
     h('div', { class: 'list prof-rows' },
       profTile('me', 'Личная информация', null, () => openProfPage('me'), { cls: 'prof-me' }),
       n ? (() => { const k = myRecords().reduce((s, g) => s + g[1].length, 0);
         return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })() : null),
     h('div', { class: 'list prof-rows' }, lookTile(),
-      profTile('restore', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', 'B'); } catch { } location.reload(); })),
+      profTile('intro', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', 'B'); } catch { } location.reload(); })),
     h('div', { class: 'list prof-rows' },
       (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);
         return profTile('data', 'Данные', ago, () => openProfPage('data'), { cls: 'prof-data', dot: backupOverdue(), valNode: m ? [h('span', { class: 'kw' }, 'копия '), m[1]] : null }); })()),
@@ -4959,41 +5060,41 @@ function myRecords() {
   const cover = [];
   const allPop = store.catalog.reduce((s, k) => s + (+popul[k.iso2] || 0), 0);
   const myPop = cs.reduce((s, c) => s + (+popul[c.iso2] || 0), 0);
-  if (allPop && myPop) cover.push({ t: 'Доля человечества', s: 'столько людей живёт в\u00A0ваших странах', v: `${Math.max(1, Math.round(myPop / allPop * 100))}\u00A0%` });
+  if (allPop && myPop) cover.push({ k: 'pop', n: Math.max(1, Math.round(myPop / allPop * 100)), t: 'Доля человечества', s: 'столько людей живёт в\u00A0ваших странах', v: `${Math.max(1, Math.round(myPop / allPop * 100))}\u00A0%` });
   // точки: города; у страны без городов — её столица (data/capitals.json)
   const pts = [];
   for (const c of cs) { const xs = cities(c); if (xs.length) pts.push(...xs); else { const cp = capitalPoint(c); if (cp) pts.push(cp); } }
   if (pts.length) {
     const hs = new Set(); for (const p of pts) { hs.add(p.lat >= 0 ? 0 : 1); hs.add(p.lon >= 0 ? 3 : 2); }
     const names = [...hs].sort().map(i => HEMI[i]);
-    cover.push({ t: 'Полушария', v: hs.size === 4 ? 'все\u00A04' : andList(names) });
+    cover.push({ k: 'hemi', n: hs.size, t: 'Полушария', v: hs.size === 4 ? 'все\u00A04' : andList(names) });
   }
   // столицы: знаменатель — страны ООН + Ватикан, Палестина, Косово, Тайвань (признак un в каталоге); засчитан ваш город
   // с названием столицы (не дальше 100 км) или ближе 15 км к точке столицы — то же правило, что у капли на «Странах»
   const unTotal = store.catalog.filter(k => k.un).length;
   let caps = 0;
   for (const c of cs) { if (!c.un) continue; const cp = capitalPoint(c); if (cp && capitalCity({ ...c, cities: cities(c) }, cp)) caps++; }
-  if (caps) cover.push({ t: 'Столицы', v: `${caps} из\u00A0${unTotal}` });
-  if (pts.length) { const tz = new Set(pts.map(p => Math.round(p.lon / 15))); cover.push({ t: 'Часовые пояса', s: 'по\u00A0долготе, приблизительно', v: `≈\u00A0${tz.size}` }); }
+  if (caps) cover.push({ k: 'caps', n: caps, of: unTotal, t: 'Столицы', v: `${caps} из\u00A0${unTotal}` });
+  if (pts.length) { const tz = new Set(pts.map(p => Math.round(p.lon / 15))); cover.push({ k: 'tz', n: tz.size, t: 'Часовые пояса', s: 'по\u00A0долготе, приблизительно', v: `≈\u00A0${tz.size}` }); }
   if (cover.length) groups.push(['Охват', cover]);
   // Крайние точки — от 3 разных городов вдали от дома (v60: с одним городом — четыре раза он же)
   const away = store.awayCities;
   if (new Set(away.map(x => Math.round(x.lat * 100) + ',' + Math.round(x.lon * 100))).size >= 3) {
     const W = { 'Север': 'Самая северная', 'Юг': 'Самая южная', 'Запад': 'Самая западная', 'Восток': 'Самая восточная' };
-    groups.push(['Крайние точки', store.extremes.map(e => ({ t: W[e.title] || e.title, fl: e.city.country.iso2, v: e.city.name, vs: `${e.city.country.name} · ${e.value.replace(/ /g, '\u00A0')}` }))]);
+    groups.push(['Крайние точки', store.extremes.map(e => ({ k: 'ext', dir: e.title, place: e.city.country.name, coord: e.value.replace(/ /g, '\u00A0'), t: W[e.title] || e.title, fl: e.city.country.iso2, v: e.city.name, vs: `${e.city.country.name} · ${e.value.replace(/ /g, '\u00A0')}` }))]);
   }
   // Страны
   const ctry = [];
   const withArea = cs.filter(c => +areas[c.iso2] > 0);
   if (withArea.length >= 2) {
     const big = withArea.reduce((a, b) => +areas[b.iso2] > +areas[a.iso2] ? b : a), small = withArea.reduce((a, b) => +areas[b.iso2] < +areas[a.iso2] ? b : a);
-    ctry.push({ t: 'Самая большая', fl: big.iso2, v: big.name, vs: fmtArea(+areas[big.iso2]) });
-    ctry.push({ t: 'Самая маленькая', fl: small.iso2, v: small.name, vs: fmtArea(+areas[small.iso2]) });
+    ctry.push({ k: 'big', t: 'Самая большая', fl: big.iso2, v: big.name, vs: fmtArea(+areas[big.iso2]) });
+    ctry.push({ k: 'small', t: 'Самая маленькая', fl: small.iso2, v: small.name, vs: fmtArea(+areas[small.iso2]) });
   }
   const withPop = cs.filter(c => +popul[c.iso2] > 0);
-  if (withPop.length >= 2) { const p = withPop.reduce((a, b) => +popul[b.iso2] > +popul[a.iso2] ? b : a); ctry.push({ t: 'Самая населённая', fl: p.iso2, v: p.name, vs: fmtPeople(+popul[p.iso2]) }); }
+  if (withPop.length >= 2) { const p = withPop.reduce((a, b) => +popul[b.iso2] > +popul[a.iso2] ? b : a); ctry.push({ k: 'popc', t: 'Самая населённая', fl: p.iso2, v: p.name, vs: fmtPeople(+popul[p.iso2]) }); }
   const top = cs.map(c => ({ c, n: c.cities.filter(x => !isTransit(x)).length })).sort((a, b) => b.n - a.n || byName(a.c, b.c))[0];
-  if (top && top.n >= 2) ctry.push({ t: 'Больше всего городов', fl: top.c.iso2, v: top.c.name, vs: `${top.n}\u00A0${plural(top.n, 'город', 'города', 'городов')}` });
+  if (top && top.n >= 2) ctry.push({ k: 'cities', n: top.n, t: 'Больше всего городов', fl: top.c.iso2, v: top.c.name, vs: `${top.n}\u00A0${plural(top.n, 'город', 'города', 'городов')}` });
   if (ctry.length) groups.push(['Страны', ctry]);
   // Время — по годам ПОЕЗДОК (tripYears: годы жизни из истории домов не считаются)
   const time = [];
@@ -5005,15 +5106,15 @@ function myRecords() {
   // v105: дата рождения указана — возраст: «1999, в 19 лет» (по годам: месяц поездки не известен)
   const by = store.birth ? store.birth.y : null;
   const ageTxt = (y) => { const a = y - by; return by == null || a < 0 ? '' : a === 0 ? ', до\u00A0года' : `, в\u00A0${a}\u00A0${plural(a, 'год', 'года', 'лет')}`; };
-  if (fy.length) { const y = Math.min(...fy.map(e => e[1])), { c, more } = pickYear(fy, y); time.push({ t: 'Первая поездка', fl: c.iso2, v: c.name, vs: `${y}${ageTxt(y)}${moreTxt(more)}` }); }
-  if (first.size >= 2) { const y = Math.max(...first.values()), { c, more } = pickYear([...first], y); time.push({ t: 'Последняя новая страна', fl: c.iso2, v: c.name, vs: `${y}${moreTxt(more)}` }); }
+  if (fy.length) { const y = Math.min(...fy.map(e => e[1])), { c, more } = pickYear(fy, y); time.push({ k: 'first', y, more, age: ageTxt(y).replace(/^, /, ''), t: 'Первая поездка', fl: c.iso2, v: c.name, vs: `${y}${ageTxt(y)}${moreTxt(more)}` }); }
+  if (first.size >= 2) { const y = Math.max(...first.values()), { c, more } = pickYear([...first], y); time.push({ k: 'last', y, more, t: 'Последняя новая страна', fl: c.iso2, v: c.name, vs: `${y}${moreTxt(more)}` }); }
   const byY = new Map(); for (const y of first.values()) byY.set(y, (byY.get(y) || 0) + 1);
   const ys = [...byY.keys()].sort((a, b) => a - b);
   let ry = null, rn = 1; for (const y of ys) if (byY.get(y) > rn) { rn = byY.get(y); ry = y; }   // как «Рекорд» в «Пути»: при равенстве — более ранний год
-  if (ry) time.push({ t: 'Лучший год', v: String(ry), vs: `${rn}\u00A0${plural(rn, 'новая страна', 'новые страны', 'новых стран')}` });
+  if (ry) time.push({ k: 'best', y: ry, n: rn, t: 'Лучший год', v: String(ry), vs: `${rn}\u00A0${plural(rn, 'новая страна', 'новые страны', 'новых стран')}` });
   let best = 0, bs = 0, run = 0, rs = 0, prev = null;
   for (const y of ys) { run = prev === y - 1 ? run + 1 : 1; if (run === 1) rs = y; if (run > best) { best = run; bs = rs; } prev = y; }
-  if (best >= 2) time.push({ t: 'Серия лет подряд', s: 'каждый год\u00A0— новая страна', v: `${best}\u00A0${plural(best, 'год', 'года', 'лет')}`, vs: `${bs}–${bs + best - 1}` });
+  if (best >= 2) time.push({ k: 'streak', n: best, y: bs, y2: bs + best - 1, t: 'Серия лет подряд', s: 'каждый год\u00A0— новая страна', v: `${best}\u00A0${plural(best, 'год', 'года', 'лет')}`, vs: `${bs}–${bs + best - 1}` });
   // v105: «к 30 годам — 12 стран»: каждое круглое десятилетие, до которого дожили; страна считается с первого известного года —
   // поездки, начала дома или рождения (страна рождения — с года рождения). Только при дате рождения и годах поездок
   if (by != null && first.size) {
@@ -5021,25 +5122,82 @@ function myRecords() {
     const since = cs.map(c => { const a = [pathFirst(c), bornC && c.id === bornC.id ? by : null].filter(v => v != null); return a.length ? Math.min(...a) : null; }).filter(v => v != null);
     const age = nowYear() - by, rows = [], ft = Math.min(...first.values());
     let prevN = 0;
-    for (let n = 10; n <= age; n += 10) { const k = since.filter(y => y < by + n).length; if (k && k !== prevN && by + n > ft) rows.push({ t: `К\u00A0${n}\u00A0годам`, v: `${k}\u00A0${plural(k, 'страна', 'страны', 'стран')}`, vs: `до\u00A0${by + n}` }); prevN = k; }
+    for (let n = 10; n <= age; n += 10) { const k = since.filter(y => y < by + n).length; if (k && k !== prevN && by + n > ft) rows.push({ k: 'age', age: n, n: k, t: `К\u00A0${n}\u00A0годам`, v: `${k}\u00A0${plural(k, 'страна', 'страны', 'стран')}`, vs: `до\u00A0${by + n}` }); prevN = k; }
     time.push(...rows.slice(-4));
   }
   if (time.length) groups.push(['Время', time]);
   return groups;
 }
+// ——— v166: «Рекорды» — «Табло» (выбор Романа; дизайн des163)
+// Сверху 2–3 крупные цифры-«героя», ниже — группы по смыслу: «География», «Страны и люди», «Время». Всё из myRecords()
+const NB = ' ';
+const recPick = (groups) => { const m = new Map(); for (const [, rows] of groups) for (const r of rows) { if (r.k === 'ext' || r.k === 'age') { const a = m.get(r.k) || []; a.push(r); m.set(r.k, a); } else m.set(r.k, r); } return m; };
+const flagName = (iso, name, cls = 'fn') => h('span', { class: cls }, iso ? h('span', { class: 'fl', 'aria-hidden': 'true' }, flag(iso)) : null, h('span', { class: 'nm' }, name));
+const EXT_ORDER = ['Север', 'Юг', 'Запад', 'Восток'];
+const EXT_ARROW = { 'Север': '↑', 'Юг': '↓', 'Запад': '←', 'Восток': '→' };
+const EXT_CAP = { 'Север': 'Крайний север', 'Юг': 'Крайний юг', 'Запад': 'Крайний запад', 'Восток': 'Крайний восток' };
+// кандидаты в «герои» по силе: число, подпись (правильное склонение), подстрочник
+function recHeroes(m) {
+  const out = [], n = store.countryCount;
+  if (n) out.push({ k: 'cnt', n: String(n), u: plural(n, 'страна', 'страны', 'стран'), s: 'где вы были' });
+  if (store.worldPercent) out.push({ k: 'world', n: `${store.worldPercent}${NB}%`, u: 'мира', s: 'стран ООН' });
+  const pop = m.get('pop'); if (pop) out.push({ k: 'pop', n: `${pop.n}${NB}%`, u: 'человечества', s: 'живёт в ваших странах' });
+  const st = m.get('streak'); if (st) out.push({ k: 'streak', n: String(st.n), u: `${plural(st.n, 'год', 'года', 'лет')} подряд`, s: `каждый год новая страна, ${st.y}\u2060–\u2060${st.y2}` });
+  const cp = m.get('caps'); if (cp) out.push({ k: 'caps', n: String(cp.n), u: `${plural(cp.n, 'столица', 'столицы', 'столиц')} из${NB}${cp.of}`, s: 'где вы были' });
+  return out;
+}
+const recHead = () => h('div', { class: 'sub-head' }, backBtn(() => openProfPage(null)), h('h2', { class: 'tab-title' }, 'Рекорды'));
+const recEmpty = () => [recHead(), h('div', { class: 'note prof-note' }, 'Добавьте страны и города, где вы были, — рекорды посчитаются сами.')];
+const recSec = (title, ...kids) => h('section', { class: 'rx-sec', 'aria-label': title }, h('h3', { class: 'rx-cap' }, title), ...kids);
+// возраст: «К 20 годам — 3 страны» столбиками (длина — доля от последнего)
+function recAgeBars(ages) {
+  if (!ages || !ages.length) return null;
+  const max = Math.max(...ages.map(a => a.n));
+  return h('div', { class: 'rx-ages', role: 'list', 'aria-label': 'Сколько стран к возрасту' }, ages.map(a => {
+    const bar = h('i', { class: 'fill' }); bar.style.width = `${Math.max(6, Math.round(a.n / max * 100))}%`;
+    return h('div', { class: 'rx-age', role: 'listitem' }, h('span', { class: 'a' }, `к${NB}${a.age}`), h('span', { class: 'tr' }, bar), h('span', { class: 'v' }, h('b', null, String(a.n)), `${NB}${plural(a.n, 'страна', 'страны', 'стран')}`));
+  }));
+}
+// «Табло»: три равные цифры, полушария/пояса/столицы мелкими цифрами, крайние точки компасом 2×2,
+// страны плитками 2×2, время — лента лет и столбики по возрасту
+function recordsTablo(groups) {
+  const m = recPick(groups), H = recHeroes(m).filter(x => x.k === 'cnt' || x.k === 'world' || x.k === 'pop');
+  const heroes = H.length >= 2 ? H : recHeroes(m).slice(0, 3);
+  const used = new Set(heroes.map(x => x.k));
+  const hero = h('div', { class: 'list rx-card rx-tablo n' + heroes.length }, heroes.map(x => h('div', { class: 'rx-h' }, h('div', { class: 'n' }, x.n), h('div', { class: 'u' }, x.u))));
+  // география
+  const minis = [];
+  const hm = m.get('hemi'); if (hm) minis.push([hm.n === 4 ? `все${NB}4` : String(hm.n), plural(hm.n, 'полушарие', 'полушария', 'полушарий')]);
+  const tz = m.get('tz'); if (tz) minis.push([`≈${NB}${tz.n}`, plural(tz.n, 'часовой пояс', 'часовых пояса', 'часовых поясов')]);
+  const cp = m.get('caps'); if (cp && !used.has('caps')) minis.push([String(cp.n), `${plural(cp.n, 'столица', 'столицы', 'столиц')} из${NB}${cp.of}`]);
+  const ext = (m.get('ext') || []).slice().sort((a, b) => EXT_ORDER.indexOf(a.dir) - EXT_ORDER.indexOf(b.dir));
+  const geo = minis.length || ext.length ? recSec('География',
+    minis.length ? h('div', { class: 'list rx-card rx-minis' }, minis.map(([n, u]) => h('div', { class: 'rx-mini' }, h('div', { class: 'n' }, n), h('div', { class: 'u' }, u)))) : null,
+    ext.length ? h('div', { class: 'rx-grid' }, ext.map(e => h('div', { class: 'list rx-card rx-tile' },
+      h('div', { class: 'c' }, h('span', { class: 'ar', 'aria-hidden': 'true' }, EXT_ARROW[e.dir] || ''), EXT_CAP[e.dir] || e.t),
+      flagName(e.fl, e.v), h('div', { class: 's' }, e.coord)))) : null) : null;
+  // страны и люди
+  const ct = ['big', 'small', 'popc', 'cities'].map(k => m.get(k)).filter(Boolean);
+  const ctry = ct.length ? recSec('Страны и люди', h('div', { class: 'rx-grid' }, ct.map(r => h('div', { class: 'list rx-card rx-tile' },
+    h('div', { class: 'c' }, r.t), flagName(r.fl, r.v), h('div', { class: 's' }, r.vs))))) : null;
+  // время: лента
+  const tl = [];
+  const f = m.get('first'); if (f) tl.push({ y: f.y, yy: String(f.y), t: 'Первая поездка', b: flagName(f.fl, f.v), s: [f.age, f.more ? `ещё${NB}${f.more}${NB}${plural(f.more, 'страна', 'страны', 'стран')}` : ''].filter(Boolean).join(' · ') });
+  const st = m.get('streak'); if (st && !used.has('streak')) tl.push({ y: st.y, yy: `${st.y}–${String(st.y2).slice(2)}`, t: `${st.n}${NB}${plural(st.n, 'год', 'года', 'лет')} подряд`, s: 'каждый год — новая страна' });
+  const bs = m.get('best'); if (bs) tl.push({ y: bs.y + 0.1, yy: String(bs.y), t: 'Лучший год', s: `${bs.n}${NB}${plural(bs.n, 'новая страна', 'новые страны', 'новых стран')}` });
+  const ls = m.get('last'); if (ls) tl.push({ y: ls.y, yy: String(ls.y), t: 'Последняя новая страна', b: flagName(ls.fl, ls.v), s: ls.more ? `ещё${NB}${ls.more}${NB}${plural(ls.more, 'страна', 'страны', 'стран')}` : '' });
+  tl.sort((a, b) => a.y - b.y);
+  const ages = m.get('age');
+  const time = tl.length || ages ? recSec('Время',
+    tl.length ? h('div', { class: 'list rx-card rx-tl' }, tl.map(x => h('div', { class: 'rx-ev' }, h('div', { class: 'y' }, x.yy), h('i', { class: 'node', 'aria-hidden': 'true' }),
+      h('div', { class: 'tx' }, h('div', { class: 't' }, x.t), x.b ? h('div', { class: 'b' }, x.b) : null, x.s ? h('div', { class: 's' }, x.s) : null)))) : null,
+    ages ? h('div', { class: 'list rx-card rx-agecard' }, h('div', { class: 'c' }, 'Сколько стран к возрасту'), recAgeBars(ages)) : null) : null;
+  return [recHead(), hero, geo, ctry, time];
+}
+// v166 (выбор Романа): «Рекорды» — вариант «Табло»
 function recordsContent() {
   const groups = myRecords();
-  const row = (r) => h('div', { class: 'row rec-row' },
-    h('div', { class: 'main' }, h('div', { class: 't' }, r.t), r.s ? h('div', { class: 's' }, r.s) : null),
-    // название переносится только по пробелам: «Сейшельские о-ва» не рвётся на «о-» и «ва»
-    h('div', { class: 'rv' }, h('div', { class: 'v' }, r.fl ? h('span', { class: 'fl' }, flag(r.fl)) : null, h('span', { class: 'vt' }, ...String(r.v).split(' ').flatMap((w, i) => [i ? ' ' : null, h('span', { class: 'w' }, w)]).filter(Boolean))), r.vs ? h('div', { class: 'vs' }, r.vs) : null));
-  return [
-    h('div', { class: 'sub-head' },
-      backBtn(() => openProfPage(null)),
-      h('h2', { class: 'tab-title' }, 'Рекорды')),
-    ...(groups.length ? groups.map(([t, rows]) => h('section', { class: 'rec-group', 'aria-label': t }, h('div', { class: 'rec-cap' }, t), h('div', { class: 'list prof-rows rec-list' }, rows.map(row))))
-      : [h('div', { class: 'note prof-note' }, 'Добавьте страны и\u00A0города, где вы были,\u00A0— рекорды посчитаются сами.')]),
-  ];
+  return groups.length ? recordsTablo(groups) : recEmpty();
 }
 // ——— v100: «Где я жил» — история домов. Сверху нынешний дом, дальше прошлые от новых к старым; без года — в конце
 function homesOrdered() {

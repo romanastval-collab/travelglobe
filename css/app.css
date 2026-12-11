@@ -202,6 +202,10 @@ button.row:active { background: var(--night-3); }
 .modal.pass .share-prev { flex: 1; min-height: 0; position: relative; padding: 0; margin-bottom: 14px; }
 .modal.pass .share-prev canvas { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
 .modal.pass .btn { flex: none; }
+/* v163 (Роман: «шторку — в цвет темы, и кнопку поделиться»): окно паспорта — фон шторки, как «Оформление»; «Поделиться» — залита акцентом, как «+» */
+.modal.pass .panel, html[data-theme=light] .modal.pass .panel { background: var(--sheet); box-shadow: 0 -1px 0 var(--sheet-edge), 0 -12px 30px rgba(0,0,0,.35); }
+.modal.pass .btn.pass-share, html[data-theme=light] .modal.pass .btn.pass-share { background: var(--plus-bg, var(--act-bg)); color: var(--plus-ink, var(--act-ink)); box-shadow: inset 0 0 0 1px var(--plus-ring, transparent); }
+.modal.pass .btn.pass-share:active { background: var(--plus-press, var(--act-press)); }
 .share-prev.card canvas { width: min(76vw, 320px); border-radius: 14px; box-shadow: 0 18px 44px rgba(0,0,0,0.5); }   /* картинка без прозрачных полей — скругляем, как мессенджер */
 .viewer { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 80; background: #000; display: flex; flex-direction: column; }
 .viewer .strip { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -819,22 +823,6 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .note.home-now-note { padding-top: 0; color: var(--amber-ink); }
 .btn.del-home { width: 100%; margin-top: 18px; color: var(--danger); }
 .period label[hidden] { display: none; }
-/* v101: «Рекорды» (Профиль) — группы с тихой подписью над списком (как в Настройках iPhone, без капса);
-   строка: подпись слева, значение справа (флаг + название, под ним тихая строка — год, площадь, координаты) */
-.prof.prof-sub > .sub-head + .rec-group { margin-top: 12px; }
-.prof > .rec-group + .rec-group { margin-top: 22px; }
-.rec-cap { padding: 0 16px 7px; font-size: 13px; color: var(--ink-3); }
-.rec-list .rec-row { min-height: 52px; gap: 12px; align-items: center; }
-.rec-list .rec-row + .rec-row::before { left: 16px; }
-.rec-row .main { flex: 1 1 0; min-width: 0; padding: 10px 0; }
-.rec-row .main .t { white-space: normal; line-height: 1.25; }
-.rec-row .main .s { white-space: normal; line-height: 1.3; }
-.rec-row .rv { flex: 0 1 auto; max-width: 62%; min-width: 0; padding: 10px 0; text-align: right; }
-.rec-row .rv .v { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 16px; line-height: 1.25; color: var(--ink); font-variant-numeric: tabular-nums; }
-.rec-row .rv .vt { text-align: right; min-width: 0; }
-.rec-row .rv .vt .w { white-space: nowrap; }
-.rec-row .rv .fl { font-size: 18px; line-height: 1; flex: none; }
-.rec-row .rv .vs { margin-top: 2px; font-size: 13px; line-height: 1.3; color: var(--ink-3); }
 /* v102: «Только транзит» — iOS-переключатель в карточке страны «Был» (51×31, вкл — янтарь действия) */
 .switch-row { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 10px; padding: 10px 16px; min-height: 56px; background: var(--night-2); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--frame); cursor: pointer; }
 .switch-row .sw-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -910,12 +898,6 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .search input:focus, .field:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent-ink); }
 .av { background: var(--night-4); color: var(--ink); }
 
-/* плитки строк Профиля: белый знак на приглушённой цветной плитке (вместо янтаря на плашке) */
-.prof-me .lead.chip { background: var(--tile-me); }
-.prof-records .lead.chip { background: var(--tile-records); }
-.prof-data .lead.chip { background: var(--tile-data); }
-.prof-install .lead.chip { background: var(--tile-home); }
-.prof-share .lead.chip { background: var(--tile-share, #8656F0); }
 .prof-row > .dot { background: var(--accent); }
 .prof-row.danger .lead.chip { background: var(--danger-bg); color: var(--danger); }
 
@@ -946,11 +928,6 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .prof-row .lead.chip { width: 30px; height: 30px; border-radius: 8px; background: #3A404C; color: #FFFFFF; }
 .prof-row .lead.chip svg { width: 20px; height: 20px; }
 .prof-row .lead.chip svg path { stroke-width: 2px; vector-effect: non-scaling-stroke; }   /* v158 (better-ui): толщина в пикселях экрана — линии значков рисуются без масштабирования */
-.prof-me .lead.chip { background: var(--tile-me); }
-.prof-records .lead.chip { background: var(--tile-records); }
-.prof-data .lead.chip { background: var(--tile-data); }
-.prof-install .lead.chip { background: var(--tile-home); }
-.prof-share .lead.chip { background: var(--tile-share, #8656F0); }
 .prof-row.danger .lead.chip { background: var(--danger-bg); color: var(--danger); }
 .prof-share.off { opacity: .45; }
 .prof-rows .row + .row::before { left: 60px; }
@@ -1341,3 +1318,87 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 .yr-row { grid-template-columns: 74px 22px minmax(0, 1fr); }
 .yr-row .y { white-space: nowrap; }
 .ribbon .spine { left: 84px; }
+
+/* ═══════════ v166: «Рекорды» — «Табло» (выбор Романа): три цифры наверху, группы разного вида ═══════════ */
+.prof > .rx-card, .prof > .rx-sec { margin-top: 16px; }
+.prof.prof-sub > .sub-head + .rx-card { margin-top: 12px; }
+.prof > .rx-sec { margin-top: 26px; }
+.rx-cap { padding: 0 4px 8px; font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.rx-sec > * + * { margin-top: 8px; }
+.rx-card { border-radius: 16px; padding: 14px 16px; }
+.rx-card .c { font-size: 13px; line-height: 1.3; color: var(--ink-3); }
+.rx-card .s { font-size: 13px; line-height: 1.3; color: var(--ink-3); margin-top: 2px; }
+.rx-card .n { font-variant-numeric: tabular-nums lining-nums; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
+.rx-card .fn { display: flex; align-items: baseline; gap: 6px; font-size: 17px; line-height: 1.25; font-weight: 600; color: var(--ink); margin-top: 3px; min-width: 0; }
+.rx-card .fn .fl { font-size: 17px; line-height: 1; flex: none; }
+.rx-card .fn .nm { min-width: 0; overflow-wrap: normal; word-break: keep-all; }
+/* «Табло»: три равные колонки, цифра 34 px, подпись под ней; между колонками — волосяная линия */
+.rx-tablo { display: grid; grid-template-columns: repeat(3, 1fr); padding: 18px 4px 16px; }
+.rx-tablo.n2 { grid-template-columns: repeat(2, 1fr); }
+.rx-tablo .rx-h { padding: 0 12px; text-align: center; min-width: 0; }
+.rx-tablo .rx-h + .rx-h { box-shadow: inset 1px 0 0 var(--line); }
+.rx-tablo .n { font-size: 34px; line-height: 1.05; }
+.rx-tablo .u { margin-top: 4px; font-size: 14px; line-height: 1.25; font-weight: 500; color: var(--ink-2); }
+.rx-minis { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 4px; }
+.rx-mini { padding: 0 10px; text-align: center; min-width: 0; }
+.rx-mini + .rx-mini { box-shadow: inset 1px 0 0 var(--line); }
+.rx-mini .n { font-size: 22px; line-height: 1.15; }
+.rx-mini .u { margin-top: 2px; font-size: 13px; line-height: 1.25; color: var(--ink-3); }
+.rx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rx-tile { padding: 12px 14px 13px; min-width: 0; }
+.rx-tile .c { display: flex; align-items: center; gap: 5px; }
+.rx-tile .ar { font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+.rx-tl { padding: 6px 16px; }
+.rx-ev { display: grid; grid-template-columns: 64px 12px 1fr; column-gap: 10px; position: relative; padding: 10px 0; }
+.rx-ev .y { font-size: 17px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
+.rx-ev .node { width: 9px; height: 9px; border-radius: 50%; margin: 7px 0 0 1.5px; background: var(--accent-line); position: relative; z-index: 1; }
+.rx-ev::before { content: ''; position: absolute; left: 79px; top: 0; bottom: 0; width: 1.5px; background: var(--line); }
+.rx-ev:first-child::before { top: 17px; } .rx-ev:last-child::before { bottom: auto; height: 17px; }
+.rx-ev:only-child::before { display: none; }
+.rx-ev .t { font-size: 16px; line-height: 1.3; font-weight: 500; color: var(--ink); }
+.rx-ev .b .fn { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-top: 1px; }
+.rx-ev .b .fn .fl { font-size: 15px; }
+.rx-agecard { padding: 14px 16px; }
+.rx-ages { margin-top: 10px; display: grid; gap: 9px; }
+.rx-age { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; column-gap: 10px; }
+.rx-age .a { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rx-age .tr { height: 8px; border-radius: 4px; background: var(--night-4); overflow: hidden; }
+.rx-age .fill { display: block; height: 100%; border-radius: 4px; background: var(--accent-line); }
+.rx-age .v { font-size: 14px; color: var(--ink-3); white-space: nowrap; min-width: 70px; text-align: left; }
+.rx-age .v b { font-size: 16px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (max-width: 359px) {
+  .rx-tablo .n { font-size: 28px; } .rx-tablo .rx-h { padding: 0 6px; } .rx-tablo .u { font-size: 13px; }
+  .rx-mini { padding: 0 6px; } .rx-mini .n { font-size: 19px; } .rx-mini .u { font-size: 12px; }
+  .rx-tile { padding: 11px 11px 12px; } .rx-card .fn { font-size: 15px; } .rx-card .fn .fl { font-size: 15px; }
+  .rx-ev { grid-template-columns: 60px 12px 1fr; column-gap: 8px; } .rx-ev::before { left: 73px; } .rx-ev .y { font-size: 15px; letter-spacing: -0.02em; }
+  .rx-age { grid-template-columns: 40px 1fr auto; column-gap: 8px; } .rx-age .v { min-width: 62px; }
+}
+
+/* ═══════════ v166: значки «Настроек» — «Линия» (выбор Романа; дизайн des163): без цветных квадратов,
+   значок 26 px цветом акцента (ступень «линия»: тёмная — ink, светлая — ln), линия 2 px как у текста 16/500. Опасное — цветом danger ═══════════ */
+.prof .prof-row .lead.chip.chip { width: 28px; height: 28px; margin-left: -2px; margin-right: -2px; background: none; color: var(--accent-line); border-radius: 0; }
+.prof .prof-row .lead.chip svg { width: 26px; height: 26px; }
+.prof .prof-row .lead.chip svg path { stroke-width: 2px; }
+.prof .prof-row { gap: 14px; }
+.prof-rows .row + .row::before { left: 58px; }
+.prof .prof-row.danger .lead.chip.chip { color: var(--danger); }
+.prof .prof-row:disabled .lead.chip.chip, .prof .prof-row.off .lead.chip.chip { color: var(--ink-3); }
+
+/* ═══════════ v166: «Итоги года» — вариант Б «Открытка сразу» (выбор Романа; дизайн des163) ═══════════ */
+/* залитая акцентом главная кнопка «Поделиться» */
+.btn.yr-acc { background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
+.btn.yr-acc:active { background: var(--act-press); }
+.btn.yr-acc[hidden] { display: none; }
+.yr-seg { margin: 2px 0 10px; }
+.yr-big { font-family: var(--display); font-weight: 700; font-size: 84px; line-height: .9; letter-spacing: -0.04em; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.yr-big.dim { color: var(--ink-3); }
+/* пустой год */
+.yr-empty { text-align: center; padding: 18px 8px 8px; }
+.yr-empty .yr-big { font-size: 120px; opacity: .5; }
+.yr-empty h2 { font-size: 24px; margin: 6px 0 8px; letter-spacing: -0.01em; }
+.yr-empty p { color: var(--ink-2); font-size: 15px; line-height: 1.45; margin: 0 auto 16px; max-width: 32ch; }
+/* экран — открытка сразу */
+.modal.yr-b .yr-btop:empty { display: none; }
+.modal.yr-b .yr-bline { flex: none; text-align: center; font-size: 14px; color: var(--ink-2); margin: -4px 8px 4px; min-height: 18px; }
+.modal.yr-b.yr-b-empty .share-prev { display: block; overflow: auto; }
+@media (max-height: 600px) { .yr-empty .yr-big { font-size: 80px; } }

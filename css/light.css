@@ -56,7 +56,6 @@ html[data-theme=light] .pp-b { background: var(--pp-back); color: var(--pp-back-
 html[data-theme=light] #profile { background: var(--sheet); }
 html[data-theme=light] .prof .list { background: var(--night-2); }
 html[data-theme=light] .set-head .av-cam { background: #FFFFFF; box-shadow: 0 0 0 3px var(--sheet-solid), 0 1px 4px rgba(0,0,0,.12); }
-html[data-theme=light] .prof-row:not(.danger) .lead.chip { color: #FFFFFF; }
 html[data-theme=light] .look-card { box-shadow: var(--card-ring, none); background: var(--night-2); }
 html[data-theme=light] .look-card .theme-seg { background: var(--field, #E6E7EC); }
 
