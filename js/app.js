@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '174';
+const VERSION = '175';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -118,7 +118,9 @@ function sec(title, { aside, act, onAct, id } = {}) {
 // ————————————————————————————————— состояние
 let store, photos, globe, facts = {}, capitals = {}, popul = {}, areas = {};   // v90: capitals — iso2 → [широта, долгота] (data/capitals.json)
 // v101: popul, areas — iso2 → население и площадь, км² (data/population.json, data/area.json), для «Рекордов» в Профиле
-const ui = { selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
+// v175 (разбор дизайна v174): прокрутка вкладок, поиск без повтора своего города, «+» из карточки страны говорит, где ищем
+const REV = true;
+const ui = { scrollMem: {}, selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
 
 // Лёгкий отклик: на iPhone (iOS 18+) — через системный переключатель, на Android — vibrate.
 // v58: два вызова подряд (select() + вызывающий код) — один отклик: на iPhone двойной «тик» сливался или пропадал
@@ -2774,6 +2776,8 @@ function openTab(k) {
     return;
   }
   const fromProfile = ui.tab === 'profile';
+  // app-review №1: у каждой вкладки своя прокрутка (раньше при смене вкладки список всегда начинался сверху)
+  if (REV && ui.tab !== k && !ui.selected && !ui.profPage) ui.scrollMem[ui.tab] = (ui.tab === 'profile' ? $('#profile') : $('#sheet-body'))?.scrollTop || 0;
   if (ui.tab !== k) ui.profPage = null;   // v91: вложенный экран «Данные» — только пока открыт Профиль
   ui.tab = k;
   if (globe && globe.dropMode !== (k === 'countries' && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
@@ -2781,8 +2785,9 @@ function openTab(k) {
   if (ui.selected) { ui.selected = null; ui.focusCity = null; ui.cityView = null; syncGlobe(); flyOverview(); }
   if (k === 'years' && !pathState && store.countries.length) { pathState = { year: nowYear(), focus: null, all: true }; syncGlobe(); }
   renderSheet();
-  if (k === 'profile') { $('#profile').scrollTop = 0; return; }
-  $('#sheet-body').scrollTop = 0;
+  const keep = REV ? ui.scrollMem[k] || 0 : 0;
+  if (k === 'profile') { $('#profile').scrollTop = keep; return; }
+  $('#sheet-body').scrollTop = keep;
   // из Профиля — шторка там же, где была; между вкладками с глобусом свёрнутая шторка раскрывается до середины
   if (sheet.snap === 'peek' && !fromProfile) snapTo('mid');
 }
@@ -3666,7 +3671,7 @@ function openAdd(opts = {}) {
   const wishAdd = !isHome && !!opts.wish;   // v132: город или страна — в «Хочу поехать»
   const title = opts.title || (isHome ? 'Дом' : wishAdd ? (only === 'city' ? 'Хочу в город' : 'Хочу поехать') : only === 'city' ? 'Новый город' : only === 'place' ? 'Новое место' : 'Добавить');
   const input = h('input', { type: 'search', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'add-results',
-    'aria-label': title + ': поиск', placeholder: isHome ? 'Город' : only === 'city' ? (ctx ? `Город · ${ctx.name}` : 'Город') : only === 'place' ? 'Место или адрес' : T.ph,
+    'aria-label': title + ': поиск', placeholder: isHome ? 'Город' : only === 'city' ? (ctx ? `Город · ${ctx.name}` : 'Город') : only === 'place' ? 'Место или адрес' : REV && ctx ? `Город или место · ${ctx.name}` : T.ph,
     enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
   const clear = h('button', { class: 'clear', type: 'button', 'aria-label': 'Стереть', hidden: true, onclick: () => { input.value = ''; onInput(); input.focus(); } }, icon('close'));
   const findBtn = h('button', { class: 'find', type: 'button', hidden: true, onclick: () => find() }, 'Найти');
@@ -3786,7 +3791,7 @@ function openAdd(opts = {}) {
     opts_ = [];
     const q = S.q, out = [];
     if (!q) {
-      out.push(h('div', { class: 'note' }, isHome ? (opts.note || 'Город, где вы живёте.') : opts.onCity && ctx ? `Город в\u00A0стране «${ctx.name}»\u00A0— он сразу добавится в\u00A0планы.` : only === 'city' ? 'Найдите город\u00A0— страна отметится сама.' : 'Свои страны, города и\u00A0места найдутся сразу, даже без интернета.'));
+      out.push(h('div', { class: 'note' }, isHome ? (opts.note || 'Город, где вы живёте.') : opts.onCity && ctx ? `Город в\u00A0стране «${ctx.name}»\u00A0— он сразу добавится в\u00A0планы.` : only === 'city' ? 'Найдите город\u00A0— страна отметится сама.' : REV && ctx ? `Сначала\u00A0— города и\u00A0места в\u00A0стране «${ctx.name}». Можно найти и\u00A0любое другое место мира.` : 'Свои страны, города и\u00A0места найдутся сразу, даже без интернета.'));
       if (only === 'place') out.push(h('div', { role: 'group', 'aria-label': 'Другие способы' }, h('div', { class: 'list' }, exit('pin', 'Поставить точку на карте', 'подвиньте карту\u00A0— точка встанет в\u00A0центр', manual))));
       else if (!isHome && only !== 'city' && !longPressKnown()) out.push(h('div', { class: 'note lp-hint' }, 'Нажмите и\u00A0подержите на\u00A0карте, чтобы поставить точку'));
     } else {
@@ -3805,8 +3810,16 @@ function openAdd(opts = {}) {
         if (S.status === 'done' && S.source === 'suggest' && fresh.length && hasCyrillic(q) && only !== 'place' && !fresh.some(r => r.kind === 'city' && r.name.toLowerCase().startsWith(ql)))
           out.push(h('div', { role: 'group', 'aria-label': 'Искать подробнее' }, h('div', { class: 'list' }, exit('search', `Найти «${q}» по всему миру`, 'русские названия городов\u00A0— OpenStreetMap', () => find()))));
         // v42: города — первыми (раньше «Места» стояли выше, и «Казань · Место» перехватывала нажатие)
-        out.push(group('Города', fresh.filter(r => r.kind === 'city').slice(0, 5).map(worldRow)));
-        out.push(group('Места', fresh.filter(r => r.kind === 'place' || r.kind === 'address').slice(0, 6).map(worldRow)));
+        // app-review №2: город, который уже стоит в «У вас», второй раз («✓ есть») не показываем; когда нашёлся
+        // сам город, «Места» с тем же названием (сёла, станции) — не больше трёх, остальное — по «Найти»
+        let wc = fresh.filter(r => r.kind === 'city'), wp = fresh.filter(r => r.kind === 'place' || r.kind === 'address'), pMax = 6;
+        if (REV && !isHome) {
+          const shown = new Set(mine.filter(it => it.type === 'city').map(it => it.x));
+          wc = wc.filter(r => { const f = mineFor(r); return !(f && f.type === 'city' && shown.has(f.x)); });
+          if ([...shown].some(x => x.name.toLowerCase() === ql) || wc.some(r => r.name.toLowerCase() === ql)) pMax = 3;
+        }
+        out.push(group('Города', wc.slice(0, 5).map(worldRow)));
+        out.push(group('Места', wp.slice(0, pMax).map(worldRow)));
       }
       // страны: свой список работает без сети, Photon добавляет страны по латинским названиям
       const cs = [...countries];

@@ -1402,3 +1402,18 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 .modal.yr-b .yr-bline { flex: none; text-align: center; font-size: 14px; color: var(--ink-2); margin: -4px 8px 4px; min-height: 18px; }
 .modal.yr-b.yr-b-empty .share-prev { display: block; overflow: auto; }
 @media (max-height: 600px) { .yr-empty .yr-big { font-size: 80px; } }
+
+/* v175 (UI-разбор v174): текст помещается, без дробных кеглей, касание не меньше 44 px (рисунок прежний) */
+.yr-row .cn { white-space: normal; }                                 /* «Туркменистан · жил до 2009» не вылезает за карточку на 320 px */
+.yr-row .lv { display: inline-block; white-space: nowrap; margin-left: .25em; }   /* «· жил до 2009» переносится целиком */
+.row .s:not(:has(*)) { display: block; }                             /* у flex-строки многоточие не работает — подпись обрывалась на полуслове */
+.yr-row .lv, .yr-row .ci { font-size: 13px; }
+.flag-grid .nm, .many-grid .nm { font-size: 11px; }
+#toast.install .s { font-size: 14px; }
+.seg button::after { content: ''; position: absolute; inset: -4px 0; }
+.idea-chips button, .pop-chips button { position: relative; }
+.idea-chips button::after, .pop-chips button::after { content: ''; position: absolute; inset: -4px 0; }
+.sw { position: relative; }
+.sw::after { content: ''; position: absolute; inset: -2px; }
+.set-head .nm { padding: 8px 12px; margin: 4px 0 -8px; max-width: calc(100% + 24px); border-radius: 12px; }
+.set-head .nm:active { opacity: 1; background: var(--night-3); }
