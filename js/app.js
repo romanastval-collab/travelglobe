@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '183';
+const VERSION = '184';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -4628,8 +4628,8 @@ function openPassport() {
   const draw = async () => {
     freeCanvas(cards.card); cards.card = null;
     try {
-      // v183: паспорт — постер с картой мира (снимок Земли не нужен); дуги — цветом маршрутов, в столицы стран
-      const args = { store, rings: globe.hi || globe.lo, route: TH.pathRoute.color, caps: capitals };
+      // v184: паспорт — векторный шар в тонах карты «Итогов года» (снимок Земли не нужен); дуги — цветом маршрутов, в столицы стран; акцент — как у «Итогов»
+      const args = { store, rings: globe.hi || globe.lo, route: TH.pathRoute.color, caps: capitals, acc: yrAcc() };
       const au = photos.avatarURL();   // v92: фото профиля — кружок в янтарной рамке в шапке паспорта; нет фото — паспорт как раньше
       if (au) args.avatar = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = au; });
       cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card); revealCard(cards.card);

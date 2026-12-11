@@ -2,7 +2,7 @@
 // v59 (решение Романа, вопрос 5 Б): все четыре — одно семейство по образцу паспорта: холст 1000×1520 «документ в рамке»
 // (кромка-пластик, глянец, перфорация), без прозрачных полей (Telegram заливает прозрачность белым — v42).
 // Страна, город и «Советы» — с общим подвалом: линия, янтарное «World» антиквой слева, справа год / координаты / кто советует.
-import { Globe, cityDot as cityDot0, placeDrop as placeDrop0, placeCluster, inBrand } from './globe.js';
+import { Globe, toVec, cityDot as cityDot0, placeDrop as placeDrop0, placeCluster, inBrand } from './globe.js';
 // v107: карточки — те же токены, что приложение; v117: всегда бренд Фиолет (BRAND), а не «Оформление» этого телефона
 import { BRAND as T, rgba as trgba } from './theme.js';
 const cityDot = (...a) => inBrand(() => cityDot0(...a)), placeDrop = (...a) => inBrand(() => placeDrop0(...a));
@@ -285,53 +285,162 @@ function dissolve(ctx, y0, y1, a = 0.94) {
   g.addColorStop(0, 'rgba(6,7,11,0)'); g.addColorStop(0.45, `rgba(6,7,11,${a * 0.6})`); g.addColorStop(1, `rgba(6,7,11,${a})`);
   ctx.fillStyle = g; ctx.fillRect(0, y0, PW, y1 - y0); ctx.fillStyle = `rgba(6,7,11,${a})`; ctx.fillRect(0, y1, PW, PH - y1);
 }
-// ——— v183: паспорт — «постер» (d181 вариант C, выбор Романа) без шара. Роман: «давай сделаем постер, только не будем флаги рисовать на карте,
-// а сделаем флаги как на шаре»; раскладка сверху вниз — шапка (фото профиля в неоновом круге, справа годы «1998 — 2026»), карта всего мира,
-// «34 страны» с фактами, список стран «флаг + название» (сетка как в «Итогах года», без городов), внизу «World — карта путешествий».
-// Карта — серая, как в «Итогах», но всегда весь мир целиком (без врезок); свои страны — акцентом; в столицах — точки-пины,
-// из дома — неоновые дуги цвета маршрутов (тот же рисунок, что был на шаре: подложка, свечение, линия, светлая сердцевина); дом — пин паспорта.
-const PMB = { bg0: '#141824', bg1: '#0A0C12', land: '#20252F', edge: 'rgba(242,244,248,0.05)', grid: 'rgba(242,244,248,0.045)' };
-const PM_LA0 = -56, PM_LA1 = 84, PM_LO = 15;   // весь мир без Антарктиды; центр 15° в. д. — Америка слева, Япония и Австралия справа
-function pmProj({ x, y, w }) {
-  const cs = Math.cos(20 * D2) * 0.85 + 0.15, k = w / (360 * cs);
-  return { k, h: Math.round((PM_LA1 - PM_LA0) * k),
-    X: (lon) => x + w / 2 + ((((lon - PM_LO) % 360) + 540) % 360 - 180) * k * cs,   // точки: с переносом через линию перемены дат
-    Xr: (lon) => x + w / 2 + (lon - PM_LO) * k * cs,                                // контуры и сетка: как есть (+360 — второй проход)
-    Y: (lat) => y + (PM_LA1 - lat) * k };
+// ——— v184: общее у паспорта и «Итогов года» (Роман: «паспорт и итоги в одном формате — только на одном шар, на другом карта,
+// но тона и карточки одинаковые»): фон, тона карты и шара, крупное число, подвал, кромка. acc — акцент { base, ink }
+const D2 = Math.PI / 180;
+const MAPT = { bg: '#06070B', sea: '#0B0E15', land: '#1A1F2B', land2: '#252B39', edge: 'rgba(242,244,248,0.07)', grid: 'rgba(242,244,248,0.05)' };
+const ownFill = (acc, a = 0.95) => trgba(acc.base, a), ownEdge = (acc) => trgba(acc.ink, 0.9);
+const HERO = 180;              // кегль крупного числа паспорта («34»); год в «Итогах» — 160…210 по числу стран
+const FOOT_LINE = PH - 120;    // линия подвала
+// фон: ровная ночь и едва заметный свет акцента сверху слева
+function cardBg(ctx, acc) {
+  ctx.fillStyle = MAPT.bg; ctx.fillRect(0, 0, PW, PH);
+  const g = ctx.createRadialGradient(PW * 0.2, -200, 20, PW * 0.2, -200, 760); g.addColorStop(0, trgba(acc.base, 0.16)); g.addColorStop(1, trgba(acc.base, 0));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
 }
-function pmMap(ctx, d, P, { x, y, w }) {
-  const { X, Xr, Y, h } = P;
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  ctx.fillStyle = 'rgba(10,12,18,0.55)'; ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = PMB.grid; ctx.lineWidth = 1.5;   // сетка каждые 15°: «карта», а не силуэты
-  for (let l = -180; l <= 195; l += 15) { ctx.beginPath(); ctx.moveTo(Xr(l), y); ctx.lineTo(Xr(l), y + h); ctx.stroke(); }
-  for (let l = -45; l <= 75; l += 15) { ctx.beginPath(); ctx.moveTo(x, Y(l)); ctx.lineTo(x + w, Y(l)); ctx.stroke(); }
-  const mine = new Set(d.ids), path = (pred) => { const p = new Path2D(); if (d.rings) for (const [id, rs] of d.rings) { if (!pred(id)) continue;
-    for (const r of rs) for (const off of [0, 360]) { const f = r.flat; for (let i = 0; i < r.n; i++) { const px = Xr(f[2 * i] + off), py = Y(f[2 * i + 1]); if (i) p.lineTo(px, py); else p.moveTo(px, py); } p.closePath(); } } return p; };
-  const land = path(id => !mine.has(id)), own = path(id => mine.has(id));
-  ctx.fillStyle = PMB.land; ctx.fill(land); ctx.strokeStyle = PMB.edge; ctx.lineWidth = 1; ctx.stroke(land);
-  ctx.fillStyle = trgba(T.accent.base, 0.92); ctx.fill(own); ctx.strokeStyle = trgba(T.accent.ink, 0.85); ctx.lineWidth = 1.3; ctx.lineJoin = 'round'; ctx.stroke(own);
-  const hp = d.home ? [X(d.home.lon), Y(d.home.lat)] : null, ends = d.caps.map(c => [X(c.lon), Y(c.lat)]);
-  if (hp) {   // дуги из дома: изгиб вверх, но вершина не выше края карты
-    const segs = ends.map(([bx, by]) => { const dd = Math.hypot(bx - hp[0], by - hp[1]); if (dd < 8) return null;
-      const my0 = (hp[1] + by) / 2; return [bx, by, (hp[0] + bx) / 2, Math.max(my0 - Math.min(130, dd * 0.28), 2 * (y + 6) - my0)]; }).filter(Boolean);
-    const st = (lw, col, a = 1) => { ctx.globalAlpha = a; ctx.lineWidth = lw; ctx.strokeStyle = col; for (const [bx, by, mx, my] of segs) { ctx.beginPath(); ctx.moveTo(hp[0], hp[1]); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke(); } };
-    ctx.lineCap = 'round';
-    st(5, 'rgba(6,10,24,0.45)'); st(16, d.route, 0.12); st(8, d.route, 0.32); st(3, d.route); st(1.2, 'rgba(255,255,255,0.85)');
-    ctx.globalAlpha = 1;
+// крупное число (год «Итогов», «34» паспорта): белое, книзу — в акцент; возвращает ширину
+function heroText(ctx, s, x, y, size, acc, align = 'left') {
+  ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = `${-size * 0.03}px`;
+  ctx.font = `700 ${size}px ${SANS}`; const w = ctx.measureText(s).width, x0 = align === 'center' ? x - w / 2 : x;
+  const g = ctx.createLinearGradient(0, y - size * 0.75, 0, y); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, acc.ink);
+  ctx.fillStyle = g; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, x0, y); ctx.restore();
+  return w;
+}
+// подвал: линия, «World» акцентом слева, «карта путешествий» справа
+function cardFoot(ctx, acc, y = PH - 58) {
+  ctx.fillStyle = 'rgba(242,244,248,0.10)'; ctx.fillRect(X0, y - 62, PW - 2 * X0, 2);
+  pt(ctx, 'World', X0, y, `600 52px ${SANS}`, acc.ink);
+  pt(ctx, 'карта путешествий', PW - X0, y - 6, `500 26px ${SANS}`, PC.ink3, 'right');
+}
+// кромка карточки: тонкая фактура, края чуть темнее, скруглённый край пластика внутри холста
+function cardEdge(ctx) {
+  ctx.save(); ctx.globalAlpha = 0.04; ctx.globalCompositeOperation = 'overlay';
+  ctx.fillStyle = ctx.createPattern(noise(), 'repeat'); ctx.fillRect(0, 0, PW, PH); ctx.restore();
+  let g = ctx.createRadialGradient(PW / 2, PH * 0.42, PW * 0.5, PW / 2, PH * 0.5, PH * 0.8);
+  g.addColorStop(0, 'rgba(4,5,8,0)'); g.addColorStop(1, 'rgba(4,5,8,0.16)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  g = ctx.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, 'rgba(255,255,255,0.34)'); g.addColorStop(0.12, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0.06)');
+  const p = new Path2D(), i = 14; if (p.roundRect) p.roundRect(i, i, PW - 2 * i, PH - 2 * i, PRAD - 10); else p.rect(i, i, PW - 2 * i, PH - 2 * i);
+  ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.stroke(p);
+}
+// ——— v184: паспорт — снова ШАР (Роман: «шар земной в тонах этой карты; если есть США — просто дугу в сторону США по шару, всю страну не показывать;
+// названий стран не писать, флаги — как было»). Шар — векторный, ортографический, тем же «материалом», что карта «Итогов года» (MAPT):
+// тёмный океан, серая суша, свои страны — акцентом, тонкие границы, лёгкая сетка, мягкий ореол по краю; без снимка Земли.
+// Место и размер шара — как у шар-паспорта v182; ракурс — дом ближе к середине, как можно больше столиц в кадре.
+// Дуги из дома — «неон» v172 (подложка, свечение, линия, светлая сердцевина); страна за краем шара — дуга низко по шару в её сторону,
+// гаснет у края. Раскладка: шапка (фото в неоновом круге, годы), шар, «34 страны» с фактами, корешок с флагами, общий подвал (cardFoot).
+const PGR = 575, PGX = 500, PGY = 710 + PEX * 0.55;   // радиус и центр шара на холсте 1000×1520 — как v170–v182
+// флаги сеткой с центровкой неполного ряда (корешок v63–v182)
+function pflags(ctx, list, cx, top, cols, cell) {
+  let fs = Math.round(cell * 0.8); ctx.font = `${fs}px ${SANS}`;
+  const wRef = ctx.measureText(flag('FR')).width || fs; fs = Math.floor(fs * Math.min(1, (cell * 0.86) / wRef));
+  ctx.font = `${fs}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  const rows = Math.ceil(list.length / cols);
+  for (let r = 0; r < rows; r++) {
+    const inRow = Math.min(cols, list.length - r * cols), x0 = cx - inRow * cell / 2;
+    for (let i = 0; i < inRow; i++) ctx.fillText(flag(list[r * cols + i]), x0 + (i + 0.5) * cell, top + (r + 0.5) * cell);
   }
-  for (const [px, py] of ends) if (!hp || Math.hypot(px - hp[0], py - hp[1]) >= 8) cityDot(ctx, px, py, 4, 1.8);
+  ctx.textBaseline = 'alphabetic';
+  return rows * cell;
+}
+// сетка флагов по их числу: до трёх рядов, много стран — ячейка мельче
+function flagCells(n, maxW, maxH) {
+  let cell = 76;
+  while (cell > 26) { const cols = Math.max(1, Math.floor(maxW / cell)), rows = Math.ceil(n / cols); if (rows * cell <= maxH) break; cell -= 1; }
+  const cols = Math.max(1, Math.floor(maxW / cell));
+  return { cols, cell, rows: Math.ceil(n / cols) };
+}
+// поворот «мир → вид» (как Globe.view)
+function viewAt(lon0, lat0) {
+  const l = lon0 * D2, p = lat0 * D2, c0 = Math.cos(l), s0 = Math.sin(l), cp = Math.cos(p), sp = Math.sin(p);
+  return (X, Y, Z) => { const W = X * c0 + Y * s0; return [Y * c0 - X * s0, cp * Z - sp * W, sp * Z + cp * W]; };
+}
+// дуга — большой круг, приподнятый над Землёй (v166): близкие страны — низкие короткие дуги, дальние — высокие
+const arcGeo = (a, b) => {
+  const om = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+  let nx = a[1] * b[2] - a[2] * b[1], ny = a[2] * b[0] - a[0] * b[2], nz = a[0] * b[1] - a[1] * b[0];
+  const nl = Math.hypot(nx, ny, nz) || 1;
+  return { om, n: [nx / nl, ny / nl, nz / nl] };
+};
+// точки дуги [x, y, скрыта]; low — страна за краем шара: дуга низко над шаром и обрывается, не доходя до горизонта и до боковых краёв карточки (шар шире неё)
+function arcPts(a, b, view, geo, low = false) {
+  const { om } = geo, so = Math.sin(om) || 1;
+  const N = Math.max(24, Math.round(om * 60)), f = Math.min(om, 1.7) / 1.7;
+  const hmax = low ? 0.03 : 0.012 + 0.2 * Math.pow(f, 1.25), out = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, k1 = Math.sin((1 - t) * om) / so, k2 = Math.sin(t * om) / so, L = 1 + hmax * Math.sin(Math.PI * t);
+    let X = a[0] * k1 + b[0] * k2, Y = a[1] * k1 + b[1] * k2, Z = a[2] * k1 + b[2] * k2;
+    const l = Math.hypot(X, Y, Z) || 1, q = view(X / l, Y / l, Z / l), x = q[0] * L, y = q[1] * L;
+    out.push([x, y, low ? q[2] < 0.1 || x * x + y * y > 0.96 || Math.abs(x) > 0.8 : x * x + y * y < 1 && q[2] < 0]);
+  }
+  return out;
+}
+// сетка шара: меридианы и параллели через 15°, только видимая сторона
+function gratPath(g, R, cx, cy) {
+  const p = new Path2D(), line = (pts) => { let on = false; for (const [lo, la] of pts) { const q = g.project(lo, la); if (q.z < 0) { on = false; continue; } const x = cx + R * (q.x - g.cx) / g.R, y = cy + R * (q.y - g.cy) / g.R; if (on) p.lineTo(x, y); else p.moveTo(x, y); on = true; } };
+  for (let lo = -180; lo < 180; lo += 15) { const pts = []; for (let la = -90; la <= 90; la += 2) pts.push([lo, la]); line(pts); }
+  for (let la = -75; la <= 75; la += 15) { const pts = []; for (let lo = -180; lo <= 180; lo += 2) pts.push([lo, la]); line(pts); }
+  return p;
+}
+// шар: ореол, океан, сетка, суша, свои страны, затенение к краю, тонкий контур
+function passGlobe(ctx, d, gx, gy, gR, acc) {
+  const g = new Globe(document.createElement('canvas'), { maxDpr: 1, decor: false, lon0: d.lon, lat0: d.lat });
+  g.resize(1, 1, 0, 0, 1); g.frame();
+  let gr = ctx.createRadialGradient(gx, gy, gR * 0.96, gx, gy, gR * 1.16);   // мягкий ореол цветом акцента
+  gr.addColorStop(0, trgba(acc.base, 0.30)); gr.addColorStop(0.3, trgba(acc.base, 0.10)); gr.addColorStop(1, trgba(acc.base, 0));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gx, gy, gR * 1.16, 0, 7); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(gx, gy, gR, 0, 7); ctx.clip();
+  ctx.fillStyle = MAPT.sea; ctx.fillRect(gx - gR, gy - gR, 2 * gR, 2 * gR);
+  ctx.strokeStyle = MAPT.grid; ctx.lineWidth = 1.5; ctx.stroke(gratPath(g, gR, gx, gy));
+  const mine = new Set(d.ids), land = new Path2D(), own = new Path2D();
+  if (d.rings) for (const [id, rs] of d.rings) for (const r of rs) g.ringPath(mine.has(id) ? own : land, r, gR, gx, gy);
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = MAPT.land; ctx.fill(land); ctx.strokeStyle = MAPT.edge; ctx.lineWidth = 1; ctx.stroke(land);
+  ctx.fillStyle = ownFill(acc); ctx.fill(own); ctx.strokeStyle = ownEdge(acc); ctx.lineWidth = 1.2; ctx.stroke(own);
+  gr = ctx.createRadialGradient(gx - gR * 0.25, gy - gR * 0.3, gR * 0.35, gx, gy, gR);   // объём: к краю чуть темнее
+  gr.addColorStop(0, 'rgba(6,7,11,0)'); gr.addColorStop(0.75, 'rgba(6,7,11,0.12)'); gr.addColorStop(1, 'rgba(6,7,11,0.5)');
+  ctx.fillStyle = gr; ctx.fillRect(gx - gR, gy - gR, 2 * gR, 2 * gR);
+  ctx.restore();
+  ctx.strokeStyle = trgba(acc.ink, 0.35); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx, gy, gR, 0, 7); ctx.stroke();   // контур шара
+}
+// дуги, пины столиц и дом поверх шара; дуга к стране за краем — только видимый кусок, конец гаснет (градиент вдоль хвоста)
+function passRoutes(ctx, d, gx, gy, gR) {
+  const P = (q) => [gx + gR * q[0], gy - gR * q[1]], hp = d.homeXY ? P(d.homeXY) : null;
+  const segs = [], fades = [];
+  for (const a of d.arcs) {
+    let cur = null;
+    for (const q of a.pts) {
+      if (q[2]) { if (a.low && cur) break; cur = null; continue; }
+      if (!cur) (a.low ? fades : segs).push(cur = []);
+      cur.push(P(q));
+    }
+  }
+  const path = (s) => { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]); };
+  const LAYERS = [[6, '#060A18', 0.45], [22, d.route, 0.14], [11, d.route, 0.35], [4, d.route, 1], [1.6, '#FFFFFF', 0.85]];
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [w, col, a] of LAYERS) {
+    ctx.lineWidth = w;
+    ctx.globalAlpha = a; ctx.strokeStyle = col; for (const s of segs) if (s.length > 1) { path(s); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    for (const s of fades) {
+      if (s.length < 3) continue;
+      const p0 = s[Math.floor(s.length * 0.3)], p1 = s[s.length - 1], gr = ctx.createLinearGradient(p0[0], p0[1], p1[0], p1[1]);
+      gr.addColorStop(0, trgba(col, a)); gr.addColorStop(0.55, trgba(col, a * 0.3)); gr.addColorStop(1, trgba(col, 0));
+      ctx.strokeStyle = gr; ctx.lineCap = 'butt'; path(s); ctx.stroke(); ctx.lineCap = 'round';
+    }
+  }
+  ctx.globalAlpha = 1;
+  for (const q of d.pins) { const [x, y] = P(q); cityDot(ctx, x, y, 4, 1.8); }
   if (hp) {   // дом — точка отправления дуг: белый пин в кайме цвета маршрутов
-    const [hx, hy] = hp;
-    ctx.beginPath(); ctx.arc(hx, hy, 15, 0, 7); ctx.fillStyle = 'rgba(6,10,24,0.6)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(hx, hy, 12, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-    ctx.beginPath(); ctx.arc(hx, hy, 8, 0, 7); ctx.fillStyle = d.route; ctx.fill();
+    const [x, y] = hp;
+    ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fillStyle = 'rgba(6,10,24,0.6)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = d.route; ctx.fill();
   }
   ctx.restore();
 }
-// фото профиля в неоновом круге (v173: рамка цветом дуг со свечением); нет фото — «World» антиквой. v96: имени на картинке нет
-function pmAvatar(ctx, d, ACX, ACY, AR) {
-  if (!d.avatar) { pt(ctx, 'World', ACX - AR - 2, ACY + 28, `600 88px ${SERIF}`, PC.amber); return; }
+// фото профиля в неоновом круге (v173: рамка цветом дуг со свечением); нет фото — «World». v96: имени на картинке нет
+function passAvatar(ctx, d, ACX, ACY, AR, acc) {
+  if (!d.avatar) { pt(ctx, 'World', ACX - AR - 2, ACY + 28, `600 88px ${SERIF}`, acc.ink); return; }
   const im = d.avatar, k = Math.max(2 * AR / im.width, 2 * AR / im.height);
   ctx.save(); ctx.beginPath(); ctx.arc(ACX, ACY, AR, 0, 7); ctx.clip();
   ctx.fillStyle = T.surface.raised; ctx.fillRect(ACX - AR, ACY - AR, 2 * AR, 2 * AR);
@@ -339,66 +448,42 @@ function pmAvatar(ctx, d, ACX, ACY, AR) {
   ctx.save(); const ring = (w, col, a) => { ctx.globalAlpha = a; ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(ACX, ACY, AR + 6, 0, 7); ctx.stroke(); };
   ring(22, d.route, 0.14); ring(11, d.route, 0.35); ring(5, d.route, 1); ring(1.8, 'rgba(255,255,255,0.85)', 1); ctx.restore();
 }
-// список стран «флаг + название»: перебираем кегль (52…22) и колонки (1–4), берём лучший из тех, что влезают в maxH:
-// крупнее — лучше; название в две строки — чуть хуже, с многоточием (только 22–26 px) — заметно хуже; 4 колонки — теснее
-function pmLayout(ctx, list, W_, maxH) {
-  const n = list.length; let best = null;
-  for (let s = 52; s >= 22; s -= 2) for (let cols = 1; cols <= 4; cols++) {
-    if (cols > n || (cols === 1 && n > 4) || (s > 40 && n > 8)) continue;
-    const cw = W_ / cols, fd = Math.round(s * 1.25), fw = fd + Math.round(s * 0.42), avail = cw - fw - (cols > 1 ? 18 : 0), nf = `700 ${s}px ${SANS}`;
-    const cells = []; let bad = false, wrap = 0, cut = 0;
-    for (const co of list) {
-      let lines = yrName(ctx, co.name, avail, nf);
-      if (!lines && s <= 26) { lines = [ellipsis(ctx, co.name, nf, avail)]; cut++; }   // крайний случай — многоточие
-      if (!lines) { bad = true; break; }
-      if (lines.length > 1) wrap++;
-      cells.push({ r: { c: co }, lines, cs: [] });
-    }
-    if (bad) continue;
-    const gap = Math.round(s * 0.44), rowsH = [];
-    for (let i = 0; i < cells.length; i += cols) rowsH.push(Math.max(...cells.slice(i, i + cols).map(c => c.lines.length)) * s * 1.16 + gap);
-    const h = rowsH.reduce((a, b) => a + b, 0) - gap, sc = s - 0.6 * wrap - 3 * cut - (cols === 4 ? 1.5 : 0);
-    if (h <= maxH && (!best || sc > best.sc)) best = { cells, cols, nameS: s, citS: 0, fd, fw, cw, rowsH, h, sc };
-  }
-  if (best) return best;
-  // очень много стран: 4 колонки по 22 px, лишние — «и ещё N стран»
-  const cols = 4, s = 22, fd = 28, fw = fd + 9, cw = W_ / cols, rowH = s * 1.16 + 11, per = Math.max(1, Math.floor((maxH + 11) / rowH)) * cols;
-  const nf = `700 ${s}px ${SANS}`, cells = list.slice(0, n > per ? per - 1 : per).map(co => ({ r: { c: co }, lines: [ellipsis(ctx, co.name, nf, cw - fw - 18)], cs: [] }));
-  if (n > cells.length) cells.push({ more: n - cells.length });
-  const rowsH = []; for (let i = 0; i < cells.length; i += cols) rowsH.push(rowH);
-  return { cells, cols, nameS: s, citS: 0, fd, fw, cw, rowsH, h: rowsH.reduce((a, b) => a + b, 0) - 11 };
+// раскладка паспорта; N — перфорация над корешком с флагами
+function passLayout(n) {
+  const fc = flagCells(n, PW - 82, 3 * 72), FB = FOOT_LINE - 24, N = Math.min(1300, FB - fc.rows * fc.cell - 22);
+  return { fc, N, numY: N - 116 };
 }
-function passMap(ctx, d, soft) {
-  const mapY = 200, P = pmProj({ x: 0, y: mapY, w: PW }), mapB = mapY + P.h;
-  // «34 страны»: число слева, справа от него — слово сверху и факты снизу (одной полосой сразу под картой)
-  const size = 150, nF = `700 ${size}px ${SERIF}`, wF = `500 52px ${SANS}`, ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран');
-  const numY = mapB + 34 + Math.round(size * 0.72), N = numY + 46, foot = PH - 34;
-  const LT = N + 30, LB = foot - 50, L = pmLayout(ctx, d.list, PW - 2 * X0, LB - LT);
+function passCard(ctx, d, soft, acc) {
+  const { fc, N, numY } = passLayout(d.flags.length);
   pshadow(ctx, N, soft); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
-  let g = ctx.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, PMB.bg0); g.addColorStop(0.3, PMB.bg1); g.addColorStop(1, PC.n0);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-  g = ctx.createRadialGradient(PW * 0.18, 120, 20, PW * 0.18, 120, 700); g.addColorStop(0, trgba(T.accent.base, 0.14)); g.addColorStop(1, trgba(T.accent.base, 0));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-  { const r = prnd(11); for (let i = 0; i < 70; i++) { const x = r() * PW, y = r() * (mapY - 16), a = 0.12 + r() * 0.4, rr = r() * 2 + 0.5; ctx.fillStyle = `rgba(230,236,250,${a})`; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); } }
-  // шапка: фото слева, годы справа — «с первой поездки до последней» (у «Итогов» — один крупный год)
-  const AY = 104; pmAvatar(ctx, d, 64 + 62, AY, 62);
-  if (d.years) pt(ctx, d.years, PW - X0, AY + 16, `600 46px ${SANS}`, PC.ink2, 'right');
-  try { pmMap(ctx, d, P, { x: 0, y: mapY, w: PW }); } catch (e) { console.warn(e); }
+  cardBg(ctx, acc);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, N); ctx.clip();
+  try { passGlobe(ctx, d, PGX, PGY, PGR, acc); passRoutes(ctx, d, PGX, PGY, PGR); } catch (e) { console.warn(e); }
+  ctx.restore();
+  // шар гаснет в ночь под числом
+  let g = ctx.createLinearGradient(0, numY - 230, 0, N);
+  g.addColorStop(0, 'rgba(6,7,11,0)'); g.addColorStop(0.5, 'rgba(6,7,11,0.72)'); g.addColorStop(1, 'rgba(6,7,11,0.96)');
+  ctx.fillStyle = g; ctx.fillRect(0, numY - 230, PW, N - numY + 230);
+  // шапка: фото слева, годы справа
+  const AY = 118; passAvatar(ctx, d, 64 + 62, AY, 62, acc);
+  if (d.years) { ctx.save(); ctx.shadowColor = 'rgba(4,5,8,0.9)'; ctx.shadowBlur = 18; pt(ctx, d.years, PW - X0, AY + 16, `600 46px ${SANS}`, PC.ink2, 'right'); ctx.restore(); }
+  // «34 страны»: число как год в «Итогах» (heroText), справа — слово сверху и факты снизу
+  const ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран'), wF = `500 52px ${SANS}`;
   ctx.save(); ctx.shadowColor = 'rgba(4,5,8,0.85)'; ctx.shadowBlur = 24;
-  const nw = pwidth(ctx, ns, nF), x0 = X0 - 6, tx = x0 + nw + 24;
-  pt(ctx, ns, x0, numY, nF, PC.ink); pt(ctx, ws, tx, numY - 52, wF, PC.ink2);
+  const nw = heroText(ctx, ns, X0 - 8, numY, HERO, acc), tx = X0 - 8 + nw + 26;
+  pt(ctx, ws, tx, numY - 56, wF, PC.ink2);
   if (d.facts.length) {
-    let f = 32, w; do { w = d.facts.reduce((s, [v, l], i) => s + pwidth(ctx, (i ? ' · ' : '') + v + ' ', `600 ${f}px ${SANS}`) + pwidth(ctx, l, `500 ${f}px ${SANS}`), 0); } while (tx + w > PW - X0 && --f > 22);
-    pfacts(ctx, d.facts, tx + w / 2, numY, f);
+    let f = 32, w; do { w = d.facts.reduce((s, [v, l], i) => s + pwidth(ctx, (i ? ' · ' : '') + v + ' ', `600 ${f}px ${SANS}`) + pwidth(ctx, l, `500 ${f}px ${SANS}`), 0); } while (tx + w > PW - X0 + 8 && --f > 22);
+    pfacts(ctx, d.facts, tx + w / 2, numY - 2, f);
   }
   ctx.restore();
-  // ниже перфорации — список стран (как корешок с флагами у прежнего паспорта); мало стран — чуть выше середины полосы
-  g = ctx.createLinearGradient(0, N, 0, PH); g.addColorStop(0, '#0F1118'); g.addColorStop(1, PC.n0);
+  // корешок: перфорация и флаги рядами (без названий), ниже — общий подвал
+  g = ctx.createLinearGradient(0, N, 0, PH); g.addColorStop(0, '#0F1118'); g.addColorStop(1, MAPT.bg);
   ctx.fillStyle = g; ctx.fillRect(0, N, PW, PH - N);
   perf(ctx, N);
-  yrGrid(ctx, L, { top: LT + Math.max(0, Math.round((LB - LT - L.h) / 3)) });   // мало стран — ближе к числу
-  pt(ctx, 'World — карта путешествий', PW / 2, foot, `500 24px ${SANS}`, PC.ink3, 'center');
-  gloss(ctx, N); ctx.restore();
+  pflags(ctx, d.flags, PW / 2, N + 22, fc.cols, fc.cell);
+  cardFoot(ctx, acc);
+  cardEdge(ctx); ctx.restore();
 }
 // фон-«ночь» для сторис/ленты: свет сверху, звёзды
 function night(ctx, W_, H_, seed) {
@@ -415,16 +500,18 @@ function night(ctx, W_, H_, seed) {
 const FORMATS = { story: { w: 1080, h: 1920, cw: 860, seed: 11 }, feed: { w: 1080, h: 1350, cw: 1190 * PW / PH, seed: 5 }, card: { w: PW, h: PH, cw: PW, seed: 0, card: true } };
 const cardY = (format, F, ch) => F.card ? 0 : format === 'feed' ? (F.h - ch) / 2 - 10 : 960 - ch / 2 + 10;
 
-// v163/v183: паспорт — точка страны = столица, дуги из дома; раскладка — passMap
-// caps — data/capitals.json (iso2 → [широта, долгота]); route — цвет дуг (как маршруты на глобусе)
-export async function passportCard({ store, rings, format = 'story', avatar = null, route = null, caps = {} }) {
+// v163/v184: паспорт — точка страны = столица, дуги из дома; раскладка — passCard
+// caps — data/capitals.json (iso2 → [широта, долгота]); route — цвет дуг (как маршруты на глобусе); acc — акцент (как у «Итогов года»)
+export async function passportCard({ store, rings, format = 'story', avatar = null, route = null, caps = {}, acc = null }) {
   await fontsReady();
+  acc = acc || { base: T.accent.base, ink: T.accent.ink };
   const F = FORMATS[format] || FORMATS.story;
   const c = document.createElement('canvas'); c.width = F.w; c.height = F.h;
   const ctx = c.getContext('2d');
   const cs = store.counted || store.countries, n = cs.length, cities = store.cityCount, cont = store.continentsVisited, pct = store.worldPercent;
   // точка страны — столица (data/capitals.json); нет координат столицы — первый город, нет городов — центр контура
   const capOf = (co) => { const v = caps[co.iso2]; return Array.isArray(v) && v.length === 2 ? { lat: v[0], lon: v[1] } : co.cities[0] || contour(rings?.get?.(co.id) || []); };
+  const ends = cs.map(capOf).filter(p => p && Number.isFinite(p.lon) && Number.isFinite(p.lat));
   const ordered = [...cs].sort((a, b) =>
     (CONT_ORDER.indexOf(a.continent) - CONT_ORDER.indexOf(b.continent)) ||
     ((firstYear(a) || 9999) - (firstYear(b) || 9999)) ||
@@ -432,14 +519,42 @@ export async function passportCard({ store, rings, format = 'story', avatar = nu
   const facts = [[cities, plural(cities, 'город', 'города', 'городов')], [pct + '%', 'мира'], [cont, plural(cont, 'континент', 'континента', 'континентов')]]
     .filter(([v]) => parseInt(v, 10) > 0);
   const home = store.data?.home, hasHome = home && Number.isFinite(home.lon) && Number.isFinite(home.lat);
+  // ракурс: центр тяжести стран (по точке на страну) вместе с домом, затем перебор вокруг — дом ближе к середине видимой части, столиц в кадре больше
+  let sx = 0, sy = 0, sz = 0;
+  for (const k of ends) { const v = toVec(k.lon, k.lat); sx += v[0]; sy += v[1]; sz += v[2]; }
+  if (hasHome && Math.hypot(sx, sy, sz) > 0.01) { const n0 = Math.hypot(sx, sy, sz), hv = toVec(home.lon, home.lat); sx = sx / n0 + hv[0]; sy = sy / n0 + hv[1]; sz = sz / n0 + hv[2]; }
+  const L = Math.hypot(sx, sy, sz) || 1;
+  let lon = L > 0.01 ? Math.atan2(sy, sx) / D2 : (hasHome ? home.lon : 30);
+  let lat = L > 0.01 ? Math.max(-30, Math.min(45, Math.asin(sz / L) / D2)) : 30;
+  const { numY } = passLayout(n), lowY = (numY - 150 - PGY) / PGR;   // столицы ниже — под числом
+  if (hasHome) {
+    const a = toVec(home.lon, home.lat), ev = ends.map(x => toVec(x.lon, x.lat));
+    let best = null;
+    for (let dlat = -30; dlat <= 30; dlat += 5) for (let dlon = -60; dlon <= 60; dlon += 5) {
+      const la = Math.max(-20, Math.min(50, lat + dlat)), lo = lon + dlon, v = viewAt(lo, la), hq = v(a[0], a[1], a[2]);
+      if (hq[2] < 0.3) continue;
+      let sc = 0;
+      for (const b of ev) { const q = v(b[0], b[1], b[2]); if (q[2] > 0.15 && Math.abs(q[0]) * PGR < 450 && q[1] * PGR < 520 && -q[1] < lowY) sc += 1 + 0.2 * q[2]; }
+      sc -= Math.hypot(dlat, dlon) / 1000 + 8 * Math.abs(hq[1] - 0.3) + 4 * Math.abs(hq[0]);
+      if (!best || sc > best.sc) best = { sc, lo, la };
+    }
+    if (best) { lon = best.lo; lat = best.la; }
+  }
+  const view = viewAt(lon, lat), arcs = [], pins = [], a = hasHome ? toVec(home.lon, home.lat) : null;
+  for (const x of ends) {
+    const b = toVec(x.lon, x.lat), q = view(b[0], b[1], b[2]), seen = q[2] > 0.05;
+    if (a && Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) < 0.02) continue;   // столица у самого дома — её заменяет пин дома
+    if (a) arcs.push({ pts: arcPts(a, b, view, arcGeo(a, b), !seen), low: !seen });
+    if (seen) pins.push([q[0], q[1]]);
+  }
+  const homeXY = a ? (() => { const q = view(a[0], a[1], a[2]); return q[2] > 0.05 ? [q[0], q[1]] : null; })() : null;
   const ys = cs.flatMap(co => allYears(co)).filter(Number.isFinite), y0 = ys.length ? Math.min(...ys) : 0, y1 = ys.length ? Math.max(...ys) : 0;
-  const d = { n, facts, list: ordered, avatar, route: route || T.pathRoute.color, rings, ids: cs.map(co => co.id),
-    caps: cs.map(co => { const p = capOf(co); return p && Number.isFinite(p.lon) && Number.isFinite(p.lat) ? { lon: p.lon, lat: p.lat } : null; }).filter(Boolean),
-    home: hasHome ? { lon: home.lon, lat: home.lat } : null, years: !ys.length ? '' : y0 === y1 ? String(y0) : `${y0} — ${y1}` };
+  const d = { n, facts, flags: ordered.map(co => co.iso2), avatar, route: route || T.pathRoute.color, rings, ids: cs.map(co => co.id),
+    lon, lat, arcs, pins, homeXY, years: !ys.length ? '' : y0 === y1 ? String(y0) : `${y0} — ${y1}` };
   if (!F.card) night(ctx, F.w, F.h, F.seed);
   const s = F.cw / PW, ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = cardY(format, F, ch);
   SQ = !!F.card;
-  try { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); passMap(ctx, d, !!F.card); ctx.restore(); } finally { SQ = false; }
+  try { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); passCard(ctx, d, !!F.card, acc); ctx.restore(); } finally { SQ = false; }
   return c;
 }
 
@@ -716,13 +831,12 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
 }
 
 // ————— «Итоги года» (v179, выбор Романа — d179 вариант B «Карта года»; раньше — шар и «+N», v166) —————
-// Картинка просто фиксирует год: все страны года (новые ярче, повторные бледнее — без слов), города года, «≈ км». Не паспорт: плоская карта
-// вместо шара, без неона, глянца, перфорации и фото профиля. acc — акцент пользователя (SWATCH: base — заливки, ink — текст)
-const D2 = Math.PI / 180;
+// Картинка просто фиксирует год: все страны года (новые ярче, повторные бледнее — без слов), города года, «≈ км». Плоская карта вместо шара,
+// без неона, перфорации и фото профиля; v184: фон, тона карты, крупное число, подвал и кромка — общие с паспортом (MAPT, cardBg, heroText,
+// cardFoot, cardEdge). acc — акцент пользователя (SWATCH: base — заливки, ink — текст)
 // «≈ 51 000 км»: до сотен — округление до 10, от 10 000 — до 100 (точность «≈», а не GPS)
 const fmtK = (n) => { const q = n >= 10000 ? 100 : n >= 1000 ? 10 : 1; return (Math.round(n / q) * q).toLocaleString('ru-RU').replace(/[\s\u202F,]/g, '\u00A0'); };
 
-const YB = { bg0: '#11141C', bg1: '#06070B', sea: '#0B0E15', land: '#1A1F2B', land2: '#252B39', grid: 'rgba(242,244,248,0.05)' };
 function yrRows(stats) {   // страны года: новые — сверху (порядок stats.trips), у каждой — города этого года
   const pts = stats.allPts || stats.cities;
   return stats.trips.map(t => {
@@ -735,17 +849,6 @@ function yrNums(stats) {
   if (k) out.push([String(k), plural(k, 'город', 'города', 'городов')]);
   if (stats.km >= 100) out.push(['≈ ' + fmtK(stats.km), 'км']);
   return out;
-}
-function yrYearText(ctx, s, x, y, size, acc, align = 'left') {   // год: белый, книзу — в акцент
-  const f = `700 ${size}px ${SANS}`, w = pwidth(ctx, s, f), x0 = align === 'center' ? x - w / 2 : x;
-  const g = ctx.createLinearGradient(0, y - size * 0.75, 0, y); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, acc.ink);
-  ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = `${-size * 0.03}px`;
-  ctx.font = f; ctx.fillStyle = g; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, x0, y); ctx.restore();
-}
-function yrFoot(ctx, acc, y = PH - 58) {
-  ctx.fillStyle = 'rgba(242,244,248,0.10)'; ctx.fillRect(X0, y - 62, PW - 2 * X0, 2);
-  pt(ctx, 'World', X0, y, `600 52px ${SANS}`, acc.ink);
-  pt(ctx, 'карта путешествий', PW - X0, y - 6, `500 26px ${SANS}`, PC.ink3, 'right');
 }
 function yrNumRow(ctx, nums, y, acc, { size = 84, x0 = X0, x1 = PW - X0 } = {}) {   // 3 числа колонками с подписью
   const w = (x1 - x0) / nums.length;
@@ -774,18 +877,18 @@ function yrMap(ctx, { stats, store, rings, acc, x, y, w, h }) {
   const cLo = (lo0 + lo1) / 2, cLa = Math.max(-90 + dLa / 2, Math.min(84 - dLa / 2, (la0 + la1) / 2));
   const X = (lon) => x + w / 2 + (lon - cLo) * k * cs, Y = (lat) => y + h / 2 - (lat - cLa) * k;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  ctx.strokeStyle = YB.grid; ctx.lineWidth = 1.5;   // сетка меридианов и параллелей каждые 15°
+  ctx.strokeStyle = MAPT.grid; ctx.lineWidth = 1.5;   // сетка меридианов и параллелей каждые 15°
   for (let l = -180; l <= 180; l += 15) { ctx.beginPath(); ctx.moveTo(X(l), y); ctx.lineTo(X(l), y + h); ctx.stroke(); }
   for (let l = -75; l <= 75; l += 15) { ctx.beginPath(); ctx.moveTo(x, Y(l)); ctx.lineTo(x + w, Y(l)); ctx.stroke(); }
   const yr = new Map(rows.map(r => [r.c.id, r.isNew])), mine = new Set(store.counted.map(c => c.id));
   if (rings) for (const [id, rs] of rings) {
-    const st = yr.has(id) ? (yr.get(id) ? trgba(acc.base, 0.95) : trgba(acc.base, 0.5)) : mine.has(id) ? YB.land2 : YB.land;
+    const st = yr.has(id) ? (yr.get(id) ? ownFill(acc) : ownFill(acc, 0.5)) : mine.has(id) ? MAPT.land2 : MAPT.land;
     ctx.fillStyle = st; ctx.beginPath();
     for (const r of rs) for (const off of (r.wrap || cLo > 120 ? [0, -360] : [0])) {
       const f = r.flat; for (let i = 0; i < r.n; i++) { const px = X(f[2 * i] + off), py = Y(f[2 * i + 1]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.closePath();
     }
     ctx.fill();
-    if (yr.has(id)) { ctx.strokeStyle = trgba(acc.ink, 0.9); ctx.lineWidth = 1.2; ctx.stroke(); }
+    if (yr.has(id)) { ctx.strokeStyle = ownEdge(acc); ctx.lineWidth = 1.2; ctx.stroke(); } else { ctx.strokeStyle = MAPT.edge; ctx.lineWidth = 1; ctx.stroke(); }   // v184: тонкие границы, как на шаре паспорта
   }
   // перелёты «из дома»: дуга вверх, новые — сплошные, возвращения — пунктир (дат внутри года нет — порядок не выдумываем)
   if (home) {
@@ -903,18 +1006,17 @@ export async function yearCard({ stats, store, rings, acc }) {
   await fontsReady();
   const rows = yrRows(stats), N = rows.length, t = YR_TIERS.find(q => N <= q.max);
   const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
-  ctx.fillStyle = YB.bg1; ctx.fillRect(0, 0, PW, PH);   // сплошной фон
-  let g = ctx.createRadialGradient(PW * 0.2, -200, 20, PW * 0.2, -200, 760); g.addColorStop(0, trgba(acc.base, 0.16)); g.addColorStop(1, trgba(acc.base, 0));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);   // едва заметный свет акцента за годом (карта и текст — на своём фоне)
+  cardBg(ctx, acc);   // фон, как у паспорта: ночь и едва заметный свет акцента за годом
   const yb = 58 + Math.round(t.year * 0.74);   // базовая линия года: верх цифр ≈ 58 px от края
-  yrYearText(ctx, String(stats.year), X0 - 8, yb, t.year, acc);
+  heroText(ctx, String(stats.year), X0 - 8, yb, t.year, acc);
   const L = yrLayout(ctx, rows, PW - 2 * X0, N <= 3 ? 430 : N <= 6 ? 470 : 560, t);
   const gridTop = 1352 - L.h, numY = gridTop - 110, mapY = yb + 40, mapB = numY - Math.round(t.num * 0.78) - 44;
-  ctx.fillStyle = YB.bg1; ctx.fillRect(0, mapY, PW, PH - mapY);   // под годом — ровная ночь, без света акцента
-  ctx.fillStyle = YB.sea; ctx.fillRect(0, mapY, PW, mapB - mapY);   // карта — чёткая полоса во всю ширину
+  ctx.fillStyle = MAPT.bg; ctx.fillRect(0, mapY, PW, PH - mapY);   // под годом — ровная ночь, без света акцента
+  ctx.fillStyle = MAPT.sea; ctx.fillRect(0, mapY, PW, mapB - mapY);   // карта — чёткая полоса во всю ширину
   try { yrMap(ctx, { stats, store, rings, acc, x: 0, y: mapY, w: PW, h: mapB - mapY }); } catch (e) { console.warn(e); }
   yrNumRow(ctx, yrNums(stats), numY, acc, { size: t.num });
   yrGrid(ctx, L, { top: gridTop });
-  yrFoot(ctx, acc);
+  cardFoot(ctx, acc);
+  cardEdge(ctx);
   return c;
 }
