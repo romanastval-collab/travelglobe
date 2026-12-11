@@ -307,7 +307,7 @@ function dissolve(ctx, y0, y1, a = 0.94) {
 }
 // г2: перфорация у самого низа — отрывной корешок только с флагами
 // v166 (выбор Романа — «Ночь»; «шар очень сильно большой»): Земля меньше и целиком в кадре, вокруг воздух и звёзды (как на «Мои 2026»)
-const PGR = 380, PGX = 500, PGY = 556;   // радиус и центр шара паспорта на холсте 1000×1520
+const PGR = 470, PGX = 500, PGY = 590;   // v167: «больше, но меньше, чем было» (575 → 380 → 470)   // радиус и центр шара паспорта на холсте 1000×1520
 function passG2(ctx, d, globe, soft = false) {
   const K = { ink: PC.sand, ink2: PC.ink2, ink3: PC.ink3, brand: PC.amber, fade: [6, 7, 11], stub0: '#0F1118', stub1: PC.n0, perf: 'rgba(242,244,248,0.24)', shadow: 'rgba(4,5,8,0.85)' };
   const addr = 'World — карта путешествий · romanastval-collab.github.io/travelglobe';
@@ -378,7 +378,6 @@ function viewAt(lon0, lat0) {
 }
 // v166 (Роман: «дуги начинают сливаться в одно»): дуга — большой круг, приподнятый над Землёй и изогнутый вбок.
 // Высота растёт с расстоянием: близкие страны — низкие короткие дуги, дальние — высокие.
-// Изгиб вбок задаёт, куда дуга уходит от дома (arcFan): дуги в одну сторону (вся Европа на запад) расходятся веером, а не жгутом
 const arcGeo = (a, b) => {
   const om = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
   let nx = a[1] * b[2] - a[2] * b[1], ny = a[2] * b[0] - a[0] * b[2], nz = a[0] * b[1] - a[1] * b[0];   // нормаль a × b — «влево» по ходу дуги
@@ -388,32 +387,6 @@ const arcGeo = (a, b) => {
   const az = Math.atan2(tx * ex + ty * ey, -a[2] * (tx * a[0] + ty * a[1]) / el + tz * el);
   return { om, n: [nx, ny, nz], az };
 };
-// азимуты вылета раздвигаем до шага не меньше sep, сохраняя порядок (кучки дуг расходятся веером вокруг своей середины),
-// но не дальше 40° от настоящего; возвращаем поворот каждой дуги
-function arcFan(geos) {
-  const n = geos.length, sep = Math.min(8, 300 / Math.max(1, n)) * Math.PI / 180, MAX = 40 * Math.PI / 180, TAU = 2 * Math.PI;
-  if (n < 2) return geos.map(() => 0);
-  const it = geos.map((g, i) => ({ i, az: g.az })).sort((p, q) => p.az - q.az);
-  // разрез круга — в самом большом промежутке между соседними азимутами
-  let cut = 0, big = -1;
-  for (let j = 0; j < n; j++) { const gap = j < n - 1 ? it[j + 1].az - it[j].az : it[0].az + TAU - it[n - 1].az; if (gap > big) { big = gap; cut = (j + 1) % n; } }
-  const xs = []; for (let j = 0; j < n; j++) { const p = it[(cut + j) % n]; xs.push({ i: p.i, az: p.az + ((cut + j) >= n ? TAU : 0) }); }
-  // кучки: соседи ближе sep сливаются, кучка ставится по своей середине с шагом sep; повторяем, пока кучки не перестанут пересекаться
-  let cl = xs.map(x => ({ items: [x], c: x.az }));
-  for (let changed = true; changed;) {
-    changed = false;
-    for (let j = 0; j < cl.length - 1; j++) {
-      const A = cl[j], B = cl[j + 1], aEnd = A.c + (A.items.length - 1) * sep / 2, bStart = B.c - (B.items.length - 1) * sep / 2;
-      if (bStart - aEnd < sep) {
-        const items = [...A.items, ...B.items];
-        cl.splice(j, 2, { items, c: items.reduce((s, x) => s + x.az, 0) / items.length }); changed = true; break;
-      }
-    }
-  }
-  const out = new Array(n);
-  for (const k of cl) k.items.forEach((x, j) => { const want = k.c + (j - (k.items.length - 1) / 2) * sep; out[x.i] = Math.max(-MAX, Math.min(MAX, want - x.az)); });
-  return out;
-}
 function arcPts(a, b, view, geo, turn = 0) {
   const { om, n } = geo, so = Math.sin(om) || 1;
   const N = Math.max(24, Math.round(om * 60)), f = Math.min(om, 1.7) / 1.7;
@@ -445,11 +418,11 @@ function passRoutes(ctx, d, gx, gy, gR) {
   }
   const stroke = (w, col, alpha = 1) => { ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.strokeStyle = col; for (const s of segs) { if (s.length < 2) continue; ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]); ctx.stroke(); } };
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  stroke(8, 'rgba(6,10,24,0.5)');            // подложка: читается и на снегу, и на океане
-  stroke(11, d.route, 0.12);                   // мягкое свечение на тёмном небе
-  stroke(3.8, d.route);
+  stroke(6, 'rgba(6,10,24,0.45)');           // подложка: читается и на снегу, и на океане
+  stroke(10, d.route, 0.12);                   // мягкое свечение на тёмном небе
+  stroke(2.8, d.route);
   ctx.globalAlpha = 1;
-  for (const q of d.pins) { const [x, y] = P(q); cityDot(ctx, x, y, 5, 2.2); }
+  for (const q of d.pins) { const [x, y] = P(q); cityDot(ctx, x, y, 4, 1.8); }
   if (hp) {   // дом — точка отправления дуг: пин крупнее, в кайме цветом маршрутов
     const [x, y] = hp;
     ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fillStyle = 'rgba(6,10,24,0.6)'; ctx.fill();
@@ -514,8 +487,7 @@ export async function passportCard({ store, rings, owner, photo = null, format =
     if (a) tg.push({ b, geo: arcGeo(a, b) });
     const q = view(b[0], b[1], b[2]); if (q[2] > 0.05) pinsXY.push([q[0], q[1]]);
   }
-  const turns = arcFan(tg.map(t => t.geo));
-  tg.forEach((t, i) => arcs.push(arcPts(a, t.b, view, t.geo, turns[i])));
+  tg.forEach((t) => arcs.push(arcPts(a, t.b, view, t.geo)));   // v167: без веера — ровные дуги (Роман: «дуги ужасны»)
   const homeXY = a ? (() => { const q = view(a[0], a[1], a[2]); return q[2] > 0.05 ? [q[0], q[1]] : null; })() : null;
   const d = { n, facts, flags: ordered.map(co => co.iso2), avatar, route: route || T.pathRoute.color, arcs, pins: pinsXY, homeXY };
   if (!F.card) night(ctx, F.w, F.h, F.seed);
