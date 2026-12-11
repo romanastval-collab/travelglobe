@@ -451,7 +451,9 @@ function passAvatar(ctx, d, ACX, ACY, AR, acc) {
 // раскладка паспорта; N — перфорация над корешком с флагами
 function passLayout(n) {
   const fc = flagCells(n, PW - 82, 3 * 72), FB = FOOT_LINE - 24, N = Math.min(1300, FB - fc.rows * fc.cell - 22);
-  return { fc, N, numY: N - 116 };
+  // v187 (Роман: «освободить шар»): «34 страны» и строка фактов — почти у перфорации: низ строки фактов (выносные ~5 px под
+  // её базовой линией numY − 2) в ~32 px от пунктира; затухание дуг и «ночь» под числом считаются от numY и едут вместе с текстом
+  return { fc, N, numY: N - 37 };
 }
 function passCard(ctx, d, soft, acc) {
   const { fc, N, numY } = passLayout(d.flags.length);

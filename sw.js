@@ -2,17 +2,19 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v186';
+const VERSION = 'world-v187';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'css/tabbar.css', 'css/light.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
-  'manifest.webmanifest', 'manifest-light.webmanifest', 'icons/favicon-32-10.png', 'icons/favicon-32-10-light.png', 'icons/apple-touch-icon-10.png', 'icons/apple-touch-icon-10-light.png'];
+  'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
+  'icons/apple-touch-icon-11.png', 'icons/apple-touch-icon-11-globe.png', 'icons/apple-touch-icon-11-globe-light.png'];
 // v158: тяжёлое (снимки Земли, границы, шрифт, превью, большие иконки) — в своём постоянном кэше, НЕ качается заново
 // с каждой версией (раньше каждое обновление тянуло ~5,7 МБ). Поменялся такой файл — поднять MEDIA (world-media-N)
-const MEDIA = 'world-media-1';
+const MEDIA = 'world-media-1';   // v187: новые иконки -11 докачиваются установкой (только недостающие), без повторной загрузки 5,7 МБ
 const MEDIA_SHELL = ['img/earth-day-marble.webp', 'img/earth-night.jpg', 'img/earth-night-2k.jpg', 'data/borders-lo.json', 'data/borders-hi.json', 'fonts/manrope.woff2',
   'img/prev-marble-day.webp', 'img/prev-marble-night.webp', 'img/prev-marble-scheme.webp',
   'img/prev-ddeep-day.webp', 'img/prev-ddeep-night.webp', 'img/prev-ddeep-scheme.webp',
-  'icons/icon-192-10.png', 'icons/icon-512-10.png', 'icons/icon-512-maskable-10.png', 'icons/icon-192-10-light.png', 'icons/icon-512-10-light.png', 'icons/icon-512-maskable-10-light.png'];
+  'icons/icon-192-11.png', 'icons/icon-512-11.png', 'icons/icon-512-maskable-11.png', 'icons/icon-192-11-globe.png', 'icons/icon-512-11-globe.png', 'icons/icon-512-maskable-11-globe.png',
+  'icons/icon-192-11-globe-light.png', 'icons/icon-512-11-globe-light.png', 'icons/icon-512-maskable-11-globe-light.png'];
 // по требованию (нужны редко: «Поделиться», старые превью) — кладутся в тот же постоянный кэш при первом обращении
 const MEDIA_LAZY = ['img/earth-day.jpg', 'img/earth-water.png', 'img/prev-night.webp', 'img/prev-day.webp', 'img/prev-scheme.webp'];
 const isMedia = (p) => [...MEDIA_SHELL, ...MEDIA_LAZY].some(u => p.endsWith('/' + u));

@@ -1,0 +1,17 @@
+{
+  "name": "World",
+  "short_name": "World",
+  "description": "Карта ваших путешествий: страны, города и места",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#040508",
+  "theme_color": "#040508",
+  "lang": "ru",
+  "icons": [
+    { "src": "icons/icon-192-11-globe-light.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512-11-globe-light.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable-11-globe-light.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

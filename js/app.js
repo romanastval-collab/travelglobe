@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '186';
+const VERSION = '187';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -341,7 +341,8 @@ function introPlan(home, tA, tB) {
   return items.map((o, i) => {
     const st = tA + (n > 1 ? i * W / (n - 1) : 0), dur = Math.max(300, (tB - st) * (0.62 + 0.38 * Math.min(1, o.d / 1.6)));
     if (o.r) { o.r.it0 = st; o.r.idur = dur; }
-    return { lon: o.lon, lat: o.lat, t: st + dur, country: o.country };
+    // v187: пин начинает расти, когда дуга визуально у цели (90 % её часов — 96 % пути при торможении 1,4, см. drawPathRoutes): пин проявляется навстречу дуге
+    return { lon: o.lon, lat: o.lat, t: st + dur * 0.9, country: o.country };
   });
 }
 function strokePts(ctx, pts) {
@@ -781,14 +782,14 @@ function styleContent() {
   // тема — сегмент как «Размер» (выбранное залито акцентом); «Как в системе» следует prefers-color-scheme на лету (theme.js)
   const theme = h('div', { class: 'lk-blk lk-theme' }, lkHead('Тема', themePref === 'auto' ? `Как в системе · сейчас ${isLight() ? 'светлая' : 'тёмная'}` : tName),
     lkSeg('Тема', 'theme', THEMES, themePref, (k) => switchTheme(k), 'theme3'));
-  // v139 (Роман: «иконка — обязательно наш спутник; выбор светлой или тёмной»): две плитки с самими иконками. iOS берёт иконку
+  // v139: плитки с самими иконками (v187: три в ряд — «Земля», «Глобус», «Светлый глобус», theme.js ICONS). iOS берёт иконку
   // только в момент «На экран „Домой“», а у приложения на экране «Домой» своё хранилище, отдельное от Safari, — отсюда сноска
   const icon = h('div', { class: 'lk-blk lk-icon' }, lkHead('Иконка', `На экране «Домой» · ${(ICONS.find(x => x[0] === iconPref) || ICONS[0])[1]}`),
     h('div', { class: 'map-cards icon-cards', role: 'radiogroup', 'aria-label': 'Иконка' }, ICONS.map(([k, t, src]) => {
       const on = k === iconPref;
       return h('button', { type: 'button', class: 'map-card icon-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'icon:' + k,
         'aria-label': 'Иконка: ' + t, onclick: () => { haptic(); if (k !== iconPref) { setIcon(k); refreshLook(); toast(isStandalone() ? 'Иконка сменится, только если выбрать её в Safari и добавить World на экран «Домой» заново — см. ниже' : 'Иконка выбрана. Теперь в Safari: «Поделиться» → «На экран „Домой“»', 6000); } } },
-        h('img', { class: 'ic-img', src, alt: '', width: 60, height: 60, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
+        h('img', { class: 'ic-img', src, alt: '', width: 64, height: 64, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
     })),
     h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите World с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У World на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
   const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`), swLine('accent', 'Акцент'));
@@ -1370,8 +1371,11 @@ function drawPathRoutes(ctx) {
     const t = r.tf ?? now, iv = T != null && r.it0 != null;
     const g = iv ? Math.max(0, Math.min(1, (T - r.it0) / r.idur)) : r.t0 ? Math.max(0, Math.min(1, (t - r.t0) / ROUTE_GROW)) : 1;
     if (g <= 0) continue;   // d177: дуга заставки ещё не вылетела
-    const e = Math.max(0.001, 1 - Math.pow(1 - g, 2.4));
-    const hot = iv ? (g < 1 ? 1 : Math.max(0, 1 - (T - r.it0 - r.idur) / ROUTE_HOT)) : r.t0 ? (g < 1 ? 1 : Math.max(0, 1 - (t - r.t0 - ROUTE_GROW) / ROUTE_HOT)) : 0;   // только что прилетела — ещё горит
+    // v187: дуга заставки тормозит мягче (1,4 вместо 2,4) — иначе она «доползала» последние проценты дольше, чем растёт пин
+    const e = Math.max(0.001, 1 - Math.pow(1 - g, iv ? 1.4 : 2.4));
+    // v187 (Роман: «на концах загораются белые точки — плохо; должны органично появляться наши пины»): у дуг заставки (iv) нет
+    // ни белой головы, ни белёсого «горячего» конца — дуга растёт своим цветом, а в точке посадки вырастает пин страны (globe.pinIntro)
+    const hot = iv ? 0 : r.t0 ? (g < 1 ? 1 : Math.max(0, 1 - (t - r.t0 - ROUTE_GROW) / ROUTE_HOT)) : 0;   // только что прилетела — ещё горит
     const xy = routeXY(r, g < 1 ? Math.round(e * 400) / 400 : 1);
     // v76: штрих — общий с «Планами» (strokeArc), янтарём; «Был»/«Жил» одной толщины.
     // Только что прилетевшая дуга коротко светится, растущая — со светлым «кометным» концом (анимация проигрывания)
@@ -1379,7 +1383,11 @@ function drawPathRoutes(ctx) {
     // v118: при ▶ / выбранном годе дуги прошлых лет приглушены до 30 %, дуги текущего года яркие
     const fa = fadeA * (r.fi ? Math.min(1, (now - r.fi) / ROUTE_FADE) : 1) * (pathFlagsOn() && r.cid && pathFirst(store.country(r.cid) || {}) !== pathState.year ? 0.3 : 1);
     strokeRoute(ctx, xy, fa, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot });
-    if (g < 1) {
+    if (iv) {
+      // заставка: передний край чуть светлее цвета маршрутов (без белого и без точки) — дуга «летит», а не зажигает огонёк
+      if (g < 1) { const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.75) - 1));
+        ctx.globalAlpha = fadeA * 0.9; ctx.lineWidth = TH.pathRoute.w + 0.5; ctx.strokeStyle = mixHex(TH.pathRoute.color, '#FFFFFF', 0.3); strokePts(ctx, tail); }
+    } else if (g < 1) {
       const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
       ctx.globalAlpha = fadeA; ctx.lineWidth = 2.4; ctx.strokeStyle = TH.globe.routeCore; strokePts(ctx, tail);
       const hd = xy[xy.length - 1]; if (!hd[2]) heads.push(hd);

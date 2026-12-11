@@ -1237,14 +1237,18 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .wish-cities .wc-next { margin-top: 12px; }
 .btn.ghost { background: transparent; box-shadow: none; color: var(--accent-ink); font-weight: 500; height: 44px; margin-top: 4px; }
 @media (max-width: 359px) { .wish-row .pin-note .pk { display: none; } }   /* v134: 320 px — «+ Города · пин в стране» без многоточия */
-/* v139: «Оформление» → «Иконка» — две плитки с самими иконками (скругление как у iOS ≈ 22,5 %) */
-.icon-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 0 2px; }
+/* v139: «Оформление» → «Иконка» — плитки с самими иконками (скругление как у iOS ≈ 22,5 %).
+   v187 (Роман: «не огромными, а меньше — в одну строку 3 и значительно сократить высоту»): три в ряд, иконка 64 px, плитка ниже */
+.icon-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 0 2px; }
+.modal.look .icon-cards { gap: 8px; }
+.modal.look .icon-card { gap: 5px; padding: 8px 2px 7px; }
+.icon-card .mc-t { font-size: 13px; line-height: 16px; white-space: nowrap; }
 .modal.look .lk-blk .icon-card:not(.on) { background: var(--night-3); }
-.ic-img { display: block; width: 60px; height: 60px; border-radius: 13.5px; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 4px 10px rgba(0,0,0,.3); transition: transform .15s var(--ease); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ic-img { display: block; width: 64px; height: 64px; border-radius: 14.4px; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 4px 10px rgba(0,0,0,.3); transition: transform .15s var(--ease); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .icon-card.on .ic-img { box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 4px 12px rgba(0,0,0,.35); }
 .map-card:active .ic-img { transform: scale(.94); }
 .lk-blk .ic-note { margin: 8px 6px 4px; text-align: left; }
-@media (max-width: 359px) { .ic-img { width: 52px; height: 52px; border-radius: 11.7px; } }
+@media (max-width: 359px) { .ic-img { width: 52px; height: 52px; border-radius: 11.7px; } .icon-card .mc-t { font-size: 11.5px; } }
 /* v142 (Роман: «наш плюсик должен быть ровно там же, где у Телеграма»): как кнопки в шапке Telegram на iPhone —
    верх кнопки на 5 px ниже системной зоны (статус-бара), 44×44, 16 px от правого края */
 #topbar .acts { top: calc(var(--sat) + 5px); }

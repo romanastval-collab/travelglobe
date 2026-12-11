@@ -367,23 +367,28 @@ function cssVars() {
 // v117: своё оформление — до первой отрисовки (заставка уже в выбранных цветах)
 { let saved = null; try { saved = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); } catch { } Object.assign(look, normLook(saved)); paint(); }
 
-// ——— v139: иконка World на экране «Домой» — «Спутник» на чёрном космосе (тёмная, по умолчанию) или на светлом небе (светлая).
+// ——— v139: иконка World на экране «Домой» (v187: три на выбор — см. ICONS).
 // Выбор — в «Оформлении», хранится в localStorage 'world-icon' (только этот браузер/телефон, в копию не входит).
 // Меняем ссылки в <head>: apple-touch-icon (iOS берёт её в момент «На экран „Домой“»), favicon и манифест (Android/Chrome —
 // при установке). Манифестов два статичных файла: blob-манифест запрещает CSP (manifest-src 'self')
 export const ICON_KEY = 'world-icon';
-export const ICONS = [['dark', 'Тёмная', 'icons/apple-touch-icon-10.png'], ['light', 'Светлая', 'icons/apple-touch-icon-10-light.png']];
-export let iconPref = 'dark';
+// v187 (Роман: «светлую убрал бы; та, что сейчас, — без светящегося контура; иконка как наш паспорт; и такая же в светлых тонах»):
+// три иконки -11: «Земля» (снимок, край темнеет, без ореола), «Глобус» (векторный шар паспорта в тонах MAPT: условный дом в Европе,
+// условный набор стран) и «Светлый глобус». Прежние -10 / -10-light в выборе больше нет: сохранённые 'dark' и 'light' → «Земля»
+export const ICONS = [['earth', 'Земля', 'icons/apple-touch-icon-11.png'], ['globe', 'Глобус', 'icons/apple-touch-icon-11-globe.png'],
+  ['globe-light', 'Светлый глобус', 'icons/apple-touch-icon-11-globe-light.png']];
+const ICON_FILES = { earth: ['11', 'manifest.webmanifest'], globe: ['11-globe', 'manifest-globe.webmanifest'], 'globe-light': ['11-globe-light', 'manifest-globe-light.webmanifest'] };
+export let iconPref = 'earth';
 function applyIcon() {
-  const s = iconPref === 'light' ? '10-light' : '10';
+  const [s, mf] = ICON_FILES[iconPref] || ICON_FILES.earth;
   const set = (sel, v) => { const el = document.querySelector(sel); if (el && el.getAttribute('href') !== v) el.setAttribute('href', v); };
   set('link[rel="apple-touch-icon"]', `icons/apple-touch-icon-${s}.png`);
   set('link[rel="icon"]', `icons/favicon-32-${s}.png`);
-  set('link[rel="manifest"]', iconPref === 'light' ? 'manifest-light.webmanifest' : 'manifest.webmanifest');
+  set('link[rel="manifest"]', mf);
 }
 export function setIcon(k) {
-  iconPref = k === 'light' ? 'light' : 'dark';
+  iconPref = ICON_FILES[k] ? k : 'earth';
   try { localStorage.setItem(ICON_KEY, iconPref); } catch { }
   applyIcon();
 }
-{ try { if (localStorage.getItem(ICON_KEY) === 'light') iconPref = 'light'; } catch { } applyIcon(); }
+{ try { const v = localStorage.getItem(ICON_KEY); if (ICON_FILES[v]) iconPref = v; else if (v) localStorage.setItem(ICON_KEY, 'earth'); } catch { } applyIcon(); }
