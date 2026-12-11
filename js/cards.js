@@ -343,7 +343,9 @@ function passG2(ctx, d, globe, soft = false) {
     ctx.save(); ctx.beginPath(); ctx.arc(ACX, ACY, AR, 0, 7); ctx.clip();
     ctx.fillStyle = T.surface.raised; ctx.fillRect(ACX - AR, ACY - AR, 2 * AR, 2 * AR);
     ctx.drawImage(im, ACX - im.width * k / 2, ACY - im.height * k / 2, im.width * k, im.height * k); ctx.restore();
-    ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = K.brand; ctx.beginPath(); ctx.arc(ACX, ACY, AR + 5, 0, 7); ctx.stroke(); ctx.restore();
+    // v173 (Роман): рамка — цветом дуг и с тем же «неоновым» свечением
+    ctx.save(); const ring = (w, col, a) => { ctx.globalAlpha = a; ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(ACX, ACY, AR + 6, 0, 7); ctx.stroke(); };
+    ring(22, d.route, 0.14); ring(11, d.route, 0.35); ring(5, d.route, 1); ring(1.8, 'rgba(255,255,255,0.85)', 1); ctx.restore();
   } else pt(ctx, 'World', 62, 128, `600 88px ${SERIF}`, K.brand);
   // «34 страны» по центру + строка фактов
   const y = 1074 + PEX + dy, nF = `700 190px ${SERIF}`, wF = `500 52px ${SANS}`, ns = String(d.n), ws = plural(d.n, 'страна', 'страны', 'стран');
