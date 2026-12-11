@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '181';
+const VERSION = '182';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2002,6 +2002,14 @@ function pathData() {
   const T0 = Math.min(Y1, travelSince() ?? dated.reduce((m, c) => { const y = tripYears(c)[0]; return y && (m == null || y < m) ? y : m; }, null) ?? Y0);
   return { dated, undated, Y0, Y1, T0, byYear, tripBy, rec, recN };
 }
+// v182: круглый флаг в разметке «Пути» — холст с флагом «в круге» (как флаги-капли на глобусе, flagCircle); размер — классом .fd.s<d>
+function flagDot(iso, d) {
+  const k = Math.min(3, Math.max(1, devicePixelRatio || 1)), D = Math.round(d * k);
+  const c = h('canvas', { class: `fd s${d}`, 'aria-hidden': 'true' }); c.width = c.height = D;
+  const x = c.getContext('2d');
+  if (!flagCircle(x, iso, D / 2, D / 2, D / 2)) { x.font = `${Math.round(D * 0.8)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(flag(iso), D / 2, D / 2 + 1); }
+  return c;
+}
 let pathRedraw = null;       // перерисовать ползунок «Пути» под новую ширину (поворот, смена окна, снап шторки)
 // v118 (Роман выбрал концепцию 3 «Компактный плеер», лаборатория pathlab, path-nochart.md): ступенчатой лестницы больше нет.
 // Блок «Путь по годам» — низкая карточка-плеер (~94 pt): крупный год, флаги стран года, «12 из 34», тонкий ползунок лет
@@ -2010,8 +2018,8 @@ function pathView() {
   const P = pathData();
   pathRedraw = null;
   const wrap = h('div', { class: 'path' });
-  const play = h('button', { class: 'pp-b play', 'aria-label': 'Проиграть путь', html: PLAY_SVG });
-  const restart = h('button', { class: 'pp-b', 'aria-label': 'С начала', html: RESTART_SVG });
+  const play = h('button', { class: 'pb-play', 'aria-label': 'Проиграть путь', html: PLAY_SVG });
+  const restart = h('button', { class: 'pb-re', 'aria-label': 'С начала', html: RESTART_SVG });
   const total = Math.max(1, store.countryCount);
   const A0 = Math.min(P.Y0, P.Y1 - 3);   // у новичка шкала хотя бы на 4 года
   // годы, которые ▶ пробегает бегом (как сжатые участки оси v106): годы дома до первой поездки и подряд ≥ 3 лет без новых стран
@@ -2024,18 +2032,24 @@ function pathView() {
       if (e - y + 1 >= 3) for (let k = y; k <= e; k++) fast.add(k);
       y = e;
     } }
-  // ——— карточка-плеер: строка 1 — год, флаги и названия стран года, ⏮ ▶; строка 2 — «12 из 34» и ползунок лет
-  const yr = h('div', { class: 'pp-yr' }), t = h('div', { class: 'pp-t' }), s = h('div', { class: 'pp-s' }), cnt = h('div', { class: 'pp-n' });
-  const trk = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); trk.classList.add('pp-trk');
-  trk.setAttribute('role', 'slider'); trk.setAttribute('tabindex', '0'); trk.setAttribute('aria-label', 'Год на глобусе');
-  trk.setAttribute('aria-valuemin', String(A0)); trk.setAttribute('aria-valuemax', String(P.Y1));
-  // v129 (Роман: «плеер прыгает и увеличивается; флаги спустить на строчку ниже, чтобы помещались все»):
-  // три строки постоянной высоты в покое и при ▶ — 1) «Путь по странам» / год и ⏮ ▶; 2) «34 страны · …» / флаги года на всю ширину; 3) ползунок
-  const ttl = h('div', { class: 'pp-ttl' });
-  const player = h('div', { class: 'pp rest' },
-    h('div', { class: 'pp-row' }, yr, ttl, h('div', { class: 'pp-ctl' }, restart, play)),
-    h('div', { class: 'pp-line' }, t, s),
-    h('div', { class: 'pp-row2' }, cnt, trk));
+  // ——— v182 (Роман выбрал B «Шкала времени», d181; правка: «где она обрезается слева — хорошо бы, чтобы она тоже была в блоке»):
+  // блок-карточка, как остальные карточки шторки. Сверху слева — крупно «34 страны» (на паузе — год), под ним «1992 — 2026 ·
+  // потяните шкалу» (на паузе — «21 из 34 · +2 за год»); справа ⏮ (не в покое) и большая ▶ акцентом. Ниже — лента лет во всю
+  // ширину карточки: круглые флаги над годами (до 2 стопкой и «+N»), лента тянется пальцем внутри карточки, края гаснут маской,
+  // на паузе по центру карточки — засечка-курсор, лента доезжает до года (только transform)
+  const big = h('div', { class: 'pb-big' }), sub = h('div', { class: 'pb-sub' });
+  const STEP = 44, NY = P.Y1 - A0 + 1;
+  const rail = h('div', { class: 'pb-rail' }), cols = [];
+  for (let y = A0; y <= P.Y1; y++) {
+    const a = P.byYear.get(y) || [], k = a.length > 2 ? 2 : a.length;
+    const fl = h('span', { class: 'pb-fl' }, ...a.slice(0, k).map(c => flagDot(c.iso2, 30)), a.length > k ? h('span', { class: 'pb-more' }, `+${a.length - k}`) : null);
+    const col = h('span', { class: 'pb-y' + (a.length ? ' has' : '') + (y % 5 === 0 ? ' five' : '') }, fl, h('span', { class: 'pb-tick' }), h('span', { class: 'pb-l' }, String(y)));
+    cols.push(col); rail.append(col);
+  }
+  const tl = h('div', { class: 'pb-tl', role: 'slider', tabindex: '0', 'aria-label': 'Год на глобусе', 'aria-valuemin': String(A0), 'aria-valuemax': String(P.Y1) },
+    rail, h('div', { class: 'pb-cur', 'aria-hidden': 'true' }));
+  const player = h('div', { class: 'path-block pb rest' },
+    h('div', { class: 'pb-top' }, h('div', { class: 'pb-info' }, big, sub), h('div', { class: 'pb-ctl' }, restart, play)), tl);
   // страны года до текущей (при ▶ — по очереди); последняя может быть ещё «в пути» (arriving)
   const yearList = (y) => {
     let a = P.byYear.get(y) || [];
@@ -2044,52 +2058,28 @@ function pathView() {
     return a;
   };
   const litCount = () => P.dated.filter(c => visibleStatus(c)).length;
-  // покой: «34 страны · 🇹🇲 1992 → 🇸🇨 2024»
-  const restSub = () => { const a = P.dated[0], b = P.dated[P.dated.length - 1], n = `${total} ${plural(total, 'страна', 'страны', 'стран')}`;
-    return a === b ? `${n} · ${flag(a.iso2)} ${pathFirst(a)}` : `${n} · ${flag(a.iso2)} ${pathFirst(a)} → ${flag(b.iso2)} ${pathFirst(b)}`; };
-  // v122 (Роман: «чуть больше, чтобы показывать всплески стран»): над тонким ползунком — мини-гистограмма: столбик на год
-  // высотой по числу новых стран (до 16 px у рекордного), выбранный год — акцентом, пройденные — приглушённым акцентом, будущие — тихие.
-  // Высота блока ползунка 24 → 44 px; сам ползунок (линия, точки, бегунок) — в нижних 24 px, как был
-  const TP = 9, TH2 = 44, BH = 22, BB = TH2 - 12;   // поля ползунка, высота, макс. столбик; v123 (Роман): столбики растут прямо из линии ползунка
-  const maxN = Math.max(1, ...[...P.byYear.values()].map(a => a.length));
-  const xOf = (w, y) => TP + (y - A0) / Math.max(1, P.Y1 - A0) * (w - 2 * TP);
-  const yOf = (w, x) => Math.round(A0 + (x - TP) / Math.max(1, w - 2 * TP) * (P.Y1 - A0));
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tx = 0, drag = null, W = 0;
+  const setTx = (v, anim) => { tx = v; rail.classList.toggle('anim', !!anim && !reduce()); rail.style.transform = `translate3d(${v.toFixed(1)}px,0,0)`; };
+  const restTx = () => Math.min(0, W - NY * STEP - 8);                 // покой: лента прижата вправо — видны последние годы
+  const txFor = (y) => W / 2 - ((y - A0) * STEP + STEP / 2);             // год — под курсором в центре карточки
+  const yAt = (t) => Math.max(A0, Math.min(P.Y1, A0 + Math.round((W / 2 - t - STEP / 2) / STEP)));
   const update = () => {
-    const all = !pathState || pathState.all, y = all ? P.Y1 : pathState.year;
+    const all = !pathState || pathState.all, y = all ? P.Y1 : Math.max(A0, Math.min(P.Y1, pathState.year));
+    W = tl.clientWidth || 360;
     player.classList.toggle('rest', all);
     if (all) {
-      yr.textContent = ''; ttl.textContent = 'Путь по странам'; t.replaceChildren(); s.textContent = restSub(); cnt.textContent = '';
+      big.textContent = `${total} ${plural(total, 'страна', 'страны', 'стран')}`;
+      sub.textContent = `${P.Y0} — ${P.Y1} · потяните шкалу`;
     } else {
-      const a = yearList(y), air = pathState.arriving;
-      yr.textContent = String(y); ttl.textContent = '';
-      // флаги года: сколько влезает в строку; не влезли — «+N» (щедрый год, узкий экран 320)
-      const fl = (k) => t.replaceChildren(...a.slice(0, k).map(c => h('span', { class: 'f' + (c.id === air ? ' air' : '') }, flag(c.iso2))), k < a.length ? h('span', { class: 'more' }, `+${a.length - k}`) : '');
-      fl(a.length);
-      for (let k = a.length - 1; k >= 1 && t.clientWidth && t.scrollWidth > t.clientWidth + 1; k--) fl(k);
-      // v124 (Роман: «не писать названия стран, а флаги побольше»): подпись только когда флагов нет
-      s.textContent = a.length ? '' : y < P.Y0 ? 'ещё до первой поездки' : 'новых стран не было';
-      player.classList.toggle('noflags', !a.length);
-      cnt.replaceChildren(h('b', null, String(litCount())), ` из ${total}`);
+      big.textContent = String(pathState.year);
+      const a = yearList(pathState.year);
+      sub.replaceChildren(h('b', null, String(litCount())), ` из ${total}`, a.length ? ` · +${a.length} за год` : pathState.year < P.Y0 ? ' · до первой поездки' : ' · без новых стран');
     }
-    // ползунок: тонкая линия, у каждого года с новыми странами точка (у щедрых крупнее); пройденное — акцентом. Цвета — из темы
-    const AMB = TH.accent.base, AMI = TH.accent.line || TH.accent.ink, CRM = TH.text.ink;   // lightui: графика — ступенью «линия»
-    const w = Math.round(trk.getBoundingClientRect().width) || 240, cy = Math.max(A0, Math.min(P.Y1, y)), xc = xOf(w, cy), m = TH2 - 12;
-    trk.setAttribute('viewBox', `0 0 ${w} ${TH2}`); trk.setAttribute('width', w); trk.setAttribute('height', TH2);
-    const bw = Math.max(2, Math.min(4, (w - 2 * TP) / Math.max(1, P.Y1 - A0) * 0.62));
-    let S = '';
-    for (const [yy, a] of P.byYear) {
-      const bh = Math.max(3, Math.round(BH * a.length / maxN)), bx = xOf(w, yy) - bw / 2, sel = !all && yy === cy;
-      const [cl, op] = sel ? [AMI, 1] : all || yy < cy ? [AMI, all ? .5 : .42] : [CRM, .2];
-      S += `<rect x="${bx.toFixed(1)}" y="${BB - bh}" width="${bw.toFixed(1)}" height="${bh + 1}" rx="${Math.min(1.5, bw / 2)}" fill="${cl}" fill-opacity="${op}"/>`;
-    }
-    S += `<line x1="${TP}" x2="${w - TP}" y1="${m}" y2="${m}" stroke="${CRM}" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/>`;
-    S += `<line x1="${TP}" x2="${xc}" y1="${m}" y2="${m}" stroke="${AMI}" stroke-width="2" stroke-linecap="round"/>`;
-    for (const [yy, a] of P.byYear) { const on = yy <= cy, r = Math.min(3.6, 1.7 + 0.6 * a.length);
-      S += `<circle cx="${xOf(w, yy)}" cy="${m}" r="${r}" fill="${on ? AMI : CRM}" fill-opacity="${on ? 1 : .32}"/>`; }
-    if (!all) S += `<circle cx="${xc}" cy="${m}" r="9" fill="${AMB}" fill-opacity=".3"/><circle cx="${xc}" cy="${m}" r="5" fill="#FFFFFF" stroke="${AMI}" stroke-width="2.5"/>`;
-    trk.innerHTML = S;
+    cols.forEach((c, i) => { const yy = A0 + i; c.classList.toggle('on', !all && yy === y); c.classList.toggle('fut', !all && yy > y); });
+    if (!drag) setTx(all ? restTx() : txFor(y), true);
     const n = all ? total : litCount();
-    trk.setAttribute('aria-valuenow', String(cy)); trk.setAttribute('aria-valuetext', `${cy}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
+    tl.setAttribute('aria-valuenow', String(y)); tl.setAttribute('aria-valuetext', `${y}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
   };
   // ——— лента «Год за годом»
   const rows = [];
@@ -2149,11 +2139,34 @@ function pathView() {
     yi = y + 1; ei = 0;
   };
   const flyToYear = () => { const evs = P.dated.filter(c => pathFirst(c) <= (pathState?.year ?? P.Y1)); const fit = evs.length && globe.fitFor([], evs.flatMap(c => c.cities)); if (fit) flyTo(fit.lon, Math.max(-30, Math.min(50, fit.lat)), 1); };
-  const scrub = (clientX) => { const r = trk.getBoundingClientRect(); pick(yOf(r.width, clientX - r.left)); };
-  trk.addEventListener('pointerdown', e => { trk.setPointerCapture(e.pointerId); scrub(e.clientX); });
-  trk.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') scrub(e.clientX); });
-  trk.addEventListener('pointerup', flyToYear);
-  trk.addEventListener('keydown', e => {
+  // протяжка ленты: тянешь — год под курсором меняется на лету (на годах со странами — отклик); отпустил — лента доезжает до года,
+  // глобус подлетает. Касание без протяжки — год под пальцем. Шторку лента не тянет (касание не уходит к шторке)
+  tl.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+  tl.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    tl.setPointerCapture?.(e.pointerId);
+    drag = { x0: e.clientX, t0: tx, moved: false, y: null };
+    rail.classList.remove('anim');
+  });
+  tl.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.moved && Math.abs(dx) < 6) return;
+    if (!drag.moved) { drag.moved = true; player.classList.add('drag'); }
+    const t = Math.max(txFor(P.Y1), Math.min(txFor(A0), drag.t0 + dx));
+    setTx(t, false);
+    const y = yAt(t);
+    if (y !== drag.y) { drag.y = y; if (P.byYear.has(y)) haptic(); pick(y); }
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    const d = drag; drag = null; player.classList.remove('drag');
+    if (!d.moved && e.type === 'pointerup') { const r = tl.getBoundingClientRect(); haptic(); pick(A0 + Math.floor((e.clientX - r.left - tx) / STEP)); }
+    setTx(txFor(pathState && !pathState.all ? pathState.year : P.Y1), true);
+    if (pathState && !pathState.all) flyToYear(); else update();
+  };
+  tl.addEventListener('pointerup', endDrag); tl.addEventListener('pointercancel', endDrag);
+  tl.addEventListener('keydown', e => {
     const cur = pathState && !pathState.all ? pathState.year : P.Y1;
     const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
     if (d) { e.preventDefault(); pick(cur + d); flyToYear(); }
@@ -2169,7 +2182,7 @@ function pathView() {
   }
   // v112 (Роман: «разделим всё на 2 блока»): блок 1 — v118: карточка-плеер; блок 2 — «Год за годом» (отступ 16).
   // «N стран без года» — строка между блоками (v114: «Маршруты» — в меню слоёв)
-  wrap.append(h('div', { class: 'path-block path-player' }, player));
+  wrap.append(player);
   // v114 (Роман: «маршруты — вынести в слои»): переключатель «Маршруты» — в шторке «Вид глобуса» (openLook, v119), строки здесь нет
   if (P.undated.length) wrap.append(h('button', { class: 'prompt-row', onclick: openQuickYears },
     h('span', { class: 'ico' }, ico('calendar', 20)),
@@ -2214,7 +2227,7 @@ function pathView() {
   // v121 (Роман: «„Хочу“ нужно убрать в „Год за годом“»): строки планов в конце ленты больше нет — только годы
   // v112: подсказки «нажмите год — глобус покажет его» нет (просьба Романа)
   wrap.append(h('div', { class: 'path-block path-years' }, h('div', { class: 'path-h' }, h('h3', null, 'Год за годом')), rib));
-  pathRedraw = () => { if (trk.isConnected) update(); };
+  pathRedraw = () => { if (tl.isConnected) update(); };
   update(); markRibbon(pathState?.year ?? P.Y1, !pathState || pathState.all);
   requestAnimationFrame(() => pathRedraw?.());   // после вставки в шторку — точная ширина ползунка
   return wrap;
