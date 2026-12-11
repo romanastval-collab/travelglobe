@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '182';
+const VERSION = '183';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -4599,17 +4599,14 @@ async function shareCanvas(canvas, filename, title) {
 }
 // снимок спутниковой Земли для карточек (отдельный WebGL-контекст, сразу освобождается)
 // снимок спутниковой Земли для карточек: рисуем тем же WebGL, что и глобус (новые контексты iOS отбирает у глобуса)
-// v163: vivid — паспорт: тот же сочный «Голубой мрамор», что «Спутник» в приложении (запечённый снимок marble), а не старый тусклый earth-day.jpg
-async function earthSnapshot({ vivid = false } = {}) {
+async function earthSnapshot() {
   try {
     if (!earth || !earth.ok) return null;
-    const hadMarble = !!earth.ready.marble && earth.bakedURL === EARTH.tex;
-    if (vivid) { if (!hadMarble) { earth.release('marble'); earth.bakedURL = EARTH.tex; await earth.load('marble', EARTH.tex); } if (!earth.ready.marble) vivid = false; }
-    if (!vivid) { await earth.load('day', 'img/earth-day.jpg'); if (!earth.ready.day) return null; }
+    await earth.load('day', 'img/earth-day.jpg'); if (!earth.ready.day) return null;
     return (w, hh, R, lon, lat, cx = w / 2, cy = hh / 2) => {
       const prevMode = earth.mode, prevLight = earth.light, prevBaked = earth.baked;
       try {
-        earth.mode = 'day'; earth.light = false; earth.baked = vivid ? EARTH.tex : null;   // v125: карточки — в бренде, и в светлой теме тоже
+        earth.mode = 'day'; earth.light = false; earth.baked = null;   // v125: карточки — в бренде, и в светлой теме тоже
         earth.resize(w, hh, 1);
         earth.draw({ lon0: lon, lat0: lat, cx, cy, R, flat: false });
         const out = document.createElement('canvas'); out.width = w; out.height = hh;
@@ -4617,8 +4614,7 @@ async function earthSnapshot({ vivid = false } = {}) {
         return out;
       } catch { return null; }
       finally { earth.mode = prevMode; earth.light = prevLight; earth.baked = prevBaked; earth.lastKey = null;
-        if (!vivid && (prevMode === 'scheme' || prevBaked)) earth.release('day');
-        if (vivid && !hadMarble && !prevBaked) { earth.release('marble'); earth.bakedURL = null; }   // мрамор грузили только для паспорта — отпускаем
+        if (prevMode === 'scheme' || prevBaked) earth.release('day');
         earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
     };
   } catch { return null; }
@@ -4632,8 +4628,8 @@ function openPassport() {
   const draw = async () => {
     freeCanvas(cards.card); cards.card = null;
     try {
-      // v166 (выбор Романа): карточка «Ночь» в обеих темах; Земля — яркий «Голубой мрамор»; дуги — цветом маршрутов, в столицы стран
-      const photo = await earthSnapshot({ vivid: true }), args = { store, rings: globe.hi || globe.lo, owner: (store.data.ownerName || '').trim(), photo, route: TH.pathRoute.color, caps: capitals };
+      // v183: паспорт — постер с картой мира (снимок Земли не нужен); дуги — цветом маршрутов, в столицы стран
+      const args = { store, rings: globe.hi || globe.lo, route: TH.pathRoute.color, caps: capitals };
       const au = photos.avatarURL();   // v92: фото профиля — кружок в янтарной рамке в шапке паспорта; нет фото — паспорт как раньше
       if (au) args.avatar = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = au; });
       cards.card = await passportCard({ ...args, format: 'card' }); prev.replaceChildren(cards.card); revealCard(cards.card);
