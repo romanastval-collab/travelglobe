@@ -307,13 +307,13 @@ function dissolve(ctx, y0, y1, a = 0.94) {
 }
 // г2: перфорация у самого низа — отрывной корешок только с флагами
 // v166 (выбор Романа — «Ночь»; «шар очень сильно большой»): Земля меньше и целиком в кадре, вокруг воздух и звёзды (как на «Мои 2026»)
-const PGR = 470, PGX = 500, PGY = 590;   // v167: «больше, но меньше, чем было» (575 → 380 → 470)   // радиус и центр шара паспорта на холсте 1000×1520
+const PGR = 575, PGX = 500;   // v168 (Роман: «шар как было»): радиус и центр — как у варианта «Ночь» дизайнера (575, y = 650 + PEX·0,55)   // радиус и центр шара паспорта на холсте 1000×1520
 function passG2(ctx, d, globe, soft = false) {
   const K = { ink: PC.sand, ink2: PC.ink2, ink3: PC.ink3, brand: PC.amber, fade: [6, 7, 11], stub0: '#0F1118', stub1: PC.n0, perf: 'rgba(242,244,248,0.24)', shadow: 'rgba(4,5,8,0.85)' };
   const addr = 'World — карта путешествий · romanastval-collab.github.io/travelglobe';
   const fc = flagCells(d.flags.length, PW - 82, 3 * 72);
   const N = Math.min(1180 + PEX, PH - 26 - fc.rows * fc.cell - 64), dy = N - 1180 - PEX;   // под флагами — строка адреса
-  const gx = PGX, gy = PGY, gR = PGR;
+  const gx = PGX, gy = 650 + PEX * 0.55, gR = PGR;
   pshadow(ctx, N, soft); ctx.save(); ctx.clip(cardPath(N), 'evenodd');
   let g = ctx.createLinearGradient(0, 0, 0, PH);
   g.addColorStop(0, '#1A2032'); g.addColorStop(0.42, PC.n1); g.addColorStop(1, PC.n0);
@@ -418,9 +418,10 @@ function passRoutes(ctx, d, gx, gy, gR) {
   }
   const stroke = (w, col, alpha = 1) => { ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.strokeStyle = col; for (const s of segs) { if (s.length < 2) continue; ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]); ctx.stroke(); } };
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  stroke(6, 'rgba(6,10,24,0.45)');           // подложка: читается и на снегу, и на океане
-  stroke(10, d.route, 0.12);                   // мягкое свечение на тёмном небе
-  stroke(2.8, d.route);
+  // v168 (Роман: «дуги сильно тоньше, чтобы были менее заметны»): тонкая линия, лёгкая подложка и едва заметное свечение
+  stroke(3.4, 'rgba(6,10,24,0.32)');
+  stroke(6, d.route, 0.08);
+  stroke(1.5, d.route, 0.9);
   ctx.globalAlpha = 1;
   for (const q of d.pins) { const [x, y] = P(q); cityDot(ctx, x, y, 4, 1.8); }
   if (hp) {   // дом — точка отправления дуг: пин крупнее, в кайме цветом маршрутов
@@ -471,7 +472,7 @@ export async function passportCard({ store, rings, owner, photo = null, format =
       const la = Math.max(-20, Math.min(50, lat + dlat)), lo = lon + dlon, v = viewAt(lo, la), hq = v(a[0], a[1], a[2]);
       if (hq[2] < 0.3) continue;
       let sc = 0;
-      for (const b of ev) { const q = v(b[0], b[1], b[2]); if (q[2] > 0.15) sc += 1 + 0.2 * q[2]; }
+      for (const b of ev) { const q = v(b[0], b[1], b[2]); if (q[2] > 0.15 && Math.abs(q[0]) * PGR < 480 && q[1] * PGR < 520) sc += 1 + 0.2 * q[2]; }   // v168: и в рамке карточки (шар шире неё)
       sc -= Math.hypot(dlat, dlon) / 1000;
       if (!best || sc > best.sc) best = { sc, lo, la };
     }
