@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '193';
+const VERSION = '194';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2294,7 +2294,9 @@ function stopPath() { pathRun++; pathPlaying = false; pathSheetPlay(false); path
 // весь. Три вида за localStorage 'float': a — тёмное стекло с сильным размытием, b — почти прозрачный (без плашки),
 // c — узкая капсула во всю ширину (год · шкала · ⏮ ▶). На паузе и в конце шапка возвращается в шторку
 let playPrevSnap = null, pfl = null;
-const floatKind = () => { try { const v = localStorage.getItem('float'); return v === 'b' || v === 'c' ? v : 'a'; } catch { return 'a'; } };
+// v194 (Роман): выбран вид B — без плашки, поверх глобуса
+const floatKind = () => 'b';
+try { localStorage.removeItem('float'); } catch {}
 function pathFloat(on) {
   let box = $('#pfloat');
   if (on) {

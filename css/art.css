@@ -121,8 +121,7 @@ html:not([data-theme]) .idea-add { width: 40px; height: 32px; border-radius: 16p
 html:not([data-theme]) .idea-add:active { background: var(--accent-soft); opacity: .7; }
 
 /* ——— v193 (Роман): при ▶ шапка-плеер парит внизу над меню (#pfloat), шторка с «Годом за годом» прячется — глобус весь.
-   Вид — localStorage 'float': a — тёмное стекло (сильное размытие, прозрачность ~55 %), b — почти прозрачный (без плашки),
-   c — узкая капсула во всю ширину (год · шкала · ⏮ ▶, прозрачность ~70 %). Кнопки ▶ ⏮ — непрозрачные */
+   v194: выбран вид B — без плашки, текст и шкала с мягкой тенью прямо поверх глобуса. Кнопки ▶ ⏮ — непрозрачные */
 #sheet { transition: opacity .28s var(--ease), visibility 0s; }
 body.pfloat #sheet { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .22s var(--ease), visibility 0s .22s; }
 #pfloat { position: fixed; z-index: 15; left: 50%; bottom: calc(var(--tb-b) + var(--tb-h) + 10px); width: min(calc(100% - 24px), 440px);
@@ -136,8 +135,6 @@ body:not(.pfloat) #pfloat { display: none; }
 #pfloat .p5-knob { transform: scale(1); }
 #pfloat .p5-row { gap: 10px; min-height: 48px; }
 /* A — стекло */
-#pfloat.f-a .p5-head { background: rgba(22,26,36,.45); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5);
-  box-shadow: inset 0 0 0 1px rgba(242,244,248,.10), 0 12px 32px rgba(0,0,0,.35); }
 /* B — без плашки: год, шкала и кнопки с мягкой тенью поверх глобуса */
 #pfloat.f-b .p5-head { background: none; box-shadow: none; padding-left: 8px; padding-right: 4px; }
 #pfloat.f-b .p5-ttl, #pfloat.f-b .p5-sub, #pfloat.f-b .p5-ends { text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.6); }
@@ -147,17 +144,6 @@ body:not(.pfloat) #pfloat { display: none; }
 #pfloat.f-b .p5-tick { background: rgba(242,244,248,.55); }
 #pfloat.f-b .p5-play, #pfloat.f-b .p5-re { box-shadow: 0 4px 16px rgba(0,0,0,.5); }
 /* C — капсула в одну строку */
-#pfloat.f-c .p5-head { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 6px 0 18px; border-radius: 28px;
-  background: rgba(22,26,36,.30); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px rgba(242,244,248,.12), 0 10px 28px rgba(0,0,0,.3); }
-#pfloat.f-c .p5-row { display: contents; }
-#pfloat.f-c .p5-meta { flex: none; order: 0; }
-#pfloat.f-c .p5-ttl { font-size: 20px; line-height: 24px; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
-#pfloat.f-c .p5-sub, #pfloat.f-c .p5-ends { display: none; }
-#pfloat.f-c .p5-bar { order: 1; flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; align-items: center; }
-#pfloat.f-c .p5-rail { margin: 0 8px; }
-#pfloat.f-c .p5-re { order: 2; }
-#pfloat.f-c .p5-play { order: 3; }
 @media (prefers-reduced-motion: reduce) {
   #sheet, body.pfloat #sheet, #pfloat { transition: none; }
 }
