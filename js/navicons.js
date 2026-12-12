@@ -2,7 +2,14 @@
 // v48: один набор с кнопками над картой (UI ниже): сетка 28, линия 1,8, скруглённые концы и углы, 26 px в поле 44 px;
 // цвет — серый #AAB7CA, выбранная/нажатая — янтарь #F2A541
 // v93: самолёт сдвинут к центру поля (был на 1,5 px левее и 1,75 px ниже соседних значков)
+// v198: «+» в нижнем меню (по центру, не вкладка — действие «Добавить»): скруглённый квадрат 19 (с линией 1,8 видимый знак ≈ 21) и плюс 9.
+// off — контур, on — сплошной квадрат с вырезанным плюсом (вырез 2,2). Геометрию берёт и меню (js/tabbar.js), там плюс поворачивается.
+export const ADD = { sq: 'M10.5 4.5h7a6 6 0 0 1 6 6v7a6 6 0 0 1-6 6h-7a6 6 0 0 1-6-6v-7a6 6 0 0 1 6-6z', plus: 'M14 9.5v9M9.5 14h9' };
 export const NAV = {
+ "add": {
+  "off": `<path d="${ADD.sq}" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="${ADD.plus}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>`,
+  "on": `<defs><mask id="nv-add" maskUnits="userSpaceOnUse" x="0" y="0" width="28" height="28"><rect width="28" height="28" fill="white"/><path d="${ADD.plus}" stroke="black" stroke-width="2.2" stroke-linecap="round" fill="none"/></mask></defs><path d="${ADD.sq}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="currentColor" mask="url(#nv-add)"/>`
+ },
  "countries": {
   "off": "<path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M14 3.5c-2.8 2.8-4.2 6.3-4.2 10.5s1.4 7.7 4.2 10.5M14 3.5c2.8 2.8 4.2 6.3 4.2 10.5s-1.4 7.7-4.2 10.5M3.5 14h21M5.4 8.6h17.2M5.4 19.4h17.2\" stroke=\"currentColor\" stroke-width=\"1.8\"/>",
   "on": "<defs><mask id=\"nv-c\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"28\" height=\"28\"><rect width=\"28\" height=\"28\" fill=\"white\"/><path d=\"M14 3.5c-2.8 2.8-4.2 6.3-4.2 10.5s1.4 7.7 4.2 10.5M14 3.5c2.8 2.8 4.2 6.3 4.2 10.5s-1.4 7.7-4.2 10.5M3.5 14h21M5.4 8.6h17.2M5.4 19.4h17.2\" stroke=\"black\" stroke-width=\"1.5\" fill=\"none\"/></mask></defs><path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" fill=\"currentColor\" mask=\"url(#nv-c)\"/><path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" stroke=\"currentColor\" stroke-width=\"1.8\"/>"

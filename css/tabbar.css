@@ -5,6 +5,8 @@
    Линза Liquid Glass: тёмная плашка ↔ прозрачная капля (выше капсулы на 8 px), слой акцента виден только внутри неё. */
 .tbx { --tb-pad: 10px; --tb-sel: var(--tb-accent, #AB83FF); --tb-cap: #202020; position: relative; height: 62px; touch-action: manipulation; user-select: none; -webkit-user-select: none; overflow: visible; }
 @media (max-width: 359px) { .tbx { --tb-pad: 8px; } }
+/* v198: пять пунктов — на 320 ячейка 56: подписи 9,5 без разрядки, чтобы «Настройки» стояла в плашке с полями ≈ 7 px, а не 5 */
+@media (max-width: 359px) { .tbx .ti .lb { font-size: 9.5px; letter-spacing: 0; } }
 /* стекло по замеру ref.png (Telegram над лентой чатов): фон под капсулой виден на ≈45 % яркости, размыт слабо (≈2 pt — строки текста
    под меню угадываются), над чёрным ровно #202020 (71 × .45 = 32). Три степени: .tb-dense (≈30 %), по умолчанию (≈45 %, как Telegram),
    .tb-clear (≈58 %) — меняются только переменные --tb-ga/--tb-gt/--tb-gl, цвет над чёрным везде #202020 */
@@ -31,7 +33,7 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tbx .lens .gl { background: rgba(255,255,255,.12); } }
 /* слои значков: .tbr (не .row — у .row в app.css свои выравнивание, зазор 12 и разделитель) */
 .tbx .tbr { position: absolute; left: -16px; top: -16px; width: calc(100% + 32px); height: calc(100% + 32px); margin: 0;
-  padding: 16px calc(16px + var(--tb-pad)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; pointer-events: none; box-sizing: border-box; }
+  padding: 16px calc(16px + var(--tb-pad)); display: grid; grid-template-columns: repeat(var(--tb-n, 4), minmax(0, 1fr)); align-items: start; pointer-events: none; box-sizing: border-box; }
 .tbx .tbr.base { color: #FFFFFF; }
 .tbx .tbr.acc { color: var(--tb-sel); transform-origin: 0 0; will-change: transform, clip-path; }
 .tbx .ti { display: flex; flex-direction: column; align-items: center; padding-top: 10px; min-width: 0; }
@@ -44,6 +46,7 @@
 .tbx .ring { position: absolute; inset: 0; width: 28px; height: 28px; }
 .tbx .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--tb-sel); top: -1px; right: -3px; display: none; box-shadow: 0 0 0 2px var(--tb-cap); }
 .tbx.has-dot .ti[data-i="3"] .dot { display: block; }
-.tbx .hits { position: absolute; inset: 0; padding: 0 var(--tb-pad); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.tbx .hits .tile { height: 100%; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 26.5px; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.tbx .hits .tile:focus-visible { outline: 2px solid var(--tb-sel); outline-offset: -4px; }
+.tbx .hits { position: absolute; inset: 0; padding: 0 var(--tb-pad); display: grid; grid-template-columns: repeat(var(--tb-n, 4), minmax(0, 1fr)); }
+/* v198: «+» посередине (.tb-act) — та же ячейка, что у вкладок, но не вкладка: линза на неё не встаёт */
+.tbx .hits .tile, .tbx .hits .tb-act { height: 100%; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 26.5px; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tbx .hits .tile:focus-visible, .tbx .hits .tb-act:focus-visible { outline: 2px solid var(--tb-sel); outline-offset: -4px; }

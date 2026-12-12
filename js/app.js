@@ -1,5 +1,5 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
-import { uiSvg, lineSvg } from './navicons.js';
+import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle } from './globe.js';
 import {
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '197';
+const VERSION = '198';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -279,7 +279,8 @@ async function boot() {
   $('#btn-add').innerHTML = uiSvg('add');
   $('#btn-overview').innerHTML = uiSvg('overview');
   // v132 (Роман, «4 — да»): на «Планах» «+» добавляет в «Хочу поехать» (город или страну), на остальных вкладках — «был здесь»
-  $('#btn-add').onclick = () => ui.tab === 'plans' && !ui.selected ? openAdd({ wish: true }) : openAdd(ui.selected ? { country: store.country(ui.selected), wish: store.country(ui.selected)?.status === 'wish' } : {});
+  // v198: сама кнопка в шапке скрыта (css/app.css) — «+» теперь посередине нижнего меню; действие общее (addAction)
+  $('#btn-add').onclick = addAction;
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
   $('#btn-map').setAttribute('aria-label', 'Вид глобуса');
@@ -2767,13 +2768,70 @@ function backupOverdue() {
 // итог 7 дек.: меню с линзой Liquid Glass (js/tabbar.js) — строится один раз; при смене вкладки меняются только состояния,
 // при смене фото — только значок «Настроек». Повторное касание — линза «вздрагивает» на месте и значок проигрывает деталь
 const TB = { bar: null, cur: null };
+// v198 (Роман: «плюс — в нижнее меню, посередине»): «+» — не вкладка, а действие между «Путём» и «Планами»; то же, что было у «+» в шапке:
+// на «Планах» без выбранной страны — в «Хочу поехать», с выбранной страной — в неё, иначе — «Был здесь»
+const ADD_AT = 2;
+function addAction() {
+  return ui.tab === 'plans' && !ui.selected ? openAdd({ wish: true }) : openAdd(ui.selected ? { country: store.country(ui.selected), wish: store.country(ui.selected)?.status === 'wish' } : {});
+}
+// v198 (Роман, прототип liquid): касание «+» открывает не окно сразу, а стеклянную карточку с действиями над меню —
+// она вырастает из «+», плюс поворачивается в крестик. Тап мимо, по «+»/крестику, свайп вниз или Esc — закрывают
+function tapAdd() { haptic(); if (AC.open) closeAddCard(); else openAddCard(); }
+const AC = { el: null, open: false, t: 0 };
+const acIco = (k) => k === 'plane' ? `<svg viewBox="0 0 28 28" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV.plans.off}</svg>` : lineSvg(k, 22);
+function buildAddCard() {
+  // действие — после закрытия карточки (окно «Добавить» открывается поверх уже закрывающейся карточки)
+  const go = (fn) => () => { if (AC.drag) return; closeAddCard(true); fn(); };
+  const item = (k, t, sub, fn) => h('button', { type: 'button', class: 'ac-a', onclick: go(fn) },
+    h('i', { 'aria-hidden': 'true', html: acIco(k) }), h('span', { class: 'ac-tx' }, h('b', null, t), h('span', null, sub)));
+  const card = h('div', { class: 'ac-card', role: 'dialog', 'aria-label': 'Добавить' },
+    h('button', { type: 'button', class: 'ac-srch', onclick: go(() => openAdd({})) }, h('span', { class: 'ac-sic', 'aria-hidden': 'true', html: lineSvg('search', 18) }), h('span', null, 'Страна или город…')),
+    item('globe', 'Страна или город', 'отметить, где были', () => openAdd(ui.selected ? { country: store.country(ui.selected), wish: store.country(ui.selected)?.status === 'wish' } : {})),
+    item('plane', 'Хочу поехать', 'в\u00A0«Планы»', () => openAdd({ wish: true })),
+    item('camera', 'Фото', 'разложить по\u00A0поездкам', importPhotos));
+  const root = h('div', { id: 'addcard' }, h('div', { class: 'ac-scrim', onclick: () => { haptic(); closeAddCard(); } }), card);
+  root.inert = true; root.setAttribute('aria-hidden', 'true');
+  // свайп вниз: карточка идёт за пальцем, дальше 60 px — закрывается; иначе пружиной на место
+  let y0 = null, dy = 0;
+  card.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; AC.drag = false; });
+  card.addEventListener('pointermove', (e) => {
+    if (y0 == null) return; dy = Math.max(0, e.clientY - y0);
+    if (!AC.drag && dy > 8) { AC.drag = true; card.classList.add('drag'); try { card.setPointerCapture(e.pointerId); } catch { } }
+    if (AC.drag) card.style.transform = `translateY(${dy.toFixed(1)}px)`;
+  });
+  const up = () => { if (y0 == null) return; y0 = null; card.classList.remove('drag'); card.style.transform = '';
+    if (AC.drag) { if (dy > 60) { haptic(); closeAddCard(); } setTimeout(() => { AC.drag = false; }, 0); } };
+  card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
+  document.body.append(root);
+  return root;
+}
+const acKey = (e) => { if (e.key === 'Escape' && AC.open && !$('.modal')) { e.preventDefault(); closeAddCard(); } };
+function openAddCard() {
+  const el = AC.el || (AC.el = buildAddCard());
+  AC.open = true; clearTimeout(AC.t);
+  el.inert = false; el.removeAttribute('aria-hidden'); el.classList.add('on');
+  void el.offsetWidth; el.classList.add('open');   // кадр в исходном виде, затем рост из «+»
+  if (TB.bar) TB.bar.actOpen(true);
+  addEventListener('keydown', acKey);
+  try { el.querySelector('.ac-srch').focus({ preventScroll: true }); } catch { }
+}
+// viaAction — закрыта выбором пункта (фокус уходит в открывшееся окно, а не на «+»)
+function closeAddCard(viaAction) {
+  const el = AC.el; if (!el || !AC.open) return;
+  AC.open = false; removeEventListener('keydown', acKey);
+  const back = el.contains(document.activeElement) && !viaAction;
+  el.classList.remove('open'); el.inert = true; el.setAttribute('aria-hidden', 'true');
+  AC.t = setTimeout(() => el.classList.remove('on'), rm() ? 0 : 320);
+  if (TB.bar) TB.bar.actOpen(false);
+  if (back && TB.bar && TB.bar.action) try { TB.bar.action.focus({ preventScroll: true }); } catch { }
+}
 function renderTiles() {
   syncPlans();
   const el = $('#tiles'); if (!el) return;
   const av = (photos && photos.avatarURL()) || '';
   const i = TABS.findIndex(t => t[0] === ui.tab);
   if (!TB.bar) {
-    TB.bar = mountTabbar(el, { tabs: TABS, sel: i, photo: av, onTap: (k) => openTab(k) });
+    TB.bar = mountTabbar(el, { tabs: TABS, sel: i, photo: av, onTap: (k) => openTab(k), action: { at: ADD_AT, key: 'add', label: 'Добавить', onTap: tapAdd } });
     TB.bar.select(i, { instant: true }); TB.cur = ui.tab;
   }
   TB.bar.setPhoto(av);
@@ -2796,6 +2854,7 @@ function setScreen() {
 }
 function openTab(k) {
   haptic();
+  closeAddCard();   // v198: карточка «+» закрывается при переходе на вкладку
   tabAnim(k);   // v108: линза летит сразу, повторное касание — значок играет свою анимацию
   if (k !== 'years' && pathState) stopPath();
   // с экрана страны или города повторное касание вкладки — к корню вкладки (ниже)
@@ -2857,6 +2916,7 @@ function againNote(c) {
 // d195 B (UX, «Одна строка на всё», v196): обе карточки — одинаковые строки списка: метка маршрута (из варианта A: в планах —
 // сплошная линия с точками, в «Популярных» — пунктир с кружками) · флаг слева · название · одна подсказка ·
 // расстояние справа в одном столбце. Без «пин в стране» (непонятно), «+ Города» → «Выбрать города»
+// v198 (Роман): метка слева (точки с линией) убрана в обоих блоках — флаг 36×24 у левого края карточки, как в других списках
 function wishRow(c) {
   const again = c.status !== 'wish';
   const n = c.cities.length, km = wishKm(c);
@@ -2864,7 +2924,7 @@ function wishRow(c) {
   const sub = again ? againNote(c) : n ? c.cities.map(x => x.name).join(', ') : null;
   return h('button', { class: 'row wish-row ux-row' + (again ? ' again' : ''), 'aria-label': `${c.name}, ${again ? 'снова: ' + sub : n ? sub : 'пока без городов'}${km != null ? ', ' + kmText(km) + ' от дома' : ''}`,
     onclick: (e) => { if (add && add.contains(e.target)) { haptic(); openWishCities([c.id]); return; } select(c.id); } },
-    h('span', { class: 'ux-mk', 'aria-hidden': 'true' }), h('span', { class: 'lead' }, flagEl(c.iso2, 'm')),
+    h('span', { class: 'lead' }, flagEl(c.iso2, 'm')),
     h('div', { class: 'main' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, add || h('span', { class: 'cl' }, sub))),
     km != null ? h('span', { class: 'ux-km' }, kmText(km)) : null,
     h('span', { class: 'ux-chev', 'aria-hidden': 'true', html: svg.chev }));   // «›» — открыть страну; км стоят в одном столбце с «Популярными»
@@ -2964,7 +3024,7 @@ function ideasBlock() {
     h('div', { class: 'cont-block tab-blk ia-card', role: 'group', 'aria-label': g.title }, tabHead(g.title),
       h('div', { class: 'list ux-list' }, g.cs.map(({ cat, key }) => { const f = ideaFacts(cat, key);
         return h('button', { type: 'button', class: 'row ia-row ux-row', 'aria-label': `${cat.name}: добавить в планы`, onclick: () => ideaAdd(cat) },
-          h('span', { class: 'ux-mk', 'aria-hidden': 'true' }), h('span', { class: 'lead' }, flagEl(cat.iso2, 'm')),
+          h('span', { class: 'lead' }, flagEl(cat.iso2, 'm')),
           h('div', { class: 'main' }, h('div', { class: 't' }, cat.name), h('div', { class: 's' }, h('span', { class: 'cl' }, f.why))),
           f.km != null ? h('span', { class: 'ux-km' }, kmText(f.km)) : null,
           h('span', { class: 'ux-plus', 'aria-hidden': 'true' }, ico('plus', 15, 2.4))); }))));
@@ -3056,13 +3116,8 @@ function summaryView() {
 
   if (tab === 'countries') {
     // v192 (Роман, консилиум d191): карточки «Мои страны» с «Флаги / Список» больше нет — вкладка сразу с континентов, вид — штампы-флаги.
-    // «Разложить фото по поездкам» — своей карточкой, как раньше
+    // v198 (Роман): плитки «Разложить фото по поездкам» во вкладке больше нет — действие «Фото» живёт в «+» нижнего меню (openAddCard)
     // напоминание о копии — только в Профиле (и точка на вкладке «Профиль»)
-    if (photos.count() === 0 && store.countries.length > 0) {
-      main.append(h('button', { class: 'prompt-row', onclick: importPhotos },
-        h('span', { class: 'ico' }, ico('camera', 20)),
-        h('div', null, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Выберите фото\u00A0— страна и\u00A0город определятся по\u00A0геопозиции'))));
-    }
     // страны по континентам — штампы-флаги. Есть только планы — карточка-подсказка с выбором стран флагами
     if (!store.countries.length) main.append(h('div', { class: 'cont-block tab-blk only-wish' },
       h('div', { class: 'note' }, 'Пока только планы. Отметьте страны, где вы уже ' + gw('были', 'были', 'были') + '.'),
@@ -3099,11 +3154,8 @@ function summaryView() {
           h('button', { class: 'ct-c', onclick: () => select(c.id), 'aria-label': `${c.name}, транзит` }, c.name)].filter(Boolean))));
       // v114 (Роман: «удали коммент про новые континенты»): строки «Ещё N континентов ждут: …» внизу больше нет (оба режима)
     }
-    // v48: массовый импорт фото переехал из Профиля сюда; когда фото уже есть — тихой строкой в конце вкладки
-    const morePhotos = photos.count() > 0 && store.countries.length > 0 ? [sec('Фото'), h('button', { class: 'row single', onclick: importPhotos },
-      h('span', { class: 'lead', style: 'color:var(--ink-2)' }, ico('camera', 20)), h('div', { class: 'main' }, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Страна и\u00A0город определятся по\u00A0геопозиции')), h('span', { class: 'chev', html: svg.chev }))] : null;
+    // v198: строка «Фото → Разложить фото по поездкам» в конце вкладки убрана — «Фото» в карточке «+» (openAddCard)
     // v101 (решение Романа): «Крайние точки» переехали в Профиль → «Рекорды»
-    if (morePhotos) main.append(...morePhotos);
   }
 
   if (tab === 'plans') {
@@ -3113,7 +3165,7 @@ function summaryView() {
     const wb = h('div', { class: 'cont-block tab-blk' }, tabHead('Хочу поехать', { id: 'wish-sec' }));
     main.append(wb);
     wb.append(...(wl.length ? [h('div', { class: 'list ux-list' }, wl.map(c => wishRow(c)),
-      h('button', { type: 'button', class: 'row ux-row ux-more', onclick: () => openManyCountries('wish') }, h('span', { class: 'ux-mk', 'aria-hidden': 'true' }), h('span', { class: 'lead' }, ico('plus', 18, 2.4)), h('span', { class: 'main' }, 'Добавить ещё')))]
+      h('button', { type: 'button', class: 'row ux-row ux-more', onclick: () => openManyCountries('wish') }, h('span', { class: 'lead' }, ico('plus', 18, 2.4)), h('span', { class: 'main' }, 'Добавить ещё')))]
       : [h('div', { class: 'note' }, 'Отметьте страны мечты — здесь на глобусе к ним протянутся маршруты от дома.'),
         h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Выбрать страны')]));
     const ideas = ideasBlock(); if (ideas) main.append(ideas);
@@ -4099,7 +4151,7 @@ function startAim(o = {}) {
     root.classList.remove('show');
     setTimeout(() => root.remove(), reduce ? 0 : 220);
     // v58: «Отмена» — камера туда, где была до прицела (с общего вида — обратно к общему виду, шапка и «+» возвращаются)
-    if (cancel) { snapTo(prev); flyTo(cam.lon, cam.lat, cam.k); try { $('#btn-add').focus({ preventScroll: true }); } catch { } }
+    if (cancel) { snapTo(prev); flyTo(cam.lon, cam.lat, cam.k); try { (TB.bar && TB.bar.action || $('#btn-add')).focus({ preventScroll: true }); } catch { } }   // v198: «+» — в меню
     else { sheet.snap = prev; }
   }
   function place() {
@@ -4234,11 +4286,17 @@ function openConfirmCountry(cat, defaultStatus) {
   if (defaultStatus === 'wish' && ex && ex.status !== 'wish') { wishAgain(ex, true); return; }   // v192: из «Планов» — «Хочу снова», статус «Был» не меняется
   let status = defaultStatus || (ex ? ex.status : 'visited');
   let years = [];
-  const segBox = h('div');
+  // v198 (Роман): «Был | Хочу» — тот же переключатель, что в карточке страны (.seg.two с ползунком), без квадратиков .sw
+  // (их ломало общее правило .sw у образцов оформления — «чёрточки» у подписей). Годы — пока прежней сеткой (сценарий — в v199)
+  const keys = Object.keys(STATUS);
+  const thumb = h('span', { class: 'thumb' });
+  const place = () => { thumb.style.transform = `translateX(${Math.max(0, keys.indexOf(status)) * 100}%)`; };
+  const segBtns = keys.map(k => h('button', { type: 'button', class: k, role: 'radio', onclick: () => { if (status === k) return; haptic(); status = k; syncSeg(); draw(); } }, STATUS[k].title));
+  const syncSeg = () => { place(); segBtns.forEach((b, i) => { const on = keys[i] === status; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); };
+  const segBox = h('div', { class: 'seg two', role: 'radiogroup', 'aria-label': 'Статус' }, thumb, segBtns);
+  syncSeg();
   const yearsBox = h('div');
   const draw = () => {
-    // выбранный статус: плашка #314462, текст и квадратик янтарём — у всех трёх статусов одинаково (v42)
-    segBox.replaceChildren(h('div', { class: 'seg pick two', role: 'group', 'aria-label': 'Статус' }, Object.entries(STATUS).map(([k, s]) => h('button', { class: (status === k ? 'on ' : '') + k, 'aria-pressed': status === k ? 'true' : 'false', onclick: () => { status = k; draw(); } }, h('i', { class: 'sw', 'aria-hidden': 'true' }), s.title))));
     yearsBox.replaceChildren(...(ex || status === 'wish' ? [] : [sec('Годы поездок'), yearGrid(years, v => { years = v; })]));
   };
   draw();

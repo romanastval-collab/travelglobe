@@ -192,15 +192,13 @@ html:not([data-theme]) .ux-list .row .lead { width: 30px; }
 .ux-list .ux-more { min-height: 52px; color: var(--accent-ink); font-size: 15px; font-weight: 600; }
 /* v196: «Добавить ещё» — без пунктирной рамки: «+» цвета акцента на месте флага */
 .ux-more .lead { color: var(--accent-ink); }
-/* v196 (Роман: B + метка из A): тонкая вертикальная метка слева у флага. «Хочу поехать» — сплошная линия акцента с точками,
-   «Популярные направления» — пунктир с пустыми кружками («можно и сюда»). Линия идёт от первой строки до последней */
-.ux-mk { position: relative; align-self: stretch; flex: none; width: 10px; }
-.ux-mk::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--accent-ink); opacity: .45; }
-.ux-list > :first-child .ux-mk::before { top: 50%; }
-.ux-list > :last-child .ux-mk::before { bottom: 50%; }
-.ux-mk::after { content: ''; position: absolute; left: 1px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--accent-ink); box-shadow: 0 0 0 3px var(--pg, var(--night-2)); }
-.ux-more .ux-mk::before { background: repeating-linear-gradient(var(--accent-ink) 0 3px, transparent 3px 7px); }
-.ux-more .ux-mk::after { background: var(--pg, var(--night-2)); box-shadow: inset 0 0 0 2px var(--accent-ink), 0 0 0 3px var(--pg, var(--night-2)); }
-.ia-row .ux-mk::before { background: repeating-linear-gradient(var(--ink-3) 0 3px, transparent 3px 7px); opacity: .8; }
-.ia-row .ux-mk::after { background: var(--pg, var(--night-2)); box-shadow: inset 0 0 0 1.5px var(--ink-3), 0 0 0 3px var(--pg, var(--night-2)); }
 .ux-chev { flex: none; display: grid; place-items: center; width: 30px; color: var(--ink-3); opacity: .7; }
+
+/* v198 (Роман): «Планы» без метки слева; флаги в обоих блоках крупнее и заметнее — 36×24 (было 27×18), кант светлее (.18 вместо .12)
+   и мягкая тень, чтобы тёмные флаги (Новая Зеландия, Австралия) отделялись от тёмной карточки. Другие вкладки — без изменений.
+   Линия между строками — от текста: поле 16 + флаг 36 + зазор 12 = 64 */
+html:not([data-theme]) .ux-list .row .lead, .ux-list .row .lead:has(> .flg-m) { width: 36px; }
+.ux-list .row + .row::before { left: 64px; }
+.ux-list .flg { width: 36px; height: 24px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.28); }
+html:not([data-theme]) .ux-list .flg::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+html[data-theme] .ux-list .flg { box-shadow: 0 1px 3px rgba(20,30,60,.22), 0 2px 6px rgba(20,30,60,.1); }

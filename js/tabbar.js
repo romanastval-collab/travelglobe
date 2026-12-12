@@ -7,6 +7,10 @@
 // Тайминг сверен с tgvid/f_*.png (30 к/с): старт при посадке линзы (≈ 120–150 мс), сжатие ≈ +100 мс, перелёт ≈ +240 мс, покой ≈ +450 мс.
 // Меню строится ОДИН раз; при переключении меняются только состояния (линза, деталь), DOM не перерисовывается.
 // Под CSP без 'unsafe-inline': в разметке нет атрибутов style — стили ставятся через CSSOM (data-st → el.style.cssText).
+// v198: пятый пункт посередине — «+» (Добавить). Это не вкладка, а действие: линза на него не переезжает; при нажатии значок
+// вдавливается и отскакивает пружиной; открывает стеклянную карточку «Добавить» (js/app.js, openAddCard): плюс поворачивается в крестик,
+// квадрат на миг заливается акцентом и от него расходится кольцо; закрытие — крестик обратно в плюс.
+import { ADD } from './navicons.js';
 
 /* ---------- 1. Пружины: масса 1, жёсткость k, демпфирование c; таблица по миллисекундам (шаг 1 мс) ---------- */
 export const SPR = {
@@ -74,6 +78,12 @@ export const ICONS = {
   plans: { n: 'Стреловидный', file: 'plans-6-fill',
     f: u => `<g transform="rotate(45 14 14)"><g class="as"><path class="s0" opacity="0" d="M5 21.5V25.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="s1" opacity="0" d="M23 21.5V25.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g></g>` +
       `<g class="ap"><g transform="rotate(45 14 14)"><path d="${JET}" ${FSw(1.7)}/></g></g>` },
+  // v198: «+» — сплошной скруглённый квадрат (контур 1,8 поверх заливки, как самолёт) с вырезанным плюсом 2,2 (navicons.js, NAV.add.on).
+  // .ab — тело, .ax — плюс (вырез в маске, поворачивается), .af — тот же знак акцентом (вспышка), .ak — кольцо-волна акцентом
+  add: { n: 'Плюс в квадрате', file: 'add-fill',
+    f: u => `<defs>${mask(u, `<g class="ax"><path d="${ADD.plus}" ${K(2.2)}/></g>`)}</defs>` +
+      `<path class="ak" opacity="0" d="${ADD.sq}" fill="none" data-st="color:var(--tb-sel)" stroke="currentColor" stroke-width="1.4"/>` +
+      `<g class="ab"><path d="${ADD.sq}" ${FSw(1.8)} mask="url(#${u})"/><g class="af" opacity="0" data-st="color:var(--tb-sel)"><path d="${ADD.sq}" ${FSw(1.8)} mask="url(#${u})"/></g></g>` },
   profile: { n: 'Профиль в круге', file: 'settings-5-fill',
     f: u => `<defs>${mask(u, `<g class="ah"><circle cx="14" cy="10.5" r="4" fill="#000"/></g><g class="aw"><path d="${SHOULDERS}" fill="#000"/></g>`)}</defs><g class="ab"><circle cx="14" cy="14" r="11" ${F} mask="url(#${u})"/></g>` },
 };
@@ -182,6 +192,45 @@ export function iconPulse(el, delay = 0) {
   tween(el, ANIM_MS, delay, u => mv(q, u >= 1 ? ANIM_MS + 1 : u * ANIM_MS));
 }
 
+/* v198: «+» — нажатие. Палец опустился — значок вдавливается (88 %) за 70 мс; отпустил — пружинный отскок с перелётом (≈ 104 %).
+   Открытие карточки «Добавить»: плюс поворачивается в крестик (45°, с лёгким перелётом), квадрат на миг заливается акцентом,
+   от него расходится тонкое кольцо. Закрытие — отскок и поворот назад в плюс, без вспышки.
+   reduce-motion — без движения: крестик/плюс сразу, при открытии — короткая смена цвета. */
+const ADD_MS = 520;
+function addParts(el) { const c = {}; return s => c[s] || (c[s] = qa(el, s)); }
+function addScale(q, v) { setT(q('.ab'), v ? T(14, 14, { sx: 1 - .12 * v, sy: 1 - .12 * v }) : ''); }
+const addRot = (q, r) => setT(q('.ax'), Math.abs(r) < 1e-3 ? '' : T(14, 14, { r }));
+export function addPress(el, down) {
+  if (!el || RM.matches) return;
+  const q = addParts(el), from = el._p || 0, to = down ? 1 : 0; if (from === to) return;
+  stopOwner(el);
+  tween(el, down ? 70 : 160, 0, u => { const e = down ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u); el._p = from + (to - from) * e; addScale(q, el._p); });
+}
+export function addPulse(el, open = true, instant = false) {
+  if (!el) return;
+  const p0 = el._p || 0; stopOwner(el); el._p = 0;
+  const q = addParts(el), r0 = el._r || 0, r1 = open ? 45 : 0; el._r = r1;
+  if (instant || RM.matches) {
+    addScale(q, 0); addRot(q, r1);
+    if (!instant && open) tween(el, 360, 0, u => q('.af').forEach(e => e.setAttribute('opacity', f3(u >= 1 ? 0 : Math.sin(Math.PI * u) * .9))));
+    return;
+  }
+  const a = 70 * (1 - p0);   // досжать до 88 %, если палец не успел (касание быстрое или Enter с клавиатуры)
+  const SC = [[0, -p0], [a, -1], [a + 150, .32], [a + 260, -.08], [a + 350, 0]];
+  const RT = [[0, 0], [a, 0], [a + 200, 1.12], [a + 310, .97], [a + 390, 1]];
+  const FL = [[0, 0], [a + 30, 1], [a + 170, .85], [a + 420, 0]];
+  tween(el, ADD_MS, 0, u => {
+    const t = u * ADD_MS, end = u >= 1;
+    addScale(q, end ? 0 : -prof(SC, t));
+    addRot(q, end ? r1 : r0 + (r1 - r0) * prof(RT, t));
+    if (!open) return;
+    q('.af').forEach(e => e.setAttribute('opacity', end ? 0 : f3(.9 * prof(FL, t))));
+    const w = Math.max(0, Math.min(1, (t - a) / 400)), we = 1 - Math.pow(1 - w, 3);
+    q('.ak').forEach(e => e.setAttribute('opacity', end || w <= 0 ? 0 : f3(.6 * (1 - w) * Math.min(1, w * 6))));
+    setT(q('.ak'), end || w <= 0 ? '' : T(14, 14, { sx: 1 + .36 * we, sy: 1 + .36 * we }));
+  });
+}
+
 /* ---------- 4. Живое меню: капсула + общая линза ----------
    Линза — один прямоугольник (x, w, h) и «стеклянность» g: g = 0 — тёмная плашка выбранной, g = 1 — прозрачная увеличивающая
    капля (на 8 px выше капсулы). Слой акцента виден только внутри линзы (перекраска), белый базовый — только снаружи. */
@@ -190,11 +239,15 @@ const PATH_OK = (() => { try { return CSS.supports('clip-path', 'path(evenodd, "
 function rrPath(x, y, w, h) { const r = Math.min(h / 2, w / 2); return `M${r2(x + r)} ${r2(y)}H${r2(x + w - r)}A${r2(r)} ${r2(r)} 0 0 1 ${r2(x + w - r)} ${r2(y + h)}H${r2(x + r)}A${r2(r)} ${r2(r)} 0 0 1 ${r2(x + r)} ${r2(y)}Z`; }
 
 /**
- * mountTabbar(el, { tabs: [[key, label], …], sel, photo, dot, onTap(key, i) })
+ * mountTabbar(el, { tabs: [[key, label], …], sel, photo, dot, onTap(key, i), action: { at, key, label, onTap } })
  * el — контейнер капсулы (ширина задаётся CSS; внутренние поля — CSS-переменная --tb-pad).
+ * action (v198) — кнопка-действие между вкладками (место at, считая слева от 0): своя ячейка, но не вкладка — линза на неё не встаёт,
+ * номера вкладок (select, sel, onTap, data-i) от неё не сдвигаются.
  */
 export function mountTabbar(el, opts) {
-  const tabs = opts.tabs;
+  const tabs = opts.tabs, A = opts.action || null;
+  const N = tabs.length + (A ? 1 : 0), S = i => (A && i >= A.at ? i + 1 : i);   // S — ячейка вкладки i
+  el.style.setProperty('--tb-n', N);
   const st = { sel: opts.sel || 0, photo: opts.photo || '' };
   el.classList.add('tbx');
   el.innerHTML = `<div class="cap"></div><div class="lens"><i class="dk"></i><i class="gl"></i></div><div class="tbr base" aria-hidden="true"></div><div class="tbr acc" aria-hidden="true"></div><div class="hits"></div>`;
@@ -202,8 +255,8 @@ export function mountTabbar(el, opts) {
   const rowB = el.querySelector('.tbr.base'), rowA = el.querySelector('.tbr.acc'), hits = el.querySelector('.hits');
   let G = { W: 0, pad: 10, slot: 0, pw: 0 };
   const PH = 53;   // высота плашки (Telegram 52,7), отступ от капсулы 4,5 сверху и снизу
-  const geom = () => { const W = el.clientWidth, pad = parseFloat(getComputedStyle(el).getPropertyValue('--tb-pad')) || 10; G = { W, pad, slot: (W - 2 * pad) / 4, pw: (W - 2 * pad) / 4 + 2 * (pad - 4) }; };
-  const plateCx = i => 4 + i * G.slot + G.pw / 2;
+  const geom = () => { const W = el.clientWidth, pad = parseFloat(getComputedStyle(el).getPropertyValue('--tb-pad')) || 10; G = { W, pad, slot: (W - 2 * pad) / N, pw: (W - 2 * pad) / N + 2 * (pad - 4) }; };
+  const plateCx = i => 4 + S(i) * G.slot + G.pw / 2;
   const isPhoto = i => tabs[i][0] === 'profile' && !!st.photo;
 
   function icHTML(i, layer) {
@@ -213,16 +266,28 @@ export function mountTabbar(el, opts) {
     return iconSVG(k);
   }
   function itemHTML(i, layer) { return `<div class="ti" data-i="${i}"><span class="ic">${icHTML(i, layer)}<i class="dot"></i></span><span class="lb">${tabs[i][1]}</span></div>`; }
-  rowB.innerHTML = tabs.map((_, i) => itemHTML(i, 'B')).join('');
-  rowA.innerHTML = tabs.map((_, i) => itemHTML(i, 'A')).join('');
+  const actHTML = () => `<div class="ti ti-act" data-a="${A.key}"><span class="ic">${iconSVG(A.key)}</span><span class="lb">${A.label}</span></div>`;
+  const rowHTML = layer => tabs.map((_, i) => itemHTML(i, layer)).map((x, i) => A && i === A.at ? actHTML() + x : x).join('') + (A && A.at >= tabs.length ? actHTML() : '');
+  rowB.innerHTML = rowHTML('B'); rowA.innerHTML = rowHTML('A');
   hydrate(rowB); hydrate(rowA);
+  const kid = (row, i) => row.children[S(i)];
   tabs.forEach(([k, t], i) => {
     const b = document.createElement('button'); b.className = 'tile'; b.dataset.k = k; b.dataset.i = i; b.type = 'button';
     b.setAttribute('aria-label', t); if (i === st.sel) b.setAttribute('aria-current', 'page');
     b.addEventListener('click', () => opts.onTap ? opts.onTap(k, i) : api.select(i));
     hits.append(b);
   });
-  const icsOf = i => [rowB.children[i], rowA.children[i]].map(n => n && n.querySelector('.ic')).filter(Boolean);
+  // действие: своя кнопка .tb-act (не .tile — вкладки и их порядок не меняются); значок играет в обоих слоях (белом и акцентном)
+  const actIcs = () => A ? [rowB, rowA].map(r => r.children[A.at].querySelector('.ic')) : [];
+  let actBtn = null, actIsOpen = false;
+  if (A) {
+    actBtn = document.createElement('button'); actBtn.className = 'tb-act'; actBtn.type = 'button'; actBtn.dataset.k = A.key;
+    actBtn.setAttribute('aria-label', A.aria || A.label);
+    actBtn.setAttribute('aria-expanded', 'false');
+    actBtn.addEventListener('click', () => { if (A.onTap) A.onTap(); else api.actOpen(!actIsOpen); });
+    hits.insertBefore(actBtn, hits.children[A.at] || null);
+  }
+  const icsOf = i => [kid(rowB, i), kid(rowA, i)].map(n => n && n.querySelector('.ic')).filter(Boolean);
 
   function applyLens(cx, w, h, g, m) {
     const H = 62, y = (H - h) / 2, x = cx - w / 2, gg = Math.max(0, Math.min(1, g));
@@ -266,7 +331,7 @@ export function mountTabbar(el, opts) {
 
   function photoSel(i, on, delay = 0, again = false) {
     if (!isPhoto(i)) return;
-    [rowB.children[i], rowA.children[i]].forEach(n => {
+    [kid(rowB, i), kid(rowA, i)].forEach(n => {
       if (!n) return; const ph = n.querySelector('.ph'), ring = n.querySelector('.ring circle'); stopOwner(n);
       if (ph) {
         ph.style.transform = `scale(${on ? .8 : 1})`;
@@ -286,11 +351,11 @@ export function mountTabbar(el, opts) {
     /** выбрать вкладку i; opt.instant — без движения (первый показ, восстановление) */
     select(i, opt = {}) {
       const prev = st.sel, same = i === prev; geom();
-      if (!same) { st.sel = i; [...hits.children].forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+      if (!same) { st.sel = i; [...hits.querySelectorAll('.tile')].forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
       if (opt.instant) {
         L.active = null; L.press = null;
         icsOf(prev).concat(icsOf(i)).forEach(s => stopOwner(s));
-        [prev, i].forEach(j => { if (!isPhoto(j)) return; [rowB.children[j], rowA.children[j]].forEach(n => { const ph = n.querySelector('.ph'), rg = n.querySelector('.ring circle'); if (ph) ph.style.transform = `scale(${j === i ? .8 : 1})`; if (rg) rg.style.strokeDashoffset = j === i ? 0 : 1; }); });
+        [prev, i].forEach(j => { if (!isPhoto(j)) return; [kid(rowB, j), kid(rowA, j)].forEach(n => { const ph = n.querySelector('.ph'), rg = n.querySelector('.ring circle'); if (ph) ph.style.transform = `scale(${j === i ? .8 : 1})`; if (rg) rg.style.strokeDashoffset = j === i ? 0 : 1; }); });
         rest(); return;
       }
       if (RM.matches) {
@@ -298,7 +363,7 @@ export function mountTabbar(el, opts) {
         if (!same) photoSel(prev, false);
         photoSel(i, true); return;
       }
-      const n = Math.abs(i - prev);
+      const n = Math.abs(S(i) - S(prev));   // дальность — в ячейках (через «+» линза летит на ячейку дальше)
       SPR.lens.k = 640 - 120 * Math.max(0, Math.min(3, n) - 1); SPR.lens.c = 2 * 0.8 * Math.sqrt(SPR.lens.k);
       const tab = table('lens', 'step');
       const tland = same ? 100 : tab.findIndex(x => x > 0.9) + 30, tarr = same ? 40 : tab.findIndex(x => x > 0.62);
@@ -314,12 +379,21 @@ export function mountTabbar(el, opts) {
     setPhoto(url) {
       url = url || ''; if (url === st.photo) return; st.photo = url;
       const i = tabs.findIndex(t => t[0] === 'profile'); if (i < 0) return;
-      [[rowB, 'B'], [rowA, 'A']].forEach(([row, k]) => { const ic = row.children[i].querySelector('.ic'); stopOwner(ic); const dot = ic.querySelector('.dot'); ic.innerHTML = icHTML(i, k); ic.append(dot); hydrate(ic); });
+      [[rowB, 'B'], [rowA, 'A']].forEach(([row, k]) => { const ic = kid(row, i).querySelector('.ic'); stopOwner(ic); const dot = ic.querySelector('.dot'); ic.innerHTML = icHTML(i, k); ic.append(dot); hydrate(ic); });
     },
     setDot(on) { el.classList.toggle('has-dot', !!on); },
     layout: rest,
+    /** кнопка-действие (для фокуса после «Отмены» и т. п.) */
+    get action() { return actBtn; },
+    /** «+» открыт (крестик) или закрыт (плюс): значок играет нажатие и поворот; opt.instant — сразу, без движения */
+    actOpen(on, opt = {}) { if (!actBtn) return; on = !!on; const same = on === actIsOpen; actIsOpen = on; actBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (same && !opt.instant) { actIcs().forEach(ic => addPress(ic, false)); return; } actIcs().forEach(ic => addPulse(ic, on, !!opt.instant)); },
+    get isActOpen() { return actIsOpen; },
   };
-  hits.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || RM.matches) return; L.press = { t0: now(), up: true, g0: 0 }; kick(); });
+  hits.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || RM.matches) return;
+    if (b === actBtn) { actIcs().forEach(ic => addPress(ic, true)); return; }   // «+»: линза не трогается, значок вдавливается
+    L.press = { t0: now(), up: true, g0: 0 }; kick(); });
+  if (actBtn) ['pointercancel', 'pointerleave'].forEach(ev => actBtn.addEventListener(ev, () => actIcs().forEach(ic => addPress(ic, false))));
   ['pointercancel', 'pointerleave'].forEach(ev => hits.addEventListener(ev, () => { if (L.press && L.press.up && !L.active) { const g = Math.min(0.5, 0.5 * (1 - Math.exp(-((now() - L.press.t0) / SPD) / 45))); L.press = { t0: now(), up: false, g0: g }; kick(); } }));
   addEventListener('resize', rest);
   if (typeof ResizeObserver === 'function') new ResizeObserver(rest).observe(el);
