@@ -1630,3 +1630,42 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .city-top .backlink { justify-content: center; width: 40px; height: 40px; margin: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--ink); }
 .city-top .backlink svg { width: 22px; height: 22px; margin-left: -2px; }
 .city-top .backlink:active { background: rgba(255,255,255,.14); opacity: 1; transform: scale(.94); }
+
+/* v206 (Роман): «Страны» — континент без карточки-плитки: строка-заголовок «Европа 22 из 58», под ней флаги прямо на шторке */
+.cont-sec { margin-top: 26px; }
+#summary-main > .cont-sec:first-child { margin-top: 2px; }
+.cont-sec .cont-head { margin: 0 2px 8px; }
+.cont-sec .cont-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; }
+.cont-sec .cont-head .t { margin: 0; font-family: var(--ui); font-size: 20px; font-weight: 700; line-height: 26px; letter-spacing: -0.015em; }
+.cont-sec .cont-head .val { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cont-sec .flag-grid { margin: 0; }
+/* «Транзит»: «+ Транзит» — тихий акцент (как чипы городов), под флагом мелко — город пересадки */
+.transit-sec .act { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 16px; font-size: 14px; font-weight: 500;
+  background: color-mix(in srgb, var(--accent-ink) 14%, transparent); color: var(--accent-ink); }
+.transit-sec .act::after { content: ''; position: absolute; inset: -6px -4px; }
+.transit-sec .act:active { background: color-mix(in srgb, var(--accent-ink) 24%, transparent); }
+.transit-sec .tr-note { margin: -2px 2px 0; font-size: 14px; color: var(--ink-3); }
+#sheet-body .tr-grid button { grid-auto-flow: row; align-content: start; justify-items: center; gap: 5px; min-height: 58px; padding: 10px 0 2px; }
+.tr-grid .nm { display: block; max-width: 100%; font-size: 11px; line-height: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* карточка страны: без «‹» — шапка сразу сверху; под ней годы («2006, 2019, 2023») и «3 города, 6 909 км от дома» */
+.country-card > .ch-top { margin: 2px 0 12px; }
+.country-card .c-years { margin: 0 0 4px; font-size: 18px; font-weight: 500; line-height: 1.3; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.country-card .c-when { margin: 0 0 10px; min-height: 36px; font-size: 15px; }
+.country-card .c-years + .meta-line { margin-top: 0; }
+/* города в карточке страны — без кружков слева: название с обычного отступа, разделитель тоже */
+.row.no-lead { padding-left: 16px; }
+.city-list .rowwrap + .rowwrap::before { left: 16px; }
+/* экран города: дата крупно сразу под названием — «май 2019 · август 2023», цвет ink-2 */
+.city-head .city-year { margin-top: 8px; min-height: 36px; font-size: 20px; font-weight: 500; line-height: 1.25; color: var(--ink-2); }
+.city-head .city-year .y { color: var(--ink-2); }
+.city-head .city-year .go svg { width: 14px; height: 14px; }
+.city-head .city-when { font-size: 17px; min-height: 44px; margin-top: 12px; }
+/* «+ Город», «+ Место», «+ Транзит» — компактная шторка снизу по высоте содержимого (как «Когда были»), прокрутка внутри */
+.modal.add.compact .panel { max-height: min(calc(100% - var(--sat) - 12px), max(440px, 74%)); }
+.modal.add.compact .mb { flex: 0 1 auto; min-height: 0; }
+.modal.add.compact.kb .panel { max-height: calc(100% - 8px); }
+.modal.add.compact.kb .mb { padding-bottom: 12px; }
+.modal.add .add-chips { margin: 2px 0 8px; }
+/* флаги континента — 5 колонок по краям строки: первый флаг под началом названия, последний — под «из 58» */
+#sheet-body .cont-sec .flag-grid { grid-template-columns: repeat(5, 52px); justify-content: space-between; margin: 0 -4px; }
+@media (max-width: 359px) { #sheet-body .cont-sec .flag-grid { grid-template-columns: repeat(5, 46px); margin: 0 -4px; } }
