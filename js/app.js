@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '207';
+const VERSION = '208';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3175,8 +3175,9 @@ function summaryView() {
         main.append(blk);
         blk.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
           h('div', { class: 'cont-top' }, h('h3', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`)))));
-        if (!cs.length) continue;
-        const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
+        if (!cs.length && !viaCities.length) continue;
+        // v208: счёт континента включает страны, чьи города лежат в этой части света (Россия, Турция в Азии) — показываем и их флаги, иначе «13 из 49» при 11 флагах
+        const items = [...cs.map(c => ({ c, mine: true })), ...viaCities.filter(c => !mineIds.has(c.id)).map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
         blk.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
           h('button', { onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, flagEl(c.iso2, 'l')))));   // v193 (Роман): просто флаги — без рамки-штампа и года
       }
@@ -3206,15 +3207,17 @@ function summaryView() {
 
 // ——— v206 (Роман): блок «Транзит» во вкладке «Страны» — страны, где была только пересадка (c.transit, не в счёте стран)
 function transitBlock() {
+  // v208 T1: транзит — строками как в Настройках: флаг, страна, «пересадка в Баку»; под заголовком — «не входят в счёт»
   const tr = store.transitCountries;
   const blk = h('section', { class: 'cont-sec transit-sec', 'aria-label': 'Транзит, не входит в счёт стран' },
     h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'),
       h('button', { type: 'button', class: 'act tr-add', onclick: () => { haptic(); openTransit(); } }, ico('plus', 15, 2.3), 'Транзит'))));
-  if (!tr.length) blk.append(h('div', { class: 'tr-note' }, 'Страны, где была только пересадка'));
-  else blk.append(h('div', { class: 'flag-grid tr-grid' }, tr.map(c => {
-    const city = c.cities.map(x => x.name).join(', ');
-    return h('button', { onclick: () => select(c.id), 'aria-label': `${c.name}${city ? ', ' + city : ''}, транзит`, title: c.name }, flagEl(c.iso2, 'l'), city ? h('span', { class: 'nm', 'aria-hidden': 'true' }, city) : null);
-  })));
+  if (!tr.length) { blk.append(h('div', { class: 'tr-note' }, 'Страны, где была только пересадка. В счёт стран не входят')); return blk; }
+  const trRow = (c) => { const city = c.cities.map(x => x.name).join(', ');
+    return h('button', { class: 'row prof-row tr-row', onclick: () => select(c.id), 'aria-label': `${c.name}${city ? ', ' + city : ''}, транзит` }, h('span', { class: 'lead tr-fl' }, flagEl(c.iso2, 'l')),
+      h('div', { class: 'main' }, h('div', { class: 't' }, c.name), city ? h('div', { class: 's' }, `пересадка в ${cityIn(city) || city}`) : null), h('span', { class: 'chev', html: svg.chev })); };
+  blk.querySelector('.cont-head').append(h('div', { class: 'tr-sub' }, 'Пересадки. В счёт стран не входят'));
+  blk.append(h('div', { class: 'list tr-list' }, tr.map(trRow)));
   return blk;
 }
 // «+ Транзит»: тот же поиск, что в «Добавить» (свои страны и города, справочник столиц и популярных городов, мир) — страна или город
@@ -3264,6 +3267,35 @@ function fitTitle(root) {
     while (t.scrollWidth > t.clientWidth + 1 && fs > 18) { fs -= 1; t.style.fontSize = fs + 'px'; }
   }));
 }
+// ——— d208: помощники плиток города и строки дома
+const MON_S = ['янв.', 'февр.', 'март', 'апр.', 'май', 'июнь', 'июль', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
+const tripShort = (t) => t ? (t.m ? `${MON_S[t.m - 1]} ${t.y}` : String(t.y)) : '';
+// дом коротко: { range: «февр. — июнь 2023», len: «5 месяцев» }
+function homeSpan(x) {
+  const f = homeFrom(x), t = homeTo(x);
+  if (!f) return { range: homeYears(x), len: '' };
+  if (homeIsNow(x)) return { range: `с ${f.m ? MON_S[f.m - 1] + ' ' : ''}${f.y}`, len: '' };
+  if (!t) return { range: String(f.y), len: '' };
+  const same = f.y === t.y;
+  const a = f.m ? MON_S[f.m - 1] + (same ? '' : ' ' + f.y) : String(f.y);
+  const b = t.m ? `${MON_S[t.m - 1]} ${t.y}` : String(t.y);
+  const range = same && !f.m ? String(f.y) : `${a} — ${b}`;
+  let len = '';
+  if (f.m && t.m) { const n = (t.y - f.y) * 12 + t.m - f.m + 1; if (n < 12) len = `${n} ${plural(n, 'месяц', 'месяца', 'месяцев')}`; }
+  if (!len && t.y > f.y) { const n = t.y - f.y; len = `${n} ${plural(n, 'год', 'года', 'лет')}`; }
+  return { range, len };
+}
+const livedWord = (x) => homeIsNow(x) ? 'Живу' : gw('Жили', 'Жил', 'Жила');
+function cityStats(c, x) {
+  return { cp: photos.forCity(c.id, x.name), ts: c.status !== 'wish' ? cityTrips(x) : [], np: c.places.filter(p => p.city === x.name).length };
+}
+// города: последние поездки сверху, без даты — в конце по алфавиту
+const lastTrip = (x) => { const t = cityTrips(x).slice(-1)[0]; return t ? t.y * 13 + (t.m || 0) : -1; };
+function sortedCities(c) { return [...c.cities].sort((a, b) => (b.name === ui.focusCity) - (a.name === ui.focusCity) || lastTrip(b) - lastTrip(a) || a.name.localeCompare(b.name, 'ru')); }
+// касание «+ год и месяц» в плитке — окно дат, остальное — экран города
+const cityTap = (c, x) => (e) => { if (e.target.closest('.need-date')) { haptic(); openCityDates(c, x); return; } openCity(c, x); };
+const datesOrAsk = (c, x, ts, cls = 's') => c.status === 'wish' ? null : ts.length ? h('span', { class: cls }, ts.map(tripShort).join(', ')) : h('span', { class: cls + ' need-date' }, '+ год и месяц');
+
 function countryView(c) {
   edgeBack.init();   // v200: смахивание от левого края закрывает карточку
   const wrap = h('div', { class: 'country-card' });
@@ -3307,29 +3339,25 @@ function countryView(c) {
   } else {
     const d = store.distanceText(c);
     const b = (v, l) => [h('b', null, v), '\u00A0' + l];
-    const items = [];
-    if (c.cities.length) items.push(b(c.cities.length, plural(c.cities.length, 'город', 'города', 'городов')));
-    if (ph.length) items.push(b(ph.length, 'фото'));
-    if (d === 'дом') items.push('здесь ваш дом'); else if (d.includes('км')) items.push(b(d.replace('\u00A0км', ''), 'км от дома'));
-    // v206 (Роман): под шапкой — годы, когда были: годы страны вместе с годами её городов («2006, 2019, 2023»);
-    // годов нет — «Когда вы здесь были?» в тихом акценте, касание — выбор «Когда» (как у города)
+    // v208: строка годов и короткий счёт (города, фото, места) — без «км от дома»
     const ys = allYears(c);
     wrap.append(ys.length ? h('div', { class: 'c-years', 'aria-label': `Когда ${gw('были', 'был', 'была')}: ${ys.join(', ')}` }, ys.join(', '))
       : h('button', { type: 'button', class: 'city-when c-when', onclick: () => { haptic(); countryWhen(c); } }, 'Когда вы здесь были?', h('span', { class: 'go', html: lineSvg('chev', 12, 2.4) })));
+    const items = [];
+    if (c.cities.length) items.push(b(c.cities.length, plural(c.cities.length, 'город', 'города', 'городов')));
+    if (ph.length) items.push(b(ph.length, 'фото'));
+    if (c.places.length) items.push(b(c.places.length, plural(c.places.length, 'место', 'места', 'мест')));
     if (items.length) wrap.append(h('div', { class: 'meta-line' }, items.map((it, i) => [i ? ', ' : '', it])));
   }
 
-  if (ph.length) {
-    wrap.append(heroCover(ph, (p) => p.city));
-  }
+  // v208 (Роман): фото городов в шапке карточки страны не повторяем — они в плитках городов и на экране города
 
   if (c.status !== 'wish') {
     // v200 (Роман): плитки «Впервые — в 2019 году» и «Хочу снова» убраны: годы — у городов («Вена · май 2019»), годы страны — в меню «…»
     // v100: дом из истории домов — строка «Жил здесь 1992–2009» / «Живу здесь с 2010», тап — изменить дом
-    for (const x of homesHere) wrap.append(h('button', { class: 'home-line', onclick: () => openHomeEditor(x) },
-      h('span', { class: 'hl-ico' }, ico('home', 18)),
-      h('span', { class: 't' }, homeLine(x), h('span', { class: 'c' }, ' · ' + x.city)),
-      h('span', { class: 'go', html: svg.chev })));
+    // v208 (Роман, H1): дом — бейдж-пилюля под счётом «Жил в Ереване · февр. — июнь 2023», касание — изменить дом
+    for (const x of homesHere) { const r = homeSpan(x); wrap.append(h('button', { type: 'button', class: 'home-badge', onclick: () => openHomeEditor(x), 'aria-label': `${livedWord(x)} в ${cityIn(x.city) || x.city}, ${r.range}. Изменить` },
+      ico('home', 15, 2.2), h('span', { class: 'hb-t' }, `${livedWord(x)} в ${cityIn(x.city) || x.city}`), h('span', { class: 'hb-d' }, r.range))); }
     // v105: страна рождения — строка «Родился здесь · Ашхабад» со звёздочкой (v106: на глобусе маркера нет), тап — изменить место
     if (store.bornIn(c.id)) wrap.append(h('button', { class: 'home-line born-line', onclick: openBornEditor },
       h('span', { class: 'hl-ico' }, ico('star', 18)),
@@ -3341,29 +3369,28 @@ function countryView(c) {
   if (c.status !== 'wish' || c.cities.length) {
     wrap.append(sec('Города', { act: 'Город', onAct: () => openAdd({ country: c, only: 'city', wish: c.status === 'wish' }) }));
     if (c.cities.length) {
-      const list = h('div', { class: 'list city-list' });
-      for (const x of [...c.cities].sort((a, b) => (b.name === ui.focusCity) - (a.name === ui.focusCity) || a.name.localeCompare(b.name, 'ru'))) {
-        const cp = photos.forCity(c.id, x.name);
-        const input = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: (e) => addPhotosTo(c, x, e.target.files) });
-        // v200: поездки города — «май 2019, август 2023»; касание подписи — окно «Год и месяц»
-        const ts = c.status !== 'wish' ? cityTrips(x) : [];
-        const dates = c.status !== 'wish' ? h('span', { class: 'tdates' + (ts.length ? '' : ' none') }, ts.length ? ts.map(fmtTrip).join(', ') : '+\u00A0год и\u00A0месяц') : null;
-        const subParts = [x.note].filter(Boolean);
-        list.append(h('div', { class: 'rowwrap' + (x.name === ui.focusCity ? ' focus' : '') },
-          // v206 (Роман): кружков-точек слева нет — название с обычного отступа
-          h('div', { class: 'row no-lead' },
-            h('button', { class: 'main', style: 'text-align:left', 'aria-label': x.name + (ts.length ? ', ' + ts.map(fmtTrip).join(', ') : ''), onclick: (e) => { if (dates && dates.contains(e.target)) { haptic(); openCityDates(c, x); return; } openCity(c, x); } },
-              h('div', { class: 't' }, x.name),
-              dates ? h('div', { class: 's' }, dates) : null,
-              subParts.length || cp.length ? h('div', { class: 's' }, subParts.join(', '), cp.length ? h('span', { style: 'display:inline-flex;align-items:center;gap:3px' }, ico('camera', 13), cp.length) : null) : null),
-            input,
-            h('button', { class: 'ibtn', 'aria-label': `Добавить фото: ${x.name}`, onclick: () => input.click() }, ico('camera', 19)),
-            h('button', { class: 'ibtn', 'aria-label': 'Ещё', onclick: () => cityMenu(c, x), html: svg.dots })),
-          cp.length ? h('div', { class: 'city-photos' }, cp.map((p, i) => h('img', { src: photos.thumbURL(p.id), alt: x.name, loading: 'lazy', onclick: () => openViewer(cp, i) }))) : null));
+      // v208 (Роман, K2): плитка — дата-бейдж (месяц над годом последней поездки) на месте значка Настроек (14 px), текст с 54 px;
+      // ниже — «ещё N поездки, N фото, N места»; у города с фото — лента из 4 превью («+N» на последнем) с отступа текста
+      const list = h('div', { class: 'list city-list tile-k2' });
+      for (const x of sortedCities(c)) {
+        const { cp, ts, np } = cityStats(c, x); const t = ts[ts.length - 1];
+        const sub = [ts.length > 1 ? `ещё ${ts.length - 1} ${plural(ts.length - 1, 'поездка', 'поездки', 'поездок')}` : null, cp.length ? `${cp.length} фото` : null, np ? `${np} ${plural(np, 'место', 'места', 'мест')}` : null].filter(Boolean).join(', ');
+        const badge = c.status === 'wish' ? h('span', { class: 'ct-lead ct-ico', html: lineSvg('pin', 20) })
+          : t ? h('span', { class: 'ct-lead ct-date', 'aria-hidden': 'true' }, h('span', { class: 'm' }, t.m ? MON_S[t.m - 1].replace('.', '') : 'год'), h('b', null, `’${String(t.y).slice(2)}`))
+          : h('span', { class: 'ct-lead ct-date none need-date', 'aria-hidden': 'true', html: lineSvg('plus', 16, 2.4) });
+        const strip = cp.length ? h('div', { class: 'ct-strip' }, cp.slice(0, 4).map((p, i) => { const more = i === 3 && cp.length > 4;
+          return h('button', { type: 'button', class: 'ph' + (more ? ' more' : ''), onclick: () => openViewer(cp, i), 'aria-label': more ? `${x.name}: ещё ${cp.length - 3} фото` : `${x.name}, фото ${i + 1}` },
+            h('img', { src: photos.thumbURL(p.id), alt: '', loading: 'lazy' }), more ? h('span', { class: 'mn' }, `+${cp.length - 3}`) : null); })) : null;
+        list.append(h('div', { class: 'rowwrap' + (x.name === ui.focusCity ? ' focus' : '') }, h('div', { class: 'row ct-row' },
+          h('button', { class: 'main', 'data-city': x.name, onclick: cityTap(c, x), 'aria-label': [x.name, ts.length ? ts.map(fmtTrip).join(', ') : null, cp.length ? `${cp.length} фото` : null, np ? `${np} ${plural(np, 'место', 'места', 'мест')}` : null].filter(Boolean).join(', ') },
+            badge,
+            h('span', { class: 'ct-txt' }, h('span', { class: 't' }, x.name), sub ? h('span', { class: 's' }, sub) : (t || c.status === 'wish' ? null : h('span', { class: 's need-date' }, '+ год и месяц')))),
+          h('button', { class: 'ibtn', 'aria-label': 'Ещё', onclick: () => cityMenu(c, x), html: svg.dots })), strip));
       }
       wrap.append(list);
     } else {
-      wrap.append(h('button', { class: 'btn secondary', onclick: () => openAdd({ country: c, only: 'city', wish: c.status === 'wish' }) }, 'Добавить первый город'));
+      // v208: пустое состояние — что это и что будет, затем кнопка
+      wrap.append(h('div', { class: 'c-empty' }, 'Добавьте город, где были: на глобусе появится пин, а здесь — даты и фото.'), h('button', { class: 'btn secondary', onclick: () => openAdd({ country: c, only: 'city', wish: c.status === 'wish' }) }, ico('plus', 16, 2.3), 'Добавить город'));
     }
   }
 
@@ -3420,23 +3447,28 @@ function cityView(c, x) {
   wrap.append(backBtn(back, true));
 
   const cp = photos.forCity(c.id, x.name);
-  const ys = cityTrips(x).map(fmtTrip);   // v200: «май 2019, август 2023»
-  const parts = [flag(c.iso2) + '\u00A0' + c.name];   // v104: страна была подписью у «‹» — теперь первая в строке под названием
-  if (cp.length) parts.push(`${cp.length}\u00A0фото`);
-  if (store.isHome(x)) parts.push('здесь ваш дом');
-  // v204 (Роман: «дата поездки в городе обязательна»): под названием — «май 2019, август 2023» (касание — «Когда были»);
-  // даты нет — заметное приглашение «Когда вы здесь были? ›» в тихом акценте. У города из планов строки нет
-  const yearLine = c.status === 'wish' ? null : ys.length
-    ? h('button', { class: 'city-year', onclick: () => openCityDates(c, x), 'aria-label': `Поездки: ${ys.join(', ')}. Изменить` },
-      h('span', { class: 'y' }, ys.join('\u00A0· ')), h('span', { class: 'go', html: lineSvg('chev', 12, 2.4) }))
+  // v208 эталон: над названием — страна с флагом (касание — назад к стране); даты коротко в одну строку; ниже — число фото
+  const ts = cityTrips(x);
+  const yearLine = c.status === 'wish' ? null : ts.length
+    ? h('button', { class: 'city-year', onclick: () => openCityDates(c, x), 'aria-label': `Поездки: ${ts.map(fmtTrip).join(', ')}. Изменить` },
+      h('span', { class: 'y' }, ts.map(tripShort).join(', ')), h('span', { class: 'go', html: lineSvg('chev', 12, 2.4) }))
     : h('button', { class: 'city-when', onclick: () => openCityDates(c, x) }, 'Когда вы здесь были?', h('span', { class: 'go', html: lineSvg('chev', 12, 2.4) }));
-  wrap.append(h('div', { class: 'city-head' }, h('h2', null, x.name), yearLine, parts.length ? h('div', { class: 'city-meta' }, parts.join(', ')) : null));
+  const meta = [cp.length ? `${cp.length} фото` : null, store.isHome(x) ? 'здесь ваш дом' : null].filter(Boolean).join(', ');
+  wrap.append(h('div', { class: 'city-head' }, h('button', { type: 'button', class: 'city-country', onclick: back, 'aria-label': `${c.name}: назад к стране` }, flagEl(c.iso2, 'l'), h('span', null, c.name)),
+    h('h2', null, x.name), yearLine, meta ? h('div', { class: 'city-meta' }, meta) : null));
+  // v208: даты в одну строку — на узком экране (320 px) уменьшаем шрифт, пока строка не влезет (не меньше 14 px)
+  const yl = yearLine && yearLine.querySelector('.y');
+  if (yl) requestAnimationFrame(() => { if (!yl.isConnected) return;
+    yearLine.style.fontSize = ''; let fs = parseFloat(getComputedStyle(yearLine).fontSize);
+    while (yl.scrollWidth > yl.clientWidth + 1 && fs > 14) { fs -= 1; yearLine.style.fontSize = fs + 'px'; } });
 
   const input = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: (e) => addPhotosTo(c, x, e.target.files) });
   wrap.append(input);
   if (cp.length) {
-    wrap.append(heroCover(cp, () => x.name));
-    wrap.append(h('button', { class: 'photo-slot small', onclick: () => input.click() }, ico('camera', 18), cp.length > 12 ? `Ещё ${cp.length - 12} в просмотре · добавить фото` : 'Добавить ещё фото'));
+    // v208 (Роман, G3): лента — крупные кадры листаются вбок, счётчик «1 / 10» на фото; «+ Добавить фото» — тихой ссылкой
+    const box = heroCover(cp, () => x.name), cnt = h('span', { class: 'g-count', 'aria-hidden': 'true' }, `1 / ${cp.length}`);
+    box.addEventListener('scroll', () => { const f = box.firstElementChild; const w = f ? f.getBoundingClientRect().width + 8 : 1; cnt.textContent = `${Math.min(cp.length, Math.round(box.scrollLeft / w) + 1)} / ${cp.length}`; }, { passive: true });
+    wrap.append(h('div', { class: 'g-lane' }, box, cnt), h('button', { type: 'button', class: 'g-add', onclick: () => input.click() }, ico('plus', 15, 2.3), 'Добавить фото'));
   } else {
     wrap.append(h('button', { class: 'photo-slot', onclick: () => input.click() }, ico('camera', 20), 'Добавить фото'));
   }

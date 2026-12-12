@@ -1672,3 +1672,62 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 
 /* v207 (Роман): шапка карточки страны — флаг и название на одной строке, без региона */
 .ch.ch-top { align-items: center; }
+
+/* ——— v208 (Роман): вкладка «Страна» по эталону d208 — «Сводка», K2 «дата-бейдж», H1 «бейдж», G3 «лента», T1 «строки», V1 */
+
+/* v208: плитка города — отступы как у строк Настроек: значок с 14 px, текст с 54 px */
+.city-list .ct-row { padding: 0 4px 0 14px; gap: 0; min-height: 60px; }
+.city-list .ct-row > .main { display: flex; align-items: center; gap: 12px; padding: 10px 0; text-align: left; min-width: 0; }
+.city-list .ct-lead { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+.city-list .ct-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.city-list .ct-txt .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.city-list .need-date { color: var(--accent-ink) !important; }
+.city-list .ibtn { color: var(--ink-3); }
+.city-list .rowwrap + .rowwrap::before { left: 54px; }
+
+.home-badge { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: 2px 0 6px; padding: 0 12px 0 10px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); font-size: 14px; font-weight: 500; max-width: 100%; }
+.home-badge .hb-d { color: var(--ink-2); font-weight: 400; white-space: nowrap; }
+
+
+.g-lane { position: relative; }
+.g-lane .cover.hero img { height: 260px; }
+.g-count { position: absolute; left: 12px; top: 28px; padding: 3px 9px; border-radius: 11px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.g-add { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; margin-top: 6px; color: var(--accent-ink); font-size: 15px; font-weight: 500; }
+
+.transit-sec .tr-sub { margin-top: 2px; font-size: 13px; color: var(--ink-3); }
+.tr-list { margin-top: 8px; }
+.tr-list .tr-row .s { display: block; }
+.tr-list .tr-row { padding-left: 14px; gap: 12px; }
+.tr-list .tr-row .lead.tr-fl { width: 28px; margin: 0; }
+.tr-list .tr-row + .tr-row::before { left: 54px; }
+.tr-list .lead.tr-fl .flg-l { width: 28px; height: 19px; }
+.tr-list .chev { color: var(--ink-3); display: inline-flex; }
+
+/* v208 V1: «Европа» — как название страны в карточке (28 px, 700), счёт справа по базовой линии: «22» 20 px, «из 58» 13 px */
+.cont-sec .cont-head { margin: 30px 2px 10px; }
+.cont-sec:first-child .cont-head { margin-top: 10px; }
+.cont-sec .cont-top .t, .cont-head .t { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+
+.city-country { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; margin: 0 0 2px; font-size: 15px; color: var(--ink-2); }
+.city-country .flg-l { width: 22px; height: 15px; }
+.city-head .city-year .y { white-space: nowrap; }
+.country-card .c-empty { margin: 0 2px 10px; font-size: 14px; color: var(--ink-3); }
+
+/* v208 K2: дата-бейдж 28 px на месте значка Настроек (с 14 px), месяц над годом; без даты — «+» в акценте */
+.tile-k2 .ct-date { width: 28px; height: 32px; border-radius: 7px; background: var(--night-3); flex-direction: column; gap: 0; line-height: 1; box-shadow: inset 0 0 0 1px var(--line); }
+.tile-k2 .ct-date .m { font-size: 8.5px; font-weight: 600; color: var(--accent-ink); letter-spacing: .02em; }
+.tile-k2 .ct-date b { font-family: var(--display); font-size: 14px; font-weight: 700; margin-top: 2px; color: var(--ink); }
+.tile-k2 .ct-date.none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent-soft); color: var(--accent-ink); }
+.tile-k2 .ct-ico { color: var(--ink-3); }
+/* v208: лента превью у города с фото — с отступа текста (54 px), 4 превью, на последнем «+N» */
+.ct-strip { display: flex; gap: 6px; padding: 0 16px 12px 54px; margin-top: -4px; }
+.ct-strip .ph { position: relative; width: 52px; height: 52px; border-radius: 9px; overflow: hidden; flex: none; padding: 0; }
+.ct-strip img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid rgba(255,255,255,.1); outline-offset: -1px; border-radius: 9px; }
+.ct-strip .mn { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); color: #fff; font-size: 15px; font-weight: 600; }
+.ct-strip .ph:active { opacity: .7; }
+/* v208 H1: бейдж «Жил в Ереване · февр. — июнь 2023» */
+.home-badge .hb-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.home-badge svg { flex: none; }
+/* v208: даты экрана города — одна строка; на узком экране шрифт уменьшается в JS, крайний случай — многоточие */
+.city-head .city-year { max-width: 100%; }
+.city-head .city-year .y { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

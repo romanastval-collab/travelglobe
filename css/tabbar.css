@@ -50,3 +50,7 @@
 /* v198: «+» посередине (.tb-act) — та же ячейка, что у вкладок, но не вкладка: линза на неё не встаёт */
 .tbx .hits .tile, .tbx .hits .tb-act { height: 100%; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 26.5px; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tbx .hits .tile:focus-visible, .tbx .hits .tb-act:focus-visible { outline: 2px solid var(--tb-sel); outline-offset: -4px; }
+/* v208 (Роман, вариант 1 «Контур → заливка»): пока карточка «Добавить» открыта — «+» и подпись акцентные (сразу), обратно — за 0,22 с */
+.tbx .tbr .ti-act { transition: color .22s ease; }
+.tbx .tbr.base .ti-act.on { color: var(--tb-sel); transition-duration: 0s; }
+@media (prefers-reduced-motion: reduce) { .tbx .tbr .ti-act { transition: none; } }

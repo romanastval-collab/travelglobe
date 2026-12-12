@@ -7,9 +7,12 @@
 // Тайминг сверен с tgvid/f_*.png (30 к/с): старт при посадке линзы (≈ 120–150 мс), сжатие ≈ +100 мс, перелёт ≈ +240 мс, покой ≈ +450 мс.
 // Меню строится ОДИН раз; при переключении меняются только состояния (линза, деталь), DOM не перерисовывается.
 // Под CSP без 'unsafe-inline': в разметке нет атрибутов style — стили ставятся через CSSOM (data-st → el.style.cssText).
-// v198: пятый пункт посередине — «+» (Добавить). Это не вкладка, а действие: линза на него не переезжает; при нажатии значок
-// вдавливается и отскакивает пружиной; открывает стеклянную карточку «Добавить» (js/app.js, openAddCard): плюс поворачивается в крестик,
-// квадрат на миг заливается акцентом и от него расходится кольцо; закрытие — крестик обратно в плюс.
+// v198: пятый пункт посередине — «+» (Добавить). Это не вкладка, а действие: линза на него не переезжает; открывает стеклянную
+// карточку «Добавить» (js/app.js, openAddCard).
+// v208 (Роман, вариант 1 «Контур → заливка», прототип plusproto): в покое «+» — контурный круг с плюсом (линия 1,8, как off-значки);
+// палец — значок чуть вдавливается; открытие — круг заливается акцентом от центра и делает «присед-и-отскок», как диск «Стран» (PR.SQ),
+// вырез-плюс «выстреливает» (PR.OB); пока карточка открыта — «+» и подпись «Добавить» акцентные; линза остаётся на вкладке.
+// Закрытие — обратно в белый контур. reduce-motion — только цвет (контур ↔ заливка сразу).
 import { ADD, ADD_KEY } from './navicons.js';
 
 /* ---------- 1. Пружины: масса 1, жёсткость k, демпфирование c; таблица по миллисекундам (шаг 1 мс) ---------- */
@@ -78,15 +81,13 @@ export const ICONS = {
   plans: { n: 'Стреловидный', file: 'plans-6-fill',
     f: u => `<g transform="rotate(45 14 14)"><g class="as"><path class="s0" opacity="0" d="M5 21.5V25.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="s1" opacity="0" d="M23 21.5V25.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g></g>` +
       `<g class="ap"><g transform="rotate(45 14 14)"><path d="${JET}" ${FSw(1.7)}/></g></g>` },
-  // d200: «+» — вариант из navicons.js (ADDV): силуэт с вырезанным плюсом в маске (.ax — вырез, поворачивается в крестик), .ab — тело
-  // (вырез в маске двигается вместе с ним: маска в системе координат тела), .ak — тонкий след акцентом (кольцо, «круг на земле», оттиск)
+  // v208: «+» — плюс в круге (navicons.js, ADD): .pb — тело (двигается), .po/.pp — контур круга и плюса (покой),
+  // .pf — залитый круг с вырезом-плюсом в маске (.pc — вырез, «выстреливает» при открытии)
   add: { n: ADD.n, file: 'add-' + ADD_KEY,
-    f: u => ADD.body
-      ? `<defs>${mask(u, `<g class="ax"><path d="${ADD.plus}" ${K(ADD.cut)}/></g>`)}</defs>` +
-        (ADD_KEY === 'pin' ? `<ellipse class="ak" opacity="0" cx="14" cy="25.4" rx="3" ry="1" fill="none" stroke="currentColor" stroke-width="1.3" data-st="color:var(--tb-sel)"/>`
-          : `<path class="ak" opacity="0" d="${ADD.body}" fill="none" stroke="currentColor" stroke-width="1.3" data-st="color:var(--tb-sel)"/>`) +
-        `<g class="ab"><path d="${ADD.body}" ${F} mask="url(#${u})"/></g>`
-      : `<g class="ab"><g class="ax"><path d="${ADD.plus}" fill="none" stroke="currentColor" stroke-width="${ADD.w}" stroke-linecap="round"/></g></g>` },
+    f: u => `<defs>${mask(u, `<g class="pc"><path d="${ADD.plus}" ${K(ADD.cut)}/></g>`)}</defs>` +
+      `<g class="pb"><circle class="po" cx="14" cy="14" r="9.85" stroke="currentColor" stroke-width="1.8" fill="none"/>` +
+      `<path class="pp" d="${ADD.plus}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>` +
+      `<g class="pf" opacity="0"><path d="${ADD.body}" ${F} mask="url(#${u})"/></g></g>` },
   profile: { n: 'Профиль в круге', file: 'settings-5-fill',
     f: u => `<defs>${mask(u, `<g class="ah"><circle cx="14" cy="10.5" r="4" fill="#000"/></g><g class="aw"><path d="${SHOULDERS}" fill="#000"/></g>`)}</defs><g class="ab"><circle cx="14" cy="14" r="11" ${F} mask="url(#${u})"/></g>` },
 };
@@ -195,74 +196,41 @@ export function iconPulse(el, delay = 0) {
   tween(el, ANIM_MS, delay, u => mv(q, u >= 1 ? ANIM_MS + 1 : u * ANIM_MS));
 }
 
-/* «+» — нажатие и открытие (d200: у каждого варианта значка своё движение, ADDMV).
-   Палец опустился — значок вдавливается (88 %) за 70 мс; отпустил — пружинный отскок. Открытие: вырез-плюс раскручивается в крестик
-   с перелётом (45°, перелёт 16–18 %), тело играет своё (круг — сжатие и тонкое кольцо; сквиркл — оборот на 90°; пин — подскок и посадка с кругом на земле;
-   марка — «штамп»: подъём с наклоном и удар; жирный плюс — поворот с «вдохом»). Закрытие — обратно в плюс, тише и без следа.
-   Профили — опорные точки [мс, значение] со smoothstep (как MOVES). reduce-motion — без движения: крестик/плюс сразу. */
-const ADD_MS = 560;
+/* «+» — нажатие и открытие (v208, вариант 1 «Контур → заливка»).
+   Палец опустился — значок вдавливается (90 %) за 90 мс; отпустил — возвращается за 140 мс. Открытие: заливка растёт от центра
+   (0,4 → 1, 260 мс), контур гаснет; тело делает «присед-и-отскок» диска «Стран» (PR.SQ, опора — низ круга), вырез-плюс — PR.OB.
+   Закрытие — заливка уходит за 200 мс, значок снова белый контур. reduce-motion — только смена контур ↔ заливка и цвета. */
+const easeOut = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 function addParts(el) { const c = {}; return s => c[s] || (c[s] = qa(el, s)); }
-const [AOX, AOY] = ADD.o;
-function addScale(q, v) { setT(q('.ab'), v ? T(AOX, AOY, { sx: 1 - .12 * v, sy: 1 - .12 * v }) : ''); }
-const addRot = (q, r) => setT(q('.ax'), Math.abs(r) < 1e-3 ? '' : T(AOX, AOY, { r }));
-const ak = (q, op, tr) => { q('.ak').forEach(e => e.setAttribute('opacity', f3(op))); setT(q('.ak'), tr || ''); };
-// a — сколько мс досжимать (палец не успел вдавить), r0 → r1 — поворот выреза; open — открытие (со следом) или закрытие
-const ADDMV = {
-  circle(q, t, { a, p0, r0, r1, open }) {
-    const sc = prof([[0, -p0], [a, -1], [a + 150, .3], [a + 260, -.07], [a + 350, 0]], t);
-    setT(q('.ab'), T(14, 14, { sx: 1 + .12 * sc, sy: 1 + .12 * sc }));
-    addRot(q, r0 + (r1 - r0) * prof([[0, 0], [a, 0], [a + 200, 1.16], [a + 310, .95], [a + 400, 1]], t));
-    const w = open ? Math.max(0, Math.min(1, (t - a) / 420)) : 0, we = 1 - Math.pow(1 - w, 3);
-    ak(q, w > 0 && w < 1 ? .4 * (1 - w) * Math.min(1, w * 6) : 0, w > 0 ? T(14, 14, { sx: 1 + .32 * we, sy: 1 + .32 * we }) : '');
-  },
-  squircle(q, t, { a, p0, r0, r1, open }) {
-    const sc = prof([[0, -p0], [a, -1], [a + 150, .25], [a + 260, -.06], [a + 350, 0]], t);
-    const turn = prof([[0, 0], [a, 0], [a + 230, 1.08], [a + 340, .98], [a + 430, 1]], t);   // тело делает четверть оборота
-    const body = (open ? 90 : -90) * turn;
-    setT(q('.ab'), T(14, 14, { r: body, sx: 1 + .12 * sc, sy: 1 + .12 * sc }));   // вырез в маске тела — крутится вместе с ним
-    addRot(q, r0 + (r1 - r0) * turn);
-  },
-  pin(q, t, { a, p0, r0, r1, open }) {
-    const k = open ? 1 : .45;
-    const lift = prof([[0, 0], [a, 0], [a + 120, 1], [a + 220, 0]], t);                            // вверх и вниз
-    const land = prof([[0, -p0 * .5], [a, -.5], [a + 120, .35], [a + 220, -1], [a + 320, .3], [a + 420, -.08], [a + 480, 0]], t);   // < 0 — приплюснут
-    setT(q('.ab'), T(14, 25, { y: -3.4 * k * lift, sx: 1 - .1 * land * k, sy: 1 + .14 * land * k }));
-    addRot(q, r0 + (r1 - r0) * prof([[0, 0], [a, 0], [a + 180, 1.1], [a + 300, .97], [a + 380, 1]], t));
-    const w = open ? Math.max(0, Math.min(1, (t - a - 210) / 360)) : 0, we = 1 - Math.pow(1 - w, 3);   // круг на земле при посадке
-    ak(q, w > 0 && w < 1 ? .7 * (1 - w) : 0, w > 0 ? T(14, 25.4, { sx: 1 + 1.4 * we, sy: 1 + 1.4 * we }) : '');
-  },
-  stamp(q, t, { a, p0, r0, r1, open }) {
-    const k = open ? 1 : .4;
-    const up = prof([[0, -p0], [a, 0], [a + 130, 1], [a + 200, -1.1], [a + 290, .25], [a + 380, -.06], [a + 440, 0]], t);   // подъём → удар
-    const tilt = prof([[0, 0], [a, 0], [a + 130, 1], [a + 210, -.25], [a + 320, .06], [a + 400, 0]], t);
-    setT(q('.ab'), T(14, 14, { r: -9 * tilt * k, sx: 1 + .1 * up * k, sy: 1 + .1 * up * k }));
-    addRot(q, r0 + (r1 - r0) * prof([[0, 0], [a, 0], [a + 170, 1.08], [a + 290, .98], [a + 360, 1]], t));
-    const w = open ? Math.max(0, Math.min(1, (t - a - 190) / 380)) : 0, we = 1 - Math.pow(1 - w, 3);   // оттиск при ударе
-    ak(q, w > 0 && w < 1 ? .6 * (1 - w) : 0, w > 0 ? T(14, 14, { sx: 1 + .26 * we, sy: 1 + .26 * we }) : '');
-  },
-  bold(q, t, { a, p0, r0, r1 }) {
-    const turn = prof([[0, 0], [a, 0], [a + 220, 1.18], [a + 330, .95], [a + 420, 1]], t);
-    const dip = prof([[0, p0], [a, 1], [a + 140, .6], [a + 260, -.12], [a + 360, 0]], t);   // «вдох»: сжался и раскрылся
-    setT(q('.ab'), T(14, 14, { sx: 1 - .16 * dip, sy: 1 - .16 * dip }));
-    addRot(q, r0 + (r1 - r0) * turn);
-  },
-};
+// у заливки и у движения свои «владельцы» (элементы внутри значка): остановка одного не трогает другое
+const ownF = el => el.querySelector('.po'), ownM = el => el.querySelector('.pp');
+function addFillSet(q, f) {
+  q('.po').forEach(e => e.setAttribute('opacity', f3(1 - f)));
+  q('.pp').forEach(e => e.setAttribute('opacity', f3(Math.max(0, Math.min(1, 1 - f * 1.6)))));
+  q('.pf').forEach(e => { e.setAttribute('opacity', f3(Math.max(0, Math.min(1, f * 1.4)))); setT([e], f >= 1 || f <= 0 ? '' : T(14, 14, { sx: .4 + .6 * f, sy: .4 + .6 * f })); });
+}
+function addFill(el, on, instant) {
+  const q = addParts(el), from = el._f || 0, to = on ? 1 : 0; stopOwner(ownF(el));
+  if (instant || RM.matches) { el._f = to; addFillSet(q, to); return; }
+  const r = tween(ownF(el), on ? 260 : 200, 0, u => { const e = on ? easeOut(u) : u * u * (3 - 2 * u); el._f = from + (to - from) * e; addFillSet(q, el._f); });
+  r.silent = true;
+}
+function addColor(el, on) { const cell = el.closest('.ti-act'); if (cell) cell.classList.toggle('on', !!on); }
 export function addPress(el, down) {
   if (!el || RM.matches) return;
   const q = addParts(el), from = el._p || 0, to = down ? 1 : 0; if (from === to) return;
-  stopOwner(el);
-  tween(el, down ? 70 : 160, 0, u => { const e = down ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u); el._p = from + (to - from) * e; addScale(q, el._p); });
+  stopOwner(ownM(el));
+  const r = tween(ownM(el), down ? 90 : 140, 0, u => { el._p = from + (to - from) * easeOut(u); setT(q('.pb'), el._p ? T(14, 14, { sx: 1 - .1 * el._p, sy: 1 - .1 * el._p }) : ''); });
+  r.silent = true;
 }
 export function addPulse(el, open = true, instant = false) {
   if (!el) return;
-  const p0 = el._p || 0; stopOwner(el); el._p = 0;
-  const q = addParts(el), r0 = el._r || 0, r1 = open ? 45 : 0; el._r = r1;   // ровно в крестик: поворот дальше 90° на миг снова показывает плюс — читается как мигание
-  if (instant || RM.matches) { addScale(q, 0); addRot(q, r1); ak(q, 0); return; }
-  const mv = ADDMV[ADD_KEY], a = 70 * (1 - p0);
-  tween(el, ADD_MS, 0, u => {
-    if (u >= 1) { addScale(q, 0); addRot(q, r1); ak(q, 0); return; }
-    mv(q, u * ADD_MS, { a, p0, r0, r1, open });
-  });
+  const q = addParts(el); addColor(el, open); addFill(el, open, instant);
+  stopOwner(ownM(el)); el._p = 0; setT(q('.pb'), ''); setT(q('.pc'), '');
+  if (!open || instant || RM.matches) return;
+  const r = tween(ownM(el), ANIM_MS, 0, u => { const t = u >= 1 ? ANIM_MS + 1 : u * ANIM_MS, sq = prof(PR.SQ, t), ob = prof(PR.OB, t - 40);
+    setT(q('.pb'), u >= 1 ? '' : T(14, 25, { sx: 1 - .09 * sq, sy: 1 + .14 * sq })); setT(q('.pc'), u >= 1 ? '' : T(14, 14, { sx: 1 + .2 * ob, sy: 1 + .2 * ob })); });
+  r.silent = true;
 }
 
 /* ---------- 4. Живое меню: капсула + общая линза ----------
@@ -419,7 +387,7 @@ export function mountTabbar(el, opts) {
     layout: rest,
     /** кнопка-действие (для фокуса после «Отмены» и т. п.) */
     get action() { return actBtn; },
-    /** «+» открыт (крестик) или закрыт (плюс): значок играет нажатие и поворот; opt.instant — сразу, без движения */
+    /** «+» открыт (залит акцентом) или закрыт (белый контур); opt.instant — сразу, без движения */
     actOpen(on, opt = {}) { if (!actBtn) return; on = !!on; const same = on === actIsOpen; actIsOpen = on; actBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
       if (same && !opt.instant) { actIcs().forEach(ic => addPress(ic, false)); return; } actIcs().forEach(ic => addPulse(ic, on, !!opt.instant)); },
     get isActOpen() { return actIsOpen; },
@@ -427,7 +395,7 @@ export function mountTabbar(el, opts) {
   hits.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || RM.matches) return;
     if (b === actBtn) { actIcs().forEach(ic => addPress(ic, true)); return; }   // «+»: линза не трогается, значок вдавливается
     L.press = { t0: now(), up: true, g0: 0 }; kick(); });
-  if (actBtn) ['pointercancel', 'pointerleave'].forEach(ev => actBtn.addEventListener(ev, () => actIcs().forEach(ic => addPress(ic, false))));
+  if (actBtn) ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => actBtn.addEventListener(ev, () => actIcs().forEach(ic => addPress(ic, false))));
   ['pointercancel', 'pointerleave'].forEach(ev => hits.addEventListener(ev, () => { if (L.press && L.press.up && !L.active) { const g = Math.min(0.5, 0.5 * (1 - Math.exp(-((now() - L.press.t0) / SPD) / 45))); L.press = { t0: now(), up: false, g0: g }; kick(); } }));
   addEventListener('resize', rest);
   if (typeof ResizeObserver === 'function') new ResizeObserver(rest).observe(el);
