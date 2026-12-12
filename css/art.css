@@ -1,22 +1,33 @@
 /* v191 — шторки «Паспорт» (вариант арт-директора d190 с правками Романа) для «Стран», «Пути», «Планов». Только тёмная тема.
-   Одна идея на всю систему: ПЕРФОРАЦИЯ, как у паспорта и «Итогов» (cards.js). Континент — страница паспорта: шапка, линия
-   пробитых дырочек, ниже штампы-флаги с годом; «Путь» — такая же страница: плеер, перфорация, лента лет; «Планы» — посадочные талоны.
+   v196 (Роман): перфорации (дырочек) в шторках больше нет нигде. Континент — страница: шапка, ниже флаги; «Путь» — такая же
+   страница: плеер и лента лет; «Планы» — строки списка.
    Тона — MAPT (cards.js): фон — ночь «Настроек», страницы — суша карты, кромка — 7 % белого.
-   Правки Романа (12.12): числа — одним светлым цветом (ink), не крупнее заголовка блока; флаги — один формат (холст flagEl, .flc),
+   Правки Романа (12.12): числа — одним светлым цветом (ink), не крупнее заголовка блока; флаги — один формат (картинка 3:2, flagEl, .flg),
    без наклона; кнопки плеера — как «+» в шапке; «+» в советах — мягкая плашка, как «+ Страны». */
 html:not([data-theme]) {
   --pg: #161A24;          /* страница: между MAPT.sea и MAPT.land */
   --pg-2: #222838;        /* талон / штамп: MAPT.land2 */
   --pg-edge: rgba(242,244,248,.07);
-  --hole: var(--night-0); /* дырочки «пробиты» до фона шторки */
 }
 html:not([data-theme]) #sheet { box-shadow: inset 0 1px 0 var(--pg-edge), 0 -24px 48px rgba(0,0,0,.6); }
 
-/* ——— флаг одного формата: прямоугольник со скруглением (холст, флаг «с обрезкой») */
-.flc { display: block; flex: none; border-radius: 4px; box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
-.flc-m { width: 36px; height: 26px; }
-.flc-s { width: 30px; height: 22px; }
-.flc-xs { width: 22px; height: 16px; border-radius: 3px; }
+/* ——— v196: флаг одного формата — картинка 3:2 целиком (img/flags, country-flag-icons, MIT): прямоугольник фиксированного
+   размера, без обрезки (object-fit: fill — пропорция уже 3:2), скругление, тонкий кант поверх флага и лёгкая тень, без глянца.
+   l 48×32 — сетка «Стран» и шапки карточек; m 27×18 — строки списков и плитки; s 21×14 — флаг внутри строки текста */
+.flg { position: relative; display: block; flex: none; width: 27px; height: 18px; border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.flg > img { display: block; width: 100%; height: 100%; object-fit: fill; border-radius: inherit; }
+.flg::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); pointer-events: none; }
+html[data-theme] .flg { box-shadow: 0 1px 2px rgba(20,30,60,.2); }
+html[data-theme] .flg::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.flg-l { width: 48px; height: 32px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.flg-s { width: 21px; height: 14px; }
+/* узкий экран (320): 5 флагов в ряд с воздухом — сетка «Стран» 42×28 (у всех одинаково) */
+@media (max-width: 359px) { .flag-grid .flg-l { width: 42px; height: 28px; } }
+.yr-row .cs .flg, .p5-sub .flg, .lbl .flg, .ct-c .flg { display: inline-block; vertical-align: -3px; }
+.yr-row .cs .flg { margin-right: 7px; }
+.p5-sub .flg, .lbl .flg, .ct-c .flg { vertical-align: -2px; }
+.row .lead:has(> .flg-m) { width: 30px; }
+.ch > .flg, .wc-head > .flg { margin-top: 4px; }
 
 /* ——— страницы: блоки — «страницы паспорта» */
 html:not([data-theme]) .cont-block,
@@ -36,17 +47,8 @@ html:not([data-theme]) .art-n { display: inline-flex; align-items: baseline; gap
 html:not([data-theme]) .art-n b { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
 html:not([data-theme]) .cont-head.empty .art-n { opacity: .6; }
 
-/* ——— перфорация: дырочки и полукруглые вырезы по краям, как над корешком паспорта */
-html:not([data-theme]) .perf { position: relative; height: 14px; margin: 12px -14px 14px -16px;
-  background: radial-gradient(circle, var(--hole) 2.4px, transparent 2.9px) 50% 50% / 11px 14px repeat-x; background-origin: content-box; padding: 0 14px; }
-html:not([data-theme]) .perf::before,
-html:not([data-theme]) .perf::after { content: ''; position: absolute; top: -1px; width: 16px; height: 16px; border-radius: 50%; background: var(--hole); box-shadow: inset 0 0 0 1px var(--pg-edge); }
-html:not([data-theme]) .perf::before { left: -8px; }
-html:not([data-theme]) .perf::after { right: -8px; }
-
-/* ——— v193 (Роман): «Страны» — просто флаги (холст flagEl flc-l 44×31, ровный прямоугольник со скруглением) прямо на карточке:
+/* ——— v193 (Роман): «Страны» — просто флаги (v196: картинка flagEl flg-l 48×32, у всех один размер) прямо на карточке:
    без плитки, без пунктирной рамки-штампа и без года; сетка 5 в ряд, касание — вся ячейка (высота 48) */
-.flc-l { width: 44px; height: 31px; border-radius: 5px; }
 html:not([data-theme]) .cont-block > .flag-grid { margin-top: 12px; }
 html:not([data-theme]) .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 6px; margin: 0; }
 html:not([data-theme]) .flag-grid button { display: grid; place-items: center; min-height: 48px; padding: 0; border-radius: 10px; background: none; outline: 0; box-shadow: none; }
@@ -54,11 +56,11 @@ html:not([data-theme]) .flag-grid button:active { transform: scale(.92); backgro
 html:not([data-theme]) .flag-grid button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 html:not([data-theme]) .flag-grid .fl { font-size: 32px; line-height: 32px; }
 
-/* ——— «Путь»: одна страница, как континент — плеер, перфорация, лента лет */
+/* ——— «Путь»: одна страница, как континент — плеер и лента лет */
 html:not([data-theme]) .path-block.p5a { padding: 0 0 8px; }
 html:not([data-theme]) .p5a .p5-head { background: var(--pg); box-shadow: none; margin: 0; padding: 14px 14px 0 16px; border-radius: 18px 18px 0 0; }
-/* v193: перфорация — внутри липкой шапки (видна под плеером и при прокрутке ленты); подписи шкалы — над ней */
-html:not([data-theme]) .p5a .p5-head .perf { margin: 0 -14px 0 -16px; }
+/* v196: перфорации нет — липкая шапка с отступом снизу и тонкой линией; подписи шкалы — над ним */
+html:not([data-theme]) .p5a .p5-head { padding-bottom: 14px; box-shadow: 0 1px 0 var(--pg-edge); }
 html:not([data-theme]) .p5a .p5-head > .p5-ends { bottom: 20px; }
 html:not([data-theme]) .p5a .ribbon { padding-top: 6px; }
 /* ▶ — ровно как «+» в шапке: круг 44, заливка действия, та же тень, значок 26; ⏮ — тот же круг 44, спокойный: тёмный, значок светлый */
@@ -80,7 +82,6 @@ html:not([data-theme]) .p5a .yr-row.moved { grid-template-columns: 62px minmax(0
 html:not([data-theme]) .p5a .yr-row .y { font-size: 19px; line-height: 26px; color: var(--ink); padding-left: 10px; }
 html:not([data-theme]) .p5a .yr-row::before { background: var(--pg-2); box-shadow: inset 3px 0 0 var(--accent-ink); }
 html:not([data-theme]) .yr-row .cs { font-size: 15px; line-height: 26px; }
-html:not([data-theme]) .yr-row .cs .flc { display: inline-block; vertical-align: -3px; margin-right: 7px; }
 html:not([data-theme]) .yr-row.moved .lv { color: var(--accent-ink); }
 
 /* ——— «Планы»: посадочные талоны */
@@ -129,7 +130,6 @@ body.pfloat #sheet { opacity: 0; visibility: hidden; pointer-events: none; trans
 body:not(.pfloat) #pfloat { display: none; }
 #pfloat.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #pfloat .p5-head { position: relative; margin: 0; padding: 12px 12px 0 16px; border-radius: 22px; }
-#pfloat .perf { display: none; }
 #pfloat .p5-ends { bottom: 6px; }
 #pfloat .p5-ttl { font-size: 24px; color: var(--ink); }
 #pfloat .p5-knob { transform: scale(1); }
@@ -152,7 +152,6 @@ body:not(.pfloat) #pfloat { display: none; }
 .dv-extc .dv-sqt { aspect-ratio: auto; min-height: 0; padding: 10px 12px 11px; }
 .dv-extc .dv-sqt .c { font-size: 12px; line-height: 16px; }
 .dv-extc .dv-sqt .fn2 { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; }
-.dv-extc .dv-sqt .fn2 .flc { flex: none; }
 .dv-extc .dv-sqt .nm { margin: 0; font-size: 16px; line-height: 22px; }
 .dv-extc .dv-sqt .s { margin-top: 3px; font-size: 12.5px; line-height: 16px; }
 
@@ -175,3 +174,33 @@ body:not(.pfloat) #pfloat { display: none; }
   html:not([data-theme]) .p5a .yr-row.moved { grid-template-columns: 56px minmax(0, 1fr) 20px; }
   html:not([data-theme]) .p5a .yr-row .y { font-size: 18px; padding-left: 8px; }
 }
+
+/* ——— d195 B (UX): «Одна строка на всё» — обе карточки собраны из одинаковых строк (как список в «Настройках»):
+   флаг 30×22 слева, название 16, одна подсказка, км — один столбец справа. Линии между строками от текста, не от края */
+html:not([data-theme]) #wish-sec ~ .list.ux-list, html:not([data-theme]) .ideas-a .ia-card .list.ux-list { display: block; margin: 0 -12px -12px -16px; padding: 0; border: 0; border-top: 1px solid var(--pg-edge); border-radius: 0 0 18px 18px; background: none; box-shadow: none; }
+.ux-list .row { min-height: 60px; padding: 0 14px 0 16px; gap: 12px; }
+.ux-list .row + .row::before { left: 80px; background: var(--pg-edge); }
+.ux-list .row:active { background: var(--night-4); }
+html:not([data-theme]) .ux-list .row .lead { width: 30px; }
+.ux-list .row .main { padding: 10px 0; }
+.ux-list .row .t { font-size: 16px; line-height: 21px; font-weight: 600; color: var(--ink); }
+.ux-list .row .s { font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.ux-list .row .s .pick { color: var(--accent-ink); font-weight: 600; }
+.ux-km { flex: none; min-width: 62px; text-align: right; font-size: 14px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.ux-plus { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); }
+/* «Добавить ещё» — последняя строка того же списка: пунктирное место под флаг, текст — тихий акцент */
+.ux-list .ux-more { min-height: 52px; color: var(--accent-ink); font-size: 15px; font-weight: 600; }
+/* v196: «Добавить ещё» — без пунктирной рамки: «+» цвета акцента на месте флага */
+.ux-more .lead { color: var(--accent-ink); }
+/* v196 (Роман: B + метка из A): тонкая вертикальная метка слева у флага. «Хочу поехать» — сплошная линия акцента с точками,
+   «Популярные направления» — пунктир с пустыми кружками («можно и сюда»). Линия идёт от первой строки до последней */
+.ux-mk { position: relative; align-self: stretch; flex: none; width: 10px; }
+.ux-mk::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--accent-ink); opacity: .45; }
+.ux-list > :first-child .ux-mk::before { top: 50%; }
+.ux-list > :last-child .ux-mk::before { bottom: 50%; }
+.ux-mk::after { content: ''; position: absolute; left: 1px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--accent-ink); box-shadow: 0 0 0 3px var(--pg, var(--night-2)); }
+.ux-more .ux-mk::before { background: repeating-linear-gradient(var(--accent-ink) 0 3px, transparent 3px 7px); }
+.ux-more .ux-mk::after { background: var(--pg, var(--night-2)); box-shadow: inset 0 0 0 2px var(--accent-ink), 0 0 0 3px var(--pg, var(--night-2)); }
+.ia-row .ux-mk::before { background: repeating-linear-gradient(var(--ink-3) 0 3px, transparent 3px 7px); opacity: .8; }
+.ia-row .ux-mk::after { background: var(--pg, var(--night-2)); box-shadow: inset 0 0 0 1.5px var(--ink-3), 0 0 0 3px var(--pg, var(--night-2)); }
+.ux-chev { flex: none; display: grid; place-items: center; width: 30px; color: var(--ink-3); opacity: .7; }

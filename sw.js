@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v195';
+const VERSION = 'world-v196';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -18,6 +18,10 @@ const MEDIA_SHELL = ['img/earth-day-marble.webp', 'img/earth-night.jpg', 'img/ea
 // по требованию (нужны редко: «Поделиться», старые превью) — кладутся в тот же постоянный кэш при первом обращении
 const MEDIA_LAZY = ['img/earth-day.jpg', 'img/earth-water.png', 'img/prev-night.webp', 'img/prev-day.webp', 'img/prev-scheme.webp'];
 const isMedia = (p) => [...MEDIA_SHELL, ...MEDIA_LAZY].some(u => p.endsWith('/' + u));
+// v196: флаги шторок (img/flags/xx.webp, 250 шт., ~0,2 МБ) — свой постоянный кэш, кладутся по запросу (без 250 запросов при установке).
+// MEDIA не переименовывать: иначе перекачка 5,7 МБ. Поменялись картинки флагов — поднять FLAGS (world-flags-N)
+const FLAGS = 'world-flags-1';
+const isFlag = (p) => /\/img\/flags\/[a-z]{2}\.webp$/.test(p);
 
 self.addEventListener('install', e => {
   // код ставится целиком, одним набором файлов своей версии; тяжёлое докачивается в постоянный кэш, только если его там нет
@@ -27,7 +31,7 @@ self.addEventListener('install', e => {
   ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== MEDIA).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== MEDIA && k !== FLAGS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -35,6 +39,10 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     // страница — из кэша своей версии; сеть — только если кэша ещё нет (первый запуск)
     e.respondWith(caches.match('index.html', { cacheName: VERSION }).then(hit => hit || fetch(req)));
+    return;
+  }
+  if (isFlag(url.pathname)) {
+    e.respondWith(caches.open(FLAGS).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
   if (isMedia(url.pathname)) {

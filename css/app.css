@@ -1528,3 +1528,23 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .dv-tl .big { margin-top: 4px; font-size: 20px; line-height: 1.25; }
 .dv-tl { min-height: 86px; }              /* как плитки «Крайних точек» */
 .dv-tl .big { line-height: 20px; }
+
+/* d195r B */
+.dv-sub { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 8px; padding-top: 14px; box-shadow: inset 0 1px 0 var(--line); font-size: 15px; font-weight: 600; color: var(--ink); }
+.dv-gap { margin-top: 14px; }
+.dv-svg .bar.nw { fill: var(--accent); }
+.dv-svg .bar.rp { fill: #5E6679; }
+.dv-svg .col.on .bar.rp { fill: #8A92A6; }
+.dv-svg .col.on .bar.nw { fill: var(--accent-ink); }
+.dv-legend { justify-content: flex-start; gap: 4px 16px; }
+.dv-sw { display: block; flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.dv-sw.nw { background: var(--accent); } .dv-sw.rp { background: #5E6679; }
+/* v196 (Роман): все плитки «Рекордов» — сетка 2 в ряд, одного размера 86 px, последняя нечётная не растягивается */
+.dv-tls, .dv-extc .dv-sq { grid-auto-rows: 86px; }
+.dv-tl, .dv-extc .dv-sqt { box-sizing: border-box; height: 86px; min-height: 0; overflow: hidden; }
+.dv-tl .fn .flg { align-self: center; }
+/* v196: выбранный столбик заметнее — остальные приглушены, над выбранным — число */
+.dv-tr .col { transition: opacity .2s var(--ease); }
+.dv-tr .col:not(.on) { opacity: .42; }
+.dv-tr .mk { font-size: 11px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.dv-my .dv-sts { margin-bottom: 2px; }
