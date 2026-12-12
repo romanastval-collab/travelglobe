@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '206';
+const VERSION = '207';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3272,7 +3272,7 @@ function countryView(c) {
   wrap.append(backBtn(closeCountry, true));
   wrap.append(h('div', { class: 'ch ch-top' },
     flagEl(c.iso2, 'l'),
-    h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name), h('div', { class: 's' }, c.region || CONTINENTS[c.continent]))));
+    h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name))));   // v207 (Роман): без региона, флаг и название в одну строку
 
   const keys = Object.keys(STATUS), idx = keys.indexOf(c.status);
   const thumb = h('span', { class: 'thumb', style: `transform:translateX(${idx * 100}%)` });

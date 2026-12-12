@@ -1669,3 +1669,6 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 /* флаги континента — 5 колонок по краям строки: первый флаг под началом названия, последний — под «из 58» */
 #sheet-body .cont-sec .flag-grid { grid-template-columns: repeat(5, 52px); justify-content: space-between; margin: 0 -4px; }
 @media (max-width: 359px) { #sheet-body .cont-sec .flag-grid { grid-template-columns: repeat(5, 46px); margin: 0 -4px; } }
+
+/* v207 (Роман): шапка карточки страны — флаг и название на одной строке, без региона */
+.ch.ch-top { align-items: center; }
