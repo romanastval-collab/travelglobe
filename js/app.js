@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '199';
+const VERSION = '200';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2471,9 +2471,7 @@ function globeLayout(v) {
   if (lookUI.h) { const t2 = sheet.sat + 10, av = Math.max(120, H - lookUI.h - t2); return { cx: W / 2, cy: t2 + av / 2, baseR: Math.min(W * 0.46, av * 0.45), avail: av }; }
   const sheetTop = H - Math.max(sheet.barZone || 0, Math.min(v, sheet.snaps.mid));
   const avail = Math.max(120, sheetTop - top);
-  // d199 B: шар на 15 % крупнее; верхний край на прежнем месте, низ уходит под шторку, по бокам почти до края
-  const r0 = Math.min(W * 0.46, avail * 0.44), R = r0 * 1.15;
-  return { cx: W / 2, cy: top + avail / 2 + (R - r0), baseR: R, avail };
+  return { cx: W / 2, cy: top + avail / 2, baseR: Math.min(W * 0.46, avail * 0.44), avail };
 }
 let introLayout = null;     // на заставке глобус большой и низко, как горизонт
 function applyGlobeLayout() {
