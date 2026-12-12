@@ -7,12 +7,14 @@
 // Тайминг сверен с tgvid/f_*.png (30 к/с): старт при посадке линзы (≈ 120–150 мс), сжатие ≈ +100 мс, перелёт ≈ +240 мс, покой ≈ +450 мс.
 // Меню строится ОДИН раз; при переключении меняются только состояния (линза, деталь), DOM не перерисовывается.
 // Под CSP без 'unsafe-inline': в разметке нет атрибутов style — стили ставятся через CSSOM (data-st → el.style.cssText).
-// v198: пятый пункт посередине — «+» (Добавить). Это не вкладка, а действие: линза на него не переезжает; открывает стеклянную
+// v198: пятый пункт посередине — «+» (Добавить). Это не вкладка, а действие (номер вкладки не занимает); открывает стеклянную
 // карточку «Добавить» (js/app.js, openAddCard).
-// v208 (Роман, вариант 1 «Контур → заливка», прототип plusproto): в покое «+» — контурный круг с плюсом (линия 1,8, как off-значки);
-// палец — значок чуть вдавливается; открытие — круг заливается акцентом от центра и делает «присед-и-отскок», как диск «Стран» (PR.SQ),
-// вырез-плюс «выстреливает» (PR.OB); пока карточка открыта — «+» и подпись «Добавить» акцентные; линза остаётся на вкладке.
-// Закрытие — обратно в белый контур. reduce-motion — только цвет (контур ↔ заливка сразу).
+// v209 = d213 (Роман о v208: «чёрный овал должен наезжать на +», «+ ровно такая же иконка», «подпрыгивание плохо»; прототип plusproto2):
+// «+» — залитый круг с вырезанным плюсом (как диски «Стран» и «Настроек»), в обоих слоях: белый снаружи линзы, акцент — внутри.
+// Касание «+» — линза переезжает на него ТЕМ ЖЕ движением, что на вкладку (пружина lens, капля → плашка); когда садится —
+// значок играет своё движение — v209 (Роман выбрал вариант 1 «Поворот»): четверть оборота плюса пружиной. Пока карточка открыта — плашка на «+»; закрыли — плашка
+// возвращается на текущую вкладку (значок вкладки при этом не играет: это не новый выбор). Тап по вкладке при открытой
+// карточке — линза летит с «+» прямо на эту вкладку. reduce-motion — линза переставляется сразу, значок не движется.
 import { ADD, ADD_KEY } from './navicons.js';
 
 /* ---------- 1. Пружины: масса 1, жёсткость k, демпфирование c; таблица по миллисекундам (шаг 1 мс) ---------- */
@@ -81,13 +83,11 @@ export const ICONS = {
   plans: { n: 'Стреловидный', file: 'plans-6-fill',
     f: u => `<g transform="rotate(45 14 14)"><g class="as"><path class="s0" opacity="0" d="M5 21.5V25.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="s1" opacity="0" d="M23 21.5V25.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g></g>` +
       `<g class="ap"><g transform="rotate(45 14 14)"><path d="${JET}" ${FSw(1.7)}/></g></g>` },
-  // v208: «+» — плюс в круге (navicons.js, ADD): .pb — тело (двигается), .po/.pp — контур круга и плюса (покой),
-  // .pf — залитый круг с вырезом-плюсом в маске (.pc — вырез, «выстреливает» при открытии)
+  // v209: «+» — залитый круг ⌀ 21,5 с вырезом-плюсом 2,7 (navicons.js, ADD), как у остальных: силуэт в маске, без контура.
+  // Части для движения: .ab — тело (приседает), в маске .pc — вырез-плюс (поворачивается)
   add: { n: ADD.n, file: 'add-' + ADD_KEY,
     f: u => `<defs>${mask(u, `<g class="pc"><path d="${ADD.plus}" ${K(ADD.cut)}/></g>`)}</defs>` +
-      `<g class="pb"><circle class="po" cx="14" cy="14" r="9.85" stroke="currentColor" stroke-width="1.8" fill="none"/>` +
-      `<path class="pp" d="${ADD.plus}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>` +
-      `<g class="pf" opacity="0"><path d="${ADD.body}" ${F} mask="url(#${u})"/></g></g>` },
+      `<g class="ab"><path d="${ADD.body}" ${F} mask="url(#${u})"/></g>` },
   profile: { n: 'Профиль в круге', file: 'settings-5-fill',
     f: u => `<defs>${mask(u, `<g class="ah"><circle cx="14" cy="10.5" r="4" fill="#000"/></g><g class="aw"><path d="${SHOULDERS}" fill="#000"/></g>`)}</defs><g class="ab"><circle cx="14" cy="14" r="11" ${F} mask="url(#${u})"/></g>` },
 };
@@ -114,7 +114,16 @@ const f3 = n => (Math.abs(n) < 1e-4 ? 0 : Math.round(n * 1000) / 1000);
 const T = (ox, oy, { x = 0, y = 0, r = 0, sx = 1, sy = 1 } = {}) =>
   (x || y ? `translate(${f3(x)} ${f3(y)}) ` : '') + `translate(${ox} ${oy})` + (r ? ` rotate(${f3(r)})` : '') + (sx !== 1 || sy !== 1 ? ` scale(${f3(sx)} ${f3(sy)})` : '') + ` translate(${-ox} ${-oy})`;
 const setT = (els, v) => els.forEach(e => e.setAttribute('transform', v));
+/* v209: движение «+» — вариант 1 «Поворот» (Роман, прототип plusproto2): ≤ 500 мс, старт — когда линза садится, как у вкладок.
+   Плюс делает четверть оборота пружиной (замах −6°, перелёт ≈ 12 %), диск чуть приседает (опора — низ круга, PR.SQ).
+   Конец — ровно исходный значок (плюс, повёрнутый на 90°, — та же картинка). */
+function addTurn(q, t) {
+  const r = prof([[0, 0], [60, -.07], [240, 1.12], [340, .97], [430, 1]], t), s = prof(PR.SQ, t) * .6;
+  setT(q('.pc'), t > 430 ? '' : T(14, 14, { r: 90 * r }));
+  setT(q('.ab'), T(14, 25, { sx: 1 - .09 * s, sy: 1 + .12 * s }));
+}
 const MOVES = {
+  add: addTurn,
   // шар «проворачивается»: меридиан уезжает вправо и сужается к краю, с левого края входит следующий; диск сплющивается и отскакивает
   countries(q, t) {
     const s = prof(PR.SQ, t), o = prof(PR.OB, t - 20);
@@ -196,43 +205,6 @@ export function iconPulse(el, delay = 0) {
   tween(el, ANIM_MS, delay, u => mv(q, u >= 1 ? ANIM_MS + 1 : u * ANIM_MS));
 }
 
-/* «+» — нажатие и открытие (v208, вариант 1 «Контур → заливка»).
-   Палец опустился — значок вдавливается (90 %) за 90 мс; отпустил — возвращается за 140 мс. Открытие: заливка растёт от центра
-   (0,4 → 1, 260 мс), контур гаснет; тело делает «присед-и-отскок» диска «Стран» (PR.SQ, опора — низ круга), вырез-плюс — PR.OB.
-   Закрытие — заливка уходит за 200 мс, значок снова белый контур. reduce-motion — только смена контур ↔ заливка и цвета. */
-const easeOut = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
-function addParts(el) { const c = {}; return s => c[s] || (c[s] = qa(el, s)); }
-// у заливки и у движения свои «владельцы» (элементы внутри значка): остановка одного не трогает другое
-const ownF = el => el.querySelector('.po'), ownM = el => el.querySelector('.pp');
-function addFillSet(q, f) {
-  q('.po').forEach(e => e.setAttribute('opacity', f3(1 - f)));
-  q('.pp').forEach(e => e.setAttribute('opacity', f3(Math.max(0, Math.min(1, 1 - f * 1.6)))));
-  q('.pf').forEach(e => { e.setAttribute('opacity', f3(Math.max(0, Math.min(1, f * 1.4)))); setT([e], f >= 1 || f <= 0 ? '' : T(14, 14, { sx: .4 + .6 * f, sy: .4 + .6 * f })); });
-}
-function addFill(el, on, instant) {
-  const q = addParts(el), from = el._f || 0, to = on ? 1 : 0; stopOwner(ownF(el));
-  if (instant || RM.matches) { el._f = to; addFillSet(q, to); return; }
-  const r = tween(ownF(el), on ? 260 : 200, 0, u => { const e = on ? easeOut(u) : u * u * (3 - 2 * u); el._f = from + (to - from) * e; addFillSet(q, el._f); });
-  r.silent = true;
-}
-function addColor(el, on) { const cell = el.closest('.ti-act'); if (cell) cell.classList.toggle('on', !!on); }
-export function addPress(el, down) {
-  if (!el || RM.matches) return;
-  const q = addParts(el), from = el._p || 0, to = down ? 1 : 0; if (from === to) return;
-  stopOwner(ownM(el));
-  const r = tween(ownM(el), down ? 90 : 140, 0, u => { el._p = from + (to - from) * easeOut(u); setT(q('.pb'), el._p ? T(14, 14, { sx: 1 - .1 * el._p, sy: 1 - .1 * el._p }) : ''); });
-  r.silent = true;
-}
-export function addPulse(el, open = true, instant = false) {
-  if (!el) return;
-  const q = addParts(el); addColor(el, open); addFill(el, open, instant);
-  stopOwner(ownM(el)); el._p = 0; setT(q('.pb'), ''); setT(q('.pc'), '');
-  if (!open || instant || RM.matches) return;
-  const r = tween(ownM(el), ANIM_MS, 0, u => { const t = u >= 1 ? ANIM_MS + 1 : u * ANIM_MS, sq = prof(PR.SQ, t), ob = prof(PR.OB, t - 40);
-    setT(q('.pb'), u >= 1 ? '' : T(14, 25, { sx: 1 - .09 * sq, sy: 1 + .14 * sq })); setT(q('.pc'), u >= 1 ? '' : T(14, 14, { sx: 1 + .2 * ob, sy: 1 + .2 * ob })); });
-  r.silent = true;
-}
-
 /* ---------- 4. Живое меню: капсула + общая линза ----------
    Линза — один прямоугольник (x, w, h) и «стеклянность» g: g = 0 — тёмная плашка выбранной, g = 1 — прозрачная увеличивающая
    капля (на 8 px выше капсулы). Слой акцента виден только внутри линзы (перекраска), белый базовый — только снаружи. */
@@ -258,7 +230,7 @@ export function mountTabbar(el, opts) {
   let G = { W: 0, pad: 10, slot: 0, pw: 0 };
   const PH = 53;   // высота плашки (Telegram 52,7), отступ от капсулы 4,5 сверху и снизу
   const geom = () => { const W = el.clientWidth, pad = parseFloat(getComputedStyle(el).getPropertyValue('--tb-pad')) || 10; G = { W, pad, slot: (W - 2 * pad) / N, pw: (W - 2 * pad) / N + 2 * (pad - 4) }; };
-  const plateCx = i => 4 + S(i) * G.slot + G.pw / 2;
+  const cellCx = c => 4 + c * G.slot + G.pw / 2, plateCx = i => cellCx(S(i)), actCx = () => cellCx(A.at);
   const isPhoto = i => tabs[i][0] === 'profile' && !!st.photo;
 
   function icHTML(i, layer) {
@@ -307,7 +279,20 @@ export function mountTabbar(el, opts) {
     else { const mk = `linear-gradient(90deg, #000 ${r2(X0)}px, transparent ${r2(X0)}px, transparent ${r2(X0 + w)}px, #000 ${r2(X0 + w)}px)`; rowB.style.webkitMaskImage = mk; rowB.style.maskImage = mk; }
   }
   const L = { cx: 0, active: null, press: null };
-  const rest = () => { geom(); if (!L.active && G.W) { L.cx = plateCx(st.sel); applyLens(L.cx, G.pw, PH, 0, 1); } };
+  const rest = () => { geom(); if (!L.active && G.W) { L.cx = actIsOpen ? actCx() : plateCx(st.sel); applyLens(L.cx, G.pw, PH, 0, 1); } };
+  // перелёт линзы в точку toCx — одно движение для вкладок и для «+» (v209); дальность — в ячейках от того места, где линза сейчас
+  function launch(toCx, same) {
+    const n = Math.max(1, Math.round(Math.abs(toCx - L.cx) / (G.slot || 1)));
+    SPR.lens.k = 640 - 120 * Math.max(0, Math.min(3, n) - 1); SPR.lens.c = 2 * 0.8 * Math.sqrt(SPR.lens.k);
+    const tab = table('lens', 'step');
+    const tland = same ? 100 : tab.findIndex(x => x > 0.9) + 30, tarr = same ? 40 : tab.findIndex(x => x > 0.62);
+    const g0 = L.press ? Math.min(0.5, 0.5 * (1 - Math.exp(-((now() - L.press.t0) / SPD) / 45))) : 0;
+    L.press = null;
+    L.active = { from: L.cx, to: toCx, t0: now(), tab, tland, g0 };
+    kick(); return { tland, tarr };
+  }
+  // «+» закрывается вместе с выбором вкладки: aria и остановка движения значка (картинка — в исходный вид)
+  function actReset() { if (!actIsOpen) return false; actIsOpen = false; if (actBtn) actBtn.setAttribute('aria-expanded', 'false'); actIcs().forEach(s => stopOwner(s)); return true; }
   const self = {
     lensFrame(t) {
       if (!G.W) return false;
@@ -331,6 +316,7 @@ export function mountTabbar(el, opts) {
   };
   bars.add(self);
 
+  // again: true — повторное касание (фото уже 0,8, только покачивание); 'calm' — v209, плашка вернулась с «+»: 1 → 0,8 пружиной, без покачивания
   function photoSel(i, on, delay = 0, again = false) {
     if (!isPhoto(i)) return;
     [kid(rowB, i), kid(rowA, i)].forEach(n => {
@@ -340,7 +326,7 @@ export function mountTabbar(el, opts) {
         if (RM.matches) {}
         else if (on) {   // фото сжимается пружиной 1 → 0,8 с перелётом, приплющивается и покачивается (±7°), как значки
           const ft = table('fill', 'step');
-          tween(n, ANIM_MS, delay, u => { const t = u >= 1 ? ANIM_MS + 1 : u * ANIM_MS, sc = again ? .8 : 1 - .2 * at(ft, t), q = prof(PR.SQ, t - 30), w = prof(PR.OB, t - 60);
+          tween(n, ANIM_MS, delay, u => { const t = u >= 1 ? ANIM_MS + 1 : u * ANIM_MS, sc = again === true ? .8 : 1 - .2 * at(ft, t), calm = again === 'calm', q = calm ? 0 : prof(PR.SQ, t - 30), w = calm ? 0 : prof(PR.OB, t - 60);
             ph.style.transform = u >= 1 ? 'scale(.8)' : `rotate(${f3(-7 * w)}deg) scale(${f3(sc * (1 - .07 * q))}, ${f3(sc * (1 + .1 * q))})`; });
         } else { const e = springEase('fill'); play(ph, [{ transform: 'scale(.8)' }, { transform: 'scale(1)' }], e.dur, { delay, easing: e.easing }); }
       }
@@ -352,30 +338,26 @@ export function mountTabbar(el, opts) {
     el, get sel() { return st.sel; },
     /** выбрать вкладку i; opt.instant — без движения (первый показ, восстановление) */
     select(i, opt = {}) {
-      const prev = st.sel, same = i === prev; geom();
-      if (!same) { st.sel = i; [...hits.querySelectorAll('.tile')].forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+      const prev = st.sel; geom();
+      const wasAct = actReset();   // v209: линза была на «+» — летит оттуда прямо на вкладку i
+      if (i !== prev) { st.sel = i; [...hits.querySelectorAll('.tile')].forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
       if (opt.instant) {
         L.active = null; L.press = null;
         icsOf(prev).concat(icsOf(i)).forEach(s => stopOwner(s));
         [prev, i].forEach(j => { if (!isPhoto(j)) return; [kid(rowB, j), kid(rowA, j)].forEach(n => { const ph = n.querySelector('.ph'), rg = n.querySelector('.ring circle'); if (ph) ph.style.transform = `scale(${j === i ? .8 : 1})`; if (rg) rg.style.strokeDashoffset = j === i ? 0 : 1; }); });
         rest(); return;
       }
+      // «повторное касание» — только если линза уже стоит на этой вкладке (а не летит с «+» или с другой вкладки)
+      const same = i === prev && !wasAct && !L.active && Math.abs(L.cx - plateCx(i)) < 1;
       if (RM.matches) {
         L.active = null; L.press = null; L.cx = plateCx(i); applyLens(L.cx, G.pw, PH, 0, 1);
-        if (!same) photoSel(prev, false);
+        if (i !== prev) photoSel(prev, false);
         photoSel(i, true); return;
       }
-      const n = Math.abs(S(i) - S(prev));   // дальность — в ячейках (через «+» линза летит на ячейку дальше)
-      SPR.lens.k = 640 - 120 * Math.max(0, Math.min(3, n) - 1); SPR.lens.c = 2 * 0.8 * Math.sqrt(SPR.lens.k);
-      const tab = table('lens', 'step');
-      const tland = same ? 100 : tab.findIndex(x => x > 0.9) + 30, tarr = same ? 40 : tab.findIndex(x => x > 0.62);
-      const g0 = L.press ? Math.min(0.5, 0.5 * (1 - Math.exp(-((now() - L.press.t0) / SPD) / 45))) : 0;
-      L.press = null;
-      L.active = { from: L.cx, to: plateCx(i), t0: now(), tab, tland, g0 };
-      if (!same) { icsOf(prev).forEach(s => stopOwner(s)); photoSel(prev, false); }
+      const { tland, tarr } = launch(plateCx(i), same);
+      if (i !== prev) { icsOf(prev).forEach(s => stopOwner(s)); photoSel(prev, false); }
       photoSel(i, true, tarr, same);
       icsOf(i).forEach(s => iconPulse(s, tland - 30));   // своя анимация значка — когда линза садится в плашку (как у Telegram)
-      kick();
     },
     /** фото профиля: url или '' — меняется только содержимое значка «Настроек» (без перестройки меню) */
     setPhoto(url) {
@@ -387,15 +369,27 @@ export function mountTabbar(el, opts) {
     layout: rest,
     /** кнопка-действие (для фокуса после «Отмены» и т. п.) */
     get action() { return actBtn; },
-    /** «+» открыт (залит акцентом) или закрыт (белый контур); opt.instant — сразу, без движения */
-    actOpen(on, opt = {}) { if (!actBtn) return; on = !!on; const same = on === actIsOpen; actIsOpen = on; actBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
-      if (same && !opt.instant) { actIcs().forEach(ic => addPress(ic, false)); return; } actIcs().forEach(ic => addPulse(ic, on, !!opt.instant)); },
+    /** v209: «+» открыт — линза переезжает на «+» и значок играет «Поворот» (MOVES.add); закрыт — линза возвращается на текущую вкладку.
+        opt.instant — сразу, без движения. Повторный вызов с тем же состоянием ничего не делает. */
+    actOpen(on, opt = {}) {
+      if (!actBtn) return; on = !!on; if (on === actIsOpen && !opt.instant) return;
+      geom(); actIsOpen = on; actBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      const to = on ? actCx() : plateCx(st.sel);
+      if (!on) actIcs().forEach(s => stopOwner(s));
+      if (opt.instant || RM.matches || !G.W) {
+        L.active = null; L.press = null; L.cx = to; if (G.W) applyLens(L.cx, G.pw, PH, 0, 1);
+        if (on) { icsOf(st.sel).forEach(s => stopOwner(s)); photoSel(st.sel, false); } else photoSel(st.sel, true);
+        return;
+      }
+      const { tland, tarr } = launch(to, false);
+      if (on) { icsOf(st.sel).forEach(s => stopOwner(s)); photoSel(st.sel, false); actIcs().forEach(s => iconPulse(s, tland - 30)); }
+      else photoSel(st.sel, true, tarr, 'calm');   // фото снова сжимается в кольцо, без «покачивания» (вкладка не выбиралась заново)
+    },
     get isActOpen() { return actIsOpen; },
   };
+  // палец на вкладке или на «+» — линза на месте набухает в каплю (дальше select/actOpen уносят её, сохраняя «стеклянность»)
   hits.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || RM.matches) return;
-    if (b === actBtn) { actIcs().forEach(ic => addPress(ic, true)); return; }   // «+»: линза не трогается, значок вдавливается
     L.press = { t0: now(), up: true, g0: 0 }; kick(); });
-  if (actBtn) ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => actBtn.addEventListener(ev, () => actIcs().forEach(ic => addPress(ic, false))));
   ['pointercancel', 'pointerleave'].forEach(ev => hits.addEventListener(ev, () => { if (L.press && L.press.up && !L.active) { const g = Math.min(0.5, 0.5 * (1 - Math.exp(-((now() - L.press.t0) / SPD) / 45))); L.press = { t0: now(), up: false, g0: g }; kick(); } }));
   addEventListener('resize', rest);
   if (typeof ResizeObserver === 'function') new ResizeObserver(rest).observe(el);
