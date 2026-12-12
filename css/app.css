@@ -1586,3 +1586,35 @@ html[data-theme=light] #addcard .ac-tx span { color: #6E7385; }
 @media (prefers-reduced-motion: reduce) { #addcard .ac-card, #addcard .ac-scrim { transition: none; } }
 /* v199 (шар +15 %): строка «118 городов…» ложится на светлую Арктику — чуть плотнее тень для читаемости */
 #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.55); }
+/* v200: город с годом и месяцем, окно «Новая поездка», «Год и месяц» */
+.rowwrap .main .tdates { color: var(--ink-2); }
+.rowwrap .main .tdates.none { color: var(--accent-ink); font-size: 13px; }
+.dp.ym { margin: 0 0 6px; }
+.dp.ym select.empty { color: var(--ink-3); }
+.trip-hint { padding-top: 4px; color: var(--ink-3); }
+.trip-hint[hidden] { display: none; }
+.trip-box .wc-search { margin-bottom: 12px; }
+.trip-box .pop-chips { margin-bottom: 4px; }
+.trip-city { margin-bottom: 4px; }
+.trip-city .link { flex: none; color: var(--accent-ink); font-size: 15px; padding: 0 2px; min-height: 44px; }
+.trip-city .kind.plain { color: var(--accent-ink); }
+.ym-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.ym-row { display: flex; align-items: flex-end; gap: 6px; }
+.ym-row .dp.ym { flex: 1; min-width: 0; margin: 0; }
+.ym-row .ym-del { flex: none; height: 48px; color: var(--ink-3); }
+.ym-more { gap: 6px; }
+.city-ch h2 { font-size: 28px; }
+/* v200 (Роман): чипы городов — тихий акцент: текст и «+» цвета акцента, едва заметная подложка, без серой плашки и рамки */
+.chips.pop-chips button, html[data-theme=light] .chips.pop-chips button { background: color-mix(in srgb, var(--accent-ink) 12%, transparent); box-shadow: none; color: var(--accent-ink); font-weight: 500; }
+.chips.pop-chips button .pl { color: var(--accent-ink); }
+.chips.pop-chips button.on, html[data-theme=light] .chips.pop-chips button.on { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); color: var(--accent-ink); font-weight: 600; }
+.chips.pop-chips button.on .pl { color: var(--accent-ink); }
+.chips.pop-chips button .cap { color: color-mix(in srgb, var(--accent-ink) 70%, transparent); }
+.chips.pop-chips button:active { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
+/* v200 (Роман): «…» и × в шапке карточки страны — круглые кнопки шторок: 36 px, тихая заливка, без кольца и стекла */
+.ch .acts .icon-btn.ch-btn, html[data-theme=light] .ch .acts .icon-btn.ch-btn { width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; color: var(--ink-2); }
+.ch .acts .icon-btn.ch-btn:active { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+/* v200 (Роман): флаги во вкладке «Страны» — 40×27 (на узком 34×23), 5 в ряд, промежутки свободнее */
+#sheet-body .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
+#sheet-body .flag-grid .flg-l { width: 40px; height: 27px; }
+@media (max-width: 359px) { #sheet-body .flag-grid .flg-l { width: 34px; height: 23px; } #sheet-body .flag-grid { gap: 8px 6px; } }

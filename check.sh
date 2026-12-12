@@ -11,4 +11,6 @@ if [ -n "$bad$pics" ]; then echo "Личные или лишние файлы в
 python3 tests/search_check.py > /dev/null || { python3 tests/search_check.py | grep -v '^ok'; exit 1; }
 # v90: столицы (data/capitals.json) — запись у каждой страны каталога, точка в своём контуре; без сети, <1 с
 python3 tests/capitals_check.py > /dev/null || { python3 tests/capitals_check.py | grep -v '^ok'; exit 1; }
+# v201: формат поездок города (city.trips): старая копия открывается, trips переживают экспорт → импорт; без браузера, <1 с
+node tests/store_check.mjs > /dev/null || { node tests/store_check.mjs; exit 1; }
 echo "ok"
