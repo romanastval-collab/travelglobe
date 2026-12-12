@@ -25,9 +25,8 @@ html:not([data-theme]) .prompt-row { background: var(--pg); box-shadow: inset 0 
 html:not([data-theme]) .cont-block { padding: 14px 14px 16px 16px; }
 html:not([data-theme]) .cont-block.tab-blk { padding: 12px 12px 12px 16px; }
 
-/* переключатель «Флаги / Список» — выбранное акцентом */
-html:not([data-theme]) .tab-blk .view-toggle { background: var(--night-0); box-shadow: inset 0 0 0 1px var(--pg-edge); }
-html:not([data-theme]) .tab-blk .view-toggle button.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-ink) 40%, transparent); }
+/* v192: карточки «Мои страны» (и «Флаги / Список») нет — первая карточка вкладки без верхнего отступа */
+html:not([data-theme]) #summary-main > :first-child { margin-top: 0; }
 
 /* ——— континент: название слева, «22 из 58» справа — одним светлым цветом, число не крупнее названия */
 html:not([data-theme]) .cont-block .cont-head { margin: 0; }
@@ -102,6 +101,18 @@ html:not([data-theme]) .bp-stub { display: flex; flex-direction: column; align-i
   background: linear-gradient(var(--pg-edge) 55%, transparent 0) 0 0 / 2px 9px repeat-y; }
 html:not([data-theme]) .bp-km { font-size: 11px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
 html:not([data-theme]) .bp-km b { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+
+/* v192: «+ Добавить ещё» в конце «Хочу поехать» — тихая строка (ink-2), как строка списка, касание 48 */
+html:not([data-theme]) .wish-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 8px 0 -4px; padding: 0 4px;
+  border-radius: 12px; color: var(--ink-2); font-size: 15px; font-weight: 500; text-align: left; }
+html:not([data-theme]) .wish-more:active { background: var(--night-4); }
+html:not([data-theme]) .wish-more:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+/* v192: талон «хочу снова» — тот же талон, подпись «Были 3 раза · последний — 2019» */
+html:not([data-theme]) .bp.again .s { color: var(--ink-2); }
+/* v192: выбор стран флагами в «Планах» — страна, где были, отмечается как «Хочу снова»; поиск — действие справа */
+.many-grid .again-t { position: absolute; top: 4px; left: 4px; padding: 1px 5px; border-radius: 7px; font-size: 9.5px; line-height: 13px; font-weight: 600; background: var(--night-4); color: var(--ink-2); }
+.many-grid button.on .again-t { color: var(--accent-ink); }
+.again-act { display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 5px 10px 5px 7px; border-radius: 14px; font-size: 13px; font-weight: 600; background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap; }
 
 /* «Куда ещё»: заголовок раздела и три карточки-подборки (по 5 стран), отступ между карточками — 16, как везде */
 html:not([data-theme]) .ideas-a { margin-top: 16px; }

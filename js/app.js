@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '191';
+const VERSION = '192';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -148,7 +148,7 @@ let store, photos, globe, facts = {}, capitals = {}, popul = {}, areas = {};   /
 // v101: popul, areas — iso2 → население и площадь, км² (data/population.json, data/area.json), для «Рекордов» в Профиле
 // v175 (разбор дизайна v174): прокрутка вкладок, поиск без повтора своего города, «+» из карточки страны говорит, где ищем
 const REV = true;
-const ui = { scrollMem: {}, selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false, countriesView: (() => { try { return localStorage.getItem('world-countries-view') || 'flags'; } catch { return 'flags'; } })() };
+const ui = { scrollMem: {}, selected: null, focusCity: null, cityView: null, tab: 'countries', query: '', touched: false };
 
 // Лёгкий отклик: на iPhone (iOS 18+) — через системный переключатель, на Android — vibrate.
 // v58: два вызова подряд (select() + вызывающий код) — один отклик: на iPhone двойной «тик» сливался или пропадал
@@ -1513,7 +1513,9 @@ function syncGlobe() {
     return { name: c.name, rad: main.rad, lon, lat };
   }).filter(Boolean);
   // v48: метки стран «Хочу» для «Планов» — капля в глубине основного контура
-  globe.wishMarks = store.all.filter(c => globeStatus(c) === 'wish').map(c => {
+  // v192: и страны «хочу снова» — одна метка в стране (их города — прошлые поездки, не планы), дуга от дома — как к остальным планам
+  globe.wishMarks = store.all.filter(c => globeStatus(c) === 'wish' || (c.again && c.status !== 'wish' && !pathState)).map(c => {
+    if (c.status !== 'wish') { const rs = src.get(c.id); if (!rs || !rs.length) return null; const [lon, lat] = labelPoint(rs.reduce((a, b) => (b.area > a.area ? b : a))); return { name: c.name, lon, lat, country: c.id, iso: c.iso2, again: true }; }
     // v132: у страны «Хочу» с городами — пин и маршрут в каждый город; без городов — как раньше, одна метка в стране
     if (c.cities.length) return c.cities.map(x => ({ name: x.name, lon: x.lon, lat: x.lat, country: c.id, iso: c.iso2 }));
     const rs = src.get(c.id); if (!rs || !rs.length) return null;
@@ -2563,14 +2565,13 @@ function rollCount(el, num, n) {
 }
 // подпись глобуса для экранного диктора: обновляется при каждом изменении данных
 function globeLabel() {
-  const cnt = (s) => store.all.filter(c => c.status === s).length;
   const v = store.countryCount;   // v102: без транзитных
   const g = $('#globe'); if (!g) return;
   // «Глобус. Был в 5 странах» — предложный падеж, без «5 стран был»
   const v2 = (n) => `${n}\u00A0${plural(n, 'стране', 'странах', 'странах')}`;
   const parts = [v ? `${gw('Были', 'Был', 'Была')} в\u00A0${v2(v)}` : gw('Пока нигде не были', 'Пока нигде не был', 'Пока нигде не была')].filter(Boolean);   // «Хочу» на глобусе — только в «Планах» (v48)
   const tn = store.transitCountries.length; if (tn) parts.push(`транзитом\u00A0— ${tn}`);   // v102: транзит на глобусе приглушён, не в счёте
-  const w = cnt('wish');
+  const w = store.wishlist.length;   // v192: и «хочу снова»
   g.setAttribute('aria-label', globe && globe._plansTo === 1 ? `Глобус, планы: ${w ? `${gw('хотим', 'хочу', 'хочу')} поехать в\u00A0${v2(w)}` : 'стран в планах пока нет'}` : 'Глобус. ' + parts.join(', '));
 }
 function renderStats() {
@@ -2658,8 +2659,8 @@ function statsPath(el) {
 // (+города, если в «Хочу» отмечены, +% мира, +континенты; только ненулевое). Без стрелок и цветных плюсов
 function statsPlans(el) {
   if (ui.tab !== 'plans' || ui.selected || introRunning) return false;
-  const ws = store.all.filter(c => c.status === 'wish');
-  if (!ws.length) return false;
+  const all = store.wishlist, ws = all.filter(c => c.status === 'wish');   // v192: в счёте планов — и «хочу снова», в прибавках — только новые
+  if (!all.length) return false;
   const n1 = store.countryCount + ws.length, cat = store.catalog.length || 1;
   const p0 = store.worldPercent, p1 = Math.max(1, Math.round(n1 / cat * 100));
   const k0 = store.continentSet, k1 = new Set(k0); for (const w of ws) for (const k of countryContinents(w)) k1.add(k);
@@ -2668,9 +2669,9 @@ function statsPlans(el) {
   const facts = [nc ? plus(nc, plural(nc, 'город', 'города', 'городов')) : null, p1 > p0 ? plus(p1 - p0 + '%', 'мира') : null,
     newK.length ? plus(newK.length, plural(newK.length, 'континент', 'континента', 'континентов')) : null].filter(Boolean);
   el.classList.remove('is-empty', 'tap'); el.onclick = null; el.classList.add('plan');
-  el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, String(ws.length)), h('span', { class: 'u' }, plural(ws.length, 'страна', 'страны', 'стран') + ' в\u00A0планах')),
+  el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, String(all.length)), h('span', { class: 'u' }, plural(all.length, 'страна', 'страны', 'стран') + ' в\u00A0планах')),
     ...(facts.length ? [h('div', { class: 'facts' }, ...facts)] : []));   // v158: без «null» на экране, когда прибавок нет
-  el.setAttribute('aria-label', `${ws.length} ${plural(ws.length, 'страна', 'страны', 'стран')} в планах${newK.length ? `, новые континенты: ${newK.map(k => CONTINENTS[k] || k).join(', ')}` : ''}`);
+  el.setAttribute('aria-label', `${all.length} ${plural(all.length, 'страна', 'страны', 'стран')} в планах${newK.length ? `, новые континенты: ${newK.map(k => CONTINENTS[k] || k).join(', ')}` : ''}`);
   return true;
 }
 // слова по полу из Профиля: множественное (пара, «вы») / мужской / женский
@@ -2785,17 +2786,6 @@ function openTab(k) {
   if (sheet.snap === 'peek' && !fromProfile) snapTo('mid');
 }
 
-function countryRow(c, right) {
-  const n = c.cities.length;
-  // v72: «• хочу» не повторяем в каждой строке «Планов» — там все страны «Хочу»
-  const status = null;   // v100: статуса «Жил» больше нет — ярлык в строке не нужен
-  return h('button', { class: 'row', onclick: () => select(c.id) },
-    h('span', { class: 'lead fl30' }, flag(c.iso2)),
-    h('div', { class: 'main' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, n ? `${n} ${plural(n, 'город', 'города', 'городов')}` : c.region)),
-    right ?? status,
-    h('span', { class: 'chev', html: svg.chev }));
-}
-
 // ————————————————————————————————— v134: «Планы» — строки с городами и расстоянием, «Куда ещё», шаг «Города» (консилиум 9 дек., В1 + Д)
 // популярные города (data/popular-cities.json): iso2 → [[название, широта, долгота]], сначала столица; грузим при первом обращении
 let popCities = null;
@@ -2812,13 +2802,22 @@ function wishAnchor(c) {
 const kmText = (km) => `${fmtNum(km >= 1000 ? Math.round(km / 100) * 100 : Math.max(10, Math.round(km / 10) * 10))}\u00A0км`;
 function wishKm(c) {
   const hm = store.data.home; if (!hm) return null;
-  const pts = c.cities.length ? c.cities : [wishAnchor(c)].filter(Boolean);
+  const pts = c.cities.length && c.status === 'wish' ? c.cities : [wishAnchor(c)].filter(Boolean);   // v192: «хочу снова» — до страны, как дуга
   if (!pts.length) return null;
   return Math.min(...pts.map(x => distanceKm(x, hm)));
 }
 // v134: строка страны «Хочу»: города через запятую (многоточие — CSS); без городов — «+ Города · пока пин в стране» (открывает шаг «Города»)
 // v191 («Паспорт», d190): строка — посадочный талон: слева «Москва →», страна и города, справа за перфорацией — флаг и километры
+// v192: «хочу снова» (страна, где уже были): подпись «Были 3 раза · последний — 2019» (раз = разные годы поездок), страна дома — «Жили …»
+function againNote(c) {
+  const hs = store.homesIn(c.id);
+  if (hs.length) { const x = hs[hs.length - 1], y = homeYears(x); return homeIsNow(x) ? 'Живу здесь' + (y ? ' ' + y : '') : gw('Жили', 'Жил', 'Жила') + (y ? ' ' + y : ' здесь'); }
+  const ys = allYears(c), n = ys.length, w = gw('Были', 'Был', 'Была');
+  if (!n) return w + ' здесь';
+  return n === 1 ? `${w} в\u00A0${ys[0]}` : `${w} ${n}\u00A0${plural(n, 'раз', 'раза', 'раз')} · последний\u00A0— ${ys[n - 1]}`;
+}
 function wishRow(c) {
+  if (c.status !== 'wish') return againRow(c);
   const n = c.cities.length, km = wishKm(c), hm = store.data.home;
   const add = n ? null : h('span', { class: 'add-cities' }, '+\u00A0Города');
   const kt = km != null ? kmText(km).replace('\u00A0км', '') : null;
@@ -2830,6 +2829,26 @@ function wishRow(c) {
       h('div', { class: 's' + (n ? ' cities' : '') }, n ? h('span', { class: 'cl' }, c.cities.map(x => x.name).join(', ')) : [add, h('span', { class: 'pin-note' }, '·\u00A0', 'пин в\u00A0стране')])),
     h('div', { class: 'bp-stub' }, flagEl(c.iso2),
       kt ? h('span', { class: 'bp-km' }, h('b', null, kt), ' км') : null));
+}
+
+// v192: талон «хочу снова» — как у других планов (дом →, страна, флаг и километры), вместо городов — «Были N раз · последний — 2019»
+function againRow(c) {
+  const km = wishKm(c), hm = store.data.home, note = againNote(c);
+  const kt = km != null ? kmText(km).replace('\u00A0км', '') : null;
+  return h('button', { class: 'row wish-row bp again', 'aria-label': `${c.name}, снова: ${note}${km != null ? ', ' + kmText(km) + ' от дома' : ''}`, onclick: () => select(c.id) },
+    h('div', { class: 'bp-main' },
+      hm ? h('div', { class: 'bp-from' }, hm.name, h('span', { class: 'bp-ar', 'aria-hidden': 'true', html: '<svg width="14" height="10" viewBox="0 0 14 10"><path d="M1 5h11M8.5 1.5 12 5 8.5 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' })) : null,
+      h('div', { class: 'bp-nm' }, c.name),
+      h('div', { class: 's' }, h('span', { class: 'cl' }, note))),
+    h('div', { class: 'bp-stub' }, flagEl(c.iso2),
+      kt ? h('span', { class: 'bp-km' }, h('b', null, kt), ' км') : null));
+}
+// v192: «Хочу снова» / убрать из планов — только отметка again: статус «Был», счёт стран, паспорт и «Путь» не меняются
+function wishAgain(c, on = true) {
+  if (!c || c.status === 'wish') return;
+  if (!!c.again === on) { if (on) toast(`${c.name} уже в\u00A0планах`); return; }
+  haptic(); store.setAgain(c.id, on);
+  toastAction(on ? `Снова в\u00A0планах: ${c.name}` : `${c.name}: убрано из\u00A0планов`, 'Отменить', () => store.setAgain(c.id, !on), 6000);
 }
 
 // v134: соседи по настоящим границам. Контуры borders-lo нарезаны из одной топологии: у соседей общие вершины совпадают точно.
@@ -2888,9 +2907,10 @@ function ideaGroupsV2() {
   for (let r = 0; r < 2 && nc.length < IDEAS_N; r++) for (const o of conts) { const c = o.cs[r]; if (c && nc.length < IDEAS_N && ok(c)) { nc.push(c); used.add(c.id); } }
   if (nc.length < IDEAS_N) for (const o of conts) for (const c of o.cs) if (nc.length < IDEAS_N && ok(c)) { nc.push(c); used.add(c.id); }
   const pop = [...new Set([...TOURISM.map(i => store.byIso.get(i)), ...store.catalog.slice().sort((a, b) => popRank(a) - popRank(b))])].filter(ok).slice(0, IDEAS_N);
-  return [ns.length ? { key: 'near', title: 'Соседи ваших стран', cs: ns } : null,
-    nc.length ? { key: 'cont', title: 'Новый континент', cs: nc } : null,
-    pop.length ? { key: 'pop', title: 'Популярное', cs: pop } : null].filter(Boolean);
+  // v192 (Роман): «Соседние страны», «Новые континенты», «Популярные направления»
+  return [ns.length ? { key: 'near', title: 'Соседние страны', cs: ns } : null,
+    nc.length ? { key: 'cont', title: 'Новые континенты', cs: nc } : null,
+    pop.length ? { key: 'pop', title: 'Популярные направления', cs: pop } : null].filter(Boolean);
 }
 // причина и расстояние для подсказки: «Рядом: Германия, Чехия» / «Южная Америка» / «Европа»
 function ideaFacts(cat, kind) {
@@ -2914,8 +2934,8 @@ const ideaPlus = (cat) => h('button', { type: 'button', class: 'idea-add', 'aria
 // v191 (Роман): «Куда ещё» — заголовок раздела и три отдельные карточки (Соседи / Новый континент / Популярное), по 5 стран, без «Ещё N»
 function ideasBlock() {
   const gs = ideaGroupsV2(); if (!gs.length) return null;
-  return h('section', { class: 'ideas-a', 'aria-label': 'Куда ещё' },
-    h('div', { class: 'sec tab-head ia-head' }, h('h2', { class: 'tab-title' }, 'Куда ещё')),
+  return h('section', { class: 'ideas-a', 'aria-label': 'Идеи' },   // v192 (Роман): «Куда ещё» → «Идеи»
+    h('div', { class: 'sec tab-head ia-head' }, h('h2', { class: 'tab-title' }, 'Идеи')),
     ...gs.map(g => h('div', { class: 'cont-block tab-blk ia-card', role: 'group', 'aria-label': g.title },
       h('div', { class: 'ia-h' }, h('span', { class: 'ia-t' }, g.title)),
       h('div', { class: 'list' }, g.cs.map(cat => { const f = ideaFacts(cat, g.key);
@@ -2983,7 +3003,7 @@ function summaryView() {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Куда хотите поехать?'),
       h('p', null, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
-      h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Страны')));
+      h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Выбрать страны')));
     return main;
   }
   // v76: пустой «Путь» — про путь по годам, а не тот же экран, что у «Стран» (newbie.md: «решила, что вкладка не нажалась»)
@@ -3011,22 +3031,19 @@ function summaryView() {
   if (tab === 'years') { main.append(pathState && pathState.sel && store.country(pathState.sel) ? pathCountryView(store.country(pathState.sel)) : pathView()); return main; }
 
   if (tab === 'countries') {
-    // v129 (Роман: «Мои страны + „+ Страны“ + Флаги/Список — в плитку; на вкладке только блоки; шрифт как „Год за годом“»)
-    const topBlk = h('div', { class: 'cont-block tab-blk' }, tabHead('Мои страны'));   // v191 (Роман): без «+ Страны» — есть «+» в шапке
-    main.append(topBlk);
+    // v192 (Роман, консилиум d191): карточки «Мои страны» с «Флаги / Список» больше нет — вкладка сразу с континентов, вид — штампы-флаги.
+    // «Разложить фото по поездкам» — своей карточкой, как раньше
     // напоминание о копии — только в Профиле (и точка на вкладке «Профиль»)
     if (photos.count() === 0 && store.countries.length > 0) {
       main.append(h('button', { class: 'prompt-row', onclick: importPhotos },
         h('span', { class: 'ico' }, ico('camera', 20)),
         h('div', null, h('div', { class: 't' }, 'Разложить фото по поездкам'), h('div', { class: 's' }, 'Выберите фото\u00A0— страна и\u00A0город определятся по\u00A0геопозиции'))));
     }
-    // страны и континенты вместе: «Флаги» — значки по континентам, «Список» — континент → страны
-    if (!store.countries.length) topBlk.append(h('div', { class: 'note' }, 'Пока только планы. Добавьте страну, где вы уже были.'));
+    // страны по континентам — штампы-флаги. Есть только планы — карточка-подсказка с выбором стран флагами
+    if (!store.countries.length) main.append(h('div', { class: 'cont-block tab-blk only-wish' },
+      h('div', { class: 'note' }, 'Пока только планы. Отметьте страны, где вы уже ' + gw('были', 'были', 'были') + '.'),
+      h('button', { class: 'btn secondary', onclick: () => openManyCountries() }, ico('flag', 18), 'Отметить страны')));
     else {
-      const view = ui.countriesView || 'flags';
-      topBlk.append(h('div', { class: 'seg two view-toggle', role: 'radiogroup', 'aria-label': 'Как показать страны' },
-        [['flags', 'Флаги'], ['list', 'Список']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': view === k ? 'true' : 'false', class: view === k ? 'on' : '',
-          onclick: () => { ui.countriesView = k; try { localStorage.setItem('world-countries-view', k); } catch { } renderSheet(); } }, t))));
       // v72: флажок «Показывать все страны» убран — на подсчёт он не влиял (только показывал непосещённые флаги);
       // добавить страны — «+ Страны» вверху. Континенты, где ещё не были, — одной строкой в конце (v60).
       // «X из N»: все отметки — страны (территории тоже), N — весь каталог; страна засчитывается континенту и по городам
@@ -3047,15 +3064,9 @@ function summaryView() {
           h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`)))));
         if (cs.length) blk.append(h('div', { class: 'perf', 'aria-hidden': 'true' }));
         if (!cs.length) continue;
-        if (view === 'list') {
-          blk.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c)),
-            [...others].sort(byName).map(c => h('button', { class: 'row no', onclick: () => openConfirmCountry(c) },
-              h('span', { class: 'lead fl30' }, flag(c.iso2)), h('div', { class: 'main' }, h('div', { class: 't' }, c.name))))));
-        } else {
-          const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
-          blk.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
-            h('button', { onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, flagEl(c.iso2), h('span', { class: 'st-y' }, c.status === 'lived' ? 'дом' : String(pathFirst(c) || '\u2014'))))));
-        }
+        const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
+        blk.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
+          h('button', { onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, flagEl(c.iso2), h('span', { class: 'st-y' }, c.status === 'lived' ? 'дом' : String(pathFirst(c) || '\u2014'))))));
       }
       // v102: «Только транзит» — не в «X из N» и не в континентах: одной строкой внизу «Транзит: 🇦🇿 Азербайджан, 🇧🇪 Бельгия»
       const tr = store.transitCountries;
@@ -3073,12 +3084,15 @@ function summaryView() {
 
   if (tab === 'plans') {
     const wl = store.wishlist;
-    // v129: как на «Странах» — заголовок, «+ Страны» и список в одном блоке
-    const wb = h('div', { class: 'cont-block tab-blk' }, tabHead('Хочу поехать', { act: 'Страны', onAct: () => openManyCountries('wish'), id: 'wish-sec' }));
+    // v192 (Роман): «+ Страны» из шапки карточки убран; выбор стран флагами — тихой строкой «+ Добавить ещё» в конце списка,
+    // а в пустой карточке — крупной кнопкой «Выбрать страны»
+    const wb = h('div', { class: 'cont-block tab-blk' }, tabHead('Хочу поехать', { id: 'wish-sec' }));
     main.append(wb);
-    // v134: строка — города и расстояние от дома (wishRow); ниже — блок «Куда ещё» (ideasBlock)
-    wb.append(...(wl.length ? [h('div', { class: 'list' }, wl.map(c => wishRow(c)))] : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
-      h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Страны')]));   // v71: массив разворачиваем — иначе «[object HTMLDivElement]…»
+    // v134: строка — города и расстояние от дома (wishRow); ниже — блок «Идеи» (ideasBlock)
+    wb.append(...(wl.length ? [h('div', { class: 'list' }, wl.map(c => wishRow(c))),
+      h('button', { type: 'button', class: 'wish-more', onclick: () => openManyCountries('wish') }, ico('plus', 17, 2.2), 'Добавить ещё')]
+      : [h('div', { class: 'note' }, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
+        h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Выбрать страны')]));   // v71: массив разворачиваем — иначе «[object HTMLDivElement]…»
     const ideas = ideasBlock(); if (ideas) main.append(ideas);
   }
   return main;
@@ -3168,6 +3182,12 @@ function countryView(c) {
       h('span', { class: 'hl-ico' }, ico('star', 18)),
       h('span', { class: 't' }, `${bornWord()} здесь` + (store.birth ? ` в\u00A0${store.birth.y}` : ''), h('span', { class: 'c' }, ' · ' + store.born.city)),
       h('span', { class: 'go', html: svg.chev })));
+    // v192 (Роман: «снова в Италию»): «Хочу снова» — страна в «Хочу поехать» на «Планах», статус «Был» и счёт стран не меняются
+    const aOn = !!c.again;
+    const asw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: aOn, 'aria-checked': aOn ? 'true' : 'false', 'aria-label': 'Хочу снова, в планы',
+      onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); setTimeout(() => wishAgain(c, on), 180); } });
+    wrap.append(h('label', { class: 'switch-row again-row' },
+      h('span', { class: 'sw-tx' }, h('span', { class: 't' }, 'Хочу снова'), h('span', { class: 's' }, aOn ? 'в\u00A0«Хочу поехать» на\u00A0«Планах»' : 'добавить в\u00A0«Хочу поехать»')), asw));
     // v102 (решение Романа): «Только транзит» — был только в аэропорту или проездом; страна остаётся «Был», на глобусе приглушена,
     // в счёт не идёт (ни страна, ни её города). У страны дома — нельзя: переключатель неактивен, касание — подсказка
     const tOn = isTransit(c), tCan = store.canTransit(c.id);
@@ -3397,6 +3417,7 @@ function countryMenu(c) {
     ['Добавить город', () => openAdd({ country: c, only: 'city' })],
     ['Добавить место', () => openPlaceEditor(c)],
     ['Годы поездок', () => editYears(c)],
+    ...(c.status !== 'wish' ? [[c.again ? 'Убрать из планов' : 'Хочу снова', () => wishAgain(c, !c.again)]] : []),   // v192
     ['Поделиться', () => openCountryShare(c)],
     ['Удалить страну', () => confirmBox(`Удалить страну «${c.name}»?`, store.homesIn(c.id).length ? `Её города, места, фото и\u00A0дом из\u00A0«${homesTitle()}» тоже удалятся.` : store.bornIn(c.id) ? 'Её города, места, фото и\u00A0место рождения тоже удалятся.' : 'Её города, места и фото тоже удалятся.', 'Удалить страну', () => {
       // v72 (qa-a п.5): «Отменить» в тосте; фото удаляются, когда тост ушёл. v100: «Отменить» возвращает и дома страны
@@ -3784,6 +3805,7 @@ function openAdd(opts = {}) {
     // v134: шаг «Города»: свой город этой страны уже выбран — просто закрываем; город другой страны сюда не подходит
     if (opts.onCity) { if (it.type === 'city' && it.c.id === ctx?.id) m.close(); else toast(ctx ? `Это не\u00A0${ctx.name}` : 'Выберите город', 2600); return; }
     if (isHome) { if (it.type !== 'city') return; m.close(); setHomeCity({ name: it.x.name, lat: it.x.lat, lon: it.x.lon, iso2: it.c.iso2 }); return; }
+    if (wishAdd && it.type === 'country' && it.c.status !== 'wish') { m.close(); wishAgain(it.c, true); return; }   // v192: «Хочу снова»
     m.close(); openMine(it);
   }
   async function pickWorld(r, row) {
@@ -3799,7 +3821,9 @@ function openAdd(opts = {}) {
     const have = wishAdd ? null : mineFor(item);
     if (have) { m.close(); openMine(have); return; }
     m.close();
-    if (item.kind === 'country') { const cat = store.byIso.get(item.iso2); if (cat) setTimeout(() => openConfirmCountry(cat, wishAdd ? 'wish' : undefined), 200); return; }
+    if (item.kind === 'country') { const cat = store.byIso.get(item.iso2), ex = cat && store.country(cat.id);
+      if (wishAdd && ex && ex.status !== 'wish') { wishAgain(ex, true); return; }   // v192: страна, где были, — «Хочу снова», статус не трогаем
+      if (cat) setTimeout(() => openConfirmCountry(cat, wishAdd ? 'wish' : undefined), 200); return; }
     if (item.kind === 'city') { setTimeout(() => openConfirmCity({ name: item.name.slice(0, 80), lat: item.lat, lon: item.lon, iso2: item.iso2, sub: item.sub }, ctx, { wish: wishAdd }), 200); return; }
     setTimeout(() => openConfirmPlace({ ...item, typed: S.q }), 200);
   }
@@ -3822,6 +3846,9 @@ function openAdd(opts = {}) {
   const STATUS_WORD = { visited: () => gw('были', 'был', 'была'), wish: () => gw('хотим', 'хочу', 'хочу') };   // v58: «Хочу» везде одним словом, как в списках
   const mineRow = (it) => {
     const { c } = it, q = S.q;
+    // v192: в «Хочу поехать» страна, где были, — действие «Хочу снова» (уже в планах — «в планах»)
+    if (it.type === 'country' && wishAdd && c.status !== 'wish') return option(() => pickMine(it), flag(c.iso2), hl(c.name, q), `Страна · ${STATUS_WORD[c.status]?.() || ''}`,
+      c.again ? h('span', { class: 'have' }, ico('check', 15, 2.8), 'в\u00A0планах') : h('span', { class: 'again-act' }, ico('plus', 15, 2.3), 'Хочу снова'));
     if (it.type === 'country') return option(() => pickMine(it), flag(c.iso2), hl(c.name, q), `Страна · ${STATUS_WORD[c.status]?.() || ''}`, chev());
     if (it.type === 'city') return option(() => pickMine(it), flag(c.iso2), hl(it.x.name, q), `Город · ${c.name}`, chev());
     return option(() => pickMine(it), placeDot(), hl(it.p.name, q), ['Место', [it.p.city, c.name].filter(Boolean).join(', ')].join(' · '), chev());
@@ -3876,7 +3903,7 @@ function openAdd(opts = {}) {
       // страны: свой список работает без сети, Photon добавляет страны по латинским названиям
       const cs = [...countries];
       for (const r of w) if (r.kind === 'country') { const cat = store.byIso.get(r.iso2); if (cat && !store.country(cat.id) && !cs.includes(cat)) cs.push(cat); }
-      out.push(group('Страны', cs.slice(0, 4).map(cat => option(() => { m.close(); setTimeout(() => openConfirmCountry(cat), 200); }, flag(cat.iso2), hl(cat.name, q), `Страна · ${cat.region}`, plusMark()))));
+      out.push(group('Страны', cs.slice(0, 4).map(cat => option(() => { m.close(); setTimeout(() => openConfirmCountry(cat, wishAdd ? 'wish' : undefined), 200); }, flag(cat.iso2), hl(cat.name, q), `Страна · ${cat.region}`, plusMark()))));
       if (S.status === 'done' || S.status === 'offline' || S.status === 'error') {
         const nothing = S.status === 'done' && !fresh.length;
         if (nothing && !mine.length && !cs.length) out.push(h('div', { class: 'note empty-note' }, T.empty));
@@ -4181,6 +4208,7 @@ function openCountryPicker(defaultStatus, onPick) {
 
 function openConfirmCountry(cat, defaultStatus) {
   const ex = store.country(cat.id);
+  if (defaultStatus === 'wish' && ex && ex.status !== 'wish') { wishAgain(ex, true); return; }   // v192: из «Планов» — «Хочу снова», статус «Был» не меняется
   let status = defaultStatus || (ex ? ex.status : 'visited');
   let years = [];
   const segBox = h('div');
@@ -4233,10 +4261,13 @@ function openManyCountries(status = 'visited') {
     addBtn.disabled = !n;
   };
   const cell = (c) => {
-    const have = store.country(c.id) && (wish || store.country(c.id).status !== 'wish'), on = picked.has(c.id);   // «Хочу» можно отметить как «Были»
-    const b = h('button', { type: 'button', class: (have ? 'have' : '') + (on ? ' on' : ''), disabled: !!have, 'aria-pressed': have || on ? 'true' : 'false', 'aria-label': c.name + (have ? '\u00A0— уже есть' : ''),
+    // «Хочу» можно отметить как «Были»; v192: в «Планах» страну, где уже были, — как «Хочу снова» (уже в планах — «есть»)
+    const ex = store.country(c.id), been = wish && ex && ex.status !== 'wish' && !ex.again;
+    const have = ex && !been && (wish || ex.status !== 'wish'), on = picked.has(c.id);
+    const b = h('button', { type: 'button', class: (have ? 'have' : '') + (on ? ' on' : '') + (been ? ' been' : ''), disabled: !!have, 'aria-pressed': have || on ? 'true' : 'false', 'aria-label': c.name + (have ? '\u00A0— уже есть' : been ? `, ${gw('были', 'был', 'была')}\u00A0— хочу снова` : ''),
       onclick: () => { picked.has(c.id) ? picked.delete(c.id) : picked.add(c.id); haptic(); b.classList.toggle('on', picked.has(c.id)); b.setAttribute('aria-pressed', picked.has(c.id) ? 'true' : 'false'); drawFoot(); } },
       h('span', { class: 'fl' }, flag(c.iso2)), h('span', { class: 'nm' }, c.name),
+      been ? h('span', { class: 'again-t', 'aria-hidden': 'true' }, 'снова') : null,
       have ? h('span', { class: 'tick have-t' }, ico('check', 11, 3.5), 'есть') : h('span', { class: 'tick', 'aria-hidden': 'true' }, ico('check', 13, 3.5)));
     return b;
   };
@@ -4245,7 +4276,7 @@ function openManyCountries(status = 'visited') {
     const out = [];
     for (const [k, t] of Object.entries(CONTINENTS)) {
       const cs = store.catalog.filter(c => c.continent === k && (!q || c.name.toLowerCase().includes(q))
-        && !(wish && hideBeen && store.country(c.id) && store.country(c.id).status !== 'wish')).sort(byName);
+        && !(wish && hideBeen && !q && store.country(c.id) && store.country(c.id).status !== 'wish')).sort(byName);   // v192: при поиске — и страны, где были («Хочу снова»)
       if (!cs.length) continue;
       out.push(sec(t), h('div', { class: 'many-grid' }, cs.map(cell)));
     }

@@ -264,7 +264,9 @@ export class Store {
 
   get all() { return this.data.countries; }
   get countries() { return this.data.countries.filter(c => c.status !== 'wish'); }
-  get wishlist() { return this.data.countries.filter(c => c.status === 'wish').sort(byName); }
+  // v192 (Роман: «снова в Италию»): в «Хочу поехать» — страны «Хочу» и страны, где уже были, с отметкой «хочу снова» (again).
+  // Статус такой страны не меняется («Был»): счёт стран, паспорт и «Путь» её видят как раньше
+  get wishlist() { return this.data.countries.filter(c => c.status === 'wish' || c.again === true).sort(byName); }
   country(id) { return this.data.countries.find(c => c.id === id); }
 
   // ——— мутации
@@ -286,6 +288,7 @@ export class Store {
       const c = this.country(cat.id);
       if (!c) { this.data.countries.push({ id: cat.id, iso2: cat.iso2, name: cat.name, continent: cat.continent, region: cat.region, un: cat.un, status, years: [], cities: [], places: [] }); n++; }
       else if (status !== 'wish' && c.status === 'wish') { c.status = status; n++; }
+      else if (status === 'wish' && c.status !== 'wish' && !c.again) { c.again = true; n++; }   // v192: страна, где были, — «хочу снова»
     }
     if (n) this.save();
     return n;
@@ -318,7 +321,9 @@ export class Store {
     for (let i = 2; ; i++) { const n = `${name.slice(0, 74)} (${i})`; if (!has(n)) return n; }
   }
   // v100: страна, где был дом, всегда «Был» — в «Хочу» не переносится
-  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && (this.homesIn(id).length || this.bornIn(id)))) { c.status = status; if (status === 'wish') delete c.transit; this.save(); } }
+  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && (this.homesIn(id).length || this.bornIn(id)))) { c.status = status; if (status === 'wish') { delete c.transit; delete c.again; } this.save(); } }
+  // v192: «Хочу снова» — только у страны, где были (статус не меняется); снять — убрать из планов только отметку
+  setAgain(id, on) { const c = this.country(id); if (!c || c.status === 'wish') return false; if (on) c.again = true; else delete c.again; this.save(); return true; }
   // v102: «Только транзит» — только у страны «Был» и не у страны дома (там жил — это не пересадка)
   canTransit(id) { const c = this.country(id); return !!c && c.status === 'visited' && !this.homesIn(id).length && !this.bornIn(id); }
   setTransit(id, on) { const c = this.country(id); if (!c || (on && !this.canTransit(id))) return false; if (on) c.transit = true; else delete c.transit; this.save(); return true; }
@@ -571,6 +576,8 @@ function normalize(d) {
       un: c.un !== false, status: STATUSES.includes(c.status) ? c.status : 'visited', years: yearsOf(c.years), lived: livedOf(c.lived),
       // v102: «Только транзит» — только true и только у «Был»; старые копии без поля — как раньше
       ...(c.transit === true && c.status !== 'wish' ? { transit: true } : {}),
+      // v192: «хочу снова» — только true и только у страны, где были; старые копии без поля — как раньше
+      ...(c.again === true && c.status !== 'wish' ? { again: true } : {}),
       cities: (Array.isArray(c.cities) ? c.cities : []).slice(0, LIMIT.cities).filter(x => x && coord(x.lat, x.lon) && str(x.name))
         .map(x => ({ name: str(x.name, 80), ...coord(x.lat, x.lon), note: str(x.note, 300) || undefined, years: yearsOf(x.years), ...(num(x.added) > 0 ? { added: num(x.added) } : {}) })),
       places: (Array.isArray(c.places) ? c.places : []).slice(0, LIMIT.places).filter(p => p && str(p.name)).map(p => ({
@@ -974,5 +981,5 @@ export function previewBackup(json, store) {
   if (!data || !Array.isArray(data.countries)) return null;
   const { clean, ids, items, avatar } = parseBackup(json, store);
   const cs = clean.countries, been = cs.filter(c => c.status !== 'wish');
-  return { countries: been.length, wish: cs.length - been.length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), avatar: !!avatar, cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
+  return { countries: been.length, wish: cs.filter(c => c.status === 'wish' || c.again).length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), avatar: !!avatar, cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
 }

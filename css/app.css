@@ -667,7 +667,6 @@ body.aiming #topbar * { pointer-events: none !important; }
 #sheet-body > div > h2.tab-title { margin: 0 2px 12px; }
 .cont-head .t, .path-h h3, .sec h3 { font-size: 21px; font-weight: 500; letter-spacing: 0; }
 .path-h span { font-size: 13px; }
-.prompt-row + .view-toggle { margin-top: 16px; }
 /* при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
 #topbar { transition: opacity .3s var(--ease); }
 #topbar.zoom-hide { opacity: 0; }
@@ -1134,7 +1133,6 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .cont-block + .cont-block.tab-blk { margin-top: 16px; }   /* v190: «Планы» — «Хочу поехать» и «Куда ещё» не слипаются (отступ как у карточек других вкладок) */
 .tab-blk .tab-head { margin: 0 0 10px; height: 36px; }
 .tab-blk .tab-head .tab-title { font-family: var(--ui); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
-.tab-blk .view-toggle { margin: 0; }
 .tab-blk .list { margin: 0 -4px 0 -8px; }
 .tab-blk .note { margin: 0 0 10px; }
 .tab-blk + .prompt-row { margin-top: 16px; }
