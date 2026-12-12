@@ -1,7 +1,7 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
 import { uiSvg, lineSvg } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagFill } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '190';
+const VERSION = '191';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -126,6 +126,17 @@ const edgeBack = {
 function tabHead(title, { act, onAct, id } = {}) {
   return h('div', { class: 'sec tab-head', id }, h('h2', { class: 'tab-title' }, title),
     act ? h('button', { class: 'act', onclick: onAct }, ico('plus', 15, 2.3), act) : null);
+}
+// v191 (Роман: «флаги-штампы все одного формата»): флаг шторки — холст с флагом «с обрезкой» (как флаги-капли на глобусе,
+// globe.js flagFill/FLAG_FX): у всех один прямоугольник со скруглением (CSS .flc), без волны и наклона эмодзи. Размер — класс:
+// flc-m 36×26 («Страны», талоны «Планов»), flc-s 30×22 (советы «Планов»), flc-xs 22×16 (лента «Пути»). Нет флага — эмодзи
+const FLC = { m: [36, 26], s: [30, 22], xs: [22, 16] };
+function flagEl(iso, size = 'm') {
+  const [w, hh] = FLC[size], k = Math.min(3, Math.max(2, devicePixelRatio || 1));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(hh * k);
+  c.className = `flc flc-${size}`; c.setAttribute('aria-hidden', 'true');
+  try { if (flagFill(c.getContext('2d'), iso, 0, 0, c.width, c.height)) return c; } catch { }
+  return h('span', { class: 'fl' }, flag(iso));
 }
 function sec(title, { aside, act, onAct, id } = {}) {
   return h('div', { class: 'sec', id },
@@ -1940,7 +1951,10 @@ function drawPathFlags(ctx) {
   pathFlagsBusy = false;
   if (!pathFlagsOn()) { pathFlagT.clear(); return; }
   const y = pathState.year, now = performance.now(), cur = [], past = [];
-  for (const c of store.counted) { const f = pathFirst(c); if (!f || !visibleStatus(c)) continue; (f === y ? cur : past).push(c); }
+  // v191: флаги — у всех стран, где был в этом году (новых и повторных), по мере прохода ▶ (pathState.flags); остальные — точки
+  const fl = pathState.flags ? new Set(pathState.flags) : null;
+  for (const c of store.counted) { const f = pathFirst(c); if (!f) continue;
+    if (fl ? fl.has(c.id) : f === y && visibleStatus(c)) cur.push(c); else if (visibleStatus(c)) past.push(c); }
   ctx.save();
   for (const c of past) {
     const t = routeTarget(c); if (!t) continue; const p = globe.project(t[0], t[1]); if (!p.visible) continue;
@@ -2010,7 +2024,13 @@ function pathData() {
   // travelSince (без лет домов, без страны нынешнего дома, без транзита). Его нет (поездки только по стране дома) —
   // первая поездка среди всех стран «Пути», иначе первый год
   const T0 = Math.min(Y1, travelSince() ?? dated.reduce((m, c) => { const y = tripYears(c)[0]; return y && (m == null || y < m) ? y : m; }, null) ?? Y0);
-  return { dated, undated, Y0, Y1, T0, byYear, tripBy, rec, recN };
+  // v191 (Роман: «приложение про путешествия — повторные поездки так же важны»): все поездки по годам — год → страны, где был
+  // в этом году: первая поездка (или начало дома), годы поездок и годы переезда. В году сначала новые страны (pathOrder), потом повторные
+  const visits = new Map();
+  for (const c of dated) for (const y of new Set([pathFirst(c), ...tripYears(c), ...store.homesIn(c.id).map(x => x.from).filter(Number.isFinite)])) {
+    if (!visits.has(y)) visits.set(y, []); visits.get(y).push(c); }
+  for (const [y, a] of visits) a.sort((p, q) => (pathFirst(q) === y) - (pathFirst(p) === y) || (pathFirst(p) === y ? pathOrder(p, q) : byName(p, q)));
+  return { dated, undated, Y0, Y1, T0, byYear, tripBy, rec, recN, visits };
 }
 let pathRedraw = null;       // перерисовать блок «Пути» (поворот, смена окна, снап шторки)
 // v188 (выбор Романа, d188 вариант A «как альбом в Музыке»): плеер и «Год за годом» — один блок (pathBlock): липкая шапка с ▶,
@@ -2024,12 +2044,13 @@ function pathView() {
   const restart = h('button', { class: 'p5-re', 'aria-label': 'С начала', html: RESTART_SVG });
   const total = Math.max(1, store.countryCount);
   // v190 (Роман: «сразу всё пролистывается вправо — до 20-с-чем-то лет было всего 3 страны»): шкала и ▶ — по ГОДАМ ПОЕЗДОК,
-  // а не по календарю: только годы, где появились новые страны, равными шагами (было: линейно 1992…2026 и «бег» по пустым годам)
-  const YS = [...P.byYear.keys()].sort((a, b) => a - b);
+  // а не по календарю, равными шагами. v191: годы всех поездок, и повторных (P.visits), не только годы новых стран
+  const YS = [...P.visits.keys()].sort((a, b) => a - b);
+  const isNew = (c, y) => pathFirst(c) === y;
   const yIdx = (y) => { let i = -1; for (let j = 0; j < YS.length && YS[j] <= y; j++) i = j; return i; };   // последний год поездок ≤ y
   // страны года до текущей (при ▶ — по очереди); последняя может быть ещё «в пути» (arriving)
   const yearList = (y) => {
-    let a = P.byYear.get(y) || [];
+    let a = P.visits.get(y) || [];
     const fi = pathState?.focus ? a.findIndex(c => c.id === pathState.focus) : -1;
     if (fi >= 0) a = a.slice(0, fi + 1);
     return a;
@@ -2047,8 +2068,11 @@ function pathView() {
   const show = (year, focus = null, all = false, arriving = false) => {
     const was = focus && pathState ? visibleStatus(focus) : null;
     // later — страны того же года, до которых ▶ ещё не дошёл: год загорается по одной стране (счётчик, шапка, флаги на глобусе)
-    const yl = P.byYear.get(year) || [], fi = focus ? yl.indexOf(focus) : -1;
-    pathState = { year, focus: focus ? focus.id : null, all, arriving: arriving && focus ? focus.id : null, later: fi >= 0 ? yl.slice(fi + 1).map(c => c.id) : null }; syncGlobe(); renderStats(); markRibbon(year, all); vHook?.();
+    // v191: в году и повторные страны — они уже горят: «в пути» и «впереди» — только новые; flags — страны года, до которых дошёл ▶
+    const yl = P.visits.get(year) || [], fi = focus ? yl.indexOf(focus) : -1;
+    pathState = { year, focus: focus ? focus.id : null, all, arriving: arriving && focus && isNew(focus, year) ? focus.id : null,
+      later: fi >= 0 ? yl.slice(fi + 1).filter(c => isNew(c, year)).map(c => c.id) : null,
+      flags: (fi >= 0 ? yl.slice(0, fi + (arriving ? 0 : 1)) : yl).map(c => c.id) }; syncGlobe(); renderStats(); markRibbon(year, all); vHook?.();
     // страна загорается ~0,7 с (с «уменьшением движения» — сразу)
     if (focus && !was && visibleStatus(focus) && !matchMedia('(prefers-reduced-motion: reduce)').matches) { globe.ignite = { id: focus.id, t0: performance.now(), dur: 700 }; globe.dirty = true; }
   };
@@ -2065,7 +2089,7 @@ function pathView() {
     const my = ++pathRun;
     if (yi === 0 && ei === 0) { played = 0; show(YS[0] - 1); await wait(300); }
     for (; yi < YS.length; yi++, ei = 0) {
-      const y = YS[yi], evs = P.byYear.get(y) || [];   // v190: только годы с новыми странами — пустых лет нет
+      const y = YS[yi], evs = P.visits.get(y) || [];   // v191: все страны года — новые, затем повторные
       if (y === P.rec && ei === 0) toast(h('span', null, `${y} — рекорд: `, h('b', null, String(P.recN)), ` ${plural(P.recN, 'новая страна', 'новые страны', 'новых стран')}`), 1600, 'record');
       for (; ei < evs.length; ei++) {
         const c = evs[ei];
@@ -2093,7 +2117,7 @@ function pathView() {
     const i = Math.max(0, yIdx(y)); y = YS[i];
     if (!pathPlaying && pathState && !pathState.all && pathState.year === y) return;
     pathRun++; setPlaying(false);
-    const evs = P.byYear.get(y) || [];
+    const evs = P.visits.get(y) || [];
     show(y, evs[evs.length - 1] || null);
     yi = i + 1; ei = 0;
     if (yi >= YS.length) yi = 0;
@@ -2116,15 +2140,16 @@ function pathView() {
   const tap = (y) => () => { haptic(); pick(y); flyToYear(); };
   let anyMove = false;
   const rib = h('div', { class: 'ribbon' }, h('div', { class: 'spine', 'aria-hidden': 'true' }));
-  // v190 (Роман): строк «без новых стран» (и «1993–97 без новых стран») больше нет — только годы, где появились страны
+  // v190 (Роман): строк «без новых стран» (и «1993–97 без новых стран») больше нет. v191: в строке года — ВСЕ страны, где был
+  // в этом году: новые, затем повторные (чуть тише, .rep); флаги — одного формата (flagEl)
   for (const y of YS) {
-    const a = P.byYear.get(y);
+    const a = P.visits.get(y);
     // v178 (Роман): только страны — флаг + название неразрывной парой (.fn); строки городов под странами больше нет
     const moves = [];
     const names = h('span', { class: 'cs' }, ...a.map(c => { const hm = store.homesIn(c.id).find(x => x.from === y);
       const lv = hm ? (homeIsNow(hm) ? 'живу здесь' : hm.to ? `${gw('жили', 'жил', 'жила')} до ${hm.to}` : `${gw('жили', 'жил', 'жила')} здесь`) : '';
       if (hm) moves.push(`${hm.city}, ${lv}`);
-      return h('span', { class: 'cn' }, h('span', { class: 'fn' }, h('span', { class: 'fl' }, flag(c.iso2)), c.name),
+      return h('span', { class: 'cn' + (isNew(c, y) || hm ? '' : ' rep') }, h('span', { class: 'fn' }, flagEl(c.iso2, 'xs'), c.name),
         hm ? h('span', { class: 'lv' }, ` · ${lv}`) : null); }));
     // v181 (Роман, «Где я жил» — вариант 1): строка переезда (узел дома, «жил до …») открывает «Где я жил»; справа — шеврон
     const el = moves.length
@@ -2163,7 +2188,8 @@ function pathBlock(o) {
   // v190: подписи — первый и последний год поездок (шкала — по годам поездок, равными шагами)
   const ends = h('div', { class: 'p5-ends', 'aria-hidden': 'true' }, h('span', null, String(YS[0])), YS.length > 1 ? h('span', null, String(YS[YS.length - 1])) : null);
   const head = h('div', { class: 'p5-head' }, h('div', { class: 'p5-row' }, h('div', { class: 'p5-meta' }, ttl, sub), restart, play), bar, ends);
-  const blk = h('div', { class: 'path-block p5 p5a rest' }, head, rib);
+  // v191 («Паспорт»): одна карточка-страница, как континент «Стран»: плеер, перфорация, лента лет
+  const blk = h('div', { class: 'path-block p5 p5a rest' }, head, h('div', { class: 'perf', 'aria-hidden': 'true' }), rib);
   const yOf = (x) => { const r = bar.getBoundingClientRect(), k = Math.max(0, Math.min(1, (x - r.left - 10) / Math.max(1, r.width - 20))); return YS[Math.round(k * N1)] ?? YS[0]; };
   const go = (y) => { if (!pathState || pathState.all || pathState.year !== y) haptic(); pick(y); };
   bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); bar.classList.add('drag'); go(yOf(e.clientX)); });
@@ -2791,16 +2817,19 @@ function wishKm(c) {
   return Math.min(...pts.map(x => distanceKm(x, hm)));
 }
 // v134: строка страны «Хочу»: города через запятую (многоточие — CSS); без городов — «+ Города · пока пин в стране» (открывает шаг «Города»)
+// v191 («Паспорт», d190): строка — посадочный талон: слева «Москва →», страна и города, справа за перфорацией — флаг и километры
 function wishRow(c) {
-  const n = c.cities.length, km = wishKm(c);
+  const n = c.cities.length, km = wishKm(c), hm = store.data.home;
   const add = n ? null : h('span', { class: 'add-cities' }, '+\u00A0Города');
-  return h('button', { class: 'row wish-row', 'aria-label': `${c.name}, ${n ? c.cities.map(x => x.name).join(', ') : 'пока без городов'}${km != null ? ', ' + kmText(km) + ' от дома' : ''}`,
+  const kt = km != null ? kmText(km).replace('\u00A0км', '') : null;
+  return h('button', { class: 'row wish-row bp', 'aria-label': `${c.name}, ${n ? c.cities.map(x => x.name).join(', ') : 'пока без городов'}${km != null ? ', ' + kmText(km) + ' от дома' : ''}`,
     onclick: (e) => { if (add && add.contains(e.target)) { haptic(); openWishCities([c.id]); return; } select(c.id); } },
-    h('span', { class: 'lead fl30' }, flag(c.iso2)),
-    // расстояние — в строке названия справа: второй строке (города, «+ Города») остаётся вся ширина, и на 320 px тоже
-    h('div', { class: 'main' }, h('div', { class: 't tl' }, h('span', { class: 'nm' }, c.name), km != null ? h('span', { class: 'km' }, kmText(km)) : null),
-      h('div', { class: 's' + (n ? ' cities' : '') }, n ? h('span', { class: 'cl' }, c.cities.map(x => x.name).join(', ')) : [add, h('span', { class: 'pin-note' }, '·\u00A0', h('span', { class: 'pk' }, 'пока '), 'пин в\u00A0стране')])),
-    h('span', { class: 'chev', html: svg.chev }));
+    h('div', { class: 'bp-main' },
+      hm ? h('div', { class: 'bp-from' }, hm.name, h('span', { class: 'bp-ar', 'aria-hidden': 'true', html: '<svg width="14" height="10" viewBox="0 0 14 10"><path d="M1 5h11M8.5 1.5 12 5 8.5 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' })) : null,
+      h('div', { class: 'bp-nm' }, c.name),
+      h('div', { class: 's' + (n ? ' cities' : '') }, n ? h('span', { class: 'cl' }, c.cities.map(x => x.name).join(', ')) : [add, h('span', { class: 'pin-note' }, '·\u00A0', 'пин в\u00A0стране')])),
+    h('div', { class: 'bp-stub' }, flagEl(c.iso2),
+      kt ? h('span', { class: 'bp-km' }, h('b', null, kt), ' км') : null));
 }
 
 // v134: соседи по настоящим границам. Контуры borders-lo нарезаны из одной топологии: у соседей общие вершины совпадают точно.
@@ -2827,84 +2856,74 @@ function neighbourMap() {
 // v134: «популярность» для порядка подсказок: сначала самые посещаемые туристами страны (UN Tourism, 2023–2024, примерно), дальше — по населению
 const TOURISM = 'FR ES US IT TR MX GB DE GR AT AE TH JP PT SA MY HR PL NL CN HK RU VN CA HU CZ CH KR EG ID MA SG DK IE BE SE NO IN ZA GE AL BG RO DO AR BR PE CO CR CL AU NZ IS FI EE LV LT SI ME TN JO OM QA UZ KZ AM AZ LK MV KE TZ PH KH LA NP CU JM'.split(' ');
 const popRank = (c) => { const i = TOURISM.indexOf(c.iso2); return i >= 0 ? i : 1000 - Math.log10((popul[c.iso2] || 1)); };
-// «Новый континент»: 2–3 самые посещаемые страны континента, где ещё не были (картограф: «список короткий, ручной»)
+// «Новый континент»: самые посещаемые страны континента, где ещё не были (картограф: «список короткий, ручной»)
 const NEW_CONT = { europe: ['FR', 'IT', 'ES', 'GR'], asia: ['JP', 'TH', 'TR', 'VN'], africa: ['MA', 'EG', 'ZA', 'TZ'],
   northAmerica: ['US', 'MX', 'CA', 'CU'], southAmerica: ['BR', 'AR', 'PE', 'CL'], oceania: ['AU', 'NZ', 'FJ'] };
 const CONT_SHORT = { europe: 'Европа', asia: 'Азия', africa: 'Африка', northAmerica: 'Северная Америка', southAmerica: 'Южная Америка', oceania: 'Океания' };
-function ideaGroups() {
-  const mine = new Set(store.all.map(c => c.id));
+// v191 (Роман: «советы — три карточки по 5 стран, подбор с умом»): три подборки без повторов между ними; не предлагаются страны,
+// где уже были, и страны из «Хочу» (и транзит — всё, что уже отмечено).
+// • Соседи — граничат с вашими странами: выше та, что граничит с бóльшим числом ваших, при равенстве — ближе к дому.
+// • Новый континент — континенты, где ещё не были: по самой популярной стране каждого, затем по второй (по ближайшему к дому).
+// • Популярное — самые посещаемые туристами страны (UN Tourism, TOURISM), дальше — по населению.
+const IDEAS_N = 5;
+function ideaGroupsV2() {
+  const mine = new Set(store.all.map(c => c.id)), used = new Set();
   const own = store.all.filter(c => c.status !== 'wish');
-  const nb = neighbourMap(), near = new Set();
-  for (const c of own) for (const id of nb.get(c.id) || []) if (!mine.has(id)) near.add(id);
-  const ok = (cat) => cat && cat.un && !mine.has(cat.id);
-  // порядок: популярность, и выше — страна, которая граничит сразу с несколькими вашими (Польша рядом с Германией, Чехией и Белоруссией)
+  if (!own.length) return [];
+  const ok = (cat) => cat && cat.un && !mine.has(cat.id) && !used.has(cat.id);
+  const hm = store.data.home;
+  const kmOf = (cat) => { const p = hm && wishAnchor(cat); return p ? distanceKm(p, hm) : 1e5; };
+  const nb = neighbourMap();
   const touch = (id) => own.reduce((t, c) => t + (nb.get(c.id)?.has(id) ? 1 : 0), 0);
-  const score = (cat) => Math.min(popRank(cat), 100) - 8 * (touch(cat.id) - 1);
-  const ns = [...near].map(id => store.byId.get(id)).filter(ok).sort((a, b) => score(a) - score(b) || byName(a, b)).slice(0, 8);
-  const seen = store.continentSet, conts = [], nc = [];
-  if (own.length) for (const k of Object.keys(NEW_CONT)) {
-    if (seen.has(k)) continue;
-    const cs = NEW_CONT[k].map(i => store.byIso.get(i)).filter(c => ok(c) && !ns.includes(c)).slice(0, 3);
-    if (cs.length && nc.length < 8) { conts.push(k); nc.push(...cs.slice(0, 8 - nc.length)); }
-  }
-  return [ns.length ? { title: 'Соседи ваших стран', cs: ns } : null,
-    nc.length ? { title: `Новый континент: ${conts.filter(k => nc.some(c => c.continent === k)).map(k => CONT_SHORT[k]).join(', ')}`, cs: nc } : null].filter(Boolean);
+  const near = new Set(); for (const c of own) for (const id of nb.get(c.id) || []) near.add(id);
+  const ns = [...near].map(id => store.byId.get(id)).filter(ok)
+    .map(cat => ({ cat, t: touch(cat.id), km: kmOf(cat) })).sort((a, b) => b.t - a.t || a.km - b.km || byName(a.cat, b.cat)).slice(0, IDEAS_N).map(o => o.cat);
+  ns.forEach(c => used.add(c.id));
+  const seen = store.continentSet;
+  const conts = Object.keys(NEW_CONT).filter(k => !seen.has(k)).map(k => {
+    const cs = [...new Set([...NEW_CONT[k].map(i => store.byIso.get(i)), ...store.catalog.filter(c => c.continent === k).sort((a, b) => popRank(a) - popRank(b))])].filter(ok);
+    return { k, cs, km: cs.length ? kmOf(cs[0]) : 1e9 };
+  }).filter(o => o.cs.length).sort((a, b) => a.km - b.km);
+  const nc = [];
+  for (let r = 0; r < 2 && nc.length < IDEAS_N; r++) for (const o of conts) { const c = o.cs[r]; if (c && nc.length < IDEAS_N && ok(c)) { nc.push(c); used.add(c.id); } }
+  if (nc.length < IDEAS_N) for (const o of conts) for (const c of o.cs) if (nc.length < IDEAS_N && ok(c)) { nc.push(c); used.add(c.id); }
+  const pop = [...new Set([...TOURISM.map(i => store.byIso.get(i)), ...store.catalog.slice().sort((a, b) => popRank(a) - popRank(b))])].filter(ok).slice(0, IDEAS_N);
+  return [ns.length ? { key: 'near', title: 'Соседи ваших стран', cs: ns } : null,
+    nc.length ? { key: 'cont', title: 'Новый континент', cs: nc } : null,
+    pop.length ? { key: 'pop', title: 'Популярное', cs: pop } : null].filter(Boolean);
 }
-// v134: блок «Куда ещё»: касание чипа — страна в «Хочу» (тост «Отменить»); нечего предложить — блока нет
-// причина и расстояние для подсказки: «Рядом: Германия, Чехия» / «Впервые Южная Америка» / «Популярное направление»
+// причина и расстояние для подсказки: «Рядом: Германия, Чехия» / «Южная Америка» / «Европа»
 function ideaFacts(cat, kind) {
   const hm = store.data.home, p = wishAnchor(cat);
   const km = hm && p ? distanceKm(p, hm) : null;
-  let why = '';
+  let why = CONT_SHORT[cat.continent] || '';
   if (kind === 'near') {
     const nb = neighbourMap();
     const by = store.all.filter(c => c.status !== 'wish' && nb.get(c.id)?.has(cat.id)).sort((a, b) => popRank(a) - popRank(b)).map(c => c.name);
-    why = 'Рядом: ' + by.slice(0, 2).join(', ') + (by.length > 2 ? ` и ещё ${by.length - 2}` : '');
-  } else if (kind === 'cont') why = CONT_SHORT[cat.continent] || '';
-  else why = CONT_SHORT[cat.continent] || '';
-  return { km, why };
-}
-function ideaGroupsV2() {
-  const gs = ideaGroups(), out = [];
-  const used = new Set();
-  for (const g of gs) {
-    const near = g.title.startsWith('Соседи');
-    out.push({ key: near ? 'near' : 'cont', title: near ? 'Соседи ваших стран' : 'Новый континент', cs: g.cs });
-    g.cs.forEach(c => used.add(c.id));
+    why = 'Рядом: ' + by.slice(0, 2).join(', ') + (by.length > 2 ? ` и ещё ${by.length - 2}` : '');
   }
-  const mine = new Set(store.all.map(c => c.id));
-  const pop = TOURISM.map(i => store.byIso.get(i)).filter(c => c && c.un && !mine.has(c.id) && !used.has(c.id)).slice(0, 8);
-  if (pop.length && store.all.length) out.push({ key: 'pop', title: 'Популярное', cs: pop });
-  return out;
+  return { km, why };
 }
 function ideaAdd(cat) {
   if (store.country(cat.id)) return;
   haptic(); store.addCountry(cat, 'wish');
   toastAction(`В планах: ${cat.name}`, 'Отменить', () => { const c = store.country(cat.id); if (c && c.status === 'wish' && !c.cities.length && !c.places.length) store.deleteCountry(cat.id); }, 6000);
 }
-const ideaPlus = (cat) => h('button', { type: 'button', class: 'idea-add', 'aria-label': `${cat.name}: добавить в планы`, onclick: (e) => { e.stopPropagation(); ideaAdd(cat); } }, ico('plus', 16, 2.4));
-// v179 (d177, вариант A): ровный список, как «Хочу поехать»: флаг · название · причина · расстояние · «+»; по 3 в группе, «Ещё N» раскрывает
-const ideasOpen = new Set();
+const ideaPlus = (cat) => h('button', { type: 'button', class: 'idea-add', 'aria-label': `${cat.name}: добавить в планы`, onclick: (e) => { e.stopPropagation(); ideaAdd(cat); } }, ico('plus', 15, 2.3));   // v191: «+» как у «+ Страны» — мягкая плашка акцента
+// v179 (d177, вариант A): ровный список, как «Хочу поехать»: флаг · название · причина · расстояние · «+».
+// v191 (Роман): «Куда ещё» — заголовок раздела и три отдельные карточки (Соседи / Новый континент / Популярное), по 5 стран, без «Ещё N»
 function ideasBlock() {
   const gs = ideaGroupsV2(); if (!gs.length) return null;
-  const blk = h('div', { class: 'cont-block tab-blk ideas-a', role: 'group', 'aria-label': 'Куда ещё' });
-  const draw = () => blk.replaceChildren(
-    h('div', { class: 'sec tab-head' }, h('h2', { class: 'tab-title' }, 'Куда ещё')),
-    ...gs.map(g => {
-      const open = ideasOpen.has(g.key), shown = open ? g.cs : g.cs.slice(0, 3), more = g.cs.length - shown.length;
-      return h('div', { class: 'ia-grp' },
-        h('div', { class: 'ia-h' }, h('span', { class: 'ia-t' }, g.title), h('span', { class: 'ia-n' }, String(g.cs.length))),
-        h('div', { class: 'list' }, shown.map(cat => { const f = ideaFacts(cat, g.key);
-          return h('div', { class: 'row ia-row' },
-            h('span', { class: 'lead fl30' }, flag(cat.iso2)),
-            h('div', { class: 'main' }, h('div', { class: 't tl' }, h('span', { class: 'nm' }, cat.name), f.km != null ? h('span', { class: 'km' }, kmText(f.km)) : null),
-              h('div', { class: 's' }, h('span', { class: 'cl' }, f.why))),
-            ideaPlus(cat)); }),
-          more > 0 || open && g.cs.length > 3 ? h('button', { type: 'button', class: 'row ia-more', onclick: () => { open ? ideasOpen.delete(g.key) : ideasOpen.add(g.key); draw(); } },
-            h('span', { class: 'lead' }), h('span', { class: 'main' }, open ? 'Свернуть' : `Ещё ${more}`)) : null));
-    }));
-  draw();
-  return blk;
+  return h('section', { class: 'ideas-a', 'aria-label': 'Куда ещё' },
+    h('div', { class: 'sec tab-head ia-head' }, h('h2', { class: 'tab-title' }, 'Куда ещё')),
+    ...gs.map(g => h('div', { class: 'cont-block tab-blk ia-card', role: 'group', 'aria-label': g.title },
+      h('div', { class: 'ia-h' }, h('span', { class: 'ia-t' }, g.title)),
+      h('div', { class: 'list' }, g.cs.map(cat => { const f = ideaFacts(cat, g.key);
+        return h('div', { class: 'row ia-row' },
+          h('span', { class: 'lead' }, flagEl(cat.iso2, 's')),
+          h('div', { class: 'main' }, h('div', { class: 't tl' }, h('span', { class: 'nm' }, cat.name), f.km != null ? h('span', { class: 'km' }, kmText(f.km)) : null),
+            h('div', { class: 's' }, h('span', { class: 'cl' }, f.why))),
+          ideaPlus(cat)); })))));
 }
 
 // v134: шаг «Города» после «+ Страны» в «Планах» (и из строки «+ Города»): по экрану на страну — «1 из N».
@@ -2993,7 +3012,7 @@ function summaryView() {
 
   if (tab === 'countries') {
     // v129 (Роман: «Мои страны + „+ Страны“ + Флаги/Список — в плитку; на вкладке только блоки; шрифт как „Год за годом“»)
-    const topBlk = h('div', { class: 'cont-block tab-blk' }, tabHead('Мои страны', { act: 'Страны', onAct: () => openManyCountries() }));
+    const topBlk = h('div', { class: 'cont-block tab-blk' }, tabHead('Мои страны'));   // v191 (Роман): без «+ Страны» — есть «+» в шапке
     main.append(topBlk);
     // напоминание о копии — только в Профиле (и точка на вкладке «Профиль»)
     if (photos.count() === 0 && store.countries.length > 0) {
@@ -3023,8 +3042,10 @@ function summaryView() {
         // v121 (Роман): кольца прогресса справа и строки «и по городам: Россия, Турция» больше нет
         const blk = h('div', { class: 'cont-block' });
         main.append(blk);
+        // v191 («Паспорт», d190): страница паспорта — шапка «Европа · 22 из 58» (число светлое, не крупнее названия), перфорация, штампы
         blk.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
-          h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val' }, `${un} из ${tot}`))));
+          h('div', { class: 'cont-top' }, h('span', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`)))));
+        if (cs.length) blk.append(h('div', { class: 'perf', 'aria-hidden': 'true' }));
         if (!cs.length) continue;
         if (view === 'list') {
           blk.append(h('div', { class: 'list' }, [...cs].sort(byName).map(c => countryRow(c)),
@@ -3033,7 +3054,7 @@ function summaryView() {
         } else {
           const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
           blk.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
-            h('button', { onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, h('span', { class: 'fl' }, flag(c.iso2))))));
+            h('button', { onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, flagEl(c.iso2), h('span', { class: 'st-y' }, c.status === 'lived' ? 'дом' : String(pathFirst(c) || '\u2014'))))));
         }
       }
       // v102: «Только транзит» — не в «X из N» и не в континентах: одной строкой внизу «Транзит: 🇦🇿 Азербайджан, 🇧🇪 Бельгия»

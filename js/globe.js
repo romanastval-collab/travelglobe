@@ -128,6 +128,13 @@ function drawFlagCover(ctx, f, x, y, w, h, iso) {
   const k = Math.max(w / f.sw, h / f.sh), cw = w / k, ch = h / k, fx = iso && FLAG_FX[iso] != null ? FLAG_FX[iso] : 0.5;
   ctx.drawImage(f.c, f.sx + (f.sw - cw) * fx, f.sy + (f.sh - ch) / 2, cw, ch, x, y, w, h);
 }
+// v191 (Роман: «флаги-штампы все одного формата»): флаг «с обрезкой» во весь прямоугольник холста — флаги шторок
+// («Страны», «Путь», «Планы») одной формы и размера, без волны и наклона эмодзи Apple. false — флага нет
+export function flagFill(ctx, iso, x, y, w, h) {
+  const f = iso ? flagSrc(iso) : null; if (!f) return false;
+  drawFlagCover(ctx, f, x, y, w, h, iso);
+  return true;
+}
 // v178 (Роман: «флаг в пине обрезан — полоса посередине»): круг радиусом r целиком залит флагом «с обрезкой» (флаги года «Пути»).
 // false — флага нет (нет эмодзи или iso)
 export function flagCircle(ctx, iso, x, y, r) {

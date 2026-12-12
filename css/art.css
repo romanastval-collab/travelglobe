@@ -1,0 +1,126 @@
+/* v191 — шторки «Паспорт» (вариант арт-директора d190 с правками Романа) для «Стран», «Пути», «Планов». Только тёмная тема.
+   Одна идея на всю систему: ПЕРФОРАЦИЯ, как у паспорта и «Итогов» (cards.js). Континент — страница паспорта: шапка, линия
+   пробитых дырочек, ниже штампы-флаги с годом; «Путь» — такая же страница: плеер, перфорация, лента лет; «Планы» — посадочные талоны.
+   Тона — MAPT (cards.js): фон — ночь «Настроек», страницы — суша карты, кромка — 7 % белого.
+   Правки Романа (12.12): числа — одним светлым цветом (ink), не крупнее заголовка блока; флаги — один формат (холст flagEl, .flc),
+   без наклона; кнопки плеера — как «+» в шапке; «+» в советах — мягкая плашка, как «+ Страны». */
+html:not([data-theme]) {
+  --pg: #161A24;          /* страница: между MAPT.sea и MAPT.land */
+  --pg-2: #222838;        /* талон / штамп: MAPT.land2 */
+  --pg-edge: rgba(242,244,248,.07);
+  --hole: var(--night-0); /* дырочки «пробиты» до фона шторки */
+}
+html:not([data-theme]) #sheet { box-shadow: inset 0 1px 0 var(--pg-edge), 0 -24px 48px rgba(0,0,0,.6); }
+
+/* ——— флаг одного формата: прямоугольник со скруглением (холст, флаг «с обрезкой») */
+.flc { display: block; flex: none; border-radius: 4px; box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
+.flc-m { width: 36px; height: 26px; }
+.flc-s { width: 30px; height: 22px; }
+.flc-xs { width: 22px; height: 16px; border-radius: 3px; }
+
+/* ——— страницы: блоки — «страницы паспорта» */
+html:not([data-theme]) .cont-block,
+html:not([data-theme]) .path-block,
+html:not([data-theme]) .prompt-row { background: var(--pg); box-shadow: inset 0 0 0 1px var(--pg-edge); border-radius: 18px; }
+html:not([data-theme]) .cont-block { padding: 14px 14px 16px 16px; }
+html:not([data-theme]) .cont-block.tab-blk { padding: 12px 12px 12px 16px; }
+
+/* переключатель «Флаги / Список» — выбранное акцентом */
+html:not([data-theme]) .tab-blk .view-toggle { background: var(--night-0); box-shadow: inset 0 0 0 1px var(--pg-edge); }
+html:not([data-theme]) .tab-blk .view-toggle button.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-ink) 40%, transparent); }
+
+/* ——— континент: название слева, «22 из 58» справа — одним светлым цветом, число не крупнее названия */
+html:not([data-theme]) .cont-block .cont-head { margin: 0; }
+html:not([data-theme]) .cont-block .cont-top { align-items: baseline; min-height: 0; }
+html:not([data-theme]) .cont-block .cont-head .t { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; line-height: 26px; }
+html:not([data-theme]) .art-n { display: inline-flex; align-items: baseline; gap: 5px; color: var(--ink); font-size: 13px; font-weight: 500; }   /* «из 58» — меньше и тише, тот же цвет */
+html:not([data-theme]) .art-n b { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+html:not([data-theme]) .cont-head.empty .art-n { opacity: .6; }
+
+/* ——— перфорация: дырочки и полукруглые вырезы по краям, как над корешком паспорта */
+html:not([data-theme]) .perf { position: relative; height: 14px; margin: 12px -14px 14px -16px;
+  background: radial-gradient(circle, var(--hole) 2.4px, transparent 2.9px) 50% 50% / 11px 14px repeat-x; background-origin: content-box; padding: 0 14px; }
+html:not([data-theme]) .perf::before,
+html:not([data-theme]) .perf::after { content: ''; position: absolute; top: -1px; width: 16px; height: 16px; border-radius: 50%; background: var(--hole); box-shadow: inset 0 0 0 1px var(--pg-edge); }
+html:not([data-theme]) .perf::before { left: -8px; }
+html:not([data-theme]) .perf::after { right: -8px; }
+
+/* ——— штампы-флаги: одного формата, без наклона; пунктирная рамка, год первой поездки */
+html:not([data-theme]) .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; margin: 0; }
+html:not([data-theme]) .flag-grid button { flex-direction: column; gap: 5px; min-height: 64px; padding: 9px 0 6px; border-radius: 11px;
+  background: color-mix(in srgb, var(--pg-2) 70%, transparent); outline: 1.5px dashed color-mix(in srgb, var(--accent-ink) 42%, transparent); outline-offset: -4px; }
+html:not([data-theme]) .flag-grid button:active { transform: scale(.94); background: var(--night-4); }
+html:not([data-theme]) .flag-grid button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
+html:not([data-theme]) .flag-grid .fl { font-size: 30px; line-height: 30px; }
+html:not([data-theme]) .flag-grid .st-y { font-size: 11px; line-height: 13px; font-weight: 700; letter-spacing: .02em; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }
+html:not([data-theme]) .flag-grid button.lived { background: var(--accent-soft); outline-style: solid; outline-color: color-mix(in srgb, var(--accent-ink) 70%, transparent); }
+html:not([data-theme]) .flag-grid button.lived .st-y { color: var(--accent-ink); }
+
+/* ——— «Путь»: одна страница, как континент — плеер, перфорация, лента лет */
+html:not([data-theme]) .path-block.p5a { padding: 0 0 8px; }
+html:not([data-theme]) .p5a .p5-head { background: var(--pg); box-shadow: none; margin: 0; padding: 14px 14px 0 16px; border-radius: 18px 18px 0 0; }
+html:not([data-theme]) .p5a .perf { margin: 0 0 6px; }
+/* ▶ — ровно как «+» в шапке: круг 44, заливка действия, та же тень, значок 26; ⏮ — тот же круг 44, спокойный: тёмный, значок светлый */
+html:not([data-theme]) .p5-play, html:not([data-theme]) .p5-re { width: 44px; height: 44px; border-radius: 50%; }
+html:not([data-theme]) .p5-play { background: var(--act-bg); color: var(--act-ink); box-shadow: 0 2px 10px rgba(0,0,0,.22); }
+html:not([data-theme]) .p5-play:active { background: var(--act-press, var(--act-bg)); filter: brightness(.9); }
+html:not([data-theme]) .p5-re { background: var(--slate); color: var(--ink); }
+html:not([data-theme]) .p5-re:active { background: var(--night-4); }
+html:not([data-theme]) .p5.rest .p5-re { width: 0; }
+html:not([data-theme]) .p5-row { gap: 10px; min-height: 48px; }
+html:not([data-theme]) .p5-bar { margin: 2px -4px 0 -6px; }
+html:not([data-theme]) .p5-fill { background: linear-gradient(90deg, var(--ink), var(--accent-ink)); }
+html:not([data-theme]) .p5-knob { background: var(--accent-ink); box-shadow: 0 0 0 4px var(--accent-soft); }
+html:not([data-theme]) .p5a:not(.rest) .p5-ttl { font-size: 24px; color: var(--ink); }
+/* лента: строки внутри страницы, годы — светлые числа размером с заголовок блока */
+html:not([data-theme]) .p5a .ribbon { margin: 0 6px; }
+html:not([data-theme]) .p5a .yr-row { grid-template-columns: 62px minmax(0, 1fr); column-gap: 6px; padding: 9px 0; }
+html:not([data-theme]) .p5a .yr-row.moved { grid-template-columns: 62px minmax(0, 1fr) 20px; }
+html:not([data-theme]) .p5a .yr-row .y { font-size: 19px; line-height: 26px; color: var(--ink); padding-left: 10px; }
+html:not([data-theme]) .p5a .yr-row::before { background: var(--pg-2); box-shadow: inset 3px 0 0 var(--accent-ink); }
+html:not([data-theme]) .yr-row .cs { font-size: 15px; line-height: 26px; }
+html:not([data-theme]) .yr-row .cs .flc { display: inline-block; vertical-align: -3px; margin-right: 7px; }
+html:not([data-theme]) .yr-row .cn.rep { color: var(--ink-2); }
+html:not([data-theme]) .yr-row .cn.rep .flc { opacity: .72; }
+html:not([data-theme]) .yr-row.moved .lv { color: var(--accent-ink); }
+
+/* ——— «Планы»: посадочные талоны */
+html:not([data-theme]) #wish-sec ~ .list { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
+html:not([data-theme]) .bp { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: stretch; padding: 0; min-height: 0; text-align: left;
+  background: var(--pg-2); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--pg-edge); }
+html:not([data-theme]) .bp::before, html:not([data-theme]) .bp::after { content: ''; position: absolute; right: 80px; width: 16px; height: 16px; border-radius: 50%; background: var(--pg); display: block; left: auto; border: 0; }
+html:not([data-theme]) .bp::before { top: -8px; }
+html:not([data-theme]) .bp::after { bottom: -8px; top: auto; }
+html:not([data-theme]) .bp:active { background: var(--night-4); }
+html:not([data-theme]) .bp-main { min-width: 0; padding: 13px 12px 14px 16px; }
+html:not([data-theme]) .bp-from { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+html:not([data-theme]) .bp-ar { display: inline-flex; color: var(--accent-ink); }
+html:not([data-theme]) .bp-nm { margin-top: 4px; font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not([data-theme]) .bp .s { display: flex; gap: 4px; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--ink-3); min-width: 0; }
+html:not([data-theme]) .bp .add-cities { color: var(--accent-ink); font-weight: 600; }
+html:not([data-theme]) .bp-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 10px 6px;
+  background: linear-gradient(var(--pg-edge) 55%, transparent 0) 0 0 / 2px 9px repeat-y; }
+html:not([data-theme]) .bp-km { font-size: 11px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+html:not([data-theme]) .bp-km b { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+
+/* «Куда ещё»: заголовок раздела и три карточки-подборки (по 5 стран), отступ между карточками — 16, как везде */
+html:not([data-theme]) .ideas-a { margin-top: 16px; }
+html:not([data-theme]) .ideas-a .ia-head { height: auto; margin: 0 2px 10px; }
+html:not([data-theme]) .ideas-a .ia-head .tab-title { font-family: var(--ui); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+html:not([data-theme]) .ia-card + .ia-card { margin-top: 16px; }
+html:not([data-theme]) .ia-card .ia-h { margin: 2px 2px 10px; }
+html:not([data-theme]) .ia-card .ia-t { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+html:not([data-theme]) .ideas-a .ia-card .list { margin: 0 -12px -12px -16px; border-top: 1px solid var(--pg-edge); border-bottom: 0; border-radius: 0 0 18px 18px; background: transparent; box-shadow: none; }
+html:not([data-theme]) .ia-row .lead { width: 36px; }
+/* «+» в советах — в стилистике «+ Страны»: мягкая плашка акцента, а не залитый круг */
+html:not([data-theme]) .idea-add { width: 40px; height: 32px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); }
+html:not([data-theme]) .idea-add:active { background: var(--accent-soft); opacity: .7; }
+
+@media (max-width: 359px) {
+  html:not([data-theme]) .flag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html:not([data-theme]) .bp { grid-template-columns: minmax(0, 1fr) 76px; }
+  html:not([data-theme]) .bp::before, html:not([data-theme]) .bp::after { right: 68px; }
+  html:not([data-theme]) .p5a .yr-row { grid-template-columns: 56px minmax(0, 1fr); }
+  html:not([data-theme]) .p5a .yr-row.moved { grid-template-columns: 56px minmax(0, 1fr) 20px; }
+  html:not([data-theme]) .p5a .yr-row .y { font-size: 18px; padding-left: 8px; }
+}
