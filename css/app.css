@@ -1555,34 +1555,34 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
    Ширина и поля — как у меню; под ней — затемнение, меню (#tiles, z 20) остаётся над ним: «+»/крестик закрывает карточку */
 #addcard { position: fixed; inset: 0; z-index: 19; pointer-events: none; display: none; }
 #addcard.on { display: block; }
-#addcard .ac-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); opacity: 0; transition: opacity .3s; }
+/* d200: под окном «+» фон приглушается и размывается (шторка вкладки остаётся на месте, но уходит «в туман» — нет каши из двух карточек) */
+#addcard .ac-scrim { position: absolute; inset: 0; background: rgba(4,5,8,.55); -webkit-backdrop-filter: blur(6px) saturate(.8); backdrop-filter: blur(6px) saturate(.8); opacity: 0; transition: opacity .3s; }
 #addcard.open .ac-scrim { opacity: 1; pointer-events: auto; }
 #addcard .ac-card { position: absolute; left: 0; right: 0; margin: 0 auto; width: min(calc(100% - 2 * var(--tb-m)), 440px); box-sizing: border-box;
-  bottom: calc(var(--tb-b) + var(--tb-h) + 10px); border-radius: 30px; padding: 16px 16px 8px; transform-origin: 50% 100%; color: #fff;
-  background: linear-gradient(180deg, rgba(48,42,84,.62), rgba(20,18,36,.72));
-  -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.08), 0 20px 50px rgba(0,0,0,.5);
+  bottom: calc(var(--tb-b) + var(--tb-h) + 10px); transform-origin: 50% 100%;
   transform: translateY(30px) scale(.6); opacity: 0; transition: transform .45s cubic-bezier(.25,1.3,.4,1), opacity .2s; touch-action: none; }
 #addcard.open .ac-card { transform: none; opacity: 1; pointer-events: auto; }
 #addcard .ac-card.drag { transition: none; }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #addcard .ac-card { background: rgba(30,27,52,.96); } }
-#addcard .ac-srch { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 6px; padding: 12px 14px; border: 0; border-radius: 14px; text-align: left;
-  font: inherit; font-size: 16px; background: rgba(0,0,0,.28); color: #A9AEC0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); cursor: text; }
-#addcard .ac-sic { display: inline-flex; opacity: .8; }
-#addcard .ac-a { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 10px 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-#addcard .ac-a + .ac-a { box-shadow: 0 -1px 0 rgba(255,255,255,.07); border-radius: 0; }
-#addcard .ac-a:active { background: rgba(255,255,255,.06); }
-#addcard .ac-a i { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgba(171,131,255,.18); color: #CDB8FF; font-style: normal; }
+#addcard .ac-sic { display: inline-flex; }
+#addcard .ac-a { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
+#addcard .ac-a i { flex: none; display: grid; place-items: center; font-style: normal; }
 #addcard .ac-tx b { display: block; font-size: 16px; line-height: 21px; font-weight: 600; }
-#addcard .ac-tx span { display: block; font-size: 13px; line-height: 17px; color: #9AA0B2; }
-#addcard button:focus-visible { outline: 2px solid #AB83FF; outline-offset: -2px; }
-html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.18); }
-html[data-theme=light] #addcard .ac-card { color: #16181D; background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(244,243,250,.86));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(0,0,0,.06), 0 20px 50px rgba(20,30,60,.22); }
-html[data-theme=light] #addcard .ac-srch { background: rgba(118,118,128,.12); color: #6E7385; box-shadow: none; }
-html[data-theme=light] #addcard .ac-a + .ac-a { box-shadow: 0 -1px 0 rgba(0,0,0,.07); }
-html[data-theme=light] #addcard .ac-a i { color: #7B52E0; }
-html[data-theme=light] #addcard .ac-tx span { color: #6E7385; }
+#addcard .ac-tx span { display: block; font-size: 13px; line-height: 17px; }
+#addcard button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
+/* d200, вид 2 «Страница»: непрозрачное окно цвета наших шторок, строки и плашки значков — как в Настройках; без стекла */
+#addcard .ac-card { border-radius: 26px; padding: 12px; color: var(--ink); background: var(--sheet);
+  box-shadow: inset 0 1px 0 var(--sheet-edge), inset 0 0 0 1px rgba(255,255,255,.05), 0 24px 60px rgba(0,0,0,.65); }
+#addcard .ac-srch { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; margin: 0 0 10px; padding: 0 13px; border: 0; border-radius: 12px; text-align: left;
+  font: inherit; font-size: 16px; background: var(--night-3); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); cursor: text; }
+#addcard .ac-card { --ac-list: var(--night-2); }
+#addcard .ac-a { min-height: 58px; padding: 6px 14px; background: var(--ac-list); }
+#addcard .ac-srch + .ac-a { border-radius: 16px 16px 0 0; }
+#addcard .ac-a:last-child { border-radius: 0 0 16px 16px; }
+#addcard .ac-a:active { background: var(--night-3); }
+#addcard .ac-a + .ac-a::before { content: ''; position: absolute; left: 58px; right: 0; top: 0; height: 1px; background: var(--line); }
+#addcard .ac-a i { width: 32px; height: 32px; border-radius: 10px; background: var(--night-4); color: var(--amber-ink); }
+#addcard .ac-tx span { color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) { #addcard .ac-card, #addcard .ac-scrim { transition: none; } }
 /* v199 (шар +15 %): строка «118 городов…» ложится на светлую Арктику — чуть плотнее тень для читаемости */
 #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.55); }

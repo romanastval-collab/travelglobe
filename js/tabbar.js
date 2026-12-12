@@ -10,7 +10,7 @@
 // v198: пятый пункт посередине — «+» (Добавить). Это не вкладка, а действие: линза на него не переезжает; при нажатии значок
 // вдавливается и отскакивает пружиной; открывает стеклянную карточку «Добавить» (js/app.js, openAddCard): плюс поворачивается в крестик,
 // квадрат на миг заливается акцентом и от него расходится кольцо; закрытие — крестик обратно в плюс.
-import { ADD } from './navicons.js';
+import { ADD, ADD_KEY } from './navicons.js';
 
 /* ---------- 1. Пружины: масса 1, жёсткость k, демпфирование c; таблица по миллисекундам (шаг 1 мс) ---------- */
 export const SPR = {
@@ -78,12 +78,15 @@ export const ICONS = {
   plans: { n: 'Стреловидный', file: 'plans-6-fill',
     f: u => `<g transform="rotate(45 14 14)"><g class="as"><path class="s0" opacity="0" d="M5 21.5V25.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="s1" opacity="0" d="M23 21.5V25.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g></g>` +
       `<g class="ap"><g transform="rotate(45 14 14)"><path d="${JET}" ${FSw(1.7)}/></g></g>` },
-  // v198: «+» — сплошной скруглённый квадрат (контур 1,8 поверх заливки, как самолёт) с вырезанным плюсом 2,2 (navicons.js, NAV.add.on).
-  // .ab — тело, .ax — плюс (вырез в маске, поворачивается), .af — тот же знак акцентом (вспышка), .ak — кольцо-волна акцентом
-  add: { n: 'Плюс в квадрате', file: 'add-fill',
-    f: u => `<defs>${mask(u, `<g class="ax"><path d="${ADD.plus}" ${K(2.2)}/></g>`)}</defs>` +
-      `<path class="ak" opacity="0" d="${ADD.sq}" fill="none" data-st="color:var(--tb-sel)" stroke="currentColor" stroke-width="1.4"/>` +
-      `<g class="ab"><path d="${ADD.sq}" ${FSw(1.8)} mask="url(#${u})"/><g class="af" opacity="0" data-st="color:var(--tb-sel)"><path d="${ADD.sq}" ${FSw(1.8)} mask="url(#${u})"/></g></g>` },
+  // d200: «+» — вариант из navicons.js (ADDV): силуэт с вырезанным плюсом в маске (.ax — вырез, поворачивается в крестик), .ab — тело
+  // (вырез в маске двигается вместе с ним: маска в системе координат тела), .ak — тонкий след акцентом (кольцо, «круг на земле», оттиск)
+  add: { n: ADD.n, file: 'add-' + ADD_KEY,
+    f: u => ADD.body
+      ? `<defs>${mask(u, `<g class="ax"><path d="${ADD.plus}" ${K(ADD.cut)}/></g>`)}</defs>` +
+        (ADD_KEY === 'pin' ? `<ellipse class="ak" opacity="0" cx="14" cy="25.4" rx="3" ry="1" fill="none" stroke="currentColor" stroke-width="1.3" data-st="color:var(--tb-sel)"/>`
+          : `<path class="ak" opacity="0" d="${ADD.body}" fill="none" stroke="currentColor" stroke-width="1.3" data-st="color:var(--tb-sel)"/>`) +
+        `<g class="ab"><path d="${ADD.body}" ${F} mask="url(#${u})"/></g>`
+      : `<g class="ab"><g class="ax"><path d="${ADD.plus}" fill="none" stroke="currentColor" stroke-width="${ADD.w}" stroke-linecap="round"/></g></g>` },
   profile: { n: 'Профиль в круге', file: 'settings-5-fill',
     f: u => `<defs>${mask(u, `<g class="ah"><circle cx="14" cy="10.5" r="4" fill="#000"/></g><g class="aw"><path d="${SHOULDERS}" fill="#000"/></g>`)}</defs><g class="ab"><circle cx="14" cy="14" r="11" ${F} mask="url(#${u})"/></g>` },
 };
@@ -192,14 +195,58 @@ export function iconPulse(el, delay = 0) {
   tween(el, ANIM_MS, delay, u => mv(q, u >= 1 ? ANIM_MS + 1 : u * ANIM_MS));
 }
 
-/* v198: «+» — нажатие. Палец опустился — значок вдавливается (88 %) за 70 мс; отпустил — пружинный отскок с перелётом (≈ 104 %).
-   Открытие карточки «Добавить»: плюс поворачивается в крестик (45°, с лёгким перелётом), квадрат на миг заливается акцентом,
-   от него расходится тонкое кольцо. Закрытие — отскок и поворот назад в плюс, без вспышки.
-   reduce-motion — без движения: крестик/плюс сразу, при открытии — короткая смена цвета. */
-const ADD_MS = 520;
+/* «+» — нажатие и открытие (d200: у каждого варианта значка своё движение, ADDMV).
+   Палец опустился — значок вдавливается (88 %) за 70 мс; отпустил — пружинный отскок. Открытие: вырез-плюс раскручивается в крестик
+   с перелётом (45°, перелёт 16–18 %), тело играет своё (круг — сжатие и тонкое кольцо; сквиркл — оборот на 90°; пин — подскок и посадка с кругом на земле;
+   марка — «штамп»: подъём с наклоном и удар; жирный плюс — поворот с «вдохом»). Закрытие — обратно в плюс, тише и без следа.
+   Профили — опорные точки [мс, значение] со smoothstep (как MOVES). reduce-motion — без движения: крестик/плюс сразу. */
+const ADD_MS = 560;
 function addParts(el) { const c = {}; return s => c[s] || (c[s] = qa(el, s)); }
-function addScale(q, v) { setT(q('.ab'), v ? T(14, 14, { sx: 1 - .12 * v, sy: 1 - .12 * v }) : ''); }
-const addRot = (q, r) => setT(q('.ax'), Math.abs(r) < 1e-3 ? '' : T(14, 14, { r }));
+const [AOX, AOY] = ADD.o;
+function addScale(q, v) { setT(q('.ab'), v ? T(AOX, AOY, { sx: 1 - .12 * v, sy: 1 - .12 * v }) : ''); }
+const addRot = (q, r) => setT(q('.ax'), Math.abs(r) < 1e-3 ? '' : T(AOX, AOY, { r }));
+const ak = (q, op, tr) => { q('.ak').forEach(e => e.setAttribute('opacity', f3(op))); setT(q('.ak'), tr || ''); };
+// a — сколько мс досжимать (палец не успел вдавить), r0 → r1 — поворот выреза; open — открытие (со следом) или закрытие
+const ADDMV = {
+  circle(q, t, { a, p0, r0, r1, open }) {
+    const sc = prof([[0, -p0], [a, -1], [a + 150, .3], [a + 260, -.07], [a + 350, 0]], t);
+    setT(q('.ab'), T(14, 14, { sx: 1 + .12 * sc, sy: 1 + .12 * sc }));
+    addRot(q, r0 + (r1 - r0) * prof([[0, 0], [a, 0], [a + 200, 1.16], [a + 310, .95], [a + 400, 1]], t));
+    const w = open ? Math.max(0, Math.min(1, (t - a) / 420)) : 0, we = 1 - Math.pow(1 - w, 3);
+    ak(q, w > 0 && w < 1 ? .4 * (1 - w) * Math.min(1, w * 6) : 0, w > 0 ? T(14, 14, { sx: 1 + .32 * we, sy: 1 + .32 * we }) : '');
+  },
+  squircle(q, t, { a, p0, r0, r1, open }) {
+    const sc = prof([[0, -p0], [a, -1], [a + 150, .25], [a + 260, -.06], [a + 350, 0]], t);
+    const turn = prof([[0, 0], [a, 0], [a + 230, 1.08], [a + 340, .98], [a + 430, 1]], t);   // тело делает четверть оборота
+    const body = (open ? 90 : -90) * turn;
+    setT(q('.ab'), T(14, 14, { r: body, sx: 1 + .12 * sc, sy: 1 + .12 * sc }));   // вырез в маске тела — крутится вместе с ним
+    addRot(q, r0 + (r1 - r0) * turn);
+  },
+  pin(q, t, { a, p0, r0, r1, open }) {
+    const k = open ? 1 : .45;
+    const lift = prof([[0, 0], [a, 0], [a + 120, 1], [a + 220, 0]], t);                            // вверх и вниз
+    const land = prof([[0, -p0 * .5], [a, -.5], [a + 120, .35], [a + 220, -1], [a + 320, .3], [a + 420, -.08], [a + 480, 0]], t);   // < 0 — приплюснут
+    setT(q('.ab'), T(14, 25, { y: -3.4 * k * lift, sx: 1 - .1 * land * k, sy: 1 + .14 * land * k }));
+    addRot(q, r0 + (r1 - r0) * prof([[0, 0], [a, 0], [a + 180, 1.1], [a + 300, .97], [a + 380, 1]], t));
+    const w = open ? Math.max(0, Math.min(1, (t - a - 210) / 360)) : 0, we = 1 - Math.pow(1 - w, 3);   // круг на земле при посадке
+    ak(q, w > 0 && w < 1 ? .7 * (1 - w) : 0, w > 0 ? T(14, 25.4, { sx: 1 + 1.4 * we, sy: 1 + 1.4 * we }) : '');
+  },
+  stamp(q, t, { a, p0, r0, r1, open }) {
+    const k = open ? 1 : .4;
+    const up = prof([[0, -p0], [a, 0], [a + 130, 1], [a + 200, -1.1], [a + 290, .25], [a + 380, -.06], [a + 440, 0]], t);   // подъём → удар
+    const tilt = prof([[0, 0], [a, 0], [a + 130, 1], [a + 210, -.25], [a + 320, .06], [a + 400, 0]], t);
+    setT(q('.ab'), T(14, 14, { r: -9 * tilt * k, sx: 1 + .1 * up * k, sy: 1 + .1 * up * k }));
+    addRot(q, r0 + (r1 - r0) * prof([[0, 0], [a, 0], [a + 170, 1.08], [a + 290, .98], [a + 360, 1]], t));
+    const w = open ? Math.max(0, Math.min(1, (t - a - 190) / 380)) : 0, we = 1 - Math.pow(1 - w, 3);   // оттиск при ударе
+    ak(q, w > 0 && w < 1 ? .6 * (1 - w) : 0, w > 0 ? T(14, 14, { sx: 1 + .26 * we, sy: 1 + .26 * we }) : '');
+  },
+  bold(q, t, { a, p0, r0, r1 }) {
+    const turn = prof([[0, 0], [a, 0], [a + 220, 1.18], [a + 330, .95], [a + 420, 1]], t);
+    const dip = prof([[0, p0], [a, 1], [a + 140, .6], [a + 260, -.12], [a + 360, 0]], t);   // «вдох»: сжался и раскрылся
+    setT(q('.ab'), T(14, 14, { sx: 1 - .16 * dip, sy: 1 - .16 * dip }));
+    addRot(q, r0 + (r1 - r0) * turn);
+  },
+};
 export function addPress(el, down) {
   if (!el || RM.matches) return;
   const q = addParts(el), from = el._p || 0, to = down ? 1 : 0; if (from === to) return;
@@ -209,25 +256,12 @@ export function addPress(el, down) {
 export function addPulse(el, open = true, instant = false) {
   if (!el) return;
   const p0 = el._p || 0; stopOwner(el); el._p = 0;
-  const q = addParts(el), r0 = el._r || 0, r1 = open ? 45 : 0; el._r = r1;
-  if (instant || RM.matches) {
-    addScale(q, 0); addRot(q, r1);
-    if (!instant && open) tween(el, 360, 0, u => q('.af').forEach(e => e.setAttribute('opacity', f3(u >= 1 ? 0 : Math.sin(Math.PI * u) * .9))));
-    return;
-  }
-  const a = 70 * (1 - p0);   // досжать до 88 %, если палец не успел (касание быстрое или Enter с клавиатуры)
-  const SC = [[0, -p0], [a, -1], [a + 150, .32], [a + 260, -.08], [a + 350, 0]];
-  const RT = [[0, 0], [a, 0], [a + 200, 1.12], [a + 310, .97], [a + 390, 1]];
-  const FL = [[0, 0], [a + 30, 1], [a + 170, .85], [a + 420, 0]];
+  const q = addParts(el), r0 = el._r || 0, r1 = open ? 45 : 0; el._r = r1;   // ровно в крестик: поворот дальше 90° на миг снова показывает плюс — читается как мигание
+  if (instant || RM.matches) { addScale(q, 0); addRot(q, r1); ak(q, 0); return; }
+  const mv = ADDMV[ADD_KEY], a = 70 * (1 - p0);
   tween(el, ADD_MS, 0, u => {
-    const t = u * ADD_MS, end = u >= 1;
-    addScale(q, end ? 0 : -prof(SC, t));
-    addRot(q, end ? r1 : r0 + (r1 - r0) * prof(RT, t));
-    if (!open) return;
-    q('.af').forEach(e => e.setAttribute('opacity', end ? 0 : f3(.9 * prof(FL, t))));
-    const w = Math.max(0, Math.min(1, (t - a) / 400)), we = 1 - Math.pow(1 - w, 3);
-    q('.ak').forEach(e => e.setAttribute('opacity', end || w <= 0 ? 0 : f3(.6 * (1 - w) * Math.min(1, w * 6))));
-    setT(q('.ak'), end || w <= 0 ? '' : T(14, 14, { sx: 1 + .36 * we, sy: 1 + .36 * we }));
+    if (u >= 1) { addScale(q, 0); addRot(q, r1); ak(q, 0); return; }
+    mv(q, u * ADD_MS, { a, p0, r0, r1, open });
   });
 }
 

@@ -2,14 +2,28 @@
 // v48: один набор с кнопками над картой (UI ниже): сетка 28, линия 1,8, скруглённые концы и углы, 26 px в поле 44 px;
 // цвет — серый #AAB7CA, выбранная/нажатая — янтарь #F2A541
 // v93: самолёт сдвинут к центру поля (был на 1,5 px левее и 1,75 px ниже соседних значков)
-// v198: «+» в нижнем меню (по центру, не вкладка — действие «Добавить»): скруглённый квадрат 19 (с линией 1,8 видимый знак ≈ 21) и плюс 9.
-// off — контур, on — сплошной квадрат с вырезанным плюсом (вырез 2,2). Геометрию берёт и меню (js/tabbar.js), там плюс поворачивается.
-export const ADD = { sq: 'M10.5 4.5h7a6 6 0 0 1 6 6v7a6 6 0 0 1-6 6h-7a6 6 0 0 1-6-6v-7a6 6 0 0 1 6-6z', plus: 'M14 9.5v9M9.5 14h9' };
+// d200 (консилиум, Роман: «плюс покрасивее, в нашем формате, по высоте как другие»): пять вариантов «+» в сетке 28.
+// Высота видимого знака — как у соседей: диск «Стран» и «Настроек» ⌀ 22, самолёт ≈ 22, столбики 20. Квадрат v198 (19 + линия 1,8 = 20,8,
+// но площадь у квадрата на ≈ 27 % больше, чем у круга той же высоты) казался крупнее — сквиркл уменьшен до 19, круг — 21,5 с вырезом 2,7 (сплошной диск рядом с «Настройками» не должен быть тяжелее их).
+// body — силуэт (заливка), plus — вырез 2,2–2,4 (в маске), o — центр поворота выреза; NAV.add — пара off/on «контур → заливка».
+// v203: Роман выбрал «плюс в круге» (остальные варианты оставлены в ADDV для справки).
+export const ADDV = {
+  circle:   { n: 'Плюс в круге', body: 'M14 3.25a10.75 10.75 0 1 0 0 21.5a10.75 10.75 0 1 0 0-21.5z', plus: 'M14 8.6v10.8M8.6 14h10.8', cut: 2.7, o: [14, 14] },
+  squircle: { n: 'Сквиркл', body: 'M14 4.5c5.9 0 9.5 1 9.5 9.5s-3.6 9.5-9.5 9.5-9.5-1-9.5-9.5 3.6-9.5 9.5-9.5z', plus: 'M14 10.25v7.5M10.25 14h7.5', cut: 2.3, o: [14, 14] },
+  pin:      { n: 'Пин с плюсом', body: 'M14 25.2c-.5 0-1-.3-1.3-.7C9.6 20.6 5.5 16.3 5.5 11.5a8.5 8.5 0 0 1 17 0c0 4.8-4.1 9.1-7.2 13-.3.4-.8.7-1.3.7z', plus: 'M14 8v7M10.5 11.5h7', cut: 2.2, o: [14, 11.5] },
+  stamp:    { n: 'Марка с плюсом', body: 'M7.1 4H7.45A1.15 1.15 0 0 0 9.75 4H11.05A1.15 1.15 0 0 0 13.35 4H14.65A1.15 1.15 0 0 0 16.95 4H18.25A1.15 1.15 0 0 0 20.55 4H20.9A1.6 1.6 0 0 1 22.5 5.6V6.05A1.15 1.15 0 0 0 22.5 8.35V9.45A1.15 1.15 0 0 0 22.5 11.75V12.85A1.15 1.15 0 0 0 22.5 15.15V16.25A1.15 1.15 0 0 0 22.5 18.55V19.65A1.15 1.15 0 0 0 22.5 21.95V22.4A1.6 1.6 0 0 1 20.9 24H20.55A1.15 1.15 0 0 0 18.25 24H16.95A1.15 1.15 0 0 0 14.65 24H13.35A1.15 1.15 0 0 0 11.05 24H9.75A1.15 1.15 0 0 0 7.45 24H7.1A1.6 1.6 0 0 1 5.5 22.4V21.95A1.15 1.15 0 0 0 5.5 19.65V18.55A1.15 1.15 0 0 0 5.5 16.25V15.15A1.15 1.15 0 0 0 5.5 12.85V11.75A1.15 1.15 0 0 0 5.5 9.45V8.35A1.15 1.15 0 0 0 5.5 6.05V5.6A1.6 1.6 0 0 1 7.1 4Z', plus: 'M14 10.25v7.5M10.25 14h7.5', cut: 2.3, o: [14, 14] },
+  bold:     { n: 'Жирный плюс', body: null, plus: 'M14 4.5v19M4.5 14h19', w: 3.4, o: [14, 14] },
+};
+const addKey = 'circle';   // v203 (Роман): выбран «плюс в круге»
+export const ADD_KEY = addKey;
+export const ADD = ADDV[addKey];
+const addOff = (v) => (v.body ? `<path d="${v.body}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/>` : '') +
+  `<path d="${v.plus}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
+const addOn = (v) => v.body
+  ? `<defs><mask id="nv-add" maskUnits="userSpaceOnUse" x="0" y="0" width="28" height="28"><rect width="28" height="28" fill="white"/><path d="${v.plus}" stroke="black" stroke-width="${v.cut}" stroke-linecap="round" fill="none"/></mask></defs><path d="${v.body}" fill="currentColor" mask="url(#nv-add)"/>`
+  : `<path d="${v.plus}" stroke="currentColor" stroke-width="${v.w}" stroke-linecap="round" fill="none"/>`;
 export const NAV = {
- "add": {
-  "off": `<path d="${ADD.sq}" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="${ADD.plus}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>`,
-  "on": `<defs><mask id="nv-add" maskUnits="userSpaceOnUse" x="0" y="0" width="28" height="28"><rect width="28" height="28" fill="white"/><path d="${ADD.plus}" stroke="black" stroke-width="2.2" stroke-linecap="round" fill="none"/></mask></defs><path d="${ADD.sq}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="currentColor" mask="url(#nv-add)"/>`
- },
+ "add": { "off": addOff(ADD), "on": addOn(ADD) },
  "countries": {
   "off": "<path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M14 3.5c-2.8 2.8-4.2 6.3-4.2 10.5s1.4 7.7 4.2 10.5M14 3.5c2.8 2.8 4.2 6.3 4.2 10.5s-1.4 7.7-4.2 10.5M3.5 14h21M5.4 8.6h17.2M5.4 19.4h17.2\" stroke=\"currentColor\" stroke-width=\"1.8\"/>",
   "on": "<defs><mask id=\"nv-c\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"28\" height=\"28\"><rect width=\"28\" height=\"28\" fill=\"white\"/><path d=\"M14 3.5c-2.8 2.8-4.2 6.3-4.2 10.5s1.4 7.7 4.2 10.5M14 3.5c2.8 2.8 4.2 6.3 4.2 10.5s-1.4 7.7-4.2 10.5M3.5 14h21M5.4 8.6h17.2M5.4 19.4h17.2\" stroke=\"black\" stroke-width=\"1.5\" fill=\"none\"/></mask></defs><path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" fill=\"currentColor\" mask=\"url(#nv-c)\"/><path d=\"M14 3.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21z\" stroke=\"currentColor\" stroke-width=\"1.8\"/>"
