@@ -1731,3 +1731,131 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 /* v208: даты экрана города — одна строка; на узком экране шрифт уменьшается в JS, крайний случай — многоточие */
 .city-head .city-year { max-width: 100%; }
 .city-head .city-year .y { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ——— v209 (Роман, консилиум d211, вариант C): страница страны и страница города — во весь экран поверх глобуса и шторки.
+   Меню вкладок (#tiles, z 20) остаётся видно; окна (#modals, 50), просмотр фото (80) и тосты — выше. Отступы — сетка Настроек (16) */
+#pages { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 15; pointer-events: none; }
+#pg-basedim { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.pg { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; background: var(--night-0); will-change: transform; box-shadow: -10px 0 40px rgba(0,0,0,.5); }
+.pg-dim { position: absolute; inset: 0; z-index: 30; background: #000; opacity: 0; pointer-events: none; }
+.pg-sc { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 0 0 calc(var(--tb-b) + var(--tb-h) + 28px); }
+.pg-sc::-webkit-scrollbar { display: none; }
+.pg-sc > .country-card, .pg-sc > .pg-city-in { padding: 0 16px; max-width: 600px; margin: 0 auto; }
+/* основа под страницей: сдвиг при въезде и смахивании (свойство translate — не мешает transform шторки), закрыта — не видна */
+#earth, #globe, #topbar, #mapctl, #sheet { translate: var(--pg-bx, 0px) 0; }
+body.pg-anim #earth, body.pg-anim #globe, body.pg-anim #mapctl { transition: translate 420ms cubic-bezier(.32, .72, 0, 1); }
+body.pg-anim #topbar { transition: opacity .3s var(--ease), translate 420ms cubic-bezier(.32, .72, 0, 1); }
+body.pg-anim #sheet { transition: opacity .28s var(--ease), visibility 0s, translate 420ms cubic-bezier(.32, .72, 0, 1); }
+body.pg-on:not(.aiming) #earth, body.pg-on:not(.aiming) #globe, body.pg-on:not(.aiming) #topbar, body.pg-on:not(.aiming) #mapctl, body.pg-on:not(.aiming) #sheet { visibility: hidden; }
+body.aiming #pages { visibility: hidden; }
+
+/* навигация: стеклянная пилюля «‹ Страны» / «‹ 🇦🇲 Армения» (на карте читается); прокрутили — тёмная полоса, по центру флаг и название */
+.pg-nav { position: absolute; left: 0; right: 0; top: 0; z-index: 20; height: calc(var(--sat) + 60px); padding: var(--sat) 12px 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.pg-nav::before { content: ''; position: absolute; inset: 0; background: rgba(4,5,8,.86); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 1px 0 var(--line); opacity: 0; transition: opacity .2s; }
+html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--night-0) 88%, transparent); }
+.pg-nav.solid::before { opacity: 1; }
+.pg-nav > * { position: relative; pointer-events: auto; }
+.pg-back, .pg-more { height: 38px; min-width: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 14px 0 7px; border-radius: 19px; color: #fff; font-size: 15px; font-weight: 600;
+  background: rgba(22,24,30,.58); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.25); transition: transform .12s var(--ease); }
+.pg-back::after, .pg-more::after { content: ''; position: absolute; inset: -4px; }
+.pg-back:active, .pg-more:active { transform: scale(.94); }
+.pg-back .ic { display: inline-flex; margin-right: -2px; }
+.pg-back > span:last-child { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-back .flg-s { width: 18px; height: 12px; border-radius: 2px; }
+.pg-more { padding: 0; width: 38px; }
+.pg-nav.solid .pg-back, .pg-nav.solid .pg-more { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--accent-ink); }
+.pg-ttl { position: absolute; left: 50%; top: calc(var(--sat) + 30px); transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; max-width: 46%; font-weight: 700; font-size: 16px; color: var(--ink); white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none !important; }
+.pg-ttl > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.pg-nav.solid .pg-ttl { opacity: 1; }
+
+/* карта страны: снимок Земли + контур, точки-города */
+.pc-map { position: relative; overflow: hidden; background: #0B1220; }
+.pc-map canvas { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 50%; }
+.pc-map .dots { position: absolute; inset: 0; }
+.pc-map .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--night-0) 75%, transparent) 60%, var(--night-0)); }
+.pc-map .fadet { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 90px); pointer-events: none; background: linear-gradient(to top, rgba(4,5,8,0), rgba(4,5,8,.5)); }
+.pc-dot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; z-index: 2; }
+.pc-dot::before { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent-ink); box-shadow: 0 0 0 2.5px #fff, 0 2px 8px rgba(0,0,0,.6); transition: transform .15s var(--ease); }
+.pc-dot.home::before { background: #fff; box-shadow: 0 0 0 2.5px var(--accent-ink), 0 2px 8px rgba(0,0,0,.6); }
+.pc-dot.sel::before { transform: scale(1.3); }
+.pc-dot:active::before { transform: scale(1.35); }
+.pc-dot .lb { position: absolute; top: 50%; left: 36px; transform: translateY(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; color: #fff; pointer-events: none; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 1px 6px rgba(0,0,0,.8); }
+.pc-dot .lb.l { left: auto; right: 36px; }
+
+/* шапка страны */
+.pc-head { position: relative; z-index: 3; margin-top: -64px; padding: 0 2px; }
+.pc-fl { display: flex; align-items: center; gap: 12px; }
+.pc-fl .flg-l { width: 42px; height: 28px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 4px 12px rgba(0,0,0,.4); }
+.pc-head h1, .py-head h1 { margin: 0; min-width: 0; font-family: var(--display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; color: var(--lived); overflow-wrap: normal; }
+.pc-head .pc-yr { margin-top: 8px; font-size: 16px; font-weight: 550; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.pc-head .pc-facts { margin: 2px 0 0; font-size: 14px; color: var(--ink-3); }
+.pc-head .pc-facts b { color: var(--ink-2); font-weight: 650; }
+.pc-head .home-badge { margin: 14px 8px 0 0; height: 34px; }
+.pc-head .city-when { margin-top: 12px; gap: 7px; }
+.pc-head .born-line { margin-top: 12px; }
+.pg-country .seg { margin-top: 16px; }
+.pg .sec h3 .cnt { margin-left: 8px; font-size: 15px; font-weight: 600; color: var(--ink-3); font-family: var(--ui); letter-spacing: 0; }
+.tile-k2 .ct-txt .t small { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+/* страна без городов */
+.pc-empty { padding: 22px 20px 20px; border-radius: 20px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
+.pc-empty .ei { width: 48px; height: 48px; margin: 0 auto 10px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; }
+.pc-empty h4 { margin: 0; font-size: 17px; font-weight: 700; }
+.pc-empty p { margin: 4px auto 16px; max-width: 270px; color: var(--ink-3); font-size: 14px; }
+.pc-empty .btn { width: auto; display: inline-flex; height: 46px; padding: 0 20px; border-radius: 23px; margin: 0; background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
+.pc-poph { margin: 18px 2px 8px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.pc-pop .lead { color: var(--ink-3); }
+.pc-pop .chev { color: var(--accent-ink); }
+
+/* страница города */
+.py-head { padding-top: calc(var(--sat) + 68px); }
+.py-head .city-country { min-height: 30px; margin: 0; font-size: 14px; font-weight: 600; }
+.py-head .city-country .flg-s { width: 20px; height: 13px; border-radius: 2px; }
+.py-head h1 { font-size: 34px; line-height: 40px; margin-top: 2px; }
+.py-dates { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dch { height: 34px; padding: 0 13px; border-radius: 17px; background: var(--night-3); color: var(--ink); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+.dch:active { transform: scale(.95); }
+.dch.add { width: 34px; padding: 0; justify-content: center; color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
+.py-head .dch.ask { height: 38px; margin: 0; padding: 0 14px 0 12px; border-radius: 19px; background: var(--accent-soft); color: var(--accent-ink); font-size: 15px; box-shadow: none; }
+.sugg { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 10px 12px 10px 14px; border-radius: 16px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
+.sugg .tx { flex: 1; min-width: 0; font-size: 14px; line-height: 19px; color: var(--ink-2); }
+.sugg .tx b { display: block; font-size: 15px; font-weight: 650; color: var(--ink); }
+.sugg .ok { flex: none; height: 32px; padding: 0 14px; border-radius: 16px; display: grid; place-items: center; background: var(--act-bg); color: var(--act-ink); font-size: 14px; font-weight: 700; }
+.sugg:active { background: var(--night-3); }
+.py-head .city-meta { margin-top: 10px; color: var(--ink-3); }
+.py-head .city-meta b { color: var(--ink-2); font-weight: 650; }
+.pg-city-in .g-lane { margin-top: 16px; }
+.pg-city-in .g-lane .cover.hero { margin-top: 0; }
+.pg-city-in .g-count { top: 12px; left: 28px; }
+.py-phempty { flex-direction: column; gap: 6px; height: 210px; margin: 16px 0 0; border: 0; border-radius: 22px; text-align: center; color: var(--ink-2);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent-ink) 5%, transparent) 0 10px, color-mix(in srgb, var(--accent-ink) 2%, transparent) 10px 20px), var(--night-2); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-ink) 35%, transparent); }
+.py-phempty .ei { width: 52px; height: 52px; margin-bottom: 4px; border-radius: 18px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
+.py-phempty b { font-size: 17px; color: var(--ink); }
+.py-phempty > span:last-child { max-width: 250px; font-size: 14px; color: var(--ink-3); }
+.py-note { align-items: flex-start; padding-top: 14px; padding-bottom: 14px; margin-top: 0; }
+.py-note .lead { color: var(--accent-ink); margin-top: 1px; }
+.py-note .main { padding: 0; }
+.py-note .t { white-space: normal; line-height: 22px; }
+.py-note textarea { display: block; width: 100%; min-height: 66px; resize: none; border: 0; outline: 0; padding: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 22px; }
+.py-tips { margin-top: 12px; }
+
+/* окно даты: год (лента), потом месяц (сетка 12) */
+.modal.dpick .mb { padding-bottom: calc(var(--sab) + 16px); }
+.dp2-sub { margin: 0 2px 12px; font-size: 14px; color: var(--ink-3); text-align: center; }
+.dp2-sugg { margin: 0 0 4px; }
+.dp2-lbl { margin: 16px 2px 8px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.dp2-yrs { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.dp2-yrs::-webkit-scrollbar { display: none; }
+.dp2-yrs button, .dp2-mons button { border-radius: 14px; background: var(--night-3); color: var(--ink); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--line); }
+.dp2-yrs button { flex: none; height: 44px; padding: 0 16px; }
+.dp2-mons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dp2-mons button { height: 48px; }
+.dp2-yrs button.on, .dp2-mons button.on { background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
+.dp2-yrs button:active, .dp2-mons button:active { transform: scale(.95); }
+.dp2-row { display: flex; gap: 8px; margin-top: 16px; }
+.dp2-row .btn { flex: 1; margin: 0; height: 48px; border-radius: 24px; }
+.dp2-row .dp2-nomonth { background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
+.dp2-del { display: block; margin: 12px auto 0; padding: 8px; color: var(--danger); font-size: 15px; font-weight: 600; }
+@media (max-width: 359px) { .dp2-mons button { height: 44px; } .pc-head h1 { font-size: 28px; line-height: 34px; } .py-head h1 { font-size: 30px; line-height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .pg, .pg-dim, #pg-basedim, .pg-nav::before, .pg-ttl { transition: none !important; } }
+html body.pg-open #edge { background-color: var(--night-0); }   /* v209: строка часов над страницей — цвет страницы (как у «Настроек») */
