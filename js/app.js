@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '204';
+const VERSION = '205';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3331,7 +3331,7 @@ function countryView(c) {
     }
     wrap.append(list);
   } else {
-    wrap.append(h('div', { class: 'note' }, 'Рестораны, виды, советы\u00A0— всё, что хочется запомнить или посоветовать.'));
+    wrap.append(h('div', { class: 'note' }, 'Всё, что хочется запомнить или посоветовать.'));
   }
 
   // v204 (Роман): порядок — «Города», «Места», потом «Только транзит»
@@ -3415,7 +3415,7 @@ function cityView(c, x) {
   wrap.append(sec('Места', { act: 'Место', onAct: () => { ui.focusCity = x.name; openPlaceEditor(c); } }));
   if (ps.length) wrap.append(h('div', { class: 'list' }, ps.sort(byName).map(p => h('button', { class: 'row', onclick: () => openPlaceEditor(c, p) }, h('span', { class: 'lead' }, placeDot()),
     h('div', { class: 'main' }, h('div', { class: 't' }, p.name), p.note ? h('div', { class: 's' }, p.note) : null), h('span', { class: 'chev', html: svg.chev })))));
-  else wrap.append(h('div', { class: 'note' }, 'Рестораны, виды и советы в этом городе.'));
+  else wrap.append(h('div', { class: 'note' }, 'Всё, что хочется запомнить или посоветовать.'));
   // «Советы другу»: картинка или текст со списком мест — только если места есть
   if (ps.length) wrap.append(h('button', { class: 'btn secondary', onclick: () => openCityTips(c, x) }, icon('share'), 'Советы другу'));
   wrap.append(cityActs(c, x));

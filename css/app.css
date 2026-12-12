@@ -1625,3 +1625,8 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .dp.ym.y-only { max-width: 200px; }
 .yr-rows .ym-more { margin-bottom: 4px; }
 .qy-row .yr-rows .ym-list { margin-bottom: 8px; }
+
+/* v205 (Роман): «назад» в карточке страны и на экране города — круглая кнопка, в одном стиле с кнопками шторок */
+.city-top .backlink { justify-content: center; width: 40px; height: 40px; margin: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--ink); }
+.city-top .backlink svg { width: 22px; height: 22px; margin-left: -2px; }
+.city-top .backlink:active { background: rgba(255,255,255,.14); opacity: 1; transform: scale(.94); }
