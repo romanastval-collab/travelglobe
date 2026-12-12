@@ -44,21 +44,23 @@ html:not([data-theme]) .perf::after { content: ''; position: absolute; top: -1px
 html:not([data-theme]) .perf::before { left: -8px; }
 html:not([data-theme]) .perf::after { right: -8px; }
 
-/* ——— штампы-флаги: одного формата, без наклона; пунктирная рамка, год первой поездки */
-html:not([data-theme]) .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; margin: 0; }
-html:not([data-theme]) .flag-grid button { flex-direction: column; gap: 5px; min-height: 64px; padding: 9px 0 6px; border-radius: 11px;
-  background: color-mix(in srgb, var(--pg-2) 70%, transparent); outline: 1.5px dashed color-mix(in srgb, var(--accent-ink) 42%, transparent); outline-offset: -4px; }
-html:not([data-theme]) .flag-grid button:active { transform: scale(.94); background: var(--night-4); }
-html:not([data-theme]) .flag-grid button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
-html:not([data-theme]) .flag-grid .fl { font-size: 30px; line-height: 30px; }
-html:not([data-theme]) .flag-grid .st-y { font-size: 11px; line-height: 13px; font-weight: 700; letter-spacing: .02em; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }
-html:not([data-theme]) .flag-grid button.lived { background: var(--accent-soft); outline-style: solid; outline-color: color-mix(in srgb, var(--accent-ink) 70%, transparent); }
-html:not([data-theme]) .flag-grid button.lived .st-y { color: var(--accent-ink); }
+/* ——— v193 (Роман): «Страны» — просто флаги (холст flagEl flc-l 44×31, ровный прямоугольник со скруглением) прямо на карточке:
+   без плитки, без пунктирной рамки-штампа и без года; сетка 5 в ряд, касание — вся ячейка (высота 48) */
+.flc-l { width: 44px; height: 31px; border-radius: 5px; }
+html:not([data-theme]) .cont-block > .flag-grid { margin-top: 12px; }
+html:not([data-theme]) .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 6px; margin: 0; }
+html:not([data-theme]) .flag-grid button { display: grid; place-items: center; min-height: 48px; padding: 0; border-radius: 10px; background: none; outline: 0; box-shadow: none; }
+html:not([data-theme]) .flag-grid button:active { transform: scale(.92); background: var(--night-4); }
+html:not([data-theme]) .flag-grid button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+html:not([data-theme]) .flag-grid .fl { font-size: 32px; line-height: 32px; }
 
 /* ——— «Путь»: одна страница, как континент — плеер, перфорация, лента лет */
 html:not([data-theme]) .path-block.p5a { padding: 0 0 8px; }
 html:not([data-theme]) .p5a .p5-head { background: var(--pg); box-shadow: none; margin: 0; padding: 14px 14px 0 16px; border-radius: 18px 18px 0 0; }
-html:not([data-theme]) .p5a .perf { margin: 0 0 6px; }
+/* v193: перфорация — внутри липкой шапки (видна под плеером и при прокрутке ленты); подписи шкалы — над ней */
+html:not([data-theme]) .p5a .p5-head .perf { margin: 0 -14px 0 -16px; }
+html:not([data-theme]) .p5a .p5-head > .p5-ends { bottom: 20px; }
+html:not([data-theme]) .p5a .ribbon { padding-top: 6px; }
 /* ▶ — ровно как «+» в шапке: круг 44, заливка действия, та же тень, значок 26; ⏮ — тот же круг 44, спокойный: тёмный, значок светлый */
 html:not([data-theme]) .p5-play, html:not([data-theme]) .p5-re { width: 44px; height: 44px; border-radius: 50%; }
 html:not([data-theme]) .p5-play { background: var(--act-bg); color: var(--act-ink); box-shadow: 0 2px 10px rgba(0,0,0,.22); }
@@ -79,32 +81,28 @@ html:not([data-theme]) .p5a .yr-row .y { font-size: 19px; line-height: 26px; col
 html:not([data-theme]) .p5a .yr-row::before { background: var(--pg-2); box-shadow: inset 3px 0 0 var(--accent-ink); }
 html:not([data-theme]) .yr-row .cs { font-size: 15px; line-height: 26px; }
 html:not([data-theme]) .yr-row .cs .flc { display: inline-block; vertical-align: -3px; margin-right: 7px; }
-html:not([data-theme]) .yr-row .cn.rep { color: var(--ink-2); }
-html:not([data-theme]) .yr-row .cn.rep .flc { opacity: .72; }
 html:not([data-theme]) .yr-row.moved .lv { color: var(--accent-ink); }
 
 /* ——— «Планы»: посадочные талоны */
 html:not([data-theme]) #wish-sec ~ .list { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
-html:not([data-theme]) .bp { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: stretch; padding: 0; min-height: 0; text-align: left;
-  background: var(--pg-2); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--pg-edge); }
-html:not([data-theme]) .bp::before, html:not([data-theme]) .bp::after { content: ''; position: absolute; right: 80px; width: 16px; height: 16px; border-radius: 50%; background: var(--pg); display: block; left: auto; border: 0; }
-html:not([data-theme]) .bp::before { top: -8px; }
-html:not([data-theme]) .bp::after { bottom: -8px; top: auto; }
+/* v193 (Роман): талон — обычная карточка, без полукруглых вырезов и пунктира; ниже и компактнее; без «Москва →»; флаг — flc-m 36×26 */
+html:not([data-theme]) .bp { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px 10px 16px; min-height: 60px; text-align: left;
+  background: var(--pg-2); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--pg-edge); }
+html:not([data-theme]) .bp::before, html:not([data-theme]) .bp::after { content: none; display: none; }
 html:not([data-theme]) .bp:active { background: var(--night-4); }
-html:not([data-theme]) .bp-main { min-width: 0; padding: 13px 12px 14px 16px; }
-html:not([data-theme]) .bp-from { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
-html:not([data-theme]) .bp-ar { display: inline-flex; color: var(--accent-ink); }
-html:not([data-theme]) .bp-nm { margin-top: 4px; font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html:not([data-theme]) .bp .s { display: flex; gap: 4px; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--ink-3); min-width: 0; }
+html:not([data-theme]) .bp-main { min-width: 0; padding: 0; }
+html:not([data-theme]) .bp-nm { font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not([data-theme]) .bp .s { display: flex; gap: 4px; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--ink-3); min-width: 0; }
 html:not([data-theme]) .bp .add-cities { color: var(--accent-ink); font-weight: 600; }
-html:not([data-theme]) .bp-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 10px 6px;
-  background: linear-gradient(var(--pg-edge) 55%, transparent 0) 0 0 / 2px 9px repeat-y; }
+html:not([data-theme]) .bp-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 56px; padding: 0; background: none; }
 html:not([data-theme]) .bp-km { font-size: 11px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
-html:not([data-theme]) .bp-km b { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+html:not([data-theme]) .bp-km b { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }
+html:not([data-theme]) #wish-sec ~ .list { gap: 8px; }
 
 /* v192: «+ Добавить ещё» в конце «Хочу поехать» — тихая строка (ink-2), как строка списка, касание 48 */
-html:not([data-theme]) .wish-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 8px 0 -4px; padding: 0 4px;
-  border-radius: 12px; color: var(--ink-2); font-size: 15px; font-weight: 500; text-align: left; }
+/* v193 (Роман): тихий акцент — текст и «+» цвета акцента, без фона */
+html:not([data-theme]) .wish-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 6px 0 -6px; padding: 0 4px;
+  border-radius: 12px; background: none; color: var(--accent-ink); font-size: 15px; font-weight: 600; text-align: left; }
 html:not([data-theme]) .wish-more:active { background: var(--night-4); }
 html:not([data-theme]) .wish-more:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 /* v192: талон «хочу снова» — тот же талон, подпись «Были 3 раза · последний — 2019» */
@@ -114,23 +112,79 @@ html:not([data-theme]) .bp.again .s { color: var(--ink-2); }
 .many-grid button.on .again-t { color: var(--accent-ink); }
 .again-act { display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 5px 10px 5px 7px; border-radius: 14px; font-size: 13px; font-weight: 600; background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap; }
 
-/* «Куда ещё»: заголовок раздела и три карточки-подборки (по 5 стран), отступ между карточками — 16, как везде */
+/* v193: «Идеи» — одна карточка «Популярные направления» (5 стран: популярные + по одной с новых континентов), отступ — 16 */
 html:not([data-theme]) .ideas-a { margin-top: 16px; }
-html:not([data-theme]) .ideas-a .ia-head { height: auto; margin: 0 2px 10px; }
-html:not([data-theme]) .ideas-a .ia-head .tab-title { font-family: var(--ui); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
-html:not([data-theme]) .ia-card + .ia-card { margin-top: 16px; }
-html:not([data-theme]) .ia-card .ia-h { margin: 2px 2px 10px; }
-html:not([data-theme]) .ia-card .ia-t { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
 html:not([data-theme]) .ideas-a .ia-card .list { margin: 0 -12px -12px -16px; border-top: 1px solid var(--pg-edge); border-bottom: 0; border-radius: 0 0 18px 18px; background: transparent; box-shadow: none; }
 html:not([data-theme]) .ia-row .lead { width: 36px; }
 /* «+» в советах — в стилистике «+ Страны»: мягкая плашка акцента, а не залитый круг */
 html:not([data-theme]) .idea-add { width: 40px; height: 32px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); }
 html:not([data-theme]) .idea-add:active { background: var(--accent-soft); opacity: .7; }
 
+/* ——— v193 (Роман): при ▶ шапка-плеер парит внизу над меню (#pfloat), шторка с «Годом за годом» прячется — глобус весь.
+   Вид — localStorage 'float': a — тёмное стекло (сильное размытие, прозрачность ~55 %), b — почти прозрачный (без плашки),
+   c — узкая капсула во всю ширину (год · шкала · ⏮ ▶, прозрачность ~70 %). Кнопки ▶ ⏮ — непрозрачные */
+#sheet { transition: opacity .28s var(--ease), visibility 0s; }
+body.pfloat #sheet { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .22s var(--ease), visibility 0s .22s; }
+#pfloat { position: fixed; z-index: 15; left: 50%; bottom: calc(var(--tb-b) + var(--tb-h) + 10px); width: min(calc(100% - 24px), 440px);
+  opacity: 0; transform: translate(-50%, 18px); pointer-events: none; transition: opacity .3s var(--ease), transform .38s var(--ease); }
+body:not(.pfloat) #pfloat { display: none; }
+#pfloat.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#pfloat .p5-head { position: relative; margin: 0; padding: 12px 12px 0 16px; border-radius: 22px; }
+#pfloat .perf { display: none; }
+#pfloat .p5-ends { bottom: 6px; }
+#pfloat .p5-ttl { font-size: 24px; color: var(--ink); }
+#pfloat .p5-knob { transform: scale(1); }
+#pfloat .p5-row { gap: 10px; min-height: 48px; }
+/* A — стекло */
+#pfloat.f-a .p5-head { background: rgba(22,26,36,.45); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgba(242,244,248,.10), 0 12px 32px rgba(0,0,0,.35); }
+/* B — без плашки: год, шкала и кнопки с мягкой тенью поверх глобуса */
+#pfloat.f-b .p5-head { background: none; box-shadow: none; padding-left: 8px; padding-right: 4px; }
+#pfloat.f-b .p5-ttl, #pfloat.f-b .p5-sub, #pfloat.f-b .p5-ends { text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.6); }
+#pfloat.f-b .p5-sub { color: var(--ink); }
+#pfloat.f-b .p5-ends { color: var(--ink-2); }
+#pfloat.f-b .p5-rail { background: rgba(242,244,248,.30); box-shadow: 0 1px 6px rgba(0,0,0,.55); }
+#pfloat.f-b .p5-tick { background: rgba(242,244,248,.55); }
+#pfloat.f-b .p5-play, #pfloat.f-b .p5-re { box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+/* C — капсула в одну строку */
+#pfloat.f-c .p5-head { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 6px 0 18px; border-radius: 28px;
+  background: rgba(22,26,36,.30); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px rgba(242,244,248,.12), 0 10px 28px rgba(0,0,0,.3); }
+#pfloat.f-c .p5-row { display: contents; }
+#pfloat.f-c .p5-meta { flex: none; order: 0; }
+#pfloat.f-c .p5-ttl { font-size: 20px; line-height: 24px; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+#pfloat.f-c .p5-sub, #pfloat.f-c .p5-ends { display: none; }
+#pfloat.f-c .p5-bar { order: 1; flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; align-items: center; }
+#pfloat.f-c .p5-rail { margin: 0 8px; }
+#pfloat.f-c .p5-re { order: 2; }
+#pfloat.f-c .p5-play { order: 3; }
+@media (prefers-reduced-motion: reduce) {
+  #sheet, body.pfloat #sheet, #pfloat { transition: none; }
+}
+
+/* ——— v193 (Роман): «Рекорды» → «Крайние точки» — плитки 2×2 компактные (~92 px): стрелка и сторона мелко, флаг и город, страна */
+.dv-extc .dv-sqt { aspect-ratio: auto; min-height: 0; padding: 10px 12px 11px; }
+.dv-extc .dv-sqt .c { font-size: 12px; line-height: 16px; }
+.dv-extc .dv-sqt .fn2 { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; }
+.dv-extc .dv-sqt .fn2 .flc { flex: none; }
+.dv-extc .dv-sqt .nm { margin: 0; font-size: 16px; line-height: 22px; }
+.dv-extc .dv-sqt .s { margin-top: 3px; font-size: 12.5px; line-height: 16px; }
+
+/* ——— v193 (Роман): Настройки → «Все поездки»: год → страны года (флаг, название), под страной мелко — города этого года */
+.trips-y { margin-top: 16px; }
+.trips-y .ty-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 8px; }
+.trips-y .ty-y { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.trips-y .ty-n { font-size: 13px; color: var(--ink-3); }
+.trips-y .list .row.trip-row { align-items: center; min-height: 52px; padding-top: 9px; padding-bottom: 9px; cursor: default; }
+.trip-row .lead { width: 36px; display: flex; align-items: center; justify-content: center; }
+.trip-row .main .t { font-size: 16px; line-height: 21px; color: var(--ink); }
+.trip-row .main .s { display: block; margin-top: 2px; font-size: 13px; line-height: 17px; color: var(--ink-3); white-space: normal; }
+.trip-row .main .s.mv { color: var(--ink-2); }
+.prof.prof-sub > .sub-head + .trips-sum { margin-top: 6px; }
+.trips-sum { text-align: center; font-size: 13px; color: var(--ink-3); }
+
 @media (max-width: 359px) {
-  html:not([data-theme]) .flag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  html:not([data-theme]) .bp { grid-template-columns: minmax(0, 1fr) 76px; }
-  html:not([data-theme]) .bp::before, html:not([data-theme]) .bp::after { right: 68px; }
+  html:not([data-theme]) .flag-grid { gap: 4px; }
   html:not([data-theme]) .p5a .yr-row { grid-template-columns: 56px minmax(0, 1fr); }
   html:not([data-theme]) .p5a .yr-row.moved { grid-template-columns: 56px minmax(0, 1fr) 20px; }
   html:not([data-theme]) .p5a .yr-row .y { font-size: 18px; padding-left: 8px; }
