@@ -1519,3 +1519,12 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
   .dv-sqt { padding: 10px; } .dv-sqt .fl { font-size: 28px; } .dv-sqt .nm { font-size: 15px; }
   .dv-tl .fn { font-size: 14px; } .dv-st { padding: 0 6px; } .dv-st .n { font-size: 21px; } .dv-st .u { font-size: 12px; }
 }
+
+/* v195 (Роман): все плитки «Рекордов» одного размера, как «Самая большая»: подпись, флаг+название и низ — по одной строке */
+.dv-tls { grid-auto-rows: 1fr; }
+.dv-tl .c { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.dv-tl .fn { align-items: center; }
+.dv-tl .fn .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.dv-tl .big { margin-top: 4px; font-size: 20px; line-height: 1.25; }
+.dv-tl { min-height: 86px; }              /* как плитки «Крайних точек» */
+.dv-tl .big { line-height: 20px; }

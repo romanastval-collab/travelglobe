@@ -13,7 +13,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '194';
+const VERSION = '195';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2945,7 +2945,7 @@ function ideaFacts(cat, kind) {
   const hm = store.data.home, p = wishAnchor(cat);
   const km = hm && p ? distanceKm(p, hm) : null;
   let why = CONT_SHORT[cat.continent] || '';
-  if (kind === 'cont') why = `Впервые\u00A0— ${why}`;   // v193: страна с континента, где ещё не были
+  // v195 (Роман): без «Впервые —», только часть света
   if (kind === 'near') {
     const nb = neighbourMap();
     const by = store.all.filter(c => c.status !== 'wish' && nb.get(c.id)?.has(cat.id)).sort((a, b) => popRank(a) - popRank(b)).map(c => c.name);
@@ -5250,7 +5250,7 @@ function myRecords() {
   const withPop = cs.filter(c => +popul[c.iso2] > 0);
   if (withPop.length >= 2) { const p = withPop.reduce((a, b) => +popul[b.iso2] > +popul[a.iso2] ? b : a); ctry.push({ k: 'popc', t: 'Самая населённая', fl: p.iso2, v: p.name, vs: fmtPeople(+popul[p.iso2]) }); }
   const top = cs.map(c => ({ c, n: c.cities.filter(x => !isTransit(x)).length })).sort((a, b) => b.n - a.n || byName(a.c, b.c))[0];
-  if (top && top.n >= 2) ctry.push({ k: 'cities', n: top.n, t: 'Больше всего городов', fl: top.c.iso2, v: top.c.name, vs: `${top.n}\u00A0${plural(top.n, 'город', 'города', 'городов')}` });
+  if (top && top.n >= 2) ctry.push({ k: 'cities', n: top.n, t: 'Больше городов', fl: top.c.iso2, v: top.c.name, vs: `${top.n}\u00A0${plural(top.n, 'город', 'города', 'городов')}` });
   if (ctry.length) groups.push(['Страны', ctry]);
   // Время — по годам ПОЕЗДОК (tripYears: годы жизни из истории домов не считаются)
   const time = [];
@@ -5446,7 +5446,7 @@ function recordsDv() {
   const f = m.get('first'); if (f) tl.push(dvTile('Первая поездка', flagName(f.fl, f.v), [String(f.y), f.age, f.more ? `ещё${NB}${f.more}` : ''].filter(Boolean).join(', ')));
   const ls = m.get('last'); if (ls) tl.push(dvTile('Последняя новая', flagName(ls.fl, ls.v), [String(ls.y), ls.more ? `ещё${NB}${ls.more}` : ''].filter(Boolean).join(', ')));
   const bs = m.get('best'); if (bs) tl.push(dvTile('Лучший год', h('div', { class: 'big' }, String(bs.y)), nStr(bs.n, 'новая страна', 'новые страны', 'новых стран')));
-  const st = m.get('streak'); if (st) tl.push(dvTile('Лет подряд с новой страной', h('div', { class: 'big' }, String(st.n)), `${st.y}–${st.y2}`));
+  const st = m.get('streak'); if (st) tl.push(dvTile('Лет подряд', h('div', { class: 'big' }, String(st.n)), `${st.y}–${st.y2}`));
   const ages = m.get('age');
   if (tl.length || ages) out.push(dvCard('dv-time', 'Время', null, tl.length ? dvTiles(tl) : null,
     ages ? h('div', { class: 'dv-agecap' }, 'Сколько стран к возрасту') : null, ages ? dvAges(ages) : null));
