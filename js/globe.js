@@ -83,14 +83,46 @@ const flagEmoji = (iso) => iso && /^[A-Za-z]{2}$/.test(iso) ? String.fromCodePoi
 const flagSrcCache = new Map();
 // v135 (Роман: «заставка тормозит в самом начале»): флаги пинов готовим заранее, порциями между кадрами, пока «World» ещё не пошёл —
 // иначе первые пины на заставке вырезали флаги (рисунок эмодзи + getImageData) прямо посреди анимации
+// v197: сначала грузятся квадратные флаги (обычно мгновенно — из кэша sw.js); эмодзи вырезаются только для тех, что не успели за 1,5 с
 export function warmFlags(isos, budget = 6) {
-  const list = [...new Set(isos)].filter(i => i && !flagSrcCache.has(i));
-  return new Promise(res => {
-    const step = () => { const t0 = performance.now(); while (list.length && performance.now() - t0 < budget) flagSrc(list.shift()); list.length ? setTimeout(step, 0) : res(); };
+  const all = [...new Set(isos.filter(Boolean).map(i => String(i).toUpperCase()))];
+  const loads = all.map(i => new Promise(r => { const q = flagSquare(i); if (q !== FLAG_WAIT) return r(); (flagWait.get(i) || []).push(r); }));
+  return Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 1500))]).then(() => new Promise(res => {
+    const list = all.filter(i => flagSquare(i) === FLAG_WAIT && !flagSrcCache.has(i));
+    const step = () => { const t0 = performance.now(); while (list.length && performance.now() - t0 < budget) flagEmojiSrc(list.shift()); list.length ? setTimeout(step, 0) : res(); };
     step();
-  });
+  }));
+}
+// v197 (Роман: «все флаги отчётливо видны и правильно вставлены в границы капли и круга»): флаг пина — квадратная картинка
+// img/flags-1x1/xx.webp (набор flag-icons 7.8.0, MIT — квадратные флаги, нарисованные для круга). Квадрат «с обрезкой» вписан
+// в круг: теряются только углы, герб в центре (у Португалии и Ватикана сдвинут к центру, рамки Черногории и Шри-Ланки срезаны —
+// уже в самих картинках). Пока картинка грузится (или её нет) — эмодзи-флаг, как раньше; загрузилась — глобус, рисовавший
+// пины последним, перерисовывается
+const FLAG_WAIT = 'wait';
+const flagSq = new Map(), flagWait = new Map();
+let flagOwner = null;   // глобус, последним рисовавший пины
+function flagSquare(iso) {
+  const k = iso && /^[A-Za-z]{2}$/.test(iso) ? iso.toUpperCase() : null;
+  if (!k || typeof Image === 'undefined') return null;
+  const got = flagSq.get(k);
+  if (got !== undefined) return got;
+  flagSq.set(k, FLAG_WAIT); flagWait.set(k, []);
+  const im = new Image();
+  const done = (v) => {
+    flagSq.set(k, v); flagCache.clear();
+    for (const r of flagWait.get(k) || []) r(); flagWait.delete(k);
+    if (flagOwner) flagOwner.dirty = true;
+  };
+  im.onload = () => { const n = im.naturalWidth; done(n ? { c: im, sx: 0, sy: 0, sw: n, sh: n } : null); };
+  im.onerror = () => done(null);
+  im.decoding = 'async'; im.src = `img/flags-1x1/${k.toLowerCase()}.webp`;
+  return FLAG_WAIT;
 }
 function flagSrc(iso) {
+  const q = flagSquare(iso);
+  return q && q !== FLAG_WAIT ? q : flagEmojiSrc(iso);
+}
+function flagEmojiSrc(iso) {
   if (flagSrcCache.has(iso)) return flagSrcCache.get(iso);
   const e = flagEmoji(iso); let out = null;
   if (e) {
@@ -113,26 +145,18 @@ function flagSrc(iso) {
   flagSrcCache.set(iso, out);
   return out;
 }
-// флаг «с обрезкой» в прямоугольник (x, y, w, h) — вызывать внутри clip
-// v179 (Роман: «флаги в круге размазываются — нужно правило, чтобы флаг узнавался»): флаг в круге обрезается не всегда по центру.
-// FLAG_FX — какую часть ширины флага показывать: 0 — левый край (у древка), 0,5 — середина. Слева у древка главное у флагов
-// с крыжем (звёзды, «Юнион Джек»), треугольником, гербом или солнцем у древка; без записи — середина
-const FLAG_FX = {
-  US: 0, AU: 0, NZ: 0, FJ: 0, TV: 0, CK: 0, NU: 0, MY: 0, LR: 0, TW: 0, GR: 0.05, UY: 0.05, CL: 0.1, TG: 0.05, SB: 0.1, MH: 0.1,
-  BM: 0, KY: 0, VG: 0, FK: 0, MS: 0, AI: 0, TC: 0, SH: 0, IO: 0, PN: 0, UM: 0, CU: 0.1, CZ: 0.1, PH: 0.1, BS: 0.1, JO: 0.1, SD: 0.1,
-  PS: 0.1, KM: 0.1, MZ: 0.15, ST: 0.15, TL: 0.1, ER: 0.15, GY: 0.2, GQ: 0.15, DJ: 0.15, EH: 0.1, ZW: 0.1, SC: 0.1, PT: 0.35,
-  LK: 0.6, BT: 0.5, KN: 0.5, SS: 0.15, CF: 0.3, BI: 0.5, DZ: 0.5, KH: 0.5, AF: 0.5, SA: 0.5, IQ: 0.5, BY: 0.15, KZ: 0.45, TM: 0.15,
-  OM: 0.15, AE: 0.25, KW: 0.2, BH: 0.2, QA: 0.2, MV: 0.5, SR: 0.5, BR: 0.5, BB: 0.5, AS: 0.4, GU: 0.5, MP: 0.5, VI: 0.5, PR: 0.1,
-};
-function drawFlagCover(ctx, f, x, y, w, h, iso) {
-  const k = Math.max(w / f.sw, h / f.sh), cw = w / k, ch = h / k, fx = iso && FLAG_FX[iso] != null ? FLAG_FX[iso] : 0.5;
-  ctx.drawImage(f.c, f.sx + (f.sw - cw) * fx, f.sy + (f.sh - ch) / 2, cw, ch, x, y, w, h);
+// флаг «с обрезкой» в прямоугольник (x, y, w, h) — вызывать внутри clip; середина флага — в середине прямоугольника.
+// v197: FLAG_FX (какую часть эмодзи-флага показывать в круге, v179) убран — в пинах теперь квадратные флаги, нарисованные
+// для круга; эмодзи остался только запасным на время загрузки
+function drawFlagCover(ctx, f, x, y, w, h) {
+  const k = Math.max(w / f.sw, h / f.sh), cw = w / k, ch = h / k;
+  ctx.drawImage(f.c, f.sx + (f.sw - cw) / 2, f.sy + (f.sh - ch) / 2, cw, ch, x, y, w, h);
 }
 // v191 (Роман: «флаги-штампы все одного формата»): флаг «с обрезкой» во весь прямоугольник холста — флаги шторок
 // («Страны», «Путь», «Планы») одной формы и размера, без волны и наклона эмодзи Apple. false — флага нет
 export function flagFill(ctx, iso, x, y, w, h) {
   const f = iso ? flagSrc(iso) : null; if (!f) return false;
-  drawFlagCover(ctx, f, x, y, w, h, iso);
+  drawFlagCover(ctx, f, x, y, w, h);
   return true;
 }
 // v178 (Роман: «флаг в пине обрезан — полоса посередине»): круг радиусом r целиком залит флагом «с обрезкой» (флаги года «Пути»).
@@ -140,7 +164,7 @@ export function flagFill(ctx, iso, x, y, w, h) {
 export function flagCircle(ctx, iso, x, y, r) {
   const f = iso ? flagSrc(iso) : null; if (!f) return false;
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip();
-  drawFlagCover(ctx, f, x - r, y - r, 2 * r, 2 * r, iso);
+  drawFlagCover(ctx, f, x - r, y - r, 2 * r, 2 * r);
   ctx.restore();
   return true;
 }
@@ -154,7 +178,7 @@ function flagDisc(iso, d) {
   c = document.createElement('canvas'); c.width = c.height = d;
   const x = c.getContext('2d');
   x.beginPath(); x.arc(d / 2, d / 2, d / 2, 0, 7); x.clip();
-  drawFlagCover(x, f, 0, 0, d, d, iso);
+  drawFlagCover(x, f, 0, 0, d, d);
   if (flagCache.size > 400) flagCache.clear();
   flagCache.set(key, c);
   return c;
@@ -201,12 +225,13 @@ export function dropFlag(ctx, x, y, s, iso) {
   if (!f) return placeDrop(ctx, x, y, s);
   const p = dropPath(x, y, s), r = 10 * s;
   ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.fillStyle = G.pinEdge; ctx.fill(p); ctx.restore();
-  // головка и верх хвоста — флаг «с обрезкой» (по ширине видно ~70 % флага), остриё — нижний ряд флага, вытянутый вниз:
-  // у полосатых флагов полосы просто продолжаются (иначе капля в 28 px высотой срезала бы флаг до средней полосы)
-  const top = y - 28 * s, hh = 22 * s, k = Math.max(2 * r / f.sw, hh / f.sh), cw = 2 * r / k, ch = hh / k, sx = f.sx + (f.sw - cw) / 2, sy = f.sy + (f.sh - ch) / 2;
+  // v197: головка — квадратный флаг «с обрезкой» по кругу внутри канта (кант его не закрывает, герб — в центре головки, как
+  // у флага-круга); хвост — нижний ряд флага, вытянутый к острию (полосы просто продолжаются)
+  const cy = y - 18 * s, ri = r - Math.max(2.6, 2.8 * s) / 2;
+  const cw = f.sw > f.sh ? f.sh : f.sw, sx = f.sx + (f.sw - cw) / 2, sy = f.sy + (f.sh - cw) / 2;
   ctx.save(); ctx.clip(p);
-  ctx.drawImage(f.c, sx, sy, cw, ch, x - r, top, 2 * r, hh);
-  ctx.drawImage(f.c, sx, sy + ch - 2, cw, 2, x - r, top + hh - 0.5, 2 * r, 28 * s - hh + 1);
+  ctx.drawImage(f.c, sx, sy, cw, cw, x - ri, cy - ri, 2 * ri, 2 * ri);
+  ctx.drawImage(f.c, sx, sy + cw - Math.max(1, cw / 64), cw, Math.max(1, cw / 64), x - ri, cy + ri - 0.5, 2 * ri, y - cy - ri + 1);
   ctx.restore();
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(2.6, 2.8 * s); ctx.strokeStyle = rgba(G.pinEdge, 0.95); ctx.stroke(p);
@@ -778,6 +803,7 @@ export class Globe {
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
     }
 
+    flagOwner = this;   // v197: догрузившийся флаг пина перерисует этот глобус
     if (this.drawArcs) this.drawArcs(ctx);   // v52: маршруты «Планов» — под пинами и каплями
     this.drawPins(ctx);
     if (this.drawOver) this.drawOver(ctx);   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
