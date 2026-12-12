@@ -55,7 +55,7 @@ svg { display: block; }
   box-shadow: 0 -1px 0 var(--line), 0 -24px 48px rgba(0,0,0,0.5); display: flex; flex-direction: column; will-change: transform; transform: translateY(100%); }
 #grab { height: 24px; flex: none; display: flex; justify-content: center; align-items: center; touch-action: none; }
 .handle { width: 36px; height: 5px; border-radius: 3px; }
-#sheet-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 16px calc(var(--tb-b) + var(--tb-h) + 24px); overscroll-behavior: contain; scrollbar-width: none; }
+#sheet-body { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 0 16px calc(var(--tb-b) + var(--tb-h) + 24px); overscroll-behavior: contain; scrollbar-width: none; }
 #sheet-body::-webkit-scrollbar { display: none; }
 
 /* поиск */
@@ -895,8 +895,8 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 #toast.record b { font-weight: 700; }
 
 /* шторка №3: светлее ночи, кромка сверху 1 px, тень вверх */
-#sheet { background: var(--sheet); box-shadow: inset 0 1px 0 var(--sheet-edge), 0 -24px 48px rgba(0,0,0,0.55); }
-#profile { background: var(--night-0); }   /* v108: «Настройки» — ровная ночь */
+#sheet { background: var(--night-0); box-shadow: inset 0 1px 0 var(--sheet-edge), 0 -24px 48px rgba(0,0,0,0.55); }
+#profile { background: var(--night-0); }   /* v108: «Настройки» — ровная ночь; v190: шторки «Стран», «Пути», «Планов» — тот же фон (#sheet) */
 
 /* ступени акцента: --accent — заливки (дом, точка, площадь графика, плитка); --accent-ink — светлая ступень для текста
    и значков на тёмном (≥ 4,5 : 1 к карточке шторки); --accent-deep — текст на заливке акцентом */
@@ -1131,6 +1131,7 @@ body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibili
 .modal.look .lk-blk .sw-line { gap: 2px; }
 /* v129: «Мои страны» и «Хочу поехать» — первым блоком-карточкой; заголовок как «Год за годом» (19 px, 700) */
 .cont-block.tab-blk { margin-top: 0; padding: 12px 12px 12px 16px; }
+.cont-block + .cont-block.tab-blk { margin-top: 16px; }   /* v190: «Планы» — «Хочу поехать» и «Куда ещё» не слипаются (отступ как у карточек других вкладок) */
 .tab-blk .tab-head { margin: 0 0 10px; height: 36px; }
 .tab-blk .tab-head .tab-title { font-family: var(--ui); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
 .tab-blk .view-toggle { margin: 0; }
@@ -1403,10 +1404,11 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .path-block.p5a { padding: 0 6px 8px; }
 .p5a .p5-head { position: sticky; top: -8px; z-index: 3; background: var(--night-2); margin: 0 -6px; padding: 14px 16px 2px; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: 0 1px 0 var(--line); }
 .p5a:not(.rest) .p5-ttl { font-size: 26px; letter-spacing: -0.02em; }
-.p5-bar { position: relative; height: 44px; display: flex; align-items: flex-start; padding-top: 12px; box-sizing: border-box; touch-action: none; cursor: pointer; margin: 2px -6px 0; }
+.p5-bar { position: relative; overflow: hidden; height: 44px; display: flex; align-items: flex-start; padding-top: 12px; box-sizing: border-box; touch-action: none; cursor: pointer; margin: 2px -6px 0; }
 .p5-bar:focus { outline: none; }
 .p5-bar:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; border-radius: 8px; }
 .p5-rail { position: relative; flex: 1; height: 4px; margin: 0 10px; border-radius: 2px; background: var(--progress-track); }
+.p5-tick { position: absolute; top: 0; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: rgba(242,244,248,.32); }   /* v190: шаг шкалы — год поездок */
 .p5-fill { position: absolute; inset: 0; border-radius: 2px; background: var(--ink); transform-origin: left center; transition: transform .45s var(--ease); }
 .p5-kw { position: absolute; inset: 0; pointer-events: none; transition: transform .45s var(--ease); }
 .p5-knob { position: absolute; left: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: scale(0); transition: transform .2s var(--ease); }
@@ -1476,13 +1478,37 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .dv-rw { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
 .dv-cap { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
 .dv-cover .dv-ms { gap: 8px; }
-/* карта и крайние точки */
-.dv-map { display: block; width: 100%; height: auto; border-radius: 10px; }
-.dv-ext { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 10px; }
-.dv-x { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
-.dv-x .ar { font-size: 13px; color: var(--accent-ink); width: 12px; flex: none; }
-.dv-x .fl { flex: none; }
-.dv-x .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* v190: крайние точки — 4 квадратные плитки; записи «Табло» — плитки 2 колонки; темп; возраст */
+.dv-years .dv-read { margin-top: 8px; min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-years .dv-svg { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dv-svg .bar { transition: fill .2s var(--ease); }
+.dv-sq, .dv-tls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dv-sqt, .dv-tl { min-width: 0; border-radius: 12px; background: rgba(242,244,248,.06); box-shadow: inset 0 0 0 1px rgba(242,244,248,.05); }
+.dv-sqt { aspect-ratio: 1; display: flex; flex-direction: column; padding: 12px; }
+.dv-sqt .c, .dv-tl .c { display: flex; align-items: center; gap: 5px; font-size: 13px; line-height: 1.3; color: var(--ink-3); }
+.dv-sqt .ar { font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+.dv-sqt .fl { margin-top: auto; font-family: -apple-system, system-ui, sans-serif; font-size: 34px; line-height: 1.1; }
+.dv-sqt .nm { margin-top: 6px; font-size: 17px; line-height: 1.2; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-sqt .s, .dv-tl .s { font-size: 13px; line-height: 1.3; color: var(--ink-3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-tl { padding: 11px 12px 12px; }
+.dv-tl .fn { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; font-size: 16px; line-height: 1.25; font-weight: 600; color: var(--ink); min-width: 0; }
+.dv-tl .fn .fl { flex: none; font-family: -apple-system, system-ui, sans-serif; }
+.dv-tl .fn .nm { min-width: 0; overflow-wrap: anywhere; }   /* «Сейшельские Острова» — в две строки, без многоточия */
+.dv-tl .big { margin-top: 2px; font-size: 24px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.dv-sts { display: grid; grid-template-columns: repeat(3, 1fr); }
+.dv-st { min-width: 0; padding: 0 10px; }
+.dv-st:first-child { padding-left: 0; }
+.dv-st + .dv-st { box-shadow: inset 1px 0 0 var(--line); }
+.dv-st .n { font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.dv-st .u { margin-top: 4px; font-size: 13px; line-height: 1.3; color: var(--ink-3); }
+.dv-agecap { margin: 14px 0 8px; font-size: 13px; color: var(--ink-3); }
+.dv-ages { display: grid; gap: 8px; }
+.dv-age { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; column-gap: 10px; }
+.dv-age .a { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dv-age .tr { height: 6px; border-radius: 3px; background: #252B39; overflow: hidden; }
+.dv-age .f { display: block; height: 100%; border-radius: 3px; background: var(--accent-ink); opacity: .55; }
+.dv-age .v { min-width: 66px; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.dv-age .v b { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .dv-m .k .sm { display: none; }
 @media (max-width: 359px) {
   .dv-m .k .lg { display: none; } .dv-m .k .sm { display: inline; }
@@ -1492,5 +1518,6 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
   .dv-ring .n { font-size: 22px; }
   .dv-t { font-size: 16px; }
   .dv-read { font-size: 13px; }
-  .dv-x { font-size: 14px; }
+  .dv-sqt { padding: 10px; } .dv-sqt .fl { font-size: 28px; } .dv-sqt .nm { font-size: 15px; }
+  .dv-tl .fn { font-size: 14px; } .dv-st { padding: 0 6px; } .dv-st .n { font-size: 21px; } .dv-st .u { font-size: 12px; }
 }
