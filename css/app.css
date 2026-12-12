@@ -180,9 +180,6 @@ button.row:active { background: var(--night-3); }
 /* поле ввода не ниже 44 pt — касание с первого раза; подпись связана с полем (label for) */
 .field input { min-height: 44px; padding: 0 0 4px; }
 
-.yeargrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.yeargrid button { height: 42px; border-radius: 10px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; color: var(--ink-2); transition: background-color .15s, color .15s; }
-.yeargrid button.on { background: var(--night-4); color: var(--amber-ink); font-weight: 600; box-shadow: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .chips button { padding: 8px 13px; border-radius: 17px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; color: var(--ink-2); }
 .chips button.on { background: var(--night-4); color: var(--amber-ink); font-weight: 600; box-shadow: none; }
@@ -693,9 +690,6 @@ body.aiming #topbar * { pointer-events: none !important; }
 .check-row:active input { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 
 /* v63: выбор лет — одна сетка 5 в ряд по убыванию, прокрутка внутри окна; сверху «Отмечено: …» */
-.ygrid .note.ypicked { padding: 2px 4px 10px; color: var(--ink); }
-.ygrid .note.ypicked.empty { color: var(--ink-3); }
-.ygrid .yscroll { max-height: min(46vh, 380px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 2px 0; border-radius: 10px; }
 /* v72: счётчик стран в шапке нажимается — открывает паспорт; спрятанная шапка нажатия не ловит */
 #stats.tap { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #stats.tap:active { opacity: .6; }
@@ -1611,10 +1605,23 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .chips.pop-chips button.on .pl { color: var(--accent-ink); }
 .chips.pop-chips button .cap { color: color-mix(in srgb, var(--accent-ink) 70%, transparent); }
 .chips.pop-chips button:active { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
-/* v200 (Роман): «…» и × в шапке карточки страны — круглые кнопки шторок: 36 px, тихая заливка, без кольца и стекла */
-.ch .acts .icon-btn.ch-btn, html[data-theme=light] .ch .acts .icon-btn.ch-btn { width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; color: var(--ink-2); }
-.ch .acts .icon-btn.ch-btn:active { background: color-mix(in srgb, var(--ink) 18%, transparent); }
 /* v200 (Роман): флаги во вкладке «Страны» — 40×27 (на узком 34×23), 5 в ряд, промежутки свободнее */
 #sheet-body .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
 #sheet-body .flag-grid .flg-l { width: 40px; height: 27px; }
 @media (max-width: 359px) { #sheet-body .flag-grid .flg-l { width: 34px; height: 23px; } #sheet-body .flag-grid { gap: 8px 6px; } }
+/* v204 (Роман): карточка страны и экран города — «‹» слева вверху вместо круглых кнопок; действия — тихими строками внизу (как Настройки) */
+.country-card > .city-top { margin-bottom: 2px; }
+.card-acts { margin-top: 28px; }
+.card-acts .act-row .val { font-size: 15px; }
+/* дата под названием города: «май 2019, август 2023 ›»; без даты — приглашение «Когда вы здесь были? ›» в тихом акценте */
+.city-head .city-year { display: inline-flex; align-items: center; gap: 6px; line-height: 1.3; }
+.city-year .go { display: inline-flex; color: var(--ink-3); }
+.city-when { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 10px 0 4px; padding: 0 14px 0 16px; border-radius: 20px;
+  background: color-mix(in srgb, var(--accent-ink) 14%, transparent); color: var(--accent-ink); font-size: 16px; font-weight: 600; }
+.city-when .go { display: inline-flex; }
+.city-when:active { background: color-mix(in srgb, var(--accent-ink) 24%, transparent); }
+.city-when + .city-meta { margin-top: 6px; }
+/* поля «Год» без месяца (годы страны): узкое поле с колесом, крестик рядом */
+.dp.ym.y-only { max-width: 200px; }
+.yr-rows .ym-more { margin-bottom: 4px; }
+.qy-row .yr-rows .ym-list { margin-bottom: 8px; }

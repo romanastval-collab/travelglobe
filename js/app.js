@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '203';
+const VERSION = '204';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -67,12 +67,10 @@ const edgeBack = {
         return p && p.contains(t) ? { b, p, look: true } : null;
       }
       for (const b of document.querySelectorAll('.backlink')) {
-        const p = b.offsetParent && panelOf(b), scr = b.closest('#profile, #sheet-body');   // поля экрана у края — тоже его
+        // v204: карточка страны и экран города — вся шторка (и ручка над списком) тоже их
+        const p = b.offsetParent && panelOf(b), scr = b.closest('#profile') || (b.closest('#sheet-body') && document.getElementById('sheet'));
         if (p && scr && scr.contains(t)) return { b, p };
       }
-      // v200 (Роман): карточка страны — смахивание от левого края = её «×» (назад туда, откуда пришли)
-      const x = document.querySelector('#sheet-body .ch .acts .ch-close'), sh = document.getElementById('sheet');
-      if (x && x.offsetParent && sh && sh.contains(t)) { const p = x.closest('#sheet-body > *'); if (p) return { b: x, p }; }
       return null;
     };
     const clear = (p) => { p.style.transition = ''; p.style.transform = ''; p.style.opacity = ''; p.style.filter = ''; };
@@ -1805,7 +1803,7 @@ function setupGestures() {
     }
     lastTap = { x, y, t: now };
     const pin = globe.pinAt(x, y, 14), id = pin ? null : globe.hitTest(x, y);
-    const unselects = !pin && ui.selected && (!id || id === ui.selected);
+    const unselects = ui.selected && !pathState && !pinOfSelected(pin);
     clearTimeout(tapTimer);
     if (unselects) tapTimer = setTimeout(() => { tapTimer = 0; onTap(x, y); }, DT);
     else onTap(x, y);
@@ -1903,9 +1901,20 @@ function rotateBy(dx, dy) {
   globe.lat0 = clampLat(globe.lat0 + dy * f.y);
 }
 
+// v204: метка открытой страны (её город, место или кружок из них) — касание по ней не «свободное место»
+function pinOfSelected(pin) {
+  if (!pin || !ui.selected) return false;
+  if (pin.kind === 'place' || (pin.kind === 'cluster' && pin.places)) return true;
+  if (pin.kind === 'cluster') return (pin.members || []).some(m => m.country === ui.selected);
+  return pin.country === ui.selected;
+}
+// v204 (Роман): открыта страна или город — тап по свободному месту над шторкой (космос, море, любая другая страна или её метка)
+// закрывает карточку и шторку: виден весь шар, вкладка без открытой страны
+function toBall() { select(null); flyOverview(); if (sheet.snap !== 'peek') snapTo('peek'); }
 function onTap(x, y) {
   if (aim) return;   // в режиме прицела тап по карте ничего не открывает — точку ставит кнопка
   const pin = globe.pinAt(x, y, 14);
+  if (ui.selected && !pathState && !pinOfSelected(pin)) { toBall(); return; }
   if (pin && pin.kind === 'cluster') {
     // v79: «Путь» — кружок из городов одной страны выбирает эту страну
     if (pathState && !pin.places) { const ids = new Set(pin.members.map(m => m.country).filter(Boolean)); if (ids.size === 1) { const [cid] = ids; pathSelect(pathState.sel === cid ? null : cid); return; } }
@@ -1933,11 +1942,9 @@ function onTap(x, y) {
     if (pc && visibleStatus(pc) && pc.status !== 'wish') { pathSelect(pathState.sel === id ? null : id); return; }
     if (!id && pathState.sel) { pathSelect(null); return; }
   }
-  if (!id) { if (ui.selected) { select(null); flyOverview(); } return; }
-  if (store.country(id)) {
-    if (ui.selected === id) { select(null); flyOverview(); return; }   // повторный тап — снять выделение и отдалить
-    select(id); return;
-  }
+  // v204: без открытой страны тап по пустому месту (космос, море) убирает шторку — виден весь шар
+  if (!id) { if (sheet.snap === 'mid' || sheet.snap === 'full') snapTo('peek'); return; }
+  if (store.country(id)) { select(id); return; }
   const cat = store.byId.get(id);
   if (cat) openConfirmCountry(cat);
 }
@@ -2350,6 +2357,11 @@ function closeCountry() {
   select(null);
   flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
 }
+// v204: «назад» из шторки (смахивание вниз): экран города → карточка страны, карточка страны → туда, откуда открыли — как «‹»
+function sheetBack() {
+  const b = $('#sheet-body .backlink');
+  if (b) b.click(); else if (ui.selected) closeCountry();
+}
 function select(id, city = null) {
   if (id) ui.pathHomes = false;
   if (pathState && id) stopPath();
@@ -2385,9 +2397,12 @@ function setupSheet() {
   // ~680 px, и шторка листалась вбок (жестом, «назад» от края, прокруткой ленты) — весь блок уезжал влево. Теперь шторка вбок не листается
   // (overflow-x: hidden, шкала обрезает бегунок), а если что-то всё же сдвинуло её вбок — сразу на место
   body.addEventListener('scroll', () => { if (body.scrollLeft) body.scrollLeft = 0; }, { passive: true });
-  const onStart = (y, fromBody) => {
+  // v204 (Роман): у карточки страны и экрана города жест вниз — «назад» (город → страна → откуда открыли). Вниз шторка едет,
+  // только если список прокручен в самый верх или палец начал на шапке («‹», название) или ручке — иначе это прокрутка
+  const onStart = (y, fromBody, target) => {
     sheet.animating = false;   // v158: схватили на лету — шторка у пальца, доводка не спорит с ним
-    drag = { y0: y, v0: sheet.y, fromBody, active: !fromBody, t: performance.now(), last: y, vel: 0 };
+    const head = !fromBody || !!(target && target.closest && target.closest('.city-top, .ch, .city-head'));
+    drag = { y0: y, v0: sheet.y, snap0: sheet.snap, fromBody, head, active: !fromBody, t: performance.now(), last: y, vel: 0 };
     sheet.dragging = true;
   };
   const onMove = (y, ev) => {
@@ -2396,6 +2411,7 @@ function setupSheet() {
     if (drag.fromBody && !drag.active) {
       const atFull = sheet.snap === 'full';
       if (atFull && (body.scrollTop > 0 || dy < 0)) { drag = null; sheet.dragging = false; return; }
+      if (dy > 0 && body.scrollTop > 0 && !drag.head) { drag = null; sheet.dragging = false; return; }   // v204: вниз по прокрученному списку — прокрутка
       if (Math.abs(dy) < 6) return;
       drag.active = true; drag.y0 = y; drag.v0 = sheet.y;
     }
@@ -2408,6 +2424,14 @@ function setupSheet() {
   const onEnd = () => {
     if (!drag) return;
     if (drag.active) {
+      // v204: открыта страна или город — смахнули вниз (дальше 70 px или быстрым взмахом) → «назад»; шторка остаётся на своей высоте
+      const down = drag.v0 - sheet.y, vD = performance.now() - drag.t > 90 ? 0 : drag.vel;
+      if (ui.selected && !aim && ui.tab !== 'profile' && (down > 70 || (down > 24 && vD > 0.5))) {
+        const to = drag.snap0 === 'peek' || drag.snap0 === 'play' ? 'mid' : drag.snap0;
+        drag = null; sheet.dragging = false;
+        haptic(); sheetBack(); snapTo(to, true, 0, true);
+        return;
+      }
       const v = sheet.y - drag.vel * 220;
       const order = ['peek', 'mid', 'full'];
       let best = 'peek', bd = Infinity;
@@ -2424,7 +2448,7 @@ function setupSheet() {
   grab.setAttribute('role', 'button'); grab.setAttribute('tabindex', '0'); grab.setAttribute('aria-label', 'Развернуть или свернуть панель');
   grab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); grab.click(); } });
   grab.addEventListener('touchstart', e => onStart(e.touches[0].clientY, false), { passive: true });
-  body.addEventListener('touchstart', e => onStart(e.touches[0].clientY, true), { passive: true });
+  body.addEventListener('touchstart', e => onStart(e.touches[0].clientY, true, e.target), { passive: true });
   el.addEventListener('touchmove', e => onMove(e.touches[0].clientY, e), { passive: false });
   el.addEventListener('touchend', onEnd); el.addEventListener('touchcancel', onEnd);
   // мышь (компьютер): тянем за ручку
@@ -3199,22 +3223,23 @@ function fitTitle(root) {
 }
 function countryView(c) {
   edgeBack.init();   // v200: смахивание от левого края закрывает карточку
-  const wrap = h('div');
+  const wrap = h('div', { class: 'country-card' });
   fitTitle(wrap);
+  // v204 (Роман): вместо круглых «Поделиться», «…» и «×» — стрелка «‹» слева вверху, как в «Оформлении» и «Рекордах»;
+  // действия «…» — тихими строками внизу карточки (cardActs)
+  wrap.append(h('div', { class: 'city-top' }, backBtn(closeCountry)));
   wrap.append(h('div', { class: 'ch' },
     flagEl(c.iso2, 'l'),
-    h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name), h('div', { class: 's' }, c.region || CONTINENTS[c.continent])),
-    h('div', { class: 'acts' },
-      // v200 (Роман): без «Поделиться» (оно в «…»); «…» и × — круглые кнопки шторок без серого кольца (.ch-btn)
-      h('button', { class: 'icon-btn ch-btn', 'aria-label': 'Ещё', onclick: () => countryMenu(c), html: lineSvg('dots', 20) }),
-      h('button', { class: 'icon-btn ch-btn ch-close', 'aria-label': 'Закрыть', onclick: closeCountry, html: lineSvg('close', 15, 2.2) }))));
+    h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name), h('div', { class: 's' }, c.region || CONTINENTS[c.continent]))));
 
   const keys = Object.keys(STATUS), idx = keys.indexOf(c.status);
   const thumb = h('span', { class: 'thumb', style: `transform:translateX(${idx * 100}%)` });
   const homesHere = store.homesIn(c.id);
-  wrap.append(h('div', { class: 'seg two', role: 'radiogroup', 'aria-label': 'Статус страны' }, thumb, keys.map((k, i) =>
+  // v204 (Роман): «Был | Хочу» — только у страны из планов; «Был» там — окно «Новая поездка» (город, год и месяц)
+  if (c.status === 'wish') wrap.append(h('div', { class: 'seg two', role: 'radiogroup', 'aria-label': 'Статус страны' }, thumb, keys.map((k, i) =>
     h('button', { class: (c.status === k ? 'on ' : '') + k, role: 'radio', 'aria-checked': c.status === k ? 'true' : 'false', onclick: () => {
       if (c.status === k) return;
+      if (k === 'visited') { haptic(); markBeen(c); return; }
       // v72 (qa-a п.4): посещённая страна → «Хочу» только после вопроса — её города выпадут из подсчёта
       if (k === 'wish') {
         // v100: страна, где был дом, всегда «Был» — дом правится в Профиле («Где я жил»)
@@ -3263,17 +3288,6 @@ function countryView(c) {
       h('span', { class: 'hl-ico' }, ico('star', 18)),
       h('span', { class: 't' }, `${bornWord()} здесь` + (store.birth ? ` в\u00A0${store.birth.y}` : ''), h('span', { class: 'c' }, ' · ' + store.born.city)),
       h('span', { class: 'go', html: svg.chev })));
-    // v102 (решение Романа): «Только транзит» — был только в аэропорту или проездом; страна остаётся «Был», на глобусе приглушена,
-    // в счёт не идёт (ни страна, ни её города). У страны дома — нельзя: переключатель неактивен, касание — подсказка
-    const tOn = isTransit(c), tCan = store.canTransit(c.id);
-    const tHome = homesHere.length ? `${homeIsNow(homesHere[homesHere.length - 1]) ? 'здесь ваш дом' : 'здесь был ваш дом'}\u00A0— не\u00A0транзит` : store.bornIn(c.id) ? `здесь вы родились\u00A0— не\u00A0транзит` : '';
-    const sw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: tOn, 'aria-checked': tOn ? 'true' : 'false', 'aria-disabled': tCan || tOn ? null : 'true',
-      'aria-label': 'Только транзит, не входит в счёт стран',
-      onclick: (e) => { if (!tCan && !tOn) { e.preventDefault(); haptic(); toast(tHome ? tHome[0].toUpperCase() + tHome.slice(1) : 'Транзит\u00A0— только у\u00A0страны «Был»', 3200); } },
-      onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic();
-        setTimeout(() => { if (store.setTransit(c.id, on)) toast(on ? `${c.name}: транзит\u00A0— не\u00A0входит в\u00A0счёт стран` : `${c.name} снова в\u00A0счёте стран`); }, 180); } });
-    wrap.append(h('label', { class: 'switch-row' + (tCan || tOn ? '' : ' off') },
-      h('span', { class: 'sw-tx' }, h('span', { class: 't' }, 'Только транзит'), h('span', { class: 's' }, tCan || tOn ? 'не\u00A0входит в\u00A0счёт стран' : tHome)), sw));
   }
 
   // города
@@ -3320,7 +3334,22 @@ function countryView(c) {
     wrap.append(h('div', { class: 'note' }, 'Рестораны, виды, советы\u00A0— всё, что хочется запомнить или посоветовать.'));
   }
 
+  // v204 (Роман): порядок — «Города», «Места», потом «Только транзит»
+  if (c.status !== 'wish') {
+    // v102 (решение Романа): «Только транзит» — был только в аэропорту или проездом; страна остаётся «Был», на глобусе приглушена,
+    // в счёт не идёт (ни страна, ни её города). У страны дома — нельзя: переключатель неактивен, касание — подсказка
+    const tOn = isTransit(c), tCan = store.canTransit(c.id);
+    const tHome = homesHere.length ? `${homeIsNow(homesHere[homesHere.length - 1]) ? 'здесь ваш дом' : 'здесь был ваш дом'}\u00A0— не\u00A0транзит` : store.bornIn(c.id) ? `здесь вы родились\u00A0— не\u00A0транзит` : '';
+    const sw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: tOn, 'aria-checked': tOn ? 'true' : 'false', 'aria-disabled': tCan || tOn ? null : 'true',
+      'aria-label': 'Только транзит, не входит в счёт стран',
+      onclick: (e) => { if (!tCan && !tOn) { e.preventDefault(); haptic(); toast(tHome ? tHome[0].toUpperCase() + tHome.slice(1) : 'Транзит\u00A0— только у\u00A0страны «Был»', 3200); } },
+      onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic();
+        setTimeout(() => { if (store.setTransit(c.id, on)) toast(on ? `${c.name}: транзит\u00A0— не\u00A0входит в\u00A0счёт стран` : `${c.name} снова в\u00A0счёте стран`); }, 180); } });
+    wrap.append(h('label', { class: 'switch-row' + (tCan || tOn ? '' : ' off') },
+      h('span', { class: 'sw-tx' }, h('span', { class: 't' }, 'Только транзит'), h('span', { class: 's' }, tCan || tOn ? 'не\u00A0входит в\u00A0счёт стран' : tHome)), sw));
+  }
   // v200 (Роман): блока «О стране» в карточке больше нет
+  wrap.append(countryActs(c));
   return wrap;
 }
 
@@ -3352,20 +3381,20 @@ function openCity(c, x) {
 function cityView(c, x) {
   const wrap = h('div');
   const back = () => { ui.cityView = null; renderSheet(); $('#sheet-body').scrollTop = ui.countryScroll || 0; flyToCountry(c.id); };
-  wrap.append(h('div', { class: 'city-top' },
-    backBtn(back),
-    h('div', { class: 'acts' },
-      h('button', { class: 'icon-btn', 'aria-label': 'Поделиться', onclick: () => openCityShare(c, x), html: svg.share }),
-      h('button', { class: 'icon-btn', 'aria-label': 'Ещё', onclick: () => cityMenu(c, x), html: svg.dots }))));
+  // v204 (Роман): справа вверху кружков больше нет — «Поделиться», «Переименовать», «Удалить» строками внизу экрана
+  wrap.append(h('div', { class: 'city-top' }, backBtn(back)));
 
   const cp = photos.forCity(c.id, x.name);
   const ys = cityTrips(x).map(fmtTrip);   // v200: «май 2019, август 2023»
   const parts = [flag(c.iso2) + '\u00A0' + c.name];   // v104: страна была подписью у «‹» — теперь первая в строке под названием
   if (cp.length) parts.push(`${cp.length}\u00A0фото`);
   if (store.isHome(x)) parts.push('здесь ваш дом');
-  // 05.12: год — одна простая строка под названием, открывает выбор года: «2019 · изменить» / «Год не указан · отметить»
-  const yearLine = h('button', { class: 'city-year', onclick: () => openCityDates(c, x), 'aria-label': ys.length ? `Поездки: ${ys.join(', ')}. Изменить` : 'Когда — не указано. Отметить' },
-    h('span', { class: ys.length ? 'y' : 'y none' }, ys.length ? ys.join(', ') : 'Когда — не указано'), h('span', { class: 'dot' }, ' · '), h('span', { class: 'link' }, ys.length ? 'изменить' : 'отметить'));
+  // v204 (Роман: «дата поездки в городе обязательна»): под названием — «май 2019, август 2023» (касание — «Когда были»);
+  // даты нет — заметное приглашение «Когда вы здесь были? ›» в тихом акценте. У города из планов строки нет
+  const yearLine = c.status === 'wish' ? null : ys.length
+    ? h('button', { class: 'city-year', onclick: () => openCityDates(c, x), 'aria-label': `Поездки: ${ys.join(', ')}. Изменить` },
+      h('span', { class: 'y' }, ys.join(', ')), h('span', { class: 'go', html: lineSvg('chev', 12, 2.4) }))
+    : h('button', { class: 'city-when', onclick: () => openCityDates(c, x) }, 'Когда вы здесь были?', h('span', { class: 'go', html: lineSvg('chev', 12, 2.4) }));
   wrap.append(h('div', { class: 'city-head' }, h('h2', null, x.name), yearLine, parts.length ? h('div', { class: 'city-meta' }, parts.join(', ')) : null));
 
   const input = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: (e) => addPhotosTo(c, x, e.target.files) });
@@ -3389,6 +3418,7 @@ function cityView(c, x) {
   else wrap.append(h('div', { class: 'note' }, 'Рестораны, виды и советы в этом городе.'));
   // «Советы другу»: картинка или текст со списком мест — только если места есть
   if (ps.length) wrap.append(h('button', { class: 'btn secondary', onclick: () => openCityTips(c, x) }, icon('share'), 'Советы другу'));
+  wrap.append(cityActs(c, x));
   return wrap;
 }
 // Склонение для «Мои места в …»: только надёжные случаи, иначе «Мои места — Город»
@@ -3476,21 +3506,66 @@ function deleteWithUndo(pend, apply, revert, msg) {
     revert(); haptic(); toast('Возвращено');
   }, 6500);
 }
-function countryMenu(c) {
-  actionSheet(c.name, [
-    ['Добавить город', () => openAdd({ country: c, only: 'city' })],
-    ['Добавить место', () => openPlaceEditor(c)],
-    ['Годы поездок', () => editYears(c)],
-    ...(c.status !== 'wish' ? [[c.again ? 'Убрать из планов' : 'Хочу снова', () => wishAgain(c, !c.again)]] : []),   // v192
-    ['Поделиться', () => openCountryShare(c)],
-    ['Удалить страну', () => confirmBox(`Удалить страну «${c.name}»?`, store.homesIn(c.id).length ? `Её города, места, фото и\u00A0дом из\u00A0«${homesTitle()}» тоже удалятся.` : store.bornIn(c.id) ? 'Её города, места, фото и\u00A0место рождения тоже удалятся.' : 'Её города, места и фото тоже удалятся.', 'Удалить страну', () => {
-      // v72 (qa-a п.5): «Отменить» в тосте; фото удаляются, когда тост ушёл. v100: «Отменить» возвращает и дома страны
-      const idx = store.all.indexOf(c);
-      let gone = [];
-      deleteWithUndo({ country: c.id }, () => { closeCountry(); gone = store.deleteCountry(c.id); },
-        () => { if (store.country(c.id)) return; store.data.countries.splice(Math.max(0, Math.min(idx, store.all.length)), 0, c); for (const x of gone) if (!store.homes.some(o => o.id === x.id)) { if (homeIsNow(x) && store.currentHome) delete x.to; store.homes.push(x); } store.data.home = store.currentHome ? { name: store.currentHome.city, lat: store.currentHome.lat, lon: store.currentHome.lon } : null; if (gone.born && !store.born) store.data.born = gone.born; store.save(); select(c.id); }, 'Страна удалена');
-    }), 'danger'],
-  ]);
+// v204 (Роман): действия карточки страны и экрана города — не в «…» вверху, а тихими строками внизу, как строки Настроек
+function actRow(icon, title, onclick, { cls = '', value = null } = {}) {
+  return h('button', { class: 'row prof-row act-row' + (cls ? ' ' + cls : ''), onclick: () => { haptic(); onclick(); } },
+    h('span', { class: 'lead chip', html: icon }),
+    h('div', { class: 'main' }, h('div', { class: 't' }, title)),
+    value ? h('span', { class: 'val' }, value) : null);
+}
+const actIco = (k) => k === 'plane' ? `<svg viewBox="0 0 28 28" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV.plans.off}</svg>` : lineSvg(k, 22);
+function countryActs(c) {
+  const visited = c.status !== 'wish';
+  return h('div', { class: 'list prof-rows card-acts', role: 'group', 'aria-label': 'Действия со страной' },
+    actRow(actIco('share'), 'Поделиться', () => openCountryShare(c), { cls: 'act-share' }),
+    // v192: «Хочу снова» — страна, где были, ещё и в «Планах»; снять — «Убрать из планов»
+    visited ? actRow(actIco('plane'), c.again ? 'Убрать из планов' : 'Хочу снова', () => wishAgain(c, !c.again), { cls: 'act-again', value: c.again ? null : 'в «Планы»' }) : null,
+    // годы страны без города (старые записи): «Годы без города» — те же поля «Год», что у городов (без сетки годов)
+    visited && (c.years || []).length ? actRow(actIco('calendar'), 'Годы без города', () => editYears(c), { cls: 'act-years', value: c.years.join(', ') }) : null,
+    actRow(actIco('trash'), 'Удалить страну', () => askDeleteCountry(c), { cls: 'danger act-del' }));
+}
+function askDeleteCountry(c) {
+  confirmBox(`Удалить страну «${c.name}»?`, store.homesIn(c.id).length ? `Её города, места, фото и\u00A0дом из\u00A0«${homesTitle()}» тоже удалятся.` : store.bornIn(c.id) ? 'Её города, места, фото и\u00A0место рождения тоже удалятся.' : 'Её города, места и фото тоже удалятся.', 'Удалить страну', () => {
+    // v72 (qa-a п.5): «Отменить» в тосте; фото удаляются, когда тост ушёл. v100: «Отменить» возвращает и дома страны
+    const idx = store.all.indexOf(c);
+    let gone = [];
+    deleteWithUndo({ country: c.id }, () => { closeCountry(); gone = store.deleteCountry(c.id); },
+      () => { if (store.country(c.id)) return; store.data.countries.splice(Math.max(0, Math.min(idx, store.all.length)), 0, c); for (const x of gone) if (!store.homes.some(o => o.id === x.id)) { if (homeIsNow(x) && store.currentHome) delete x.to; store.homes.push(x); } store.data.home = store.currentHome ? { name: store.currentHome.city, lat: store.currentHome.lat, lon: store.currentHome.lon } : null; if (gone.born && !store.born) store.data.born = gone.born; store.save(); select(c.id); }, 'Страна удалена');
+  });
+}
+function cityActs(c, x) {
+  return h('div', { class: 'list prof-rows card-acts', role: 'group', 'aria-label': 'Действия с городом' },
+    actRow(actIco('share'), 'Поделиться', () => openCityShare(c, x), { cls: 'act-share' }),
+    actRow(actIco('pencil'), 'Переименовать', () => renameCity(c, x), { cls: 'act-rename' }),
+    actRow(actIco('trash'), 'Удалить город', () => askDeleteCity(c, x), { cls: 'danger act-del' }));
+}
+function renameCity(c, x) {
+  promptBox('Название города', x.name, '', async v => {
+    // v58: одна строка и не длиннее 80 символов, как у нового города (длинное имя при перезапуске обрезалось и фото «терялись»)
+    v = v.replace(/\s+/g, ' ').trim().slice(0, 80); if (!v || v === x.name) return;
+    if (c.cities.some(o => o !== x && o.name.toLowerCase() === v.toLowerCase())) { toast(`Город «${v}» уже есть в этой стране. Выберите другое название`, 4000); return; }
+    try { await photos.move(c.id, x.name, v); } catch (e) { console.warn(e); toast('Не удалось переименовать: фото не перенеслись. Попробуйте ещё раз', 5000); return; }
+    for (const p of c.places) if (p.city === x.name) p.city = v;
+    if (ui.focusCity === x.name) ui.focusCity = v;
+    if (ui.cityView === x.name) ui.cityView = v;
+    store.renameCity(c.id, x.name, v);
+  }, { single: true, max: 80 });
+}
+function askDeleteCity(c, x) {
+  confirmBox(`Удалить город «${x.name}»?`, 'Его фото тоже удалятся. Места останутся в стране.', 'Удалить город', () => {
+    // v72 (qa-a п.5): «Отменить» в тосте; фото удаляются, когда тост ушёл
+    const idx = c.cities.indexOf(x), links = new Set(c.places.filter(p => p.city === x.name).map(p => p.id));
+    deleteWithUndo({ country: c.id, city: x.name }, () => {
+      if (ui.focusCity === x.name) ui.focusCity = null;
+      if (ui.cityView === x.name) ui.cityView = null;
+      store.deleteCity(c.id, x.name);
+    }, () => {
+      const cc = store.country(c.id); if (!cc || cc.cities.some(o => o.name === x.name)) return;
+      cc.cities.splice(Math.max(0, Math.min(idx, cc.cities.length)), 0, x);
+      for (const p of cc.places) if (links.has(p.id)) p.city = x.name;
+      store.save();
+    }, 'Город удалён');
+  });
 }
 function cityMenu(c, x) {
   actionSheet(x.name, [
@@ -3498,30 +3573,8 @@ function cityMenu(c, x) {
     ['Добавить место', () => { ui.focusCity = x.name; openPlaceEditor(c); }],   // v63: то же, что «+ Место» в карточке города
     ...(c.status !== 'wish' ? [['Год и месяц', () => openCityDates(c, x)]] : []),   // v200
     [x.note ? 'Изменить заметку' : 'Добавить заметку', () => promptBox('Заметка', x.note || '', 'Например: «у друзей» или «проездом»', v => store.setCityNote(c.id, x.name, v.trim()))],
-    ['Переименовать', () => promptBox('Название города', x.name, '', async v => {
-      // v58: одна строка и не длиннее 80 символов, как у нового города (длинное имя при перезапуске обрезалось и фото «терялись»)
-      v = v.replace(/\s+/g, ' ').trim().slice(0, 80); if (!v || v === x.name) return;
-      if (c.cities.some(o => o !== x && o.name.toLowerCase() === v.toLowerCase())) { toast(`Город «${v}» уже есть в этой стране. Выберите другое название`, 4000); return; }
-      try { await photos.move(c.id, x.name, v); } catch (e) { console.warn(e); toast('Не удалось переименовать: фото не перенеслись. Попробуйте ещё раз', 5000); return; }
-      for (const p of c.places) if (p.city === x.name) p.city = v;
-      if (ui.focusCity === x.name) ui.focusCity = v;
-      if (ui.cityView === x.name) ui.cityView = v;
-      store.renameCity(c.id, x.name, v);
-    }, { single: true, max: 80 })],
-    ['Удалить город', () => confirmBox(`Удалить город «${x.name}»?`, 'Его фото тоже удалятся. Места останутся в стране.', 'Удалить город', () => {
-      // v72 (qa-a п.5): «Отменить» в тосте; фото удаляются, когда тост ушёл
-      const idx = c.cities.indexOf(x), links = new Set(c.places.filter(p => p.city === x.name).map(p => p.id));
-      deleteWithUndo({ country: c.id, city: x.name }, () => {
-        if (ui.focusCity === x.name) ui.focusCity = null;
-        if (ui.cityView === x.name) ui.cityView = null;
-        store.deleteCity(c.id, x.name);
-      }, () => {
-        const cc = store.country(c.id); if (!cc || cc.cities.some(o => o.name === x.name)) return;
-        cc.cities.splice(Math.max(0, Math.min(idx, cc.cities.length)), 0, x);
-        for (const p of cc.places) if (links.has(p.id)) p.city = x.name;
-        store.save();
-      }, 'Город удалён');
-    }), 'danger'],
+    ['Переименовать', () => renameCity(c, x)],
+    ['Удалить город', () => askDeleteCity(c, x), 'danger'],
   ]);
 }
 
@@ -3631,49 +3684,21 @@ function promptBox(title, value, placeholder, f, { single = false, max } = {}) {
   return m;
 }
 
-// v63: один простой список лет без десятилетий (Роман: кнопки «2020-е, 2010-е…» непонятны). Сетка 5 в ряд по убыванию —
-// от текущего года назад до 1950 (или раньше, если такой год уже отмечен), прокручивается внутри окна и открывается
-// на последних годах. Отмеченные — плашка #314462 и янтарный текст; сверху строка «Отмечено: …».
+// v204 (Роман: «сетка годов ужасная»): сетки годов («Годы поездок», «Отметьте все годы…») больше нет нигде. Год выбирается
+// компактным полем с колесом iPhone — тем же ymInput, что «Когда» в окне «Новая поездка» (у города — год и месяц, у страны — только год)
 const FIRST_YEAR = 1950;
-function yearGrid(selected, onChange) {
-  const sel = new Set((selected || []).map(Number).filter(Boolean));
-  const lo = Math.min(FIRST_YEAR, ...sel);
-  const picked = h('div', { class: 'note ypicked', 'aria-live': 'polite' });
-  const showPicked = () => { const ys = [...sel].sort((a, b) => a - b); picked.textContent = ys.length ? `Отмечено: ${ys.join(', ')}` : 'Пока ничего не отмечено'; picked.classList.toggle('empty', !ys.length); };
-  const ys = []; for (let y = nowYear(); y >= lo; y--) ys.push(y);
-  const grid = h('div', { class: 'yeargrid', role: 'group', 'aria-label': 'Годы' }, ys.map(y => {
-    const b = h('button', { type: 'button', class: sel.has(y) ? 'on' : '', 'aria-pressed': sel.has(y) ? 'true' : 'false', onclick: () => {
-      sel.has(y) ? sel.delete(y) : sel.add(y); b.classList.toggle('on', sel.has(y)); b.setAttribute('aria-pressed', sel.has(y) ? 'true' : 'false');
-      haptic(); showPicked(); onChange([...sel]);
-    } }, y);
-    return b;
-  }));
-  showPicked();
-  return h('div', { class: 'ygrid' }, picked, h('div', { class: 'yscroll' }, grid));
-}
-function openYears(current, title, save) {
-  let ys = [...(current || [])];
-  const key = (a) => [...a].map(Number).sort().join();
-  modal({ title, left: 'Отмена', right: 'Готово', onRight: (close) => { close(); save(ys); }, isDirty: () => key(ys) !== key(current || []),
-    content: [h('div', { class: 'note' }, 'Отметьте все годы, когда вы здесь были.'), yearGrid(ys, v => { ys = v; })] });
-}
-
-// быстрые чипы годов поездок: последние 12 лет + «Другой год…» (как в «Годах поездок»); onChange([годы])
-// v72 (ux п.2): первыми — последний выбранный год (за эту сессию) и годы этой страны, дальше — последние 12 лет
-let lastPickedYear = null;
-function yearChips(onChange, first = []) {
-  const sel = new Set();
-  const recent = []; for (let y = nowYear(); y > nowYear() - 12; y--) recent.push(y);
-  const top = [...new Set([lastPickedYear, ...[...first].sort((a, b) => b - a)].filter(y => Number.isInteger(y)))];
-  const chips = h('div', { class: 'qy-chips', role: 'group', 'aria-label': 'Когда были' });
-  const pick = (y) => { if (sel.has(y)) sel.delete(y); else { sel.add(y); lastPickedYear = y; } };
-  // v60: «Другой год…» — первым в ленте, а не за краем экрана
-  const draw = () => chips.replaceChildren(
-    h('button', { type: 'button', class: 'more', onclick: () => openYears([...sel], 'Когда были', ys => { sel.clear(); ys.forEach(y => sel.add(y)); if (ys.length) lastPickedYear = Math.max(...ys); onChange([...sel]); draw(); }) }, 'Другой год…'),
-    ...[...top, ...[...new Set([...recent, ...sel])].filter(y => !top.includes(y)).sort((a, b) => b - a)].map(y =>
-    h('button', { type: 'button', class: sel.has(y) ? 'on' : '', 'aria-pressed': sel.has(y) ? 'true' : 'false', onclick: () => { pick(y); haptic(); onChange([...sel]); draw(); } }, y)));
-  draw();
-  return chips;
+// строки «Год» (у страны месяца нет — в данных страны только годы): крестик у строки, «+ Ещё год»; get() — годы по порядку
+function yearRows(years, { label = 'Год' } = {}) {
+  const rows = [], list = h('div', { class: 'ym-list' });
+  const add = (y) => {
+    const inp = ymInput({ value: y ? { y } : null, month: false, label });
+    const r = { inp, el: null };
+    r.el = h('div', { class: 'ym-row' }, inp.el, h('button', { type: 'button', class: 'ibtn ym-del', 'aria-label': 'Убрать год', onclick: () => { haptic(); rows.splice(rows.indexOf(r), 1); r.el.remove(); if (!rows.length) add(null); } }, icon('close')));
+    rows.push(r); list.append(r.el);
+  };
+  (years && years.length ? years : [null]).forEach(add);
+  const more = h('button', { type: 'button', class: 'btn secondary ym-more', onclick: () => { haptic(); add(null); } }, ico('plus', 16, 2.3), 'Ещё год');
+  return { el: h('div', { class: 'yr-rows' }, list, more), get: () => uniq(rows.map(r => r.inp.get()).filter(Boolean).map(t => t.y)) };
 }
 
 // ——— v100: дом словами: «Жил здесь 1992–2009» / «Живу здесь с 2010» (по полу: «Жила»)
@@ -3685,37 +3710,36 @@ const homesTitle = () => gw('Где мы жили', 'Где я жил', 'Где 
 const range = (a, b) => { const r = []; for (let y = a; y <= b; y++) r.push(y); return r; };
 function editYears(c, x) {
   if (x) { openCityDates(c, x); return; }   // v200: у города — год и месяц
-  openYears(c.years, 'Годы поездок', y => store.setCountryYears(c.id, y));
+  // v204: годы страны без города (старые записи) — поля «Год», без сетки
+  const yr = yearRows(c.years || []);
+  const key = (a) => [...a].map(Number).sort().join();
+  modal({ title: 'Годы без города', left: 'Отмена', right: 'Готово', isDirty: () => key(yr.get()) !== key(c.years || []),
+    onRight: (close) => { close(); haptic(); store.setCountryYears(c.id, yr.get()); },
+    content: [h('div', { class: 'ch city-ch' }, flagEl(c.iso2), h('div', { class: 'main' }, h('h2', null, c.name), h('div', { class: 's' }, c.region || ''))),
+      h('div', { class: 'note', style: 'padding-top:0' }, 'Поездки с городом, месяцем и годом\u00A0— у городов. Здесь\u00A0— годы, когда вы были в стране, а город не помните.'),
+      yr.el] });
 }
 
 // ——— «Быстрые годы»: все страны без года на одном экране
 function openQuickYears() {
   const list = [...store.countries].sort((a, b) => (allYears(a).length > 0) - (allYears(b).length > 0) || byName(a, b));
-  const changes = new Map(list.map(c => [c.id, new Set(c.years || [])]));
-  const recent = []; for (let y = nowYear(); y > nowYear() - 12; y--) recent.push(y);
+  // v204: вместо ленты годов и сетки «Другой год…» — у каждой страны поле «Год» с колесом (и «+ Ещё год»)
+  const eds = new Map();
   const rows = list.map(c => {
-    const sel = changes.get(c.id);
-    const chips = h('div', { class: 'qy-chips' });
-    // v60: «Другой год…» — первым; в ленте и годы городов этой страны (ux.md п.1.3 б)
-    const cityYears = c.cities.flatMap(x => x.years || []);
-    const draw = () => chips.replaceChildren(
-      h('button', { class: 'more', onclick: () => openYears([...sel], 'Годы поездок', ys => { sel.clear(); ys.forEach(y => sel.add(y)); draw(); }) }, 'Другой год…'),
-      ...[...new Set([...recent, ...sel, ...cityYears])].sort((a, b) => b - a).map(y =>
-      h('button', { class: sel.has(y) ? 'on' : '', 'aria-pressed': sel.has(y) ? 'true' : 'false', onclick: () => { sel.has(y) ? sel.delete(y) : sel.add(y); haptic(); draw(); } }, y)));
-    draw();
-    return h('div', { class: 'qy-row' }, h('div', { class: 'qy-h' }, h('span', { class: 'lead' }, flagEl(c.iso2)), h('span', null, c.name)), chips);
+    const ed = yearRows(c.years || [], { label: c.name }); eds.set(c.id, ed);
+    return h('div', { class: 'qy-row' }, h('div', { class: 'qy-h' }, h('span', { class: 'lead' }, flagEl(c.iso2)), h('span', null, c.name)), ed.el);
   });
   const qkey = (a) => [...a].map(Number).sort().join();
-  modal({ title: 'Годы поездок', left: 'Отмена', right: 'Готово', full: true,
-    isDirty: () => list.some(c => qkey(changes.get(c.id)) !== qkey(c.years || [])),
+  modal({ title: 'Когда были', left: 'Отмена', right: 'Готово', full: true,
+    isDirty: () => list.some(c => qkey(eds.get(c.id).get()) !== qkey(c.years || [])),
     onRight: (close) => {
       for (const c of list) {
-        const ys = [...changes.get(c.id)].sort();
-        if (ys.join() !== (c.years || []).join()) c.years = ys;
+        const ys = eds.get(c.id).get();
+        if (qkey(ys) !== qkey(c.years || [])) c.years = ys;
       }
       store.save(); close(); haptic(); toast('Годы сохранены');
     },
-    content: [h('div', { class: 'note', style: 'padding-top:0' }, 'Не помните точно\u00A0— отметьте примерный год, потом поправите.'), ...rows] });
+    content: [h('div', { class: 'note', style: 'padding-top:0' }, 'Не помните точно\u00A0— выберите примерный год, потом поправите.'), ...rows] });
 }
 
 // ——— «+»: одна строка «Город, место или адрес»
@@ -4261,7 +4285,6 @@ function openConfirmCity(item, presetCountry, { wish = false } = {}) {
     content: [
       h('div', { class: 'field' }, h('label', null, 'Название'), name),
       countryBox,
-      wish ? null : sec('Когда были', { aside: 'необязательно' }), wish ? null : yearChips(v => { years = v; }, ex0 ? allYears(ex0) : []),
     ].filter(Boolean),
   });
 }
@@ -4286,7 +4309,7 @@ function openCountryPicker(defaultStatus, onPick) {
 // «Когда»: год и месяц — два системных колеса iPhone (<select>, как даты в «Где я жил»). Год — от текущего вниз до года
 // рождения (иначе 1950); месяц — январь…декабрь и «Не помню» (null). req — месяц тоже надо выбрать (хотя бы «Не помню»).
 // Возвращает { el, get() → { y, m | null } | null — пока не выбрано, ok() }
-function ymInput({ value, req = true, label = 'Когда', onChange } = {}) {
+function ymInput({ value, req = true, label = 'Когда', onChange, month = true } = {}) {
   const v0 = value || {};
   const lo = Math.min(store.birth ? store.birth.y : FIRST_YEAR, v0.y || 9999, FIRST_YEAR), hi = nowYear();
   const sy = h('select', { class: 'dp-y', 'aria-label': `${label}: год` }), sm = h('select', { class: 'dp-m', 'aria-label': `${label}: месяц` });
@@ -4298,29 +4321,47 @@ function ymInput({ value, req = true, label = 'Когда', onChange } = {}) {
   const sync = () => { sy.classList.toggle('empty', !sy.value); sm.classList.toggle('empty', sm.value === ''); };
   sy.onchange = sm.onchange = () => { sync(); haptic(); onChange && onChange(); };
   sync();
+  if (!month) { sm.value = '0'; sync(); }   // v204: только год (годы страны)
   const ok = () => !!sy.value && sm.value !== '';
-  return { el: h('div', { class: 'dp ym' }, h('div', { class: 'dp-grid', 'data-n': '2' }, col('Год', sy), col('Месяц', sm))), ok, get: () => ok() ? { y: +sy.value, m: +sm.value || null } : null };
+  // state: 'empty' — ничего не выбрано, 'part' — год без месяца (или месяц без года), 'ok'
+  const m0 = month && req ? '' : '0';
+  const state = () => ok() ? 'ok' : !sy.value && sm.value === m0 ? 'empty' : 'part';
+  return { el: h('div', { class: 'dp ym' + (month ? '' : ' y-only') }, h('div', { class: 'dp-grid', 'data-n': month ? '2' : '1' }, col('Год', sy), month ? col('Месяц', sm) : null)), ok, state, get: () => ok() ? { y: +sy.value, m: +sm.value || null } : null };
 }
-// «Год и месяц» города: список поездок (несколько дат — «май 2019, август 2023») и «+ Ещё поездка». Пустой год — строка не считается
+// «Когда были» у города: список поездок (несколько дат — «май 2019, август 2023») и «+ Ещё поездка».
+// v204 (Роман: «дата поездки в городе обязательна»): у города, где были, нужна хотя бы одна поездка — год и месяц (или «Не помню»);
+// пока её нет или в строке выбран год без месяца, «Готово» неактивна и под строками подсказка. Пустая лишняя строка не считается
 function openCityDates(c, x) {
   const t0 = cityTrips(x);
+  const need = c.status !== 'wish';
   const rows = [];
   const list = h('div', { class: 'ym-list' });
+  const hint = h('div', { class: 'note trip-hint', 'aria-live': 'polite' });
+  let rb = null;
+  const sync = () => {
+    const st = rows.map(r => r.inp.state());
+    const msg = st.includes('part') ? 'Выберите месяц или «Не помню»' : need && !st.includes('ok') ? 'Выберите год и месяц' : '';
+    hint.textContent = msg; hint.hidden = !msg;
+    if (rb) rb.disabled = !!msg;
+  };
   const add = (t) => {
-    const inp = ymInput({ value: t, req: false });
+    const inp = ymInput({ value: t, onChange: sync });
     const r = { inp, el: null };
-    r.el = h('div', { class: 'ym-row' }, inp.el, h('button', { type: 'button', class: 'ibtn ym-del', 'aria-label': 'Убрать поездку', onclick: () => { haptic(); rows.splice(rows.indexOf(r), 1); r.el.remove(); if (!rows.length) add(null); } }, icon('close')));
+    r.el = h('div', { class: 'ym-row' }, inp.el, h('button', { type: 'button', class: 'ibtn ym-del', 'aria-label': 'Убрать поездку', onclick: () => { haptic(); rows.splice(rows.indexOf(r), 1); r.el.remove(); if (!rows.length) add(null); sync(); } }, icon('close')));
     rows.push(r); list.append(r.el);
   };
   (t0.length ? t0 : [null]).forEach(add);
   const key = (ts) => ts.map(tripKey).sort().join();
   const cur = () => rows.map(r => r.inp.get()).filter(Boolean);
-  modal({ title: 'Год и месяц', left: 'Отмена', right: 'Готово', isDirty: () => key(cur()) !== key(t0),
-    onRight: (close) => { close(); haptic(); store.setCityTrips(c.id, x.name, cur()); },
+  const m = modal({ title: 'Когда были', left: 'Отмена', right: 'Готово', isDirty: () => key(cur()) !== key(t0),
+    onRight: (close) => { sync(); if (rb && rb.disabled) return; close(); haptic(); store.setCityTrips(c.id, x.name, cur()); },
     content: [h('div', { class: 'ch city-ch' }, flagEl(c.iso2), h('div', { class: 'main' }, h('h2', null, x.name), h('div', { class: 's' }, c.name))),
-      h('div', { class: 'note', style: 'padding-top:0' }, 'Когда вы здесь были. Если ездили несколько раз — добавьте каждую поездку.'),
-      list,
-      h('button', { type: 'button', class: 'btn secondary ym-more', onclick: () => { haptic(); add(null); } }, ico('plus', 16, 2.3), 'Ещё поездка')] });
+      h('div', { class: 'note', style: 'padding-top:0' }, 'Когда вы здесь были. Если ездили несколько раз — добавьте каждую поездку.'),
+      list, hint,
+      h('button', { type: 'button', class: 'btn secondary ym-more', onclick: () => { haptic(); add(null); sync(); } }, ico('plus', 16, 2.3), 'Ещё поездка')] });
+  m.root.classList.add('city-dates');
+  rb = $('.mh .x.r', m.root);
+  sync();
 }
 
 // ——— v200: окно «Новая поездка» (из «+»: страна, город из поиска, повторная поездка, «Был здесь» из планов).
