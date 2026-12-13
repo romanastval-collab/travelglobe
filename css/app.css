@@ -1738,14 +1738,15 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .pg-sc > .country-card, .pg-sc > .pg-city-in { padding: 0 16px; max-width: 600px; margin: 0 auto; }
 /* основа под страницей: сдвиг при въезде и смахивании (свойство translate — не мешает transform шторки), закрыта — не видна */
 #earth, #globe, #topbar, #mapctl, #sheet { translate: var(--pg-bx, 0px) 0; }
-body.pg-anim #earth, body.pg-anim #globe, body.pg-anim #mapctl { transition: translate 420ms cubic-bezier(.32, .72, 0, 1); }
-body.pg-anim #topbar { transition: opacity .3s var(--ease), translate 420ms cubic-bezier(.32, .72, 0, 1); }
-body.pg-anim #sheet { transition: opacity .28s var(--ease), visibility 0s, translate 420ms cubic-bezier(.32, .72, 0, 1); }
+body.pg-anim #earth, body.pg-anim #globe, body.pg-anim #mapctl { transition: translate var(--pg-dur, 420ms) cubic-bezier(.32, .72, 0, 1); }
+body.pg-anim #topbar { transition: opacity .3s var(--ease), translate var(--pg-dur, 420ms) cubic-bezier(.32, .72, 0, 1); }
+body.pg-anim #sheet { transition: opacity .28s var(--ease), visibility 0s, translate var(--pg-dur, 420ms) cubic-bezier(.32, .72, 0, 1); }
 body.pg-on:not(.aiming) #earth, body.pg-on:not(.aiming) #globe, body.pg-on:not(.aiming) #topbar, body.pg-on:not(.aiming) #mapctl, body.pg-on:not(.aiming) #sheet { visibility: hidden; }
 body.aiming #pages { visibility: hidden; }
 /* v211 (Роман, п.6): касание флага — шторка уходит вниз и тает, виден полёт шара к стране, потом въезжает страница */
-body.pg-fly #sheet { opacity: 0; translate: var(--pg-bx, 0px) 72px; transition: opacity .3s var(--ease), translate .45s cubic-bezier(.32, .72, 0, 1); pointer-events: none; }
-body.pg-fly #mapctl { opacity: 0; transition: opacity .3s var(--ease); }
+/* v213 (п.7): шторка уходит плавно — тает за 0,5 с и опускается за 0,7 с, пока шар летит */
+body.pg-fly #sheet { opacity: 0; translate: var(--pg-bx, 0px) 96px; transition: opacity .5s cubic-bezier(.4, 0, .2, 1), translate .7s cubic-bezier(.32, .72, 0, 1); pointer-events: none; }
+body.pg-fly #mapctl { opacity: 0; transition: opacity .45s var(--ease); }
 .pg h1:focus { outline: none; }
 
 /* навигация: стеклянная пилюля «‹ Страны» / «‹ 🇦🇲 Армения» (на карте читается); прокрутили — тёмная полоса, по центру флаг и название */
@@ -2000,3 +2001,13 @@ html body.pg-open #edge { background-color: var(--night-0); }   /* v209: стр�
 /* вопрос 15: месяцы полностью — на 320 помещаются кеглем 14 */
 .dp2-mons button { font-size: 15px; padding: 0 2px; white-space: nowrap; letter-spacing: -.01em; }
 @media (max-width: 359px) { .dp2-mons { gap: 6px; } .dp2-mons button { font-size: 14px; } }
+
+/* v213 (Роман, п.3): дата у города — листок календаря, как значок iOS: карточка 40×44, сверху полоса акцента с месяцем «СЕН»,
+   ниже крупно год «25»; без месяца — без полосы, просто «2025» крупно. Слева от названия, по центру строки */
+.tile-k2 .ct-date { width: 40px; height: 44px; min-height: 0; padding: 0; border-radius: 9px; overflow: hidden; justify-content: flex-start; align-items: stretch;
+  background: var(--night-4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.35); color: var(--ink); }
+.tile-k2 .ct-date .m { display: block; height: 14px; line-height: 14px; background: var(--accent-ink); color: var(--on-accent); font-size: 9.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; text-align: center; }
+.tile-k2 .ct-date b { flex: 1; display: flex; align-items: center; justify-content: center; font-family: var(--ui); font-size: 19px; line-height: 1; font-weight: 700; color: var(--ink); letter-spacing: -.02em; margin: 0 0 1px; font-variant-numeric: lining-nums tabular-nums; }
+.tile-k2 .ct-date.yo b { font-size: 13.5px; letter-spacing: -.03em; margin: 0; }
+.tile-k2 .ct-date.none { background: none; box-shadow: none; }
+.tile-k2 .ct-date.need-date { align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--accent-soft); color: var(--accent-ink); }
