@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '217';
+const VERSION = '218';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -266,7 +266,7 @@ async function boot() {
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pageCam, pgCam, pgMapProj, viewAt, mapFrame, safeZones, get earth() { return earth; }, get pathRoutes() { return pathRoutes; }, sheet };
+  window._dbg = { globe, store, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pageCam, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get pathRoutes() { return pathRoutes; }, sheet };
   try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
@@ -3856,33 +3856,70 @@ function earthTex() {
   return PMAP.ready;
 }
 const nearLon = (lon, c) => lon + 360 * Math.round((c - lon) / 360);
-function mapFrame(c) {
+// v218 (Роман: «Австралия ужасно» — карта обрезана по городам): основной массив страны — крупнейший контур и контуры, что цепочкой
+// лежат рядом с ним (зазор ≤ 3° с поправкой на широту, для кусков от четверти главного — ≤ 8°: острова Индонезии и Канады, Тасмания, Сахалин, Калининград); долготы —
+// к главному контуру (через антимеридиан: Россия, Фиджи). Дальнее (Аляска, Гавайи, Пасха, Шпицберген, Канары) — не входит, стрелки у края
+function pgGroup(c) {
   const rs = (globe.hi || globe.lo)?.get(c.id) || [];
   let main = null; for (const r of rs) if (!main || r.area > main.area) main = r;
+  if (!main) return null;
+  const polar = c.iso2 === 'AQ', mcx = polar ? 0 : (main.bbox[0] + main.bbox[2]) / 2;   // Антарктида: материка в контурах нет (только острова) — вся, до полюса
+  const its = rs.map(r => { const mx = (r.bbox[0] + r.bbox[2]) / 2, d = nearLon(mx, mcx) - mx; return { r, d, b: [r.bbox[0] + d, r.bbox[1], r.bbox[2] + d, r.bbox[3]] }; });
+  const m0 = its.find(x => x.r === main), box = m0.b.slice(), items = [m0], used = new Set([m0]);
+  if (polar) return { main, items: its, box: [-180, -90, 180, Math.max(...its.map(x => x.b[3]))] };
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const it of its) {
+      if (used.has(it)) continue;
+      const k = Math.cos((it.b[1] + it.b[3]) / 2 * Math.PI / 180);
+      const gx = Math.max(0, it.b[0] - box[2], box[0] - it.b[2]) * k, gy = Math.max(0, it.b[1] - box[3], box[1] - it.b[3]);
+      const gap = Math.hypot(gx, gy); if (gap > 3 && !(gap <= 8 && it.r.area >= main.area * 0.25)) continue;   // крупный кусок рядом (Малайзия): до 8°
+      used.add(it); items.push(it); grew = true;
+      box[0] = Math.min(box[0], it.b[0]); box[1] = Math.min(box[1], it.b[1]); box[2] = Math.max(box[2], it.b[2]); box[3] = Math.max(box[3], it.b[3]);
+    }
+  }
+  return { main, items, box };
+}
+// v218: центр масс основного массива на сфере (не середина bbox): построчно — пересечения строки широты с контурами дают отрезки
+// суши, по каждому интеграл единичного вектора точной формулой. Россия ≈ 62° с. ш. 97° в. д., США без Аляски ≈ 39° с. ш. 99° з. д.
+function pgCenter(c) {
+  const G = pgGroup(c); if (!G) return null;
+  if (c.iso2 === 'AQ') return { lon: globe.lon0, lat: -90, G };
+  const R = Math.PI / 180, N = 240, [, la0, , la1] = G.box, dl = (la1 - la0) / N;
+  let sx = 0, sy = 0, sz = 0;
+  for (let j = 0; j < N; j++) {
+    const lat = la0 + (j + 0.5) * dl, cp = Math.cos(lat * R), sp = Math.sin(lat * R), w = cp * dl * R;
+    for (const { r, d } of G.items) {
+      if (lat < r.bbox[1] || lat > r.bbox[3]) continue;
+      const f = r.flat, n = f.length / 2, xs = [];
+      for (let i = 0, q = n - 1; i < n; q = i++) {
+        const y1 = f[2 * q + 1], y2 = f[2 * i + 1];
+        if ((y1 > lat) !== (y2 > lat)) xs.push(f[2 * q] + (lat - y1) / (y2 - y1) * (f[2 * i] - f[2 * q]) + d);
+      }
+      xs.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < xs.length; i += 2) {
+        const a = xs[i] * R, b = xs[i + 1] * R;
+        sx += w * cp * (Math.sin(b) - Math.sin(a)); sy += w * cp * (Math.cos(a) - Math.cos(b)); sz += w * sp * (b - a);
+      }
+    }
+  }
+  const L = Math.hypot(sx, sy, sz);
+  if (!L) { const m = G.main.c; return { lon: Math.atan2(m[1], m[0]) / R, lat: Math.asin(m[2]) / R, G }; }
+  return { lon: Math.atan2(sy, sx) / R, lat: Math.asin(sz / L) / R, G };
+}
+function mapFrame(c) {
+  const G = pgGroup(c);
   const pts = c.cities.filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
   let box;
-  if (main) {
-    const [a0, b0, a1, b1] = main.bbox, cx = (a0 + a1) / 2, cy = (b0 + b1) / 2, ext = Math.max(a1 - a0, b1 - b0) * 0.6 + 4;
-    box = [a0, b0, a1, b1];
-    for (const r of rs) {
-      if (r === main) continue;
-      const mx = (r.bbox[0] + r.bbox[2]) / 2, d = nearLon(mx, cx) - mx, my = (r.bbox[1] + r.bbox[3]) / 2;
-      if (Math.abs(mx + d - cx) < ext && Math.abs(my - cy) < ext) box = [Math.min(box[0], r.bbox[0] + d), Math.min(box[1], r.bbox[1]), Math.max(box[2], r.bbox[2] + d), Math.max(box[3], r.bbox[3])];
-    }
-  } else {
+  if (G) box = G.box.slice();
+  else {
     const cp = capitals[c.iso2], p = pts[0] || (cp ? { lat: cp[0], lon: cp[1] } : { lat: 20, lon: 0 });
     box = [p.lon - 1.5, p.lat - 1.5, p.lon + 1.5, p.lat + 1.5];
   }
+  // v218: кадр — вся страна (основной массив); города только расширяют его (до 40° от середины), никогда не обрезают
   const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
   const ps = pts.map(x => ({ lon: nearLon(x.lon, cx), lat: x.lat })).filter(p => Math.abs(p.lon - cx) < 40 && Math.abs(p.lat - cy) < 40);
-  const k = Math.cos(cy * Math.PI / 180), bw = (box[2] - box[0]) * k, bh = box[3] - box[1];
-  const x0 = Math.min(...ps.map(p => p.lon)), y0 = Math.min(...ps.map(p => p.lat)), x1 = Math.max(...ps.map(p => p.lon)), y1 = Math.max(...ps.map(p => p.lat));
-  // v211: большая страна (Россия) — кадр по своим городам; но если страна целиком помещается (Казахстан, Китай, США без Аляски),
-  // а города кучкой (меньше 30 % страны) — вся страна, а не обрывок контура вокруг одного города
-  const huge = Math.max(bw, bh) > 60, spread = ps.length && ((x1 - x0) * k > bw * 0.3 || y1 - y0 > bh * 0.3);
-  if (ps.length && (bw > 22 || bh > 22) && (huge || spread)) {
-    const pad = Math.max(2.5, (x1 - x0) * 0.25, (y1 - y0) * 0.25); box = [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
-  } else for (const p of ps) box = [Math.min(box[0], p.lon), Math.min(box[1], p.lat), Math.max(box[2], p.lon), Math.max(box[3], p.lat)];
+  for (const p of ps) box = [Math.min(box[0], p.lon), Math.min(box[1], p.lat), Math.max(box[2], p.lon), Math.max(box[3], p.lat)];
   return box;
 }
 function mapProj(box, w, hh, area) {
@@ -4037,7 +4074,22 @@ function pgCam(c) {
   const P = pgMapProj(c), pc = pageCam(c), kt = pgKTex();
   if (pc.k > kt) return { ...pgCamPlace(P.lon0, P.lat0, P.ox, P.oy, pgKTex(PG_TEX_Z)), mode: 'zoom', err: pc.err, kWant: pc.k };
   const p90 = pgFitP90(c, P, pc);
-  return { ...pc, p90, mode: p90 > PG_FIT_P90 || pc.err > PG_FIT_GRID ? 'fade' : 'match' };
+  if (!(p90 > PG_FIT_P90 || pc.err > PG_FIT_GRID)) return { ...pc, p90, mode: 'match' };
+  return { ...pgCamCenter(c), p90, err: pc.err, mode: 'fade' };
+}
+// v218 (Роман: «Россия у верхнего края шара — ужасно»): огромная страна — шар просто поворачивается центром масс основного
+// массива страны (pgCenter) в середину шара; приближение — текущее, только уменьшается, если страна не помещается на экран целиком
+function pgCamCenter(c) {
+  const ce = pgCenter(c) || { lon: globe.lon0, lat: globe.lat0, G: null };
+  const v0 = toVec(ce.lon, ce.lat);
+  let th = 0;
+  for (const { r } of ce.G ? ce.G.items : []) {
+    const x = r.xyz, st = Math.max(1, Math.floor(r.n / 400));
+    for (let i = 0; i < r.n; i += st) th = Math.max(th, Math.acos(Math.max(-1, Math.min(1, x[3 * i] * v0[0] + x[3 * i + 1] * v0[1] + x[3 * i + 2] * v0[2]))));
+  }
+  const L = globeLayout(0), half = Math.min(innerWidth / 2, L.avail / 2) - 14;   // шар в конце полёта: шторка убрана
+  const kFit = half / (L.baseR * Math.sin(Math.min(th, Math.PI / 2)) || 1);
+  return { lon: norm180(ce.lon), lat: ce.lat, k: Math.min(globe.k, Math.max(1, kFit)), th };
 }
 function pgMap(ent, c) {
   const W = innerWidth, sat = sheet.sat || 0, H = pgMapH();
@@ -4062,7 +4114,8 @@ function pgMap(ent, c) {
   const cd = countryDot(c);
   if (cd) {
     const sz = cd.rs.reduce((m, r) => Math.max(m, (r.bbox[2] - r.bbox[0]) * P.kx * P.s, (r.bbox[3] - r.bbox[1]) * P.s), 0);
-    if (sz < 16) { const [hx, hy] = P.p(cd.lon, cd.lat); halo = h('span', { class: 'pc-halo', 'aria-hidden': 'true' }); halo.style.left = hx.toFixed(1) + 'px'; halo.style.top = hy.toFixed(1) + 'px'; }
+    if (sz < 16 && c.iso2 !== 'AQ') {   // v218: у Антарктиды материка в контурах нет — ореол на острове не нужен
+      const [hx, hy] = P.p(cd.lon, cd.lat); halo = h('span', { class: 'pc-halo', 'aria-hidden': 'true' }); halo.style.left = hx.toFixed(1) + 'px'; halo.style.top = hy.toFixed(1) + 'px'; }
   }
   // точки-города: тап — страница города; дом — белая точка. v211: сначала все точки, потом подписи — подпись не ставится, если задевает
   // любую точку или подпись (раньше поздние точки ложились на готовые подписи: «…сква»); дом подписан всегда и первым
@@ -4113,12 +4166,13 @@ function farArrows(list, P, c) {
     let ax = cx + dx * k, ay = cy + dy * k;
     for (const o of out) if (Math.abs(o.ax - ax) < 120 && Math.abs(o.ay - ay) < 30) ay = o.ay + 32 <= B ? o.ay + 32 : o.ay - 32;
     const side = Math.abs(ax - L) < 1 ? 'l' : Math.abs(ax - R) < 1 ? 'r' : ay <= T + 1 ? 't' : 'b';
+    const tw = labelW(d.x.name) + 30;
+    if (side === 't' || side === 'b') ax = Math.max(L + tw / 2, Math.min(R - tw / 2, ax));   // v218: подпись сверху/снизу не уходит за край (Анкоридж у США)
     const ang = Math.atan2(dy, dx) * 180 / Math.PI;
     const arr = h('span', { class: 'ar', html: lineSvg('chev', 14, 2.6) }); arr.style.transform = `rotate(${ang.toFixed(0)}deg)`;
     const el = h('button', { type: 'button', class: 'pc-far ' + side, 'data-city': d.x.name, 'aria-label': `${d.x.name}: за краем карты, открыть город`, onclick: () => openCity(c, d.x) },
       side === 'r' ? [h('span', { class: 'nm' }, d.x.name), arr] : [arr, h('span', { class: 'nm' }, d.x.name)]);
     el.style.left = ax.toFixed(1) + 'px'; el.style.top = ay.toFixed(1) + 'px';
-    const tw = labelW(d.x.name) + 30;
     const box = side === 'r' ? [ax - tw, ay - 15, ax, ay + 15] : side === 'l' ? [ax, ay - 15, ax + tw, ay + 15] : [ax - tw / 2, ay - 15, ax + tw / 2, ay + 15];
     out.push({ el, ax, ay, box });
   }
