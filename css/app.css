@@ -2219,3 +2219,7 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 #sheet-body .ux-list .row + .row::before, #sheet-body .pv-row + .pv-row::before, #profile .prof .list .row + .row::before { background: var(--card-line); }
 /* «Настройки» — экран, не шторка: шапка (фото, имя) начинается на той же высоте, что число над шторкой других вкладок */
 #profile { padding-top: calc(var(--sat) + 10px); }
+/* v224 (Роман): заголовок плеера «Путь по странам» — на той же высоте и тем же кеглем, что «Европа» и «Хочу поехать» (20/700, −0,02em, верх 14 от края карточки) */
+#sheet-body .p5-card .p5-head { padding-top: 12px; }
+#sheet-body .p5.rest .p5-ttl { font-size: 20px; letter-spacing: -0.02em; line-height: 26px; }
+@media (max-width: 359px) { #sheet-body .p5.rest .p5-ttl { font-size: 20px; } }
