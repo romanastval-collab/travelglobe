@@ -2011,3 +2011,28 @@ html body.pg-open #edge { background-color: var(--night-0); }   /* v209: стр�
 .tile-k2 .ct-date.yo b { font-size: 13.5px; letter-spacing: -.03em; margin: 0; }
 .tile-k2 .ct-date.none { background: none; box-shadow: none; }
 .tile-k2 .ct-date.need-date { align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--accent-soft); color: var(--accent-ink); }
+
+/* v215 (Роман: «просто без года и без месяца — когда нет даты ещё»): город без даты — тот же листок 40×44, но пустой:
+   полоса сверху приглушённым акцентом без текста, внутри ничего. Касание листка — окно даты */
+.tile-k2 .ct-date.blank { background: var(--night-4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.35); align-items: stretch; justify-content: flex-start; cursor: pointer; }
+.tile-k2 .ct-date.blank .m { background: rgba(171,131,255,.34); }
+
+/* v215 (Роман: «шар увеличивается, а потом страница наезжает справа — не нравится»): страница страны проявляется из самой страны.
+   pg-mo — исходное состояние (прозрачный фон, карта и контент скрыты), pg-mi — проявление с задержками от начала полёта (--mo-t):
+   карта (совпадает с шаром) — за 300 мс до конца полёта, фон темнеет следом, контент поднимается снизу. pg-mx — обратно */
+.pg.pg-mo { background-color: transparent; box-shadow: none; }
+.pg.pg-mo .pc-map, .pg.pg-mo .pg-nav { opacity: 0; }
+.pg.pg-mo .pg-sc > .country-card { opacity: 0; transform: translateY(56px); }
+.pg.pg-mo.pg-mi { background-color: var(--night-0); transition: background-color 400ms cubic-bezier(.4, 0, .2, 1) calc(var(--mo-t, 1050ms) - 260ms); }
+.pg.pg-mo.pg-mi .pc-map { opacity: 1; transition: opacity 320ms cubic-bezier(.4, 0, .2, 1) calc(var(--mo-t, 1050ms) - 300ms); }
+.pg.pg-mo.pg-mi .pg-nav { opacity: 1; transition: opacity 300ms ease calc(var(--mo-t, 1050ms) - 40ms); }
+.pg.pg-mo.pg-mi .pg-sc > .country-card { opacity: 1; transform: none; transition: opacity 340ms ease calc(var(--mo-t, 1050ms) - 100ms), transform 520ms cubic-bezier(.32, .72, 0, 1) calc(var(--mo-t, 1050ms) - 100ms); }
+.pg.pg-mx { background-color: transparent; box-shadow: none; transition: background-color 300ms ease 80ms; }
+.pg.pg-mx .pc-map { opacity: 0; transition: opacity 280ms cubic-bezier(.4, 0, .2, 1) 120ms; }
+.pg.pg-mx .pg-nav { opacity: 0; transition: opacity 160ms ease; }
+.pg.pg-mx .pg-sc > .country-card { opacity: 0; transform: translateY(48px); transition: opacity 200ms ease, transform 280ms cubic-bezier(.4, 0, 1, 1); }
+/* назад: шторка спрятана, пока страница тает (pg-ret), затем поднимается и проявляется (pg-ret2) */
+body.pg-ret #sheet, body.pg-ret #mapctl { transition: none !important; opacity: 0 !important; translate: 0 96px !important; }
+body.pg-ret #mapctl { translate: 0 0 !important; }
+body.pg-ret2 #sheet { transition: opacity .4s cubic-bezier(.4, 0, .2, 1), translate .6s cubic-bezier(.32, .72, 0, 1) !important; }
+body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }

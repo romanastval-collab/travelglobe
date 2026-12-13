@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '214';
+const VERSION = '215';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -266,7 +266,7 @@ async function boot() {
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, photos, ui, openAdd, select, pathSelect, wishCamera, safeZones, get earth() { return earth; }, get pathRoutes() { return pathRoutes; }, sheet };
+  window._dbg = { globe, store, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pageCam, safeZones, get earth() { return earth; }, get pathRoutes() { return pathRoutes; }, sheet };
   try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
@@ -1115,14 +1115,12 @@ function wishArcSamples(a, b, e, view, N0) {
   for (let i = 0; i <= N; i++) {
     const t = Math.min(e, i / N), k1 = Math.sin((1 - t) * om) / so, k2 = Math.sin(t * om) / so;
     const q = view(a[0] * k1 + b[0] * k2, a[1] * k1 + b[1] * k2, a[2] * k1 + b[2] * k2);
-    // v201 (Роман: дуги «Планов» к Австралии и ЮАР петлями уходили за силуэт шара): в экранном виде подъём дуги не выводит её за
-    // силуэт — у горизонта он гаснет (поднятая точка остаётся внутри круга шара), дуга ложится на край и уходит за него, а не висит
-    // петлёй в космосе. Мировые точки (ID_VIEW: «Путь», «Страны» — подъём считается один раз) — как раньше
-    let L = 1 + hmax * Math.sin(Math.PI * t);
-    if (view !== ID_VIEW) L = q[2] <= 0 ? 1 : Math.min(L, 1 + 0.5 * (1 / Math.sqrt(Math.max(1e-6, 1 - q[2] * q[2])) - 1));   // у горизонта дуга ложится на землю
+    // v215 (Роман: «дуги на „Планах“ кривые и плоские, прилипли к краю шара»): подъём — как у дуг «Стран»/«Пути», в мире, без
+    // сплющивания у горизонта (v201 прижимала дугу к силуэту — отсюда изломы и обрыв на краю). Дуга — выпуклая, над шаром;
+    // за шаром скрыто только то, что закрыто самой Землёй (поднятая точка внутри круга и позади)
+    const L = 1 + hmax * Math.sin(Math.PI * t);
     const x = q[0] * L, y = q[1] * L, z = q[2] * L;
-    // 4-е — за шаром (закрыта Землёй); v201: в экранном виде дуга кончается чуть раньше горизонта — не ползёт вдоль края шара
-    out.push([x, y, z, view === ID_VIEW ? x * x + y * y < 1 && z < 0 : q[2] < 0.02]);
+    out.push([x, y, z, x * x + y * y < 1 && z < 0]);
     if (t >= e) break;
   }
   return out;
@@ -1258,7 +1256,18 @@ function drawWishArcs(ctx) {
     const end = sm[sm.length - 1];
     // v190 (Роман: «дуги на „Планах“ такие же, как на „Странах“»): сплошные, цвет, толщина и подъём — как маршруты «Стран»/«Пути»
     // (T.pathRoute, тот же wishArcSamples); пунктира T.wishRoute больше нет
-    strokeArc(ctx, sm.map(p => [cx + R * p[0], cy - R * p[1], p[3]]), TH.pathRoute.color, m, { endDot: e >= 1 && end[2] <= 0.05, w: TH.pathRoute.w });
+    // v215: часть дуги, ушедшая за плоскость горизонта (поднятая над краем, но уже «за» шаром), гаснет плавно — без обрыва
+    // на краю и без узкой петли над домом, когда дуга уходит через полюс на обратную сторону
+    const xy = sm.map(p => [cx + R * p[0], cy - R * p[1], p[3]]), fa = sm.map(p => p[3] ? 0 : p[2] >= 0 ? 1 : Math.max(0, 1 + p[2] / 0.2));
+    strokeArc(ctx, xy.map((p, i) => [p[0], p[1], p[2] || fa[i] < 1]), TH.pathRoute.color, m, { endDot: e >= 1 && end[2] <= 0.05, w: TH.pathRoute.w });
+    for (let i = 1; i < xy.length; i++) {
+      const f = Math.min(fa[i - 1], fa[i]), g = Math.max(fa[i - 1], fa[i]);
+      if (g <= 0 || (f >= 1)) continue;
+      const seg = [[xy[i - 1][0], xy[i - 1][1], true], [xy[i][0], xy[i][1], true]];
+      ctx.globalAlpha = m * (f + g) / 2;
+      ctx.lineWidth = TH.pathRoute.w + 2.5; ctx.strokeStyle = TH.globe.routeUnder; strokePts(ctx, seg);
+      ctx.lineWidth = TH.pathRoute.w; ctx.strokeStyle = TH.pathRoute.color; strokePts(ctx, seg);
+    }
   }
   ctx.restore();
 }
@@ -1694,7 +1703,7 @@ function loop(t) {
     globe.lon0 = spin.from + spin.total * e; globe.dirty = true;
     if (p >= 1) { spin = null; globe.interacting = false; }
   } else if (anim) {
-    const p = Math.min(1, (t - anim.t0) / anim.dur), e = anim.bump ? eInOut(p) : (anim.ease || eCam)(p);   // v158: «нырок» — симметрично (вверх-через-вниз), остальное — сразу в путь
+    const p = Math.max(0, Math.min(1, (t - anim.t0) / anim.dur)), e = anim.bump ? eInOut(p) : (anim.ease || eCam)(p);   // v158: «нырок» — симметрично (вверх-через-вниз), остальное — сразу в путь
     // дальний перелёт с приближенной карты: сначала отдаляемся, поворачиваем на «высоте», потом приближаемся
     const em = anim.bump ? Math.max(0, Math.min(1, (e - 0.18) / 0.64)) : e, ep = anim.bump ? em * em * (3 - 2 * em) : e;
     globe.lon0 = anim.lon[0] + anim.dlon * ep;
@@ -1773,7 +1782,7 @@ function flyTo(lon, lat, k, dur, ease) {
   spin = null;
   anim = {
     // «уменьшение движения»: камера переходит сразу, без полёта
-    t0: performance.now(), dur: rm() ? 1 : dur || (bump > 0.05 ? Math.min(1600, 700 + far * 250 + 250 * Math.min(2.5, bump)) : Math.min(1100, 600 + far * 250)),
+    t0: Math.max(performance.now(), PG.holdCam || 0), dur: rm() ? 1 : dur || (bump > 0.05 ? Math.min(1600, 700 + far * 250 + 250 * Math.min(2.5, bump)) : Math.min(1100, 600 + far * 250)),
     lon: [globe.lon0], dlon, lat: [globe.lat0, clampLat(lat)], k: [globe.k, k], bump: bump > 0.05 ? bump : 0, km: kMid, ease: ease || null,
   };
 }
@@ -2405,6 +2414,7 @@ function select(id, city = null) {
     // v211 (Роман): открыли из списка — полёт виден целиком, страница въезжает следом (renderPages, PG_FLY). v213: 1050 мс, мягкое торможение
     const dur = fresh && !rm() ? PG_FLY : undefined, ease = dur ? eFly : undefined;
     if (city) { const x = store.city(id, city); if (x) flyToCity(x, dur, ease); }
+    else if (dur) { const pc = pageCam(store.country(id)); flyTo(pc.lon, pc.lat, pc.k, dur, ease); }   // v215: к кадру карты страницы
     else if (changed) flyToCountry(id, dur, ease);
   }
 }
@@ -3455,8 +3465,9 @@ function countryView(c) {
         const sub = [ts.length > 1 ? `ещё ${ts.length - 1}\u00A0${plural(ts.length - 1, 'поездка', 'поездки', 'поездок')}` : null, cp.length ? `${cp.length}\u00A0фото` : null, km ? `${km} от\u00A0дома` : null].filter(Boolean).join(' · ');
         const badge = c.status === 'wish' ? h('span', { class: 'ct-lead ct-ico', html: lineSvg('pin', 20) })
           : t ? h('span', { class: 'ct-lead ct-date' + (t.m ? '' : ' yo'), 'aria-hidden': 'true' }, t.m ? h('span', { class: 'm' }, MON3[t.m - 1]) : null, h('b', null, t.m ? String(t.y).slice(2) : String(t.y)))
-          : undated ? h('span', { class: 'ct-lead ct-date none', 'aria-hidden': 'true' })
-          : h('span', { class: 'ct-lead ct-date none need-date', 'aria-hidden': 'true', html: lineSvg('plus', 16, 2.4) });
+          // v215 (Роман: «просто без года и без месяца — когда нет даты ещё»): тот же листок календаря 40×44, но пустой —
+          // полоса сверху приглушённым акцентом без текста, внутри ничего. Касание листка — окно даты (cityTap: .need-date)
+          : h('span', { class: 'ct-lead ct-date blank need-date', 'aria-hidden': 'true' }, h('span', { class: 'm' }), h('b'));
         const home = isHomeCity(c, x);
         list.append(h('div', { class: 'rowwrap' + (x.name === ui.focusCity ? ' focus' : '') }, h('div', { class: 'row ct-row' },
           h('button', { class: 'main', 'data-city': x.name, onclick: cityTap(c, x), 'aria-label': [x.name, ts.length ? ts.map(fmtTrip).join(', ') : null, cp.length ? `${cp.length} фото` : null, km ? `${km} от дома` : null].filter(Boolean).join(', ') },
@@ -3937,8 +3948,59 @@ function countryDot(c) {
   const cp = capitals[c.iso2]; if (cp) return { lon: cp[1], lat: cp[0], rs };
   const x = c.cities.find(x => Number.isFinite(x.lat)); return x ? { lon: x.lon, lat: x.lat, rs } : null;
 }
+// v215: кадр карты страницы страны (размер и проекция) — общий для карты и для полёта глобуса, который с ней совпадает
+const pgMapH = () => Math.round(Math.min(360, Math.max(250, innerHeight * 0.4))) + (sheet.sat || 0);
+function pgMapProj(c, W = innerWidth, H = pgMapH()) {
+  const sat = sheet.sat || 0;
+  // v211 (ui п.7): запас под заголовок 96 → 64, сверху 58 → 52 — на 320 страна крупнее на треть
+  return mapProj(mapFrame(c), W, H, { x: 20, y: sat + 52, w: W - 40, h: H - sat - 52 - 64 });
+}
+// v215 (Роман: «страница страны вырастает из самой страны»): камера глобуса, при которой страна на шаре лежит там же и того же
+// размера, что на карте страницы: масштаб — пикселей на градус карты, середина кадра карты — в её точке экрана (подбор поворота
+// несколькими шагами: ортографическая проекция у края нелинейна). Слишком крупно (Ватикан) — предел зума, середина та же
+function pageCam(c) {
+  const P = pgMapProj(c), D = 180 / Math.PI, sat = sheet.sat || 0;
+  const k0 = Math.max(1, Math.min(400, P.s * D / globe.baseR)), R0 = globe.baseR * k0;
+  let x = (P.ox - globe.cx) / R0, y = -(P.oy - globe.cy) / R0;
+  const r = Math.hypot(x, y); if (r > 0.85) { x *= 0.85 / r; y *= 0.85 / r; }
+  const pt = toVec(P.lon0, P.lat0);
+  let lon = P.lon0, lat = P.lat0;
+  for (let i = 0; i < 40; i++) {
+    const q = viewAt(lon, lat)(pt[0], pt[1], pt[2]), ex = q[0] - x, ey = q[1] - y;
+    if (Math.abs(ex) + Math.abs(ey) < 1e-6) break;
+    lon += ex * D / Math.max(0.2, Math.cos(P.lat0 / D)); lat = Math.max(-89, Math.min(89, lat + ey * D));
+  }
+  // большая страна (Россия, Китай): плоская карта и шар расходятся к краям — уточняем поворот и зум по сетке 4×3 точек кадра
+  // (наименьшие квадраты, Гаусс — Ньютон с численными производными); маленькая — уточнение почти ничего не меняет
+  const pts = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+    const sx = 20 + (P.w - 40) * (0.12 + 0.76 * i / 3), sy = sat + 52 + (P.h - sat - 116) * (0.15 + 0.7 * j / 2);
+    const lo = P.lon0 + (sx - P.ox) / (P.kx * P.s), la = P.lat0 - (sy - P.oy) / P.s;
+    if (Math.abs(la) < 89) pts.push([toVec(lo, la), sx, sy]);
+  }
+  const res = (v) => {
+    const view = viewAt(v[0], v[1]), R = globe.baseR * Math.exp(v[2]), out = [];
+    for (const [w, sx, sy] of pts) { const q = view(w[0], w[1], w[2]); const pen = q[2] < 0.05 ? (0.05 - q[2]) * 4000 : 0; out.push(globe.cx + R * q[0] - sx + pen, globe.cy - R * q[1] - sy + pen); }
+    return out;
+  };
+  let v = [lon, lat, Math.log(k0)], f = res(v), e0 = f.reduce((a, b) => a + b * b, 0);
+  for (let it = 0; it < 12 && pts.length >= 3; it++) {
+    const J = [0, 1, 2].map(j => { const d = j < 2 ? 0.01 : 0.002, v2 = v.slice(); v2[j] += d; return res(v2).map((y, i) => (y - f[i]) / d); });
+    const A = [0, 1, 2].map(a => [0, 1, 2].map(b => J[a].reduce((s, _, i) => s + J[a][i] * J[b][i], 0)));
+    const g = [0, 1, 2].map(a => J[a].reduce((s, _, i) => s + J[a][i] * f[i], 0));
+    for (let a = 0; a < 3; a++) A[a][a] *= 1.001;
+    const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const dA = det(A); if (!dA) break;
+    const step = [0, 1, 2].map(j => det(A.map((row, a) => row.map((val, b) => b === j ? -g[a] : val))) / dA);
+    const v2 = [v[0] + step[0], Math.max(-85, Math.min(85, v[1] + step[1])), Math.max(0, Math.min(Math.log(400), v[2] + step[2]))];
+    const f2 = res(v2), e2 = f2.reduce((a, b) => a + b * b, 0);
+    if (!(e2 < e0)) break;
+    v = v2; f = f2; e0 = e2;
+  }
+  return { lon: norm180(v[0]), lat: v[1], k: Math.exp(v[2]) };
+}
 function pgMap(ent, c) {
-  const W = innerWidth, sat = sheet.sat || 0, H = Math.round(Math.min(360, Math.max(250, innerHeight * 0.4))) + sat;
+  const W = innerWidth, sat = sheet.sat || 0, H = pgMapH();
   const sig = [W, H, !!globe.hi, c.cities.map(x => `${x.name}:${x.lat}:${x.lon}`).join('|')].join('#');
   let M = ent.map;
   if (!M) {
@@ -3948,8 +4010,7 @@ function pgMap(ent, c) {
   M.el.style.height = H + 'px';
   if (M.sig !== sig || !M.P) {
     M.sig = sig;
-    // v211 (ui п.7): запас под заголовок 96 → 64, сверху 58 → 52 — на 320 страна крупнее на треть
-    const P = M.P = mapProj(mapFrame(c), W, H, { x: 20, y: sat + 52, w: W - 40, h: H - sat - 52 - 64 });
+    const P = M.P = pgMapProj(c, W, H);
     const tx = M.el.querySelector('canvas.tx'), vc = M.el.querySelector('canvas.vc');
     drawMapTex(tx, P, PMAP.img && PMAP.img.complete ? PMAP.img : null);
     if (!(PMAP.img && PMAP.img.complete && PMAP.img.naturalWidth)) earthTex().then(img => { if (img && M.P === P) drawMapTex(tx, P, img); });
@@ -4031,6 +4092,9 @@ const PG_PAR = -0.28, PG_DIM = 0.35, PG_DUR = 420, PG_EASE = 'cubic-bezier(.32, 
 // страна подсвечена), затем въезжает страница. «Уменьшение движения» — сразу
 // v213 (Роман, п.7): было слишком быстро — полёт 1050 мс с мягким торможением в конце (eCam), страница въезжает следом за 380 мс
 const PG_FLY = 1050, PG_IN = 380;
+// v215: проявление страницы из страны — карта с PG_FLY − 300 мс, контент с PG_FLY − 100 мс, всё на месте к PG_FLY + PG_MO_END;
+// назад — страница тает за PG_MO_OUT, шар начинает отдаляться через PG_MO_HOLD
+const PG_MO_END = 460, PG_MO_OUT = 460, PG_MO_HOLD = 170;
 const tabName = () => (TABS.find(t => t[0] === ui.tab) || TABS[0])[1];
 // v212 (Роман, п.12–13): назад — ровно один уровень (город → страна, страна → список). Повторный вызов, пока страница уезжает
 // (быстрый взмах + «назад» системы, двойное смахивание), — не уводит дальше: следующий уровень — только после конца движения
@@ -4206,6 +4270,21 @@ function renderPages() {
     for (let k = under + 1; k < n - 1; k++) pgSet(PG.stack[k], W * PG_PAR, PG_DIM, false);
     pgSet(top, W, 0, false); pgCover(); histSync(); pgFocus();
     const fly = under < 0 && !rm(), dur = fly ? PG_IN : PG_DUR;
+    // v215 (Роман: «шар увеличивается, а потом страница наезжает справа — не нравится»): страница страны не въезжает сбоку, а
+    // проявляется из самой страны. Глобус летит к кадру карты страницы (pageCam — контур на шаре там же и того же размера),
+    // под конец полёта поверх него проявляется карта страницы (совпадает с шаром), за ней темнеет фон, снизу поднимается контент
+    if (fly && top.kind === 'country' && add.length === 1) {
+      document.body.classList.add('pg-fly');
+      pgBase(0, 0, false); pgSet(top, 0, 0, false);
+      const el = top.el; el.style.transition = ''; el.classList.add('pg-mo');   // переходы — из CSS (pgSet ставит transition: none)
+      el.style.setProperty('--mo-t', PG_FLY + 'ms');
+      void el.offsetWidth; el.classList.add('pg-mi');
+      setTimeout(() => {
+        if (PG.seq !== seq) return;
+        el.classList.remove('pg-mo', 'pg-mi'); fin(); pgBase(W * PG_PAR, PG_DIM, false);   // основа уже скрыта (pg-on) — на место для смахивания
+      }, PG_FLY + PG_MO_END);
+      return;
+    }
     const go = () => {
       if (PG.seq !== seq) return;
       void top.el.offsetWidth;
@@ -4218,8 +4297,24 @@ function renderPages() {
     return;
   }
   // назад: верхняя страница уезжает вправо (с того места, где её отпустил палец), нижний уровень возвращается
-  const top = gone[gone.length - 1], under = PG.stack.length - 1;
+  const top = gone[gone.length - 1], under = PG.stack.length - 1, swiped = PG.swiped; PG.swiped = false;
   document.body.classList.remove('pg-fly');
+  // v215: страница страны «назад» кнопкой, системой, вкладкой — обратное движение: контент опускается и тает, карта растворяется
+  // в шар (камера сначала встаёт в кадр карты — под непрозрачной страницей этого не видно), затем шар отдаляется, шторка поднимается.
+  // Смахивание от края — как было: страница уходит за пальцем вправо
+  if (under < 0 && top.kind === 'country' && !swiped && gone.length === 1) {
+    const c0 = store.country(top.id);
+    if (c0 && globe && top.sc.scrollTop < 40) { const pc = pageCam(c0); anim = null; globe.lon0 = pc.lon; globe.lat0 = pc.lat; globe.k = pc.k; globe.dirty = true; }
+    PG.holdCam = performance.now() + PG_MO_HOLD;   // полёт «к общему виду» (closeCountry) стартует, когда карта уже тает
+    pgBase(0, 0, false);
+    const B = document.body.classList; B.add('pg-ret'); B.remove('pg-ret2');
+    pgCover(); histSync(); pgFocus();
+    const el = top.el; el.style.pointerEvents = 'none'; el.style.transition = ''; el.classList.add('pg-mx');
+    setTimeout(() => { B.remove('pg-ret'); if (PG.seq === seq) B.add('pg-ret2'); }, PG_MO_HOLD + 260);   // шторка — когда шар уже отдаляется
+    setTimeout(() => { pgDispose(top); if (PG.seq === seq) fin(); }, PG_MO_OUT);
+    setTimeout(() => B.remove('pg-ret2'), PG_MO_HOLD + 960);
+    return;
+  }
   gone.slice(0, -1).forEach(pgDispose);
   pgCover(); histSync(); pgFocus();
   pgSet(top, W, 0, true); pgUnder(under, 0, 0, true);
@@ -4269,7 +4364,7 @@ function setupPages() {
     PG.drag = null;
     const W = innerWidth;
     // v212: взмах — по скорости последних шагов или коротким жестом целиком (≥ 60 px быстрее 350 мс)
-    if ((dx > W * 0.35 || (v > 0.5 && dx > 24) || (dx > 60 && performance.now() - t0 < 350)) && navBack()) return;
+    if (dx > W * 0.35 || (v > 0.5 && dx > 24) || (dx > 60 && performance.now() - t0 < 350)) { PG.swiped = true; const ok = navBack(); PG.swiped = false; if (ok) return; }
     pgSet(top, 0, 0, true); pgUnder(under, W * PG_PAR, PG_DIM, true);
     setTimeout(pgCover, rm() ? 0 : PG_DUR + 40);
   };

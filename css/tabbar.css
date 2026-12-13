@@ -51,3 +51,5 @@
 .tbx .hits .tile, .tbx .hits .tb-act { height: 100%; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 26.5px; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tbx .hits .tile:focus-visible, .tbx .hits .tb-act:focus-visible { outline: 2px solid var(--tb-sel); outline-offset: -4px; }
 /* v209: «+» красится так же, как вкладки, — линзой (слой акцента rowA виден только внутри неё); правила .ti-act v208 «контур → заливка» удалены */
+/* v216: накладка варианта фото «Спираль акцента» (тонировка и спираль поверх фото, под кольцом) — как в прототипе m215 */
+.tbx .phx { position: absolute; inset: 0; width: 28px; height: 28px; overflow: visible; pointer-events: none; transform-origin: 50% 50%; }

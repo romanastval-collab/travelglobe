@@ -15,6 +15,9 @@
 // значок играет своё движение — v209 (Роман выбрал вариант 1 «Поворот»): четверть оборота плюса пружиной. Пока карточка открыта — плашка на «+»; закрыли — плашка
 // возвращается на текущую вкладку (значок вкладки при этом не играет: это не новый выбор). Тап по вкладке при открытой
 // карточке — линза летит с «+» прямо на эту вкладку. reduce-motion — линза переставляется сразу, значок не движется.
+// v216 (Роман выбрал в прототипе m215 «посмелее»): Страны 3 «Орбита», Путь 5 «Искры на острие», «+» 4 «Печать», Планы — как v214,
+// Профиль 1 «Спираль акцента» (и для фото, и для значка). Варианты перенесены из m215 (js/variants.js) один в один: VAR + DEF_VARS.
+// Ритм — сетка «Пути» (≈ 500 мс), старт при посадке линзы, в конце — ровно исходный значок; reduce-motion — только перекраска.
 import { ADD, ADD_KEY } from './navicons.js';
 
 /* ---------- 1. Пружины: масса 1, жёсткость k, демпфирование c; таблица по миллисекундам (шаг 1 мс) ---------- */
@@ -177,12 +180,108 @@ const MOVES = {
   },
 };
 
+/* ---------- v216: варианты движения из прототипа m215 (js/variants.js), один в один ----------
+   VAR[id] = { k, n, ms, f(u) — своя разметка значка (иначе ICONS[k].f), move(q, t) — движение значка (t ≥ ms → исходный вид),
+   pf() — накладка поверх фото, photo(els, t, base) — движение фото }. DEF_VARS — какие варианты стоят в меню. */
+const VAR = {};
+const ACC = '#AB83FF';
+const S = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const seg = (t, a, b) => S((t - a) / (b - a));
+const bump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
+const att = (els, k, v) => els.forEach(e => e.setAttribute(k, v));
+// штрих длиной len (pathLength 1); нулевой штрих прячется — иначе круглый конец рисует точку
+const dash = (e, len, off = 0) => { e.setAttribute('stroke-dasharray', len > .004 ? `${f3(len)} 2` : '0 2'); e.setAttribute('stroke-dashoffset', f3(off)); e.setAttribute('visibility', len > .004 ? 'visible' : 'hidden'); };
+const STR = (w, c = 'currentColor') => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+const GO = TURN;
+const def = (id, o) => { VAR[id] = Object.assign({ ms: 520 }, o); return id; };
+
+/* Страны 3 «Орбита» — диск ⌀ 22, меридиан-эллипс и две параллели вырезаны маской; по наклонной орбите пролетает спутник со штрихом-шлейфом */
+const PAR0 = 'M1 9.5Q14 12.5 27 9.5', PAR1 = 'M1 18.5Q14 21.5 27 18.5';
+function globe(u, { maskX = '', over = '' } = {}) {
+  const pl = `<g class="p0"><path d="${PAR0}" ${K(2)}/></g><g class="p1"><path d="${PAR1}" ${K(2)}/></g>`;
+  return `<defs>${mask(u, `<g class="am"><ellipse class="m0" cx="14" cy="14" rx="5" ry="12.5" ${K(2)}/><ellipse class="m1" cx="14" cy="14" rx=".01" ry="12.5" ${K(2)} opacity="0"/></g><g class="pl">${pl}</g>${maskX}`)}</defs>` +
+    `<g class="ab"><circle cx="14" cy="14" r="11" ${F} mask="url(#${u})"/></g>${over}`;
+}
+// проворот меридианов: фаза φ (0 → π — полный круг узора); второй меридиан виден только в движении
+function roll(q, p, end) {
+  const f0 = Math.asin(5 / 11), f = f0 + Math.PI * p;
+  att(q('.m0'), 'rx', end ? '5' : f3(Math.max(.01, 11 * Math.abs(Math.sin(f)))));
+  q('.m1').forEach(e => { e.setAttribute('opacity', end ? '0' : '1'); e.setAttribute('rx', end ? '.01' : f3(Math.max(.01, 11 * Math.abs(Math.cos(f))))); });
+}
+def('c3', { k: 'countries', n: 'Орбита',
+  f: u => globe(u, { maskX: `<g transform="rotate(-22 14 14)"><ellipse class="orb ok" cx="14" cy="14" rx="13" ry="4.6" pathLength="1" ${K(3.6)} stroke-dasharray="0 2" visibility="hidden"/><circle class="sat sk" cx="27" cy="14" r="2.9" fill="#000" opacity="0"/></g>`,
+    over: `<g transform="rotate(-22 14 14)"><ellipse class="orb" cx="14" cy="14" rx="13" ry="4.6" pathLength="1" ${STR(1.4)} stroke-dasharray="0 2" visibility="hidden"/><circle class="sat" cx="27" cy="14" r="1.7" fill="currentColor" opacity="0"/></g>` }),
+  move(q, t) { const end = t >= 520 || t <= 0;
+    const h = 1.05 * seg(t, 60, 470), tail = Math.max(0, h - .32 * bump(t, 40, 520) - .02);
+    q('.orb').forEach(e => dash(e, end ? 0 : Math.max(0, h - tail), -tail));
+    const a = 2 * Math.PI * h + .5 * Math.PI;   // старт снизу, против часовой — как пролёт перед шаром
+    const x = 14 + 13 * Math.cos(-a), y = 14 - 4.6 * Math.sin(-a);
+    q('.sat').forEach(e => { e.setAttribute('cx', f3(x)); e.setAttribute('cy', f3(y)); e.setAttribute('opacity', end ? '0' : f3(Math.min(1, 4 * bump(t, 60, 500)))); });
+    roll(q, end ? 0 : .5 * prof(GO, t - 60), end);
+    setT(q('.ab'), end ? '' : T(14, 14, { sx: 1 - .04 * bump(t, 0, 200), sy: 1 - .04 * bump(t, 0, 200) })); } });
+
+/* Путь 5 «Искры на острие» — столбики подпрыгивают, тренд выстреливает, с острия стрелки разлетаются три искры */
+const LN = (cls, w, c) => `<g class="${cls}"><path class="tl" d="${TREND}" pathLength="1" ${c ? STR(w) : K(w)}/><path class="th" d="${HEAD}" pathLength="1" ${c ? STR(w) : K(w)}/></g>`;
+function chart(u, { over = '' } = {}) {
+  return `<g class="all"><defs>${mask(u, LN('ar', 5.9, false))}</defs><g mask="url(#${u})">${BARS.map(([x, t], i) => `<g class="b${i}"><rect x="${x}" y="${t}" width="5" height="${24 - t}" rx="1.5" ${F}/></g>`).join('')}</g>` +
+    LN('ar', 2.5, true) + over + '</g>';
+}
+const bar = (q, i, sy, sx = 1, y = 0) => setT(q('.b' + i), T(BARS[i][0] + 2.5, 24, { sy, sx, y }));
+const SPK = [[-90, 0], [-35, 30], [20, 60]];
+def('y5', { k: 'years', n: 'Искры на острие',
+  ms: 600, f: u => chart(u, { over: `<g class="spk">${SPK.map(([a], i) => `<path class="sp${i}" d="M23 4.5h0" ${STR(1.6)} opacity="0" transform="rotate(${a} 23 4.5)"/>`).join('')}</g>` }),
+  move(q, t) { const end = t >= 600 || t <= 0;
+    [0, 1, 2].forEach(i => { const s = prof(PR.SQ, t - 55 * i); bar(q, i, end ? 1 : 1 + .2 * s, end ? 1 : 1 - .05 * s); });
+    const o = prof(PR.OB, t - 70); setT(q('.ar'), end ? '' : T(14, 14, { x: 2.4 * o, y: -2.4 * o }));
+    SPK.forEach(([a, dl], i) => { const e = seg(t, 170 + dl * .5, 430 + dl), r1 = 2.6 + 4.2 * e, r2 = r1 + 2.6 * (1 - e);
+      q('.sp' + i).forEach(el => { el.setAttribute('d', `M${f3(23 + r1)} 4.5H${f3(23 + r2)}`); el.setAttribute('opacity', end ? '0' : f3(t < 170 + dl * .5 ? 0 : Math.min(1, 3 * (1 - e)))); }); }); } });
+
+/* «+» 4 «Печать» — круг приподнимается, как штамп, и с нажимом «ставит печать»; от края расходится волна-оттиск */
+const PV = l => `M14 ${f3(14 - l)}V${f3(14 + l)}`, PHz = l => `M${f3(14 - l)} 14H${f3(14 + l)}`;
+function plus(u, { over = '' } = {}) {
+  return `<defs>${mask(u, `<g class="pc"><path class="pv" d="${PV(5.4)}" ${K(ADD.cut)}/><path class="ph2" d="${PHz(5.4)}" ${K(ADD.cut)}/></g>`)}</defs>` +
+    `<g class="ab"><path d="${ADD.body}" ${F} mask="url(#${u})"/></g>${over}`;
+}
+def('a4', { k: 'add', n: 'Печать',
+  f: u => plus(u, { over: `<circle class="rp" cx="14" cy="13.9" r="10.75" ${STR(1.3)} opacity="0"/>` }),
+  move(q, t) { const end = t >= 520 || t <= 0;
+    const lift = prof([[0, 0], [110, 1], [170, -.9], [280, .12], [380, 0]], t);
+    setT(q('.ab'), end ? '' : T(14, 14, { y: -1.2 * Math.max(0, lift), sx: 1 + .1 * lift - (lift < 0 ? .04 * lift : 0), sy: 1 + .1 * lift }));
+    const w = seg(t, 165, 480);
+    q('.rp').forEach(e => { e.setAttribute('r', f3(10.75 + 4.5 * w)); e.setAttribute('opacity', end || t < 165 ? '0' : f3(.9 * (1 - w))); e.setAttribute('stroke-width', f3(1.6 - .9 * w)); }); } });
+
+/* Профиль 1 «Спираль акцента» — акцентная спираль закручивается снаружи к центру и раскручивается; и на значке, и на фото */
+// спираль Архимеда: 2,25 витка от центра до r 12,5 (рисуется снаружи внутрь — pathLength 1, начало у края)
+const SPIRAL = (() => { const n = 90, turns = 2.25, pts = []; for (let i = 0; i <= n; i++) { const u = 1 - i / n, a = -Math.PI / 2 + 2 * Math.PI * turns * u, r = 1.2 + 11.3 * u; pts.push(`${f3(14 + r * Math.cos(a))} ${f3(14 + r * Math.sin(a))}`); } return 'M' + pts.join('L'); })();
+function person(u, { maskX = '', over = '' } = {}) {
+  return `<defs>${mask(u, `<g class="cut"><g class="ah"><circle cx="14" cy="10.5" r="4" fill="#000"/></g><g class="aw"><path d="${SHOULDERS}" fill="#000"/></g></g>${maskX}`)}</defs>` +
+    `<g class="ab"><circle cx="14" cy="14" r="11" ${F} mask="url(#${u})"/>${over}</g>`;
+}
+const phT = (els, s) => { els.ph.style.transform = s; };
+const ovq = (els, s) => (els.ov ? Array.from(els.ov.querySelectorAll(s)) : []);
+// «закрутка»: оборот 0 → −300° и уменьшение к середине; раскрутка — обратно с маленьким перелётом
+const WIND = [[0, 0], [250, 1], [400, -.04], [470, .01], [520, 0]];
+def('r1', { k: 'profile', n: 'Спираль акцента',
+  ms: 520,
+  f: u => person(u, { maskX: `<path class="spm" d="${SPIRAL}" pathLength="1" ${K(1.7)} stroke-dasharray="0 2" visibility="hidden"/>`, over: `<path class="sps" d="${SPIRAL}" pathLength="1" ${STR(1.5, ACC)} stroke-dasharray="0 2" visibility="hidden"/>` }),
+  move(q, t) { const end = t >= 520 || t <= 0, w = prof(WIND, t), s = 1 - .14 * w;
+    setT(q('.ab'), end ? '' : T(14, 14, { r: -300 * w, sx: s, sy: s }));
+    q('.spm, .sps').forEach(e => dash(e, end ? 0 : Math.max(0, Math.min(1, w)))); },
+  pf: () => `<circle class="tint" cx="14" cy="14" r="12.5" fill="${ACC}" opacity="0"/><path class="sps" d="${SPIRAL}" pathLength="1" ${STR(1.8, ACC)} stroke-dasharray="0 2" visibility="hidden"/>`,
+  photo(els, t, base) { const end = t >= 520, w = Math.max(0, Math.min(1, prof(WIND, t)));
+    phT(els, end ? 'scale(.8)' : `rotate(${f3(-300 * prof(WIND, t))}deg) scale(${f3(base * (1 - .12 * w))})`);
+    if (els.ov) els.ov.style.transform = end ? '' : `rotate(${f3(-300 * prof(WIND, t))}deg) scale(${f3(.95 - .12 * w)})`;
+    ovq(els, '.sps').forEach(e => dash(e, end ? 0 : w));
+    ovq(els, '.tint').forEach(e => e.setAttribute('opacity', end ? '0' : f3(.45 * w))); } });
+// Планы — без варианта: MOVES.plans (v214, не трогать)
+const DEF_VARS = { countries: 'c3', years: 'y5', add: 'a4', profile: 'r1', photo: 'r1' };
+
 /* применить data-st (вместо атрибута style — CSP) */
 export function hydrate(root) { qa(root, '[data-st]').forEach(e => { e.style.cssText = e.dataset.st; e.removeAttribute('data-st'); }); return root; }
 let UID = 0;
-export function iconSVG(key, cls = '') {
-  const v = ICONS[key], u = 'tb' + (++UID);
-  return `<svg class="ico ${cls}" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" data-k="${key}" aria-hidden="true">` +
+export function iconSVG(key, cls = '', vid = '') {
+  const V = vid && VAR[vid], v = V && V.f ? V : ICONS[key], u = 'tb' + (++UID);
+  return `<svg class="ico ${cls}" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" data-k="${key}" data-v="${V ? vid : ''}" aria-hidden="true">` +
     `<g class="fd" ${O}>${v.f(u + 'f')}</g></svg>`;
 }
 
@@ -222,9 +321,10 @@ function frame(t) {
 export function iconPulse(el, delay = 0) {
   if (!el) return; stopOwner(el);
   const svg = el.querySelector('svg.ico'); if (!svg || RM.matches) return;
-  const mv = MOVES[svg.dataset.k]; if (!mv) return;
+  const V = svg.dataset.v && VAR[svg.dataset.v];
+  const mv = V ? V.move : MOVES[svg.dataset.k]; if (!mv) return;
   const cache = {}; const q = s => cache[s] || (cache[s] = qa(svg, s));
-  const ms = MS[svg.dataset.k] || ANIM_MS;
+  const ms = V ? (V.ms || ANIM_MS) : (MS[svg.dataset.k] || ANIM_MS);
   tween(el, ms, delay, u => mv(q, u >= 1 ? ms + 1 : u * ms));
 }
 
@@ -245,7 +345,7 @@ export function mountTabbar(el, opts) {
   const tabs = opts.tabs, A = opts.action || null;
   const N = tabs.length + (A ? 1 : 0), S = i => (A && i >= A.at ? i + 1 : i);   // S — ячейка вкладки i
   el.style.setProperty('--tb-n', N);
-  const st = { sel: opts.sel || 0, photo: opts.photo || '' };
+  const st = { sel: opts.sel || 0, photo: opts.photo || '', vars: Object.assign({}, DEF_VARS, opts.vars || {}) };
   el.classList.add('tbx');
   el.innerHTML = `<div class="cap"></div><div class="lens"><i class="dk"></i><i class="gl"></i></div><div class="tbr base" aria-hidden="true"></div><div class="tbr acc" aria-hidden="true"></div><div class="hits"></div>`;
   const cap = el.querySelector('.cap'), lensEl = el.querySelector('.lens'), dk = lensEl.querySelector('.dk'), gl = lensEl.querySelector('.gl');
@@ -259,11 +359,12 @@ export function mountTabbar(el, opts) {
   function icHTML(i, layer) {
     const k = tabs[i][0], sel = i === st.sel;   // невыбранное фото — без кольца (как у Telegram); кольцо только в слое акцента
     if (isPhoto(i)) return `<span class="ph" data-st="transform:scale(${sel ? .8 : 1})"><img src="${st.photo}" alt=""></span>` +
+      (st.vars.photo && VAR[st.vars.photo] && VAR[st.vars.photo].pf ? `<svg class="phx" viewBox="0 0 28 28" aria-hidden="true">${VAR[st.vars.photo].pf()}</svg>` : '') +
       (layer === 'A' ? `<svg class="ring" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.5" pathLength="1" fill="none" stroke="currentColor" stroke-width="2" data-st="stroke-dasharray:1;stroke-dashoffset:${sel ? 0 : 1};transform:rotate(-90deg);transform-origin:14px 14px"/></svg>` : '');
-    return iconSVG(k);
+    return iconSVG(k, '', st.vars[k]);
   }
   function itemHTML(i, layer) { return `<div class="ti" data-i="${i}"><span class="ic">${icHTML(i, layer)}<i class="dot"></i></span><span class="lb">${tabs[i][1]}</span></div>`; }
-  const actHTML = () => `<div class="ti ti-act" data-a="${A.key}"><span class="ic">${iconSVG(A.key)}</span><span class="lb">${A.label}</span></div>`;
+  const actHTML = () => `<div class="ti ti-act" data-a="${A.key}"><span class="ic">${iconSVG(A.key, '', st.vars[A.key])}</span><span class="lb">${A.label}</span></div>`;
   const rowHTML = layer => tabs.map((_, i) => itemHTML(i, layer)).map((x, i) => A && i === A.at ? actHTML() + x : x).join('') + (A && A.at >= tabs.length ? actHTML() : '');
   rowB.innerHTML = rowHTML('B'); rowA.innerHTML = rowHTML('A');
   hydrate(rowB); hydrate(rowA);
@@ -349,6 +450,11 @@ export function mountTabbar(el, opts) {
       if (ph) {
         ph.style.transform = `scale(${on ? .8 : 1})`;
         if (RM.matches) {}
+        else if (on && again !== 'calm' && st.vars.photo && VAR[st.vars.photo] && VAR[st.vars.photo].photo) {   // v216: вариант фото (m215)
+          const P = VAR[st.vars.photo], els = { ph, ring, ov: n.querySelector('.phx'), n }, ms = P.ms || FUN_MS;
+          const B = t => again === true ? .8 : 1 - .2 * prof([[0, 0], [240, 1.04], [350, .99], [440, 1]], t);
+          tween(n, ms, delay, u => P.photo(els, u >= 1 ? ms + 1 : u * ms, B(u >= 1 ? ms + 1 : u * ms)));
+        }
         else if (on) {   // фото сжимается 1 → 0,8 (у «calm» — пружиной, как раньше; в «воронке» — плавно, без перелёта) и делает оборот
           const ft = table('fill', 'step'), calm = again === 'calm';
           tween(n, FUN_MS, delay, u => { const t = u >= 1 ? FUN_MS + 1 : u * FUN_MS;
