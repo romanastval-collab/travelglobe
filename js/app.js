@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '219';
+const VERSION = '220';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3259,11 +3259,11 @@ function transitBlock() {
     h('button', { type: 'button', class: 'tr-empty', onclick: add }, ico('plus', 16, 2.4), 'Транзит'));
   return h('section', { class: 'cont-sec transit-sec', 'aria-label': `Транзит: ${tr.length} ${plural(tr.length, 'пересадка', 'пересадки', 'пересадок')}, в\u00A0счёт не входят` },
     h('div', { class: 'cont-card tr-card' },
-      h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'), h('span', { class: 'val' }, h('span', { class: 'of' }, 'не\u00A0в\u00A0счёт')))),
+      h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'))),
       h('div', { class: 'cont-sep', 'aria-hidden': 'true' }),
       h('div', { class: 'flag-grid tr-grid' }, [...tr].sort(byName).map(c => { const via = c.cities[0]?.name || '';
-        return h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит${via ? ', пересадка в ' + via : ''}`, title: c.name }, flagEl(c.iso2, 'l'), h('span', { class: 'nm' }, via || c.name)); }),
-        h('button', { type: 'button', class: 'tr-add', onclick: add, 'aria-label': 'Добавить транзит' }, h('span', { class: 'tr-plus', 'aria-hidden': 'true', html: TR_PLANE + '<span class="tr-bdg">' + TR_PLUS + '</span>' }), h('span', { class: 'nm' }, 'Добавить')))));
+        return h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит${via ? ', пересадка в ' + via : ''}`, title: c.name }, flagEl(c.iso2, 'l')); }),
+        h('button', { type: 'button', class: 'tr-add', onclick: add, 'aria-label': 'Добавить транзит' }, h('span', { class: 'tr-plus', 'aria-hidden': 'true', html: TR_PLANE + '<span class="tr-bdg">' + TR_PLUS + '</span>' })))));
 }
 const TR_PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
 const TR_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';

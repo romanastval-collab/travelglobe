@@ -2138,10 +2138,6 @@ body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }
 #sheet-body .cont-card .flag-grid button.new::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #AB83FF; }
 /* «Транзит» — темнее, заголовок тише (17 px, серый), справа «не в счёт»; ячейка выше — под флагом город пересадки */
 #sheet-body .cont-sec > .cont-card.tr-card { background: #0D0F15; }
-#sheet-body .transit-sec .cont-card .cont-top { min-height: 46px; }
-#sheet-body .transit-sec .cont-card .cont-head .t { font-size: 17px; color: var(--ink-2); }
-#sheet-body .cont-sec .cont-card .tr-grid { padding-top: 13px; }
-#sheet-body .cont-sec .cont-card .tr-grid button { min-height: 58px; justify-content: flex-start; gap: 4px; padding: 7px 0 0; }
 #sheet-body .cont-sec .cont-card .tr-grid .nm { display: block; max-width: 56px; padding: 0; font-size: 11px; line-height: 13px; color: #7F8796; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* «+» — плашка размером с флаг: самолёт и значок «+» в углу (accent218 вариант 5) */
 #sheet-body .tr-add .tr-plus { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 27px; border-radius: 5px; background: rgba(171,131,255,.16); color: #AB83FF; }
