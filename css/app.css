@@ -2014,6 +2014,9 @@ html body.pg-open #edge { background-color: var(--night-0); }   /* v209: стр�
 .pg.pg-mo .pg-sc > .country-card { opacity: 0; transform: translateY(56px); }
 .pg.pg-mo.pg-mi { background-color: var(--night-0); transition: background-color 400ms cubic-bezier(.4, 0, .2, 1) calc(var(--mo-t, 1050ms) - 260ms); }
 .pg.pg-mo.pg-mi .pc-map { opacity: 1; transition: opacity 320ms cubic-bezier(.4, 0, .2, 1) calc(var(--mo-t, 1050ms) - 300ms); }
+/* v217: zoom/fade (Сейшелы, Россия) — карта не совпадает с шаром: шар уже стоит, карта проявляется мягче и дольше, без движения */
+.pg.pg-mo.pg-mi.pg-xf .pc-map { transition: opacity 520ms cubic-bezier(.45, 0, .25, 1) calc(var(--mo-t, 1050ms) - 160ms); }
+.pg.pg-mx.pg-xf .pc-map { transition: opacity 380ms cubic-bezier(.45, 0, .25, 1) 60ms; }
 .pg.pg-mo.pg-mi .pg-nav { opacity: 1; transition: opacity 300ms ease calc(var(--mo-t, 1050ms) - 40ms); }
 .pg.pg-mo.pg-mi .pg-sc > .country-card { opacity: 1; transform: none; transition: opacity 340ms ease calc(var(--mo-t, 1050ms) - 100ms), transform 520ms cubic-bezier(.32, .72, 0, 1) calc(var(--mo-t, 1050ms) - 100ms); }
 .pg.pg-mx { background-color: transparent; box-shadow: none; transition: background-color 300ms ease 80ms; }
@@ -2043,21 +2046,29 @@ body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }
 #sheet-body .cont-card .flag-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0; border-radius: 10px; transition: background-color .15s; }
 #sheet-body .cont-card .flag-grid button:active { background: rgba(255,255,255,.07); }
 #sheet-body .cont-card .flag-grid .flg-l { width: 40px; height: 27px; }
-.cont-card.tr-card { padding: 4px 0 0; overflow: hidden; }
-#sheet-body .cont-card .tr-grid { margin: 0 10px 4px; }
-#sheet-body .cont-card .tr-grid button { min-height: 58px; justify-content: flex-start; padding: 8px 0 0; }
+/* v217 (Роман): «Транзит» — та же сетка, что у частей света (поля карточки 8/12, 5 колонок по 52 px): без линии-разделителя,
+   «+ Добавить» — следующая ячейка сразу за последним флагом (новый ряд — только если ряд заполнен), тихий акцент без рамки. Ячейка 52×44 (как у флагов Европы): флаг сверху, под ним подпись 11/13;
+   сверху у карточки +8 px — флаг на той же высоте от края карточки, что у Европы (там флаг по середине ячейки 44) */
+.cont-card.tr-card { padding: 16px 12px 12px; }
+#sheet-body .cont-card .tr-grid button { min-height: 44px; justify-content: flex-start; gap: 4px; padding: 0; }
 #sheet-body .cont-card .tr-grid .nm { max-width: 52px; padding: 0; font-size: 11px; line-height: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cont-card .tr-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 16px; border-top: 1px solid rgba(242,244,248,.08); color: var(--accent-ink); font-size: 16px; font-weight: 600; text-align: left; }
-.cont-card .tr-add:active { background: rgba(255,255,255,.05); }
-.cont-card .tr-add svg { width: 18px; height: 18px; }
+.tr-add .tr-plus { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 27px; border-radius: 4px; background: rgba(171,131,255,.12); color: rgba(171,131,255,.72); }
+#sheet-body .cont-card .tr-grid .tr-add .nm { color: var(--ink-3); }
+#sheet-body .cont-card .tr-grid .tr-add:active .tr-plus { background: rgba(171,131,255,.22); }
 #sheet-body .transit-sec.tr-none { margin-top: 18px; }
 #sheet-body .cont-card .flag-grid button:active { transform: none; }
 #sheet-body .cont-card .flg-l { border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 
 /* ——— v216 (Роман, консилиум «Путь», вариант 1): плеер — отдельная липкая карточка сверху; ниже «Поездки» — все поездки по годам,
    свежие сверху: год с итогом «2 страны · 1 впервые», плашка строк (флаг, страна, «впервые», города с месяцем). Прототип /home/claude/path215 */
-#sheet-body .path-block.p5-card { position: sticky; top: 0; z-index: 3; margin: 0 0 20px; padding: 0 0 4px; border-radius: 20px; background: var(--pg, #161A24);
-  box-shadow: inset 0 0 0 1px var(--pg-edge, rgba(242,244,248,.07)), 0 -8px 0 var(--night-1), 0 10px 18px -8px rgba(0,0,0,.6); }
+#sheet-body .path-block.p5-card { position: sticky; top: 0; z-index: 3; margin: 0 0 20px; padding: 0 0 4px; border-radius: 20px; background: none; box-shadow: none; }
+/* v217 (Роман: «наверху плеера появляются какие-то прямоугольники, когда махаешь вверх»): над липким плеером — поле шторки 8 px,
+   а у плеера скруглённые углы 20; прикрывала их тень «0 -8px 0» того же скруглённого вида — в полосе над плеером и в его верхних
+   углах проезжали края карточек поездок. Теперь под плеером подложка цвета шторки (::before) — прямоугольник от верха шторки до
+   середины плеера на всю ширину, а сама плашка плеера (фон #161A24, кромка, тень) — ::after поверх подложки, под содержимым */
+#sheet-body .path-block.p5-card::before { content: ''; position: absolute; z-index: -1; left: -16px; right: -16px; top: -9px; height: 48px; background: var(--night-1); pointer-events: none; }
+#sheet-body .path-block.p5-card::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--pg, #161A24); pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--pg-edge, rgba(242,244,248,.07)), 0 10px 18px -8px rgba(0,0,0,.6); }
 #sheet-body .path-block.p5-card:empty { display: none; }
 #sheet-body .p5-card .p5-head { position: relative; top: auto; margin: 0; padding: 16px 14px 14px 16px; background: none; box-shadow: none; border-radius: 20px; }
 .pv-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 4px; }
@@ -2087,3 +2098,18 @@ body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }
 .pv-home .lead { flex: none; width: 30px; display: inline-flex; justify-content: center; color: var(--ink-2); }
 .pv-home.add .lead, .pv-home.add .t { color: var(--accent-ink); }
 .pv-homes { margin-top: 24px; }
+
+/* ——— v217 (Роман: «совпадает ли ширина шторок и плиток везде? Планы и Путь отличаются по ширине или по скосу угла»): один стандарт
+   карточки — как «Страны» v216: фон #161A24 (--pg), кромка 7 % белого, радиус 18, поля шторки/страницы 16 слева и справа.
+   Замер до правки (393 и 320): ширина и поля везде 16, а радиусы и фон разные — «Путь»: плеер 20, поездки 16; «Настройки»: 14 и #191C23;
+   страница страны и города: 16 и #23262D; «Оформление»: окно #191C23, блоки 16 и #23262D. Шторки и окна — радиус верха 22 везде */
+:root { --r-card: 18px; }
+#sheet-body .path-block.p5-card, #sheet-body .p5-card .p5-head, .pv-grp { border-radius: 18px; }
+.prof .list, .pg .list, .modal.look .lk-blk, .lk-blk { background: var(--pg, #161A24); box-shadow: inset 0 0 0 1px var(--pg-edge, rgba(242,244,248,.07)); border-radius: 18px; }
+.pg .photo-slot { border-radius: 18px; }
+.modal.look .panel { background: var(--night-1); }
+/* v217: на 320 окно «Оформление» было с полями 10 (единственное) — 16, как шторки и страницы; места хватает: кружки 24, внутри блока 4 */
+@media (max-width: 359px) { .modal.look .lk-body { padding-left: 16px; padding-right: 16px; } }
+/* v217 (Роман, прототип /home/claude/accent217, вариант 1 «число акцентом»): в заголовке части света число посещённых («22») — #AB83FF,
+   «из 58» — серым, как было. Больше акцента в шторке «Страны» нет (у «Транзита» число серое) */
+#sheet-body .cont-sec:not(.transit-sec) .art-n b { color: var(--accent-ink, #AB83FF); }

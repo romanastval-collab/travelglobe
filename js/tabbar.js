@@ -18,6 +18,7 @@
 // v216 (Роман выбрал в прототипе m215 «посмелее»): Страны 3 «Орбита», Путь 5 «Искры на острие», «+» 4 «Печать», Планы — как v214,
 // Профиль 1 «Спираль акцента» (и для фото, и для значка). Варианты перенесены из m215 (js/variants.js) один в один: VAR + DEF_VARS.
 // Ритм — сетка «Пути» (≈ 500 мс), старт при посадке линзы, в конце — ровно исходный значок; reduce-motion — только перекраска.
+// v217 (Роман, прототип m217): «+» 6 «Четвертинки», Профиль 2 «Сонар» (фото и значок) — вместо «Печати» и «Спирали акцента».
 import { ADD, ADD_KEY } from './navicons.js';
 
 /* ---------- 1. Пружины: масса 1, жёсткость k, демпфирование c; таблица по миллисекундам (шаг 1 мс) ---------- */
@@ -236,45 +237,58 @@ def('y5', { k: 'years', n: 'Искры на острие',
     SPK.forEach(([a, dl], i) => { const e = seg(t, 170 + dl * .5, 430 + dl), r1 = 2.6 + 4.2 * e, r2 = r1 + 2.6 * (1 - e);
       q('.sp' + i).forEach(el => { el.setAttribute('d', `M${f3(23 + r1)} 4.5H${f3(23 + r2)}`); el.setAttribute('opacity', end ? '0' : f3(t < 170 + dl * .5 ? 0 : Math.min(1, 3 * (1 - e)))); }); }); } });
 
-/* «+» 4 «Печать» — круг приподнимается, как штамп, и с нажимом «ставит печать»; от края расходится волна-оттиск */
-const PV = l => `M14 ${f3(14 - l)}V${f3(14 + l)}`, PHz = l => `M${f3(14 - l)} 14H${f3(14 + l)}`;
-function plus(u, { over = '' } = {}) {
-  return `<defs>${mask(u, `<g class="pc"><path class="pv" d="${PV(5.4)}" ${K(ADD.cut)}/><path class="ph2" d="${PHz(5.4)}" ${K(ADD.cut)}/></g>`)}</defs>` +
-    `<g class="ab"><path d="${ADD.body}" ${F} mask="url(#${u})"/></g>${over}`;
+/* v217 (Роман выбрал в прототипе m217: «+ 6, Профиль 2»): «+» 6 «Четвертинки», Профиль 2 «Сонар» (и для фото, и для значка).
+   Перенесены из m217 (js/variants.js) один в один. «Печать» (v216) и «Спираль акцента» (v216) удалены. */
+// волна-кольцо: радиус r0 → r1, толщина w0 → .6, гаснет
+const ring = (cls, r = 10.75, w = 2) => `<circle class="${cls}" cx="14" cy="14" r="${r}" ${STR(w)} opacity="0"/>`;
+function wave(q, cls, t, a, b, r0, r1, w0, end) {
+  const e = seg(t, a, b), on = !end && t > a && t < b;
+  q(cls).forEach(c => { c.setAttribute('r', f3(r0 + (r1 - r0) * (1 - (1 - e) * (1 - e)))); c.setAttribute('stroke-width', f3(w0 - (w0 - .6) * e)); c.setAttribute('opacity', on ? f3(1 - e) : '0'); });
 }
-def('a4', { k: 'add', n: 'Печать',
-  f: u => plus(u, { over: `<circle class="rp" cx="14" cy="13.9" r="10.75" ${STR(1.3)} opacity="0"/>` }),
-  move(q, t) { const end = t >= 520 || t <= 0;
-    const lift = prof([[0, 0], [110, 1], [170, -.9], [280, .12], [380, 0]], t);
-    setT(q('.ab'), end ? '' : T(14, 14, { y: -1.2 * Math.max(0, lift), sx: 1 + .1 * lift - (lift < 0 ? .04 * lift : 0), sy: 1 + .1 * lift }));
-    const w = seg(t, 165, 480);
-    q('.rp').forEach(e => { e.setAttribute('r', f3(10.75 + 4.5 * w)); e.setAttribute('opacity', end || t < 165 ? '0' : f3(.9 * (1 - w))); e.setAttribute('stroke-width', f3(1.6 - .9 * w)); }); } });
 
-/* Профиль 1 «Спираль акцента» — акцентная спираль закручивается снаружи к центру и раскручивается; и на значке, и на фото */
-// спираль Архимеда: 2,25 витка от центра до r 12,5 (рисуется снаружи внутрь — pathLength 1, начало у края)
-const SPIRAL = (() => { const n = 90, turns = 2.25, pts = []; for (let i = 0; i <= n; i++) { const u = 1 - i / n, a = -Math.PI / 2 + 2 * Math.PI * turns * u, r = 1.2 + 11.3 * u; pts.push(`${f3(14 + r * Math.cos(a))} ${f3(14 + r * Math.sin(a))}`); } return 'M' + pts.join('L'); })();
-function person(u, { maskX = '', over = '' } = {}) {
-  return `<defs>${mask(u, `<g class="cut"><g class="ah"><circle cx="14" cy="10.5" r="4" fill="#000"/></g><g class="aw"><path d="${SHOULDERS}" fill="#000"/></g></g>${maskX}`)}</defs>` +
-    `<g class="ab"><circle cx="14" cy="14" r="11" ${F} mask="url(#${u})"/>${over}</g>`;
+/* «+» 6 «Четвертинки» — круг ⌀ 21,5 с вырезом-плюсом 2,7: плюс прорезает круг до края, четыре дольки разъезжаются по диагоналям
+   (плюс на миг становится большим) и сходятся с пружиной */
+const PV = l => `M14 ${f3(14 - l)}V${f3(14 + l)}`, PHz = l => `M${f3(14 - l)} 14H${f3(14 + l)}`;
+const QD = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+def('n6', { k: 'add', n: 'Четвертинки', ms: 580,
+  f: u => `<defs>${mask(u, `<g class="pc"><path class="pv" d="${PV(5.4)}" ${K(ADD.cut)}/><path class="ph2" d="${PHz(5.4)}" ${K(ADD.cut)}/></g>`)}` +
+    QD.map(([x, y], i) => `<clipPath id="${u}q${i}"><rect x="${x < 0 ? -6 : 14}" y="${y < 0 ? -6 : 14}" width="20" height="20"/></clipPath>`).join('') + '</defs>' +
+    `<g class="ab"><path class="bd" d="${ADD.body}" ${F} mask="url(#${u})"/></g>` +
+    QD.map((_, i) => `<g class="q${i}" visibility="hidden"><path d="${ADD.body}" ${F} mask="url(#${u})" clip-path="url(#${u}q${i})"/></g>`).join(''),
+  move(q, t) { const end = t >= 580 || t <= 0;
+    const ext = end ? 0 : seg(t, 0, 90) * (1 - seg(t, 400, 520)), L = 5.4 + 7 * ext;
+    att(q('.pv'), 'd', PV(L)); att(q('.ph2'), 'd', PHz(L));
+    const d = prof([[0, 0], [80, 0], [220, 1], [330, -.18], [420, .04], [500, 0]], t);
+    att(q('.bd'), 'visibility', end ? 'visible' : 'hidden');
+    QD.forEach(([x, y], i) => { q('.q' + i).forEach(e => e.setAttribute('visibility', end ? 'hidden' : 'visible')); setT(q('.q' + i), end ? '' : T(14, 14, { x: 2.6 * x * d, y: 2.6 * y * d })); }); } });
+
+/* Профиль 2 «Сонар» — значок (или фото с кольцом) коротко «вздрагивает», и от кольца расходятся две волны акцента; лицо не крутится */
+function person(u, { over = '' } = {}) {
+  return `<defs>${mask(u, `<g class="cut"><g class="ah"><circle cx="14" cy="10.5" r="4" fill="#000"/></g><g class="aw"><path d="${SHOULDERS}" fill="#000"/></g></g>`)}</defs>` +
+    `<g class="ab"><circle class="dk2" cx="14" cy="14" r="11" ${F} mask="url(#${u})"/></g>${over}`;
 }
 const phT = (els, s) => { els.ph.style.transform = s; };
 const ovq = (els, s) => (els.ov ? Array.from(els.ov.querySelectorAll(s)) : []);
-// «закрутка»: оборот 0 → −300° и уменьшение к середине; раскрутка — обратно с маленьким перелётом
-const WIND = [[0, 0], [250, 1], [400, -.04], [470, .01], [520, 0]];
-def('r1', { k: 'profile', n: 'Спираль акцента',
-  ms: 520,
-  f: u => person(u, { maskX: `<path class="spm" d="${SPIRAL}" pathLength="1" ${K(1.7)} stroke-dasharray="0 2" visibility="hidden"/>`, over: `<path class="sps" d="${SPIRAL}" pathLength="1" ${STR(1.5, ACC)} stroke-dasharray="0 2" visibility="hidden"/>` }),
-  move(q, t) { const end = t >= 520 || t <= 0, w = prof(WIND, t), s = 1 - .14 * w;
-    setT(q('.ab'), end ? '' : T(14, 14, { r: -300 * w, sx: s, sy: s }));
-    q('.spm, .sps').forEach(e => dash(e, end ? 0 : Math.max(0, Math.min(1, w)))); },
-  pf: () => `<circle class="tint" cx="14" cy="14" r="12.5" fill="${ACC}" opacity="0"/><path class="sps" d="${SPIRAL}" pathLength="1" ${STR(1.8, ACC)} stroke-dasharray="0 2" visibility="hidden"/>`,
-  photo(els, t, base) { const end = t >= 520, w = Math.max(0, Math.min(1, prof(WIND, t)));
-    phT(els, end ? 'scale(.8)' : `rotate(${f3(-300 * prof(WIND, t))}deg) scale(${f3(base * (1 - .12 * w))})`);
-    if (els.ov) els.ov.style.transform = end ? '' : `rotate(${f3(-300 * prof(WIND, t))}deg) scale(${f3(.95 - .12 * w)})`;
-    ovq(els, '.sps').forEach(e => dash(e, end ? 0 : w));
-    ovq(els, '.tint').forEach(e => e.setAttribute('opacity', end ? '0' : f3(.45 * w))); } });
+// вернуть фото в покой: фото 0,8, накладка и кольцо — без преобразований
+function phRest(els) {
+  phT(els, 'scale(.8)');
+  if (els.ov) els.ov.style.transform = '';
+  if (els.ring) els.ring.parentNode.style.transform = '';
+}
+const rgS = (els, s) => { if (els.ring) els.ring.parentNode.style.transform = `scale(${f3(s / .8)}, ${f3(s / .8)})`; };
+const SON = [[0, 0], [90, -1], [220, .6], [330, -.12], [420, 0]];
+def('s2', { k: 'profile', n: 'Сонар', ms: 600,
+  f: u => person(u, { over: ring('w0', 11, 2.4) + ring('w1', 11, 2) }),
+  move(q, t) { const end = t >= 600 || t <= 0, s = prof(SON, t);
+    setT(q('.ab'), end ? '' : T(14, 14, { sx: 1 + .16 * s, sy: 1 + .16 * s }));
+    wave(q, '.w0', t, 120, 470, 11.5, 18, 2.6, end); wave(q, '.w1', t, 230, 590, 11.5, 17, 2, end); },
+  pf: () => `<circle class="w0" cx="14" cy="14" r="12.5" ${STR(2.4, ACC)} opacity="0"/><circle class="w1" cx="14" cy="14" r="12.5" ${STR(2, ACC)} opacity="0"/>`,
+  photo(els, t, base) { const end = t >= 600; if (end) phRest(els);
+    const s = 1 + .16 * prof(SON, t);
+    if (!end) { phT(els, `scale(${f3(base * s)})`); rgS(els, .8 * s); }
+    const q = c => ovq(els, c); wave(q, '.w0', t, 120, 470, 13, 18.5, 2.6, end); wave(q, '.w1', t, 230, 590, 13, 17.5, 2, end); } });
 // Планы — без варианта: MOVES.plans (v214, не трогать)
-const DEF_VARS = { countries: 'c3', years: 'y5', add: 'a4', profile: 'r1', photo: 'r1' };
+const DEF_VARS = { countries: 'c3', years: 'y5', add: 'n6', profile: 's2', photo: 's2' };
 
 /* применить data-st (вместо атрибута style — CSP) */
 export function hydrate(root) { qa(root, '[data-st]').forEach(e => { e.style.cssText = e.dataset.st; e.removeAttribute('data-st'); }); return root; }
