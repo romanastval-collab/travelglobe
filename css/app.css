@@ -2191,3 +2191,31 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
    чтобы точка свежей страны, «+» транзита и пустой листок менялись вместе с акцентом в «Оформлении». Ночные цвета плитки —
    токены (--tile-cont #161A24, --tile-tr #0D0F15, --ink-3b #7F8796); значения те же, что в v219–v220 */
 :root { --tile-cont: #161A24; --tile-tr: #0D0F15; --ink-3b: #7F8796; }
+
+/* ——— v223 (Роман: «4 вкладки — одного формата и цвета? одного размера? в одном положении начинаются?»). Эталон — «Страны» v219–v221.
+   Замер до правки (393×852 и 320×568, обе копии данных): шторка у «Стран», «Пути», «Планов» одна (верх 50 % / 66 px, ширина экрана,
+   радиус 22, ночь #040508, ручка на 9,5 px), шапка над шторкой одна (число 61/700, подпись 17). Расходились: первая карточка «Пути» и
+   «Планов» — 32 px от верха шторки (у «Стран» 28); кромка карточек «Пути», «Планов», «Настроек» — одна линия inset 7 % (у «Стран» —
+   кромка из трёх теней); шаг карточек «Планов» 16, «Настроек» 24 (у «Стран» 12); заголовок «Планов» 19/700 −0,01em, «Поездки» 22/700
+   (у «Стран» 20/700 −0,02em); шапка карточки «Планов» 48 px с полной линией (у «Стран» 52 с линией с полями 16); разделители строк 7 и 8 %.
+   «Планы» и «Путь» поднимались не выше содержимого — при короткой странице верх шторки был ниже, чем у «Стран» (снято в js/app.js fitFull). */
+:root { --card-edge: inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 0 1px rgba(255,255,255,.035), 0 1px 0 rgba(0,0,0,.6); --card-line: rgba(242,244,248,.08); }
+/* карточки — как плитка части света: #161A24, радиус 18, та же кромка */
+#sheet-body .pv-grp, #sheet-body .cont-block.tab-blk, #sheet-body .prompt-row, #profile .prof .list { background: var(--tile-cont); border-radius: 18px; box-shadow: var(--card-edge); }
+#sheet-body .path-block.p5-card::after { background: var(--tile-cont); box-shadow: var(--card-edge), 0 10px 18px -8px rgba(0,0,0,.6); }   /* тень вниз — только у липкого плеера: над проезжающими поездками */
+/* первая карточка — 28 px от верха шторки (ручка 24 + 4), как у «Стран» */
+#sheet-body #summary-main > .cont-block.tab-blk:first-child { margin-top: -4px; }
+#sheet-body #summary-main > .path:first-child > .p5-card:first-child { margin-top: -4px; top: -4px; }   /* липкий плеер — и прилипает на 28 (подложка ::before закрывает полосу над ним) */
+/* шаг между карточками — 12 */
+#sheet-body .ideas-a, #sheet-body .cont-block + .cont-block.tab-blk, #sheet-body .tab-blk + .prompt-row { margin-top: 12px; }
+#profile .prof > .list + .list { margin-top: 12px; }
+/* «Планы»: шапка карточки как у части света — строка 52 px (заголовок на 14 px от верха), под ней линия с полями 16 */
+#sheet-body .cont-block.tab-blk { padding-top: 0; }
+#sheet-body .cont-block.tab-blk > .tab-head { box-sizing: border-box; height: 52px; margin: 0; padding: 12px 0 10px; }
+#sheet-body #summary-main .tab-blk .list.ux-list { border-top: 0; padding-top: 1px; background: linear-gradient(var(--card-line), var(--card-line)) 16px 0 / calc(100% - 32px) 1px no-repeat; }
+/* заголовки разделов — 20/700 −0,02em белым («Европа», «Хочу поехать», «Популярные направления», «Поездки») */
+#sheet-body .tab-blk .tab-head .tab-title, #sheet-body .pv-h h2 { font-family: var(--ui); font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+/* разделители строк в карточках — 8 %, как линия под шапкой части света */
+#sheet-body .ux-list .row + .row::before, #sheet-body .pv-row + .pv-row::before, #profile .prof .list .row + .row::before { background: var(--card-line); }
+/* «Настройки» — экран, не шторка: шапка (фото, имя) начинается на той же высоте, что число над шторкой других вкладок */
+#profile { padding-top: calc(var(--sat) + 10px); }

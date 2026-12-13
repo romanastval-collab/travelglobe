@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '222';
+const VERSION = '223';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2650,20 +2650,16 @@ function setSheetY(y) {
   placeMapCtl();
   applyGlobeLayout();
 }
-// «Планы» и «Путь»: шторка поднимается не выше своего содержимого (без пустой простыни); остальные вкладки — до верха
+// v223: поднятая шторка — до одного верха на всех вкладках (до v223 «Планы» и «Путь» — не выше содержимого)
 function fitFull() {
   if (!sheet.fullMax) return;
   let f = sheet.fullMax;
-  const body = $('#sheet-body'), inner = body?.firstElementChild;
+  const body = $('#sheet-body');
   // v52: середина шторки одна для всех вкладок (раньше «Путь» поднимался выше под график)
   const mid = sheet.midBase || sheet.snaps.mid;
   sheet.snaps.mid = mid;
-  if (!ui.selected && (ui.tab === 'plans' || ui.tab === 'years') && inner) {
-    const cs = getComputedStyle(body);
-    const content = inner.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    const head = $('#grab')?.offsetHeight || 0;
-    f = Math.min(f, Math.max(sheet.snaps.mid, Math.ceil(head + content + 8)));
-  }
+  // v223 (Роман: «вкладки в одном положении начинаются?»): поднятая шторка — до одного верха на всех вкладках; раньше «Планы» и «Путь»
+  // с короткой страницей поднимались только до конца содержимого и начинались ниже «Стран»
   sheet.snaps.full = f;
   // v190: «Путь» во время ▶ — видна только шапка плеера (ручка + ⏮ ▶, год, шкала) над меню вкладок
   const ph = !ui.selected && ui.tab === 'years' && body && body.querySelector('.p5-head');
