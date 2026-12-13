@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '215';
+const VERSION = '216';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2092,6 +2092,10 @@ function pathView() {
   // (P.byYear), повторных поездок здесь нет — полный список поездок по годам — «Путь» → «Все поездки»
   const YS = [...P.byYear.keys()].sort((a, b) => a - b);
   const isNew = (c, y) => pathFirst(c) === y;
+  // v216 (Роман, «Путь»: вариант 1): лента — все поездки по годам (tripsByYear), свежие сверху; tripIds — страны поездок года
+  // (новые и повторные, без транзита): флаги на глобусе у года в покое и подпись «снова: …» у года без новых стран
+  const TY = tripsByYear().filter(g => g.y != null);
+  const tripIds = new Map(TY.map(g => [g.y, g.items.filter(e => !isTransit(e.c)).map(e => e.c.id)]));
   const yIdx = (y) => { let i = -1; for (let j = 0; j < YS.length && YS[j] <= y; j++) i = j; return i; };   // последний год поездок ≤ y
   // страны года до текущей (при ▶ — по очереди); последняя может быть ещё «в пути» (arriving)
   const yearList = (y) => {
@@ -2118,7 +2122,7 @@ function pathView() {
     const yl = P.byYear.get(year) || [], fi = focus ? yl.indexOf(focus) : -1;
     pathState = { year, focus: focus ? focus.id : null, all, arriving: arriving && focus && isNew(focus, year) ? focus.id : null,
       later: fi >= 0 ? yl.slice(fi + 1).filter(c => isNew(c, year)).map(c => c.id) : null,
-      flags: (fi >= 0 ? yl.slice(0, fi + (arriving ? 0 : 1)) : yl).map(c => c.id) }; syncGlobe(); renderStats(); markRibbon(year, all); vHook?.();
+      flags: fi >= 0 ? yl.slice(0, fi + (arriving ? 0 : 1)).map(c => c.id) : (tripIds.get(year) || yl.map(c => c.id)) }; syncGlobe(); renderStats(); markRibbon(year, all); vHook?.();
     // страна загорается ~0,7 с (с «уменьшением движения» — сразу)
     if (focus && !was && visibleStatus(focus) && !matchMedia('(prefers-reduced-motion: reduce)').matches) { globe.ignite = { id: focus.id, t0: performance.now(), dur: 700 }; globe.dirty = true; }
   };
@@ -2160,7 +2164,7 @@ function pathView() {
   // выбрать год: протяжка шкалы, клавиши, тап по году в ленте
   // v190: год — всегда один из годов поездок (YS); между ними — ближайший предыдущий
   const pick = (y) => {
-    const i = Math.max(0, yIdx(y)); y = YS[i];
+    const i = Math.max(0, yIdx(y)); if (!tripIds.has(y)) y = YS[i];   // v216: год только с повторными поездками — сам этот год
     if (!pathPlaying && pathState && !pathState.all && pathState.year === y) return;
     pathRun++; setPlaying(false);
     const evs = P.byYear.get(y) || [];
@@ -2178,65 +2182,60 @@ function pathView() {
       h('button', { class: 'btn', onclick: openQuickYears }, ico('calendar', 18), 'Отметить годы')));
     return wrap;
   }
-  // v212 (Роман, 1A): переключатель «Первые / Все поездки»; «Все поездки» — по годам, строка: флаг, страна, города и месяцы;
-  // касание открывает страну
-  const seg = pathSeg();
-  if (ui.pathAll) { wrap.append(seg, h('div', { class: 'path-all' }, tripsSections())); return wrap; }
-  wrap.append(seg);
-  // v188: «N стран без года» — строка под блоком «Пути» (v114: «Маршруты» — в меню слоёв, openLook)
+  // v216 (Роман, консилиум «Путь», вариант 1): переключателя «Первые / Все поездки» нет — сразу все поездки по годам, свежие сверху.
+  // Плеер «Путь по странам ▶» — отдельная карточка сверху (липнет к верху шторки), под ней «Поездки»: год (касание — глобус к году)
+  // с итогом «2 страны · 1 впервые» и плашка строк: флаг, страна, метка «впервые», города с месяцем («Вена (май)»), переезд.
+  // Касание строки — страница страны
   const prompt = P.undated.length ? h('button', { class: 'prompt-row', onclick: openQuickYears },
     h('span', { class: 'ico' }, ico('calendar', 20)),
     h('div', null, h('div', { class: 't' }, `${P.undated.length} ${plural(P.undated.length, 'страна', 'страны', 'стран')} без года`),
       h('div', { class: 's' }, `${P.undated.slice(0, 3).map(c => c.name).join(', ')}${P.undated.length > 3 ? ' и ещё ' + (P.undated.length - 3) : ''} — загорятся в конце`))) : null;
   const tap = (y) => () => { haptic(); pick(y); flyToYear(); };
-  let anyMove = false;
-  const rib = h('div', { class: 'ribbon' }, h('div', { class: 'spine', 'aria-hidden': 'true' }));
-  // v190 (Роман): строк «без новых стран» (и «1993–97 без новых стран») больше нет. v193: в строке года — только НОВЫЕ страны
-  // этого года (повторы — в «Все поездки»); флаги — одного формата (flagEl)
-  for (const y of YS) {
-    const a = P.byYear.get(y);
-    // v178 (Роман): только страны — флаг + название неразрывной парой (.fn); строки городов под странами больше нет
-    const moves = [];
-    const names = h('span', { class: 'cs' }, ...a.map(c => { const hm = store.homesIn(c.id).find(x => x.from === y);
-      const lv = hm ? (homeIsNow(hm) ? 'живу здесь' : hm.to ? `${gw('жили', 'жил', 'жила')} до ${hm.to}` : `${gw('жили', 'жил', 'жила')} здесь`) : '';
-      if (hm) moves.push(`${hm.city}, ${lv}`);
-      return h('span', { class: 'cn' }, h('span', { class: 'fn' }, flagEl(c.iso2, 'm'), c.name),
-        hm ? h('span', { class: 'lv' }, ` · ${lv}`) : null); }));
-    // v181 (Роман, «Где я жил» — вариант 1): строка переезда (узел дома, «жил до …») открывает «Где я жил»; справа — шеврон
-    const el = moves.length
-      ? h('button', { class: 'yr-row moved', onclick: openPathHomes, 'aria-label': `${homesTitle()}: ${y}, ${moves.join('; ')}` }, h('span', { class: 'y' }, String(y)), h('span', { class: 'node home' }),
-        h('span', { class: 'what' }, names), h('span', { class: 'chev', 'aria-hidden': 'true', html: svg.chev }))
-      : h('button', { class: 'yr-row', onclick: tap(y) }, h('span', { class: 'y' }, String(y)), h('span', { class: 'node' }),
-        h('span', { class: 'what' }, names));
-    if (moves.length) anyMove = true;
-    rows.push({ el, y0: y, y1: y }); rib.append(el);
+  // «впервые» — первый год страны в «Пути», кроме года, когда в ней начался дом без поездки (это переезд); транзит — не в счёте
+  const first = (c, y, moves) => !isTransit(c) && pathFirst(c) === y && !(moves.length && !allYears(c).includes(y));
+  const MOVE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5V13h-3.5V9.5h-4V13H2.5z"/></svg>';
+  const list = h('div', { class: 'pv-list' });
+  let visits = 0;
+  for (const g of TY) {
+    const n = g.items.length, nf = g.items.filter(e => first(e.c, g.y, e.moves)).length; visits += n;
+    const sum = `${n}\u00A0${plural(n, 'страна', 'страны', 'стран')}` + (!nf ? '' : nf === n ? (n === 1 ? ' · впервые' : n === 2 ? ' · обе впервые' : ' · все впервые') : ` · ${nf}\u00A0впервые`);
+    const el = h('section', { class: 'pv-y', 'aria-label': String(g.y) },
+      h('button', { type: 'button', class: 'pv-yh', onclick: tap(g.y), 'aria-label': `${g.y}: ${sum}. Показать на глобусе` }, h('h3', null, String(g.y)), h('span', null, sum)),
+      h('div', { class: 'pv-grp' }, g.items.map(({ c, cities, moves }) => {
+        const nw = first(c, g.y, moves);
+        const sub = [...(cities.length ? [cities.join(', ')] : []), ...(isTransit(c) ? ['транзит'] : [])].join(' · ');
+        const mv = moves.map(x => `переезд: ${x.city}${x.fromM ? ', ' + MON_FULL[x.fromM - 1] : ''}`);
+        return h('button', { type: 'button', class: 'pv-row', onclick: () => { haptic(); select(c.id); }, 'aria-label': [g.y, c.name, nw ? 'впервые' : '', sub, ...mv].filter(Boolean).join(', ') },
+          flagEl(c.iso2, 'm'),
+          h('span', { class: 'main' }, h('span', { class: 't' }, h('span', { class: 'nm' }, c.name), nw ? h('span', { class: 'new' }, 'впервые') : null),
+            sub ? h('span', { class: 's' }, sub) : null,
+            ...mv.map(x => h('span', { class: 's mv' }, h('span', { class: 'hi', html: MOVE_SVG }), x))),
+          h('span', { class: 'chev', 'aria-hidden': 'true', html: svg.chev }));
+      })));
+    rows.push({ el, y0: g.y, y1: g.y }); list.append(el);
   }
-  // v181: дома нет — в конце одна строка «+ Указать дом» (выбор дома); дома есть, но ни одного переезда в ленте не видно
-  // (дом без года) — строка «Где я жил», чтобы экран переездов не потерялся (из Настроек строки больше нет)
-  if (!store.homes.length && !store.data.home) rib.append(h('button', { class: 'yr-row add-home-row', onclick: () => openAdd({ mode: 'home' }), 'aria-label': 'Указать дом' },
-    h('span', { class: 'y' }), h('span', { class: 'node' }), h('span', { class: 'what' }, h('span', { class: 'cs' }, ico('plus', 15, 2.4), 'Указать дом'))));
-  else if (!anyMove) { const hs = homesOrdered(), t = hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : store.data.home.name;
-    rib.append(h('button', { class: 'yr-row moved', onclick: openPathHomes, 'aria-label': `${homesTitle()}: ${t}` },
-      h('span', { class: 'y' }), h('span', { class: 'node home' }), h('span', { class: 'what' }, h('span', { class: 'cs' }, homesTitle(), h('span', { class: 'lv' }, ` · ${t}`))),
-      h('span', { class: 'chev', 'aria-hidden': 'true', html: svg.chev }))); }
-  // v121 (Роман: «„Хочу“ нужно убрать в „Год за годом“»): строки планов в конце ленты больше нет — только годы
-  // v112: подсказки «нажмите год — глобус покажет его» нет (просьба Романа)
-  wrap.append(pathBlock({ P, YS, yIdx, rows, rib, play, restart, pick, flyToYear, total, litCount, yearList, restSub, setHook: (f) => { vHook = f; } }), ...(prompt ? [prompt] : []));
+  const listHead = h('div', { class: 'pv-h' }, h('h2', null, 'Поездки'), h('span', null, `${visits}\u00A0${plural(visits, 'поездка', 'поездки', 'поездок')} · ${TY.length}\u00A0${plural(TY.length, 'год', 'года', 'лет')}`));
+  // v181: дома нет — строка «+ Указать дом»; дома есть — строка «Где я жил» (экран переездов; в Настройках его нет)
+  const hs = homesOrdered();
+  const homesRow = !store.homes.length && !store.data.home
+    ? h('button', { type: 'button', class: 'pv-row pv-home add', onclick: () => openAdd({ mode: 'home' }), 'aria-label': 'Указать дом' },
+      h('span', { class: 'lead' }, ico('plus', 18, 2.4)), h('span', { class: 'main' }, h('span', { class: 't' }, 'Указать дом')))
+    : h('button', { type: 'button', class: 'pv-row pv-home', onclick: openPathHomes, 'aria-label': homesTitle() },
+      h('span', { class: 'lead' }, ico('home', 18)),
+      h('span', { class: 'main' }, h('span', { class: 't' }, homesTitle()), h('span', { class: 's' }, hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : store.data.home.name)),
+      h('span', { class: 'chev', 'aria-hidden': 'true', html: svg.chev }));
+  // v121, v112: «Хочу» и подсказок в ленте нет
+  wrap.append(pathBlock({ P, YS, yIdx, rows, play, restart, pick, flyToYear, total, litCount, yearList, restSub, again: (y) => (tripIds.get(y) || []).map(id => store.country(id)?.name).filter(Boolean), setHook: (f) => { vHook = f; } }),
+    listHead, list, h('div', { class: 'pv-grp pv-homes' }, homesRow), ...(prompt ? [prompt] : []));
   pathRedraw = () => vHook?.();
   markRibbon(pathState?.year ?? P.Y1, !pathState || pathState.all); vHook?.();
   return wrap;
-}
-function pathSeg() {
-  const thumb = h('span', { class: 'thumb' }); thumb.style.transform = `translateX(${ui.pathAll ? 100 : 0}%)`;
-  const b = (all, t) => h('button', { type: 'button', role: 'radio', class: !!ui.pathAll === all ? 'on' : null, 'aria-checked': !!ui.pathAll === all ? 'true' : 'false',
-    onclick: () => { if (!!ui.pathAll === all) return; haptic(); if (pathPlaying) { pathRun++; pathPlaying = false; freezePathRoutes(); pathSheetPlay(false); } ui.pathAll = all; renderSheet(); $('#sheet-body').scrollTop = 0; } }, t);
-  return h('div', { class: 'seg two path-seg', role: 'radiogroup', 'aria-label': 'Путь' }, thumb, b(false, 'Первые'), b(true, 'Все поездки'));
 }
 // ——— v188 (d188 A): плеер и «Год за годом» — один блок «как альбом в Музыке»: ▶ и тонкая шкала сверху (шапка липнет к верху
 // шторки), ниже лента лет; текущий год — светлая плашка, будущие годы тише, лента сама подъезжает за ▶ и протяжкой
 const p5Scroll = (el, top, left) => el.scrollTo({ top, left, behavior: rm() ? 'auto' : 'smooth' });
 function pathBlock(o) {
-  const { P, YS, yIdx, rows, rib, play, restart, pick, flyToYear, total, litCount, yearList, restSub, setHook } = o;
+  const { P, YS, yIdx, rows, play, restart, pick, flyToYear, total, litCount, yearList, restSub, again, setHook } = o;
   const N1 = Math.max(1, YS.length - 1);
   const ttl = h('div', { class: 'p5-ttl' }), sub = h('div', { class: 'p5-sub' });
   const fill = h('span', { class: 'p5-fill' }), kw = h('span', { class: 'p5-kw' }, h('span', { class: 'p5-knob' }));
@@ -2247,7 +2246,8 @@ function pathBlock(o) {
   // v196 (Роман): перфорации (дырочек) нет — липкая шапка плеера, под ней лента лет
   const head = h('div', { class: 'p5-head' }, h('div', { class: 'p5-row' }, h('div', { class: 'p5-meta' }, ttl, sub), restart, play), bar, ends);
   // v191 («Паспорт»): одна карточка-страница, как континент «Стран»: плеер и лента лет
-  const blk = h('div', { class: 'path-block p5 p5a rest' }, head, rib);
+  // v216 (вариант 1): плеер — отдельная карточка (липнет к верху шторки), лента поездок — ниже, вне карточки
+  const blk = h('div', { class: 'path-block p5 p5a p5-card rest' }, head);
   // v193: при ▶ шапка-плеер переезжает в #pfloat (парит над меню). Шторку перерисовали во время ▶ — в #pfloat новая шапка
   pfl = { head, blk };
   { const fb = $('#pfloat'); if (fb && fb.firstChild) fb.replaceChildren(...(document.body.classList.contains('pfloat') ? [head] : [])); }
@@ -2265,7 +2265,7 @@ function pathBlock(o) {
     blk.classList.toggle('rest', all); blk.classList.toggle('playing', pathPlaying);
     if (all) { ttl.textContent = 'Путь по странам'; sub.replaceChildren(...restSub()); }
     else { const a = yearList(y); ttl.textContent = String(y);
-      sub.replaceChildren(h('b', null, String(litCount())), ` из ${total}`, a.length ? ` · ${a.map(c => c.name).join(', ')}` : y < P.Y0 ? ' · до первой поездки' : ' · новых стран нет'); }
+      sub.replaceChildren(h('b', null, String(litCount())), ` из ${total}`, a.length ? ` · ${a.map(c => c.name).join(', ')}` : y < P.Y0 ? ' · до первой поездки' : again(y).length ? ` · снова: ${again(y).join(', ')}` : ' · новых стран нет'); }
     const k = all || YS.length < 2 ? 1 : Math.max(0, yIdx(y)) / N1;   // v190: доля — номер года поездок, не календарь
     fill.style.transform = `scaleX(${k.toFixed(4)})`; kw.style.transform = `translateX(${(k * 100).toFixed(2)}%)`;
     bar.setAttribute('aria-valuenow', String(y)); bar.setAttribute('aria-valuetext', all ? `весь путь, ${total}` : `${y}: ${litCount()} из ${total}`);
@@ -3207,18 +3207,17 @@ function summaryView() {
         const others = [];
         const viaCities = store.counted.filter(c => c.continent !== k && countryContinents(c).has(k)).sort(byName);
         if (!cs.length && !viaCities.length) { rest.push(t); continue; }
-        // v206 (Роман): континент — без карточки-плитки: строка-заголовок «Европа · 22 из 58», под ней флаги прямо на шторке (5 в ряд)
+        // v216 (Роман, консилиум 215, вариант 4 «как в Настройках iOS»): крупный заголовок «Европа» и «22 из 58» — над карточкой,
+        // в карточке только флаги 40×27 по 5 в ряд. Полосы-прогресса нет (v211 — убрана вместе с вариантом 4)
         const blk = h('section', { class: 'cont-sec', 'aria-label': `${t}: ${un} из ${tot}` });
         main.append(blk);
         blk.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
-          h('div', { class: 'cont-top' }, h('h3', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`))),
-          // v211 (Роман): тонкая линия-прогресс под заголовком — доля посещённых акцентом, остальное — тихая дорожка
-          contBar(un / tot)));
+          h('div', { class: 'cont-top' }, h('h3', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`)))));
         if (!cs.length && !viaCities.length) continue;
         // v208: счёт континента включает страны, чьи города лежат в этой части света (Россия, Турция в Азии) — показываем и их флаги, иначе «13 из 49» при 11 флагах
         const items = [...cs.map(c => ({ c, mine: true })), ...viaCities.filter(c => !mineIds.has(c.id)).map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
-        blk.append(h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
-          h('button', { 'data-id': c.id, onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, flagEl(c.iso2, 'l')))));   // v193 (Роман): просто флаги — без рамки-штампа и года
+        blk.append(h('div', { class: 'cont-card' }, h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
+          h('button', { 'data-id': c.id, onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, flagEl(c.iso2, 'l'))))));   // v193 (Роман): просто флаги — без рамки-штампа и года
       }
       // v206 (Роман): «Транзит» — свой блок после континентов: заголовок, флаги транзитных стран (под флагом мелко — город пересадки)
       // и «+ Транзит». Транзит не входит в счёт стран (store.counted). Пусто — заголовок, пояснение и кнопка
@@ -3244,23 +3243,21 @@ function summaryView() {
   return main;
 }
 
-function contBar(f) {
-  const fill = h('span', { class: 'cb-f' }); fill.style.transform = `scaleX(${Math.max(0, Math.min(1, f)).toFixed(4)})`;
-  return h('div', { class: 'cont-bar', 'aria-hidden': 'true' }, fill);
-}
 // ——— v206 (Роман): блок «Транзит» во вкладке «Страны» — страны, где была только пересадка (c.transit, не в счёте стран)
 function transitBlock() {
-  // v212 (Роман, п.2–3): транзит — как часть света: заголовок «Транзит» того же размера, справа пилюля «+ Транзит», ниже флаги 40×27
-  // по 5 в ряд (касание — страница транзита), без карточки и без пояснения. Транзитов нет — одна тихая строка «+ Транзит» (11A)
+  // v216 (Роман, вариант 4): «Транзит» — тот же приём, что у частей света: заголовок тише и число справа над карточкой,
+  // в карточке флаги 40×27 по 5 в ряд (под флагом мелко — город пересадки, из варианта 1) и строка «+ Добавить транзит».
+  // Сноски «В счёт стран не входят» нет (v212: Роман просил без пояснений). Транзитов нет — одна тихая строка «+ Транзит» (11A)
   const tr = store.transitCountries;
   const add = () => { haptic(); openTransit(); };
   if (!tr.length) return h('section', { class: 'cont-sec transit-sec tr-none', 'aria-label': 'Транзит' },
     h('button', { type: 'button', class: 'tr-empty', onclick: add }, ico('plus', 16, 2.4), 'Транзит'));
   return h('section', { class: 'cont-sec transit-sec', 'aria-label': `Транзит: ${tr.length}` },
-    h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'),
-      h('button', { type: 'button', class: 'act tr-add', onclick: add }, ico('plus', 15, 2.3), 'Транзит'))),
-    h('div', { class: 'flag-grid' }, [...tr].sort(byName).map(c =>
-      h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит`, title: c.name }, flagEl(c.iso2, 'l')))));
+    h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'), h('span', { class: 'val' }, String(tr.length)))),
+    h('div', { class: 'cont-card tr-card' },
+      h('div', { class: 'flag-grid tr-grid' }, [...tr].sort(byName).map(c => { const via = c.cities[0]?.name || '';
+        return h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит${via ? ', пересадка в ' + via : ''}`, title: c.name }, flagEl(c.iso2, 'l'), via ? h('span', { class: 'nm' }, via) : null); })),
+      h('button', { type: 'button', class: 'tr-add', onclick: add }, ico('plus', 18, 2.4), 'Добавить транзит')));
 }
 // ——— v212 (Роман, 12A): долгое нажатие на флаг в «Странах» — всплывает подпись: название и годы. Обычное касание и прокрутку
 // не трогает (сдвиг пальца > 8 px или отпустили раньше 450 мс — ничего); после подписи касание не открывает страну;
