@@ -109,6 +109,8 @@ function prof(K, t) {
   return K[K.length - 1][1];
 }
 export const ANIM_MS = 500;
+const SPIN_MS = 700;   // v211: «Страны» — оборот шара длиннее остальных движений
+const MS = { countries: SPIN_MS };
 const f3 = n => (Math.abs(n) < 1e-4 ? 0 : Math.round(n * 1000) / 1000);
 // преобразование вокруг точки (ox, oy): сдвиг, поворот, масштаб
 const T = (ox, oy, { x = 0, y = 0, r = 0, sx = 1, sy = 1 } = {}) =>
@@ -125,11 +127,16 @@ function addTurn(q, t) {
 const MOVES = {
   add: addTurn,
   // шар «проворачивается»: меридиан уезжает вправо и сужается к краю, с левого края входит следующий; диск сплющивается и отскакивает
+  // v211 (Роман): шар крутится — один оборот вокруг оси пружиной (замах, разгон, лёгкий перелёт, остановка) ≈ 700 мс.
+  // Меридиан — эллипс с полушириной 11·|sin φ| (фаза φ идёт на пол-оборота: узор меридианов проходит полный круг); второй
+  // меридиан (сдвиг 90°) виден только в движении. Конец — ровно исходный значок
   countries(q, t) {
-    const s = prof(PR.SQ, t), o = prof(PR.OB, t - 20);
-    setT(q('.ab'), T(14, 25, { sx: 1 - .09 * s, sy: 1 + .14 * s }));
-    setT(q('.m0'), T(14, 14, { x: 4.5 * o, sx: 1 - .32 * o }));
-    setT(q('.m1'), T(-2, 14, { x: 4.5 * o, sx: 1 + .3 * o }));
+    const end = t > SPIN_MS - 10 || t <= 0, p = prof([[0, 0], [70, -.025], [430, 1.05], [560, .985], [SPIN_MS - 20, 1]], t);
+    const f0 = Math.asin(5 / 11), f = f0 + Math.PI * p, s = prof(PR.SQ, t) * .5;
+    setT(q('.ab'), end ? '' : T(14, 25, { sx: 1 - .06 * s, sy: 1 + .08 * s }));
+    // ширину меридиана меняем атрибутом rx (масштаб растянул бы и линию-вырез)
+    q('.m0').forEach(e => e.setAttribute('rx', end ? '5' : f3(Math.max(.01, 11 * Math.abs(Math.sin(f))))));
+    q('.m1').forEach(e => { e.setAttribute('cx', end ? '-2' : '14'); e.setAttribute('rx', end ? '3' : f3(Math.max(.01, 11 * Math.abs(Math.cos(f))))); });
   },
   // столбики подпрыгивают по очереди (приседание → вытягивание), тренд выстреливает вверх-вправо и возвращается
   years(q, t) {
@@ -202,7 +209,8 @@ export function iconPulse(el, delay = 0) {
   const svg = el.querySelector('svg.ico'); if (!svg || RM.matches) return;
   const mv = MOVES[svg.dataset.k]; if (!mv) return;
   const cache = {}; const q = s => cache[s] || (cache[s] = qa(svg, s));
-  tween(el, ANIM_MS, delay, u => mv(q, u >= 1 ? ANIM_MS + 1 : u * ANIM_MS));
+  const ms = MS[svg.dataset.k] || ANIM_MS;
+  tween(el, ms, delay, u => mv(q, u >= 1 ? ms + 1 : u * ms));
 }
 
 /* ---------- 4. Живое меню: капсула + общая линза ----------

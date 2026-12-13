@@ -130,7 +130,7 @@ button.row:active { background: var(--night-3); }
 .seg .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9px; background: var(--night-4); box-shadow: 0 1px 3px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); transition: transform .32s var(--ease); }
 .seg button.on { color: var(--ink); }
 
-.cover { display: flex; gap: 8px; overflow-x: auto; margin: 16px -16px 0; padding: 0 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.cover { display: flex; gap: 8px; overflow-x: auto; margin: 16px -16px 0; padding: 0 16px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
 .cover::-webkit-scrollbar { display: none; }
 .cover img { height: 200px; border-radius: 14px; scroll-snap-align: start; flex: none; object-fit: cover; max-width: 82%; }
 
@@ -217,7 +217,8 @@ button.row:active { background: var(--night-3); }
 .viewer .strip div { flex: none; width: 100%; height: 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; }
 .viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .viewer .bar2 { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--sat) + 8px) 14px 8px; display: flex; justify-content: space-between; align-items: center; }
-.viewer .pill { height: 36px; padding: 0 14px; border-radius: 18px; background: var(--btn-glass); font-weight: 500; }
+.viewer .pill { position: relative; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--btn-glass); font-weight: 500; }
+.viewer .pill::after { content: ''; position: absolute; inset: -5px -3px; }
 
 #toast { position: fixed; left: 16px; right: 16px; width: fit-content; margin: 0 auto; top: calc(var(--sat) + 112px); transform: translateY(-12px); display: flex; align-items: center; gap: 8px; background: var(--night-3); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0,0,0,0.45); padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity .3s var(--ease), transform .3s var(--ease); z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: left; }
 #toast.show { opacity: 1; transform: none; }
@@ -334,15 +335,10 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 .tab-title { font-family: var(--display); font-weight: 500; font-size: 30px; margin: 4px 0 14px; }
 
 /* экран города */
-.city-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 4px; }
-.city-top .acts { display: flex; gap: 8px; }
-.city-top .icon-btn { width: 36px; height: 36px; background: var(--night-3); -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink-2); position: relative; }
-.city-top .icon-btn::after, .ch .acts .icon-btn::after { content: ''; position: absolute; inset: -4px; }
+.ch .acts .icon-btn::after { content: ''; position: absolute; inset: -4px; }
 .ch .acts .icon-btn { position: relative; }
-.city-head h2 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 34px; line-height: 1.05; letter-spacing: -0.01em; }
 .city-meta { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
 .city-meta .link { font-size: 14px; margin-left: 6px; }
-.city-head + .cover.hero, .city-head + input + .cover.hero { margin-top: 16px; }
 .photo-slot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 112px; margin: 16px 0 12px; border-radius: var(--r-card, 16px); border: 1.5px dashed rgba(255,255,255,0.16); color: var(--ink-2); font-size: 15px; font-weight: 500; }
 .photo-slot.small { height: 48px; margin-top: 10px; }
 .photo-slot:active { background: var(--night-2); }
@@ -372,7 +368,6 @@ body.intro #mapctl { opacity: 0; pointer-events: none; }
 /* страны по континентам */
 .cont-head { margin: 18px 2px 8px; }
 .cont-head .cont-top { display: flex; justify-content: space-between; align-items: baseline; }
-.cont-head .t { font-family: var(--display); font-size: 22px; font-weight: 500; }
 .cont-head .val { font-size: 14px; color: var(--ink-2); }
 .cont-head .bar { margin-top: 6px; }
 
@@ -471,14 +466,14 @@ body.intro-sky #splash .wm svg.day { color: #13213F; filter: drop-shadow(0 1px 6
    #0B132B и #1C2541 — холст: фон и карточки, акцентами не считаются. */
 
 /* песок: антиква */
-#stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .city-head h2, .empty h2 { color: var(--lived); }
+#stats .n, .tab-title, .sec h3, .cont-head .t, .ch h2, .empty h2 { color: var(--lived); }
 #splash .wm { color: var(--amber-ink); }
 /* сланец: каркас */
 .list, .row.single, .years-card, .prompt-row, .field, .seg, .search input, .yeargrid button, .chips button, .qy-chips button { box-shadow: inset 0 0 0 1px var(--frame); }
 .sec .act { background: var(--act-bg); color: var(--act-ink); }   /* v113: вариант В — Фиолет, белый текст и «+» */
 .seg .thumb, .view-toggle button.on { background: var(--night-4); }
 .seg button.on.visited, .seg button.on.lived, .seg button.on.wish { color: var(--amber-ink); }
-.ch .icon-btn, .city-top .icon-btn { background: var(--slate); color: var(--ink); }
+.ch .icon-btn { background: var(--slate); color: var(--ink); }
 #mapctl, .icon-btn:not(.primary) { background: var(--btn-glass); }
 .handle { background: rgba(200,206,216,0.45); }
 /* значок баннера нейтральный; голубой — только «Хочу» и «Путь» */
@@ -662,7 +657,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 .tab-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; height: 36px; }
 .tab-head .tab-title, .tab-title { font-family: var(--display); font-weight: 500; font-size: 25px; line-height: 1.1; letter-spacing: -0.005em; margin: 0; color: var(--lived); }
 #sheet-body > div > h2.tab-title { margin: 0 2px 12px; }
-.cont-head .t, .path-h h3, .sec h3 { font-size: 21px; font-weight: 500; letter-spacing: 0; }
+.path-h h3, .sec h3 { font-size: 21px; font-weight: 500; letter-spacing: 0; }
 .path-h span { font-size: 13px; }
 /* при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
 #topbar { transition: opacity .3s var(--ease); }
@@ -880,8 +875,8 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 #stats .n { font-weight: 700; letter-spacing: -0.035em; }
 #stats .n { font-size: 48px; }
 .tab-head .tab-title, .tab-title { font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
-.sec h3, .cont-head .t, .path-h h3 { font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
-.ch h2, .city-head h2, .empty h2 { font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
+.sec h3, .path-h h3 { font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
+.ch h2, .empty h2 { font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
 .path-recs .v, .yr-row .y { font-weight: 700; letter-spacing: -0.02em; }
 .path-recs .v { font-size: 28px; } .yr-row .y { font-size: 20px; }
 #splash .wm { color: #F2F4F8; }   /* v138: «World» — всегда белым (ночь), и пока гаснет после смены темы. v142: Manrope 700, 72 px, −0,03 em — контуром (index.html) */
@@ -1325,7 +1320,7 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 /* v176 (выбор Романа, UI-разбор v174 «одна ступень на одну роль»): заголовок экрана 17/600/24 — как у окон и шторок;
    заголовок карточки и раздела 19/700/24 везде */
 .sub-head .tab-title { font-size: 17px; font-weight: 600; letter-spacing: 0; line-height: 24px; }
-.tab-blk .tab-head .tab-title, .cont-top .t, .path-h h3 { font-size: 19px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em; }
+.tab-blk .tab-head .tab-title, .path-h h3 { font-size: 19px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em; }
 
 /* v176: нет имени — капсула «+ Указать имя» акцентом (вместо серого «Как вас зовут?») */
 .set-head .nm.ask { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; margin-bottom: 0; min-height: 40px; padding: 0 16px; border-radius: 999px;
@@ -1610,7 +1605,6 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 #sheet-body .flag-grid .flg-l { width: 40px; height: 27px; }
 @media (max-width: 359px) { #sheet-body .flag-grid .flg-l { width: 34px; height: 23px; } #sheet-body .flag-grid { gap: 8px 6px; } }
 /* v204 (Роман): карточка страны и экран города — «‹» слева вверху вместо круглых кнопок; действия — тихими строками внизу (как Настройки) */
-.country-card > .city-top { margin-bottom: 2px; }
 .card-acts { margin-top: 28px; }
 .card-acts .act-row .val { font-size: 15px; }
 /* дата под названием города: «май 2019, август 2023 ›»; без даты — приглашение «Когда вы здесь были? ›» в тихом акценте */
@@ -1627,30 +1621,24 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .qy-row .yr-rows .ym-list { margin-bottom: 8px; }
 
 /* v205 (Роман): «назад» в карточке страны и на экране города — круглая кнопка, в одном стиле с кнопками шторок */
-.city-top .backlink { justify-content: center; width: 40px; height: 40px; margin: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--ink); }
-.city-top .backlink svg { width: 22px; height: 22px; margin-left: -2px; }
-.city-top .backlink:active { background: rgba(255,255,255,.14); opacity: 1; transform: scale(.94); }
 
 /* v206 (Роман): «Страны» — континент без карточки-плитки: строка-заголовок «Европа 22 из 58», под ней флаги прямо на шторке */
 .cont-sec { margin-top: 26px; }
 #summary-main > .cont-sec:first-child { margin-top: 2px; }
 .cont-sec .cont-head { margin: 0 2px 8px; }
 .cont-sec .cont-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; }
-.cont-sec .cont-head .t { margin: 0; font-family: var(--ui); font-size: 20px; font-weight: 700; line-height: 26px; letter-spacing: -0.015em; }
 .cont-sec .cont-head .val { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cont-sec .flag-grid { margin: 0; }
 /* «Транзит»: «+ Транзит» — тихий акцент (как чипы городов), под флагом мелко — город пересадки */
 .transit-sec .act { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 16px; font-size: 14px; font-weight: 500;
-  background: color-mix(in srgb, var(--accent-ink) 14%, transparent); color: var(--accent-ink); }
+  background: var(--accent-soft); color: var(--accent-ink); }
 .transit-sec .act::after { content: ''; position: absolute; inset: -6px -4px; }
-.transit-sec .act:active { background: color-mix(in srgb, var(--accent-ink) 24%, transparent); }
+.transit-sec .act:active { background: var(--accent-soft); opacity: .7; }
 .transit-sec .tr-note { margin: -2px 2px 0; font-size: 14px; color: var(--ink-3); }
 #sheet-body .tr-grid button { grid-auto-flow: row; align-content: start; justify-items: center; gap: 5px; min-height: 58px; padding: 10px 0 2px; }
 .tr-grid .nm { display: block; max-width: 100%; font-size: 11px; line-height: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* карточка страны: без «‹» — шапка сразу сверху; под ней годы («2006, 2019, 2023») и «3 города, 6 909 км от дома» */
-.country-card > .ch-top { margin: 2px 0 12px; }
 .country-card .c-years { margin: 0 0 4px; font-size: 18px; font-weight: 500; line-height: 1.3; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
-.country-card .c-when { margin: 0 0 10px; min-height: 36px; font-size: 15px; }
 .country-card .c-years + .meta-line { margin-top: 0; }
 /* города в карточке страны — без кружков слева: название с обычного отступа, разделитель тоже */
 .row.no-lead { padding-left: 16px; }
@@ -1671,19 +1659,20 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 @media (max-width: 359px) { #sheet-body .cont-sec .flag-grid { grid-template-columns: repeat(5, 46px); margin: 0 -4px; } }
 
 /* v207 (Роман): шапка карточки страны — флаг и название на одной строке, без региона */
-.ch.ch-top { align-items: center; }
 
 /* ——— v208 (Роман): вкладка «Страна» по эталону d208 — «Сводка», K2 «дата-бейдж», H1 «бейдж», G3 «лента», T1 «строки», V1 */
 
 /* v208: плитка города — отступы как у строк Настроек: значок с 14 px, текст с 54 px */
 .city-list .ct-row { padding: 0 4px 0 14px; gap: 0; min-height: 60px; }
 .city-list .ct-row > .main { display: flex; align-items: center; gap: 12px; padding: 10px 0; text-align: left; min-width: 0; }
-.city-list .ct-lead { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+.city-list .ct-lead { flex: none; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; }
+/* v211 (Роман): все плитки одного фона — выделение «последнего открытого» города (дом) больше не красит его плитку */
+.city-list .rowwrap.focus > .row { background: none; }
 .city-list .ct-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .city-list .ct-txt .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
 .city-list .need-date { color: var(--accent-ink) !important; }
 .city-list .ibtn { color: var(--ink-3); }
-.city-list .rowwrap + .rowwrap::before { left: 54px; }
+.city-list .rowwrap + .rowwrap::before { left: 64px; }
 
 .home-badge { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: 2px 0 6px; padding: 0 12px 0 10px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); font-size: 14px; font-weight: 500; max-width: 100%; }
 .home-badge .hb-d { color: var(--ink-2); font-weight: 400; white-space: nowrap; }
@@ -1692,7 +1681,6 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .g-lane { position: relative; }
 .g-lane .cover.hero img { height: 260px; }
 .g-count { position: absolute; left: 12px; top: 28px; padding: 3px 9px; border-radius: 11px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.g-add { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; margin-top: 6px; color: var(--accent-ink); font-size: 15px; font-weight: 500; }
 
 .transit-sec .tr-sub { margin-top: 2px; font-size: 13px; color: var(--ink-3); }
 .tr-list { margin-top: 8px; }
@@ -1703,24 +1691,30 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .tr-list .lead.tr-fl .flg-l { width: 28px; height: 19px; }
 .tr-list .chev { color: var(--ink-3); display: inline-flex; }
 
-/* v208 V1: «Европа» — как название страны в карточке (28 px, 700), счёт справа по базовой линии: «22» 20 px, «из 58» 13 px */
-.cont-sec .cont-head { margin: 30px 2px 10px; }
+/* v208 V1: «Европа» — крупно, счёт справа по базовой линии: «22» 20 px, «из 58» 13 px.
+   v211: единственное правило заголовка части света (было пять поверх друг друга); 24/700 — ступенью тише названия страны (32) */
+.cont-sec .cont-head { margin: 30px 0 10px; }
 .cont-sec:first-child .cont-head { margin-top: 10px; }
-.cont-sec .cont-top .t, .cont-head .t { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.cont-head .t { margin: 0; font-family: var(--ui); font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; }
+/* v211 (Роман): тонкая линия-прогресс под «Европа 23 из 58»: доля посещённых — акцент, остальное — тихая дорожка */
+.cont-bar { position: relative; height: 3px; margin-top: 8px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.cont-bar .cb-f { position: absolute; inset: 0; border-radius: 2px; background: var(--accent-ink); transform-origin: 0 50%; }
 
 .city-country { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; margin: 0 0 2px; font-size: 15px; color: var(--ink-2); }
 .city-country .flg-l { width: 22px; height: 15px; }
 .city-head .city-year .y { white-space: nowrap; }
 .country-card .c-empty { margin: 0 2px 10px; font-size: 14px; color: var(--ink-3); }
 
-/* v208 K2: дата-бейдж 28 px на месте значка Настроек (с 14 px), месяц над годом; без даты — «+» в акценте */
-.tile-k2 .ct-date { width: 28px; height: 32px; border-radius: 7px; background: var(--night-3); flex-direction: column; gap: 0; line-height: 1; box-shadow: inset 0 0 0 1px var(--line); }
-.tile-k2 .ct-date .m { font-size: 8.5px; font-weight: 600; color: var(--accent-ink); letter-spacing: .02em; }
-.tile-k2 .ct-date b { font-family: var(--display); font-size: 14px; font-weight: 700; margin-top: 2px; color: var(--ink); }
+/* v208 K2: дата-бейдж на месте значка Настроек (с 14 px), месяц над годом; без даты — «+» в акценте.
+   v211 (Роман): крупнее и акцентом #AB83FF — месяц 11 px с точкой («сент.»), год 16 px; без месяца — только год */
+.tile-k2 .ct-date { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-soft); flex-direction: column; gap: 0; line-height: 1; color: var(--accent-ink); }
+.tile-k2 .ct-date .m { font-size: 11px; font-weight: 700; letter-spacing: 0; }
+.tile-k2 .ct-date b { font-family: var(--display); font-size: 16px; font-weight: 800; margin-top: 2px; color: var(--accent-ink); font-variant-numeric: lining-nums; }
+.tile-k2 .ct-date.yo b { font-size: 17px; margin: 0; }
 .tile-k2 .ct-date.none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent-soft); color: var(--accent-ink); }
 .tile-k2 .ct-ico { color: var(--ink-3); }
 /* v208: лента превью у города с фото — с отступа текста (54 px), 4 превью, на последнем «+N» */
-.ct-strip { display: flex; gap: 6px; padding: 0 16px 12px 54px; margin-top: -4px; }
+.ct-strip { display: flex; gap: 6px; padding: 0 16px 12px 64px; margin-top: -4px; }
 .ct-strip .ph { position: relative; width: 52px; height: 52px; border-radius: 9px; overflow: hidden; flex: none; padding: 0; }
 .ct-strip img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid rgba(255,255,255,.1); outline-offset: -1px; border-radius: 9px; }
 .ct-strip .mn { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); color: #fff; font-size: 15px; font-weight: 600; }
@@ -1749,25 +1743,31 @@ body.pg-anim #topbar { transition: opacity .3s var(--ease), translate 420ms cubi
 body.pg-anim #sheet { transition: opacity .28s var(--ease), visibility 0s, translate 420ms cubic-bezier(.32, .72, 0, 1); }
 body.pg-on:not(.aiming) #earth, body.pg-on:not(.aiming) #globe, body.pg-on:not(.aiming) #topbar, body.pg-on:not(.aiming) #mapctl, body.pg-on:not(.aiming) #sheet { visibility: hidden; }
 body.aiming #pages { visibility: hidden; }
+/* v211 (Роман, п.6): касание флага — шторка уходит вниз и тает, виден полёт шара к стране, потом въезжает страница */
+body.pg-fly #sheet { opacity: 0; translate: var(--pg-bx, 0px) 72px; transition: opacity .3s var(--ease), translate .45s cubic-bezier(.32, .72, 0, 1); pointer-events: none; }
+body.pg-fly #mapctl { opacity: 0; transition: opacity .3s var(--ease); }
+.pg h1:focus { outline: none; }
 
 /* навигация: стеклянная пилюля «‹ Страны» / «‹ 🇦🇲 Армения» (на карте читается); прокрутили — тёмная полоса, по центру флаг и название */
 .pg-nav { position: absolute; left: 0; right: 0; top: 0; z-index: 20; height: calc(var(--sat) + 60px); padding: var(--sat) 12px 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
-.pg-nav::before { content: ''; position: absolute; inset: 0; background: rgba(4,5,8,.86); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 1px 0 var(--line); opacity: 0; transition: opacity .2s; }
+.pg-nav::before { content: ''; position: absolute; inset: 0; background: rgba(4,5,8,.93); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 1px 0 var(--line); opacity: 0; transition: opacity .2s; }
 html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--night-0) 88%, transparent); }
 .pg-nav.solid::before { opacity: 1; }
 .pg-nav > * { position: relative; pointer-events: auto; }
-.pg-back, .pg-more { height: 38px; min-width: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 14px 0 7px; border-radius: 19px; color: #fff; font-size: 15px; font-weight: 600;
+.pg-back { height: 38px; min-width: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 14px 0 7px; border-radius: 19px; color: #fff; font-size: 15px; font-weight: 600;
   background: rgba(22,24,30,.58); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.25); transition: transform .12s var(--ease); }
-.pg-back::after, .pg-more::after { content: ''; position: absolute; inset: -4px; }
-.pg-back:active, .pg-more:active { transform: scale(.94); }
+.pg-back::after { content: ''; position: absolute; inset: -4px; }
+.pg-back:active { transform: scale(.94); }
 .pg-back .ic { display: inline-flex; margin-right: -2px; }
 .pg-back > span:last-child { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-back .flg-s { width: 18px; height: 12px; border-radius: 2px; }
-.pg-more { padding: 0; width: 38px; }
-.pg-nav.solid .pg-back, .pg-nav.solid .pg-more { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--accent-ink); }
-.pg-ttl { position: absolute; left: 50%; top: calc(var(--sat) + 30px); transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; max-width: 46%; font-weight: 700; font-size: 16px; color: var(--ink); white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none !important; }
+.pg-nav.solid .pg-back { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--accent-ink); }
+.pg-ttl { position: absolute; left: 50%; top: calc(var(--sat) + 30px); transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 112px); font-weight: 700; font-size: 16px; color: var(--ink); white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none !important; }
 .pg-ttl > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .pg-nav.solid .pg-ttl { opacity: 1; }
+/* v211: тесно (320) — у «‹» в полосе одна стрелка, заголовок не налезает */
+.pg-nav.solid.compact .pg-back > :not(.ic) { display: none; }
+.pg-nav.solid.compact .pg-back { padding: 0; width: 44px; }
 
 /* карта страны: снимок Земли + контур, точки-города */
 .pc-map { position: relative; overflow: hidden; background: #0B1220; }
@@ -1782,12 +1782,21 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .pc-dot:active::before { transform: scale(1.35); }
 .pc-dot .lb { position: absolute; top: 50%; left: 36px; transform: translateY(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; color: #fff; pointer-events: none; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 1px 6px rgba(0,0,0,.8); }
 .pc-dot .lb.l { left: auto; right: 36px; }
+.pc-dot .lb.t, .pc-dot .lb.b { left: 50%; transform: translate(-50%, -50%); top: calc(50% - 22px); }
+.pc-dot .lb.b { top: calc(50% + 22px); }
+/* v211: карликовая страна (Ватикан, Монако, Макао) — светлое кольцо-ореол вокруг точки страны */
+.pc-dot.lbd { z-index: 3; }   /* подписанная точка — над соседними, её подпись не закрывают */
+.pc-dot.home { z-index: 4; }
+.pc-halo { position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; pointer-events: none; z-index: 1;
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.92), 0 0 14px color-mix(in srgb, var(--accent-ink) 70%, transparent); background: color-mix(in srgb, var(--accent-ink) 14%, transparent); }
 
 /* шапка страны */
-.pc-head { position: relative; z-index: 3; margin-top: -64px; padding: 0 2px; }
+.pc-head { position: relative; z-index: 3; margin-top: -64px; padding: 0; }
 .pc-fl { display: flex; align-items: center; gap: 12px; }
 .pc-fl .flg-l { width: 42px; height: 28px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 4px 12px rgba(0,0,0,.4); }
-.pc-head h1, .py-head h1 { margin: 0; min-width: 0; font-family: var(--display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; color: var(--lived); overflow-wrap: normal; }
+.pc-head h1, .py-head h1 { margin: 0; min-width: 0; font-family: var(--display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; color: var(--lived); overflow-wrap: anywhere; }
+.py-rename { display: inline; padding: 0; margin: 0; font: inherit; color: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; }
+.py-rename:active { opacity: .7; }
 .pc-head .pc-yr { margin-top: 8px; font-size: 16px; font-weight: 550; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
 .pc-head .pc-facts { margin: 2px 0 0; font-size: 14px; color: var(--ink-3); }
 .pc-head .pc-facts b { color: var(--ink-2); font-weight: 650; }
@@ -1811,9 +1820,15 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .py-head { padding-top: calc(var(--sat) + 68px); }
 .py-head .city-country { min-height: 30px; margin: 0; font-size: 14px; font-weight: 600; }
 .py-head .city-country .flg-s { width: 20px; height: 13px; border-radius: 2px; }
-.py-head h1 { font-size: 34px; line-height: 40px; margin-top: 2px; }
+.py-head h1 { margin-top: 2px; }
+.py-head .py-home { margin: 10px 0 0; height: 34px; }
 .py-dates { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.dch { height: 34px; padding: 0 13px; border-radius: 17px; background: var(--night-3); color: var(--ink); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+.dch { position: relative; height: 34px; padding: 0 13px; border-radius: 17px; background: var(--night-3); color: var(--ink); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+/* v211: зоны касания ≥ 44 px — вид прежний, область касания шире */
+.dch::after, .home-badge::after, .city-country::after { content: ''; position: absolute; inset: -5px -2px; }
+.dch.add::after { inset: -5px; }
+.home-badge, .city-country { position: relative; }
+.city-country::after { inset: -7px -4px; }
 .dch:active { transform: scale(.95); }
 .dch.add { width: 34px; padding: 0; justify-content: center; color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
 .py-head .dch.ask { height: 38px; margin: 0; padding: 0 14px 0 12px; border-radius: 19px; background: var(--accent-soft); color: var(--accent-ink); font-size: 15px; box-shadow: none; }
@@ -1824,7 +1839,7 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .sugg:active { background: var(--night-3); }
 .py-head .city-meta { margin-top: 10px; color: var(--ink-3); }
 .py-head .city-meta b { color: var(--ink-2); font-weight: 650; }
-.pg-city-in .g-lane { margin-top: 16px; }
+.pg-city-in .g-lane { margin-top: 0; }
 .pg-city-in .g-lane .cover.hero { margin-top: 0; }
 .pg-city-in .g-count { top: 12px; left: 28px; }
 .py-phempty { flex-direction: column; gap: 6px; height: 210px; margin: 16px 0 0; border: 0; border-radius: 22px; text-align: center; color: var(--ink-2);
@@ -1835,7 +1850,7 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .py-note { align-items: flex-start; padding-top: 14px; padding-bottom: 14px; margin-top: 0; }
 .py-note .lead { color: var(--accent-ink); margin-top: 1px; }
 .py-note .main { padding: 0; }
-.py-note .t { white-space: normal; line-height: 22px; }
+.py-note .t { white-space: normal; line-height: 22px; overflow-wrap: anywhere; }
 .py-note textarea { display: block; width: 100%; min-height: 66px; resize: none; border: 0; outline: 0; padding: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 22px; }
 .py-tips { margin-top: 12px; }
 
@@ -1850,12 +1865,17 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .dp2-yrs button { flex: none; height: 44px; padding: 0 16px; }
 .dp2-mons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .dp2-mons button { height: 48px; }
-.dp2-yrs button.on, .dp2-mons button.on { background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
+/* v211: выбранное — светлой плашкой (главная кнопка — одна: «Сохранить»), будущие месяцы — недоступны */
+.dp2-yrs button.on, .dp2-mons button.on { background: #E9ECF2; color: #0B0C10; box-shadow: none; }
+.dp2-mons button:disabled { opacity: .3; }
 .dp2-yrs button:active, .dp2-mons button:active { transform: scale(.95); }
 .dp2-row { display: flex; gap: 8px; margin-top: 16px; }
 .dp2-row .btn { flex: 1; margin: 0; height: 48px; border-radius: 24px; }
-.dp2-row .dp2-nomonth { background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
-.dp2-del { display: block; margin: 12px auto 0; padding: 8px; color: var(--danger); font-size: 15px; font-weight: 600; }
-@media (max-width: 359px) { .dp2-mons button { height: 44px; } .pc-head h1 { font-size: 28px; line-height: 34px; } .py-head h1 { font-size: 30px; line-height: 36px; } }
+.dp2-row .dp2-save { background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
+.dp2-row .dp2-save:disabled { opacity: .4; }
+.dp2-nomonth { display: block; min-height: 44px; margin: 8px auto 0; padding: 0 12px; color: var(--ink-2); font-size: 15px; font-weight: 500; }
+.dp2-del { display: block; min-height: 44px; margin: 0 auto; padding: 0 12px; color: var(--danger); font-size: 15px; font-weight: 600; }
+.dp2-only { margin: 4px 8px 0; text-align: center; font-size: 13px; color: var(--ink-3); }
+@media (max-width: 359px) { .dp2-mons button { height: 44px; } .pc-head h1, .py-head h1 { font-size: 28px; line-height: 34px; } }
 @media (prefers-reduced-motion: reduce) { .pg, .pg-dim, #pg-basedim, .pg-nav::before, .pg-ttl { transition: none !important; } }
 html body.pg-open #edge { background-color: var(--night-0); }   /* v209: строка часов над страницей — цвет страницы (как у «Настроек») */

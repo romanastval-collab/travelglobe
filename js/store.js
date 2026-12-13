@@ -234,10 +234,11 @@ export class Store {
     for (const [k, v] of Object.entries(this.opts.capitals || {})) { if (!Array.isArray(v) || v.length !== 2) continue; const dd = distanceKm({ lat: v[0], lon: v[1] }, pt); if (dd < cd) { cd = dd; iso = k; } }
     return this.byIso.has(iso) ? iso : '';
   }
-  save() {
+  // v211: quiet — без оповещения (заметка по ходу набора: страница под пальцем не перестраивается)
+  save(quiet = false) {
     if (this.readOnly) { dispatchEvent(new CustomEvent('world-error', { detail: 'Изменение не сохранено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Настройках или освободите место и откройте World снова' })); this.emit(); return; }
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в Настройках' })); }
-    this.emit();
+    if (!quiet) this.emit();
   }
   onChange(f) { this.listeners.add(f); }
   emit() { for (const f of this.listeners) f(); }
@@ -339,7 +340,7 @@ export class Store {
     if (ts.some(t => t.m)) x.trips = ts; else delete x.trips;   // только годы — прежний формат
     this.save();
   }
-  setCityNote(id, name, note) { const x = this.city(id, name); if (x) { x.note = note || undefined; this.save(); } }
+  setCityNote(id, name, note, quiet = false) { const x = this.city(id, name); if (x) { x.note = note || undefined; this.save(quiet); } }
   renameCity(id, name, newName) { const x = this.city(id, name); if (x) { x.name = newName; this.save(); } }
   // места удалённого города остаются в стране «без города» — без ссылки на несуществующий город
   deleteCity(id, name) { const c = this.country(id); if (c) { c.cities = c.cities.filter(x => x.name !== name); for (const p of c.places) if (p.city === name) p.city = undefined; this.save(); } }
