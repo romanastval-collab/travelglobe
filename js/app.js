@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '221';
+const VERSION = '222';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -252,8 +252,12 @@ async function boot() {
     globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) }); }
   globe.lo = prepareRings(lo);
   store.opts.countryAt = (lon, lat) => globe.countryAt(((lon + 540) % 360) - 180, Math.max(-89.9, Math.min(89.9, lat)));   // v158
-  globe.drawArcs = (ctx) => { drawWishArcs(ctx); drawPathRoutes(ctx); };   // v65: + маршруты «Пути»
-  globe.drawOver = drawPathFlags;   // v118: флаги года «Пути» — поверх пинов
+  // v221: дуги, пины и флажки гаснут на время полёта «флаг → страница страны» и обратно (MK, marksStep): между 0 и 1 они рисуются
+  // на отдельном слое и кладутся с прозрачностью (свои globalAlpha пинов не ломаются), при 0 — не рисуются вовсе
+  const pins0 = globe.drawPins.bind(globe);
+  globe.drawArcs = (ctx) => { const c = marksBegin(ctx); if (c) { drawWishArcs(c); drawPathRoutes(c); } };   // v65: + маршруты «Пути»
+  globe.drawPins = (ctx) => { if (MK.ctx) pins0(MK.ctx); else globe._drawnPins = []; };
+  globe.drawOver = (ctx) => { if (MK.ctx) drawPathFlags(MK.ctx); marksEnd(ctx); };   // v118: флаги года «Пути» — поверх пинов
   setupEarth();
   setupSheet();
   layout();
@@ -266,7 +270,7 @@ async function boot() {
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pageCam, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get pathRoutes() { return pathRoutes; }, sheet };
+  window._dbg = { globe, store, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get pathRoutes() { return pathRoutes; }, sheet };
   try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   requestAnimationFrame(loop);
@@ -1652,6 +1656,13 @@ function drawMask() {
 }
 
 let anim = null, inertia = null, spin = null, lastT = 0;
+// v219: центр шара, сдвинутый к кадру карты страницы страны, и отрезки полёта «шар ↔ карта» (см. pgFlyIn)
+let gOff = null;
+// v221 (разбор d1): поворот ведёт, зум догоняет — страна не «проскакивает» мимо (у Армении не видно Аравии, см. pgStep);
+// подъём центра шара к кадру карты — вторая половина, лист страницы проявляется вместе с ним (CSS pg-mi), всё на месте к PG_FLY_MAP
+// Центр шара идёт по плавной кривой через середину экрана (cm): страна приближается посередине (a: отрезок m0), затем, не
+// останавливаясь, едет вверх в кадр карты (b: отрезок m) — отрезки перекрываются, остановки в середине нет. Назад — зеркально
+const PGF = { in: { r: [0, 0.55], z: [0.02, 0.86], m0: [0, 0.5], m: [0.34, 1] }, out: { r: [0.12, 1], z: [0, 0.92], m0: [0, 0.55], m: [0.4, 1] } };
 // v46: шторку смахнули вниз до конца — глобус делает оборот и плавно останавливается.
 // v59 (решение Романа, вариант Б): крутим только от БЫСТРОГО смахивания и с силой по скорости пальца:
 // скорость у отпускания > 1,2 px/мс → от 0,3 до 2 оборотов за 1,2–1,8 с; медленно стянули — вращения нет.
@@ -1686,6 +1697,7 @@ const GA = true;
 let spinA = 0, pendingDrop = null;
 function loop(t) {
   const dt = Math.min(50, t - (lastT || t)); lastT = t;
+  if (pgJobs.length) pgJobsStep();   // v222: снимок Земли и линии карты страницы — вне кадра тапа (pgMap)
   // v74: открыт Профиль — глобус скрыт и не рисуется (батарея); при возврате кадр рисуется заново (setScreen)
   // v131: «Оформление» из Настроек — над живым глобусом: кадры рисуются (раньше здесь стоял старый кадр — «огромный и обрезанный»)
   if (ui.tab === 'profile' && !introRunning && !aim && !lookUI.root) { requestAnimationFrame(loop); return; }
@@ -1703,7 +1715,9 @@ function loop(t) {
     globe.lon0 = spin.from + spin.total * e; globe.dirty = true;
     if (p >= 1) { spin = null; globe.interacting = false; }
   } else if (anim) {
-    const p = Math.max(0, Math.min(1, (t - anim.t0) / anim.dur)), e = anim.bump ? eInOut(p) : (anim.ease || eCam)(p);   // v158: «нырок» — симметрично (вверх-через-вниз), остальное — сразу в путь
+    const p = Math.max(0, Math.min(1, (t - anim.t0) / anim.dur));
+    if (anim.pg) pgStep(p); else {
+    const e = anim.bump ? eInOut(p) : (anim.ease || eCam)(p);   // v158: «нырок» — симметрично (вверх-через-вниз), остальное — сразу в путь
     // дальний перелёт с приближенной карты: сначала отдаляемся, поворачиваем на «высоте», потом приближаемся
     const em = anim.bump ? Math.max(0, Math.min(1, (e - 0.18) / 0.64)) : e;
     // v217 (Сейшелы): сильное приближение — поворот опережает зум так, чтобы остаток пути на экране (угол × радиус шара) убывал
@@ -1715,6 +1729,7 @@ function loop(t) {
       const h = p < 0.5 ? p * 2 : p * 2 - 1, sh = h * h * (3 - 2 * h);
       globe.k = Math.exp(p < 0.5 ? Math.log(anim.k[0]) + (Math.log(anim.km) - Math.log(anim.k[0])) * sh : Math.log(anim.km) + (Math.log(anim.k[1]) - Math.log(anim.km)) * sh);
     } else globe.k = Math.exp(Math.log(anim.k[0]) + (Math.log(anim.k[1]) - Math.log(anim.k[0])) * e);
+    }
     globe.dirty = true;
     globe.interacting = p < 1;
     if (p >= 1) { anim = null; globe.interacting = false; }
@@ -1731,6 +1746,7 @@ function loop(t) {
   if (pathRoutes.busy && t < pathRoutes.busy) globe.dirty = true;   // v65: дуги «Пути» растут или гаснут
   if (pathFlagsBusy) globe.dirty = true;   // v118: флаг года вырастает
   if (sheet.animating) stepSheet(t);
+  marksStep(dt);   // v221: дуги и пины гаснут на время полёта «флаг ↔ страница»
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
   const moving = introRunning || !!spin || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0;
   if (moving) { globe.moving = true; loop.still = 0; }
@@ -1783,12 +1799,91 @@ function flyTo(lon, lat, k, dur, ease) {
   const out = Math.log(globe.k) - Math.log(kMid);   // v158: «нырок» — только если камере правда нужно отдалиться (с обзора k=1 — нет)
   const bump = far > 0.12 && out > 0.1 ? Math.max(0, (Math.log(globe.k) + Math.log(k)) / 2 - Math.log(kMid)) : 0;
   spin = null;
+  const prev = anim;
   anim = {
     // «уменьшение движения»: камера переходит сразу, без полёта
     t0: Math.max(performance.now(), PG.holdCam || 0), dur: rm() ? 1 : dur || (bump > 0.05 ? Math.min(1600, 700 + far * 250 + 250 * Math.min(2.5, bump)) : Math.min(1100, 600 + far * 250)),
     lon: [globe.lon0], dlon, lat: [globe.lat0, clampLat(lat)], k: [globe.k, k], bump: bump > 0.05 ? bump : 0, km: kMid, ease: ease || null,
     zin: !(bump > 0.05) && k > globe.k * 1.5,
   };
+  // v219: шар сдвинут к кадру карты страницы — любой полёт сначала опускает его на место (см. PGF.out)
+  // v222: «назад» посреди полёта туда (‹, смахивание, вкладка, второй тап) — разворот с текущего места шара, сразу и не дольше пройденного
+  if (gOff) {
+    const rev = !!(prev && prev.pg && prev.pg.ph === PGF.in), now = performance.now();
+    anim.pg = { ph: PGF.out, c0: [gOff.cx, gOff.cy], c1: () => { const l = globeLayout(sheet.y); return [l.cx, l.cy]; } }; pgPath(anim.pg, lon, lat, k, false); anim.bump = 0;
+    if (rev) anim.t0 = now;
+    if (!dur && !rm()) anim.dur = rev ? pgRevDur(prev, now) : PG_BACK;
+  }
+}
+// v221: путь камеры полёта «шар ↔ карта»: по большому кругу (прямо в страну, без «пролёта» соседей); поворот больше 90° — лёгкое
+// отдаление и приближение по дуге (B, лог. зума). D — «экранная длина» остатка пути у дальнего конца (радиус × h(угол)), см. pgStep
+const hArc = (a) => a <= Math.PI / 2 ? Math.sin(a) : 2 - Math.sin(a);   // 0…2, монотонно на 0…π (за горизонтом — «развёрнутый» край)
+const hArcInv = (y) => y <= 1 ? Math.asin(Math.max(0, y)) : Math.PI - Math.asin(Math.max(0, 2 - y));
+function pgPath(G, lon, lat, k, inward) {
+  const v0 = toVec(globe.lon0, globe.lat0), v1 = toVec(lon, lat);
+  const Th = Math.acos(Math.max(-1, Math.min(1, v0[0] * v1[0] + v0[1] * v1[1] + v0[2] * v1[2])));
+  const Rfar = globe.baseR * (inward ? globe.k : k);
+  Object.assign(G, { v0, v1, Th, inward, D: Rfar * hArc(Th), B: Th > Math.PI / 2 ? Math.log(1 + 0.4 * Math.min(1, (Th - Math.PI / 2) / (Math.PI / 2))) : 0 });
+}
+function slerpLL(a, b, Th, f) {
+  if (Th < 1e-6) return [norm180(Math.atan2(b[1], b[0]) * 180 / Math.PI), Math.asin(Math.max(-1, Math.min(1, b[2]))) * 180 / Math.PI];
+  const s = Math.sin(Th), wa = Math.sin((1 - f) * Th) / s, wb = Math.sin(f * Th) / s;
+  const x = a[0] * wa + b[0] * wb, y = a[1] * wa + b[1] * wb, z = a[2] * wa + b[2] * wb, L = Math.hypot(x, y, z) || 1;
+  return [Math.atan2(y, x) * 180 / Math.PI, Math.asin(Math.max(-1, Math.min(1, z / L))) * 180 / Math.PI];
+}
+// v219: шаг полёта «шар ↔ карта страницы» (anim.pg): поворот, приближение и место центра шара — каждое на своём отрезке времени.
+// v221: поворот по большому кругу, и остаток пути на экране (радиус шара × h(угол до страны)) только убывает: пока зум растёт,
+// поворот обязан опережать его — страна всё время на экране и подходит к своему месту, а не «проезжает» соседей. Назад — зеркально:
+// страна уходит от центра не быстрее, чем шар отдаляется
+function pgStep(p) {
+  const G = anim.pg, ph = G.ph, seg = (a) => Math.max(0, Math.min(1, (p - a[0]) / (a[1] - a[0])));
+  const sz = seg(ph.z), ez = eInOut(sz), em = eInOut(seg(ph.m)), er = eInOut(seg(ph.r));
+  const k1 = G.R1 ? G.R1 / globe.baseR : anim.k[1];   // туда — ровно радиус карты, даже если раскладка шара поменялась
+  const bump = G.B ? G.B * Math.pow(Math.sin(Math.PI * sz), 2) : 0;
+  globe.k = Math.exp(Math.log(anim.k[0]) + (Math.log(k1) - Math.log(anim.k[0])) * ez - bump);
+  const R = globe.baseR * globe.k, Th = G.Th || 0;
+  let f = 1;
+  if (Th > 1e-6) {
+    const left = G.inward ? 1 - er : er;   // доля пути между камерой и «ближним» концом (страной)
+    const a = Math.min(Th * left, hArcInv(Math.min(2, G.D * left / R)));
+    f = G.inward ? 1 - a / Th : a / Th;
+  }
+  if (p >= 1) f = 1;
+  const [lo, la] = slerpLL(G.v0, G.v1, Th, f);
+  globe.lon0 = lo; globe.lat0 = la;
+  const c1 = G.c1(), cm = G.cm || (G.cm = [innerWidth / 2, appH() * 0.42]), am = eInOut(seg(ph.m0));
+  gOff = p >= 1 && ph === PGF.out ? null : { cx: G.c0[0] + (cm[0] - G.c0[0]) * am + (c1[0] - cm[0]) * em, cy: G.c0[1] + (cm[1] - G.c0[1]) * am + (c1[1] - cm[1]) * em };
+  if (gOff) { globe.cx = gOff.cx; globe.cy = gOff.cy; } else applyGlobeLayout();
+  G.mk = ph === PGF.out && p > 1 - 220 / anim.dur ? 1 : 0;   // назад: дуги и пины возвращаются на последних ~200 мс полёта
+}
+// v221: дуги, пины и флажки на время полёта «флаг ↔ страница» (MK.a: 0 — нет, 1 — как обычно; ~200 мс на переход) и кольцо-ореол
+// мелкой страны (MK.halo — то же, что .pc-halo на карте страницы): видно уже в полёте, гаснет вместе с возвратом пинов
+const MK = { a: 1, ctx: null, L: null, halo: null };
+function marksStep(dt) {
+  const want = anim && anim.pg ? anim.pg.mk : gOff ? 0 : 1;
+  const a = rm() ? want : want > MK.a ? Math.min(want, MK.a + dt / 200) : Math.max(want, MK.a - dt / 180);
+  if (a !== MK.a) { MK.a = a; globe.dirty = true; }
+  if (MK.a >= 1 && MK.halo && !gOff && !(anim && anim.pg)) { MK.halo = null; globe.dirty = true; }
+}
+function marksBegin(ctx) {
+  if (MK.a <= 0.004) return (MK.ctx = null);
+  if (MK.a >= 0.996) return (MK.ctx = ctx);
+  const cv = globe.canvas, L = MK.L || (MK.L = document.createElement('canvas'));
+  if (L.width !== cv.width || L.height !== cv.height) { L.width = cv.width; L.height = cv.height; }
+  const c = L.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, L.width, L.height); c.setTransform(globe.dpr, 0, 0, globe.dpr, 0, 0);
+  return (MK.ctx = c);
+}
+function marksEnd(ctx) {
+  if (MK.ctx && MK.ctx !== ctx) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = MK.a; ctx.drawImage(MK.L, 0, 0); ctx.restore(); }
+  MK.ctx = null;
+  const H = MK.halo, ha = H ? 1 - MK.a : 0;
+  if (ha <= 0.004 || globe.flat) return;
+  const q = globe.view(H.v[0], H.v[1], H.v[2]); if (q[2] <= 0) return;
+  const x = globe.cx + globe.R * q[0], y = globe.cy - globe.R * q[1];
+  ctx.save(); ctx.globalAlpha = ha;
+  ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.shadowColor = rgba(H.c, 0.7); ctx.shadowBlur = 14; ctx.fillStyle = rgba(H.c, 0.14); ctx.fill();
+  ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(x, y, 25.25, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
 }
 function availHalf() { const l = globeLayout(sheet.snaps.mid); return Math.min(innerWidth, l.avail) * 0.36; }
 function flyToCountry(id, dur, ease) {
@@ -2416,9 +2511,11 @@ function select(id, city = null) {
   renderSheet();
   if (id) {   // v209: страница едет поверх — шторка и прокрутка списка под ней не меняются
     // v211 (Роман): открыли из списка — полёт виден целиком, страница въезжает следом (renderPages, PG_FLY). v213: 1050 мс, мягкое торможение
-    const dur = fresh && !rm() ? PG_FLY : undefined, ease = dur ? eFly : undefined;
+    const dur = fresh && !rm() ? (city ? PG_FLY : PG_FLY_MAP) : undefined, ease = dur ? eFly : undefined;
     if (city) { const x = store.city(id, city); if (x) flyToCity(x, dur, ease); }
-    else if (dur) { const pc = pgCam(store.country(id)); flyTo(pc.lon, pc.lat, pc.k, dur, ease); }   // v215: к кадру карты страницы (v217: pgCam — вид перехода)
+    else if (dur) pgFlyIn(store.country(id), dur);   // v219: шар летит и сам становится картой страницы (pgFlyIn)
+    // v222: «уменьшение движения» — страница проявляется кроссфейдом (~180 мс), шар встаёт к стране уже под ней, без видимого скачка
+    else if (changed && fresh && rm() && !city) setTimeout(() => { if (ui.selected === id) flyToCountry(id); }, 200);
     else if (changed) flyToCountry(id, dur, ease);
   }
 }
@@ -2543,7 +2640,7 @@ function globeLayout(v) {
 let introLayout = null;     // на заставке глобус большой и низко, как горизонт
 function applyGlobeLayout() {
   const l = introLayout || globeLayout(sheet.y);
-  globe.resize(innerWidth, appH(), l.cx, l.cy, l.baseR);
+  globe.resize(innerWidth, appH(), gOff && !introLayout ? gOff.cx : l.cx, gOff && !introLayout ? gOff.cy : l.cy, l.baseR);   // v219: шар под страницей страны — в кадре её карты
   if (earth) earth.resize(innerWidth, appH(), globe.dpr);
 }
 function setSheetY(y) {
@@ -3956,37 +4053,98 @@ function prepCanvas(cv, w, hh) {
   cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); cv.style.width = w + 'px'; cv.style.height = hh + 'px';
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g;
 }
-function drawMapTex(cv, P, img) {
+// v219: карта страницы — вид шара сверху на страну (ортографическая проекция того же глобуса, см. pgMapProj). Снимок Земли — кадр
+// самого WebGL-шара в камере карты (earthShot): та же текстура, тот же свет, тот же ореол — в конце полёта карта и шар совпадают
+// до пикселя. Нет WebGL (или «Схема») — тот же вид, посчитанный по снимку «Голубой мрамор» на процессоре
+function drawMapTex(cv, P, img, restore = true) {
   const w = P.w, hh = P.h, g = prepCanvas(cv, w, hh);
-  g.fillStyle = '#0B1426'; g.fillRect(0, 0, w, hh);
-  if (!img || !img.naturalWidth) return;
-  const TW = img.naturalWidth, TH = img.naturalHeight;
-  const lonL = P.lon0 - P.ox / (P.kx * P.s), lonR = lonL + w / (P.kx * P.s), latT = P.lat0 + P.oy / P.s, latB = latT - hh / P.s;
-  const top = Math.min(90, latT), bot = Math.max(-90, latB);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  for (let k = Math.floor((lonL + 180) / 360); k <= Math.floor((lonR + 180) / 360); k++) {
-    const a = Math.max(lonL, -180 + 360 * k), b = Math.min(lonR, 180 + 360 * k); if (b <= a) continue;
-    g.drawImage(img, (a - 360 * k + 180) / 360 * TW, (90 - top) / 180 * TH, (b - a) / 360 * TW, (top - bot) / 180 * TH,
-      (a - lonL) * P.kx * P.s, (latT - top) * P.s, (b - a) * P.kx * P.s, (top - bot) * P.s);
-  }
-  // сильное приближение (маленькие страны): снимок мягко размыт, чтобы не было «квадратиков»; чёткость даёт контур
-  const texel = P.s * P.kx * 360 / TW, bl = Math.max(0, Math.min(7, texel * 0.45 - 0.5));
-  cv.style.filter = bl > 0.3 ? `blur(${bl.toFixed(1)}px) saturate(.9)` : ''; cv.style.transform = bl > 0.3 ? 'scale(1.04)' : '';
+  const sky = g.createLinearGradient(0, 0, 0, hh); sky.addColorStop(0, '#080A10'); sky.addColorStop(1, '#05060A');
+  g.fillStyle = sky; g.fillRect(0, 0, w, hh);
+  cv.style.filter = ''; cv.style.transform = '';
+  if (earthShot(g, P, restore)) return true;
+  if (img && img.naturalWidth) orthoCPU(g, P, img);
+  return false;
 }
-function drawMapLines(cv, c, P) {
-  const w = P.w, hh = P.h, g = prepCanvas(cv, w, hh), src = globe.hi || globe.lo;
-  const lonL = P.lon0 - P.ox / (P.kx * P.s), lonR = lonL + w / (P.kx * P.s), latT = P.lat0 + P.oy / P.s, latB = latT - hh / P.s;
+// v222 (разработчик): снимок Земли для карты — кеш по кадру WebGL-шара в камере карты (earth.frameKey: поворот, радиус, центр,
+// текстуры, режим) и размеру карты. Повторное открытие той же страны — без рисования Земли. Новый снимок при полёте «флаг →
+// страница» не рисуется в кадре тапа: его делает очередь pgJobs на 2-м кадре полёта, видимый шар потом рисуется один раз (loop)
+const SHOT = new Map(), pgJobs = [];
+const pgShotCam = (P) => ({ lon0: P.lon0, lat0: P.lat0, R: P.R, cx: P.ox, cy: P.oy, plans: globe.plans || 0, flat: false });
+const shotKey = (P) => earth && earth.active && earth.canvas && earth.ok !== false ? earth.frameKey(pgShotCam(P)) + '|' + P.w + 'x' + P.h : null;
+function pgJob(n, run) { pgJobs.push({ n, run }); }
+function pgJobsStep() {
+  for (let i = 0; i < pgJobs.length; i++) {
+    const j = pgJobs[i]; if (--j.n > 0) continue;
+    pgJobs.splice(i, 1);
+    try { j.run(); } catch (e) { console.warn(e); }
+    return;   // не больше одной тяжёлой работы за кадр
+  }
+}
+function earthShot(g, P, restore = true) {
+  const key = shotKey(P); if (!key) return false;
+  let c = SHOT.get(key);
+  if (!c) {
+    const d = Math.min(devicePixelRatio || 1, 2), ed = earth.dpr || 1;
+    c = document.createElement('canvas'); c.width = Math.round(P.w * d); c.height = Math.round(P.h * d);
+    const cg = c.getContext('2d'); cg.setTransform(d, 0, 0, d, 0, 0);
+    try {
+      earth.draw(pgShotCam(P));
+      const sh = Math.min(P.h * ed, earth.canvas.height);
+      cg.drawImage(earth.canvas, 0, 0, P.w * ed, sh, 0, 0, P.w, sh / ed);
+    } catch { return false; } finally { earth.lastKey = null; if (restore) earth.draw(globe); else globe.dirty = true; }   // видимый шар — как был
+    // ореол атмосферы 2D-слоя глобуса (за краем диска) — как на шаре: у огромных стран край Земли виден на карте
+    const st = TH.night.atm;
+    if (st && st.length > 1 && P.R < 3 * Math.max(P.w, P.h)) {
+      const r1 = st[st.length - 1][0], gr = cg.createRadialGradient(P.ox, P.oy, P.R, P.ox, P.oy, P.R * r1);
+      for (const [r, cl, a] of st) gr.addColorStop((r - 1) / (r1 - 1), rgba(cl, a));
+      cg.save(); cg.beginPath(); cg.arc(P.ox, P.oy, P.R * r1, 0, 7); cg.moveTo(P.ox + P.R, P.oy); cg.arc(P.ox, P.oy, P.R, 2 * Math.PI, 0, true); cg.fillStyle = gr; cg.fill('evenodd'); cg.restore();
+    }
+    SHOT.set(key, c); while (SHOT.size > 2) SHOT.delete(SHOT.keys().next().value);
+  }
+  g.drawImage(c, 0, 0, P.w, P.h);
+  return true;
+}
+function orthoCPU(g, P, img) {
+  const w = Math.round(P.w), hh = Math.round(P.h), TW = 2048, TH2 = 1024;
+  const s = document.createElement('canvas'); s.width = TW; s.height = TH2;
+  const sg = s.getContext('2d', { willReadFrequently: true }); sg.drawImage(img, 0, 0, TW, TH2);
+  const src = sg.getImageData(0, 0, TW, TH2).data, o = document.createElement('canvas'); o.width = w; o.height = hh;
+  const og = o.getContext('2d'), out = og.createImageData(w, hh), od = out.data;
+  const D = Math.PI / 180, c0 = Math.cos(P.lon0 * D), s0 = Math.sin(P.lon0 * D), cp = Math.cos(P.lat0 * D), sp = Math.sin(P.lat0 * D);
+  for (let py = 0; py < hh; py++) for (let px = 0; px < w; px++) {
+    const x = (px + 0.5 - P.ox) / P.R, y = (P.oy - py - 0.5) / P.R, r2 = x * x + y * y; if (r2 > 1) continue;
+    const z = Math.sqrt(1 - r2), Z = cp * y + sp * z, Wv = -sp * y + cp * z, X = Wv * c0 - x * s0, Y = Wv * s0 + x * c0;
+    const u = Math.min(TW - 1, Math.floor((Math.atan2(Y, X) / (2 * Math.PI) + 0.5) * TW)), v = Math.min(TH2 - 1, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, Z))) / Math.PI) * TH2));
+    const i = (v * TW + u) * 4, j = (py * w + px) * 4, sh = 0.55 + 0.45 * z;
+    od[j] = src[i] * sh; od[j + 1] = src[i + 1] * sh; od[j + 2] = src[i + 2] * sh; od[j + 3] = 255;
+  }
+  og.putImageData(out, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(o, 0, 0, w, hh);
+}
+function drawMapLines(cv, c, P, vl) {
+  const w = P.w, hh = P.h, src = globe.hi || globe.lo;
+  let g = prepCanvas(cv, w, hh);
+  const D = Math.PI / 180, c0 = Math.cos(P.lon0 * D), s0 = Math.sin(P.lon0 * D), cp = Math.cos(P.lat0 * D), sp = Math.sin(P.lat0 * D);
+  const vd = toVec(P.lon0, P.lat0), R = P.R, ox = P.ox, oy = P.oy;
+  // точка за краем Земли — на край диска (соседи у горизонта не рвутся)
   const ring = (r) => {
-    const mid = (r.bbox[0] + r.bbox[2]) / 2, d = nearLon(mid, P.lon0) - mid;
-    if (r.bbox[2] + d < lonL - 1 || r.bbox[0] + d > lonR + 1 || r.bbox[3] < latB - 1 || r.bbox[1] > latT + 1) return false;
-    const f = r.flat, X = (lon) => P.ox + (lon + d - P.lon0) * P.kx * P.s, Y = (lat) => P.oy - (lat - P.lat0) * P.s;
-    g.moveTo(X(f[0]), Y(f[1])); for (let i = 2; i < f.length; i += 2) g.lineTo(X(f[i]), Y(f[i + 1])); g.closePath();
+    const cd = r.c[0] * vd[0] + r.c[1] * vd[1] + r.c[2] * vd[2]; if (cd < -Math.sin(Math.min(r.rad, Math.PI / 2))) return false;
+    const qc = P.view(r.c[0], r.c[1], r.c[2]), rr = R * Math.sin(Math.min(r.rad, Math.PI / 2)) + 2;
+    if (ox + R * qc[0] + rr < 0 || ox + R * qc[0] - rr > w || oy - R * qc[1] + rr < 0 || oy - R * qc[1] - rr > hh) return false;
+    const x = r.xyz;
+    for (let i = 0; i < r.n; i++) {
+      const X = x[3 * i], Y = x[3 * i + 1], Z = x[3 * i + 2], Wv = X * c0 + Y * s0;
+      let qx = Y * c0 - X * s0, qy = cp * Z - sp * Wv; const qz = sp * Z + cp * Wv;
+      if (qz < 0) { const L = Math.hypot(qx, qy) || 1; qx /= L; qy /= L; }
+      const px = ox + R * qx, py = oy - R * qy;
+      if (i) g.lineTo(px, py); else g.moveTo(px, py);
+    }
+    g.closePath();
     return true;
   };
-  g.fillStyle = 'rgba(6,8,16,.30)'; g.fillRect(0, 0, w, hh);
+  g.fillStyle = 'rgba(6,8,16,.14)'; g.fillRect(0, 0, w, hh);   // v219: легче (было .30) — карта почти не темнее шара, из которого проявляется
   if (!src) return;
   g.beginPath(); for (const [id, rs] of src) if (id !== c.id) for (const r of rs) ring(r);
-  g.fillStyle = 'rgba(4,6,12,.42)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 1; g.lineJoin = 'round'; g.stroke();
+  g.fillStyle = 'rgba(4,6,12,.24)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 1; g.lineJoin = 'round'; g.stroke();   // v222: .42 → .24, остальное даёт затемнение округи (vl)
   const own = src.get(c.id) || [];
   if (own.length) {
     const acc = (getComputedStyle(document.documentElement).getPropertyValue('--accent-ink') || '#AB83FF').trim() || '#AB83FF';
@@ -3994,6 +4152,23 @@ function drawMapLines(cv, c, P) {
     g.globalAlpha = 0.1; g.fillStyle = acc; g.fill(); g.globalAlpha = 1;
     g.save(); g.shadowColor = acc; g.shadowBlur = 12; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.7; g.stroke(); g.restore();
   }
+  // v222 (консилиум 221: из В4 — только финал): мир вокруг страны мягко притушен в ночь (вода и соседи, ~0,5), сама страна —
+  // героем; край выреза растушёван на 2–3 px (тень при destination-out), у карликов — вырезано кольцо ореола. Слой проявляется
+  // после того, как карта совпала с шаром (CSS pg-mi), поэтому на шаре во время полёта ни следа, ни «листа»
+  if (!vl) return;
+  const hl = pgHaloXY(c, P);
+  g = prepCanvas(vl, w, hh);
+  if (!own.length && !hl) return;
+  g.fillStyle = 'rgba(4,5,8,.5)'; g.fillRect(0, 0, w, hh);
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillStyle = '#000';
+  g.beginPath(); own.forEach(ring); if (hl) { g.moveTo(hl[0] + 26, hl[1]); g.arc(hl[0], hl[1], 26, 0, 7); }
+  g.fill(); g.restore();
+}
+// v211: карликовая страна (Ватикан, Монако, Макао): контур почти не виден (меньше 16 px) или его нет — место кольца-ореола на карте
+function pgHaloXY(c, P) {
+  const cd = countryDot(c); if (!cd || c.iso2 === 'AQ') return null;   // v218: у Антарктиды материка в контурах нет — ореол не нужен
+  const sz = cd.rs.reduce((m, r) => Math.max(m, (r.bbox[2] - r.bbox[0]) * P.kx * P.s, (r.bbox[3] - r.bbox[1]) * P.s), 0);
+  return sz < 16 ? P.p(cd.lon, cd.lat) : null;
 }
 // ent.map — { el, sig }: один раз на страницу; заново — если поменялись города (рамка), размер окна или пришли подробные границы
 let labelCtx = null;
@@ -4010,136 +4185,92 @@ function countryDot(c) {
   const cp = capitals[c.iso2]; if (cp) return { lon: cp[1], lat: cp[0], rs };
   const x = c.cities.find(x => Number.isFinite(x.lat)); return x ? { lon: x.lon, lat: x.lat, rs } : null;
 }
-// v215: кадр карты страницы страны (размер и проекция) — общий для карты и для полёта глобуса, который с ней совпадает
+// v219 (Роман: «шар перекручивается и увеличивает страну посередине, потом страна едет вверх — и появляется экран страны»):
+// кадр карты страницы — тот же шар, вид сверху на страну. Центр вида — центр масс основного массива (pgCenter), радиус шара R —
+// чтобы страна (и её города до 40° от центра) легла в кадр. Полёт кончается ровно в этой камере, а центр шара — в точке (ox, oy)
+// кадра карты: шар и есть карта, у огромных стран (Россия, США, Австралия) тоже — плоскую карту с шаром совмещать не нужно.
+// Сильнее PG_TEX (4) px экрана на тексель снимка 4096 не приближаем (Сейшелы, Монако): дальше «мыло» и квадраты сжатия — мелкое в ореоле
 const pgMapH = () => Math.round(Math.min(360, Math.max(250, innerHeight * 0.4))) + (sheet.sat || 0);
+const PG_TEX = 4;
 function pgMapProj(c, W = innerWidth, H = pgMapH()) {
-  const sat = sheet.sat || 0;
-  // v211 (ui п.7): запас под заголовок 96 → 64, сверху 58 → 52 — на 320 страна крупнее на треть
-  return mapProj(mapFrame(c), W, H, { x: 20, y: sat + 52, w: W - 40, h: H - sat - 52 - 64 });
-}
-// v215 (Роман: «страница страны вырастает из самой страны»): камера глобуса, при которой страна на шаре лежит там же и того же
-// размера, что на карте страницы: масштаб — пикселей на градус карты, середина кадра карты — в её точке экрана (подбор поворота
-// несколькими шагами: ортографическая проекция у края нелинейна). Слишком крупно (Ватикан) — предел зума, середина та же
-function pageCam(c) {
-  const P = pgMapProj(c), D = 180 / Math.PI, sat = sheet.sat || 0;
-  const k0 = Math.max(1, Math.min(400, P.s * D / globe.baseR)), R0 = globe.baseR * k0;
-  let x = (P.ox - globe.cx) / R0, y = -(P.oy - globe.cy) / R0;
-  const r = Math.hypot(x, y); if (r > 0.85) { x *= 0.85 / r; y *= 0.85 / r; }
-  const pt = toVec(P.lon0, P.lat0);
-  let lon = P.lon0, lat = P.lat0;
-  for (let i = 0; i < 40; i++) {
-    const q = viewAt(lon, lat)(pt[0], pt[1], pt[2]), ex = q[0] - x, ey = q[1] - y;
-    if (Math.abs(ex) + Math.abs(ey) < 1e-6) break;
-    lon += ex * D / Math.max(0.2, Math.cos(P.lat0 / D)); lat = Math.max(-89, Math.min(89, lat + ey * D));
-  }
-  // большая страна (Россия, Китай): плоская карта и шар расходятся к краям — уточняем поворот и зум по сетке 4×3 точек кадра
-  // (наименьшие квадраты, Гаусс — Ньютон с численными производными); маленькая — уточнение почти ничего не меняет
-  const pts = [];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-    const sx = 20 + (P.w - 40) * (0.12 + 0.76 * i / 3), sy = sat + 52 + (P.h - sat - 116) * (0.15 + 0.7 * j / 2);
-    const lo = P.lon0 + (sx - P.ox) / (P.kx * P.s), la = P.lat0 - (sy - P.oy) / P.s;
-    if (Math.abs(la) < 89) pts.push([toVec(lo, la), sx, sy]);
-  }
-  const res = (v) => {
-    const view = viewAt(v[0], v[1]), R = globe.baseR * Math.exp(v[2]), out = [];
-    for (const [w, sx, sy] of pts) { const q = view(w[0], w[1], w[2]); const pen = q[2] < 0.05 ? (0.05 - q[2]) * 4000 : 0; out.push(globe.cx + R * q[0] - sx + pen, globe.cy - R * q[1] - sy + pen); }
-    return out;
+  const sat = sheet.sat || 0, A = { x: 20, y: sat + 52, w: W - 40, h: H - sat - 52 - 64 };   // v211: запас сверху 52, под заголовок 64
+  const ce = pgCenter(c), pts = c.cities.filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+  let lon0, lat0;
+  if (ce) { lon0 = ce.lon; lat0 = ce.lat; }
+  else { const cp = capitals[c.iso2], q = pts[0] || (cp ? { lat: cp[0], lon: cp[1] } : { lat: 20, lon: 0 }); lon0 = q.lon; lat0 = q.lat; }
+  lon0 = norm180(lon0); lat0 = Math.max(-89, Math.min(89, lat0));
+  const view = viewAt(lon0, lat0);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const add = (X, Y, Z) => { const q = view(X, Y, Z); if (q[2] < 0.02) return; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); };
+  if (ce && ce.G) for (const { r } of ce.G.items) { const x = r.xyz, st = Math.max(1, Math.floor(r.n / 500)); for (let i = 0; i < r.n; i += st) add(x[3 * i], x[3 * i + 1], x[3 * i + 2]); }
+  for (const q of pts) if (angularDistance(lon0, lat0, q.lon, q.lat) < 0.7) { const v = toVec(q.lon, q.lat); add(v[0], v[1], v[2]); }
+  if (!(x1 > x0)) { x0 = y0 = -0.026; x1 = y1 = 0.026; }
+  const dx = Math.max(x1 - x0, 0.0157), dy = Math.max(y1 - y0, 0.0157);
+  const R = Math.min(A.w / (dx * 1.22), A.h / (dy * 1.22), PG_TEX * 4096 / (2 * Math.PI));
+  const ox = A.x + A.w / 2 - R * (x0 + x1) / 2, oy = A.y + A.h / 2 + R * (y0 + y1) / 2;
+  const p = (lon, lat) => {
+    const v = toVec(lon, lat), q = view(v[0], v[1], v[2]);
+    if (q[2] >= 0) return [ox + R * q[0], oy - R * q[1]];
+    const L = Math.hypot(q[0], q[1]) || 1; return [ox + 3 * R * q[0] / L, oy - 3 * R * q[1] / L];   // за горизонтом — далеко за краем (стрелка)
   };
-  let v = [lon, lat, Math.log(k0)], f = res(v), e0 = f.reduce((a, b) => a + b * b, 0);
-  for (let it = 0; it < 12 && pts.length >= 3; it++) {
-    const J = [0, 1, 2].map(j => { const d = j < 2 ? 0.01 : 0.002, v2 = v.slice(); v2[j] += d; return res(v2).map((y, i) => (y - f[i]) / d); });
-    const A = [0, 1, 2].map(a => [0, 1, 2].map(b => J[a].reduce((s, _, i) => s + J[a][i] * J[b][i], 0)));
-    const g = [0, 1, 2].map(a => J[a].reduce((s, _, i) => s + J[a][i] * f[i], 0));
-    for (let a = 0; a < 3; a++) A[a][a] *= 1.001;
-    const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-    const dA = det(A); if (!dA) break;
-    const step = [0, 1, 2].map(j => det(A.map((row, a) => row.map((val, b) => b === j ? -g[a] : val))) / dA);
-    const v2 = [v[0] + step[0], Math.max(-85, Math.min(85, v[1] + step[1])), Math.max(0, Math.min(Math.log(400), v[2] + step[2]))];
-    const f2 = res(v2), e2 = f2.reduce((a, b) => a + b * b, 0);
-    if (!(e2 < e0)) break;
-    v = v2; f = f2; e0 = e2;
-  }
-  return { lon: norm180(v[0]), lat: v[1], k: Math.exp(v[2]), err: pts.length ? Math.sqrt(e0 / pts.length) : 0 };
+  return { R, lon0, lat0, ox, oy, w: W, h: H, s: R * Math.PI / 180, kx: Math.cos(lat0 * Math.PI / 180), view, p };
 }
-// v217 (Роман: «на Сейшелы очень плохой, Россия тоже ужасно — проверь все страны»): какой переход у страны.
-// match — карта совпадает с шаром (большинство стран), карта проявляется поверх летящего шара, как в v215;
-// zoom — страна мельче разрешения снимка шара (Сейшелы, Мальдивы, Монако, Сингапур): совпадение потребовало бы больше PG_TEX px
-// на тексель снимка 4096 (Армения, Швейцария ещё совпадают) — шар останавливается на PG_TEX_Z px (ближе — «мыло» и квадраты сжатия), страна встаёт в середину кадра карты, карта проявляется с лёгким приближением от этой точки;
-// fade — плоская карта и шар расходятся (Россия, Канада, США с Аляской, Чили, Норвегия, Австралия): совмещать не пытаемся,
-// шар останавливается, карта мягко проявляется поверх без движения. Порог: 90 % точек контура дальше 10 px или сетка кадра > 20 px
-const PG_TEX = 8, PG_TEX_Z = 4.5, PG_FIT_P90 = 10, PG_FIT_GRID = 20;
-const pgKTex = (px = PG_TEX) => px * 4096 / (2 * Math.PI * globe.baseR);
-function pgCamPlace(lon0, lat0, sx, sy, k) {
-  const D = 180 / Math.PI, R0 = globe.baseR * k, pt = toVec(lon0, lat0);
-  let x = (sx - globe.cx) / R0, y = -(sy - globe.cy) / R0;
-  const r = Math.hypot(x, y); if (r > 0.85) { x *= 0.85 / r; y *= 0.85 / r; }
-  let lon = lon0, lat = lat0;
-  for (let i = 0; i < 40; i++) {
-    const q = viewAt(lon, lat)(pt[0], pt[1], pt[2]), ex = q[0] - x, ey = q[1] - y;
-    if (Math.abs(ex) + Math.abs(ey) < 1e-6) break;
-    lon += ex * D / Math.max(0.2, Math.cos(lat0 / D)); lat = Math.max(-89, Math.min(89, lat + ey * D));
-  }
-  return { lon: norm180(lon), lat, k };
+// камера глобуса, в которой шар совпадает с картой страницы: поворот, радиус и место центра шара на экране
+function pgCam(c) { const P = pgMapProj(c); return { lon: P.lon0, lat: P.lat0, k: P.R / globe.baseR, R: P.R, cx: P.ox, cy: P.oy }; }
+// v219: полёт «шар → карта» и обратно. Одно движение в три наложенных слоя (доли времени полёта):
+// туда — поворот 0…0,62 (страна приходит в середину шара), приближение 0,04…0,86, подъём центра шара к кадру карты 0,38…1;
+// назад — наоборот: шар сначала опускается на своё место (0…0,52), отдаляется 0…0,9, поворачивается к общему виду 0,22…1.
+// Центр шара на время страницы держит gOff (applyGlobeLayout его не сбрасывает); любой полёт, начатый со сдвинутым шаром, сам
+// возвращает его на место (смахивание назад, вкладки)
+function pgFlyIn(c, dur) {
+  const pc = pgCam(c);
+  flyTo(pc.lon, pc.lat, pc.k, dur, eInOut);
+  anim.lat[1] = pc.lat;   // без clampLat: Антарктида
+  anim.bump = 0; anim.zin = false;
+  anim.pg = { ph: PGF.in, c0: gOff ? [gOff.cx, gOff.cy] : [globe.cx, globe.cy], c1: () => [pc.cx, pc.cy], R1: pc.R, mk: 0 };
+  pgPath(anim.pg, pc.lon, pc.lat, pc.k, true);
+  MK.halo = pgHalo(c);
 }
-function pgFitP90(c, P, cam) {
-  const view = viewAt(cam.lon, cam.lat), R = globe.baseR * cam.k, d = [];
-  for (const r of (globe.hi || globe.lo)?.get(c.id) || []) {
-    const f = r.flat, st = Math.max(2, 2 * Math.floor(f.length / 120));
-    for (let i = 0; i < f.length; i += st) {
-      const [mx, my] = P.p(f[i], f[i + 1]); if (mx < 0 || mx > P.w || my < 0 || my > P.h) continue;
-      const v = toVec(f[i], f[i + 1]), q = view(v[0], v[1], v[2]);
-      d.push(q[2] < 0 ? 1e3 : Math.hypot(globe.cx + R * q[0] - mx, globe.cy - R * q[1] - my));
-    }
-  }
-  return d.length ? d.sort((a, b) => a - b)[Math.floor(d.length * 0.9)] : 0;
-}
-function pgCam(c) {
-  const P = pgMapProj(c), pc = pageCam(c), kt = pgKTex();
-  if (pc.k > kt) return { ...pgCamPlace(P.lon0, P.lat0, P.ox, P.oy, pgKTex(PG_TEX_Z)), mode: 'zoom', err: pc.err, kWant: pc.k };
-  const p90 = pgFitP90(c, P, pc);
-  if (!(p90 > PG_FIT_P90 || pc.err > PG_FIT_GRID)) return { ...pc, p90, mode: 'match' };
-  return { ...pgCamCenter(c), p90, err: pc.err, mode: 'fade' };
-}
-// v218 (Роман: «Россия у верхнего края шара — ужасно»): огромная страна — шар просто поворачивается центром масс основного
-// массива страны (pgCenter) в середину шара; приближение — текущее, только уменьшается, если страна не помещается на экран целиком
-function pgCamCenter(c) {
-  const ce = pgCenter(c) || { lon: globe.lon0, lat: globe.lat0, G: null };
-  const v0 = toVec(ce.lon, ce.lat);
-  let th = 0;
-  for (const { r } of ce.G ? ce.G.items : []) {
-    const x = r.xyz, st = Math.max(1, Math.floor(r.n / 400));
-    for (let i = 0; i < r.n; i += st) th = Math.max(th, Math.acos(Math.max(-1, Math.min(1, x[3 * i] * v0[0] + x[3 * i + 1] * v0[1] + x[3 * i + 2] * v0[2]))));
-  }
-  const L = globeLayout(0), half = Math.min(innerWidth / 2, L.avail / 2) - 14;   // шар в конце полёта: шторка убрана
-  const kFit = half / (L.baseR * Math.sin(Math.min(th, Math.PI / 2)) || 1);
-  return { lon: norm180(ce.lon), lat: ce.lat, k: Math.min(globe.k, Math.max(1, kFit)), th };
+// v221: мелкая страна (на карте страницы меньше 16 px) — кольцо-ореол там же, где .pc-halo карты (countryDot), цвет — акцент
+function pgHalo(c) {
+  const cd = countryDot(c); if (!cd || c.iso2 === 'AQ') return null;
+  const P = pgMapProj(c), sz = cd.rs.reduce((m, r) => Math.max(m, (r.bbox[2] - r.bbox[0]) * P.kx * P.s, (r.bbox[3] - r.bbox[1]) * P.s), 0);
+  if (sz >= 16) return null;
+  const ac = getComputedStyle(document.documentElement).getPropertyValue('--accent-ink').trim() || '#AB83FF';
+  return { v: toVec(cd.lon, cd.lat), c: /^#[0-9a-f]{6}$/i.test(ac) ? ac : '#AB83FF' };
 }
 function pgMap(ent, c) {
   const W = innerWidth, sat = sheet.sat || 0, H = pgMapH();
   const sig = [W, H, !!globe.hi, c.cities.map(x => `${x.name}:${x.lat}:${x.lon}`).join('|')].join('#');
   let M = ent.map;
   if (!M) {
-    const el = h('div', { class: 'pc-map' }, h('canvas', { class: 'tx' }), h('canvas', { class: 'vc' }), h('div', { class: 'fadet' }), h('div', { class: 'fade' }), h('div', { class: 'dots' }));
+    const el = h('div', { class: 'pc-map' }, h('canvas', { class: 'tx' }), h('canvas', { class: 'vl' }), h('canvas', { class: 'vc' }), h('div', { class: 'fadet' }), h('div', { class: 'fade' }), h('div', { class: 'dots' }));
     M = ent.map = { el, sig: '' };
   }
   M.el.style.height = H + 'px';
   if (M.sig !== sig || !M.P) {
     M.sig = sig;
     const P = M.P = pgMapProj(c, W, H);
-    const tx = M.el.querySelector('canvas.tx'), vc = M.el.querySelector('canvas.vc');
-    drawMapTex(tx, P, PMAP.img && PMAP.img.complete ? PMAP.img : null);
-    if (!(PMAP.img && PMAP.img.complete && PMAP.img.naturalWidth)) earthTex().then(img => { if (img && M.P === P) drawMapTex(tx, P, img); });
-    drawMapLines(vc, c, P);
+    const tx = M.el.querySelector('canvas.tx'), vc = M.el.querySelector('canvas.vc'), vl = M.el.querySelector('canvas.vl');
+    const tex = (job) => {
+      if (M.P !== P || !tx.width) return;   // страницу уже убрали (pgDispose)
+      const img = PMAP.img && PMAP.img.complete ? PMAP.img : null, shot = drawMapTex(tx, P, img, !PG.defer && !job);
+      if (!shot && !(img && img.naturalWidth)) earthTex().then(im => { if (im && M.P === P) drawMapTex(tx, P, im); });
+    };
+    const lines = () => { if (M.P === P && vc.width) drawMapLines(vc, c, P, vl); };
+    // v222: при полёте «флаг → страница» (PG.defer) снимок Земли и линии рисуются на 2-м и 3-м кадрах полёта, не в кадре тапа
+    // (карта до конца полёта прозрачна); снимок уже в кеше — сразу
+    if (PG.defer) {
+      prepCanvas(vc, W, H); prepCanvas(vl, W, H);
+      if (SHOT.has(shotKey(P) || '')) tex(); else { prepCanvas(tx, W, H); pgJob(2, () => tex(true)); }   // в очереди: видимый шар нарисует loop
+      pgJob(2, lines);
+    } else { tex(); lines(); }
   }
   const P = M.P;
   // v211 (ui п.5): карликовая страна (Ватикан, Монако, Макао): контур почти не виден (меньше 16 px) или его нет — светлое кольцо-ореол
   let halo = null;
-  const cd = countryDot(c);
-  if (cd) {
-    const sz = cd.rs.reduce((m, r) => Math.max(m, (r.bbox[2] - r.bbox[0]) * P.kx * P.s, (r.bbox[3] - r.bbox[1]) * P.s), 0);
-    if (sz < 16 && c.iso2 !== 'AQ') {   // v218: у Антарктиды материка в контурах нет — ореол на острове не нужен
-      const [hx, hy] = P.p(cd.lon, cd.lat); halo = h('span', { class: 'pc-halo', 'aria-hidden': 'true' }); halo.style.left = hx.toFixed(1) + 'px'; halo.style.top = hy.toFixed(1) + 'px'; }
-  }
+  const hxy = pgHaloXY(c, P);
+  if (hxy) { halo = h('span', { class: 'pc-halo', 'aria-hidden': 'true' }); halo.style.left = hxy[0].toFixed(1) + 'px'; halo.style.top = hxy[1].toFixed(1) + 'px'; }
   // точки-города: тап — страница города; дом — белая точка. v211: сначала все точки, потом подписи — подпись не ставится, если задевает
   // любую точку или подпись (раньше поздние точки ложились на готовые подписи: «…сква»); дом подписан всегда и первым
   const all = c.cities.filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon)).map(x => { const [px, py] = P.p(x.lon, x.lat); return { x, px, py, home: !!isHomeCity(c, x), w: cityTrips(x).length + photos.forCity(c.id, x.name).length }; });
@@ -4209,9 +4340,38 @@ const PG_PAR = -0.28, PG_DIM = 0.35, PG_DUR = 420, PG_EASE = 'cubic-bezier(.32, 
 // страна подсвечена), затем въезжает страница. «Уменьшение движения» — сразу
 // v213 (Роман, п.7): было слишком быстро — полёт 1050 мс с мягким торможением в конце (eCam), страница въезжает следом за 380 мс
 const PG_FLY = 1050, PG_IN = 380;
-// v215: проявление страницы из страны — карта с PG_FLY − 300 мс, контент с PG_FLY − 100 мс, всё на месте к PG_FLY + PG_MO_END;
-// назад — страница тает за PG_MO_OUT, шар начинает отдаляться через PG_MO_HOLD
-const PG_MO_END = 460, PG_MO_OUT = 460, PG_MO_HOLD = 170;
+// v219: полёт «шар → карта страницы» — 1300 мс (поворот, приближение, подъём), контент поднимается снизу к 1560 мс; назад — 1150 мс
+// v221 (разбор d1): туда — 1200 мс, лист страницы проявляется со сдвигом 40 px вместе с подъёмом шара и встаёт с ним; карта и «‹» —
+// сразу после совпадения кадра (≤ 200 мс): всё замирает к ~1,4 с. Назад — 1000 мс, шар трогается через PG_MO_HOLD
+// v222 (консилиум 221, В5): туда — полёт 1050 мс, всё замирает к ~1,33 с; назад короче (выход короче входа): ~0,9 с вместе с задержкой
+const PG_FLY_MAP = 1050, PG_BACK = 840;
+// v215: всё на месте к PG_FLY_MAP + PG_MO_END; назад — страница тает за PG_MO_OUT, шар начинает отдаляться через PG_MO_HOLD
+const PG_MO_END = 280, PG_MO_OUT = 300, PG_MO_HOLD = 60;
+// v221 (a11y 2.4.3): после «назад» фокус — на флаг, с которого открыли страну (или первый флаг этой страны), шторка снова доступна
+// v222 (UX-исследователь): флаг, с которого открыли, коротко подсвечивается акцентом (~1 с) — место в длинном списке видно и новичку
+function pgBackFocus(id, delay, n = 0) {
+  const go = () => {
+    pgSheetInert();
+    if (PG.stack.length) return;
+    const f = PG.from && PG.from.isConnected && PG.from.dataset.id === id ? PG.from : id && document.querySelector(`#sheet-body button[data-id="${CSS.escape(id)}"]`);
+    // список ещё скрыт (смена содержимого шторки, ~0,1 с) — фокус туда не встанет: чуть позже
+    if (f && n < 8 && getComputedStyle(f).visibility === 'hidden') { pgBackFocus(id, 50, n + 1); return; }
+    PG.from = null;
+    const b = f || $('#grab'); try { b && b.focus({ preventScroll: true }); } catch { }
+    if (f) { f.classList.remove('pg-lit'); void f.offsetWidth; f.classList.add('pg-lit'); setTimeout(() => f.classList.remove('pg-lit'), 1100); }
+  };
+  setTimeout(go, delay || 0);   // сразу — после перерисовки шторки (select(null) → renderSheet идёт следом)
+}
+// v222 (QA): шторка со списком недоступна (inert), пока идёт полёт «флаг ↔ страница» туда или обратно, и пока открыт прицел.
+// Единственное место, где меняется #sheet.inert: состояние выводится из классов body, поэтому при любом исходе (конец, «назад»
+// посреди полёта, смена вкладки, reduce-motion) шторка снова доступна, как только классы сняты
+function pgSheetInert() {
+  const sh = $('#sheet'); if (!sh) return;
+  const B = document.body.classList, v = !!aim || B.contains('pg-fly') || B.contains('pg-ret') || B.contains('pg-ret2');
+  if (sh.inert !== v) sh.inert = v;
+}
+// длительность разворота посреди полёта туда: не дольше пройденного (см. flyTo)
+const pgRevDur = (a, now) => Math.max(420, Math.min(PG_BACK, (now - a.t0) * 0.85));
 const tabName = () => (TABS.find(t => t[0] === ui.tab) || TABS[0])[1];
 // v212 (Роман, п.12–13): назад — ровно один уровень (город → страна, страна → список). Повторный вызов, пока страница уезжает
 // (быстрый взмах + «назад» системы, двойное смахивание), — не уводит дальше: следующий уровень — только после конца движения
@@ -4222,6 +4382,11 @@ function navBack() {
   if (c && ui.cityView) { ui.cityView = null; renderSheet(); flyToCountry(c.id); return true; }
   closeCountry();
   return true;
+}
+// v219: подложка листа страницы — верхний край у низа карты (с учётом прокрутки). v221: лист проявляется на месте (CSS pg-mi / pg-mx)
+function pgRise(ent) {
+  const H = ent.map ? ent.map.el.offsetHeight || pgMapH() : pgMapH(), top = Math.max(150, H - ent.sc.scrollTop);
+  ent.el.style.setProperty('--mo-h', top + 'px');
 }
 function pgBase(x, dim, anim, dur = PG_DUR) {
   const a = anim && !rm();
@@ -4244,6 +4409,7 @@ function pgCover() {
   if (B.contains('pg-on') !== on) { B.toggle('pg-on', on); if (!on && globe) globe.dirty = true; }
   if (B.contains('pg-open') !== open) { B.toggle('pg-open', open); refreshEdge(); }   // строка часов — цвет страницы, как у «Настроек»
   PG.stack.forEach((e, i) => { e.el.inert = i < PG.stack.length - 1; });
+  pgSheetInert();
   if (!open && askAfterPages) { askAfterPages = false; setTimeout(() => { if (needsAsk() && !PG.stack.length && !$('.modal.first-run') && !$('#modals .modal') && !aim && !pathPlaying) openFirstRun(); else maybeFirstRun(); }, 700); }
 }
 function pgMake(w) {
@@ -4361,7 +4527,7 @@ function renderPages() {
     const x = ui.cityView && store.city(c.id, ui.cityView);
     if (x) want.push({ kind: 'city', id: c.id, city: x.name, key: `y|${c.id}|${x.name}` });
   }
-  const instant = PG.tab !== ui.tab || rm() || introRunning; PG.tab = ui.tab;
+  const tabChg = PG.tab !== ui.tab, instant = tabChg || rm() || introRunning; PG.tab = ui.tab;
   const old = PG.stack; let i = 0;
   while (i < want.length && i < old.length && old[i].key === want[i].key) i++;
   for (let k = 0; k < i; k++) pgFill(old[k]);
@@ -4369,39 +4535,56 @@ function renderPages() {
   if (!gone.length && !add.length) { pgCover(); histSync(); return; }
   const seq = ++PG.seq; PG.t0 = performance.now();
   PG.stack = old.slice(0, i);
-  const W = innerWidth;
+  const W = innerWidth, B = document.body.classList;
   if (instant || (gone.length && add.length)) {   // другая страна, переименование города, смена вкладки — без движения
-    gone.forEach(pgDispose);
-    for (const w of add) PG.stack.push(pgMake(w));
+    // v222 (Aladicf): «уменьшение движения» — не мгновенная смена, а кроссфейд ~180 мс (без полёта и сдвигов)
+    const xf = rm() && !tabChg && !introRunning && !(gone.length && add.length);
+    gone.forEach(e => {
+      if (!xf) { pgDispose(e); return; }
+      e.el.style.pointerEvents = 'none'; e.el.inert = true; e.el.classList.add('pg-xout'); setTimeout(() => pgDispose(e), 260);
+    });
+    for (const w of add) { const e = pgMake(w); PG.stack.push(e); if (xf) { e.el.classList.add('pg-xin'); setTimeout(() => e.el.classList.remove('pg-xin'), 260); } }
     const n = PG.stack.length;
     PG.stack.forEach((e, k) => pgSet(e, k < n - 1 ? W * PG_PAR : 0, k < n - 1 ? PG_DIM : 0, false));
     pgBase(n ? W * PG_PAR : 0, n ? PG_DIM : 0, false);
-    PG.anim = 0; document.body.classList.remove('pg-fly'); pgCover(); histSync(); if (add.length) pgFocus(); return;
+    PG.anim = 0; B.remove('pg-fly', 'pg-ret', 'pg-ret2'); pgCover(); histSync(); if (add.length) pgFocus();
+    else if (!PG.stack.length && gone.length) pgBackFocus(gone[0].id, 0);   // v221: «назад» сразу (reduce-motion, вкладка) — фокус на флаг
+    return;
   }
   PG.anim = seq;
-  const fin = () => { if (PG.seq !== seq) return; PG.anim = 0; document.body.classList.remove('pg-anim', 'pg-fly'); pgCover(); };
+  const fin = () => { if (PG.seq !== seq) return; PG.anim = 0; B.remove('pg-anim', 'pg-fly'); pgCover(); };
   if (add.length) {   // вглубь: страница въезжает справа, нижний уровень сдвигается на 28 % и темнеет
     const under = PG.stack.length - 1;
-    for (const w of add) PG.stack.push(pgMake(w));
+    const fly = under < 0 && !rm(), dur = fly ? PG_IN : PG_DUR, flyMap = fly && add.length === 1 && add[0].kind === 'country';
+    PG.defer = flyMap;   // v222: снимок Земли для карты — не в кадре тапа (pgMap)
+    try { for (const w of add) PG.stack.push(pgMake(w)); } finally { PG.defer = false; }
     const n = PG.stack.length, top = PG.stack[n - 1];
     for (let k = under + 1; k < n - 1; k++) pgSet(PG.stack[k], W * PG_PAR, PG_DIM, false);
-    pgSet(top, W, 0, false); pgCover(); histSync(); pgFocus();
-    const fly = under < 0 && !rm(), dur = fly ? PG_IN : PG_DUR;
+    pgSet(top, W, 0, false); pgCover(); histSync();
+    if (!flyMap) pgFocus();   // v221: при полёте «шар → карта» — фокус на заголовок, когда он уже на месте (конец полёта)
     // v215 (Роман: «шар увеличивается, а потом страница наезжает справа — не нравится»): страница страны не въезжает сбоку, а
     // проявляется из самой страны. Глобус летит к кадру карты страницы (pageCam — контур на шаре там же и того же размера),
     // под конец полёта поверх него проявляется карта страницы (совпадает с шаром), за ней темнеет фон, снизу поднимается контент
-    if (fly && top.kind === 'country' && add.length === 1) {
-      document.body.classList.add('pg-fly');
+    if (flyMap) {
+      // v221 (a11y): пока идёт полёт, шторку со списком не достать ни Tab, ни VoiceOver (pgSheetInert); флаг — для возврата фокуса
+      const ae = document.activeElement; PG.from = ae && ae.matches && ae.matches('#sheet-body button[data-id]') ? ae : null;
+      B.remove('pg-ret', 'pg-ret2'); B.add('pg-fly'); pgSheetInert();
       pgBase(0, 0, false); pgSet(top, 0, 0, false);
       const el = top.el; el.style.transition = ''; el.classList.add('pg-mo');   // переходы — из CSS (pgSet ставит transition: none)
-      const c1 = store.country(top.id), cm = c1 && globe ? pgCam(c1).mode : 'match';   // v217: zoom/fade — карта не совпадает с шаром: мягкое проявление
-      el.classList.toggle('pg-xf', cm !== 'match'); el.dataset.mo = cm;
-      el.style.setProperty('--mo-t', PG_FLY + 'ms');
+      // v219: шар сам приходит в кадр карты (pgFlyIn) — карта страницы проявляется поверх совпадающего шара, снизу поднимается страница
+      el.dataset.mo = 'globe'; pgRise(top);
+      el.style.setProperty('--mo-t', PG_FLY_MAP + 'ms');
+      // v222 (продуктовый UX, QA): касание посреди полёта (второй тап по флагу, «‹», что угодно на месте будущей страницы) — назад:
+      // движение разворачивается с текущего места (flyTo), городские плитки под прозрачным листом не открываются
+      const stop = (e) => { if (!el.classList.contains('pg-mo') || el.classList.contains('pg-mx')) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'click') navBack(); };
+      el.addEventListener('click', stop, true); el.addEventListener('pointerdown', stop, true);
       void el.offsetWidth; el.classList.add('pg-mi');
       setTimeout(() => {
         if (PG.seq !== seq) return;
+        el.removeEventListener('click', stop, true); el.removeEventListener('pointerdown', stop, true);
         el.classList.remove('pg-mo', 'pg-mi'); fin(); pgBase(W * PG_PAR, PG_DIM, false);   // основа уже скрыта (pg-on) — на место для смахивания
-      }, PG_FLY + PG_MO_END);
+        pgFocus();
+      }, PG_FLY_MAP + PG_MO_END);
       return;
     }
     const go = () => {
@@ -4411,34 +4594,49 @@ function renderPages() {
       setTimeout(fin, rm() ? 0 : dur + 40);
     };
     // глобус «летит» к стране — видно целиком; страница въезжает, когда шар почти остановился (последние ~100 мс торможения)
-    if (fly) { document.body.classList.add('pg-fly'); setTimeout(go, PG_FLY - 100); }
+    if (fly) { B.add('pg-fly'); pgSheetInert(); setTimeout(go, PG_FLY - 100); }
     else go();
     return;
   }
   // назад: верхняя страница уезжает вправо (с того места, где её отпустил палец), нижний уровень возвращается
   const top = gone[gone.length - 1], under = PG.stack.length - 1, swiped = PG.swiped; PG.swiped = false;
-  document.body.classList.remove('pg-fly');
+  // v222: «назад» посреди полёта туда — страница ещё проявляется (pg-mo): обратное движение с текущего места, и смахивание тоже
+  const midFly = top.el.classList.contains('pg-mo') && !top.el.classList.contains('pg-mx');
+  const sh = $('#sheet'), shOp = sh && B.contains('pg-fly') ? +getComputedStyle(sh).opacity : 0;
+  B.remove('pg-fly');
   // v215: страница страны «назад» кнопкой, системой, вкладкой — обратное движение: контент опускается и тает, карта растворяется
   // в шар (камера сначала встаёт в кадр карты — под непрозрачной страницей этого не видно), затем шар отдаляется, шторка поднимается.
   // Смахивание от края — как было: страница уходит за пальцем вправо
-  if (under < 0 && top.kind === 'country' && !swiped && gone.length === 1) {
+  if (under < 0 && top.kind === 'country' && (!swiped || midFly) && gone.length === 1) {
+    const now = performance.now(), inF = !!(anim && anim.pg && anim.pg.ph === PGF.in), outF = !!(anim && anim.pg && anim.pg.ph === PGF.out);
     const c0 = store.country(top.id);
-    if (c0 && globe && top.sc.scrollTop < 40) { const pc = pgCam(c0); anim = null; globe.lon0 = pc.lon; globe.lat0 = pc.lat; globe.k = pc.k; globe.dirty = true; top.el.classList.toggle('pg-xf', pc.mode !== 'match'); }
-    PG.holdCam = performance.now() + PG_MO_HOLD;   // полёт «к общему виду» (closeCountry) стартует, когда карта уже тает
+    // v219: под страницей шар встаёт ровно в кадр её карты (центр шара — в кадре карты, gOff); карта тает над тем же изображением,
+    // затем шар опускается на место и отдаляется (flyTo с gOff — PGF.out). Страницу прокрутили — карта ушла вверх: шар встаёт туда же.
+    // v222: шар ещё летит (туда — разворот, или обратный полёт уже начат вкладкой) — не трогаем: flyTo продолжит с текущего места
+    if (c0 && globe && !inF && !outF) { const pc = pgCam(c0), sy = Math.min(top.sc.scrollTop, innerHeight); anim = null; globe.lon0 = pc.lon; globe.lat0 = pc.lat; globe.k = pc.k; gOff = { cx: pc.cx, cy: pc.cy - sy }; applyGlobeLayout(); globe.dirty = true; }
+    // полёт «к общему виду» (closeCountry) стартует, когда карта уже тает; посреди полёта — сразу
+    const T1 = inF ? pgRevDur(anim, now) : outF ? Math.max(120, anim.t0 + anim.dur - now) : PG_MO_HOLD + PG_BACK;
+    PG.holdCam = inF || outF ? 0 : now + PG_MO_HOLD;
     pgBase(0, 0, false);
-    const B = document.body.classList; B.add('pg-ret'); B.remove('pg-ret2');
     pgCover(); histSync(); pgFocus();
-    const el = top.el; el.style.pointerEvents = 'none'; el.style.transition = ''; el.classList.add('pg-mx');
-    setTimeout(() => { B.remove('pg-ret'); if (PG.seq === seq) B.add('pg-ret2'); }, PG_MO_HOLD + 260);   // шторка — когда шар уже отдаляется
-    setTimeout(() => { pgDispose(top); if (PG.seq === seq) fin(); }, PG_MO_OUT);
-    setTimeout(() => B.remove('pg-ret2'), PG_MO_HOLD + 960);
+    const el = top.el; el.style.pointerEvents = 'none'; el.style.transition = ''; pgRise(top);
+    el.classList.add('pg-mx'); el.classList.remove('pg-mi');
+    // v222 (design-critique, Emil): шторка со списком поднимается снизу одной пружиной (ease-out) на всё время обратного полёта и
+    // встаёт вместе с шаром. Она уже не видна (обычный случай) — сразу непрозрачная за нижним краем (pg-ret), без двойной экспозиции
+    // с шаром; «назад» в первые ~0,2 с полёта, пока шторка ещё таяла, — возвращается с того места и той прозрачности, где была
+    document.documentElement.style.setProperty('--ret-d', Math.max(300, T1 - 40) + 'ms');
+    B.remove('pg-ret2');
+    if (sh && shOp < 0.05) { B.add('pg-ret'); void sh.offsetWidth; B.remove('pg-ret'); }
+    B.add('pg-ret2'); pgSheetInert();
+    setTimeout(() => { pgDispose(top); if (PG.seq === seq) fin(); }, Math.min(PG_MO_OUT, T1));
+    setTimeout(() => { B.remove('pg-ret', 'pg-ret2'); pgSheetInert(); if (PG.seq === seq) pgBackFocus(top.id, 0); }, T1);
     return;
   }
   gone.slice(0, -1).forEach(pgDispose);
   pgCover(); histSync(); pgFocus();
   pgSet(top, W, 0, true); pgUnder(under, 0, 0, true);
-  if (rm()) { pgDispose(top); fin(); return; }
-  setTimeout(() => { pgDispose(top); fin(); }, PG_DUR + 40);
+  if (rm()) { pgDispose(top); fin(); if (under < 0) pgBackFocus(top.id, 0); return; }
+  setTimeout(() => { pgDispose(top); fin(); if (under < 0 && PG.seq === seq) pgBackFocus(top.id, 0); }, PG_DUR + 40);
 }
 // v211: поворот и изменение окна — страницы перерисовываются (карта по новой ширине), нижние уровни — на своё место
 function pgResize() {
@@ -4456,10 +4654,13 @@ function setupPages() {
   let g = null;
   root.addEventListener('touchstart', (e) => {
     g = null;
-    if (e.touches.length !== 1 || !PG.stack.length || PG.anim) return;
+    const top = PG.stack[PG.stack.length - 1];
+    // v222: смахивание от края посреди полёта «флаг → страница» — сразу назад, движение разворачивается с текущего места
+    const fly = !!(top && PG.anim && top.el.classList.contains('pg-mo') && !top.el.classList.contains('pg-mx'));
+    if (e.touches.length !== 1 || !top || (PG.anim && !fly)) return;
     const t = e.touches[0]; if (t.clientX > 24) return;
-    const top = PG.stack[PG.stack.length - 1]; if (!top.el.contains(e.target)) return;
-    g = { x: t.clientX, y: t.clientY, dx: 0, lock: 0, v: 0, t0: performance.now(), lt: e.timeStamp || performance.now(), lx: t.clientX, top, under: PG.stack.length - 2 };
+    if (!top.el.contains(e.target)) return;
+    g = { x: t.clientX, y: t.clientY, dx: 0, lock: 0, v: 0, t0: performance.now(), lt: e.timeStamp || performance.now(), lx: t.clientX, top, under: PG.stack.length - 2, fly };
   }, { passive: true });
   root.addEventListener('touchmove', (e) => {
     if (!g || e.touches.length !== 1) return;
@@ -4468,6 +4669,7 @@ function setupPages() {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       g.lock = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 1 : -1;
       if (g.lock < 0) { g = null; return; }
+      if (g.fly) { g = null; e.preventDefault(); PG.swiped = true; navBack(); PG.swiped = false; return; }
       PG.drag = g; pgCover();
     }
     e.preventDefault();
@@ -5249,7 +5451,7 @@ function startAim(o = {}) {
   aim = { o, at, where, root, prevSnap: sheet.snap, key: '', t: 0, cam: { lon: globe.lon0, lat: globe.lat0, k: globe.k } };
   document.body.append(root);
   document.body.classList.add('aiming');
-  $('#sheet').inert = true;
+  pgSheetInert();
   // шторка уезжает вниз совсем; при «уменьшении движения» — сразу
   sheet.snap = 'peek';
   if (reduce) { sheet.animating = false; setSheetY(0); } else sheet.animating = { from: sheet.y, to: 0, t0: performance.now(), dur: 320 };
@@ -5275,7 +5477,7 @@ function startAim(o = {}) {
     const prev = aim.prevSnap, cam = aim.cam;
     aim = null;
     document.body.classList.remove('aiming');
-    $('#sheet').inert = false;
+    pgSheetInert();
     root.classList.remove('show');
     setTimeout(() => root.remove(), reduce ? 0 : 220);
     // v58: «Отмена» — камера туда, где была до прицела (с общего вида — обратно к общему виду, шапка и «+» возвращаются)

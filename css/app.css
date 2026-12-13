@@ -1738,6 +1738,8 @@ body.aiming #pages { visibility: hidden; }
 /* v211 (Роман, п.6): касание флага — шторка уходит вниз и тает, виден полёт шара к стране, потом въезжает страница */
 /* v213 (п.7): шторка уходит плавно — тает за 0,5 с и опускается за 0,7 с, пока шар летит */
 body.pg-fly #sheet { opacity: 0; translate: var(--pg-bx, 0px) 96px; transition: opacity .5s cubic-bezier(.4, 0, .2, 1), translate .7s cubic-bezier(.32, .72, 0, 1); pointer-events: none; }
+/* v221: к странице страны — шторка тает быстрее (0,24 с), список не лежит полупрозрачно поверх летящего шара */
+body.pg-fly:not(.pg-ret) #sheet { transition: opacity .24s cubic-bezier(.23, 1, .32, 1), translate .5s cubic-bezier(.23, 1, .32, 1); }   /* v222 (Emil): уход — тоже ease-out */
 body.pg-fly #mapctl { opacity: 0; transition: opacity .45s var(--ease); }
 .pg h1:focus { outline: none; }
 
@@ -2006,28 +2008,61 @@ html body.pg-open #edge { background-color: var(--night-0); }   /* v209: стр�
 .tile-k2 .ct-date.blank { background: var(--night-4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.35); align-items: stretch; justify-content: flex-start; cursor: pointer; }
 .tile-k2 .ct-date.blank .m { background: color-mix(in srgb, var(--accent-ink) 34%, transparent); }   /* v221: акцент темы */
 
-/* v215 (Роман: «шар увеличивается, а потом страница наезжает справа — не нравится»): страница страны проявляется из самой страны.
-   pg-mo — исходное состояние (прозрачный фон, карта и контент скрыты), pg-mi — проявление с задержками от начала полёта (--mo-t):
-   карта (совпадает с шаром) — за 300 мс до конца полёта, фон темнеет следом, контент поднимается снизу. pg-mx — обратно */
-.pg.pg-mo { background-color: transparent; box-shadow: none; }
+/* v219 (Роман: «шар перекручивается, страна посередине, потом едет вверх — и появляется экран страны»): шар сам приходит в кадр
+   карты страницы (pgFlyIn, тот же вид сверху). pg-mo — исходное состояние: страница прозрачна, видно летящий шар; pg-mi — к концу
+   полёта (--mo-t) поверх совпадающего шара проявляется карта (подмена незаметна — это тот же кадр шара), а снизу листом
+   проявляется страница: тёмная подложка (::before, верхний край — как растушёвка низа карты) и контент — вместе (v221: см. ниже).
+   pg-mx — обратно: лист тает, карта тает в шар, шар опускается на место. Только transform и opacity */
+.pg.pg-mo, .pg.pg-mx { background-color: transparent; box-shadow: none; }
+.pg-country::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: calc(var(--mo-h, 340px) - 150px); bottom: 0; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--night-0) 75%, transparent) 90px, var(--night-0) 150px); }
 .pg.pg-mo .pc-map, .pg.pg-mo .pg-nav { opacity: 0; }
-.pg.pg-mo .pg-sc > .country-card { opacity: 0; transform: translateY(56px); }
-.pg.pg-mo.pg-mi { background-color: var(--night-0); transition: background-color 400ms cubic-bezier(.4, 0, .2, 1) calc(var(--mo-t, 1050ms) - 260ms); }
-.pg.pg-mo.pg-mi .pc-map { opacity: 1; transition: opacity 320ms cubic-bezier(.4, 0, .2, 1) calc(var(--mo-t, 1050ms) - 300ms); }
-/* v217: zoom/fade (Сейшелы, Россия) — карта не совпадает с шаром: шар уже стоит, карта проявляется мягче и дольше, без движения */
-.pg.pg-mo.pg-mi.pg-xf .pc-map { transition: opacity 520ms cubic-bezier(.45, 0, .25, 1) calc(var(--mo-t, 1050ms) - 160ms); }
-.pg.pg-mx.pg-xf .pc-map { transition: opacity 380ms cubic-bezier(.45, 0, .25, 1) 60ms; }
-.pg.pg-mo.pg-mi .pg-nav { opacity: 1; transition: opacity 300ms ease calc(var(--mo-t, 1050ms) - 40ms); }
-.pg.pg-mo.pg-mi .pg-sc > .country-card { opacity: 1; transform: none; transition: opacity 340ms ease calc(var(--mo-t, 1050ms) - 100ms), transform 520ms cubic-bezier(.32, .72, 0, 1) calc(var(--mo-t, 1050ms) - 100ms); }
-.pg.pg-mx { background-color: transparent; box-shadow: none; transition: background-color 300ms ease 80ms; }
-.pg.pg-mx .pc-map { opacity: 0; transition: opacity 280ms cubic-bezier(.4, 0, .2, 1) 120ms; }
-.pg.pg-mx .pg-nav { opacity: 0; transition: opacity 160ms ease; }
-.pg.pg-mx .pg-sc > .country-card { opacity: 0; transform: translateY(48px); transition: opacity 200ms ease, transform 280ms cubic-bezier(.4, 0, 1, 1); }
-/* назад: шторка спрятана, пока страница тает (pg-ret), затем поднимается и проявляется (pg-ret2) */
-body.pg-ret #sheet, body.pg-ret #mapctl { transition: none !important; opacity: 0 !important; translate: 0 96px !important; }
-body.pg-ret #mapctl { translate: 0 0 !important; }
-body.pg-ret2 #sheet { transition: opacity .4s cubic-bezier(.4, 0, .2, 1), translate .6s cubic-bezier(.32, .72, 0, 1) !important; }
-body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }
+.pg.pg-mo.pg-mi .pc-map { opacity: 1; transition: opacity 200ms cubic-bezier(.4, 0, .2, 1) calc(var(--mo-t, 1200ms) - 40ms); }
+.pg.pg-mo.pg-mi .pg-nav { opacity: 1; transition: opacity 200ms cubic-bezier(.23, 1, .32, 1) var(--mo-t, 1200ms); }
+/* v221 (разбор d1, a11y): лист страницы не едет через весь экран — тёмная подложка проявляется прозрачностью со сдвигом 40 px вместе
+   с подъёмом шара (вторая половина полёта) и встаёт вместе с ним; главное движение — шар.
+   v222 (моушн, редактор текстов): название и сводка не плывут полупрозрачно поверх движущегося шара — проявляются в последние
+   ~190 мс подъёма, уже почти на месте (сдвиг 10 px); список городов — на 100 мс позже заголовка. Всё замирает к ~1,33 с */
+.pg.pg-mo::before { opacity: 0; transform: translateY(40px); }
+.pg.pg-mo.pg-mi::before { opacity: 1; transform: none;
+  transition: opacity 380ms cubic-bezier(.4, 0, .2, 1) calc(var(--mo-t, 1050ms) - 520ms), transform 560ms cubic-bezier(.22, 1, .36, 1) calc(var(--mo-t, 1050ms) - 520ms); }
+.pg.pg-mo .pg-sc > .country-card > * { opacity: 0; transform: translateY(14px); }
+.pg.pg-mo .pg-sc > .country-card > .pc-head { transform: translateY(10px); }
+.pg.pg-mo.pg-mi .pg-sc > .country-card > * { opacity: 1; transform: none;
+  transition: opacity 220ms cubic-bezier(.23, 1, .32, 1) calc(var(--mo-t, 1050ms) - 90ms), transform 240ms cubic-bezier(.23, 1, .32, 1) calc(var(--mo-t, 1050ms) - 90ms); }
+.pg.pg-mo.pg-mi .pg-sc > .country-card > .pc-head {
+  transition: opacity 180ms cubic-bezier(.23, 1, .32, 1) calc(var(--mo-t, 1050ms) - 190ms), transform 220ms cubic-bezier(.23, 1, .32, 1) calc(var(--mo-t, 1050ms) - 190ms); }
+/* v222 (консилиум 221, из В4 — только финал): мир вокруг страны на карте страницы мягко притушен (canvas.vl) — проявляется после
+   совпадения карты с шаром, назад гаснет первым; на шаре во время полёта его нет */
+.pg.pg-mo .pc-map canvas.vl { opacity: 0; }
+.pg.pg-mo.pg-mi .pc-map canvas.vl { opacity: 1; transition: opacity 260ms cubic-bezier(.23, 1, .32, 1) calc(var(--mo-t, 1050ms) + 10ms); }
+.pg.pg-mx .pc-map canvas.vl { opacity: 0; transition: opacity 140ms cubic-bezier(.23, 1, .32, 1); }
+/* назад (v222, Jakub): выход короче входа — лист уходит на 14 px и тает за ~0,2 с, ease-out; «назад» посреди полёта (pg-mo + pg-mx)
+   — с того места и той прозрачности, где всё было */
+.pg.pg-mx .pc-map { opacity: 0; transition: opacity 200ms cubic-bezier(.23, 1, .32, 1) 40ms; }
+.pg.pg-mx .pg-nav { opacity: 0; transition: opacity 120ms cubic-bezier(.23, 1, .32, 1); }
+.pg.pg-mx::before, .pg.pg-mx .pg-sc > .country-card { opacity: 0; transform: translateY(14px); transition: opacity 180ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1); }
+.pg.pg-mx .pg-sc > .country-card > * { transition: opacity 160ms cubic-bezier(.23, 1, .32, 1), transform 200ms cubic-bezier(.23, 1, .32, 1); }
+/* назад (v222, design-critique, Emil): шторка со списком поднимается одной пружиной (ease-out) на всё время обратного полёта
+   (--ret-d) и встаёт вместе с шаром; сразу непрозрачная — ждёт за нижним краем (pg-ret, один кадр), без двойной экспозиции.
+   Шапка «61 страна» и кнопки карты скрыты до конца полёта — бледная шапка не проходит поверх шара. Туда шапка гаснет сразу */
+body.pg-ret #sheet { transition: none !important; opacity: 1 !important; translate: 0 100vh !important; }
+body.pg-ret #mapctl, body.pg-ret2 #mapctl { transition: none !important; opacity: 0 !important; }
+body.pg-ret2 #sheet { opacity: 1 !important; transition: translate var(--ret-d, 860ms) cubic-bezier(.23, 1, .32, 1) 40ms, opacity .18s cubic-bezier(.23, 1, .32, 1) !important; }
+body.pg-ret #topbar, body.pg-ret2 #topbar, body.pg-fly #topbar { opacity: 0 !important; transition: opacity .16s ease !important; }
+body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-events: none !important; }
+/* v222 (UX-исследователь): после «назад» флаг, с которого открыли, ~1 с тихо подсвечен акцентом темы — место в списке видно */
+#sheet-body button[data-id].pg-lit { animation: pg-lit 1s cubic-bezier(.23, 1, .32, 1); }
+@keyframes pg-lit { 0%, 30% { box-shadow: inset 0 0 0 2px var(--accent-ink); background-color: var(--accent-soft); } 100% { box-shadow: inset 0 0 0 2px transparent; background-color: transparent; } }
+/* v222 (Aladicf): «уменьшение движения» — страница страны появляется и уходит кроссфейдом ~180 мс (без полёта и сдвигов) */
+@keyframes pg-xin { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pg-xout { from { opacity: 1; } to { opacity: 0; } }
+.pg.pg-xin { animation: pg-xin 180ms cubic-bezier(.23, 1, .32, 1) both; }
+.pg.pg-xout { animation: pg-xout 180ms cubic-bezier(.23, 1, .32, 1) 34ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .pg.pg-xin, .pg.pg-xout { animation-duration: 180ms !important; }
+  #sheet-body button[data-id].pg-lit { animation: none !important; box-shadow: inset 0 0 0 2px var(--accent-ink); }
+}
 
 /* ——— v216 (Роман, консилиум 215, вариант 4 «как в Настройках iOS»): заголовок части света и «22 из 58» — над карточкой,
    в карточке только флаги 40×27 по 5 в ряд; «Транзит» — заголовок тише, флаги с городом пересадки и строка «+ Добавить транзит».
