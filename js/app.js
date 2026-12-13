@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '225';
+const VERSION = '226';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2947,9 +2947,11 @@ function buildAddCard() {
     h('i', { 'aria-hidden': 'true', html: acIco(k) }), h('span', { class: 'ac-tx' }, h('b', null, t), h('span', null, sub)));
   const card = h('div', { class: 'ac-card', role: 'dialog', 'aria-label': 'Добавить' },
     h('button', { type: 'button', class: 'ac-srch', onclick: go(() => openAdd({})) }, h('span', { class: 'ac-sic', 'aria-hidden': 'true', html: lineSvg('search', 18) }), h('span', null, 'Страна или город…')),
-    item('globe', 'Страна или город', 'отметить, где были', () => openAdd(ui.selected ? { country: store.country(ui.selected), wish: store.country(ui.selected)?.status === 'wish' } : {})),
-    item('plane', 'Хочу поехать', 'в\u00A0«Планы»', () => openAdd({ wish: true })),
-    item('camera', 'Фото', 'разложить по\u00A0поездкам', importPhotos));
+    // v226: строки — одной карточкой (.ac-list), как карточки вкладок
+    h('div', { class: 'ac-list' },
+      item('globe', 'Страна или город', 'отметить, где были', () => openAdd(ui.selected ? { country: store.country(ui.selected), wish: store.country(ui.selected)?.status === 'wish' } : {})),
+      item('plane', 'Хочу поехать', 'в\u00A0«Планы»', () => openAdd({ wish: true })),
+      item('camera', 'Фото', 'разложить по\u00A0поездкам', importPhotos)));
   const root = h('div', { id: 'addcard' }, h('div', { class: 'ac-scrim', onclick: () => { haptic(); closeAddCard(); } }), card);
   root.inert = true; root.setAttribute('aria-hidden', 'true');
   // свайп вниз: карточка идёт за пальцем, дальше 60 px — закрывается; иначе пружиной на место
