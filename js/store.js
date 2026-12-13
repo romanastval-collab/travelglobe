@@ -8,33 +8,13 @@ export const CONTINENTS = {
   europe: 'Европа', asia: 'Азия', africa: 'Африка',
   northAmerica: 'Северная Америка', southAmerica: 'Южная Америка', oceania: 'Океания', antarctica: 'Антарктида',
 };
-// v72 (решение Романа): страна в списках стоит в своём континенте (Россия — Европа), а в подсчёте континентов
-// («на скольких был», «X из N» и полоски) засчитывается и по городам: Россия восточнее Урала, азиатская Турция и Синай —
-// Азия, Казахстан западнее реки Урал — Европа. Одна функция — для шапки, «Стран», «Пути», паспорта и карточек.
-const lerp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return pts[pts.length - 1][1]; };
-function trAsia(lat, lon) {
-  if (lon > (lat > 41 ? 29 + (lat - 41) * 0.55 : 29)) return true;   // восточнее Босфора
-  if (lat < 39.9) return true;                                         // южнее проливов — Анатолия
-  if (lat >= 40.6) return false;                                       // Восточная Фракия — Европа
-  return lon > lerp(lat, [[40.0, 26.2], [40.15, 26.395], [40.25, 26.5], [40.4, 26.75], [40.45, 26.9], [40.6, 27.0]]);   // восточнее Дарданелл
-}
-const PARTS = {
-  RU: { k: 'asia', f: (lat, lon) => lon > 60 || lon < -160 },     // восточнее Урала и Чукотка за 180°
-  TR: { k: 'asia', f: trAsia },
-  KZ: { k: 'europe', f: (lat, lon) => lon < 51.5 },               // западнее реки Урал
-  EG: { k: 'asia', f: (lat, lon) => lat < 31.5 && lon > (lat < 30.2 ? 32.6 : 32.35) },   // Синай
-};
-// континент города (точки) страны c
-export function cityContinent(c, x) {
-  const r = PARTS[c.iso2];
-  return r && x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && r.f(x.lat, x.lon) ? r.k : c.continent;
-}
-// все континенты, где был человек в этой стране: свой континент страны + континенты её городов
-export function countryContinents(c) {
-  const out = new Set(c.continent ? [c.continent] : []);
-  for (const x of c.cities || []) { const k = cityContinent(c, x); if (k) out.add(k); }
-  return out;
-}
+// v221 (Роман: «Россия, Турция, Армения, Казахстан, Грузия и Азербайджан — только Европа, и никак иначе»): каждая страна — ровно
+// в одной части света, без двойного счёта по городам (v72–v220 Россия восточнее Урала, азиатская Турция, Синай и западный Казахстан
+// засчитывались ещё и второй части света — сумма по частям света была больше числа стран). Каталог ставит Казахстан в Азию — правим здесь.
+// Кипр (Европа), Египет (Африка), Индонезия, Восточный Тимор (Азия), Панама (Северная Америка), Папуа — Новая Гвинея (Океания) — как в каталоге
+export const MAIN_CONT = { RU: 'europe', TR: 'europe', AM: 'europe', KZ: 'europe', GE: 'europe', AZ: 'europe' };
+// часть света страны — одна (Set оставлен для совместимости вызовов)
+export function countryContinents(c) { return new Set(c && c.continent ? [c.continent] : []); }
 // v100 (решение Романа): у страны два статуса — «Был» и «Хочу». Где жил — история домов в Профиле (data.homes);
 // страна, где был дом, всегда «Был» (Store.ensureHomeCountries)
 export const STATUS = {
@@ -125,15 +105,12 @@ export class Store {
   // opts.capitals — iso2 → [широта, долгота]: страна нынешнего дома, если рядом нет своих городов
   constructor(catalog, opts = {}) {
     this.opts = opts;
-    this.catalog = catalog.map(([iso2, id, name, continent, region, un]) => ({ iso2, id, name, continent, region, un }));
+    this.catalog = catalog.map(([iso2, id, name, continent, region, un]) => ({ iso2, id, name, continent: MAIN_CONT[iso2] || continent, region, un }));
     this.byId = new Map(this.catalog.map(c => [c.id, c]));
     this.byIso = new Map(this.catalog.map(c => [c.iso2, c]));
-    // v72: знаменатель — весь каталог (территории — тоже страны); страна в двух частях света входит в оба континента
+    // v72: знаменатель — весь каталог (территории — тоже страны); v221: каждая страна — в одной части света (сумма = каталог)
     this.continentTotals = {};
-    for (const c of this.catalog) {
-      this.continentTotals[c.continent] = (this.continentTotals[c.continent] || 0) + 1;
-      const p = PARTS[c.iso2]; if (p && p.k !== c.continent) this.continentTotals[p.k] = (this.continentTotals[p.k] || 0) + 1;
-    }
+    for (const c of this.catalog) this.continentTotals[c.continent] = (this.continentTotals[c.continent] || 0) + 1;
     this.listeners = new Set();
     this.data = this.load();
   }

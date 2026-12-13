@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '220';
+const VERSION = '221';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3207,10 +3207,9 @@ function summaryView() {
       for (const [k, t] of Object.entries(CONTINENTS)) {
         const cs = store.inContinent(k);
         const un = store.continentCount(k), tot = store.continentTotals[k] || 1;
-        const mineIds = new Set(cs.map(c => c.id));
         const others = [];
-        const viaCities = store.counted.filter(c => c.continent !== k && countryContinents(c).has(k)).sort(byName);
-        if (!cs.length && !viaCities.length) { rest.push(t); continue; }
+        // v221 (Роман): страна — ровно в одной части света (Россия, Турция, Кавказ и Казахстан — Европа), флаги «через города» убраны
+        if (!cs.length) { rest.push(t); continue; }
         // v216 (Роман, консилиум 215, вариант 4 «как в Настройках iOS»): крупный заголовок «Европа» и «22 из 58» — над карточкой,
         // в карточке только флаги 40×27 по 5 в ряд. Полосы-прогресса нет (v211 — убрана вместе с вариантом 4)
         const blk = h('section', { class: 'cont-sec', 'aria-label': `${t}: ${un} из ${tot}` });
@@ -3219,9 +3218,9 @@ function summaryView() {
         const head = h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
           h('div', { class: 'cont-top' }, h('h3', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`))));
         // v208: счёт континента включает страны, чьи города лежат в этой части света (Россия, Турция в Азии) — показываем и их флаги, иначе «13 из 49» при 11 флагах
-        const items = [...cs.map(c => ({ c, mine: true })), ...viaCities.filter(c => !mineIds.has(c.id)).map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
+        const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
         blk.append(h('div', { class: 'cont-card' }, head, h('div', { class: 'cont-sep', 'aria-hidden': 'true' }), h('div', { class: 'flag-grid' }, items.map(({ c, mine }) => { const nw = mine && newest && c.id === newest.id;
-          return h('button', { 'data-id': c.id, onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}${nw ? ', новая' : ''}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: [mine ? (c.status === 'lived' ? 'lived' : '') : 'no', nw ? 'new' : ''].filter(Boolean).join(' ') }, flagEl(c.iso2, 'l')); }))));   // v193 (Роман): просто флаги — без рамки-штампа и года; v219: точка-акцент под самой свежей страной
+          return h('button', { 'data-id': c.id, onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}${flagYearsA(c)}${nw ? ', новая' : ''}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: [mine ? (c.status === 'lived' ? 'lived' : '') : 'no', nw ? 'new' : ''].filter(Boolean).join(' ') }, flagEl(c.iso2, 'l')); }))));   // v193 (Роман): просто флаги — без рамки-штампа и года; v219: точка-акцент под самой свежей страной
       }
       // v206 (Роман): «Транзит» — свой блок после континентов: заголовок, флаги транзитных стран (под флагом мелко — город пересадки)
       // и «+ Транзит». Транзит не входит в счёт стран (store.counted). Пусто — заголовок, пояснение и кнопка
@@ -3256,13 +3255,13 @@ function transitBlock() {
   const tr = store.transitCountries;
   const add = () => { haptic(); openTransit(); };
   if (!tr.length) return h('section', { class: 'cont-sec transit-sec tr-none', 'aria-label': 'Транзит' },
-    h('button', { type: 'button', class: 'tr-empty', onclick: add }, ico('plus', 16, 2.4), 'Транзит'));
+    h('button', { type: 'button', class: 'tr-empty', onclick: add, 'aria-label': 'Добавить транзит' }, ico('plus', 16, 2.4), 'Транзит'));
   return h('section', { class: 'cont-sec transit-sec', 'aria-label': `Транзит: ${tr.length} ${plural(tr.length, 'пересадка', 'пересадки', 'пересадок')}, в\u00A0счёт не входят` },
     h('div', { class: 'cont-card tr-card' },
       h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'))),
       h('div', { class: 'cont-sep', 'aria-hidden': 'true' }),
       h('div', { class: 'flag-grid tr-grid' }, [...tr].sort(byName).map(c => { const via = c.cities[0]?.name || '';
-        return h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит${via ? ', пересадка в ' + via : ''}`, title: c.name }, flagEl(c.iso2, 'l')); }),
+        return h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит${via ? ', пересадка в ' + via : ''}${flagYearsA(c)}`, title: c.name }, flagEl(c.iso2, 'l')); }),
         h('button', { type: 'button', class: 'tr-add', onclick: add, 'aria-label': 'Добавить транзит' }, h('span', { class: 'tr-plus', 'aria-hidden': 'true', html: TR_PLANE + '<span class="tr-bdg">' + TR_PLUS + '</span>' })))));
 }
 const TR_PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
@@ -3286,6 +3285,11 @@ function flagYears(c) {
   const ys = allYears(c), tr = isTransit(c) ? 'транзит' : '';
   const y = !ys.length ? '' : ys.length <= 4 ? ys.join(', ') : `${ys[0]}–${ys[ys.length - 1]} · ${ys.length}\u00A0${plural(ys.length, 'год', 'года', 'лет')}`;
   return [tr, y].filter(Boolean).join(' · ') || (c.status === 'wish' ? 'в\u00A0планах' : 'без года');
+}
+// v221 (аудит доступности): годы — и в подписи флага для VoiceOver («Армения, был, 2022, 2025»), не только в подписи долгого нажатия
+function flagYearsA(c) {
+  const ys = allYears(c); if (!ys.length) return '';
+  return ', ' + (ys.length <= 4 ? ys.join(', ') : `${ys[0]}–${ys[ys.length - 1]}, ${ys.length} ${plural(ys.length, 'год', 'года', 'лет')}`);
 }
 function flagTipHide(now) {
   clearTimeout(FLP.hide); const t = FLP.tip; if (!t) return;
@@ -3469,26 +3473,30 @@ function countryView(c) {
       // v212 (Роман, п.9–10): плитка компактная — без ленты превью; дата слева без рамки: «сен» над «26» (без месяца — «2026»),
       // цветом текста; в подписи — «ещё N поездки · N фото · 70 км от дома»
       // v212 (17А): у городов страны нет ни одной даты — один баннер сверху и тихие строки (без «+ дата поездки» в каждой)
-      const undated = c.status !== 'wish' && c.cities.every(x => !cityTrips(x).length);
+      // v221 (Роман): город-дом (жил или живёт) — без вопроса о дате: годы жизни и есть его дата; баннер — только из-за остальных городов
+      const undated = c.status !== 'wish' && c.cities.every(x => !cityTrips(x).length) && c.cities.some(x => !isHomeCity(c, x));
       if (undated) {
-        const first = sortedCities(c)[0];
+        const first = sortedCities(c).find(x => !isHomeCity(c, x));
         wrap.append(h('button', { type: 'button', class: 'nd-banner', onclick: () => { haptic(); tripPicker(c, first); } },
           h('span', { class: 'ic', html: lineSvg('calendar', 20) }), h('span', { class: 'tx' }, 'Добавьте, когда были,\u00A0— у\u00A0городов появятся даты'), h('span', { class: 'chev', html: svg.chev })));
       }
       const list = h('div', { class: 'list city-list tile-k2' + (undated ? ' quiet' : '') });
       for (const x of sortedCities(c)) {
         const { cp, ts } = cityStats(c, x); const t = ts[ts.length - 1], km = homeKm(c, x);
+        const home = isHomeCity(c, x), hf = home && c.status !== 'wish' ? homeFrom(home) : null;
         const sub = [ts.length > 1 ? `ещё ${ts.length - 1}\u00A0${plural(ts.length - 1, 'поездка', 'поездки', 'поездок')}` : null, cp.length ? `${cp.length}\u00A0фото` : null, km ? `${km} от\u00A0дома` : null].filter(Boolean).join(' · ');
         const badge = c.status === 'wish' ? h('span', { class: 'ct-lead ct-ico', html: lineSvg('pin', 20) })
+          // v221 (Роман: «домик и дата года, с какого живёшь — 84 или 95»): листок города-дома — сверху домик вместо месяца,
+          // ниже две последние цифры года, с которого жил или живёт. Поездки в этот город остаются чипами на странице города
+          : home ? h('span', { class: 'ct-lead ct-date hm', 'aria-hidden': 'true' }, h('span', { class: 'm', html: lineSvg('home', 11, 2.6) }), h('b', null, hf ? String(hf.y).slice(2) : ''))
           : t ? h('span', { class: 'ct-lead ct-date' + (t.m ? '' : ' yo'), 'aria-hidden': 'true' }, t.m ? h('span', { class: 'm' }, MON3[t.m - 1]) : null, h('b', null, t.m ? String(t.y).slice(2) : String(t.y)))
           // v215 (Роман: «просто без года и без месяца — когда нет даты ещё»): тот же листок календаря 40×44, но пустой —
           // полоса сверху приглушённым акцентом без текста, внутри ничего. Касание листка — окно даты (cityTap: .need-date)
           : h('span', { class: 'ct-lead ct-date blank need-date', 'aria-hidden': 'true' }, h('span', { class: 'm' }), h('b'));
-        const home = isHomeCity(c, x);
         list.append(h('div', { class: 'rowwrap' + (x.name === ui.focusCity ? ' focus' : '') }, h('div', { class: 'row ct-row' },
-          h('button', { class: 'main', 'data-city': x.name, onclick: cityTap(c, x), 'aria-label': [x.name, ts.length ? ts.map(fmtTrip).join(', ') : null, cp.length ? `${cp.length} фото` : null, km ? `${km} от дома` : null].filter(Boolean).join(', ') },
+          h('button', { class: 'main', 'data-city': x.name, onclick: cityTap(c, x), 'aria-label': [x.name, home && c.status !== 'wish' ? `${livedWord(home).toLowerCase()} здесь${homeSpan(home).range ? ' ' + homeSpan(home).range.replace(/\u00A0/g, ' ') : ''}` : null, ts.length ? ts.map(fmtTrip).join(', ') : null, cp.length ? `${cp.length} фото` : null, km ? `${km} от дома` : null].filter(Boolean).join(', ') },
             badge,
-            h('span', { class: 'ct-txt' }, h('span', { class: 't' }, x.name, home ? h('small', null, homeIsNow(home) ? 'дом' : gw('жили', 'жил', 'жила')) : null), sub ? h('span', { class: 's' }, sub) : (t || c.status === 'wish' || undated ? null : h('span', { class: 's need-date' }, '+ дата поездки')))),
+            h('span', { class: 'ct-txt' }, h('span', { class: 't' }, x.name, home ? h('small', null, homeIsNow(home) ? 'дом' : gw('жили', 'жил', 'жила')) : null), sub ? h('span', { class: 's' }, sub) : (t || home || c.status === 'wish' || undated ? null : h('span', { class: 's need-date' }, '+ дата поездки')))),
           h('button', { class: 'ibtn', 'aria-label': 'Ещё', onclick: () => cityMenu(c, x), html: svg.dots }))));
       }
       wrap.append(list);
@@ -3581,14 +3589,15 @@ function cityView(c, x, ent) {
     h('h1', null, h('button', { type: 'button', class: 'py-rename', 'aria-label': `${x.name}. Переименовать`, onclick: () => { haptic(); renameCity(c, x); } }, x.name)));
   wrap.append(head);
   // v212 (Роман, п.5): порядок как у страны — сначала даты (чипы поездок), потом бейдж «Жил здесь …»
+  const hm = isHomeCity(c, x);
   if (c.status !== 'wish') {
     if (ts.length) {
       head.append(h('div', { class: 'py-dates', role: 'group', 'aria-label': 'Поездки' },
         ts.map((t, i) => h('button', { type: 'button', class: 'dch', onclick: () => { haptic(); tripPicker(c, x, i); }, 'aria-label': `${fmtTrip(t)}. Изменить` }, tripShort(t))),
         h('button', { type: 'button', class: 'dch add', onclick: () => { haptic(); tripPicker(c, x); }, 'aria-label': 'Добавить поездку', html: lineSvg('plus', 16, 2.4) })));
-    } else head.append(askDateCard(c, x));   // v212 (7A): одна карточка-вопрос: подсказка «Июнь 2012? как Рим — Да» и «Другая дата ›»
+    } else if (!hm) head.append(askDateCard(c, x));   // v212 (7A): одна карточка-вопрос: подсказка «Июнь 2012? как Рим — Да» и «Другая дата ›»
   }
-  const hm = isHomeCity(c, x);
+  // v221 (Роман): у города-дома дата не обязательна — вопроса «Когда вы здесь были?» нет, годы жизни в бейдже и есть его дата
   if (hm && hm.city) { const r = homeSpan(hm); head.append(h('button', { type: 'button', class: 'home-badge py-home', onclick: () => openHomeEditor(hm), 'aria-label': `${livedWord(hm)} здесь, ${r.range}. Изменить` },
     ico('home', 15, 2.2), h('span', { class: 'hb-t' }, `${livedWord(hm)} здесь`), r.range ? h('span', { class: 'hb-d' }, r.range) : null)); }
   // v212 (Роман, п.11): «N км от дома» — у всех городов, кроме самого дома (у него бейдж); дом не задан — не пишем

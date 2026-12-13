@@ -2004,7 +2004,7 @@ html body.pg-open #edge { background-color: var(--night-0); }   /* v209: стр�
 /* v215 (Роман: «просто без года и без месяца — когда нет даты ещё»): город без даты — тот же листок 40×44, но пустой:
    полоса сверху приглушённым акцентом без текста, внутри ничего. Касание листка — окно даты */
 .tile-k2 .ct-date.blank { background: var(--night-4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.35); align-items: stretch; justify-content: flex-start; cursor: pointer; }
-.tile-k2 .ct-date.blank .m { background: rgba(171,131,255,.34); }
+.tile-k2 .ct-date.blank .m { background: color-mix(in srgb, var(--accent-ink) 34%, transparent); }   /* v221: акцент темы */
 
 /* v215 (Роман: «шар увеличивается, а потом страница наезжает справа — не нравится»): страница страны проявляется из самой страны.
    pg-mo — исходное состояние (прозрачный фон, карта и контент скрыты), pg-mi — проявление с задержками от начала полёта (--mo-t):
@@ -2052,9 +2052,9 @@ body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }
 .cont-card.tr-card { padding: 16px 12px 12px; }
 #sheet-body .cont-card .tr-grid button { min-height: 44px; justify-content: flex-start; gap: 4px; padding: 0; }
 #sheet-body .cont-card .tr-grid .nm { max-width: 52px; padding: 0; font-size: 11px; line-height: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tr-add .tr-plus { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 27px; border-radius: 4px; background: rgba(171,131,255,.12); color: rgba(171,131,255,.72); }
+.tr-add .tr-plus { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 27px; border-radius: 4px; background: color-mix(in srgb, var(--accent-ink) 12%, transparent); color: color-mix(in srgb, var(--accent-ink) 72%, transparent); }
 #sheet-body .cont-card .tr-grid .tr-add .nm { color: var(--ink-3); }
-#sheet-body .cont-card .tr-grid .tr-add:active .tr-plus { background: rgba(171,131,255,.22); }
+#sheet-body .cont-card .tr-grid .tr-add:active .tr-plus { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
 #sheet-body .transit-sec.tr-none { margin-top: 18px; }
 #sheet-body .cont-card .flag-grid button:active { transform: none; }
 #sheet-body .cont-card .flg-l { border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
@@ -2120,14 +2120,14 @@ body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }
    #161A24: на телефоне разница видна), заголовок тише, тоже с линией. Размеры, радиусы, цвета, кромки и тени — один в один с прототипом */
 #sheet-body .cont-sec { margin: 12px 0 0; }
 #sheet-body #summary-main > .cont-sec:first-child { margin-top: -4px; }   /* плитка на 28 px от верха шторки, как в прототипе (ручка 24 + поле 8) */
-#sheet-body .cont-sec > .cont-card { padding: 0; border-radius: 18px; background: #161A24; overflow: hidden;
+#sheet-body .cont-sec > .cont-card { padding: 0; border-radius: 18px; background: var(--tile-cont); overflow: hidden;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 0 1px rgba(255,255,255,.035), 0 1px 0 rgba(0,0,0,.6); }
 #sheet-body .cont-sec .cont-card .cont-head { margin: 0; }
 #sheet-body .cont-sec .cont-card .cont-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 12px 16px 10px; }
 #sheet-body .cont-sec .cont-card .cont-head .t { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
-#sheet-body .cont-sec .cont-card .val { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-size: 13px; line-height: 1.45; font-weight: 500; color: #7F8796; font-variant-numeric: lining-nums tabular-nums; }
+#sheet-body .cont-sec .cont-card .val { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--ink-3b); font-variant-numeric: lining-nums tabular-nums; }
 #sheet-body .cont-sec .cont-card .val b { font-size: 20px; line-height: 1.45; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
-#sheet-body .cont-sec .cont-card .val .of { color: #7F8796; }
+#sheet-body .cont-sec .cont-card .val .of { color: var(--ink-3b); }
 #sheet-body .cont-sec .cont-card .cont-head.empty .val { opacity: 1; }
 #sheet-body .cont-card .cont-sep { height: 1px; margin: 0 16px; background: rgba(242,244,248,.08); }
 #sheet-body .cont-sec .cont-card .flag-grid { display: grid; grid-template-columns: repeat(5, 52px); justify-content: space-between; gap: 12px 0; margin: 0; padding: 12px 10px 14px; }
@@ -2135,15 +2135,24 @@ body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }
 #sheet-body .cont-sec .cont-card .flag-grid button:active { background: rgba(255,255,255,.06); transform: scale(.96); }
 #sheet-body .cont-sec .cont-card .flg-l { width: 40px; height: 27px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.5), 0 3px 8px -2px rgba(0,0,0,.45); }
 /* самая свежая страна — точка-акцент под флагом, как «непрочитанное» в iOS */
-#sheet-body .cont-card .flag-grid button.new::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #AB83FF; }
-/* «Транзит» — темнее, заголовок тише (17 px, серый), справа «не в счёт»; ячейка выше — под флагом город пересадки */
-#sheet-body .cont-sec > .cont-card.tr-card { background: #0D0F15; }
-#sheet-body .cont-sec .cont-card .tr-grid .nm { display: block; max-width: 56px; padding: 0; font-size: 11px; line-height: 13px; color: #7F8796; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sheet-body .cont-card .flag-grid button.new::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent-ink); }
+/* «Транзит» — темнее (v220: заголовок как у частей света 20/700 белым, без «не в счёт» и без подписей под флагами) */
+#sheet-body .cont-sec > .cont-card.tr-card { background: var(--tile-tr); }
+#sheet-body .cont-sec .cont-card .tr-grid .nm { display: block; max-width: 56px; padding: 0; font-size: 11px; line-height: 13px; color: var(--ink-3b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* «+» — плашка размером с флаг: самолёт и значок «+» в углу (accent218 вариант 5) */
-#sheet-body .tr-add .tr-plus { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 27px; border-radius: 5px; background: rgba(171,131,255,.16); color: #AB83FF; }
+#sheet-body .tr-add .tr-plus { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 27px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-ink); }
 #sheet-body .tr-add .tr-plus > svg { width: 15px; height: 15px; transform: rotate(90deg); }
-#sheet-body .tr-add .tr-bdg { position: absolute; right: -5px; top: -5px; display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: #9B6BFF; color: #fff; }
+#sheet-body .tr-add .tr-bdg { position: absolute; right: -5px; top: -5px; display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 #sheet-body .tr-add .tr-bdg svg { width: 9px; height: 9px; }
 #sheet-body .cont-sec .cont-card .tr-grid .tr-add .nm { color: var(--ink-2); overflow: visible; max-width: none; }
-#sheet-body .cont-sec .cont-card .tr-grid .tr-add:active .tr-plus { background: rgba(171,131,255,.24); }
+#sheet-body .cont-sec .cont-card .tr-grid .tr-add:active .tr-plus { background: color-mix(in srgb, var(--accent-ink) 24%, transparent); }
 #sheet-body .transit-sec.tr-none { margin-top: 18px; }
+
+/* ——— v221 (Роман): листок города-дома — сверху в той же полосе акцента домик вместо месяца, ниже две последние цифры года,
+   с которого жил или живёт («84» — Ашхабад с марта 1984, «10» — Москва с 2010) */
+.tile-k2 .ct-date.hm .m { display: flex; align-items: center; justify-content: center; }
+.tile-k2 .ct-date.hm .m svg { width: 11px; height: 11px; display: block; }
+/* v221 (аудит бренда): фиолет шторки «Страны» — только через акцент темы (--accent, --accent-ink, --on-accent из js/theme.js),
+   чтобы точка свежей страны, «+» транзита и пустой листок менялись вместе с акцентом в «Оформлении». Ночные цвета плитки —
+   токены (--tile-cont #161A24, --tile-tr #0D0F15, --ink-3b #7F8796); значения те же, что в v219–v220 */
+:root { --tile-cont: #161A24; --tile-tr: #0D0F15; --ink-3b: #7F8796; }
