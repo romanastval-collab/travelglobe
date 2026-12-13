@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const mem = new Map();
 globalThis.localStorage = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k), key: i => [...mem.keys()][i], get length() { return mem.size; } };
 globalThis.dispatchEvent = () => {}; globalThis.CustomEvent = class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } };
-const { Store, cityTrips, allYears } = await import('../js/store.js');
+const { Store, cityTrips, allYears, migrateNotes } = await import('../js/store.js');
 const catalog = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url))).catalog;
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } };
 const st = new Store(catalog);
@@ -34,5 +34,42 @@ ok(JSON.stringify(v.trips) === '[{"y":2020,"m":null},{"y":2021,"m":4}]' && v.yea
 st2.setCityTrips(at[1], 'Грац', [{ y: 2018, m: null }]);
 v = st2.data.countries[0].cities[0];
 ok(!('trips' in v) && v.years.join() === '2018', 'setCityTrips без месяцев — только years');
+// 6) v212: заметки-плитки. Старая заметка города — первой плиткой; места города (страна «Был») — заметками «Название — заметка»;
+// места без города и места страны «Хочу» — как были; повторный перенос ничего не меняет (notesV); старая копия с местами — тоже
+const am = catalog.find(c => c[0] === 'AM'), vn = catalog.find(c => c[0] === 'VN');
+const oldB = { countries: [
+  { id: am[1], status: 'visited', years: [2023], cities: [{ name: 'Ереван', lat: 40.18, lon: 44.51, years: [2023], note: 'У друзей на Каскаде' }, { name: 'Дилижан', lat: 40.74, lon: 44.86, years: [2023] }],
+    places: [{ id: 'P1', name: 'Озеро Парз', city: 'Дилижан', note: 'пешком 40 минут', url: 'https://example.org/parz' }, { id: 'P2', name: 'Кафе Мираж', city: 'Ереван' }, { id: 'P3', name: 'Татев', note: 'канатка' }] },
+  { id: vn[1], status: 'wish', years: [], cities: [{ name: 'Ханой', lat: 21.03, lon: 105.85, years: [] }], places: [{ id: 'W1', name: 'Бухта Халонг', city: 'Ханой' }] }] };
+const st3 = new Store(catalog); st3.replace(JSON.parse(JSON.stringify(oldB)));
+const A = st3.country(am[1]), V = st3.country(vn[1]);
+const ye = A.cities.find(x => x.name === 'Ереван'), di = A.cities.find(x => x.name === 'Дилижан');
+ok(!('note' in ye) && ye.notes.length === 2 && ye.notes[0].text === 'У друзей на Каскаде' && ye.notes[1].text === 'Кафе Мираж', 'старая заметка — первая плитка, место — вторая');
+ok(di.notes.length === 1 && di.notes[0].text === 'Озеро Парз — пешком 40 минут\nhttps://example.org/parz', 'место → «Название — заметка» и ссылка');
+ok(A.places.length === 1 && A.places[0].id === 'P3', 'место без города остаётся местом');
+ok(V.places.length === 1 && V.places[0].id === 'W1' && !V.cities[0].notes, 'страна «Хочу»: места не трогаем');
+ok(st3.data.notesV === 1, 'отметка переноса notesV');
+const snap = JSON.stringify(st3.data);
+ok(!migrateNotes(st3.data) && JSON.stringify(st3.data) === snap, 'повторный перенос ничего не меняет');
+// через localStorage (как при запуске): перечитать — то же самое
+const st4 = new Store(catalog), nk = (d) => JSON.stringify(d.countries.map(c => [c.places, c.cities.map(x => [x.name, x.note, x.notes])]));
+ok(nk(st4.data) === nk(JSON.parse(snap)) && !migrateNotes(st4.data), 'перезапуск: заметки те же, ничего не задвоилось');
+// заметки: добавить, изменить, пустая — удаляется, удалить → вернуть на место
+const n1 = st4.addNote(am[1], 'Дилижан', '  Монастырь Агарцин  ');
+ok(n1 && n1.text === 'Монастырь Агарцин' && n1.at > 0 && st4.notes(am[1], 'Дилижан').length === 2, 'addNote');
+ok(st4.addNote(am[1], 'Дилижан', '   ') === null, 'пустая заметка не создаётся');
+st4.setNote(am[1], 'Дилижан', n1.id, 'Агарцин и Гошаванк');
+ok(st4.notes(am[1], 'Дилижан')[1].text === 'Агарцин и Гошаванк', 'setNote');
+const was = st4.deleteNote(am[1], 'Дилижан', st4.notes(am[1], 'Дилижан')[0].id);
+ok(was && was.i === 0 && st4.notes(am[1], 'Дилижан').length === 1, 'deleteNote');
+ok(st4.restoreNote(am[1], 'Дилижан', was) && st4.notes(am[1], 'Дилижан')[0].text.startsWith('Озеро Парз'), 'restoreNote — на прежнее место');
+st4.setNote(am[1], 'Дилижан', n1.id, '');
+ok(st4.notes(am[1], 'Дилижан').length === 1, 'setNote пустым — заметка удаляется');
+// экспорт → импорт: заметки целы
+const st5 = new Store(catalog); st5.replace(JSON.parse(JSON.stringify({ app: 'moy-globus', version: 1, data: st4.data })).data);
+ok(nk(st5.data) === nk(st4.data), 'заметки переживают экспорт → импорт');
+// «Хочу» → «Был»: места её городов становятся заметками при сохранении
+st5.replace(JSON.parse(JSON.stringify(oldB))); st5.setStatus(vn[1], 'visited');
+ok(!st5.country(vn[1]).places.length && st5.country(vn[1]).cities[0].notes[0].text === 'Бухта Халонг', '«Хочу» → «Был»: места городов — в заметки');
 console.log(bad ? `store: ${bad} ошибок` : 'ok store');
 process.exit(bad ? 1 : 0);

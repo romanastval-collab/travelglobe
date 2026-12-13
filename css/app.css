@@ -1879,3 +1879,124 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 @media (max-width: 359px) { .dp2-mons button { height: 44px; } .pc-head h1, .py-head h1 { font-size: 28px; line-height: 34px; } }
 @media (prefers-reduced-motion: reduce) { .pg, .pg-dim, #pg-basedim, .pg-nav::before, .pg-ttl { transition: none !important; } }
 html body.pg-open #edge { background-color: var(--night-0); }   /* v209: строка часов над страницей — цвет страницы (как у «Настроек») */
+
+/* ——— v212 (правки Романа с iPhone) ——— */
+/* карта страны: точки компактнее (подписи читаются), дом чуть больше; без слияния в «+N» */
+.pc-dot::before { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; box-shadow: 0 0 0 1.5px #fff, 0 1px 4px rgba(0,0,0,.6); }
+.pc-dot.home::before { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 2px var(--accent-ink), 0 1px 4px rgba(0,0,0,.6); }
+.pc-dot .lb { left: 34px; }
+.pc-dot .lb.l { right: 34px; }
+.pc-dot .lb.t { top: calc(50% - 19px); }
+.pc-dot .lb.b { top: calc(50% + 19px); }
+/* 14A: город за краем карты — стрелка с названием у края; касание — город */
+.pc-far { position: absolute; z-index: 5; height: 30px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; border-radius: 15px; white-space: nowrap;
+  font-size: 13px; font-weight: 700; color: #fff; background: rgba(22,24,30,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.pc-far::after { content: ''; position: absolute; inset: -7px -2px; }
+.pc-far.l { transform: translate(0, -50%); padding-left: 6px; }
+.pc-far.r { transform: translate(-100%, -50%); padding-right: 6px; }
+.pc-far.t, .pc-far.b { transform: translate(-50%, -50%); }
+.pc-far .ar { display: inline-flex; color: var(--accent-ink); }
+.pc-far:active { opacity: .75; }
+
+/* п.9: значок даты в плитке города — без рамки: «сен» над «26» (без месяца — «2026»), цветом текста */
+.tile-k2 .ct-date { width: 40px; height: auto; min-height: 38px; background: none; box-shadow: none; border-radius: 0; color: var(--ink); justify-content: center; }
+.tile-k2 .ct-date .m { font-size: 12px; line-height: 14px; font-weight: 600; color: var(--ink); letter-spacing: 0; }
+.tile-k2 .ct-date b { font-family: var(--ui); font-size: 17px; line-height: 20px; font-weight: 700; margin: 0; color: var(--ink); letter-spacing: -.01em; font-variant-numeric: lining-nums tabular-nums; }
+.tile-k2 .ct-date.yo b { font-size: 17px; }
+.tile-k2 .ct-date.none { background: none; box-shadow: none; color: var(--accent-ink); }
+/* 17A: у городов страны нет дат — один баннер сверху, строки тихие */
+.nd-banner { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 10px; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); color: var(--ink); text-align: left; font-size: 15px; line-height: 20px; font-weight: 550; }
+.nd-banner .ic { flex: none; display: inline-flex; color: var(--accent-ink); }
+.nd-banner .tx { flex: 1; min-width: 0; }
+.nd-banner .chev { flex: none; display: inline-flex; color: var(--accent-ink); }
+.nd-banner:active { opacity: .8; }
+
+/* п.2: «Транзит» — как часть света; пусто — одна тихая строка «+ Транзит» */
+.transit-sec .flag-grid { margin-top: 0; }
+.transit-sec.tr-none { margin-top: 22px; }
+.tr-empty { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; font-size: 15px; font-weight: 500; color: var(--ink-3); }
+.tr-empty:active { opacity: .6; }
+
+/* 12A: подпись флага по долгому нажатию */
+#sheet-body .flag-grid button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#sheet-body .flag-grid button img { -webkit-user-drag: none; pointer-events: none; }
+.flag-tip { position: fixed; z-index: 90; max-width: calc(100% - 16px); padding: 8px 12px; border-radius: 12px; background: #2E3037; box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0,0,0,.5);
+  display: flex; flex-direction: column; gap: 1px; pointer-events: none; opacity: 0; transform: translateY(4px) scale(.96); transition: opacity .16s var(--ease), transform .16s var(--ease); }
+.flag-tip.show { opacity: 1; transform: none; }
+.flag-tip b { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.flag-tip span { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.flag-tip::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -6px; width: 12px; height: 12px; margin-left: -6px; background: #2E3037; transform: rotate(45deg); border-radius: 2px; }
+.flag-tip.below::after { bottom: auto; top: -6px; }
+
+/* 7A: город без даты — одна карточка-вопрос */
+.ask-date { margin-top: 14px; border-radius: 18px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.ask-date .ad-h { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; font-size: 16px; font-weight: 650; color: var(--ink); }
+.ask-date .ad-h > span:first-child { color: var(--accent-ink); }
+.ask-date .ad-sg { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 0 16px; padding: 12px 0; border-top: 1px solid var(--line); text-align: left; }
+.ask-date .ad-sg .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ask-date .ad-sg .tx b { font-size: 16px; font-weight: 650; color: var(--ink); }
+.ask-date .ad-sg .tx span { font-size: 14px; color: var(--ink-3); }
+.ask-date .ad-sg .ok { flex: none; height: 34px; padding: 0 16px; border-radius: 17px; display: grid; place-items: center; background: var(--act-bg); color: var(--act-ink); font-size: 15px; font-weight: 700; }
+.ask-date .ad-sg:active .ok { background: var(--act-press); }
+.ask-date .ad-other { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 32px); min-height: 48px; margin: 0 16px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 550; color: var(--accent-ink); }
+.ask-date .ad-other .chev { display: inline-flex; }
+.ask-date .ad-other:active { opacity: .7; }
+
+/* п.6–8: заметки — плитками; смахивание влево — красная «Удалить» справа */
+.nt-list { display: flex; flex-direction: column; gap: 8px; }
+.nt-wrap { position: relative; border-radius: 16px; overflow: hidden; }
+.nt-wrap.gone { transition: height .22s var(--ease), margin .22s var(--ease); margin-top: -8px; }
+.nt-tile { position: relative; z-index: 1; padding: 13px 16px 12px; border-radius: 16px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.nt-tile:active { background: var(--night-3); }
+.nt-t { font-size: 16px; line-height: 22px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+.nt-d { margin-top: 6px; font-size: 12px; line-height: 15px; color: var(--ink-3); font-variant-numeric: lining-nums; }
+.nt-del { position: absolute; right: 0; top: 0; bottom: 0; width: 0; padding-left: 16px; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap;
+  border-radius: 0 16px 16px 0; background: #FF453A; color: #fff; font-size: 15px; font-weight: 600; }
+.nt-del.full { justify-content: flex-start; padding-left: 36px; }
+.nt-empty { display: block; width: 100%; min-height: 44px; padding: 4px 2px; text-align: left; font-size: 15px; line-height: 20px; color: var(--ink-3); }
+.nt-empty:active { opacity: .6; }
+/* полноэкранный редактор заметки: ровно видимая часть экрана (над клавиатурой) */
+.ned { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 45; display: flex; flex-direction: column; background: var(--night-0);
+  transform: translateX(100%); transition: transform .34s cubic-bezier(.32, .72, 0, 1); box-shadow: -10px 0 40px rgba(0,0,0,.5); }
+.ned.show { transform: none; }
+.ned-bar { flex: none; display: flex; align-items: center; gap: 8px; height: calc(var(--sat) + 56px); padding: var(--sat) 8px 0; border-bottom: 1px solid var(--line); }
+.ned-bar button { flex: none; min-width: 76px; height: 44px; padding: 0 10px; font-size: 17px; }
+.ned-cancel { color: var(--ink-2); text-align: left; }
+.ned-done { color: var(--accent-ink); font-weight: 700; text-align: right; }
+.ned-ttl { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; line-height: 1.2; }
+.ned-ttl b { font-size: 16px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ned-ttl span { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ned-body { flex: 1; min-height: 0; display: flex; padding: 12px 16px calc(var(--sab) + 12px); }
+.ned.kb .ned-body { padding-bottom: 10px; }
+.ned-ta { flex: 1; width: 100%; height: 100%; min-height: 0; resize: none; border: 0; outline: 0; padding: 0; margin: 0; background: none; color: var(--ink); font: inherit; font-size: 17px; line-height: 24px; -webkit-user-select: text; user-select: text; }
+.ned-ta::placeholder { color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { .ned, .flag-tip, .nt-wrap.gone { transition: none !important; } }
+
+/* 4A: своя страна или город в поиске — строка открывает страницу, справа маленькая «+ поездка» */
+.row-pair { position: relative; display: flex; align-items: center; }
+.row-pair > .row { flex: 1; min-width: 0; }
+.trip-pill { position: relative; flex: none; display: inline-flex; align-items: center; gap: 3px; height: 30px; margin-right: 12px; padding: 0 11px 0 8px; border-radius: 15px; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 600; }
+.trip-pill::after { content: ''; position: absolute; inset: -7px -4px; }
+.trip-pill:active { opacity: .7; }
+/* 3A: «Когда» в «Новой поездке» — строка, открывает окно «год → месяц» */
+.when-field { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
+.when-field .wf-i { display: inline-flex; color: var(--accent-ink); }
+.when-field .wf-v { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+.when-field.empty .wf-v { color: var(--accent-ink); font-weight: 550; }
+.when-field .chev { display: inline-flex; color: var(--ink-3); }
+.when-field:active { background: var(--night-3); }
+/* 1A: «Путь» — «Первые / Все поездки» */
+.path-seg { margin: 2px 0 14px; }
+.path-seg .thumb { width: calc((100% - 6px) / 2); }
+.path-all .trips-y:first-child .ty-h { margin-top: 0; }
+.trips-y .list .row.trip-row { cursor: pointer; }
+.trip-row .chev { flex: none; display: inline-flex; color: var(--ink-3); }
+/* 5A: «Хочу»-страница — одна фиолетовая «✓ Был здесь», рядом «+ Город» */
+.wish-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.wish-acts .btn { width: auto; margin: 0; height: 46px; padding: 0 20px; border-radius: 23px; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; }
+.wish-acts .btn.been-here { background: var(--act-bg); color: var(--act-ink); box-shadow: none; }
+.wish-acts .btn.been-here:active { background: var(--act-press); }
+.wish-acts .btn.wish-city { background: var(--night-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+/* вопрос 15: месяцы полностью — на 320 помещаются кеглем 14 */
+.dp2-mons button { font-size: 15px; padding: 0 2px; white-space: nowrap; letter-spacing: -.01em; }
+@media (max-width: 359px) { .dp2-mons { gap: 6px; } .dp2-mons button { font-size: 14px; } }

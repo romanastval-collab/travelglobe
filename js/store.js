@@ -145,7 +145,8 @@ export class Store {
         try {
           const d = this.canon(normalize(JSON.parse(raw)));
           // v100: перенос «Жил» в историю домов — один раз; перед ним снимок прежних данных (world-pre-homes-backup)
-          if (this.migrateHomes(d, raw)) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { console.warn(e); } }
+          const mh = this.migrateHomes(d, raw), mn = migrateNotes(d);
+          if (mh || mn) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { console.warn(e); } }
           return d;
         }
         catch (e) {
@@ -237,6 +238,7 @@ export class Store {
   // v211: quiet — без оповещения (заметка по ходу набора: страница под пальцем не перестраивается)
   save(quiet = false) {
     if (this.readOnly) { dispatchEvent(new CustomEvent('world-error', { detail: 'Изменение не сохранено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Настройках или освободите место и откройте World снова' })); this.emit(); return; }
+    migrateNotes(this.data);   // v212: страна из «Хочу» стала «Был» — места её городов тоже становятся заметками
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в Настройках' })); }
     if (!quiet) this.emit();
   }
@@ -257,6 +259,7 @@ export class Store {
   replace(data) {
     const prev = this.data, next = this.canon(normalize(data));
     this.migrateHomes(next);   // v100: старая копия со статусом «Жил» — тот же перенос в историю домов
+    migrateNotes(next);        // v212: старая копия с заметкой и местами города — те же заметки-плитки
     try { localStorage.setItem(KEY, JSON.stringify(next)); }
     catch (e) { throw new Error('Не хватает места для данных. Освободите место на телефоне и повторите'); }
     this.data = next; this.readOnly = false; this.emit();
@@ -340,7 +343,28 @@ export class Store {
     if (ts.some(t => t.m)) x.trips = ts; else delete x.trips;   // только годы — прежний формат
     this.save();
   }
-  setCityNote(id, name, note, quiet = false) { const x = this.city(id, name); if (x) { x.note = note || undefined; this.save(quiet); } }
+  // ——— v212 (Роман): заметки города — несколько, каждая плиткой: { id, text, at } (at — когда создана, мс)
+  notes(id, name) { const x = this.city(id, name); return x && Array.isArray(x.notes) ? x.notes : []; }
+  addNote(id, name, text, quiet = false) {
+    const x = this.city(id, name), t = String(text || '').trim().slice(0, NOTE_MAX); if (!x || !t) return null;
+    const n = { id: uuid(), text: t, at: Date.now() };
+    (x.notes || (x.notes = [])).push(n); this.save(quiet); return n;
+  }
+  setNote(id, name, nid, text, quiet = false) {
+    const x = this.city(id, name), n = x && (x.notes || []).find(o => o.id === nid); if (!n) return false;
+    const t = String(text || '').trim().slice(0, NOTE_MAX); if (!t) { this.deleteNote(id, name, nid); return false; }
+    if (n.text === t) return true;
+    n.text = t; this.save(quiet); return true;
+  }
+  // удалить — вернуть { note, i } (для «Отменить»: restoreNote кладёт на прежнее место)
+  deleteNote(id, name, nid) {
+    const x = this.city(id, name), i = x && x.notes ? x.notes.findIndex(o => o.id === nid) : -1; if (i < 0) return null;
+    const [note] = x.notes.splice(i, 1); if (!x.notes.length) delete x.notes; this.save(); return { note, i };
+  }
+  restoreNote(id, name, was) {
+    const x = this.city(id, name); if (!x || !was || (x.notes || []).some(o => o.id === was.note.id)) return false;
+    const a = x.notes || (x.notes = []); a.splice(Math.max(0, Math.min(was.i, a.length)), 0, was.note); this.save(); return true;
+  }
   renameCity(id, name, newName) { const x = this.city(id, name); if (x) { x.name = newName; this.save(); } }
   // места удалённого города остаются в стране «без города» — без ссылки на несуществующий город
   deleteCity(id, name) { const c = this.country(id); if (c) { c.cities = c.cities.filter(x => x.name !== name); for (const p of c.places) if (p.city === name) p.city = undefined; this.save(); } }
@@ -563,6 +587,43 @@ function birthOf(b) {
   const p = pdate(b.y, b.m, b.d);
   return p && p.y <= nowY() ? p : null;
 }
+// ——— v212 (Роман): заметки города — плитками. Одна старая заметка (city.note) — первой плиткой; места города (в стране «Был») —
+// заметками этого города: «Название — заметка места» (и ссылка, если была). Места без города и места стран «Хочу» — как были.
+// Идемпотентно: перенесённое из старых полей удаляется; d.notesV = 1 — отметка, что перенос был. Возвращает true, если что-то поменялось
+export const NOTE_MAX = 4000;
+function notesOf(a) {
+  const out = [], ids = new Set();
+  for (const n of Array.isArray(a) ? a.slice(0, 300) : []) {
+    const text = n && typeof n === 'object' ? str(n.text, NOTE_MAX) : undefined; if (!text || !text.trim()) continue;
+    let id = typeof n.id === 'string' && /^[\w-]{1,64}$/.test(n.id) ? n.id : uuid(); if (ids.has(id)) id = uuid(); ids.add(id);
+    out.push({ id, text: text.trim(), ...(num(n.at) > 0 ? { at: num(n.at) } : {}) });
+  }
+  return out;
+}
+export function placeNoteText(p) {
+  const nm = String(p.name || '').trim(), nt = String(p.note || '').replace(/\s+$/, '').trim(), u = safeUrl(p.url);
+  return [nm && nt ? `${nm}\u00A0— ${nt}` : nm || nt, u].filter(Boolean).join('\n').slice(0, NOTE_MAX);
+}
+export function migrateNotes(d) {
+  let n = 0;
+  for (const c of d.countries || []) {
+    for (const x of c.cities || []) {
+      if (typeof x.note === 'string' && x.note.trim()) { (x.notes || (x.notes = [])).unshift({ id: uuid(), text: x.note.trim().slice(0, NOTE_MAX), ...(x.added ? { at: x.added } : {}) }); n++; }
+      if ('note' in x) { if (x.note !== undefined) n++; delete x.note; }
+    }
+    if (c.status === 'wish' || !Array.isArray(c.places) || !c.places.length) continue;
+    const keep = [];
+    for (const p of c.places) {
+      const x = p.city && (c.cities || []).find(x => x.name === p.city);
+      const t = x ? placeNoteText(p) : '';
+      if (!x || !t) { keep.push(p); continue; }
+      (x.notes || (x.notes = [])).push({ id: uuid(), text: t }); n++;   // когда записано место — неизвестно: без даты
+    }
+    if (keep.length !== c.places.length) c.places = keep;
+  }
+  if (d.notesV !== 1) { d.notesV = 1; n++; }
+  return n > 0;
+}
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
   const h = d.home || {};
@@ -570,6 +631,7 @@ function normalize(d) {
     // дом сохраняется как есть; если его нет — null (не Москва): новый пользователь укажет сам
     home: coord(h.lat, h.lon) ? { name: str(h.name, 80) || 'Дом', ...coord(h.lat, h.lon) } : null,
     introAsked: d.introAsked === true || undefined,
+    notesV: d.notesV === 1 ? 1 : undefined,   // v212: заметки-плитки (city.notes); места городов перенесены в заметки
     ownerName: str(d.ownerName, 60) || null,
     gender: d.gender === 'm' || d.gender === 'f' ? d.gender : null,
     // v105: «Личная информация» — место и дата рождения; в старых данных и копиях полей нет — null
@@ -604,7 +666,7 @@ function normalize(d) {
       // v192: «хочу снова» — только true и только у страны, где были; старые копии без поля — как раньше
       ...(c.again === true && c.status !== 'wish' ? { again: true } : {}),
       cities: (Array.isArray(c.cities) ? c.cities : []).slice(0, LIMIT.cities).filter(x => x && coord(x.lat, x.lon) && str(x.name))
-        .map(x => { const trips = tripsOf(x.trips); return { name: str(x.name, 80), ...coord(x.lat, x.lon), note: str(x.note, 300) || undefined, years: uniq([...yearsOf(x.years), ...trips.map(t => t.y)]), ...(trips.length ? { trips } : {}), ...(num(x.added) > 0 ? { added: num(x.added) } : {}) }; }),
+        .map(x => { const trips = tripsOf(x.trips), notes = notesOf(x.notes); return { name: str(x.name, 80), ...coord(x.lat, x.lon), note: str(x.note, 2000) || undefined, ...(notes.length ? { notes } : {}), years: uniq([...yearsOf(x.years), ...trips.map(t => t.y)]), ...(trips.length ? { trips } : {}), ...(num(x.added) > 0 ? { added: num(x.added) } : {}) }; }),
       places: (Array.isArray(c.places) ? c.places : []).slice(0, LIMIT.places).filter(p => p && str(p.name)).map(p => ({
         id: typeof p.id === 'string' && /^[\w-]{1,64}$/.test(p.id) ? p.id : uuid(),
         kind: typeof p.kind === 'string' && Object.hasOwn(PLACE_KINDS, p.kind) ? p.kind : 'sight',
