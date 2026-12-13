@@ -2113,3 +2113,41 @@ body.pg-ret2 #mapctl { transition: opacity .4s ease !important; }
 /* v217 (Роман, прототип /home/claude/accent217, вариант 1 «число акцентом»): в заголовке части света число посещённых («22») — #AB83FF,
    «из 58» — серым, как было. Больше акцента в шторке «Страны» нет (у «Транзита» число серое) */
 #sheet-body .cont-sec:not(.transit-sec) .art-n b { color: var(--accent-ink, #AB83FF); }
+
+/* ——— v219 (Роман, d219 вариант 2B «плитка — страница паспорта», прототип /home/claude/d219/d2 #B): каждая часть света — одна плитка;
+   внутри сверху «Европа» и «22 из 58» (число белое, «из 58» серым), тонкая линия, ниже флаги 40×27 по 5 в ряд; плитки стопкой с шагом 12.
+   Акцент — только точка 5 px под самой свежей страной и «+» с самолётом в «Транзите». «Транзит» — та же плитка на тон темнее (#0D0F15 против
+   #161A24: на телефоне разница видна), заголовок тише, тоже с линией. Размеры, радиусы, цвета, кромки и тени — один в один с прототипом */
+#sheet-body .cont-sec { margin: 12px 0 0; }
+#sheet-body #summary-main > .cont-sec:first-child { margin-top: -4px; }   /* плитка на 28 px от верха шторки, как в прототипе (ручка 24 + поле 8) */
+#sheet-body .cont-sec > .cont-card { padding: 0; border-radius: 18px; background: #161A24; overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 0 1px rgba(255,255,255,.035), 0 1px 0 rgba(0,0,0,.6); }
+#sheet-body .cont-sec .cont-card .cont-head { margin: 0; }
+#sheet-body .cont-sec .cont-card .cont-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 12px 16px 10px; }
+#sheet-body .cont-sec .cont-card .cont-head .t { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+#sheet-body .cont-sec .cont-card .val { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-size: 13px; line-height: 1.45; font-weight: 500; color: #7F8796; font-variant-numeric: lining-nums tabular-nums; }
+#sheet-body .cont-sec .cont-card .val b { font-size: 20px; line-height: 1.45; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+#sheet-body .cont-sec .cont-card .val .of { color: #7F8796; }
+#sheet-body .cont-sec .cont-card .cont-head.empty .val { opacity: 1; }
+#sheet-body .cont-card .cont-sep { height: 1px; margin: 0 16px; background: rgba(242,244,248,.08); }
+#sheet-body .cont-sec .cont-card .flag-grid { display: grid; grid-template-columns: repeat(5, 52px); justify-content: space-between; gap: 12px 0; margin: 0; padding: 12px 10px 14px; }
+#sheet-body .cont-sec .cont-card .flag-grid button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0; border-radius: 10px; transition: background-color .15s, transform .15s cubic-bezier(.32,.72,0,1); }
+#sheet-body .cont-sec .cont-card .flag-grid button:active { background: rgba(255,255,255,.06); transform: scale(.96); }
+#sheet-body .cont-sec .cont-card .flg-l { width: 40px; height: 27px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.5), 0 3px 8px -2px rgba(0,0,0,.45); }
+/* самая свежая страна — точка-акцент под флагом, как «непрочитанное» в iOS */
+#sheet-body .cont-card .flag-grid button.new::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #AB83FF; }
+/* «Транзит» — темнее, заголовок тише (17 px, серый), справа «не в счёт»; ячейка выше — под флагом город пересадки */
+#sheet-body .cont-sec > .cont-card.tr-card { background: #0D0F15; }
+#sheet-body .transit-sec .cont-card .cont-top { min-height: 46px; }
+#sheet-body .transit-sec .cont-card .cont-head .t { font-size: 17px; color: var(--ink-2); }
+#sheet-body .cont-sec .cont-card .tr-grid { padding-top: 13px; }
+#sheet-body .cont-sec .cont-card .tr-grid button { min-height: 58px; justify-content: flex-start; gap: 4px; padding: 7px 0 0; }
+#sheet-body .cont-sec .cont-card .tr-grid .nm { display: block; max-width: 56px; padding: 0; font-size: 11px; line-height: 13px; color: #7F8796; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* «+» — плашка размером с флаг: самолёт и значок «+» в углу (accent218 вариант 5) */
+#sheet-body .tr-add .tr-plus { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 27px; border-radius: 5px; background: rgba(171,131,255,.16); color: #AB83FF; }
+#sheet-body .tr-add .tr-plus > svg { width: 15px; height: 15px; transform: rotate(90deg); }
+#sheet-body .tr-add .tr-bdg { position: absolute; right: -5px; top: -5px; display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: #9B6BFF; color: #fff; }
+#sheet-body .tr-add .tr-bdg svg { width: 9px; height: 9px; }
+#sheet-body .cont-sec .cont-card .tr-grid .tr-add .nm { color: var(--ink-2); overflow: visible; max-width: none; }
+#sheet-body .cont-sec .cont-card .tr-grid .tr-add:active .tr-plus { background: rgba(171,131,255,.24); }
+#sheet-body .transit-sec.tr-none { margin-top: 18px; }

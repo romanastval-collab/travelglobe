@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '218';
+const VERSION = '219';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3203,7 +3203,7 @@ function summaryView() {
       // v72: флажок «Показывать все страны» убран — на подсчёт он не влиял (только показывал непосещённые флаги);
       // добавить страны — «+ Страны» вверху. Континенты, где ещё не были, — одной строкой в конце (v60).
       // «X из N»: все отметки — страны (территории тоже), N — весь каталог; страна засчитывается континенту и по городам
-      const all = false, rest = [];
+      const all = false, rest = [], newest = newestCountry();
       for (const [k, t] of Object.entries(CONTINENTS)) {
         const cs = store.inContinent(k);
         const un = store.continentCount(k), tot = store.continentTotals[k] || 1;
@@ -3215,13 +3215,13 @@ function summaryView() {
         // в карточке только флаги 40×27 по 5 в ряд. Полосы-прогресса нет (v211 — убрана вместе с вариантом 4)
         const blk = h('section', { class: 'cont-sec', 'aria-label': `${t}: ${un} из ${tot}` });
         main.append(blk);
-        blk.append(h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
-          h('div', { class: 'cont-top' }, h('h3', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`)))));
-        if (!cs.length && !viaCities.length) continue;
+        // v219 (Роман, d219 вариант 2B «плитка — страница паспорта»): заголовок и «22 из 58» — внутри плитки, под ними тонкая линия, ниже флаги
+        const head = h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
+          h('div', { class: 'cont-top' }, h('h3', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`))));
         // v208: счёт континента включает страны, чьи города лежат в этой части света (Россия, Турция в Азии) — показываем и их флаги, иначе «13 из 49» при 11 флагах
         const items = [...cs.map(c => ({ c, mine: true })), ...viaCities.filter(c => !mineIds.has(c.id)).map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
-        blk.append(h('div', { class: 'cont-card' }, h('div', { class: 'flag-grid' }, items.map(({ c, mine }) =>
-          h('button', { 'data-id': c.id, onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: mine ? (c.status === 'lived' ? 'lived' : '') : 'no' }, flagEl(c.iso2, 'l'))))));   // v193 (Роман): просто флаги — без рамки-штампа и года
+        blk.append(h('div', { class: 'cont-card' }, head, h('div', { class: 'cont-sep', 'aria-hidden': 'true' }), h('div', { class: 'flag-grid' }, items.map(({ c, mine }) => { const nw = mine && newest && c.id === newest.id;
+          return h('button', { 'data-id': c.id, onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}${nw ? ', новая' : ''}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: [mine ? (c.status === 'lived' ? 'lived' : '') : 'no', nw ? 'new' : ''].filter(Boolean).join(' ') }, flagEl(c.iso2, 'l')); }))));   // v193 (Роман): просто флаги — без рамки-штампа и года; v219: точка-акцент под самой свежей страной
       }
       // v206 (Роман): «Транзит» — свой блок после континентов: заголовок, флаги транзитных стран (под флагом мелко — город пересадки)
       // и «+ Транзит». Транзит не входит в счёт стран (store.counted). Пусто — заголовок, пояснение и кнопка
@@ -3249,20 +3249,34 @@ function summaryView() {
 
 // ——— v206 (Роман): блок «Транзит» во вкладке «Страны» — страны, где была только пересадка (c.transit, не в счёте стран)
 function transitBlock() {
-  // v216 (Роман, вариант 4): «Транзит» — тот же приём, что у частей света: заголовок тише и число справа над карточкой,
-  // в карточке флаги 40×27 по 5 в ряд (под флагом мелко — город пересадки, из варианта 1) и ячейка «+ Добавить» (v217).
-  // Сноски «В счёт стран не входят» нет (v212: Роман просил без пояснений). Транзитов нет — одна тихая строка «+ Транзит» (11A)
+  // v216 (Роман, вариант 4): «Транзит» — тот же приём, что у частей света. v219 (Роман, d219 вариант 2B): «Транзит» — такая же плитка,
+  // как у частей света, но на тон темнее; внутри заголовок «Транзит» (тише) и «не в счёт» справа, тонкая линия, флаги 40×27 по 5 в ряд
+  // (под флагом мелко — город пересадки, у страны без города — её название) и сразу за последним флагом — плашка размером с флаг
+  // с самолётом и значком «+» (accent218 вариант 5). Транзитов нет — одна тихая строка «+ Транзит» (11A)
   const tr = store.transitCountries;
   const add = () => { haptic(); openTransit(); };
   if (!tr.length) return h('section', { class: 'cont-sec transit-sec tr-none', 'aria-label': 'Транзит' },
     h('button', { type: 'button', class: 'tr-empty', onclick: add }, ico('plus', 16, 2.4), 'Транзит'));
-  return h('section', { class: 'cont-sec transit-sec', 'aria-label': `Транзит: ${tr.length}` },
-    h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'), h('span', { class: 'val' }, String(tr.length)))),
+  return h('section', { class: 'cont-sec transit-sec', 'aria-label': `Транзит: ${tr.length} ${plural(tr.length, 'пересадка', 'пересадки', 'пересадок')}, в\u00A0счёт не входят` },
     h('div', { class: 'cont-card tr-card' },
+      h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'), h('span', { class: 'val' }, h('span', { class: 'of' }, 'не\u00A0в\u00A0счёт')))),
+      h('div', { class: 'cont-sep', 'aria-hidden': 'true' }),
       h('div', { class: 'flag-grid tr-grid' }, [...tr].sort(byName).map(c => { const via = c.cities[0]?.name || '';
-        return h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит${via ? ', пересадка в ' + via : ''}`, title: c.name }, flagEl(c.iso2, 'l'), via ? h('span', { class: 'nm' }, via) : null); }),
-        // v217 (Роман): «+ Добавить транзит» — не строкой с разделителем, а следующей ячейкой той же сетки сразу за последним флагом: «+» 40×27 в тихом акценте, под ним «Добавить»
-        h('button', { type: 'button', class: 'tr-add', onclick: add, 'aria-label': 'Добавить транзит' }, h('span', { class: 'tr-plus', 'aria-hidden': 'true' }, ico('plus', 16, 2.4)), h('span', { class: 'nm' }, 'Добавить')))));
+        return h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит${via ? ', пересадка в ' + via : ''}`, title: c.name }, flagEl(c.iso2, 'l'), h('span', { class: 'nm' }, via || c.name)); }),
+        h('button', { type: 'button', class: 'tr-add', onclick: add, 'aria-label': 'Добавить транзит' }, h('span', { class: 'tr-plus', 'aria-hidden': 'true', html: TR_PLANE + '<span class="tr-bdg">' + TR_PLUS + '</span>' }), h('span', { class: 'nm' }, 'Добавить')))));
+}
+const TR_PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
+const TR_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+// v219: самая свежая страна — с самой поздней первой поездкой (год, затем месяц); под её флагом в «Странах» — точка-акцент
+function newestCountry() {
+  let best = null, bk = -1;
+  for (const c of store.counted) {
+    const y = firstYear(c); if (!y) continue;
+    const ms = c.cities.flatMap(x => cityTrips(x)).filter(t => t.y === y && t.m).map(t => t.m);
+    const k = y * 13 + (ms.length ? Math.min(...ms) : 0);
+    if (k > bk || (k === bk && best && byName(c, best) < 0)) { bk = k; best = c; }
+  }
+  return best;
 }
 // ——— v212 (Роман, 12A): долгое нажатие на флаг в «Странах» — всплывает подпись: название и годы. Обычное касание и прокрутку
 // не трогает (сдвиг пальца > 8 px или отпустили раньше 450 мс — ничего); после подписи касание не открывает страну;
