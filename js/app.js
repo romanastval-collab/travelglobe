@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '227';
+const VERSION = '228';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -6981,7 +6981,7 @@ function dvTrips(T, W = 330, H = 128) {
     const trTxt = nStr(n, 'поездка', 'поездки', 'поездок');
     head.replaceChildren(h('b', null, String(b.y)), `${NB}· ${nwTxt} · ${trTxt}`);
     // флаги: новые страны года; год без новых — страны, куда ездили снова (подпись «снова»)
-    const list = (k ? b.nw : b.rp).slice().sort(byName), lim = narrow() ? 5 : 6, show = list.length > lim ? list.slice(0, lim - 1) : list;
+    const list = (k ? b.nw : b.rp).slice().sort(byName), show = list;   // v228 (Роман): все флаги, без «+N» — переносом строки
     flags.replaceChildren(...[k ? null : h('span', { class: 'ag' }, 'снова'),
       ...show.map(c => h('button', { type: 'button', class: 'yf', 'aria-label': c.name, onclick: () => { haptic(); select(c.id); } }, flagEl(c.iso2, 'm'))),
       list.length > show.length ? h('span', { class: 'more', 'aria-label': `и ещё ${list.length - show.length}` }, `+${list.length - show.length}`) : null].filter(Boolean));

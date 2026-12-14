@@ -2245,3 +2245,6 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 #sheet-body .p5-card .p5-head { padding-top: 12px; }
 #sheet-body .p5.rest .p5-ttl { font-size: 20px; letter-spacing: -0.02em; line-height: 26px; }
 @media (max-width: 359px) { #sheet-body .p5.rest .p5-ttl { font-size: 20px; } }
+
+/* v228 (Роман): флаги года — все, переносом на следующую строку, без «+N» */
+.dv-yfl { flex-wrap: wrap; overflow: visible; row-gap: 2px; }
