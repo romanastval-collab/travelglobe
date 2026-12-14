@@ -13,4 +13,7 @@ python3 tests/search_check.py > /dev/null || { python3 tests/search_check.py | g
 python3 tests/capitals_check.py > /dev/null || { python3 tests/capitals_check.py | grep -v '^ok'; exit 1; }
 # v201: формат поездок города (city.trips): старая копия открывается, trips переживают экспорт → импорт; без браузера, <1 с
 node tests/store_check.mjs > /dev/null || { node tests/store_check.mjs; exit 1; }
+# v229: sw.js не пустой, номер кэша совпадает с VERSION в js/app.js (в v228 sw.js случайно ушёл пустым)
+A=$(sed -n "s/^const VERSION = '\([0-9]*\)';.*/\1/p" js/app.js); S=$(sed -n "s/^const VERSION = 'world-v\([0-9]*\)';.*/\1/p" sw.js)
+[ -n "$A" ] && [ "$A" = "$S" ] && [ "$(wc -l < sw.js)" -gt 40 ] || { echo "sw.js: пустой или версия не совпадает (app $A, sw $S)"; exit 1; }
 echo "ok"

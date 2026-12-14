@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '228';
+const VERSION = '229';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -6934,6 +6934,46 @@ function tripData() {
   const trips = years.reduce((s, e) => s + e.nw.length + e.rp.length, 0);
   return { first, byY, years, trips, cnt };
 }
+// v229 (Роман: «нигде нет цифры, сколько поездок в новые страны и в города новые и старые»): визиты в города.
+// Визит — поездка города (city.trips, как чипы на странице города); год, когда город был домом, — не визит (как годы жизни у стран).
+// Каждый город — один «новый» (первый визит; у города-дома первым считается жизнь в нём, если раньше поездок не было), остальные визиты — повторные.
+// Город без дат — один новый. Города — все города стран «Был» без транзитных стран (как «118 городов» в шапке)
+function cityHomes(c, x) {
+  const a = store.homesIn(c.id).filter(hm => Number.isFinite(hm.lat) && Number.isFinite(hm.lon) && distanceKm(hm, x) < 25);
+  if (!a.length && store.isHome(x) && store.currentHome) a.push(store.currentHome);
+  return a;
+}
+function cityVisitData() {
+  const hc = store.homeCountryId(), cur = store.currentHome, list = [];
+  let n = 0, rp = 0;
+  for (const c of store.counted) for (const x of c.cities) {
+    const hs = cityHomes(c, x), vs = cityTrips(x).filter(t => !hs.some(hm => homeCovers(hm, t.y)));
+    const st = hs.length ? Math.min(...hs.map(hm => hm.from ?? 1e4)) : null;
+    let r;
+    if (hs.length) { const pre = vs.filter(t => t.y < st).length; r = Math.max(0, pre - 1) + vs.filter(t => t.y > st).length; }
+    else r = Math.max(0, vs.length - 1);
+    n++; rp += r;
+    const isCur = !!cur && hs.includes(cur);
+    list.push({ c, x, v: vs.length, last: vs.length ? vs[vs.length - 1] : null, home: isCur || (c.id === hc && store.isHome(x)) });
+  }
+  return { cities: n, rp, visits: n + rp, list };
+}
+// «Москва → в Москву» (переезд): женский род на -а/-я — винительный, остальное как есть
+const cityTo = (name) => { const n = (name || '').trim(); return /^[А-ЯЁ][а-яё]+[ая]$/.test(n) && !/ия$/.test(n) ? n.slice(0, -1) + (n.endsWith('я') ? 'ю' : 'у') : /ия$/.test(n) ? n.slice(0, -1) + 'ю' : n; };
+// v229 (Роман: «на живом графике не отображаются страны, в которых я жил»): дома по годам для графика. Не поездки — в счёт не входят.
+// Полоса — бывшие дома (жил в другом городе); у нынешнего — только значок в год переезда. Годы начала домов — тоже столбики оси (пустые)
+function homeTimeline() {
+  const hs = store.homesSorted.filter(x => x.from != null && x.from <= nowYear());
+  return hs.map((x, i) => ({ x, from: x.from, now: homeIsNow(x), first: i === 0 }));
+}
+function homeAtYear(H, y) {
+  const mv = H.find(e => e.from === y);
+  const was = H.find(e => !e.now && homeCovers(e.x, y));
+  const e = mv || was; if (!e) return null;
+  const inC = cityIn(e.x.city) || e.x.city;
+  const txt = mv && !mv.first ? `переезд в${NB}${cityTo(mv.x.city)}` : mv && mv.now ? `живу в${NB}${inC}` : `${gw('жили', 'жил', 'жила')} в${NB}${inC}`;
+  return { e, txt, move: !!mv };
+}
 // v227 (Роман: «график по странам нельзя двигать пальцем и смотреть другие года — выделен только один год»): график живой.
 // Касание или ведение пальцем вбок по графику выбирает год: столбик ярче (остальные приглушены), тонкая метка-линия акцентом,
 // подпись под графиком — «2019 · 2 новые страны · 4 поездки» и флаги новых стран года (до 6, дальше «+N»; касание — страна).
@@ -6941,25 +6981,39 @@ function tripData() {
 // Жест: touch-action pan-y — вертикаль отдаёт прокрутке экрана (pointercancel), вбок (|dx| > |dy|) — ведение по годам;
 // старт левее 24 px до графика не доходит (поля карточки) — со смахиванием «назад» от края не спорит. Клавиатура: ←/→, Home/End
 // (role=slider, aria-valuetext). Поездка — страна в году (годы поездок без лет жизни дома, без транзита) — как в «Пути»
-function dvTrips(T, W = 330, H = 128) {
-  const bins = T.years; if (!bins.length) return null;
+function dvTrips(T, W = 330, H0 = 128) {
+  // v229: годы начала домов — пустые столбики оси (дом не поездка, но год виден); полоса «дом» под осью
+  const HL = homeTimeline(), have = new Set(T.years.map(b => b.y));
+  const bins = [...T.years, ...uniq(HL.map(e => e.from)).filter(y => !have.has(y)).map(y => ({ y, nw: [], rp: [], home: true }))].sort((a, b) => a.y - b.y);
+  if (!T.years.length) return null;
   const tot = (b) => b.nw.length + b.rp.length;
   const mx = Math.max(...bins.map(tot));
   // рекорд — больше всего НОВЫХ стран (при равенстве — более ранний год, как «Лучший год»); один новый — не рекорд
   const rn = Math.max(...bins.map(b => b.nw.length)), ri = rn >= 2 ? bins.findIndex(b => b.nw.length === rn) : -1;
-  const cy = nowYear(); let di = bins.length - 1; while (di > 0 && bins[di].y > cy) di--;   // по умолчанию — текущий / последний год поездок
-  const top = 26, base = H - 20, ph = base - top, gap = bins.length > 24 ? 2 : 4, bw = (W - gap * (bins.length - 1)) / bins.length;
+  const cy = nowYear(); let di = bins.length - 1; while (di > 0 && (bins[di].y > cy || !tot(bins[di]))) di--;   // по умолчанию — текущий / последний год поездок
+  const hasHome = HL.length > 0, H = H0 + (hasHome ? 12 : 0);
+  const top = 26, base = H - (hasHome ? 32 : 20), ph = base - top, gap = bins.length > 24 ? 2 : 4, bw = (W - gap * (bins.length - 1)) / bins.length;
   const cx = (i) => i * (bw + gap) + bw / 2;
   const g = [sv('line', { x1: 0, x2: W, y1: base + 0.5, y2: base + 0.5, class: 'ax' })];
   const cur = sv('line', { class: 'cur', x1: 0, x2: 0, y1: 2, y2: base });   // метка выбранного года
   g.push(cur);
   const cols = bins.map((b, i) => {
     const x = i * (bw + gap), hn = b.nw.length / mx * ph, hr = b.rp.length / mx * ph;
-    return sv('g', { class: 'col' },
+    return sv('g', { class: 'col' + (tot(b) ? '' : ' none') },
       b.nw.length ? sv('path', { d: `M${x} ${base}V${base - Math.max(3, hn)}H${x + bw}V${base}Z`, class: 'bar nw' }) : null,
       b.rp.length ? sv('path', { d: `M${x} ${base - hn - (b.nw.length ? 1.5 : 0)}V${base - hn - Math.max(3, hr)}H${x + bw}V${base - hn - (b.nw.length ? 1.5 : 0)}Z`, class: 'bar rp' }) : null);
   });
   g.push(cols);
+  // полоса «дом»: бывшие дома — от столбика года начала до последнего года, что дом покрывает; домик — в начале периода.
+  // Нынешний дом — только домик в год переезда (весь остальной график — и так «из дома»)
+  const hy = base + 6, house = (x) => sv('path', { class: 'hm-i', d: `M${x} ${hy + 3.5}L${x + 4} ${hy - 0.5}L${x + 8} ${hy + 3.5}V${hy + 8}H${x}Z` });
+  for (const e of HL) {
+    const i0 = bins.findIndex(b => b.y === e.from); if (i0 < 0) continue;
+    let i1 = i0; if (!e.now) while (i1 + 1 < bins.length && homeCovers(e.x, bins[i1 + 1].y)) i1++;
+    const x0 = i0 * (bw + gap), x1 = i1 * (bw + gap) + bw, ix = Math.max(0, Math.min(W - 8, x0 + bw / 2 - 4));
+    if (!e.now && x1 - (ix + 11) > 2) g.push(sv('path', { class: 'hm', 'data-y0': e.from, 'data-y1': bins[i1].y, d: `M${ix + 11} ${hy + 2.5}H${x1}V${hy + 5.5}H${ix + 11}Z` }));
+    g.push(house(ix));
+  }
   if (ri >= 0) { const x = cx(ri); g.push(sv('path', { class: 'rec', d: `M${x - 4} 9H${x + 4}L${x} 3Z` })); }
   const mk = sv('text', { class: 'mk', 'text-anchor': 'middle' });
   g.push(mk);
@@ -6969,24 +7023,25 @@ function dvTrips(T, W = 330, H = 128) {
   const plot = h('div', { class: 'dv-plot', role: 'slider', tabindex: '0', 'aria-label': 'Страны по годам поездок', 'aria-valuemin': String(bins[0].y), 'aria-valuemax': String(bins[bins.length - 1].y) }, svg);
   const head = h('div', { class: 'dv-read' }), flags = h('div', { class: 'dv-yfl' });
   const rd = h('div', { class: 'dv-yr' }, head, flags);
-  const narrow = () => innerWidth < 360;
   let sel = -1;
+  const flagBtn = (c) => h('button', { type: 'button', class: 'yf', 'aria-label': c.name, onclick: () => { haptic(); select(c.id); } }, flagEl(c.iso2, 'm'));
   const say = (i) => {
-    sel = i; const b = bins[i], n = tot(b), k = b.nw.length;
+    sel = i; const b = bins[i], n = tot(b), k = b.nw.length, r = b.rp.length;
     cols.forEach((e, j) => e.classList.toggle('on', j === i));
-    const x = cx(i), y = base - Math.max(3, n / mx * ph) - 5;
-    cur.setAttribute('x1', x.toFixed(1)); cur.setAttribute('x2', x.toFixed(1)); cur.setAttribute('y2', String(y - 11));
-    mk.setAttribute('x', String(Math.max(6, Math.min(W - 6, x)))); mk.setAttribute('y', String(y)); mk.textContent = String(n);
-    const nwTxt = k ? nStr(k, 'новая страна', 'новые страны', 'новых стран') : 'без новых стран';
-    const trTxt = nStr(n, 'поездка', 'поездки', 'поездок');
-    head.replaceChildren(h('b', null, String(b.y)), `${NB}· ${nwTxt} · ${trTxt}`);
-    // флаги: новые страны года; год без новых — страны, куда ездили снова (подпись «снова»)
-    const list = (k ? b.nw : b.rp).slice().sort(byName), show = list;   // v228 (Роман): все флаги, без «+N» — переносом строки
-    flags.replaceChildren(...[k ? null : h('span', { class: 'ag' }, 'снова'),
-      ...show.map(c => h('button', { type: 'button', class: 'yf', 'aria-label': c.name, onclick: () => { haptic(); select(c.id); } }, flagEl(c.iso2, 'm'))),
-      list.length > show.length ? h('span', { class: 'more', 'aria-label': `и ещё ${list.length - show.length}` }, `+${list.length - show.length}`) : null].filter(Boolean));
+    const x = cx(i), y = base - (n ? Math.max(3, n / mx * ph) : 0) - 5;
+    cur.setAttribute('x1', x.toFixed(1)); cur.setAttribute('x2', x.toFixed(1)); cur.setAttribute('y2', String(y - (n ? 11 : 0)));
+    mk.setAttribute('x', String(Math.max(6, Math.min(W - 6, x)))); mk.setAttribute('y', String(y)); mk.textContent = n ? String(n) : '';
+    // v229 (Роман): «2025 · 14 поездок: 7 в новые страны, 7 снова» — год · всего · разбивка
+    const kTxt = (q) => q === 1 ? `1${NB}в${NB}новую страну` : `${q}${NB}в${NB}новые страны`;
+    const trTxt = !n ? 'без поездок' : `${nStr(n, 'поездка', 'поездки', 'поездок')}: ` + (k && r ? `${kTxt(k)}, ${r}${NB}снова` : k ? (n === 1 ? `в${NB}новую страну` : `все в${NB}новые страны`) : n === 1 ? 'снова' : 'все снова');
+    const hm = homeAtYear(HL, b.y), hc = hm && store.byIso.get(hm.e.x.iso2), hcC = hc && store.country(hc.id);
+    head.replaceChildren(...[h('b', null, String(b.y)), `${NB}· ${trTxt}`, hm ? h('span', { class: 'hm-t' }, ` · ${hm.txt}`) : null].filter(Boolean));
+    // флаги: новые страны года; год без новых — страны, куда ездили снова (подпись «снова»); страна дома этого года — с пометкой «дом»
+    const list = (k ? b.nw : b.rp).slice().sort(byName);   // v228 (Роман): все флаги, без «+N» — переносом строки
+    flags.replaceChildren(...[k || !r ? null : h('span', { class: 'ag' }, 'снова'), ...list.map(flagBtn),
+      hcC ? h('span', { class: 'ag hm-ag' }, 'дом') : null, hcC ? flagBtn(hcC) : null].filter(Boolean));
     plot.setAttribute('aria-valuenow', String(b.y));
-    plot.setAttribute('aria-valuetext', `${b.y}: ${nwTxt}, ${trTxt}${i === ri ? ', больше всего новых стран' : ''}`);
+    plot.setAttribute('aria-valuetext', `${b.y}: ${trTxt}${i === ri ? ', больше всего новых стран' : ''}${hm ? ', ' + hm.txt : ''}`);
   };
   const go = (i) => { i = Math.max(0, Math.min(bins.length - 1, i)); if (i !== sel) { haptic(); say(i); } };
   const at = (clientX) => { const r = svg.getBoundingClientRect(), x = (clientX - r.left) / Math.max(1, r.width) * W; return Math.floor((x + gap / 2) / (bw + gap)); };
@@ -7018,12 +7073,13 @@ function dvTrips(T, W = 330, H = 128) {
   const anyRp = bins.some(b => b.rp.length);
   const key = h('div', { class: 'dv-foot dv-legend' }, h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw nw', 'aria-hidden': 'true' }), 'новая страна'),
     anyRp ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw rp', 'aria-hidden': 'true' }), 'снова') : null,
-    ri >= 0 ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-tri', 'aria-hidden': 'true' }), `рекорд${NB}— ${bins[ri].y}`) : null);
+    ri >= 0 ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-tri', 'aria-hidden': 'true' }), `рекорд${NB}— ${bins[ri].y}`) : null,
+    hasHome ? h('span', { class: 'dv-key dv-key-hm' }, sv('svg', { viewBox: '0 0 18 10', width: 18, height: 10, class: 'dv-hmk', 'aria-hidden': 'true' },
+      sv('path', { class: 'hm-i', d: 'M0 4L4 0L8 4V9H0Z' }), sv('path', { class: 'hm', d: 'M10 3H18V6H10Z' })), 'дом') : null);
   return { svg: plot, rd, key };
 }
 function recordsDv() {
   const d = dvData(), m = d.m, T = tripData(), out = [recHead()];
-  const cell = (n, u) => h('div', { class: 'dv-st' }, h('div', { class: 'n' }, n), h('div', { class: 'u' }, u));
   const cap = (t, aside) => h('div', { class: 'dv-sub' }, h('span', null, t), aside ? h('span', { class: 'dv-dim' }, aside) : null);
   // 1. Мир: доля мира + охват + части света — одна карточка про карту
   const meters = [];
@@ -7032,6 +7088,21 @@ function recordsDv() {
   const tz = m.get('tz'); if (tz) meters.push(dvMeter(['Часовые пояса', 'Пояса'], tz.n, 24, `≈${NB}${tz.n} из${NB}24`));
   const hm = m.get('hemi'); if (hm) meters.push(dvMeter('Полушария', hm.n, 4, `${hm.n} из${NB}4`));
   const C = dvConts();
+  const V = cityVisitData();
+  // v229 (Роман выбрал «Итоги 1», прототип rec227): строка из четырёх крупных чисел над «Миром», без карточки — стран · городов ·
+  // поездок · частей света; ниже тихо «N лет в пути из M · с ГГГГ». Числа — те же, что в шапке, «Мире», графике и «Моих годах»
+  if (T.years.length || d.n) {
+    const sc = (n, u) => h('div', { class: 'dv-sum-c' }, h('div', { class: 'n' }, String(n)), h('div', { class: 'u' }, u));
+    const pN = C ? C.vis.length : 0, pOf = C ? C.vis.length + C.rest.length : 0;
+    let line = null;
+    if (T.years.length) { const y0 = T.years[0].y, span = Math.max(nowYear(), T.years[T.years.length - 1].y) - y0 + 1, k = T.years.length;
+      line = h('div', { class: 'dv-sum-line' }, `${k}${NB}${plural(k, 'год', 'года', 'лет')} в${NB}пути из${NB}${span} · с${NB}${y0}`); }
+    out.push(h('section', { class: 'dv-sum', 'aria-label': 'Итоги' }, h('div', { class: 'dv-sum-row' },
+      sc(d.n, `${plural(d.n, 'страна', 'страны', 'стран')} из${NB}${d.cat}`),
+      sc(store.cityCount, plural(store.cityCount, 'город', 'города', 'городов')),
+      sc(T.trips, plural(T.trips, 'поездка', 'поездки', 'поездок')),
+      sc(pN, `${plural(pN, 'часть', 'части', 'частей')} света из${NB}${pOf}`)), line));
+  }
   out.push(dvCard('dv-cover dv-world', 'Мир', null,
     h('div', { class: 'dv-cov' }, h('div', { class: 'dv-rw' }, dvRing(d.pct, 112, `${d.pct}${NB}%`, 'мира'), h('div', { class: 'dv-cap' }, `${d.n} из${NB}${d.cat} стран`)),
       meters.length ? h('div', { class: 'dv-ms', role: 'list' }, meters) : null),
@@ -7039,7 +7110,7 @@ function recordsDv() {
       h('div', { class: 'dv-ms', role: 'list' }, C.vis.map((r, i) => dvMeter(CONTINENTS[r.k], r.n, r.of, `${r.n} из${NB}${r.of}`, i === 0)))] : null));
   // 2. Мои годы: поездки (с повторными), график, первая и последняя поездка, возраст
   if (T.years.length) {
-    const y0 = T.years[0].y, span = Math.max(nowYear(), T.years[T.years.length - 1].y) - y0 + 1, newN = T.first.size;
+    const y0 = T.years[0].y, newN = T.first.size;
     const Y = dvTrips(T);
     const f = m.get('first');
     const lastY = T.years[T.years.length - 1], lastC = [...lastY.nw, ...lastY.rp].sort(byName), lc = lastC[0];
@@ -7047,12 +7118,16 @@ function recordsDv() {
     if (f) tl.push(dvTile('Первая поездка', flagName(f.fl, f.v), [String(f.y), f.age].filter(Boolean).join(', ')));
     if (lc && T.years.length > 1) tl.push(dvTile('Последняя поездка', flagName(lc.iso2, lc.name), [String(lastY.y), lastC.length > 1 ? `ещё${NB}${lastC.length - 1}` : ''].filter(Boolean).join(', ')));
     const ages = m.get('age');
+    // v229: «Поездки» и «Города» — всего и разбивка «новые / снова» (цвета — как у столбиков графика ниже). Ячейки «поездки» и
+    // «лет в дороге» ушли в «Итоги» наверху (без дублей); поездка = страна в году, как столбики; визит — поездка города
+    const bk = (k, v, a, b, s) => { const fa = h('i', { class: 'nw' }), fb = h('i', { class: 'rp' }), t = a + b || 1;
+      fa.style.width = `${(a / t * 100).toFixed(1)}%`; fb.style.width = `${(b / t * 100).toFixed(1)}%`;
+      return h('div', { class: 'dv-bkr', role: 'listitem' }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v), h('span', { class: 'tr', 'aria-hidden': 'true' }, a ? fa : null, b ? fb : null), h('span', { class: 's' }, s)); };
+    const rpT = T.trips - newN;
     out.push(dvCard('dv-years dv-my', 'Мои годы', h('span', { class: 'dv-dim' }, `с${NB}${y0}`),
-      h('div', { class: 'dv-sts' },
-        cell(String(T.trips), plural(T.trips, 'поездка', 'поездки', 'поездок')),
-        cell(String(T.years.length), `${plural(T.years.length, 'год', 'года', 'лет')} в${NB}дороге из${NB}${span}`),
-        (() => { const rp = T.trips - newN; if (rp) return cell(String(rp), `${plural(rp, 'поездка', 'поездки', 'поездок')} снова в${NB}знакомые`);
-          const avg = newN / span; return cell(fmtDec(avg, 1), `новой страны в${NB}год в${NB}среднем`); })()),
+      h('div', { class: 'dv-bk', role: 'list' },
+        bk('Поездки', `всего${NB}${T.trips}`, newN, rpT, `${newN}${NB}${newN === 1 ? 'в новую страну' : 'в новые страны'} · ${rpT}${NB}снова`),
+        bk('Города', `${V.visits}${NB}${plural(V.visits, 'визит', 'визита', 'визитов')}`, V.cities, V.rp, `${V.cities}${NB}${plural(V.cities, 'новый', 'новых', 'новых')} · ${V.rp}${NB}${plural(V.rp, 'повторный', 'повторных', 'повторных')}`)),
       Y ? [cap('Страны по годам'), Y.svg, Y.rd, Y.key] : null,
       tl.length ? h('div', { class: 'dv-gap' }, dvTiles(tl)) : null,
       ages ? [cap('Сколько стран к возрасту'), dvAges(ages)] : null));
@@ -7060,8 +7135,17 @@ function recordsDv() {
   // 3. Страны: чаще всего (повторные поездки), больше городов (кроме страны дома), большая / маленькая / населённая
   const hc = store.homeCountryId();
   const ct = [];
-  const fav = [...T.cnt].filter(([c, k]) => k >= 2 && c.id !== hc).sort((a, b) => b[1] - a[1] || byName(a[0], b[0]))[0];
+  // v229: «Чаще всего» (страна — больше всего поездок), «Любимый город» (больше всего визитов, без города нынешнего дома),
+  // «Самый активный год» (больше всего поездок). Меньше 2 — плитки нет. При равенстве — более свежее (последняя поездка позже),
+  // дальше — по алфавиту. (▲ рекорд графика — про новые страны, там при равенстве — более ранний год, как раньше)
+  const lastY = (c) => Math.max(...tripYears(c));
+  const fav = [...T.cnt].filter(([c, k]) => k >= 2 && c.id !== hc).sort((a, b) => b[1] - a[1] || lastY(b[0]) - lastY(a[0]) || byName(a[0], b[0]))[0];
   if (fav) ct.push(dvTile('Чаще всего', flagName(fav[0].iso2, fav[0].name), `${fav[1]}${NB}${plural(fav[1], 'поездка', 'поездки', 'поездок')}`));
+  const tk = (t) => t ? t.y * 13 + (t.m || 0) : 0;
+  const fc = V.list.filter(e => !e.home && e.v >= 2).sort((a, b) => b.v - a.v || tk(b.last) - tk(a.last) || a.x.name.localeCompare(b.x.name, 'ru'))[0];
+  if (fc) ct.push(dvTile('Любимый город', flagName(fc.c.iso2, fc.x.name), `${fc.v}${NB}${plural(fc.v, 'раз', 'раза', 'раз')}`));
+  const ay = T.years.reduce((a, b) => (b.nw.length + b.rp.length >= a.nw.length + a.rp.length ? b : a), T.years[0]), an = ay ? ay.nw.length + ay.rp.length : 0;
+  if (an >= 2) ct.push(dvTile('Самый активный год', h('div', { class: 'big' }, String(ay.y)), nStr(an, 'поездка', 'поездки', 'поездок')));
   const top = store.counted.filter(c => c.id !== hc).map(c => ({ c, n: c.cities.filter(x => !isTransit(x)).length })).sort((a, b) => b.n - a.n || byName(a.c, b.c))[0];
   if (top && top.n >= 2) ct.push(dvTile('Больше городов', flagName(top.c.iso2, top.c.name), nStr(top.n, 'город', 'города', 'городов')));
   for (const k of ['big', 'small', 'popc']) { const r = m.get(k); if (r) ct.push(dvTile(r.t, flagName(r.fl, r.v), r.vs)); }
