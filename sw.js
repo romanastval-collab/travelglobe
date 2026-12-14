@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v231';
+const VERSION = 'world-v232';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -47,10 +47,27 @@ async function cacheFlags0() {
   await Promise.all(Array.from({ length: 8 }, worker));
 }
 
+// v232 (S-033): набор своей версии качается по адресам с меткой ?v=NNN (мимо кэша браузера и CDN Pages, где после быстрой серии
+// выкладок мог лежать файл прошлой версии) и кладётся в кэш по чистому пути. Скачанный js/app.js сверяется с номером версии: не та
+// версия или ошибка сети — установка не удаётся, телефон остаётся на прежнем целом наборе (а не на смеси «новый sw + старый store.js»)
+const V = VERSION.replace('world-v', '');
+async function putShell() {
+  const got = await Promise.all(SHELL.map(async u => {
+    const r = await fetch(new Request(`${u}${u.includes('?') ? '&' : '?'}v=${V}`, { cache: 'reload' }));
+    if (!r.ok) throw new Error(`${u}: ${r.status}`);
+    return [u, r];
+  }));
+  const app = got.find(([u]) => u === 'js/app.js');
+  if (!app || !(await app[1].clone().text()).includes(`const VERSION = '${V}';`)) throw new Error('js/app.js другой версии');
+  const c = await caches.open(VERSION);   // кэш версии создаётся, только когда весь набор скачан и сверен
+  await Promise.all(got.map(([u, r]) => c.put(u, r)));
+}
+// навигация: из кэша — только сама страница (./ и index.html, с любыми ?параметрами); другие адреса сайта — из сети (S-037)
+const PAGE = new Set([new URL('./', location).pathname, new URL('index.html', location).pathname]);
 self.addEventListener('install', e => {
   // код ставится целиком, одним набором файлов своей версии; тяжёлое докачивается в постоянный кэш, только если его там нет
   e.waitUntil(Promise.all([
-    caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))),
+    putShell(),
     caches.open(MEDIA).then(async c => { const miss = []; for (const u of MEDIA_SHELL) if (!(await c.match(u, { ignoreSearch: true }))) miss.push(u); if (miss.length) await c.addAll(miss); }),
   ]).then(() => self.skipWaiting()));
 });
@@ -65,6 +82,7 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (url.origin !== location.origin || req.method !== 'GET') return;
   if (req.mode === 'navigate') {
+    if (!PAGE.has(url.pathname)) return;   // v232: /help.html и т. п. — из сети (страница спасения не подменяется на index.html)
     // страница — из кэша своей версии; сеть — только если кэша ещё нет (первый запуск)
     e.respondWith(caches.match('index.html', { cacheName: VERSION }).then(hit => hit || fetch(req)));
     return;

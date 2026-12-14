@@ -848,10 +848,9 @@ export async function tipsCard({ country: co, city, places, store, rings, photo 
 }
 
 // ————— «Итоги года» (v179, выбор Романа — d179 вариант B «Карта года»; раньше — шар и «+N», v166) —————
-// Картинка просто фиксирует год: все страны года (новые ярче, повторные бледнее — без слов), города года, «≈ км». Плоская карта вместо шара;
+// Картинка просто фиксирует год: все страны года (новые ярче, повторные бледнее — без слов), поездки и города года. Плоская карта вместо шара;
 // v189 — раскладка паспорта один в один (фото, круг шара, год на месте «34 страны», перфорация и флаги). acc — акцент (base — заливки, ink — текст)
-// «≈ 51 000 км»: до сотен — округление до 10, от 10 000 — до 100 (точность «≈», а не GPS)
-const fmtK = (n) => { const q = n >= 10000 ? 100 : n >= 1000 ? 10 : 1; return (Math.round(n / q) * q).toLocaleString('ru-RU').replace(/[\s\u202F,]/g, '\u00A0'); };
+// v232 (Роман, В2 Б): «N стран» и рядом «M поездок» (поездки v230 — stats.tripN); суммарных «≈ км» больше нет (отказ №14)
 
 function yrRows(stats) {   // страны года: новые — сверху (порядок stats.trips), у каждой — города этого года
   const pts = stats.allPts || stats.cities;
@@ -933,11 +932,11 @@ function yrFlags(ctx, isos, top) {
     ctx.fillText(s, x0 + (inRow - 0.5) * G.cell, y0 + (r + 0.5) * G.cell); ctx.restore();
   }
 }
-// строки у года: сверху — «6 стран» (как слово «страны» у паспорта), снизу — факты «16 городов · ≈ 52 100 км»
+// строки у года: сверху — «6 стран» (как слово «страны» у паспорта), сразу под ними — «8 поездок · 16 городов» (v232: без км)
 function yrFacts(stats) {
-  const k = stats.cityN, out = [];
+  const k = stats.cityN, t = stats.tripN || 0, out = [];
+  if (t) out.push([String(t), plural(t, 'поездка', 'поездки', 'поездок')]);
   if (k) out.push([String(k), plural(k, 'город', 'города', 'городов')]);
-  if (stats.km >= 100) out.push(['≈ ' + fmtK(stats.km), 'км']);
   return out;
 }
 export async function yearCard({ stats, store, rings, acc, avatar = null, route = null }) {

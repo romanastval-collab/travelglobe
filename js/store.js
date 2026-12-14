@@ -1044,6 +1044,7 @@ export function previewBackup(json, store) {
   const data = json && json.app === 'moy-globus' ? json.data : json;
   if (!data || !Array.isArray(data.countries)) return null;
   const { clean, ids, items, avatar } = parseBackup(json, store);
-  const cs = clean.countries, been = cs.filter(c => c.status !== 'wish');
-  return { countries: been.length, wish: cs.filter(c => c.status === 'wish' || c.again).length, cities: cs.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), avatar: !!avatar, cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
+  // v232 (S-019): страны и города — как шапка (countryCount, cityCount): без транзита и без «Хочу»; транзит — отдельно (transit)
+  const cs = clean.countries, been = cs.filter(c => c.status !== 'wish'), counted = been.filter(c => !isTransit(c));
+  return { countries: counted.length, transit: been.length - counted.length, wish: cs.filter(c => c.status === 'wish' || c.again).length, cities: counted.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), avatar: !!avatar, cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
 }

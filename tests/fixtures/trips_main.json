@@ -1,0 +1,500 @@
+{
+ "app": "moy-globus",
+ "version": 1,
+ "created": "2026-12-14T12:00:00.000Z",
+ "data": {
+  "introAsked": true,
+  "ownerName": "Тест",
+  "gender": "m",
+  "born": null,
+  "birth": null,
+  "home": {
+   "name": "Оттава",
+   "lat": 45.42,
+   "lon": -75.7
+  },
+  "homes": [
+   {
+    "id": "t1",
+    "city": "Монтевидео",
+    "iso2": "UY",
+    "lat": -34.9,
+    "lon": -56.16,
+    "from": 1995,
+    "to": 2000
+   },
+   {
+    "id": "t2",
+    "city": "Сантьяго",
+    "iso2": "CL",
+    "lat": -33.45,
+    "lon": -70.67,
+    "from": 2005,
+    "to": 2008
+   },
+   {
+    "id": "t3",
+    "city": "Оттава",
+    "iso2": "CA",
+    "lat": 45.42,
+    "lon": -75.7,
+    "from": 2015,
+    "to": null
+   }
+  ],
+  "countries": [
+   {
+    "id": "858",
+    "iso2": "UY",
+    "name": "Уругвай",
+    "continent": "southAmerica",
+    "region": "Южная Америка",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Монтевидео",
+      "lat": -34.9,
+      "lon": -56.16,
+      "years": [],
+      "trips": []
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "124",
+    "iso2": "CA",
+    "name": "Канада",
+    "continent": "northAmerica",
+    "region": "Североамериканский регион",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Торонто",
+      "lat": 43.65,
+      "lon": -79.38,
+      "years": [
+       2001,
+       2012
+      ],
+      "trips": [
+       {
+        "y": 2001,
+        "m": 8
+       },
+       {
+        "y": 2012,
+        "m": 8
+       }
+      ]
+     },
+     {
+      "name": "Оттава",
+      "lat": 45.42,
+      "lon": -75.7,
+      "years": [
+       2016,
+       2020
+      ],
+      "trips": [
+       {
+        "y": 2016,
+        "m": 5
+       },
+       {
+        "y": 2020,
+        "m": null
+       }
+      ]
+     },
+     {
+      "name": "Ванкувер",
+      "lat": 49.28,
+      "lon": -123.12,
+      "years": [
+       2018,
+       2023
+      ],
+      "trips": [
+       {
+        "y": 2018,
+        "m": 7
+       },
+       {
+        "y": 2023,
+        "m": null
+       }
+      ]
+     },
+     {
+      "name": "Монреаль",
+      "lat": 45.5,
+      "lon": -73.57,
+      "years": [
+       2026
+      ],
+      "trips": [
+       {
+        "y": 2026,
+        "m": 3
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "152",
+    "iso2": "CL",
+    "name": "Чили",
+    "continent": "southAmerica",
+    "region": "Южная Америка",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Сантьяго",
+      "lat": -33.45,
+      "lon": -70.67,
+      "years": [
+       2003,
+       2006,
+       2011
+      ],
+      "trips": [
+       {
+        "y": 2003,
+        "m": 2
+       },
+       {
+        "y": 2006,
+        "m": null
+       },
+       {
+        "y": 2011,
+        "m": 12
+       }
+      ]
+     },
+     {
+      "name": "Вальпараисо",
+      "lat": -33.05,
+      "lon": -71.62,
+      "years": [
+       2007
+      ],
+      "trips": [
+       {
+        "y": 2007,
+        "m": 1
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "392",
+    "iso2": "JP",
+    "name": "Япония",
+    "continent": "asia",
+    "region": "Восточная Азия",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Токио",
+      "lat": 35.68,
+      "lon": 139.69,
+      "years": [
+       2019,
+       2024
+      ],
+      "trips": [
+       {
+        "y": 2019,
+        "m": 4
+       },
+       {
+        "y": 2024,
+        "m": 3
+       }
+      ]
+     },
+     {
+      "name": "Киото",
+      "lat": 35.01,
+      "lon": 135.77,
+      "years": [
+       2019
+      ],
+      "trips": [
+       {
+        "y": 2019,
+        "m": 4
+       }
+      ]
+     },
+     {
+      "name": "Осака",
+      "lat": 34.69,
+      "lon": 135.5,
+      "years": [
+       2019
+      ],
+      "trips": [
+       {
+        "y": 2019,
+        "m": 10
+       }
+      ]
+     },
+     {
+      "name": "Саппоро",
+      "lat": 43.06,
+      "lon": 141.35,
+      "years": [
+       2026
+      ],
+      "trips": [
+       {
+        "y": 2026,
+        "m": 1
+       }
+      ]
+     },
+     {
+      "name": "Нагоя",
+      "lat": 35.18,
+      "lon": 136.91,
+      "years": [
+       2026
+      ],
+      "trips": [
+       {
+        "y": 2026,
+        "m": 11
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "604",
+    "iso2": "PE",
+    "name": "Перу",
+    "continent": "southAmerica",
+    "region": "Южная Америка",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Лима",
+      "lat": -12.05,
+      "lon": -77.04,
+      "years": [
+       2010
+      ],
+      "trips": [
+       {
+        "y": 2010,
+        "m": null
+       }
+      ]
+     },
+     {
+      "name": "Куско",
+      "lat": -13.53,
+      "lon": -71.97,
+      "years": [
+       2010
+      ],
+      "trips": [
+       {
+        "y": 2010,
+        "m": 6
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "578",
+    "iso2": "NO",
+    "name": "Норвегия",
+    "continent": "europe",
+    "region": "Северная Европа",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Осло",
+      "lat": 59.91,
+      "lon": 10.75,
+      "years": [
+       2026
+      ],
+      "trips": [
+       {
+        "y": 2026,
+        "m": 6
+       }
+      ]
+     },
+     {
+      "name": "Берген",
+      "lat": 60.39,
+      "lon": 5.32,
+      "years": [
+       2026
+      ],
+      "trips": [
+       {
+        "y": 2026,
+        "m": 6
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "404",
+    "iso2": "KE",
+    "name": "Кения",
+    "continent": "africa",
+    "region": "Восточная Африка",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Найроби",
+      "lat": -1.29,
+      "lon": 36.82,
+      "years": [
+       2026
+      ],
+      "trips": [
+       {
+        "y": 2026,
+        "m": 9
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "484",
+    "iso2": "MX",
+    "name": "Мексика",
+    "continent": "northAmerica",
+    "region": "Центральная Америка",
+    "un": true,
+    "status": "visited",
+    "years": [
+     2024,
+     2025
+    ],
+    "cities": [
+     {
+      "name": "Мехико",
+      "lat": 19.43,
+      "lon": -99.13,
+      "years": [
+       2024
+      ],
+      "trips": [
+       {
+        "y": 2024,
+        "m": null
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "504",
+    "iso2": "MA",
+    "name": "Марокко",
+    "continent": "africa",
+    "region": "Северная Африка",
+    "un": true,
+    "status": "visited",
+    "years": [
+     2009
+    ],
+    "cities": [],
+    "places": []
+   },
+   {
+    "id": "352",
+    "iso2": "IS",
+    "name": "Исландия",
+    "continent": "europe",
+    "region": "Северная Европа",
+    "un": true,
+    "status": "visited",
+    "years": [
+     2017,
+     2019
+    ],
+    "cities": [
+     {
+      "name": "Рейкьявик",
+      "lat": 64.15,
+      "lon": -21.94,
+      "years": [
+       2017,
+       2019
+      ],
+      "trips": [
+       {
+        "y": 2017,
+        "m": 3
+       },
+       {
+        "y": 2019,
+        "m": 4
+       }
+      ]
+     }
+    ],
+    "places": [],
+    "transit": true
+   },
+   {
+    "id": "036",
+    "iso2": "AU",
+    "name": "Австралия",
+    "continent": "oceania",
+    "region": "Австралазия",
+    "un": true,
+    "status": "wish",
+    "years": [],
+    "cities": [
+     {
+      "name": "Сидней",
+      "lat": -33.87,
+      "lon": 151.21,
+      "years": [],
+      "trips": []
+     }
+    ],
+    "places": []
+   }
+  ]
+ }
+}

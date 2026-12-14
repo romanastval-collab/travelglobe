@@ -1,0 +1,57 @@
+{
+ "app": "moy-globus",
+ "version": 1,
+ "created": "2026-12-14T12:00:00.000Z",
+ "data": {
+  "introAsked": true,
+  "ownerName": "Тест",
+  "gender": "m",
+  "born": null,
+  "birth": null,
+  "home": null,
+  "homes": [],
+  "countries": [
+   {
+    "id": "620",
+    "iso2": "PT",
+    "name": "Португалия",
+    "continent": "europe",
+    "region": "Южная Европа",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Порту",
+      "lat": 41.15,
+      "lon": -8.61,
+      "years": [
+       2026
+      ],
+      "trips": [
+       {
+        "y": 2026,
+        "m": 5
+       }
+      ]
+     },
+     {
+      "name": "Фару",
+      "lat": 37.02,
+      "lon": -7.93,
+      "years": [
+       2026
+      ],
+      "trips": [
+       {
+        "y": 2026,
+        "m": 8
+       }
+      ]
+     }
+    ],
+    "places": []
+   }
+  ]
+ }
+}

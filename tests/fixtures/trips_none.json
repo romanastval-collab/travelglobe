@@ -1,0 +1,48 @@
+{
+ "app": "moy-globus",
+ "version": 1,
+ "created": "2026-12-14T12:00:00.000Z",
+ "data": {
+  "introAsked": true,
+  "ownerName": "Тест",
+  "gender": "m",
+  "born": null,
+  "birth": null,
+  "home": null,
+  "homes": [],
+  "countries": [
+   {
+    "id": "380",
+    "iso2": "IT",
+    "name": "Италия",
+    "continent": "europe",
+    "region": "Южная Европа",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [
+     {
+      "name": "Турин",
+      "lat": 45.07,
+      "lon": 7.69,
+      "years": [],
+      "trips": []
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "300",
+    "iso2": "GR",
+    "name": "Греция",
+    "continent": "europe",
+    "region": "Южная Европа",
+    "un": true,
+    "status": "visited",
+    "years": [],
+    "cities": [],
+    "places": []
+   }
+  ]
+ }
+}

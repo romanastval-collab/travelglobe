@@ -5,3 +5,52 @@ try {
     document.documentElement.classList.add('reload', L ? 'reload-light' : 'reload-dark');
   }
 } catch (e) { }
+// v232 (S-034; Роман, В6 А): «сторож» заставки. Если за 10 с приложение не сообщило, что запустилось (window.worldUp из js/app.js),
+// на заставке — «World не запустился» и две кнопки: «Сохранить данные» (файл с данными из памяти телефона — тот же JSON, что
+// хранит World; его принимает «Настройки → Данные → Восстановить из копии») и «Сбросить кэш и перезапустить» (удаляет кэш
+// приложения и его service worker; данные в localStorage и фото не трогает). Без inline-стилей и скриптов (CSP): вид — css/app.css (.wd)
+(() => {
+  const DATA_KEY = 'moy-globus-data-v1', WAIT = 10000;
+  let box = null, tm = 0, note = null;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const say = (t) => { if (note) note.textContent = t; };
+  const save = async () => {
+    let raw = null;
+    try { raw = localStorage.getItem(DATA_KEY); } catch (e) { }
+    if (!raw) { say('В памяти телефона нет данных World'); return; }
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    const fn = `world-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-spasenie.json`;
+    const blob = new Blob([raw], { type: 'application/json' });
+    try {
+      const f = new File([blob], fn, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); say('Файл сохранён. Теперь можно сбросить кэш'); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const u = URL.createObjectURL(blob), a = el('a');
+    a.href = u; a.download = fn; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    say(`Файл ${fn} — в «Загрузках». Теперь можно сбросить кэш`);
+  };
+  const reset = async () => {
+    say('Сбрасываем кэш…');
+    try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) { }
+    try { if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } } catch (e) { }
+    location.reload();
+  };
+  const show = () => {
+    if (box || window.worldStarted) return;
+    if (!document.body) { tm = setTimeout(show, 500); return; }
+    box = el('div', 'wd');
+    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-labelledby', 'wd-t');
+    const t = el('div', 'wd-t', 'World не запустился'); t.id = 'wd-t';
+    const s = el('div', 'wd-s', 'Ваши страны и города на месте. Сначала сохраните их файлом, потом сбросьте кэш — данные он не удаляет.');
+    const b1 = el('button', 'wd-b wd-save', 'Сохранить данные'), b2 = el('button', 'wd-b wd-reset', 'Сбросить кэш и перезапустить');
+    b1.type = b2.type = 'button'; b1.addEventListener('click', save); b2.addEventListener('click', reset);
+    note = el('div', 'wd-n'); note.setAttribute('aria-live', 'polite');
+    box.append(t, s, b1, b2, note);
+    document.body.append(box);
+  };
+  // js/app.js: запустился — сторож снимается (и его окно, если уже показано); boot упал — окно сразу
+  window.worldUp = () => { window.worldStarted = true; clearTimeout(tm); if (box) box.remove(); box = null; };
+  window.worldFail = () => { clearTimeout(tm); window.worldStarted = false; show(); };
+  tm = setTimeout(show, WAIT);
+})();

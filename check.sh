@@ -16,4 +16,15 @@ node tests/store_check.mjs > /dev/null || { node tests/store_check.mjs; exit 1; 
 # v229: sw.js не пустой, номер кэша совпадает с VERSION в js/app.js (в v228 sw.js случайно ушёл пустым)
 A=$(sed -n "s/^const VERSION = '\([0-9]*\)';.*/\1/p" js/app.js); S=$(sed -n "s/^const VERSION = 'world-v\([0-9]*\)';.*/\1/p" sw.js)
 [ -n "$A" ] && [ "$A" = "$S" ] && [ "$(wc -l < sw.js)" -gt 40 ] || { echo "sw.js: пустой или версия не совпадает (app $A, sw $S)"; exit 1; }
+# v232 (S-036): связи модулей — каждое импортируемое имя есть в export, файлы импортов существуют (опечатка = вечная заставка); <1 с
+node tests/imports_check.mjs > /dev/null || { node tests/imports_check.mjs | grep -v '^ok'; exit 1; }
+# v232 (S-036): каждый js/css из index.html и из js/, css/ есть в SHELL sw.js; файлы SHELL и MEDIA существуют; <1 с
+node tests/shell_check.mjs > /dev/null || { node tests/shell_check.mjs | grep -v '^ok'; exit 1; }
+# v232 (страховка от v228): js/*.js, css/*.css и sw.js не уменьшились больше чем вдвое против последнего коммита (HEAD)
+if git rev-parse --verify -q HEAD > /dev/null 2>&1; then
+  for f in js/*.js css/*.css sw.js; do
+    o=$(git cat-file -s "HEAD:$f" 2>/dev/null || echo 0); n=$(wc -c < "$f")
+    if [ "$o" -gt 0 ] && [ $((n * 2)) -lt "$o" ]; then echo "$f уменьшился больше чем вдвое: было $o байт, стало $n"; exit 1; fi
+  done
+fi
 echo "ok"

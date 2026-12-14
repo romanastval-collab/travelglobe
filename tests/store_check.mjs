@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const mem = new Map();
 globalThis.localStorage = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k), key: i => [...mem.keys()][i], get length() { return mem.size; } };
 globalThis.dispatchEvent = () => {}; globalThis.CustomEvent = class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } };
-const { Store, cityTrips, allYears, migrateNotes } = await import('../js/store.js');
+const { Store, cityTrips, allYears, migrateNotes, previewBackup } = await import('../js/store.js');
 const catalog = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url))).catalog;
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } };
 const st = new Store(catalog);
@@ -71,5 +71,9 @@ ok(nk(st5.data) === nk(st4.data), 'заметки переживают эксп�
 // «Хочу» → «Был»: места её городов становятся заметками при сохранении
 st5.replace(JSON.parse(JSON.stringify(oldB))); st5.setStatus(vn[1], 'visited');
 ok(!st5.country(vn[1]).places.length && st5.country(vn[1]).cities[0].notes[0].text === 'Бухта Халонг', '«Хочу» → «Был»: места городов — в заметки');
+// v232 (S-019): окно и тост восстановления считают как шапка — страны и города без транзита и «Хочу», транзит отдельно
+{ const fx = JSON.parse(fs.readFileSync(new URL('./fixtures/trips_main.json', import.meta.url)));
+  const st6 = new Store(catalog), pv = previewBackup(fx, st6); st6.replace(JSON.parse(JSON.stringify(fx.data)));
+  ok(pv.countries === st6.countryCount && pv.cities === st6.cityCount && pv.transit === 1 && pv.wish === 1, `восстановление: ${pv.countries} стран, ${pv.cities} городов = шапка (${st6.countryCount}, ${st6.cityCount}), транзит ${pv.transit}`); }
 console.log(bad ? `store: ${bad} ошибок` : 'ok store');
 process.exit(bad ? 1 : 0);

@@ -237,6 +237,14 @@ button.row:active { background: var(--night-3); }
 #splash.hide { opacity: 0; }
 #splash .wm { display: flex; line-height: 0; }
 #splash .wm svg { display: block; width: 197.31px; height: 72px; }
+/* v232 (S-034; Роман, В6 А): «сторож» заставки (js/boot.js) — World не запустился за 10 с: текст и две кнопки 52 px внизу, поверх заставки */
+.wd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 400; padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 24px); display: flex; flex-direction: column; gap: 12px;
+  background: linear-gradient(180deg, rgba(4,5,8,0), rgba(4,5,8,.92) 22%, var(--night-1)); color: var(--ink); font: 15px/1.35 var(--ui); text-align: center; }
+.wd-t { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.wd-s { color: var(--ink-2); margin-bottom: 4px; }
+.wd-b { min-height: 52px; border: 0; border-radius: 14px; font: 600 17px/1.2 var(--ui); color: #fff; background: var(--accent); cursor: pointer; }
+.wd-reset { background: var(--tile-cont); color: var(--ink); }
+.wd-n { min-height: 20px; font-size: 13px; color: var(--ink-2); }
 body.intro #sheet, html[data-theme=light] body.intro #sheet { box-shadow: none; }   /* «Коротко»: Земля не закрывает низ — тень спрятанной шторки не видна до её выезда */
 /* подпись «карта ваших путешествий» убрана — на заставке только «World» */
 body.intro #topbar { opacity: 0 !important; pointer-events: none; }
@@ -1425,7 +1433,7 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .prof.prof-sub > .sub-head + .dv-card { margin-top: 12px; }
 .prof .dv-card { background: linear-gradient(180deg, #11141C, #0B0E15); padding: 14px 16px 14px; }
 .dv-hd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-bottom: 10px; }
-.dv-t { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
+.dv-t { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }   /* v232 (S-006): заголовок раздела 20/700 −0,02em, как v223 */
 .dv-as { min-width: 0; text-align: right; }
 .dv-read { font-size: 14px; line-height: 1.25; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dv-read b { color: var(--ink); font-weight: 700; }
@@ -1503,7 +1511,7 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
   .dv-card { padding: 12px 12px; }
   .dv-cov { gap: 12px; }
   .dv-ring .n { font-size: 22px; }
-  .dv-t { font-size: 16px; }
+  .dv-t { font-size: 18px; }
   .dv-read { font-size: 13px; }
   .dv-sqt { padding: 10px; } .dv-sqt .fl { font-size: 28px; } .dv-sqt .nm { font-size: 15px; }
   .dv-tl .fn { font-size: 14px; } .dv-st { padding: 0 6px; } .dv-st .n { font-size: 21px; } .dv-st .u { font-size: 12px; }
@@ -2322,7 +2330,7 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 /* v231 (Роман: вариант 2 «Ответ сразу» прототипа hdr230, без первой и последней поездки): шапка «Рекордов» — «35 стран» 72/700
    (на 320 — 60), «из 250 — это 14 % мира» 15 --ink-2 (доля — --accent-ink), полоса доли мира 8 (трек --track), три числа 22/700
    ровной строкой с тонкими разделителями (города · поездки · части света), ниже тихая строка лет */
-.dv-hd { margin: 14px 16px 4px; }
+.dv-top { margin: 14px 16px 4px; }   /* v232 (S-005): шапка «Рекордов» — свой класс (был .dv-hd, общий с заголовками карточек) */
 .dv-hd-big { display: flex; align-items: baseline; gap: 10px; }
 .dv-hd-big .n { font-size: 72px; line-height: .9; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .dv-hd-big .u { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
@@ -2337,7 +2345,7 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 .dv-hd-c + .dv-hd-c { box-shadow: inset 1px 0 0 var(--line); }
 .dv-hd-c .n { font-size: 22px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .dv-hd-c .u { margin-top: 3px; font-size: 13px; line-height: 1.25; color: var(--ink-3); }
-.dv-hd .dv-sum-line { padding-left: 0; }
+.dv-top .dv-sum-line { padding-left: 0; }
 @media (max-width: 359px) { .dv-hd-big .n { font-size: 60px; } .dv-hd-big .u { font-size: 20px; } .dv-hd-c .n { font-size: 19px; } .dv-hd-c .u { font-size: 12px; } .dv-hd-c { padding: 0 7px; } }
 @media (prefers-reduced-motion: reduce) { .dv-hd-bar i { animation: none; } }
 /* v231 (Роман: вариант А прототипа ico230): строки Настроек — как строки окна «+»: высота 56, поле 16, значок в плашке 36×36 r10
