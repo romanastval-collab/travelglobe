@@ -1595,6 +1595,24 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 #addcard .ac-tx b { color: var(--ink); }
 #addcard .ac-tx span { margin-top: 2px; line-height: 18px; color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) { #addcard .ac-card, #addcard .ac-scrim { transition: none; } }
+/* v231 (итог консилиума plus233, правки Романа): над полем вопрос «Где вы были или куда хотите?» 17/700; поле «Страна или город» —
+   карточка вкладок (--tile-cont, r18, --card-edge) высотой 60, лупа — в плашке строк окна 36×36 r10 --accent-soft, знак --accent-ink;
+   ниже одна строка «Фото» (та же плашка). Окно растёт из «+» за 260 мс (0,94 → 1), закрывается быстрее (180 мс); «Уменьшить
+   движение» — только прозрачность. «+» в меню на это время повёрнут в «×» и подписан «Закрыть» (#tiles.ac-open) */
+#addcard .ac-q { margin: 4px 6px 10px; font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+#addcard .ac-srch { height: 60px; padding: 0 16px; gap: 12px; color: var(--ink-2); font-size: 17px; font-weight: 600; }
+#addcard .ac-srch .ac-sic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
+#addcard .ac-srch:active { background: var(--night-3); }
+#addcard .ac-card { transform: scale(.94); opacity: 0; transition: transform .18s cubic-bezier(.23, 1, .32, 1), opacity .18s ease-out; }
+#addcard.open .ac-card { transform: none; opacity: 1; transition: transform .26s cubic-bezier(.23, 1, .32, 1), opacity .2s ease-out; }
+#addcard .ac-card.drag { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  #addcard .ac-card, #addcard.open .ac-card { transform: none; transition: opacity .2s; }
+  #addcard .ac-card.drag { transition: none; }
+}
+.tbx .ti-act .ic { transition: transform .26s cubic-bezier(.23, 1, .32, 1); }
+.tbx.ac-open .ti-act .ic { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .tbx .ti-act .ic { transition: none; } }
 /* v199 (шар +15 %): строка «118 городов…» ложится на светлую Арктику — чуть плотнее тень для читаемости */
 #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.55); }
 /* v200: город с годом и месяцем, окно «Новая поездка», «Год и месяц» */
@@ -2280,3 +2298,54 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 .dv-yr .dv-read .hm-t { white-space: nowrap; color: var(--ink-3); }
 .dv-yfl .hm-ag { margin-left: 8px; }
 .dv-yfl .hm-ag:first-child { margin-left: 6px; }
+/* v231 (итог plus233, правки Романа): поиск из окна «+» — компактная шторка над клавиатурой, сверху вопрос, поле и «Отмена».
+   У найденной страны и города справа две кнопки только словами, касание 44: «Был» — нейтральная, «Хочу» — тихий акцент
+   (--accent-soft / --accent-ink). Уже в «Планах» — «Хочу» залита акцентом; уже были — «Был» отмечена светлой заливкой.
+   Своё (страна или город уже есть) — касание по названию открывает страницу */
+.add-plus .searchrow .add-cancel { color: var(--ink-2); background: none; box-shadow: none; padding: 0 6px 0 4px; }
+.add-plus .pr-row { gap: 6px; padding: 0 10px 0 0; min-height: 64px; }
+.add-plus .pr-main { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 12px; margin: 0; padding: 0 0 0 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-radius: 0; -webkit-tap-highlight-color: transparent; }
+.add-plus button.pr-main:active { background: var(--night-3); }
+.add-plus .pr-main .main { min-width: 0; }
+.add-plus .pr-b { flex: none; height: 44px; min-width: 58px; margin: 0; padding: 0 12px; border: 0; border-radius: 14px; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: -0.005em;
+  background: var(--night-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--frame); transition: background-color .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+.add-plus .pr-b.pr-was.on { background: var(--ink); color: var(--night-1); box-shadow: none; }
+.add-plus .pr-b.pr-wish { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
+.add-plus .pr-b.pr-wish.on { background: var(--accent); color: var(--on-accent); }
+.add-plus .pr-b:active { filter: brightness(1.25); transition-duration: 0s; }
+.add-plus .pr-b[aria-busy="true"] { opacity: .6; }
+.add-plus .pr-b:focus-visible, .add-plus .pr-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.add-plus .pr-st { color: var(--ink-2); font-weight: 600; }
+.add-plus .pr-st.wish { color: var(--accent-ink); }
+.add-plus .pr-row + .pr-row::before { left: 58px; }
+@media (max-width: 359px) { .add-plus .pr-main { padding-left: 12px; gap: 10px; } .add-plus .pr-b { min-width: 50px; padding: 0 9px; font-size: 14px; } .add-plus .pr-row { padding-right: 8px; gap: 5px; } }
+/* v231 (Роман: вариант 2 «Ответ сразу» прототипа hdr230, без первой и последней поездки): шапка «Рекордов» — «35 стран» 72/700
+   (на 320 — 60), «из 250 — это 14 % мира» 15 --ink-2 (доля — --accent-ink), полоса доли мира 8 (трек --track), три числа 22/700
+   ровной строкой с тонкими разделителями (города · поездки · части света), ниже тихая строка лет */
+.dv-hd { margin: 14px 16px 4px; }
+.dv-hd-big { display: flex; align-items: baseline; gap: 10px; }
+.dv-hd-big .n { font-size: 72px; line-height: .9; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.dv-hd-big .u { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.dv-hd-sub { margin-top: 8px; font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.dv-hd-sub b { color: var(--accent-ink); font-weight: 700; }
+.dv-hd-bar { margin: 12px 0 20px; height: 8px; border-radius: 4px; background: var(--track, #252B39); overflow: hidden; }
+.dv-hd-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transform-origin: left center; animation: dv-hd-grow .8s cubic-bezier(.23, 1, .32, 1) both .06s; }
+@keyframes dv-hd-grow { from { transform: scaleX(0); } to { transform: none; } }
+.dv-hd-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dv-hd-c { min-width: 0; padding: 0 10px; }
+.dv-hd-c:first-child { padding-left: 0; }
+.dv-hd-c + .dv-hd-c { box-shadow: inset 1px 0 0 var(--line); }
+.dv-hd-c .n { font-size: 22px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.dv-hd-c .u { margin-top: 3px; font-size: 13px; line-height: 1.25; color: var(--ink-3); }
+.dv-hd .dv-sum-line { padding-left: 0; }
+@media (max-width: 359px) { .dv-hd-big .n { font-size: 60px; } .dv-hd-big .u { font-size: 20px; } .dv-hd-c .n { font-size: 19px; } .dv-hd-c .u { font-size: 12px; } .dv-hd-c { padding: 0 7px; } }
+@media (prefers-reduced-motion: reduce) { .dv-hd-bar i { animation: none; } }
+/* v231 (Роман: вариант А прототипа ico230): строки Настроек — как строки окна «+»: высота 56, поле 16, значок в плашке 36×36 r10
+   --accent-soft, знак 22 --accent-ink, линия 1,5 px экрана; текст с 64, разделитель --card-line от 64 до края. Опасное — в плашке --danger-bg */
+.prof .prof-row { min-height: 56px; gap: 12px; padding-left: 16px; }
+.prof .prof-row .lead.chip.chip { width: 36px; height: 36px; margin: 0; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
+.prof .prof-row .lead.chip svg { width: 22px; height: 22px; }
+.prof .prof-row .lead.chip svg path, .prof .prof-row .lead.chip svg circle[fill="none"] { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.prof .prof-row.danger .lead.chip.chip { background: var(--danger-bg); color: var(--danger); }
+.prof .prof-row:disabled .lead.chip.chip, .prof .prof-row.off .lead.chip.chip { background: rgba(242,244,248,.06); color: var(--ink-3); }
+.prof .prof-rows .row.prof-row + .row.prof-row::before { left: 64px; }
