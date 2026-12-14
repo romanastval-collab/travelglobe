@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '229';
+const VERSION = '230';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1021,6 +1021,39 @@ const homeStart = (c) => { let m = null; for (const x of store.homesIn(c.id)) if
 const pathFirst = (c) => { const a = firstYear(c), b = homeStart(c); return (a && b ? Math.min(a, b) : a || b) || null; };
 // годы поездок без лет жизни: год, когда в стране был дом, — не поездка («путешествую с», «Рекорды»)
 const tripYears = (c) => { const hs = store.homesIn(c.id); return allYears(c).filter(y => !hs.some(x => homeCovers(x, y))); };
+// v230 (Роман: «поездок более 60 — ты криво считал»): поездка — отдельный выезд, а не «страна в году». Визиты городов
+// (cityTrips) группируются по стране и (году, месяцу): одна страна в один месяц года — 1 поездка (два города в мае — одна),
+// разные месяцы — разные поездки (Армения в марте и в сентябре — две); визит без месяца в году, где у страны есть визиты
+// с месяцем, — относится к ним; все визиты года без месяца — 1 поездка. Год страны без городов (c.years) — 1 поездка, если
+// в этот год нет визитов городов. Годы жизни — не поездки: год страны (c.years), когда в ней был дом, и визиты в город-дом
+// (cityHomes, как у «Городов»), пока там жил; поездка в другой город той же страны в эти годы — поездка (Ереван → Дилижан).
+// Транзит сюда не попадает (store.counted). Одно определение — «Итоги», «Мои годы», график, плитки и «Путь»
+function countryTrips(c) {
+  const hs = store.homesIn(c.id), lived = (y) => hs.some(x => homeCovers(x, y));
+  const by = new Map();   // год → месяц (0 — без месяца) → города
+  for (const x of c.cities) { const xh = cityHomes(c, x); for (const t of cityTrips(x)) {
+    if (xh.some(hm => homeCovers(hm, t.y))) continue;
+    if (!by.has(t.y)) by.set(t.y, new Map());
+    const mm = by.get(t.y), k = t.m || 0; if (!mm.has(k)) mm.set(k, []);
+    if (!mm.get(k).includes(x)) mm.get(k).push(x);
+  } }
+  const out = [];
+  for (const [y, mm] of by) {
+    const ms = [...mm.keys()].filter(Boolean).sort((a, b) => a - b), none = mm.get(0) || [];
+    if (!ms.length) { out.push({ c, y, m: null, xs: none }); continue; }
+    // города без месяца — к первой поездке года (если города нет в поездках года с месяцем)
+    ms.forEach((m, i) => out.push({ c, y, m, xs: [...mm.get(m), ...(i ? [] : none.filter(x => !ms.some(q => mm.get(q).includes(x))))] }));
+  }
+  for (const y of uniq(c.years || [])) if (!by.has(y) && !lived(y)) out.push({ c, y, m: null, xs: [] });
+  out.sort((a, b) => a.y - b.y || (a.m || 0) - (b.m || 0));
+  // «в новую страну» — первая поездка в страну; если до неё в стране жил (дом начался раньше) — «снова»
+  const pre = (y) => hs.some(x => x.from != null ? x.from < y : homeIsNow(x));
+  out.forEach((t, i) => { t.nw = i === 0 && !pre(t.y); });
+  return out;
+}
+const tripKeyOf = (t) => t.y * 13 + (t.m || 0);
+// все поездки (без транзита), по времени; внутри месяца — по названию страны
+const allTrips = () => store.counted.flatMap(countryTrips).sort((a, b) => tripKeyOf(a) - tripKeyOf(b) || byName(a.c, b.c));
 const pathOrder = (a, b) => pathFirst(a) - pathFirst(b) || (homeStart(b) === pathFirst(b)) - (homeStart(a) === pathFirst(a)) || byName(a, b);
 function visibleStatus(c) {
   if (!pathState) return c.status;
@@ -2194,7 +2227,7 @@ function pathView() {
   // v216 (Роман, «Путь»: вариант 1): лента — все поездки по годам (tripsByYear), свежие сверху; tripIds — страны поездок года
   // (новые и повторные, без транзита): флаги на глобусе у года в покое и подпись «снова: …» у года без новых стран
   const TY = tripsByYear().filter(g => g.y != null);
-  const tripIds = new Map(TY.map(g => [g.y, g.items.filter(e => !isTransit(e.c)).map(e => e.c.id)]));
+  const tripIds = new Map(TY.map(g => [g.y, [...new Set(g.items.filter(e => !isTransit(e.c)).map(e => e.c.id))]]));   // v230: страна — один раз (поездок в году может быть несколько)
   const yIdx = (y) => { let i = -1; for (let j = 0; j < YS.length && YS[j] <= y; j++) i = j; return i; };   // последний год поездок ≤ y
   // страны года до текущей (при ▶ — по очереди); последняя может быть ещё «в пути» (arriving)
   const yearList = (y) => {
@@ -2291,17 +2324,16 @@ function pathView() {
       h('div', { class: 's' }, `${P.undated.slice(0, 3).map(c => c.name).join(', ')}${P.undated.length > 3 ? ' и ещё ' + (P.undated.length - 3) : ''} — загорятся в конце`))) : null;
   const tap = (y) => () => { haptic(); pick(y); flyToYear(); };
   // «впервые» — первый год страны в «Пути», кроме года, когда в ней начался дом без поездки (это переезд); транзит — не в счёте
-  const first = (c, y, moves) => !isTransit(c) && pathFirst(c) === y && !(moves.length && !allYears(c).includes(y));
+  // v230: «впервые» — первая поездка в страну (countryTrips: nw), строка — одна поездка
   const MOVE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5V13h-3.5V9.5h-4V13H2.5z"/></svg>';
   const list = h('div', { class: 'pv-list' });
-  let visits = 0;
+  let visits = 0, tyN = 0;
   for (const g of TY) {
-    const n = g.items.length, nf = g.items.filter(e => first(e.c, g.y, e.moves)).length; visits += n;
-    const sum = `${n}\u00A0${plural(n, 'страна', 'страны', 'стран')}` + (!nf ? '' : nf === n ? (n === 1 ? ' · впервые' : n === 2 ? ' · обе впервые' : ' · все впервые') : ` · ${nf}\u00A0впервые`);
+    visits += g.n; if (g.n) tyN++;
+    const sum = tripYearSum(g);
     const el = h('section', { class: 'pv-y', 'aria-label': String(g.y) },
       h('button', { type: 'button', class: 'pv-yh', onclick: tap(g.y), 'aria-label': `${g.y}: ${sum}. Показать на глобусе` }, h('h3', null, String(g.y)), h('span', null, sum)),
-      h('div', { class: 'pv-grp' }, g.items.map(({ c, cities, moves }) => {
-        const nw = first(c, g.y, moves);
+      h('div', { class: 'pv-grp' }, g.items.map(({ c, cities, moves, nw }) => {
         const sub = [...(cities.length ? [cities.join(', ')] : []), ...(isTransit(c) ? ['транзит'] : [])].join(' · ');
         const mv = moves.map(x => `переезд: ${x.city}${x.fromM ? ', ' + MON_FULL[x.fromM - 1] : ''}`);
         return h('button', { type: 'button', class: 'pv-row', onclick: () => { haptic(); select(c.id); }, 'aria-label': [g.y, c.name, nw ? 'впервые' : '', sub, ...mv].filter(Boolean).join(', ') },
@@ -2313,7 +2345,7 @@ function pathView() {
       })));
     rows.push({ el, y0: g.y, y1: g.y }); list.append(el);
   }
-  const listHead = h('div', { class: 'pv-h' }, h('h2', null, 'Поездки'), h('span', null, `${visits}\u00A0${plural(visits, 'поездка', 'поездки', 'поездок')} · ${TY.length}\u00A0${plural(TY.length, 'год', 'года', 'лет')}`));
+  const listHead = h('div', { class: 'pv-h' }, h('h2', null, 'Поездки'), h('span', null, `${visits}\u00A0${plural(visits, 'поездка', 'поездки', 'поездок')} · ${tyN}\u00A0${plural(tyN, 'год', 'года', 'лет')}`));
   // v181: дома нет — строка «+ Указать дом»; дома есть — строка «Где я жил» (экран переездов; в Настройках его нет)
   const hs = homesOrdered();
   const homesRow = !store.homes.length && !store.data.home
@@ -2425,7 +2457,7 @@ function pathCountryView(c) {
       h('span', { class: 'what' }, h('span', { class: 'cs' }, names.length ? names.slice(0, 6).join(', ') + (names.length > 6 ? ` и ещё ${names.length - 6}` : '') : 'города не отмечены'),
         away ? h('span', { class: 'ci' }, away) : null)));
   }
-  const n = [...byY.keys()].filter(Boolean).length;
+  const n = countryTrips(c).length;   // v230: число поездок — как в «Итогах» (countryTrips), строки ленты — по годам
   wrap.append(h('div', { class: 'path-h' }, h('h3', null, p ? 'Жизнь и поездки' : n > 1 ? `${n} ${plural(n, 'поездка', 'поездки', 'поездок')}` : 'Поездка'), h('span', null, 'дуга — из нынешнего дома')), rib);
   return wrap;
 }
@@ -2837,7 +2869,7 @@ function statsPath(el) {
     const ys = allYears(c), nc = c.cities.length, p = store.homesIn(c.id).find(x => x.from);   // v100: дом в этой стране (история домов)
     const ncF = nc ? fact(nc, plural(nc, 'город', 'города', 'городов')) : null;
     if (p) { const to = homeIsNow(p) ? null : (p.to ?? p.from), n = Math.max(1, (to ?? nowYear()) - p.from); return set(n, plural(n, 'год', 'года', 'лет') + ' · ' + c.name, [fact(p.from, to == null ? ' — по сей день' : to !== p.from ? `–${to}` : ''), h('span', null, p.city), ncF]); }
-    const trips = (c.years || []).length || new Set(c.cities.flatMap(x => x.years || [])).size || (ys.length ? 1 : 0);
+    const trips = countryTrips(c).length || (ys.length ? 1 : 0);   // v230: поездки — как в «Итогах» (countryTrips)
     if (!trips) return set(nc, plural(nc, 'город', 'города', 'городов') + ' · ' + c.name, [h('span', null, 'год поездки не указан')]);
     return set(trips, plural(trips, 'поездка', 'поездки', 'поездок') + ' · ' + c.name, [h('span', null, 'впервые в\u00A0', h('b', { class: 'end' }, ys[0])), ncF]);
   }
@@ -3081,7 +3113,7 @@ function wishKm(c) {
 function againNote(c) {
   const hs = store.homesIn(c.id);
   if (hs.length) { const x = hs[hs.length - 1], y = homeYears(x); return homeIsNow(x) ? 'Живу здесь' + (y ? ' ' + y : '') : gw('Жили', 'Жил', 'Жила') + (y ? ' ' + y : ' здесь'); }
-  const ys = allYears(c), n = ys.length, w = gw('Были', 'Был', 'Была');
+  const ys = countryTrips(c).map(t => t.y), n = ys.length, w = gw('Были', 'Был', 'Была');   // v230: раз — поездки (countryTrips)
   if (!n) return w + ' здесь';
   return n === 1 ? `${w} в\u00A0${ys[0]}` : `${w} ${n}\u00A0${plural(n, 'раз', 'раза', 'раз')} · последний\u00A0— ${ys[n - 1]}`;
 }
@@ -3506,15 +3538,9 @@ const cityTap = (c, x) => (e) => { if (e.target.closest('.need-date')) { haptic(
 // v209 (Роман, консилиум d211, вариант C): содержимое страницы страны (страница во весь экран — renderPages ниже).
 // Сверху — карта страны (pgMap), ниже: флаг и название, «4 поездки · 2022–2025», «3 города · 12 фото · 3 места», бейдж «Жил в …»,
 // «Города» (плитки K2), «Места», «Удалить страну». «Хочу» — «Был | Хочу» и карточка «Хочу поехать»; транзит — «пересадка, не в счёт»
-function countryTripList(c) {
-  const m = new Map();
-  for (const x of c.cities) for (const t of cityTrips(x)) m.set(tripKey(t), t);
-  const ys = new Set([...m.values()].map(t => t.y));
-  for (const y of c.years || []) if (!ys.has(y)) m.set(`${y}-0`, { y, m: null });
-  return [...m.values()].sort(tripCmp);
-}
+// v230: число поездок — как в «Итогах» (countryTrips: страна × год × месяц, без лет жизни; было — все даты городов)
 function countryTripsText(c) {
-  const t = countryTripList(c); if (!t.length) return '';
+  const t = countryTrips(c); if (!t.length) return '';
   const y0 = t[0].y, y1 = t[t.length - 1].y, n = t.length;
   return `${n} ${plural(n, 'поездка', 'поездки', 'поездок')} · ${y0 === y1 ? y0 : y0 + '–' + y1}`;
 }
@@ -3548,7 +3574,7 @@ function countryView(c) {
       const city = c.cities.map(x => x.name).join(', ');
       head.append(...[h('div', { class: 'pc-yr' }, city ? `Транзит · пересадка в\u00A0${cityIn(city) || city}` : 'Транзит'), yt ? h('div', { class: 'pc-facts' }, yt) : null].filter(Boolean));   // v213: без «null» у транзита без дат
     } else {
-      if (yt) head.append(h('div', { class: 'pc-yr c-years', 'aria-label': `Поездки: ${countryTripList(c).map(fmtTrip).join(', ')}` }, yt));
+      if (yt) head.append(h('div', { class: 'pc-yr c-years', 'aria-label': `Поездки: ${countryTrips(c).map(fmtTrip).join(', ')}` }, yt));
       if (items.length) head.append(h('div', { class: 'pc-facts meta-line' }, items.map((it, i) => [i ? ' · ' : '', it])));
     }
     // v208 (H1): дом — бейдж «Жил в Ереване · февр. — июнь 2023», касание — изменить дом
@@ -6922,17 +6948,16 @@ function dvPace(d) {
 }
 // Блоки: охват (кольцо + метры) → новые страны по годам → темп и десятилетия → страны и люди → время → части света → крайние точки
 // d195r B: экран по смыслу — «Мир» (где я был на карте) → «Мои годы» (поездки, и новые, и повторные) → «Страны» → «Края света».
-// Поездка = страна в году (годы поездок, без лет жизни дома). Повторные поездки видны на графике вторым тоном
+// v230: поездка — отдельный выезд (countryTrips: страна × год × месяц), не «страна в году». Повторные — вторым тоном
 function tripData() {
-  const first = new Map(), byY = new Map(), cnt = new Map();
-  for (const c of store.counted) {
-    const ys = [...new Set(tripYears(c))].sort((a, b) => a - b); if (!ys.length) continue;
-    first.set(c, ys[0]); cnt.set(c, ys.length);
-    for (const y of ys) { const e = byY.get(y) || { y, nw: [], rp: [] }; (y === ys[0] ? e.nw : e.rp).push(c); byY.set(y, e); }
+  const list = allTrips(), first = new Map(), byY = new Map(), cnt = new Map(), last = new Map();
+  for (const t of list) {
+    if (!first.has(t.c)) first.set(t.c, t.y);
+    cnt.set(t.c, (cnt.get(t.c) || 0) + 1); last.set(t.c, tripKeyOf(t));
+    const e = byY.get(t.y) || { y: t.y, nw: [], rp: [] }; (t.nw ? e.nw : e.rp).push(t); byY.set(t.y, e);
   }
   const years = [...byY.values()].sort((a, b) => a.y - b.y);
-  const trips = years.reduce((s, e) => s + e.nw.length + e.rp.length, 0);
-  return { first, byY, years, trips, cnt };
+  return { list, first, byY, years, trips: list.length, newN: list.filter(t => t.nw).length, cnt, last };
 }
 // v229 (Роман: «нигде нет цифры, сколько поездок в новые страны и в города новые и старые»): визиты в города.
 // Визит — поездка города (city.trips, как чипы на странице города); год, когда город был домом, — не визит (как годы жизни у стран).
@@ -6980,7 +7005,7 @@ function homeAtYear(H, y) {
 // По умолчанию — последний год с поездками (не рекордный); рекорд новых стран — тихий ▲ над своим столбиком.
 // Жест: touch-action pan-y — вертикаль отдаёт прокрутке экрана (pointercancel), вбок (|dx| > |dy|) — ведение по годам;
 // старт левее 24 px до графика не доходит (поля карточки) — со смахиванием «назад» от края не спорит. Клавиатура: ←/→, Home/End
-// (role=slider, aria-valuetext). Поездка — страна в году (годы поездок без лет жизни дома, без транзита) — как в «Пути»
+// (role=slider, aria-valuetext). v230: поездка — отдельный выезд (countryTrips), без лет жизни дома и транзита — как в «Пути»
 function dvTrips(T, W = 330, H0 = 128) {
   // v229: годы начала домов — пустые столбики оси (дом не поездка, но год виден); полоса «дом» под осью
   const HL = homeTimeline(), have = new Set(T.years.map(b => b.y));
@@ -7037,7 +7062,8 @@ function dvTrips(T, W = 330, H0 = 128) {
     const hm = homeAtYear(HL, b.y), hc = hm && store.byIso.get(hm.e.x.iso2), hcC = hc && store.country(hc.id);
     head.replaceChildren(...[h('b', null, String(b.y)), `${NB}· ${trTxt}`, hm ? h('span', { class: 'hm-t' }, ` · ${hm.txt}`) : null].filter(Boolean));
     // флаги: новые страны года; год без новых — страны, куда ездили снова (подпись «снова»); страна дома этого года — с пометкой «дом»
-    const list = (k ? b.nw : b.rp).slice().sort(byName);   // v228 (Роман): все флаги, без «+N» — переносом строки
+    // v230: столбики — поездки; флаги — страны этих поездок, каждая один раз
+    const list = [...new Set((k ? b.nw : b.rp).map(t => t.c))].sort(byName);   // v228 (Роман): все флаги, без «+N» — переносом строки
     flags.replaceChildren(...[k || !r ? null : h('span', { class: 'ag' }, 'снова'), ...list.map(flagBtn),
       hcC ? h('span', { class: 'ag hm-ag' }, 'дом') : null, hcC ? flagBtn(hcC) : null].filter(Boolean));
     plot.setAttribute('aria-valuenow', String(b.y));
@@ -7110,16 +7136,17 @@ function recordsDv() {
       h('div', { class: 'dv-ms', role: 'list' }, C.vis.map((r, i) => dvMeter(CONTINENTS[r.k], r.n, r.of, `${r.n} из${NB}${r.of}`, i === 0)))] : null));
   // 2. Мои годы: поездки (с повторными), график, первая и последняя поездка, возраст
   if (T.years.length) {
-    const y0 = T.years[0].y, newN = T.first.size;
+    const y0 = T.years[0].y, newN = T.newN;
     const Y = dvTrips(T);
     const f = m.get('first');
-    const lastY = T.years[T.years.length - 1], lastC = [...lastY.nw, ...lastY.rp].sort(byName), lc = lastC[0];
+    // v230: последняя поездка — самая поздняя в последнем году (по месяцу, без месяца — раньше), «ещё N» — другие поездки года
+    const lastY = T.years[T.years.length - 1], lastC = [...lastY.nw, ...lastY.rp].sort((a, b) => (b.m || 0) - (a.m || 0) || byName(a.c, b.c)), lc = lastC[0]?.c;
     const tl = [];
     if (f) tl.push(dvTile('Первая поездка', flagName(f.fl, f.v), [String(f.y), f.age].filter(Boolean).join(', ')));
     if (lc && T.years.length > 1) tl.push(dvTile('Последняя поездка', flagName(lc.iso2, lc.name), [String(lastY.y), lastC.length > 1 ? `ещё${NB}${lastC.length - 1}` : ''].filter(Boolean).join(', ')));
     const ages = m.get('age');
     // v229: «Поездки» и «Города» — всего и разбивка «новые / снова» (цвета — как у столбиков графика ниже). Ячейки «поездки» и
-    // «лет в дороге» ушли в «Итоги» наверху (без дублей); поездка = страна в году, как столбики; визит — поездка города
+    // «лет в дороге» ушли в «Итоги» наверху (без дублей); поездка — отдельный выезд (v230), как столбики; визит — поездка города
     const bk = (k, v, a, b, s) => { const fa = h('i', { class: 'nw' }), fb = h('i', { class: 'rp' }), t = a + b || 1;
       fa.style.width = `${(a / t * 100).toFixed(1)}%`; fb.style.width = `${(b / t * 100).toFixed(1)}%`;
       return h('div', { class: 'dv-bkr', role: 'listitem' }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v), h('span', { class: 'tr', 'aria-hidden': 'true' }, a ? fa : null, b ? fb : null), h('span', { class: 's' }, s)); };
@@ -7138,8 +7165,7 @@ function recordsDv() {
   // v229: «Чаще всего» (страна — больше всего поездок), «Любимый город» (больше всего визитов, без города нынешнего дома),
   // «Самый активный год» (больше всего поездок). Меньше 2 — плитки нет. При равенстве — более свежее (последняя поездка позже),
   // дальше — по алфавиту. (▲ рекорд графика — про новые страны, там при равенстве — более ранний год, как раньше)
-  const lastY = (c) => Math.max(...tripYears(c));
-  const fav = [...T.cnt].filter(([c, k]) => k >= 2 && c.id !== hc).sort((a, b) => b[1] - a[1] || lastY(b[0]) - lastY(a[0]) || byName(a[0], b[0]))[0];
+  const fav = [...T.cnt].filter(([c, k]) => k >= 2 && c.id !== hc).sort((a, b) => b[1] - a[1] || T.last.get(b[0]) - T.last.get(a[0]) || byName(a[0], b[0]))[0];
   if (fav) ct.push(dvTile('Чаще всего', flagName(fav[0].iso2, fav[0].name), `${fav[1]}${NB}${plural(fav[1], 'поездка', 'поездки', 'поездок')}`));
   const tk = (t) => t ? t.y * 13 + (t.m || 0) : 0;
   const fc = V.list.filter(e => !e.home && e.v >= 2).sort((a, b) => b.v - a.v || tk(b.last) - tk(a.last) || a.x.name.localeCompare(b.x.name, 'ru'))[0];
@@ -7162,26 +7188,45 @@ function recordsContent() {
 // ——— v193 (Роман: «Путь — по новым странам; полный список поездок — отдельный экран в Настройках»): «Все поездки».
 // Год (сверху последние) → страны, где был в этом году, новые и повторные (флаг, название) → мелко города этого года и переезд
 // с месяцем, если указан. Год страны — годы поездок (страна и города) и год переезда; города без года — к первому году страны.
-// Транзит — тоже поездка (подпись «транзит»). Страны без года — в конце, «Без года»
+// Транзит — строка с подписью «транзит», но не поездка (v230: в счёт не входит). Страны без года — в конце, «Без года»
 function tripsByYear() {
-  const by = new Map(), add = (y, c, o) => { if (!by.has(y)) by.set(y, new Map()); const m = by.get(y); if (!m.has(c.id)) m.set(c.id, { c, cities: [], moves: [] }); const e = m.get(c.id); if (o?.city && !e.cities.includes(o.city)) e.cities.push(o.city); if (o?.move) e.moves.push(o.move); };
-  const cs = [...store.counted, ...store.transitCountries];
-  for (const c of cs) {
-    const f = pathFirst(c);
-    for (const y of c.years || []) add(y, c);
-    // v200: город с месяцем поездки — «Вена (май)», две поездки за год — «Вена (май, август)»
-    for (const x of c.cities) { const ts = cityTrips(x); if (!ts.length) { add(f || null, c, { city: x.name }); continue; }
-      for (const y of uniq(ts.map(t => t.y))) { const ms = ts.filter(t => t.y === y && t.m).map(t => MON_FULL[t.m - 1]); add(y, c, { city: ms.length ? `${x.name} (${ms.join(', ')})` : x.name }); } }
-    for (const x of store.homesIn(c.id)) if (x.from) add(x.from, c, { move: x });
-    if (!f && !c.cities.length && !(c.years || []).length) add(null, c);
+  // v230: строка — одна поездка (countryTrips): «Армения · Ереван (март)» и ниже «Армения · Гюмри (июнь)». Строки без поездки
+  // (trip: false, в счёт не входят): транзит и переезд в год без поездки в эту страну. Год жизни в стране без поездки — строки нет
+  const by = new Map(), at = (y) => { if (!by.has(y)) by.set(y, []); return by.get(y); };
+  const lbl = (x, m) => m ? `${x.name} (${MON_FULL[m - 1]})` : x.name;
+  for (const c of store.counted) {
+    const ts = countryTrips(c), f = pathFirst(c);
+    const rows = ts.map(t => ({ c, cities: t.xs.map(x => lbl(x, t.m)), moves: [], trip: true, nw: t.nw, y: t.y, m: t.m }));
+    // города без даты — к первой поездке страны
+    const und = c.cities.filter(x => !cityTrips(x).length).map(x => x.name);
+    if (und.length && rows.length) rows[0].cities.push(...und.filter(n => !rows[0].cities.includes(n)));
+    for (const r of rows) at(r.y).push(r);
+    for (const x of store.homesIn(c.id)) if (x.from) {
+      const r = rows.find(r => r.y === x.from) || at(x.from).find(r => r.c === c && !r.trip);
+      if (r) r.moves.push(x); else at(x.from).push({ c, cities: [], moves: [x], trip: false, nw: false, y: x.from, m: null });
+    }
+    if (!f && !rows.length) at(null).push({ c, cities: c.cities.map(x => x.name), moves: [], trip: false, nw: false, y: null, m: null });
   }
-  return [...by].sort((a, b) => (b[0] ?? -1) - (a[0] ?? -1)).map(([y, m]) => ({ y, items: [...m.values()].sort((p, q) => byName(p.c, q.c)) }));
+  // транзит — строка на год (как раньше), не поездка
+  for (const c of store.transitCountries) {
+    const xs = c.cities, ys = uniq([...(c.years || []), ...xs.flatMap(x => cityTrips(x).map(t => t.y))]);
+    if (!ys.length) { at(null).push({ c, cities: xs.map(x => x.name), moves: [], trip: false, nw: false, y: null, m: null }); continue; }
+    for (const y of ys) at(y).push({ c, cities: xs.filter(x => cityTrips(x).some(t => t.y === y) || !cityTrips(x).length && y === ys[0]).map(x => x.name), moves: [], trip: false, nw: false, y, m: null });
+  }
+  const ord = (p, q) => byName(p.c, q.c) || (p.m || 0) - (q.m || 0) || p.trip - q.trip;
+  return [...by].sort((a, b) => (b[0] ?? -1) - (a[0] ?? -1)).map(([y, items]) => ({ y, items: items.sort(ord), n: items.filter(e => e.trip).length, nf: items.filter(e => e.nw).length }));
+}
+// v230: итог года в списках поездок — «3 поездки · 1 впервые»; год без поездок — «переезд» / «транзит»
+function tripYearSum(g) {
+  const n = g.n, nf = g.nf;
+  if (!n) return g.items.some(e => e.moves.length) ? 'переезд' : g.items.some(e => isTransit(e.c)) ? 'транзит' : 'без поездок';
+  return `${n}\u00A0${plural(n, 'поездка', 'поездки', 'поездок')}` + (!nf ? '' : nf === n ? (n === 1 ? ' · впервые' : n === 2 ? ' · обе впервые' : ' · все впервые') : ` · ${nf}\u00A0впервые`);
 }
 const tripsHead = () => h('div', { class: 'sub-head' }, backBtn(() => openProfPage(null)), h('h2', { class: 'tab-title' }, 'Все поездки'));
 function tripsContent() {
   const ys = tripsByYear();
   if (!ys.length) return [tripsHead(), h('div', { class: 'note prof-note' }, 'Добавьте страны и годы поездок\u00A0— здесь появится список по годам.')];
-  const dated = ys.filter(g => g.y != null), visits = dated.reduce((s, g) => s + g.items.length, 0);
+  const dated = ys.filter(g => g.y != null && g.n), visits = dated.reduce((s, g) => s + g.n, 0);   // v230: поездки, без транзита и переездов
   return [tripsHead(),
     h('div', { class: 'trips-sum' }, `${visits}\u00A0${plural(visits, 'поездка', 'поездки', 'поездок')} в\u00A0страны · ${dated.length}\u00A0${plural(dated.length, 'год', 'года', 'лет')}`),
     ...tripsSections(ys)];
@@ -7190,7 +7235,7 @@ function tripsContent() {
 function tripsSections(ys = tripsByYear()) {
   if (!ys.length) return [h('div', { class: 'note' }, 'Добавьте страны и годы поездок\u00A0— здесь появится список по годам.')];
   return ys.map(g => h('section', { class: 'trips-y', 'aria-label': g.y != null ? String(g.y) : 'Без года' },
-    h('div', { class: 'ty-h' }, h('h3', { class: 'ty-y' }, g.y != null ? String(g.y) : 'Без года'), h('span', { class: 'ty-n' }, `${g.items.length}\u00A0${plural(g.items.length, 'страна', 'страны', 'стран')}`)),
+    h('div', { class: 'ty-h' }, h('h3', { class: 'ty-y' }, g.y != null ? String(g.y) : 'Без года'), h('span', { class: 'ty-n' }, tripYearSum(g))),
     h('div', { class: 'list prof-rows' }, g.items.map(({ c, cities, moves }) => {
       const mv = moves.map(x => `переезд: ${x.city}${x.fromM ? ', ' + MON_FULL[x.fromM - 1] : ''}`);
       const sub = [...(cities.length ? [cities.join(', ')] : []), ...(c.transit ? ['транзит'] : [])].join(' · ');
