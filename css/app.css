@@ -1536,6 +1536,23 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .dv-tr .col { transition: opacity .2s var(--ease); }
 .dv-tr .col:not(.on) { opacity: .42; }
 .dv-tr .mk { font-size: 11px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+/* v227: «Страны по годам» — живой график: касание и ведение пальцем вбок выбирают год, ←/→ с клавиатуры */
+.dv-plot { position: relative; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; border-radius: 8px; outline: none; }
+.dv-plot:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; }
+.dv-plot .dv-svg { touch-action: pan-y; }
+.dv-tr .cur { stroke: var(--accent-ink); stroke-width: 1; opacity: .55; }
+.dv-tr .rec { fill: var(--ink-3); }
+.dv-plot.drag .col, .dv-plot.drag .bar { transition: none; }
+.dv-yr { margin-top: 8px; }
+.dv-yr .dv-read { margin-top: 0; }
+.dv-yfl { display: flex; align-items: center; gap: 2px; min-height: 36px; margin: 2px 0 0 -6px; overflow: hidden; }
+.dv-yfl .yf { flex: none; width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
+.dv-yfl .yf:active { background: rgba(242,244,248,.08); }
+.dv-yfl .yf .flg { width: 30px; height: 20px; }
+.dv-yfl .ag { margin: 0 4px 0 6px; font-size: 13px; color: var(--ink-3); }
+.dv-yfl .more { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dv-tri { flex: none; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { .dv-tr .col, .dv-svg .bar { transition: none; } }
 .dv-my .dv-sts { margin-bottom: 2px; }
 /* v198 (Роман: «плюс — в нижнее меню, посередине»): круглый «+» в шапке скрыт — его действие у «+» в меню (js/tabbar.js, .tb-act).
    Кнопка остаётся в разметке (скрытой) для совместимости; «34 страны» и шапка не двигаются — .acts стоит абсолютно */

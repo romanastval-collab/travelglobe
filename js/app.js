@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '226';
+const VERSION = '227';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -6934,13 +6934,25 @@ function tripData() {
   const trips = years.reduce((s, e) => s + e.nw.length + e.rp.length, 0);
   return { first, byY, years, trips, cnt };
 }
-function dvTrips(T, W = 330, H = 120) {
+// v227 (Роман: «график по странам нельзя двигать пальцем и смотреть другие года — выделен только один год»): график живой.
+// Касание или ведение пальцем вбок по графику выбирает год: столбик ярче (остальные приглушены), тонкая метка-линия акцентом,
+// подпись под графиком — «2019 · 2 новые страны · 4 поездки» и флаги новых стран года (до 6, дальше «+N»; касание — страна).
+// По умолчанию — последний год с поездками (не рекордный); рекорд новых стран — тихий ▲ над своим столбиком.
+// Жест: touch-action pan-y — вертикаль отдаёт прокрутке экрана (pointercancel), вбок (|dx| > |dy|) — ведение по годам;
+// старт левее 24 px до графика не доходит (поля карточки) — со смахиванием «назад» от края не спорит. Клавиатура: ←/→, Home/End
+// (role=slider, aria-valuetext). Поездка — страна в году (годы поездок без лет жизни дома, без транзита) — как в «Пути»
+function dvTrips(T, W = 330, H = 128) {
   const bins = T.years; if (!bins.length) return null;
   const tot = (b) => b.nw.length + b.rp.length;
-  const mx = Math.max(...bins.map(tot)), bi = bins.reduce((m, b, i) => tot(b) > tot(bins[m]) ? i : m, 0);
-  const top = 18, base = H - 20, ph = base - top, gap = bins.length > 24 ? 2 : 4, bw = (W - gap * (bins.length - 1)) / bins.length;
+  const mx = Math.max(...bins.map(tot));
+  // рекорд — больше всего НОВЫХ стран (при равенстве — более ранний год, как «Лучший год»); один новый — не рекорд
+  const rn = Math.max(...bins.map(b => b.nw.length)), ri = rn >= 2 ? bins.findIndex(b => b.nw.length === rn) : -1;
+  const cy = nowYear(); let di = bins.length - 1; while (di > 0 && bins[di].y > cy) di--;   // по умолчанию — текущий / последний год поездок
+  const top = 26, base = H - 20, ph = base - top, gap = bins.length > 24 ? 2 : 4, bw = (W - gap * (bins.length - 1)) / bins.length;
+  const cx = (i) => i * (bw + gap) + bw / 2;
   const g = [sv('line', { x1: 0, x2: W, y1: base + 0.5, y2: base + 0.5, class: 'ax' })];
-  const rd = h('div', { class: 'dv-read', 'aria-live': 'polite' });
+  const cur = sv('line', { class: 'cur', x1: 0, x2: 0, y1: 2, y2: base });   // метка выбранного года
+  g.push(cur);
   const cols = bins.map((b, i) => {
     const x = i * (bw + gap), hn = b.nw.length / mx * ph, hr = b.rp.length / mx * ph;
     return sv('g', { class: 'col' },
@@ -6948,31 +6960,66 @@ function dvTrips(T, W = 330, H = 120) {
       b.rp.length ? sv('path', { d: `M${x} ${base - hn - (b.nw.length ? 1.5 : 0)}V${base - hn - Math.max(3, hr)}H${x + bw}V${base - hn - (b.nw.length ? 1.5 : 0)}Z`, class: 'bar rp' }) : null);
   });
   g.push(cols);
-  // v196 (замечание агента): выбранный столбик заметнее — остальные приглушены, над выбранным — число и метка-уголок
+  if (ri >= 0) { const x = cx(ri); g.push(sv('path', { class: 'rec', d: `M${x - 4} 9H${x + 4}L${x} 3Z` })); }
   const mk = sv('text', { class: 'mk', 'text-anchor': 'middle' });
   g.push(mk);
-  let sel = -1;
-  const say = (i) => { sel = i; const b = bins[i];
-    cols.forEach((e, j) => e.classList.toggle('on', j === i));
-    { const x = i * (bw + gap) + bw / 2, y = base - Math.max(3, tot(b) / mx * ph) - 5;
-      mk.setAttribute('x', String(Math.max(6, Math.min(W - 6, x)))); mk.setAttribute('y', String(y)); mk.textContent = String(tot(b)); }
-    const n = tot(b), parts = [b.nw.length ? `${b.nw.length}${NB}${plural(b.nw.length, 'новая', 'новые', 'новых')}` : '', b.rp.length ? `${b.rp.length}${NB}снова` : ''].filter(Boolean);
-    rd.replaceChildren(h('b', null, String(b.y)), `${NB}· ${nStr(n, 'страна', 'страны', 'стран')}${b.rp.length ? `: ${parts.join(', ')}` : ''}${i === bi ? `${NB}— больше всего` : ''}`); };
   g.push(sv('text', { x: 0, y: H - 2, class: 'tk', 'text-anchor': 'start' }, String(bins[0].y)));
   if (bins.length > 1) g.push(sv('text', { x: W, y: H - 2, class: 'tk', 'text-anchor': 'end' }, String(bins[bins.length - 1].y)));
-  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dv-svg dv-tr', role: 'img', 'aria-label': `Страны по годам поездок, ${bins[0].y}–${bins[bins.length - 1].y}` }, g);
-  let t0 = null;
-  svg.addEventListener('pointerdown', (e) => { t0 = [e.clientX, e.clientY]; });
-  svg.addEventListener('click', (e) => {
-    if (t0 && Math.hypot(e.clientX - t0[0], e.clientY - t0[1]) > 8) return;
-    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / Math.max(1, r.width) * W;
-    const i = Math.max(0, Math.min(bins.length - 1, Math.floor((x + gap / 2) / (bw + gap))));
-    if (i !== sel) { haptic(); say(i); }
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dv-svg dv-tr', 'aria-hidden': 'true' }, g);
+  const plot = h('div', { class: 'dv-plot', role: 'slider', tabindex: '0', 'aria-label': 'Страны по годам поездок', 'aria-valuemin': String(bins[0].y), 'aria-valuemax': String(bins[bins.length - 1].y) }, svg);
+  const head = h('div', { class: 'dv-read' }), flags = h('div', { class: 'dv-yfl' });
+  const rd = h('div', { class: 'dv-yr' }, head, flags);
+  const narrow = () => innerWidth < 360;
+  let sel = -1;
+  const say = (i) => {
+    sel = i; const b = bins[i], n = tot(b), k = b.nw.length;
+    cols.forEach((e, j) => e.classList.toggle('on', j === i));
+    const x = cx(i), y = base - Math.max(3, n / mx * ph) - 5;
+    cur.setAttribute('x1', x.toFixed(1)); cur.setAttribute('x2', x.toFixed(1)); cur.setAttribute('y2', String(y - 11));
+    mk.setAttribute('x', String(Math.max(6, Math.min(W - 6, x)))); mk.setAttribute('y', String(y)); mk.textContent = String(n);
+    const nwTxt = k ? nStr(k, 'новая страна', 'новые страны', 'новых стран') : 'без новых стран';
+    const trTxt = nStr(n, 'поездка', 'поездки', 'поездок');
+    head.replaceChildren(h('b', null, String(b.y)), `${NB}· ${nwTxt} · ${trTxt}`);
+    // флаги: новые страны года; год без новых — страны, куда ездили снова (подпись «снова»)
+    const list = (k ? b.nw : b.rp).slice().sort(byName), lim = narrow() ? 5 : 6, show = list.length > lim ? list.slice(0, lim - 1) : list;
+    flags.replaceChildren(...[k ? null : h('span', { class: 'ag' }, 'снова'),
+      ...show.map(c => h('button', { type: 'button', class: 'yf', 'aria-label': c.name, onclick: () => { haptic(); select(c.id); } }, flagEl(c.iso2, 'm'))),
+      list.length > show.length ? h('span', { class: 'more', 'aria-label': `и ещё ${list.length - show.length}` }, `+${list.length - show.length}`) : null].filter(Boolean));
+    plot.setAttribute('aria-valuenow', String(b.y));
+    plot.setAttribute('aria-valuetext', `${b.y}: ${nwTxt}, ${trTxt}${i === ri ? ', больше всего новых стран' : ''}`);
+  };
+  const go = (i) => { i = Math.max(0, Math.min(bins.length - 1, i)); if (i !== sel) { haptic(); say(i); } };
+  const at = (clientX) => { const r = svg.getBoundingClientRect(), x = (clientX - r.left) / Math.max(1, r.width) * W; return Math.floor((x + gap / 2) / (bw + gap)); };
+  // касание — год под пальцем; ведение вбок — год за пальцем; вертикаль — прокрутка экрана (браузер присылает pointercancel)
+  let p = null;
+  plot.addEventListener('pointerdown', (e) => { if (e.button > 0) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false }; });
+  plot.addEventListener('pointermove', (e) => {
+    if (!p || e.pointerId !== p.id) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (!p.drag) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (Math.abs(dx) <= Math.abs(dy)) { p = null; return; }   // пошёл вверх-вниз — это прокрутка
+      p.drag = true; plot.classList.add('drag'); try { plot.setPointerCapture(e.pointerId); } catch { }
+    }
+    e.preventDefault(); go(at(e.clientX));
   });
-  say(bi);
+  const end = (e) => {
+    if (!p || e.pointerId !== p.id) return;
+    const q = p; p = null; plot.classList.remove('drag');
+    if (e.type === 'pointerup' && !q.drag && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 8) go(at(e.clientX));
+  };
+  plot.addEventListener('pointerup', end); plot.addEventListener('pointercancel', end);
+  plot.addEventListener('click', (e) => e.stopPropagation());
+  plot.addEventListener('keydown', (e) => {
+    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+    if (d) { e.preventDefault(); go(sel + d); } else if (e.key === 'Home') { e.preventDefault(); go(0); } else if (e.key === 'End') { e.preventDefault(); go(bins.length - 1); }
+  });
+  say(di);
   const anyRp = bins.some(b => b.rp.length);
-  const key = h('div', { class: 'dv-foot dv-legend' }, h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw nw', 'aria-hidden': 'true' }), 'новая страна'), anyRp ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw rp', 'aria-hidden': 'true' }), 'снова') : null);
-  return { svg, rd, key };
+  const key = h('div', { class: 'dv-foot dv-legend' }, h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw nw', 'aria-hidden': 'true' }), 'новая страна'),
+    anyRp ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw rp', 'aria-hidden': 'true' }), 'снова') : null,
+    ri >= 0 ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-tri', 'aria-hidden': 'true' }), `рекорд${NB}— ${bins[ri].y}`) : null);
+  return { svg: plot, rd, key };
 }
 function recordsDv() {
   const d = dvData(), m = d.m, T = tripData(), out = [recHead()];
