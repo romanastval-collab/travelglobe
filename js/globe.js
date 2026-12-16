@@ -897,7 +897,7 @@ export class Globe {
           this._igU = [ss(0, 0.3, igP0) * (1 - ss(0.7, 1, igP0)), flash]; igI = { ids: ig0.ids, id: ig0.id, ph: igP0 < 0.45 ? 'a' : 'b' };
         }
         fields().setLut(this, this.styles, this.selected, this.plans || 0, this.isoOf || (() => null), igI);
-        this._fAgain = false; this._FG = fields().draw(ctx, this);
+        this._fAgain = false; const _tf = performance.now(); this._FG = fields().draw(ctx, this); this._msF = performance.now() - _tf;   // v241: время полей (bench)
         if (!this._FG && fields().ok) { ctx.fillStyle = '#0A1022'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); this._FG = true; }   // поля ещё грузятся — тёмный шар, без векторной подмены
       }
     }

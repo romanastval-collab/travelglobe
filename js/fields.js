@@ -356,6 +356,7 @@ export class Fields {
           let left = 2; const g0 = this.gen;
           ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi, () => {
             if (--left) return; this.baseGen = [g0, g0]; this.ready = true; for (const g of this.wait) g.dirty = true; this.wait.clear();
+            setTimeout(() => this.alloc(1), 1500);   // v241: атлас уровня 1 (64 МБ) заводится заранее в покое, а не в кадре первого щипка
           }));
         }).catch((e) => { console.warn('fields base', e); this.ok = false; });
       }).catch(() => { this.ok = false; });
@@ -576,6 +577,7 @@ export class Fields {
   }
   stream(g) {
     this.lastG = g; this.streamPeak(g);
+    if (!this.at2 && g.k >= 6 && !g.moving && !g.interacting && this.have2 && this.have2.size) this.alloc(2);   // v241
     if (!this.have || g.k < 1.3) return;
     const want = new Map(), want2 = new Map(), pre = new Map(), pre2 = new Map(), L2 = g.k >= 8 && this.have2 && this.have2.size;   // уровень 2 грузится заранее (с k 8), виден с k 16
     // v238: направление движения — куда уходит картинка (точка центра прошлого кадра на экране сейчас); блоки впереди — первыми
@@ -651,6 +653,12 @@ export class Fields {
       break;
     }
   }
+  // v241: атласы 4096² заводятся вне жеста: уровень 1 — через 1,5 с после готовности, уровень 2 — с k 6 в спокойном кадре (виден с k 16)
+  alloc(level) {
+    const gl = this.gl; if (!this.ok) return;
+    if (level === 1 && !this.at1) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tAt); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this.at1 = true; }
+    if (level === 2 && !this.at2) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this.at2 = true; }
+  }
   place(b, want, g) {
     let s = this.slots.indexOf(null);
     if (s < 0) {
@@ -659,8 +667,7 @@ export class Fields {
       if (best < 0) return;
       const old = this.blocks.get(this.slots[best]); old.slot = null; s = best;
     }
-    const gl = this.gl;
-    if (!this.at1) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tAt); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this.at1 = true; }
+    this.alloc(1);
     const img = b.img, g0 = this.gen; b.img = null; this.slots[s] = b.key; b.slot = s; b.busy = true; b.baked = false;
     this.merge(this.tAt, 1, (s % 2) * 2048, Math.floor(s / 2) * 2048, 4096, 4096, img[0], img[1], () => { b.busy = false; b.t0 = performance.now(); b.gen = g0; b.baked = true; g.dirty = true; });
   }
@@ -672,8 +679,7 @@ export class Fields {
       if (best < 0) return;
       const old = this.blocks2.get(this.slots2[best]); old.slot = null; s = best;
     }
-    const gl = this.gl;
-    if (!this.at2) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this.at2 = true; }
+    this.alloc(2);
     const img = b.img, g0 = this.gen; b.img = null; this.slots2[s] = b.key; b.slot = s; b.busy = true; b.baked = false;
     this.merge(this.tAt2, 5, (s % 2) * 2048, Math.floor(s / 2) * 2048, 4096, 4096, img[0], img[1], () => { b.busy = false; b.t0 = performance.now(); b.gen = g0; b.baked = true; g.dirty = true; });
   }

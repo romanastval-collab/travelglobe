@@ -1,7 +1,7 @@
 // v238: ?bench=1 — автопилот жестов и счётчик кадров, чтобы снять цифры на iPhone без записи экрана.
 // Жесты — настоящие PointerEvent в холст #globe (весь путь rotateBy → щипок → инерция → покой). Кадры считаются по rAF:
 // по шагам p50 / p95 / max интервала, число кадров дольше 50 мс и сколько полос текстур записано (window._fields.pumpN).
-// Оверлей сверху слева, кнопка «Скопировать» кладёт текст в буфер. Запуск: index.html?bench=1 (заставка пропускается сама).
+// v241: + js (p50 и max времени кадра в главном потоке, мс) и gl (из него — поля). Оверлей сверху слева, кнопка «Скопировать» кладёт текст в буфер. Запуск: index.html?bench=1 (заставка пропускается сама).
 const STEPS = [
   ['покой k1', 'rest', 700],
   ['вращение k1', 'drag', 1000, { dx: -260, dy: 0 }],
@@ -29,7 +29,7 @@ export function benchStart(api) {
   document.body.appendChild(box);
   const synth = (type, id, x, y, primary) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, isPrimary: !!primary, pointerType: 'touch', bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 }));
   const frames = []; let label = 'старт', raf = 0, lastT = 0, F = window._fields;
-  const tick = (t) => { if (lastT) frames.push({ dt: t - lastT, s: label, p: F ? F.pumpN || 0 : 0 }); lastT = t; raf = requestAnimationFrame(tick); };
+  const tick = (t) => { if (lastT) { const n = globe._nR || 0; frames.push({ dt: t - lastT, s: label, p: F ? F.pumpN || 0 : 0, js: n !== tick.n ? (globe._msR || 0) : 0, gl: n !== tick.n ? (globe._msF || 0) : 0 }); tick.n = n; } lastT = t; raf = requestAnimationFrame(tick); };   // v241: js — время кадра в главном потоке (render), gl — из него поля (fields.draw); 0 — кадр не рисовался
   const q = (a, p) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
   const report = (final) => {
     const by = new Map(); for (const f of frames) { if (!by.has(f.s)) by.set(f.s, []); by.get(f.s).push(f); }
@@ -37,10 +37,10 @@ export function benchStart(api) {
     const F2 = window._fields, W = F2 && F2.c ? F2.c.width + '×' + F2.c.height + ' ×' + F2.step : '—';
     lines.push(`World v${api.version} · bench · ${innerWidth}×${innerHeight} @${devicePixelRatio} · буфер ${W}`);
     lines.push(`всего: ${all.length} кадров, p50 ${q(all, .5).toFixed(1)} p95 ${q(all, .95).toFixed(1)} max ${Math.max(0, ...all).toFixed(0)} мс, >50 мс: ${all.filter(d => d > 50).length}`);
-    lines.push('шаг                   кадр  p50   p95   max >50 пол');
+    lines.push('шаг                   кадр  p50   p95   max >50  js jsM  gl пол');
     for (const [s, fs] of by) {
-      const d = fs.map(f => f.dt), pump = fs.length > 1 ? fs[fs.length - 1].p - fs[0].p : 0;
-      lines.push(`${s.padEnd(21).slice(0, 21)} ${String(fs.length).padStart(4)} ${q(d, .5).toFixed(1).padStart(5)} ${q(d, .95).toFixed(1).padStart(5)} ${Math.max(...d).toFixed(0).padStart(5)} ${String(d.filter(x => x > 50).length).padStart(3)} ${String(pump).padStart(3)}`);
+      const d = fs.map(f => f.dt), pump = fs.length > 1 ? fs[fs.length - 1].p - fs[0].p : 0, js = fs.map(f => f.js).filter(x => x > 0), gl = fs.map(f => f.gl).filter(x => x > 0);
+      lines.push(`${s.padEnd(21).slice(0, 21)} ${String(fs.length).padStart(4)} ${q(d, .5).toFixed(1).padStart(5)} ${q(d, .95).toFixed(1).padStart(5)} ${Math.max(...d).toFixed(0).padStart(5)} ${String(d.filter(x => x > 50).length).padStart(3)} ${q(js, .5).toFixed(0).padStart(3)} ${Math.max(0, ...js).toFixed(0).padStart(3)} ${q(gl, .5).toFixed(0).padStart(3)} ${String(pump).padStart(3)}`);
     }
     if (!final) lines.push(`… идёт: ${label}`);
     const txt = lines.join('\n'); box.textContent = txt;
