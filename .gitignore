@@ -24,3 +24,7 @@ data/sample*.json
 # v134: популярные города — шаг «Города» в «Планах»
 !data/popular-cities.json
 __pycache__/
+# v236: справочники нового глобуса (контуры стран, реки, список блоков, номера территорий) — не личные данные
+!data/geo/*.json
+!img/fv/blocks.json
+!img/fields_ids.json
