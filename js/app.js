@@ -1,7 +1,7 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '232';
+const VERSION = '233';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -135,10 +135,12 @@ function tabHead(title, { act, onAct, id } = {}) {
 // под одну рамку 3:2 (Швейцария, Ватикан, Непал вписаны целиком), поэтому у всех один прямоугольник без обрезки.
 // Размер — класс: flg-l 48×32 (сетка «Стран», шапки карточек), flg-m 27×18 (строки списков, плитки «Рекордов»),
 // flg-s 21×14 (флаг внутри строки текста: шапка «Пути», транзит, прицел). Кант и тень — CSS .flg::after
+// v233 (Роман: флаги «как в наборе Codex»): картинка — flag-icons 4:3 (img/flags-svg/4x3, flagUrl), высоты мест прежние, ширина —
+// по 4:3 (l 43×32, m 24×18, s 19×14), скругление 9 %, тень 0 3px 8px и кольцо 1 px #ffffff18 снаружи — css/art.css
 function flagEl(iso, size = 'm') {
   const k = iso && String(iso).toUpperCase();
   if (!k || !store.byIso.has(k)) return h('span', { class: 'fl' }, flag(iso));
-  const img = h('img', { src: `img/flags/${k.toLowerCase()}.webp`, alt: '', decoding: 'async', draggable: 'false', width: 96, height: 64 });
+  const img = h('img', { src: flagUrl(k, '4x3'), alt: '', decoding: 'async', draggable: 'false', width: 64, height: 48 });
   const el = h('span', { class: `flg flg-${size}`, 'aria-hidden': 'true' }, img);
   img.addEventListener('error', () => el.replaceWith(h('span', { class: 'fl' }, flag(iso))), { once: true });
   return el;

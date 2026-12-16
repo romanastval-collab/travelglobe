@@ -1556,7 +1556,7 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 .dv-yfl { display: flex; align-items: center; gap: 2px; min-height: 36px; margin: 2px 0 0 -6px; overflow: hidden; }
 .dv-yfl .yf { flex: none; width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
 .dv-yfl .yf:active { background: rgba(242,244,248,.08); }
-.dv-yfl .yf .flg { width: 30px; height: 20px; }
+.dv-yfl .yf .flg { width: 27px; height: 20px; }
 .dv-yfl .ag { margin: 0 4px 0 6px; font-size: 13px; color: var(--ink-3); }
 .dv-yfl .more { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .dv-tri { flex: none; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid var(--ink-3); }
@@ -1650,8 +1650,8 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .chips.pop-chips button:active { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
 /* v200 (Роман): флаги во вкладке «Страны» — 40×27 (на узком 34×23), 5 в ряд, промежутки свободнее */
 #sheet-body .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
-#sheet-body .flag-grid .flg-l { width: 40px; height: 27px; }
-@media (max-width: 359px) { #sheet-body .flag-grid .flg-l { width: 34px; height: 23px; } #sheet-body .flag-grid { gap: 8px 6px; } }
+#sheet-body .flag-grid .flg-l { width: 36px; height: 27px; }
+@media (max-width: 359px) { #sheet-body .flag-grid .flg-l { width: 31px; height: 23px; } #sheet-body .flag-grid { gap: 8px 6px; } }
 /* v204 (Роман): карточка страны и экран города — «‹» слева вверху вместо круглых кнопок; действия — тихими строками внизу (как Настройки) */
 .card-acts { margin-top: 28px; }
 .card-acts .act-row .val { font-size: 15px; }
@@ -1731,7 +1731,7 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .tr-list .tr-row { padding-left: 14px; gap: 12px; }
 .tr-list .tr-row .lead.tr-fl { width: 28px; margin: 0; }
 .tr-list .tr-row + .tr-row::before { left: 54px; }
-.tr-list .lead.tr-fl .flg-l { width: 28px; height: 19px; }
+.tr-list .lead.tr-fl .flg-l { width: 25px; height: 19px; }
 .tr-list .chev { color: var(--ink-3); display: inline-flex; }
 
 /* v208 V1: «Европа» — крупно, счёт справа по базовой линии: «22» 20 px, «из 58» 13 px.
@@ -1741,7 +1741,7 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .cont-head .t { margin: 0; font-family: var(--ui); font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; }
 
 .city-country { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; margin: 0 0 2px; font-size: 15px; color: var(--ink-2); }
-.city-country .flg-l { width: 22px; height: 15px; }
+.city-country .flg-l { width: 20px; height: 15px; }
 .city-head .city-year .y { white-space: nowrap; }
 .country-card .c-empty { margin: 0 2px 10px; font-size: 14px; color: var(--ink-3); }
 
@@ -1803,7 +1803,7 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .pg-back:active { transform: scale(.94); }
 .pg-back .ic { display: inline-flex; margin-right: -2px; }
 .pg-back > span:last-child { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-back .flg-s { width: 18px; height: 12px; border-radius: 2px; }
+.pg-back .flg-s { width: 16px; height: 12px; }
 .pg-nav.solid .pg-back { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--accent-ink); }
 .pg-ttl { position: absolute; left: 50%; top: calc(var(--sat) + 30px); transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 112px); font-weight: 700; font-size: 16px; color: var(--ink); white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none !important; }
 .pg-ttl > span:last-child { overflow: hidden; text-overflow: ellipsis; }
@@ -1836,7 +1836,7 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 /* шапка страны */
 .pc-head { position: relative; z-index: 3; margin-top: -64px; padding: 0; }
 .pc-fl { display: flex; align-items: center; gap: 12px; }
-.pc-fl .flg-l { width: 42px; height: 28px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 4px 12px rgba(0,0,0,.4); }
+.pc-fl .flg-l { width: 37px; height: 28px; }
 .pc-head h1, .py-head h1 { margin: 0; min-width: 0; font-family: var(--display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; color: var(--lived); overflow-wrap: anywhere; }
 .py-rename { display: inline; padding: 0; margin: 0; font: inherit; color: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; }
 .py-rename:active { opacity: .7; }
@@ -1862,7 +1862,7 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 /* страница города */
 .py-head { padding-top: calc(var(--sat) + 68px); }
 .py-head .city-country { min-height: 30px; margin: 0; font-size: 14px; font-weight: 600; }
-.py-head .city-country .flg-s { width: 20px; height: 13px; border-radius: 2px; }
+.py-head .city-country .flg-s { width: 17px; height: 13px; }
 .py-head h1 { margin-top: 2px; }
 .py-head .py-home { margin: 10px 0 0; height: 34px; }
 .py-dates { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -2128,7 +2128,7 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 #sheet-body .cont-card .flag-grid { display: grid; grid-template-columns: repeat(5, 52px); justify-content: space-between; gap: 14px 0; margin: 0 -2px; }
 #sheet-body .cont-card .flag-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0; border-radius: 10px; transition: background-color .15s; }
 #sheet-body .cont-card .flag-grid button:active { background: rgba(255,255,255,.07); }
-#sheet-body .cont-card .flag-grid .flg-l { width: 40px; height: 27px; }
+#sheet-body .cont-card .flag-grid .flg-l { width: 36px; height: 27px; }
 /* v217 (Роман): «Транзит» — та же сетка, что у частей света (поля карточки 8/12, 5 колонок по 52 px): без линии-разделителя,
    «+ Добавить» — следующая ячейка сразу за последним флагом (новый ряд — только если ряд заполнен), тихий акцент без рамки. Ячейка 52×44 (как у флагов Европы): флаг сверху, под ним подпись 11/13;
    сверху у карточки +8 px — флаг на той же высоте от края карточки, что у Европы (там флаг по середине ячейки 44) */
@@ -2140,7 +2140,7 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 #sheet-body .cont-card .tr-grid .tr-add:active .tr-plus { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
 #sheet-body .transit-sec.tr-none { margin-top: 18px; }
 #sheet-body .cont-card .flag-grid button:active { transform: none; }
-#sheet-body .cont-card .flg-l { border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+/* v233: скругление и тень флага — общие (.flg-l, css/art.css) */
 
 /* ——— v216 (Роман, консилиум «Путь», вариант 1): плеер — отдельная липкая карточка сверху; ниже «Поездки» — все поездки по годам,
    свежие сверху: год с итогом «2 страны · 1 впервые», плашка строк (флаг, страна, «впервые», города с месяцем). Прототип /home/claude/path215 */
@@ -2168,7 +2168,7 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 .pv-row { position: relative; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; text-align: left; transition: background-color .15s; }
 .pv-row + .pv-row::before { content: ''; position: absolute; left: 56px; right: 0; top: 0; height: 1px; background: var(--line); }
 .pv-row:active { background: var(--night-3); }
-.pv-row > .flg { width: 30px; height: 20px; border-radius: 3px; }
+.pv-row > .flg { width: 27px; height: 20px; }
 .pv-row .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pv-row .t { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--ink); }
 .pv-row .t .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2216,7 +2216,7 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 #sheet-body .cont-sec .cont-card .flag-grid { display: grid; grid-template-columns: repeat(5, 52px); justify-content: space-between; gap: 12px 0; margin: 0; padding: 12px 10px 14px; }
 #sheet-body .cont-sec .cont-card .flag-grid button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0; border-radius: 10px; transition: background-color .15s, transform .15s cubic-bezier(.32,.72,0,1); }
 #sheet-body .cont-sec .cont-card .flag-grid button:active { background: rgba(255,255,255,.06); transform: scale(.96); }
-#sheet-body .cont-sec .cont-card .flg-l { width: 40px; height: 27px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.5), 0 3px 8px -2px rgba(0,0,0,.45); }
+#sheet-body .cont-sec .cont-card .flg-l { width: 36px; height: 27px; }
 /* самая свежая страна — точка-акцент под флагом, как «непрочитанное» в iOS */
 #sheet-body .cont-card .flag-grid button.new::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent-ink); }
 /* «Транзит» — темнее (v220: заголовок как у частей света 20/700 белым, без «не в счёт» и без подписей под флагами) */

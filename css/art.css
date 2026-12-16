@@ -2,7 +2,7 @@
    v196 (Роман): перфорации (дырочек) в шторках больше нет нигде. Континент — страница: шапка, ниже флаги; «Путь» — такая же
    страница: плеер и лента лет; «Планы» — строки списка.
    Тона — MAPT (cards.js): фон — ночь «Настроек», страницы — суша карты, кромка — 7 % белого.
-   Правки Романа (12.12): числа — одним светлым цветом (ink), не крупнее заголовка блока; флаги — один формат (картинка 3:2, flagEl, .flg),
+   Правки Романа (12.12): числа — одним светлым цветом (ink), не крупнее заголовка блока; флаги — один формат (картинка 3:2, flagEl, .flg; v233 — 4:3 flag-icons),
    без наклона; кнопки плеера — как «+» в шапке; «+» в советах — мягкая плашка, как «+ Страны». */
 html:not([data-theme]) {
   --pg: #161A24;          /* страница: между MAPT.sea и MAPT.land */
@@ -14,15 +14,17 @@ html:not([data-theme]) #sheet { box-shadow: inset 0 1px 0 var(--pg-edge), 0 -24p
 /* ——— v196: флаг одного формата — картинка 3:2 целиком (img/flags, country-flag-icons, MIT): прямоугольник фиксированного
    размера, без обрезки (object-fit: fill — пропорция уже 3:2), скругление, тонкий кант поверх флага и лёгкая тень, без глянца.
    l 48×32 — сетка «Стран» и шапки карточек; m 27×18 — строки списков и плитки; s 21×14 — флаг внутри строки текста */
-.flg { position: relative; display: block; flex: none; width: 27px; height: 18px; border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+/* v233 (Роман: «тут очень красивые флаги прямоугольники … сделать у нас вот такие флаги»): флаги как в наборе Codex — flag-icons 4:3
+   (img/flags-svg/4x3), скругление 9 %, тень 0 3px 8px #0004 и тонкое кольцо 1 px #ffffff18 СНАРУЖИ (box-shadow, без канта поверх флага).
+   Высоты мест прежние (строки не выше), ширина — по 4:3: l 43×32, m 24×18, s 19×14. Мелкие (m, s) — тень мягче: 0 2px 5px */
+.flg { position: relative; display: block; flex: none; width: 24px; height: 18px; border-radius: 9%; box-shadow: 0 2px 5px #0004, 0 0 0 1px #ffffff18; }
 .flg > img { display: block; width: 100%; height: 100%; object-fit: fill; border-radius: inherit; }
-.flg::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); pointer-events: none; }
-html[data-theme] .flg { box-shadow: 0 1px 2px rgba(20,30,60,.2); }
-html[data-theme] .flg::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
-.flg-l { width: 48px; height: 32px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
-.flg-s { width: 21px; height: 14px; }
-/* узкий экран (320): 5 флагов в ряд с воздухом — сетка «Стран» 42×28 (у всех одинаково) */
-@media (max-width: 359px) { .flag-grid .flg-l { width: 42px; height: 28px; } }
+html[data-theme] .flg { box-shadow: 0 2px 5px rgba(20,30,60,.18), 0 0 0 1px rgba(20,30,60,.1); }
+.flg-l { width: 43px; height: 32px; box-shadow: 0 3px 8px #0004, 0 0 0 1px #ffffff18; }
+html[data-theme] .flg-l { box-shadow: 0 3px 8px rgba(20,30,60,.2), 0 0 0 1px rgba(20,30,60,.1); }
+.flg-s { width: 19px; height: 14px; }
+/* узкий экран (320): 5 флагов в ряд с воздухом — сетка «Стран» 37×28 (у всех одинаково) */
+@media (max-width: 359px) { .flag-grid .flg-l { width: 37px; height: 28px; } }
 .yr-row .cs .flg, .p5-sub .flg, .lbl .flg, .ct-c .flg { display: inline-block; vertical-align: -3px; }
 .yr-row .cs .flg { margin-right: 7px; }
 .p5-sub .flg, .lbl .flg, .ct-c .flg { vertical-align: -2px; }
@@ -199,6 +201,5 @@ html:not([data-theme]) .ux-list .row .lead { width: 30px; }
    Линия между строками — от текста: поле 16 + флаг 36 + зазор 12 = 64 */
 html:not([data-theme]) .ux-list .row .lead, .ux-list .row .lead:has(> .flg-m) { width: 36px; }
 .ux-list .row + .row::before { left: 64px; }
-.ux-list .flg { width: 36px; height: 24px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.28); }
-html:not([data-theme]) .ux-list .flg::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
-html[data-theme] .ux-list .flg { box-shadow: 0 1px 3px rgba(20,30,60,.22), 0 2px 6px rgba(20,30,60,.1); }
+.ux-list .flg { width: 32px; height: 24px; box-shadow: 0 3px 8px #0004, 0 0 0 1px #ffffff18; }   /* v233: 4:3 (было 36×24), стиль Codex */
+html[data-theme] .ux-list .flg { box-shadow: 0 3px 8px rgba(20,30,60,.2), 0 0 0 1px rgba(20,30,60,.1); }

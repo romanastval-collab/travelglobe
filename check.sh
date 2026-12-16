@@ -4,7 +4,7 @@ set -e
 for f in js/*.js sw.js; do node --input-type=module --check < "$f" || { echo "Ошибка в $f"; exit 1; }; done
 for f in data/*.json manifest*.webmanifest; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"; done
 # личные файлы: в корне — только белый список, в data/ только справочники, картинки только из img/ и icons/
-bad=$(git ls-files 2>/dev/null | grep -Ev '^(data/(catalog|borders-lo|borders-hi|capitals|population|area|popular-cities)\.json|(img|icons|fonts|js|css)/[^/]+|img/flags(-1x1)?/([a-z]{2}\.webp|LICENSE)|tests/[^/]+|tests/fixtures/[^/]+\.json|\.github/workflows/[^/]+\.yml|index\.html|sw\.js|manifest(-light|-globe|-globe-light)?\.webmanifest|README\.md|DESIGN\.md|check\.sh|\.gitignore|\.nojekyll)$' || true)
+bad=$(git ls-files 2>/dev/null | grep -Ev '^(data/(catalog|borders-lo|borders-hi|capitals|population|area|popular-cities)\.json|(img|icons|fonts|js|css)/[^/]+|img/flags-svg/(LICENSE|(4x3|1x1)/[a-z]{2}\.(svg|webp))|tests/[^/]+|tests/fixtures/[^/]+\.json|\.github/workflows/[^/]+\.yml|index\.html|sw\.js|manifest(-light|-globe|-globe-light)?\.webmanifest|README\.md|DESIGN\.md|check\.sh|\.gitignore|\.nojekyll)$' || true)
 pics=$(git ls-files 2>/dev/null | grep -Ei '\.(jpe?g|heic|png|webp)$' | grep -Ev '^(img|icons)/' || true)
 if [ -n "$bad$pics" ]; then echo "Личные или лишние файлы в репозитории:"; echo "$bad $pics"; exit 1; fi
 # v68: поиск (js/geo.js) на записанных ответах tests/fixtures — без сети, ~2 с
@@ -20,6 +20,8 @@ A=$(sed -n "s/^const VERSION = '\([0-9]*\)';.*/\1/p" js/app.js); S=$(sed -n "s/^
 node tests/imports_check.mjs > /dev/null || { node tests/imports_check.mjs | grep -v '^ok'; exit 1; }
 # v232 (S-036): каждый js/css из index.html и из js/, css/ есть в SHELL sw.js; файлы SHELL и MEDIA существуют; <1 с
 node tests/shell_check.mjs > /dev/null || { node tests/shell_check.mjs | grep -v '^ok'; exit 1; }
+# v233: флаги — для каждой страны каталога оба файла (4x3 списки, 1x1 пины), FLAG_RASTER в js/globe.js и sw.js один; <1 с
+node tests/flags_check.mjs > /dev/null || { node tests/flags_check.mjs | grep -v '^ok'; exit 1; }
 # v232 (страховка от v228): js/*.js, css/*.css и sw.js не уменьшились больше чем вдвое против последнего коммита (HEAD)
 if git rev-parse --verify -q HEAD > /dev/null 2>&1; then
   for f in js/*.js css/*.css sw.js; do

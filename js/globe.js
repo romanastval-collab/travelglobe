@@ -98,7 +98,13 @@ export function warmFlags(isos, budget = 6) {
 // в круг: теряются только углы, герб в центре (у Португалии и Ватикана сдвинут к центру, рамки Черногории и Шри-Ланки срезаны —
 // уже в самих картинках). Пока картинка грузится (или её нет) — эмодзи-флаг, как раньше; загрузилась — глобус, рисовавший
 // пины последним, перерисовывается
-const FLAG_WAIT = 'wait';
+// v233 (Роман: «тут очень красивые флаги прямоугольники и круглые для пинов … сделать у нас вот такие флаги»): флаги — набор
+// flag-icons 7.8.0 (MIT) как у Codex: img/flags-svg/4x3 — прямоугольники 4:3 для списков, img/flags-svg/1x1 — квадраты для пинов.
+// Почти все — SVG (~0,8 КБ); 52 флага с гербами (в SVG 6–180 КБ) — тот же рисунок, растр webp 192 px (≈4 КБ) — список FLAG_RASTER
+// (тот же — в sw.js; сверяет tests/flags_check.mjs)
+export const FLAG_RASTER = new Set('ad af as aw bm bn bo br bt bz dm do ec eg es fj fk gs gt hr ht im io ir je kh ky kz li lk md me mp mt mx ni om pn pt py rs sa sm sv sx tc tm va vg vi xk zw'.split(' '));
+export const flagUrl = (iso, kind = '4x3') => { const k = String(iso).toLowerCase(); return `img/flags-svg/${kind}/${k}.${FLAG_RASTER.has(k) ? 'webp' : 'svg'}`; };
+const FLAG_WAIT = 'wait', FLAG_PX = 192;
 const flagSq = new Map(), flagWait = new Map();
 let flagOwner = null;   // глобус, последним рисовавший пины
 function flagSquare(iso) {
@@ -113,9 +119,17 @@ function flagSquare(iso) {
     for (const r of flagWait.get(k) || []) r(); flagWait.delete(k);
     if (flagOwner) flagOwner.dirty = true;
   };
-  im.onload = () => { const n = im.naturalWidth; done(n ? { c: im, sx: 0, sy: 0, sw: n, sh: n } : null); };
+  // v233: квадратный флаг растрируется ОДИН раз в холст 192×192 (SVG по кадру не рисуется никогда); пока не готов — эмодзи, как раньше
+  const raster = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = FLAG_PX;
+      c.getContext('2d').drawImage(im, 0, 0, FLAG_PX, FLAG_PX);
+      done({ c, sx: 0, sy: 0, sw: FLAG_PX, sh: FLAG_PX });
+    } catch (_) { done(null); }
+  };
+  im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(raster);
   im.onerror = () => done(null);
-  im.decoding = 'async'; im.src = `img/flags-1x1/${k.toLowerCase()}.webp`;
+  im.decoding = 'async'; im.src = flagUrl(k, '1x1');
   return FLAG_WAIT;
 }
 function flagSrc(iso) {
@@ -169,17 +183,27 @@ export function flagCircle(ctx, iso, x, y, r) {
   return true;
 }
 const flagCache = new Map();
-// круглый флаг диаметром d px (в пикселях холста), без полей; кэш по стране и размеру
-function flagDisc(iso, d) {
-  d = Math.max(8, Math.round(d));
-  const key = iso + d; let c = flagCache.get(key);
+// v233 (как пины-круги Codex: круглый флаг, тонкое светлое кольцо 1 px и мягкая тень): пин-флаг целиком — один готовый растр
+// в пикселях экрана (флаг, кольцо и тень рисуются в него один раз; кэш по стране, размеру и теме). В кадре — один drawImage,
+// без shadowBlur и кругов по кадру. Флаг — до r + 1,6s (там, где раньше кончалось белое кольцо), кольцо — 1 px снаружи:
+// пин того же размера, что прежний флаг с кантом (r + 2,6s), зоны тапа прежние
+function flagPin(iso, r, s, k, light) {
+  const rd = Math.max(4, Math.round((r + 1.6 * s) * k)), key = `${iso}${rd}${light ? 'l' : 'd'}`;
+  let c = flagCache.get(key);
   if (c) return c;
   const f = flagSrc(iso); if (!f) return null;
-  c = document.createElement('canvas'); c.width = c.height = d;
+  const ring = Math.max(1, k), blur = Math.round(4 * s * k), oy = Math.round(1.5 * s * k), P = rd + ring + blur + oy + 2;
+  c = document.createElement('canvas'); c.width = c.height = 2 * P;
   const x = c.getContext('2d');
-  x.beginPath(); x.arc(d / 2, d / 2, d / 2, 0, 7); x.clip();
-  drawFlagCover(x, f, 0, 0, d, d);
+  // тень — от непрозрачного круга (флаг закроет его целиком), затем флаг «с обрезкой» по кругу и кольцо
+  x.save(); x.shadowColor = light ? 'rgba(20,30,60,0.32)' : 'rgba(0,0,0,0.5)'; x.shadowBlur = blur; x.shadowOffsetY = oy;
+  x.beginPath(); x.arc(P, P, rd + ring, 0, 7); x.fillStyle = light ? 'rgba(20,30,60,0.12)' : 'rgba(0,0,0,0.35)'; x.fill(); x.restore();
+  x.save(); x.beginPath(); x.arc(P, P, rd, 0, 7); x.clip();
+  drawFlagCover(x, f, P - rd, P - rd, 2 * rd, 2 * rd); x.restore();
+  x.beginPath(); x.arc(P, P, rd + ring / 2, 0, 7); x.lineWidth = ring;
+  x.strokeStyle = light ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)'; x.stroke();
   if (flagCache.size > 400) flagCache.clear();
+  c.P = P / k;   // половина стороны растра в единицах холста глобуса
   flagCache.set(key, c);
   return c;
 }
@@ -188,14 +212,8 @@ export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pi
   const s = Math.max(0.6, r / 7);
   if (shape === 'dropflag') shape = 'flag';
   if (shape === 'flag') {
-    const fd = flagDisc(iso, 2 * r * (ctx.getTransform ? Math.abs(ctx.getTransform().a) || 1 : 1));
-    if (fd) {
-      ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s);
-      ctx.beginPath(); ctx.arc(x, y, r + 2.6 * s, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
-      ctx.beginPath(); ctx.arc(x, y, r + 1.3 * s, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-      ctx.drawImage(fd, x - r, y - r, 2 * r, 2 * r);
-      return;
-    }
+    const fp = flagPin(iso, r, s, ctx.getTransform ? Math.abs(ctx.getTransform().a) || 1 : 1, G.pinEdge === '#FFFFFF');
+    if (fp) { ctx.drawImage(fp, x - fp.P, y - fp.P, 2 * fp.P, 2 * fp.P); return; }
     shape = 'circle'; fill = '#F4F6FA'; colored = false;
   }
   // круг (и капля в мелком масштабе)

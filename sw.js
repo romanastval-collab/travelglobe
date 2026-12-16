@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v232';
+const VERSION = 'world-v233';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -26,10 +26,15 @@ const isMedia = (p) => [...MEDIA_SHELL, ...MEDIA_LAZY].some(u => p.endsWith('/' 
 // 'flags' при каждом запуске (app.js) — что уже есть, не качается. Не скачался какой-то флаг — ничего не ломается:
 // он докачается при следующем запуске или при первом показе (fetch ниже)
 // MEDIA не переименовывать: иначе перекачка 5,7 МБ. Поменялись картинки флагов — поднять FLAGS (world-flags-N)
-const FLAGS = 'world-flags-1';
+// v233: флаги — набор flag-icons как у Codex: img/flags-svg/4x3 (списки) и img/flags-svg/1x1 (пины), SVG, а 52 флага с гербами —
+// webp 192 px (FLAG_RASTER — тот же список, что в js/globe.js; сверяет tests/flags_check.mjs). Всего ~0,85 МБ (было ~0,62 МБ webp).
+// Новый кэш world-flags-2: старый (img/flags, img/flags-1x1) удаляется при активации; докачка — как раньше, после активации
+// и по сигналу 'flags', по 8 файлов, установку не задерживает
+const FLAGS = 'world-flags-2';
+const FLAG_RASTER = new Set('ad af as aw bm bn bo br bt bz dm do ec eg es fj fk gs gt hr ht im io ir je kh ky kz li lk md me mp mt mx ni om pn pt py rs sa sm sv sx tc tm va vg vi xk zw'.split(' '));
 const FLAG_CODES = 'ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' ');
-const FLAG_FILES = FLAG_CODES.flatMap(k => [`img/flags/${k}.webp`, `img/flags-1x1/${k}.webp`]);
-const isFlag = (p) => /\/img\/flags(-1x1)?\/[a-z]{2}\.webp$/.test(p);
+const FLAG_FILES = FLAG_CODES.flatMap(k => ['4x3', '1x1'].map(d => `img/flags-svg/${d}/${k}.${FLAG_RASTER.has(k) ? 'webp' : 'svg'}`));
+const isFlag = (p) => /\/img\/flags-svg\/(4x3|1x1)\/[a-z]{2}\.(svg|webp)$/.test(p);
 // недостающие флаги — по одному, 8 запросов одновременно; ошибка одного файла не мешает остальным
 let flagsRun = null;
 const cacheFlags = () => flagsRun || (flagsRun = cacheFlags0().catch(() => {}).finally(() => { flagsRun = null; }));
