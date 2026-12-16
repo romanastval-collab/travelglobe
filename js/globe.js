@@ -1,6 +1,11 @@
 // Ночной глобус: ортографическая проекция на canvas с отсечением по горизонту.
 import { T as THEME, BRAND, rgba } from './theme.js';
+import { mix } from './pass.js';
+import { relief, OLD as OLDR } from './relief.js';
+import { fields } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
 const D2R = Math.PI / 180;
+// r4/light: эксперимент «свет и материал» (?lit=1). Источник света — слева сверху (та же точка lx, ly, что у перелива)
+const LIT = true;   // pG: свет и материал r4/light — по умолчанию
 // v117: токены читаются при рисовании (а не копируются при загрузке) — «Оформление» перекрашивает глобус на лету.
 // inBrand(fn): нарисовать fn бренд-Фиолетом (карточки «Поделиться», cards.js), не трогая оформление экрана
 let TH = THEME, G = TH.globe;
@@ -62,6 +67,20 @@ function beaconHome(ctx, x, y, r, old, big) {
   }
 }
 
+// pG (п.6): точка «Паспорта» — белая, тонкая фиолетовая обводка 1 px и тёмный кант 0,8 px (держит точку на Фиолете)
+export function passDot(ctx, x, y, r) {
+  ctx.beginPath(); ctx.arc(x, y, r + 1.9, 0, 7); ctx.fillStyle = 'rgba(4,5,8,0.55)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r + 1.1, 0, 7); ctx.fillStyle = '#9B6BFF'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+}
+// pG (п.6, «стопка без цифры» — ждёт Романа): близкие точки — 2–3 точки внахлёст вверх-вправо, без числа
+export function stackDots(ctx, x, y, r, n) {
+  // pH (ревьюер п.6): «стопка» — одна точка с двойным кольцом (тонкое белое кольцо через тёмный зазор), без смещённых копий
+  passDot(ctx, x, y, r);
+  ctx.beginPath(); ctx.arc(x, y, r + 3.4, 0, 7); ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(4,5,8,0.55)'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r + 3.4, 0, 7); ctx.lineWidth = 1.2; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+}
+export const NOCNT = true;
 export function cityDot(ctx, x, y, r, edge = 1.5, fill) {
   const col = fill || G.pin, ring = !fill && G.pinColored;   // v117: цветной пин — в кайме: тёмный кант + белое кольцо
   ctx.beginPath(); ctx.arc(x, y, r + edge, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill();
@@ -386,6 +405,17 @@ function pointInRing(lon, lat, flat) {
 
 // glob-ui (проба дизайнера): контур «инея» своих стран ×0,7 (0,85 → 0,6) (и подложка), чтобы белые границы не спорили с дугами и пинами
 const GUI_FROST = 0.7;   // v174: выбрано Романом
+// pN: «холостой» контекст для раскладки пинов: измерение текста и состояние — настоящие, рисование — пустое
+const DRY = new WeakMap(), NOGR = { addColorStop() { } }, NOOP = () => { };
+function dryCtx(real) {
+  let d = DRY.get(real);
+  if (!d) {
+    const fn = { measureText: real.measureText.bind(real), createLinearGradient: () => NOGR, createRadialGradient: () => NOGR, createConicGradient: () => NOGR, createPattern: () => null, getTransform: real.getTransform.bind(real), getLineDash: () => [], isPointInPath: () => false, isPointInStroke: () => false };
+    d = new Proxy(real, { get(t, p) { if (p in fn) return fn[p]; const v = t[p]; return typeof v === 'function' ? NOOP : v; }, set(t, p, v) { t[p] = v; return true; } });
+    DRY.set(real, d);
+  }
+  return d;
+}
 export class Globe {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
@@ -486,7 +516,10 @@ export class Globe {
   hitTest(sx, sy, ids) {
     const ll = this.invert(sx, sy);
     if (!ll) return null;
-    return this.countryAt(ll[0], ll[1], ids);
+    const id = this.countryAt(ll[0], ll[1], ids);
+    if (id || !this.detail) return id;
+    const t = this.detail.tinyAt(sx, sy);   // вариант Б: кружок мелкой страны ловит касание (Мальдивы, Мальта)
+    return t && (!ids || ids.has(t)) ? t : null;
   }
   // страна по координатам — по контурам, без сети (v59: и для импорта фото по геометкам)
   countryAt(lon, lat, ids) {
@@ -504,6 +537,24 @@ export class Globe {
     return best;
   }
 
+  // v233 (Роман: «Б» — стопка флагов: тёмный диск + веер): состояние веера — { id ведущей страны, t0, dir 1 раскрыть / −1 свернуть }
+  fanOpen(id) { this.fan = { id, t0: performance.now(), dir: 1 }; this.dirty = true; }
+  fanClose() { if (!this.fan || this.fan.dir < 0) return; const p = this.fanP(this.fan.id); this.fan = { id: this.fan.id, t0: performance.now(), dir: -1, from: p }; this.dirty = true; }
+  fanP(id) {
+    const F = this.fan; if (!F || F.id !== id) return 0;
+    const t = Math.min(1, (performance.now() - F.t0) / (reducedMotion() ? 1 : 240)), e = 1 - (1 - t) ** 3;
+    if (t < 1) this._fanAnim = true;
+    if (F.dir > 0) return e;
+    if (t >= 1) { this.fan = null; return 0; }
+    return (F.from ?? 1) * (1 - e);
+  }
+  // места флагов веера: до 5 — дугой над стопкой (шаг 52°), больше — по кругу. pM (ревью pL: веер тесный): радиус ≥ 28 pt,
+  // между центрами соседних флагов ≥ 24 pt — зона касания каждого флага не меньше 22 pt (флаг 20 pt + поле)
+  fanPos(x, y, j, n, mr) {
+    const rr = n <= 5 ? Math.max(28, mr * 2.6) : Math.max(28, mr * 2.6, 12 / Math.sin(Math.PI / n));
+    const a = n <= 5 ? (-90 + (j - (n - 1) / 2) * 52) * D2R : (-90 + j * 360 / n) * D2R;
+    return [x + rr * Math.cos(a), y + rr * Math.sin(a)];
+  }
   // Ближайший пин к точке (для тапа по маленьким странам)
   pinAt(sx, sy, radius = 16) {
     let best = null, bd = Infinity;
@@ -514,7 +565,7 @@ export class Globe {
     return best;
   }
 
-  ringPath(path, r, R, cx, cy) {
+  ringPath(path, r, R, cx, cy, round = 0) {
     const { xyz, n } = r;
     // [x,y,isCut] — общий буфер на все контуры (без новых массивов на каждый кадр)
     let out = this._out;
@@ -539,6 +590,30 @@ export class Globe {
     }
     const m = o / 3;
     if (m < 3) return;
+    // pH (ревьюер п.4): свои страны — углы длинных прямых границ скруглены (Египет): дуга радиусом до round px,
+    // только где обе соседние стороны длиннее 12 px; изрезанный берег (короткие отрезки) не меняется. Контур за горизонтом — как раньше
+    if (round > 0) {
+      let cut = false; for (let i = 0; i < m; i++) if (out[3 * i + 2]) { cut = true; break; }
+      if (!cut) {
+        const P = []; let lx0 = 1e9, ly0 = 1e9;
+        for (let i = 0; i < m; i++) { const x = cx + R * out[3 * i], y = cy - R * out[3 * i + 1]; if (Math.abs(x - lx0) + Math.abs(y - ly0) < 0.9) continue; P.push(x, y); lx0 = x; ly0 = y; }
+        const k = P.length / 2; if (k < 4) return;   // pI: кольцо меньше 4 вершин после упрощения не рисуем
+        const X = (i) => P[2 * ((i + k) % k)], Y = (i) => P[2 * ((i + k) % k) + 1];
+        path.moveTo((X(-1) + X(0)) / 2, (Y(-1) + Y(0)) / 2);
+        for (let i = 0; i < k; i++) {
+          const l1 = Math.hypot(X(i) - X(i - 1), Y(i) - Y(i - 1)), l2 = Math.hypot(X(i + 1) - X(i), Y(i + 1) - Y(i));
+          // pI (регресс pH: «спицы» островов): у острого угла касательная дуги уходила далеко за соседние вершины —
+          // радиус ограничен так, чтобы точка касания не дальше трети стороны; углы острее 35° не скругляем
+          if (l1 >= 12 && l2 >= 12) {
+            const ax = X(i - 1) - X(i), ay = Y(i - 1) - Y(i), bx = X(i + 1) - X(i), by = Y(i + 1) - Y(i);
+            const cs = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (l1 * l2))), th = Math.acos(cs);   // угол между сторонами
+            if (th > 0.61 && th < 3.1) { const rr = Math.min(round, Math.tan(th / 2) * Math.min(l1, l2) / 3); path.arcTo(X(i), Y(i), X(i + 1), Y(i + 1), rr); }
+            else path.lineTo(X(i), Y(i));
+          } else path.lineTo(X(i), Y(i));
+        }
+        path.closePath(); return;
+      }
+    }
     // v60 (dev.md п.4): точки ближе TOL px к последней выведенной пропускаем — на общем виде почти все отрезки короче пикселя.
     // Точки на краю диска (вход/выход за горизонт) не пропускаем никогда.
     const TOL = 0.9 / R;
@@ -610,30 +685,125 @@ export class Globe {
         } else pen = false;
       }
     };
-    for (let lon = -180; lon < 180; lon += 30) { const pts = []; for (let la = -80; la <= 80; la += 4) pts.push([lon, la]); line(pts); }
-    for (let lat = -60; lat <= 60; lat += 30) { const pts = []; for (let lo = -180; lo <= 180; lo += 4) pts.push([lo, lat]); line(pts); }
+    // вариант В: шар паспорта — сетка через 15°, меридианы сходятся у полюсов (cards.js gratPath)
+    const P = G.scheme.pass, st = P ? 15 : 30, sm = P ? 2 : 4, la0 = P ? 90 : 80, pa0 = P ? 75 : 60;
+    for (let lon = -180; lon < 180; lon += st) { const pts = []; for (let la = -la0; la <= la0; la += sm) pts.push([lon, la]); line(pts); }
+    for (let lat = -pa0; lat <= pa0; lat += st) { const pts = []; for (let lo = -180; lo <= 180; lo += sm) pts.push([lo, lat]); line(pts); }
     ctx.strokeStyle = G.scheme.grat;
     ctx.lineWidth = 1;
-    ctx.stroke();
+    if (P && this.k > 3) ctx.globalAlpha = Math.max(0.55, 1 - (this.k - 3) / 10);   // pE: вблизи сетка тише
+    ctx.stroke(); ctx.globalAlpha = 1;
   }
 
-  render() {
-    this.stepPlans();
-    if (this.beforeRender) this.beforeRender(this);
-    const ctx = this.ctx, dpr = this.dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, this.w, this.h);
-    this.frame();
-    const R = this.R, cx = this.cx, cy = this.cy;
+  // ---- r4/light: свет и материал (только «Паспорт», ?lit=1) ----
+  // ky: доля «шара» (1 на k ≤ 1,5 → 0 на k ≥ 4,5): эффекты объёма уходят, когда шар стал картой
+  litK() { return Math.max(0, Math.min(1, (4.5 - this.k) / 3)); }
+  // фон: тихое глубокое небо за шаром (акцент 5 %) + виньетка углов + мягкая тень-окклюзия под шаром
+  litBack(ctx, R, cx, cy) {
+    const A = mix(G.scheme.halo || '#9B6BFF', '#7E8DFF', 0.4), kk = this.litK(), W = this.w, H = this.h;
+    { // pI (ревьюер): почти чёрное небо — #0B0D1A в середине → #04050A по краям, шар «висит»
+      const g0 = ctx.createRadialGradient(W / 2, H * 0.47, 0, W / 2, H * 0.47, Math.hypot(W, H) * 0.6);
+      g0.addColorStop(0, '#0B0D1A'); g0.addColorStop(1, '#04050A'); ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H); return; }
+    let g = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 2.1);
+    g.addColorStop(0, rgba(A, 0.075 * kk)); g.addColorStop(0.35, rgba(A, 0.03 * kk)); g.addColorStop(1, rgba(A, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // виньетка — углы экрана на 28 % темнее (ночь #040508)
+    g = ctx.createRadialGradient(W / 2, H * 0.42, Math.min(W, H) * 0.45, W / 2, H * 0.42, Math.hypot(W, H) * 0.62);
+    g.addColorStop(0, 'rgba(4,5,8,0)'); g.addColorStop(1, 'rgba(4,5,8,0.42)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    return;   // pG: окклюзию под шаром не рисуем (spec-light P2-7: «рекомендую не делать»)
+    // окклюзия: эллипс 1,6 R × 0,22 R под южным краем, сдвинут от света вправо; #000 0,55 → 0
+    ctx.save(); ctx.translate(cx + R * 0.08, cy + R * 1.04); ctx.scale(1, 0.16);
+    g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.85);
+    g.addColorStop(0, rgba('#000000', 0.55 * kk)); g.addColorStop(0.5, rgba('#000000', 0.22 * kk)); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 0.85, 0, 7); ctx.fill(); ctx.restore();
+  }
+  // ореол в три слоя: (1) тонкая яркая кромка 0→1,5 %; (2) свечение, сдвинутое к свету (двухцентровой градиент: слева сверху
+  // толщина ×1,9, справа снизу ×0,5); (3) широкий «воздух» до 1,45 R на 4 %
+  litHalo(ctx, R, cx, cy, A) {
+    const ring = (x1, y1, r1, stops) => {
+      const g = ctx.createRadialGradient(cx, cy, R, x1, y1, r1);
+      for (const [t, c, a] of stops) g.addColorStop(t, rgba(c, a));
+      ctx.save(); ctx.beginPath(); ctx.arc(x1, y1, r1, 0, 7); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
+    };
+    // pI (ревьюер): атмосфера — внешнее свечение 28 pt от #7A6BFF · 0,45 у края до 0 (по всему кругу), линия края — в «ободке»
+    void ring;
+    const g = ctx.createRadialGradient(cx, cy, R, cx, cy, R + 28);
+    for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba('#7A6BFF', al));
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R + 28, 0, 7); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
+  }
+  // океан: мягкий блик-specular со стороны света — широкое пятно 0,62 R (8 %) и «горячая точка» 0,16 R (9 %), холодный #C8D4FF
+  litOcean(ctx, R, cx, cy) {
+    const kk = this.litK(); if (kk <= 0) return;
+    const sx = cx - R * 0.36, sy = cy - R * 0.42;
+    let g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 0.62);
+    g.addColorStop(0, rgba('#C8D4FF', 0.17 * kk)); g.addColorStop(0.45, rgba('#C8D4FF', 0.06 * kk));   // pH: блик воды заметнее g.addColorStop(1, 'rgba(200,212,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+    g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 0.16);
+    g.addColorStop(0, rgba('#E6ECFF', 0.12 * kk)); g.addColorStop(1, 'rgba(230,236,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(sx - R * 0.16, sy - R * 0.16, R * 0.32, R * 0.32);
+  }
+  // Френель: внутри диска у края — светлее со стороны света (акцент + 35 % белого, 0,34), в тени — почти нет (0,06)
+  litFresnel(ctx, R, cx, cy) {
+    const A = mix(G.scheme.halo, '#7E8DFF', 0.4), hi = mix(A, '#FFFFFF', 0.35);
+    let g = ctx.createRadialGradient(cx + R * 0.035, cy + R * 0.045, R * 0.9, cx, cy, R);
+    g.addColorStop(0, rgba(hi, 0)); g.addColorStop(0.7, rgba(hi, 0.04)); g.addColorStop(1, rgba(hi, 0.22));
+    ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    g = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R);
+    g.addColorStop(0, rgba(A, 0)); g.addColorStop(1, rgba(A, 0.08));
+    ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  }
+  // эмаль своих стран: фаска (свет сверху-слева, тень снизу-справа, смещённые штрихи внутри клипа), кромка 1 px,
+  // глазурь — блик на эмали со стороны света (на шаре — пятно, вблизи — косая полоса по экрану)
+  bevel(own, a, la, dc, d) {
+    const ctx = this.ctx, dp = this.dpr, Wp = ctx.canvas.width, Hp = ctx.canvas.height;
+    const mk = () => { const c = document.createElement('canvas'); c.width = Wp; c.height = Hp; return c; };
+    const B = this._bv || (this._bv = { m: mk(), b: mk() });
+    if (B.m.width !== Wp || B.m.height !== Hp) { B.m.width = B.b.width = Wp; B.m.height = B.b.height = Hp; }
+    const m = B.m.getContext('2d'), b = B.b.getContext('2d');
+    m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, Wp, Hp); m.setTransform(dp, 0, 0, dp, 0, 0); m.fillStyle = '#FFF'; m.fill(own);
+    const off = d * dp;
+    for (const [sx, sy, col, al] of [[off, off * 1.2, '#FFFFFF', la], [-off, -off * 1.2, dc, 1]]) {
+      b.globalCompositeOperation = 'source-over'; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, Wp, Hp);
+      b.drawImage(B.m, 0, 0); b.globalCompositeOperation = 'destination-out'; b.drawImage(B.m, sx, sy);
+      b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, Wp, Hp);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a * al; ctx.drawImage(B.b, 0, 0); ctx.restore();
+    }
+  }
+  litEnamel(ctx, own, a, R, cx, cy, edgeC, big = own) {
+    const fr = !!G.scheme.frost, kk = this.litK(), W = this.w, H = this.h;
+    const dark = fr ? '#7F93B3' : '#45257D', d = 1.1;
+    // pH (ревьюер п.2): фаска — по внешнему контуру всей «своей» области (маска: заливка минус она же со сдвигом),
+    // внутренние границы между своими странами её не получают; во время жеста фаски нет (скорость), проявляется в покое
+    if (true) this.bevel(own, a, fr ? 0.9 : 0.34, rgba(dark, fr ? 0.35 : 0.3), d);
+    ctx.save(); ctx.globalAlpha = a; ctx.clip(own);
+    if (kk > 0) {   // pG: глазурь — source-over белым (на iOS 'screen' дороже)
+      const sx = cx - R * 0.36, sy = cy - R * 0.42;
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 0.75);
+      g.addColorStop(0, rgba('#FFFFFF', (fr ? 0.10 : 0.08) * kk)); g.addColorStop(0.4, rgba('#FFFFFF', (fr ? 0.04 : 0.03) * kk));   // pI: блик глазури не светлее #B49CFF   // pH: глазурь тише — Фиолет насыщеннее g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(Math.max(0, cx - R), Math.max(0, cy - R), Math.min(W, 2 * R), Math.min(H, 2 * R));
+    }
+    if (kk < 1) {   // вблизи: косая глазурь — широкая полоса 9 % по диагонали экрана
+      const g = ctx.createLinearGradient(0, 0, W, H * 0.6);
+      const b = (fr ? 0.05 : 0.10) * (1 - kk);
+      g.addColorStop(0, rgba('#FFFFFF', b)); g.addColorStop(0.32, rgba('#FFFFFF', b * 0.25)); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+    ctx.globalAlpha = a; ctx.strokeStyle = rgba(edgeC, this.k < 2 ? 0.2 : 0.55); ctx.lineWidth = this.k < 2 ? 0.6 : 0.9; ctx.stroke(own); ctx.globalAlpha = 1;   // pH: на шаре внутренние границы своих тише
+  }
 
-    if (this.decor) {
+  drawBack(ctx, R, cx, cy) {
       // v138: nightK (0…1) — переход заставки «ночь → день» в светлой теме: звёзды и тёмный ореол (nightAtm) гаснут, светлые проявляются
       // v140: starK — звёзды гаснут, пока светлеет небо (до смены темы); null — как обычно
       const nk = this.nightK == null ? null : this.nightK, sa = (TH.night.stars === false ? nk || 0 : 1) * (this.starK == null ? 1 : this.starK);
+      if (LIT && !this.flat && !this.textured && G.scheme.pass && R < 3 * Math.max(this.w, this.h)) this.litBack(ctx, R, cx, cy);
       // звёзды
+      const PSs = LIT && G.scheme.pass && !this.textured; let si = 0;
       for (const [x, y, r, a] of (this.flat || !sa ? [] : this.stars)) {   // v125: в светлой теме звёзд нет
         if (this.textured && Math.hypot(x * this.w - cx, y * this.h - cy) < R * 1.02) continue;
-        ctx.fillStyle = rgba(r > 0.9 ? TH.night.star : TH.night.starDim, Math.min(0.85, a * 1.1) * sa);
+        if (PSs) { if (si++ % 2) continue; if (Math.hypot(x * this.w - cx, y * this.h - cy) < R + 40) continue; }   // pI: звёзд вдвое меньше, у края шара их нет
+        ctx.fillStyle = rgba(r > 0.9 ? TH.night.star : TH.night.starDim, (PSs ? 0.25 + 0.35 * Math.min(1, a) : Math.min(0.85, a * 1.1)) * sa);
         ctx.beginPath(); ctx.arc(x * this.w, y * this.h, r, 0, 7); ctx.fill();
       }
       // v107: синее свечение атмосферы вокруг диска, нарастающее в чёрную ночь (TH.night.atm: стопы от 1 R до 1,7 R).
@@ -647,37 +817,101 @@ export class Globe {
         g.addColorStop(0, rgba(sc, sa)); g.addColorStop(0.35, rgba(sc, sa * 0.45)); g.addColorStop(1, rgba(sc, 0));
         ctx.save(); ctx.beginPath(); ctx.arc(cx, oy, R * sr + 18, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
       }
-      if (!this.flat && R < 3 * Math.max(this.w, this.h)) {
-        for (const [st, k] of nk == null ? [[TH.night.atm, 1]] : [[TH.night.atm, 1 - nk], [this.nightAtm || TH.night.atm, nk]]) {
+      // вариант В: ореол шара «Схемы» — цветом акцента, как «небо» над шаром паспорта (cards.js passHalo)
+      const PS = !this.textured && G.scheme.pass && G.scheme.halo;
+      const ATM = PS ? [[1.0, PS, 0.42], [1.02, PS, 0.24], [1.07, PS, 0.10], [1.18, PS, 0.03], [1.32, PS, 0]] : TH.night.atm;
+      if (LIT && PS && !this.flat && R < 3 * Math.max(this.w, this.h)) this.litHalo(ctx, R, cx, cy, mix(PS, '#7E8DFF', 0.4));   // pH: атмосфера сине-фиолетовая — Фиолет остаётся «моим»
+      else if (!this.flat && R < 3 * Math.max(this.w, this.h)) {
+        for (const [st, k] of nk == null ? [[ATM, 1]] : [[TH.night.atm, 1 - nk], [this.nightAtm || TH.night.atm, nk]]) {
           if (k <= 0) continue;
           const r1 = st[st.length - 1][0], g = ctx.createRadialGradient(cx, cy, R, cx, cy, R * r1);
           for (const [r, c, a] of st) g.addColorStop((r - 1) / (r1 - 1), rgba(c, a * k));
           ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * r1, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
         }
       }
+  }
+
+  render() {
+    this.stepPlans();
+    if (this.beforeRender) this.beforeRender(this);
+    const ctx = this.ctx, dpr = this.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    this.frame();
+    const R = this.R, cx = this.cx, cy = this.cy;
+
+    if (this.decor) {
+      // pH: фон (небо, звёзды, ореол в 3 слоя) не зависит от поворота — рисуется один раз в offscreen и кладётся одним drawImage;
+      // пересобирается при смене центра, радиуса, размера или темы (во время щипка — каждый кадр, как раньше)
+      const ckey = [cx, cy, R, this.w, this.h, dpr, G.scheme.halo, G.scheme.pass, this.textured, this.flat, TH.night.atm, this.stars && this.stars.length].join('|');
+      const cacheOk = LIT && this.nightK == null && this.starK == null;
+      if (cacheOk) {
+        const bc = this._bgc || (this._bgc = { cv: document.createElement('canvas'), key: '' });
+        if (bc.key !== ckey) {
+          bc.cv.width = ctx.canvas.width; bc.cv.height = ctx.canvas.height;
+          const c2 = bc.cv.getContext('2d'); c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, this.w, this.h);
+          this.drawBack(c2, R, cx, cy); bc.key = ckey;
+        }
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bc.cv, 0, 0); ctx.restore();
+      } else this.drawBack(ctx, R, cx, cy);
     }
     const T = this.textured;
     // океан (в режиме «схема»; в фото-режимах под нами Земля на WebGL)
     const lx = cx - R * 0.3, ly = cy - R * 0.35;
     if (!T && !this.flat) {
       const og = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.5);
-      og.addColorStop(0, G.scheme.water0); og.addColorStop(1, G.scheme.water1);   // «Схема»: вода темнее суши #2E3D5E, как на плоской карте
+      og.addColorStop(0, G.scheme.water0); if (G.scheme.pass) og.addColorStop(0.55, mix(G.scheme.water0, G.scheme.water1, 0.6)); og.addColorStop(1, G.scheme.water1);   // «Схема»: вода темнее суши #2E3D5E, как на плоской карте
       ctx.fillStyle = og;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
     }
 
     ctx.save();
     const FL = this.flat, fk = this.fs * D2R;
+    this._FG = false;
     if (FL) {
       const top = cy - (90 - this.lat0) * fk, bot = cy + (90 + this.lat0) * fk;
       ctx.beginPath(); ctx.rect(0, top, this.w, bot - top); ctx.clip();
       if (!T) { ctx.fillStyle = G.scheme.water1; ctx.fillRect(0, top, this.w, bot - top); }
     } else {
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
+      // pJ (круг 7, по образцу Codex): «Паспорт» — весь шар одним проходом шейдера по «полям» (js/fields.js); заливки, рельеф,
+      // контуры и тени canvas не рисуются — одна и та же картинка в жесте и в покое
+      this._FG = false;
+      if (!T && G.scheme.pass && this.decor && !G.scheme.pal && fields().ok) {
+        this._frost = !!G.scheme.frost;
+        // pK: вспышка «загорания» — в шейдере (контур и заливка инеем по маске id), как в pI: до 0,45 заливки нет, потом вспышка
+        const ig0 = this.ignite, igP0 = ig0 ? Math.min(1, (performance.now() - ig0.t0) / ig0.dur) : 1;
+        let igI = null; this._igU = null;
+        if (ig0 && igP0 < 1) {
+          const ss = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+          const flash = igP0 < 0.45 ? 0 : Math.sin(Math.PI * ss(0.45, 1, igP0)) * (1 - ss(0.75, 1, igP0) * 0.4);
+          this._igU = [ss(0, 0.3, igP0) * (1 - ss(0.7, 1, igP0)), flash]; igI = { ids: ig0.ids, id: ig0.id, ph: igP0 < 0.45 ? 'a' : 'b' };
+        }
+        fields().setLut(this, this.styles, this.selected, this.plans || 0, this.isoOf || (() => null), igI);
+        this._fAgain = false; this._FG = fields().draw(ctx, this);
+        if (!this._FG && fields().ok) { ctx.fillStyle = '#0A1022'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); this._FG = true; }   // поля ещё грузятся — тёмный шар, без векторной подмены
+      }
+    }
+    if (!this._FG && this.canvas.id === 'globe' && window._fields) window._fields.clearDom();   // pK: шар не по полям (снимок, плоская карта) — холст полей пуст
+    if (this._FG) {} else {
+      if (!FL) {
       if (!T) this.graticule(ctx, R, cx, cy);
+      // r4/relief: батиметрия — под сушей: шельф светлее (#243A6B), глубина темнее; вблизи (k > 12) тише
+      // pG (п.3): ступени глубины — 5 плавных поясов (шейдер), блик воды сверху
+      const RLX = false;   // pJ (мерцание): в жесте тот же проход, что в покое   // pH: в жесте вблизи — один проход рельефа (см. drawBoth)
+      // pI: шар (k < 1,8) — запечённая основа «ночной физической карты» в WebGL со светом в шейдере; к k 2,6 переходит в векторную карту
+      let BA = !T && G.scheme.pass && this.decor && !OLDR && !G.scheme.pal ? Math.max(0, Math.min(1, (2.6 - this.k) / 0.8)) : 0;
+      if (!T && G.scheme.pass && this.decor && !OLDR && !RLX && BA < 1) relief().drawSea(ctx, this, 1);
+      if (BA > 0 && !relief().drawBase(ctx, this, BA)) BA = 0;
+      this._BA = BA;
+      if (!T && LIT && G.scheme.pass && BA < 1) { ctx.save(); ctx.globalAlpha = 1 - BA; this.litOcean(ctx, R, cx, cy); ctx.restore(); }
+      }
     }
 
-    const src = ((this.interacting || this.moving) && this.lo) ? this.lo : (this.hi || this.lo);
+    let src = (!G.scheme.pass && (this.interacting || this.moving) && !this.spinOnly && this.lo) ? this.lo : (this.hi || this.lo);   // pJ: «Паспорт» — одни контуры в жесте и в покое   // pI: полёт к карточке — как покой
+    // вариант Б: с уровня страны — контуры Natural Earth 1:10m «как у ООН» из клеток кадра (geo10.js); остальные — прежние
+    if (this.detail && !FL) src = this.detail.src(this, src) || src;
+    this._srcCur = src; this._srcFine = !!(this.detail && !FL && this.k >= 4 && this.detail.idx);   // pE: для «чья территория»
     // «Путь»: страна загорается ~0,7 с — обводка песком → заливка янтарём со вспышкой → обычный вид
     const ig = this.ignite, igP = ig ? Math.min(1, (performance.now() - ig.t0) / ig.dur) : 1;
     if (ig && igP >= 1) this.ignite = null;
@@ -686,14 +920,14 @@ export class Globe {
     const igOn = ig && igP < 1, igPh = igOn ? (igP < 0.45 ? 'a' : 'b') : '';
     const igKey = igOn ? (ig.ids ? [...ig.ids].join() : ig.id) + igPh : '';
     const igHas = (id) => igOn && (ig.ids ? ig.ids.has(id) : id === ig.id);
-    if (src) {
+    if (src && !this._FG) {
       // контуры кэшируются: если вид, данные и выделение не менялись (догрузилась картинка, сменилась подпись) — те же Path2D
       const pk = this._pk || (this._pk = {});
       const same = pk.ig === igKey && pk.src === src && pk.styles === this.styles && pk.sel === this.selected && pk.flat === FL &&
         pk.lon === this.lon0 && pk.lat === this.lat0 && pk.R === R && pk.cx === cx && pk.cy === cy && pk.w === this.w && pk.h === this.h;
       // v125: светлая «Схема» — политический атлас: у каждой страны своя краска из 6 (хэш id), свои — та же краска насыщеннее
       const PAL = !T && G.scheme.pal, same0 = same && pk.pal === PAL;
-      const paths = same0 ? pk.paths : { base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), dim: new Path2D(), transit: new Path2D(), sel: new Path2D(), ign: new Path2D(),
+      const paths = same0 ? pk.paths : { ownBig: new Path2D(), ant: new Path2D(), base: new Path2D(), visited: new Path2D(), lived: new Path2D(), wish: new Path2D(), dim: new Path2D(), transit: new Path2D(), sel: new Path2D(), ign: new Path2D(),
         po: PAL ? PAL.other.map(() => new Path2D()) : null, pm: PAL ? PAL.mine.map(() => new Path2D()) : null, pw: PAL ? PAL.mine.map(() => new Path2D()) : null };
       pk.pal = PAL;
       if (!same0) Object.assign(pk, { ig: igKey, src, styles: this.styles, sel: this.selected, flat: FL, lon: this.lon0, lat: this.lat0, R, cx, cy, w: this.w, h: this.h, paths });
@@ -713,6 +947,11 @@ export class Globe {
             if (sx + rr < 0 || sx - rr > this.w || sy + rr < 0 || sy - rr > this.h) continue;
           }
           if (R * r.sinRad < 0.35 && key === 'base') continue; // пылинки
+          // pE: материк Антарктиды разрезан по меридиану до полюса — его контур не обводим границей (был «шов» по 0°)
+          if (id === '010' && key === 'base' && !FL && !T && G.scheme.pass) { this.ringPath(paths.ant, r, R, cx, cy); continue; }
+          // pG (п.5): без фиолетовой «крошки» — островок своей страны мельче 2 px на экране красится сушей, а не Фиолетом
+          if (!T && G.scheme.pass && (key === 'visited' || key === 'lived') && R * r.sinRad < 3) { this.ringPath(paths.base, r, R, cx, cy); continue; }   // pH: порог 3 px
+          if (!T && G.scheme.pass && (key === 'visited' || key === 'lived')) { this.ringPath(paths[key], r, R, cx, cy, this.k < 2 ? 24 : 10); continue; }   // pI: на шаре радиус 24 px
           this.ringPath(paths[key], r, R, cx, cy);
           if (pi >= 0) this.ringPath(palPath(paths, key, st, pi), r, R, cx, cy);
         }
@@ -765,7 +1004,17 @@ export class Globe {
         ctx.strokeStyle = G.selUnder; ctx.lineWidth = 5; ctx.stroke(paths.sel);
         ctx.strokeStyle = G.sel; ctx.lineWidth = 2.5; ctx.stroke(paths.sel);
       } else {
-      ctx.fillStyle = G.scheme.land; ctx.fill(paths.base); ctx.fill(paths.dim); ctx.fill(paths.transit); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish);
+      const PS = G.scheme.pass && !PAL, kk = this.k;
+      // pD: тонкий светлый берег — контур всех стран штрихом под заливкой: внутри суши его закрывает заливка, остаётся только
+      // наружная половина над водой (внутренние границы не задевает)
+      const BA = this._BA || 0;
+      if (PS && G.scheme.coast && BA < 1) {
+        ctx.globalAlpha = 1 - BA; ctx.strokeStyle = G.scheme.coast; ctx.lineWidth = Math.min(1.6, 1.0 + kk * 0.03);   // pG: берег тоньше
+        ctx.stroke(paths.base); ctx.stroke(paths.ant); ctx.stroke(paths.dim); ctx.stroke(paths.transit); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.sel);
+      }
+      ctx.globalAlpha = 1 - BA;   // pI: на шаре чужая суша — из основы, векторной заливки нет
+      if (BA < 1) { ctx.fillStyle = G.scheme.land; ctx.fill(paths.ant); ctx.fill(paths.base); ctx.fill(paths.dim); ctx.fill(paths.transit); ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.fill(paths.wish); }
+      ctx.globalAlpha = 1;
       if (PAL) { PAL.other.forEach((c, i) => { ctx.fillStyle = c; ctx.fill(paths.po[i]); ctx.fill(paths.pm[i]); ctx.fill(paths.pw[i]); }); }
       if (PAL && aWish > 0) { ctx.globalAlpha = aWish; PAL.mine.forEach((c, i) => { ctx.fillStyle = c; ctx.fill(paths.pw[i]); }); ctx.globalAlpha = 1; }   // v126 → v125: «Хочу» в «Планах» — как свои
       if (PAL && aMine > 0) {
@@ -773,23 +1022,90 @@ export class Globe {
         ctx.globalAlpha = aMine; PAL.mine.forEach((c, i) => { ctx.fillStyle = c; ctx.fill(paths.pm[i]); });
         ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = G.scheme.mineEdge; ctx.fill(paths.dim);
       } else if (aMine > 0) {
-        ctx.globalAlpha = aMine;
+        // вариант В: на шаре свои страны — плотный акцент (как в паспорте); вблизи заливка тише (k 4 → 14: 100 % → 55 %),
+        // чтобы на уровне города акцент не был сплошной плитой и реки, озёра, подписи читались
+        // pD: свои страны — перелив акцента по шару (светлее к свету слева сверху, глубже к краю), вблизи заливка тише (до 42 %)
+        // pE (ревью): заливка при приближении НЕ гаснет — Фиолет #8660E6…#B38CFF, иней #DCE5F0…#EAF1FA на всех k
+        const pk2 = 1;
+        if (PS) {   // pG (п.5): эмаль приподнята — лёгкая тень на море вниз-вправо и мягкий ореол по краю (прямые края Египта не «режут»)
+          const own0 = new Path2D(); own0.addPath(paths.visited); own0.addPath(paths.lived);
+          ctx.save(); ctx.globalAlpha = aMine;
+          for (const [d, al] of [[3.2, 0.16], [1.6, 0.26]]) { ctx.translate(d, d * 1.3); ctx.fillStyle = `rgba(4,4,14,${al})`; ctx.fill(own0); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); }
+          ctx.lineJoin = 'round'; ctx.strokeStyle = rgba(G.scheme.frost ? '#FFFFFF' : G.scheme.ownA, G.scheme.frost ? 0.18 : 0.16); ctx.lineWidth = 6; ctx.stroke(own0);
+          ctx.restore();
+        }
+        ctx.globalAlpha = aMine * pk2;
+        if (PS && G.scheme.ownA) {
+          // pF: на шаре перелив идёт по диску (к свету светлее, к краю глубже); с k 1,5 → 3,5 он плавно переходит в перелив
+          // по экрану #A57BFF (северо-запад) → #8F60F5 (юго-восток) — вблизи заливка не плоская
+          const A0 = G.scheme.ownA, fr = G.scheme.frost, t = Math.max(0, Math.min(1, (this.k - 1.5) / 2));
+          // r4/art: эксперимент В — палитра по уровням: та же заливка, но с k 4 → 20 на ступень глубже (светлота −6…−9 %),
+          // чтобы на плане города Фиолет был фоном, а белые подписи и маркер — главным (заливка не гаснет, меняется только тон)
+          const dz = window._artx && window._artx.pal ? Math.max(0, Math.min(1, Math.log(this.k / 4) / Math.log(5))) : 0;
+          const L = (a, b) => a + (b - a) * t;
+          const og2 = ctx.createLinearGradient(L(cx - R * 0.75, 0), L(cy - R * 0.85, 0), L(cx + R * 0.75, this.w), L(cy + R * 0.85, this.h));
+          og2.addColorStop(0, fr ? mix('#F2F6FC', '#E1E8F2', dz) : mix(mix(mix(A0, '#FFFFFF', 0.2), mix(A0, '#FFFFFF', 0.1), t), '#9466F8', dz));
+          og2.addColorStop(0.45, fr ? mix('#EAF1FA', '#D6DFEB', dz) : mix(A0, '#8659F0', dz));
+          og2.addColorStop(1, fr ? mix('#DCE5F0', '#C8D3E2', dz) : mix(mix(mix(A0, '#623BAB', 0.35), mix(A0, '#7F54D6', 0.3), t), '#7449E0', dz));
+          ctx.fillStyle = og2; ctx.fill(paths.visited); ctx.fill(paths.lived);
+          if (BA > 0 && !fr) {   // pI (ревьюер): на шаре Фиолет глубже — #7C4DFF, на свету не светлее #A68BFF, к краю #4A2BA6 (как затемнение основы)
+            const rg = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.38, 0, cx - R * 0.1, cy - R * 0.12, R * 1.2);
+            rg.addColorStop(0, '#9E7EFF'); rg.addColorStop(0.32, '#8457FF'); rg.addColorStop(0.62, '#7C4DFF'); rg.addColorStop(0.86, '#5F3AD0'); rg.addColorStop(1, '#4A2BA6');
+            ctx.globalAlpha = aMine * BA; ctx.fillStyle = rg; ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.globalAlpha = aMine * pk2;
+          }
+        } else {
         ctx.fillStyle = G.scheme.visited; ctx.fill(paths.visited);
         ctx.fillStyle = G.scheme.lived; ctx.fill(paths.lived);
-        ctx.globalAlpha = aMine * 0.3; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.dim);
+        }
+        ctx.globalAlpha = aMine * (PS ? 0.25 : 0.3); ctx.fillStyle = PS && G.scheme.ownA ? G.scheme.ownA : G.scheme.visited; ctx.fill(paths.dim);
         ctx.globalAlpha = aMine * 0.25; ctx.fill(paths.transit);   // v102: транзит — заливка ~25%, пунктир ниже
       }
       if (aWish > 0 && !PAL) { ctx.globalAlpha = aWish; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.wish); }   // v126: как свои страны
       ctx.globalAlpha = 1;
       ctx.fillStyle = selSt === 'wish' ? G.scheme.sel : selSt === 'lived' ? G.scheme.lived : selSt ? G.scheme.sel : G.scheme.other;
       if (!PAL) ctx.fill(paths.sel);   // v125: в атласе выбранная остаётся своей краской, выделяет её обводка
-      const bw = Math.min(1.2, 0.5 + R / 2000);
+      // pD: отмывка рельефа — поверх суши и своих стран, под границами; с k 6 → 14 уходит (данные высот ~20 км)
+      // pF: вблизи (k ≥ 10) отмывка остаётся только внутри своих стран, на четверть силы — объём Апеннин и Альп на заливке
+      if (PS && this.decor && !FL) {
+        if (OLDR) {
+        const FRm = G.scheme.frost ? 0.3 : 1, ra = Math.max(0, Math.min(1, (14 - kk) / 8));
+        if (kk < 10) { if (ra > 0) relief().draw(ctx, this, ra * FRm); }
+        else if (aMine > 0 && !this.interacting && !this.moving) { ctx.save();   // во время жеста вблизи — без отмывки (экономия ~10 мс), появляется в покое
+           const own0 = new Path2D(); own0.addPath(paths.visited); own0.addPath(paths.lived); ctx.clip(own0); relief().draw(ctx, this, Math.max(ra, 0.3) * FRm); ctx.restore(); }
+        } else {
+          // r4/relief: подробная отмывка (2,4 км) на всех k до 20 — на всей суше; иней ×0,45; на шаре чуть тише у края (в шейдере)
+          // pG (п.4, направление 2): чужая суша — тихий рельеф (0,6), свои страны — полный «светящийся рельеф» (второй слой по клипу своих)
+          const own1 = new Path2D(); own1.addPath(paths.visited); own1.addPath(paths.lived);
+          // pH (ревьюер п.2): на шаре (k < 2) — наоборот: чужие континенты рельефнее (0,9, «физический глобус»), на Фиолете отмывка
+          // вдвое слабее и сглажена (без «мятой фольги»); к k 2,8 — как в pG (чужая 0,6, своя ≈0,85). Иней вблизи — не меньше 0,6
+          const gq = Math.max(0, Math.min(1, (kk - 1.8) / 1.0)), fa = 1.0 + (0.6 - 1.0) * gq, oa = 0.3 + (0.85 - 0.3) * gq;   // pI: на шаре рельеф Фиолета 0,3 — цвет глубже
+          if (false) { if (BA < 1) { ctx.save(); ctx.globalAlpha = 1 - BA; relief().blur = kk < 2 ? 1 : 0; relief().drawBoth(ctx, this, (G.scheme.frost ? 0.6 : 1) * (kk < 2 ? 0.8 : 1)); relief().blur = 0; ctx.restore(); } }
+          else {
+          const notOwn = new Path2D(); notOwn.rect(-10, -10, this.w + 20, this.h + 20); notOwn.addPath(own1);
+          const FRa = G.scheme.frost ? (kk > 12 ? 0.62 : 0.45) : 1;
+          relief().draw(ctx, this, FRa * (kk > 20 ? Math.max(0.15, 1 - (kk - 20) / 40) : 1),   /* pI: за k 20 данных 2,4 км мало — рельеф плавно стихает к k 60 */ undefined, [{ a: fa * (1 - BA), clip: notOwn, rule: 'evenodd' }, { a: aMine * oa, clip: own1 }], 1 - gq);
+          }
+        }
+      }
+      const bw = PS ? Math.min(0.8, 0.4 + R / 2500) : Math.min(1.2, 0.5 + R / 2000);   // pG (п.4): тонкие границы
       ctx.strokeStyle = G.scheme.edge; ctx.lineWidth = bw;
       ctx.stroke(paths.base); ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.stroke(paths.wish); ctx.stroke(paths.dim); ctx.stroke(paths.transit);
       // v125: светлый атлас — контур своих стран (и «Хочу» в «Планах», v126) ≥ 3 : 1 к суше (заливка пастельная); свои и чужие различаются не только цветом
       // v151: «иней» своих стран на «Схеме» — тёмная подложка под белой линией (как на «Спутнике»): свои видны по контуру, не только по цвету
       if (aMine > 0 && G.scheme.mineUnder) { ctx.globalAlpha = aMine; ctx.strokeStyle = G.scheme.mineUnder; ctx.lineWidth = bw + 2.6; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.globalAlpha = 1; }
-      if (aMine > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aMine; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.globalAlpha = 1; }
+      if (aMine > 0 && PS && G.scheme.ownInk) {
+        // pD: внутреннее свечение по контуру своих стран (как в паспорте): широкие мягкие штрихи внутри контура + чёткая кромка.
+        // Вблизи заливка стихает, а свечение и кромка остаются — страна читается
+        const own = new Path2D(); own.addPath(paths.visited); own.addPath(paths.lived);
+        const ink = G.scheme.ownInk, near = Math.max(0, Math.min(1, (kk - 3) / 9));
+        ctx.save(); ctx.globalAlpha = aMine; ctx.clip(own);
+        // pE (ревью): кромка 1,5 px светлым акцентом + мягкий ореол 3–4 px внутрь (0,2), без «неона»
+        const edgeC = G.scheme.frost ? '#FFFFFF' : mix(G.scheme.ownA, '#FFFFFF', 0.45);
+        if (!LIT) for (const [w, a] of [[8, 0.08], [4, 0.2]]) { ctx.strokeStyle = rgba(edgeC, a); ctx.lineWidth = w; ctx.stroke(own); }   // pG: с эмалью внутреннее свечение не нужно — двойной контур
+        ctx.restore();
+        if (LIT) this.litEnamel(ctx, own, aMine, R, cx, cy, edgeC, paths.ownBig);
+        else { ctx.globalAlpha = aMine; ctx.strokeStyle = rgba(edgeC, 0.95); ctx.lineWidth = 1.5; ctx.stroke(own); ctx.globalAlpha = 1; }
+      } else if (aMine > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aMine; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.globalAlpha = 1; }
       if (aWish > 0 && G.scheme.mineUnder) { ctx.globalAlpha = aWish; ctx.strokeStyle = G.scheme.mineUnder; ctx.lineWidth = bw + 2.6; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       if (aWish > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aWish; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       if (aMine > 0) { ctx.save(); ctx.globalAlpha = aMine; ctx.setLineDash([4, 3]); ctx.strokeStyle = rgba(G.scheme.neutral || G.neutral, 0.8); ctx.lineWidth = 1.4; ctx.stroke(paths.transit); ctx.restore(); }
@@ -806,8 +1122,49 @@ export class Globe {
       }
     }
 
+    // вариант Б: реки, озёра, острова, пунктир спорных участков и кружки мелких стран — во всех трёх режимах, каждый своим цветом
+    if (this.detail && !FL && !this._FG) this.detail.drawUnder(ctx, this, G, T);
+    // pK: реки поверх шара полей. pM (ревью pL: реки гасились по пинам прошлого кадра): рисуются после пинов этого кадра — см. ниже
     // затенение к краю
-    if (!T && !FL) {
+    if (this._FG) { /* pJ: объём шара — в шейдере */ } else if (!T && !FL && G.scheme.pass && !G.scheme.pal) {
+      // pD: объём шара. 1) мягкий свет слева сверху; 2) тень к противоположной стороне; 3) затемнение к краю (limb);
+      // 4) тонкая атмосфера акцента изнутри у самого края. Вблизи (k > 3) свет и тень уходят — плоскость карты ровная
+      const fk = Math.max(0, Math.min(1, (4.5 - this.k) / 2.5));
+      if (fk > 0) {
+        // pH: свет, тень, край и Френель — 5 градиентов — в offscreen по (cx, cy, R); на кадре один drawImage
+        const sk = [cx, cy, R, this.w, this.h, dpr, G.scheme.halo].join('|'), sc = this._shc || (this._shc = { cv: document.createElement('canvas'), key: '' });
+        if (sc.key !== sk) {
+          sc.cv.width = this.ctx.canvas.width; sc.cv.height = this.ctx.canvas.height; sc.key = sk;
+          const ctx = sc.cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, this.w, this.h);
+          ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
+        let gr = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.05);
+        gr.addColorStop(0, 'rgba(196,208,255,0.11)'); gr.addColorStop(0.5, 'rgba(196,208,255,0.035)'); gr.addColorStop(1, 'rgba(196,208,255,0)');   // pH: свет ярче
+        ctx.fillStyle = gr; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+        // pG (п.1): свет с одной стороны (слева сверху), к краю — мягкое затемнение индиго, не чёрное
+        gr = ctx.createRadialGradient(lx, ly, R * 0.5, lx, ly, R * 1.65);
+        gr.addColorStop(0, 'rgba(8,8,26,0)'); gr.addColorStop(0.45, 'rgba(8,8,26,0.12)'); gr.addColorStop(0.75, 'rgba(8,8,26,0.36)'); gr.addColorStop(1, 'rgba(8,8,26,0.58)');   // pH: шар — предмет: теневая сторона глубже (индиго, не чёрная)
+        ctx.fillStyle = gr; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+        gr = ctx.createRadialGradient(cx, cy, R * 0.7, cx, cy, R);
+        gr.addColorStop(0, 'rgba(8,8,26,0)'); gr.addColorStop(0.6, 'rgba(8,8,26,0.05)'); gr.addColorStop(0.88, 'rgba(8,8,26,0.16)'); gr.addColorStop(1, 'rgba(8,8,26,0.3)');
+        ctx.fillStyle = gr; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+        if (LIT && G.scheme.halo) this.litFresnel(ctx, R, cx, cy);
+        else if (G.scheme.halo) {
+          gr = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R);
+          gr.addColorStop(0, rgba(G.scheme.halo, 0)); gr.addColorStop(0.7, rgba(G.scheme.halo, 0.05)); gr.addColorStop(1, rgba(G.scheme.halo, 0.26));
+          ctx.fillStyle = gr; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+        }
+          ctx.restore();
+        }
+        const BA = this._BA || 0;
+        ctx.save(); ctx.globalAlpha = fk * (1 - BA); ctx.setTransform(1, 0, 0, 1, 0, 0); if (BA < 1) ctx.drawImage(sc.cv, 0, 0);
+        ctx.restore();
+        if (BA > 0) {   // pI: основа освещена в шейдере; поверх — только Френель #8C9BFF по краю, pow(1−μ, 3)·0,40 (и на своих странах)
+          const fr = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+          for (const [t, al] of [[0, 0], [0.55, 0.035], [0.75, 0.08], [0.88, 0.15], [0.95, 0.24], [1, 0.4]]) fr.addColorStop(t, rgba('#8C9BFF', al));
+          ctx.save(); ctx.globalAlpha = BA; ctx.fillStyle = fr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.restore();
+        }
+      }
+    } else if (!T && !FL) {
       const sh = ctx.createRadialGradient(lx, ly, R * 0.75, lx, ly, R * 1.45);
       sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, G.scheme.shade || 'rgba(0,0,0,0.55)');   // v125: светлый атлас — тень мягкая, синеватая
       ctx.fillStyle = sh;
@@ -817,15 +1174,63 @@ export class Globe {
 
     // ободок
     if (this.decor && !T && !FL) {
-      ctx.strokeStyle = rgba(TH.night.rim, 0.5); ctx.lineWidth = 1.2;
+      if (LIT && G.scheme.pass && G.scheme.rimC && (this._BA || 0) > 0) { ctx.strokeStyle = rgba('#C9BEFF', 0.7 * this._BA); ctx.lineWidth = 1; }   // pI: тонкая линия края 1 pt #C9BEFF · 0,7
+      else if (LIT && G.scheme.pass && G.scheme.rimC) {   // r4/light: кромка светлее со стороны света (0,75) и гаснет в тени (0,12)
+        const lg = ctx.createLinearGradient(cx - R * 0.7, cy - R * 0.7, cx + R * 0.7, cy + R * 0.7);
+        lg.addColorStop(0, rgba(mix(G.scheme.rimC, '#FFFFFF', 0.35), 0.75)); lg.addColorStop(0.5, rgba(G.scheme.rimC, 0.32)); lg.addColorStop(1, rgba(G.scheme.rimC, 0.12));
+        ctx.strokeStyle = lg; ctx.lineWidth = 1;
+      } else if (G.scheme.pass && G.scheme.rimC) { ctx.strokeStyle = rgba(G.scheme.rimC, 0.4); ctx.lineWidth = 1.2; }   // вариант В: контур шара — акцент
+      else { ctx.strokeStyle = rgba(TH.night.rim, 0.5); ctx.lineWidth = 1.2; }
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
     }
 
     flagOwner = this;   // v197: догрузившийся флаг пина перерисует этот глобус
+    // pN (ревью pM: реки поверх дуг, вспышки и бейджа «+N»): порядок — раскладка пинов кадра (тот же drawPins «вхолостую»: позиции
+    // и радиусы, без рисования) → реки с вырезом под маркерами этого кадра → дуги → пины. Касание без движения реки не меняет
+    // (раскладка зависит только от кадра), рисования не прибавилось — только расчёт раскладки
+    if (this.detail && !FL && this._FG && this.detail.drawRivers) {
+      const t0 = performance.now();
+      ctx.save(); this._dry = true; try { this.drawPins(dryCtx(ctx)); } finally { this._dry = false; ctx.restore(); }
+      this._dryMs = performance.now() - t0;
+      this.riverLayer(ctx, G);
+    }
     if (this.drawArcs) this.drawArcs(ctx);   // v52: маршруты «Планов» — под пинами и каплями
     this.drawPins(ctx);
     if (this.drawOver) this.drawOver(ctx);   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
-    this.dirty = !!this.ignite || !!this._ctr || !!this._plansAnim || !!this.pinsWave || !!this.pinIntro;   // пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
+    // вариант Б: подписи морей, столиц и городов — после пинов, обходят их и подписи ваших мест
+    if (this.detail && this.showLabels && !this.pinIntro && !this.noPins) this.detail.drawLabels(ctx, this, G, T, this._boxes || [], this.avoid || [], this._labNames || new Set());
+    const fanA = this._fanAnim; this._fanAnim = false;
+    // pN: поля проявляют блок (280 мс) или допекают маску — кадр нужен и дальше (раньше g.dirty из fields.draw стирался здесь,
+    // и проявление «замерзало» до следующего касания — касание без движения меняло картинку)
+    this.dirty = fanA || !!this._fAgain || !!this.ignite || !!this._ctr || !!this._plansAnim || !!this.pinsWave || !!this.pinIntro || !!(this.detail && this.detail._again && this.showLabels);   // pD: + проявление подписей; пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
+  }
+
+  // pM: реки рисуются после пинов этого кадра, с вырезом под маркерами (радиус — по размеру маркера) и карточкой места.
+  // Вырез — клип evenodd «кадр минус круги»; круги, что пересекаются, разнесены по разным клипам (пересечение клипов = кадр
+  // минус объединение кругов), иначе в «линзе» двух соседних кругов evenodd открыл бы реку поверх маркера
+  riverLayer(ctx, G) {
+    const C = [];
+    for (const d of this._drawnPins || []) {
+      const r = d.rr != null ? d.rr : 9; if (r <= 0 || d.x < -40 || d.y < -40 || d.x > this.w + 40 || d.y > this.h + 40) continue;
+      C.push([d.x, d.y, r]);
+      if (d.tip && Math.abs(d.tip[1] - d.y) > 2) C.push([d.tip[0], (d.tip[1] + d.y + r) / 2, Math.max(4, (d.tip[1] - d.y - r) / 2 + 2)]);   // капля: ножка до острия
+    }
+    const groups = [];
+    for (const c of C) {
+      let g = groups.find(G0 => !G0.some(o => Math.hypot(o[0] - c[0], o[1] - c[1]) < o[2] + c[2]));
+      if (!g) groups.push(g = []);
+      g.push(c);
+    }
+    ctx.save();
+    const cb = this._cardBox;
+    for (let i = 0; i < Math.max(1, groups.length); i++) {
+      const m = new Path2D(); m.rect(-50, -50, this.w + 100, this.h + 100);
+      for (const [x, y, r] of groups[i] || []) { m.moveTo(x + r, y); m.arc(x, y, r, 0, 7); }
+      if (i === 0 && cb) m.rect(cb[0] - 4, cb[1] - 4, cb[2] - cb[0] + 8, cb[3] - cb[1] + 8);
+      if ((groups[i] && groups[i].length) || (i === 0 && cb)) ctx.clip(m, 'evenodd');
+    }
+    this.detail.drawRivers(ctx, this, G);
+    ctx.restore();
   }
 
   drawPins(ctx) {
@@ -836,9 +1241,13 @@ export class Globe {
     const boxes = [];                       // занятые места: пины и подписи
     const hit = (bx) => boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]));
     const font = (w, px, fam) => `${fam === 'serif' ? Math.max(600, w) : w} ${fam === 'serif' ? px - 2 : px}px ${UIF}`;   // v107: Manrope везде
-    const label = (text, x, y, color, f, halo = 3) => {
+    const PSL = G.scheme.pass && !this.textured, FRL = PSL && G.scheme.frost;
+    const label = (text, x, y, color, f, halo = 3, onLight = FRL) => {
       ctx.font = f; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = halo; ctx.strokeStyle = G.labelHalo; ctx.lineJoin = 'round';
+      // pE (ревью): «Паспорт» — тонкий ореол 1,1 px #040508 · 0,7; на инее над светлой сушей — тёмные буквы #2A2F3D с одним
+      // светлым ореолом #EAF1FA (pF: над водой — светлые буквы с тёмным ореолом, без «двойного» штриха)
+      if (PSL) { halo = onLight ? 3 : Math.min(halo, 2.2); if (onLight) color = '#2A2F3D'; }
+      ctx.lineWidth = halo; ctx.strokeStyle = PSL ? (onLight ? '#EAF1FA' : 'rgba(4,5,8,0.7)') : G.labelHalo; ctx.lineJoin = 'round';
       ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
     };
 
@@ -900,6 +1309,31 @@ export class Globe {
     }
     if (trE < 1) this.dirty = true;
     else this._ctr = null;
+    // pD: «Паспорт», вкладка «Страны» — города открытой страны, налезающие друг на друга (ближе ~18 pt), собираются в кружок с числом
+    // (касание — приблизить, как у кластеров «Пути»); капли стран и дом не трогаем
+    if (dropMode && G.scheme.pass && !this.textured && !this.pinIntro && !this.pinsWave) {
+      const singles0 = items.filter(it => !it.drop && it.n === 1), rest = items.filter(it => it.drop || it.n !== 1), cl = [];
+      singles0.sort((a, b) => a.y - b.y || a.x - b.x);
+      for (const it of singles0) {
+        const c = cl.find(c => Math.hypot(c.sx / c.list.length - it.x, c.sy / c.list.length - it.y) < 18);
+        if (c) { c.list.push(it); c.sx += it.x; c.sy += it.y; } else cl.push({ list: [it], sx: it.x, sy: it.y });
+      }
+      items.length = 0; items.push(...rest);
+      for (const c of cl) {
+        if (c.list.length === 1) { items.push(c.list[0]); continue; }
+        const n = c.list.length, x = c.sx / n, y = c.sy / n;
+        items.push({ x, y, ax: x, ay: y, z: Math.max(...c.list.map(i => i.z)), n, r: (n >= 10 ? 11 : 9) + CL_RING_W, members: c.list.map(i => i.pin), pin: c.list[0].pin, drop: false, open: false });
+      }
+      // pE: кружки и точки не садятся на флаг страны — выталкиваем из круга флага (радиус флага + 3 pt)
+      const fr = 13 * countryS() + 10;   // + кольцо-хаб дома
+      for (const d of items) if (d.drop) for (const t of items) {
+        if (t.drop || t === d) continue;
+        let dx = t.x - d.x, dy = t.y - d.y, dd = Math.hypot(dx, dy); const need = fr + t.r + 2;
+        if (dd >= need || t.n === 1 && dd < 3) continue;   // город в самой столице — это и есть капля
+        if (dd < 0.01) { dx = 0; dy = 1; dd = 1; }
+        t.x = d.x + dx / dd * need; t.y = d.y + dy / dd * need;
+      }
+    }
     // раздвигаем соседей (как в Apple Картах): несколько проходов «пружин», сдвиг не дальше ~1,6 радиуса
     if (this._lvl != null && !dropMode && items.length > 1) {
       // дом не двигается — кружки уступают ему место. v98: зона дома r + 6 (ореол маяка r + 4,5 и его тень) — кремовый кластер
@@ -944,26 +1378,70 @@ export class Globe {
     if (dropMode) {
       const s = countryS(), placed = [];
       const drops = items.filter(it => it.drop).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0) || (a.pin.faint ? 1 : 0) - (b.pin.faint ? 1 : 0) || (b.pin.n || 0) - (a.pin.n || 0));   // v90 (v102: транзитная — уступает): капля открытой страны — всегда целиком
+      const PSd = G.scheme.pass && !this.textured && !isAnchored(shp);
       for (const it of drops) {
-        const bx = [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
+        const bx = PSd ? [it.x - 12 * s, it.y - 12 * s, it.x + 12 * s, it.y + 12 * s] : [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
         const ar = (bx[2] - bx[0]) * (bx[3] - bx[1]);
-        it.mini = placed.some(o => { const ix = Math.min(bx[2], o[2]) - Math.max(bx[0], o[0]), iy = Math.min(bx[3], o[3]) - Math.max(bx[1], o[1]); return ix > 0 && iy > 0 && ix * iy > DROP_OVER * ar; });
+        it.mini = placed.some(o => { const ix = Math.min(bx[2], o[2]) - Math.max(bx[0], o[0]), iy = Math.min(bx[3], o[3]) - Math.max(bx[1], o[1]); return ix > 0 && iy > 0 && ix * iy > (PSd ? 0.03 : DROP_OVER) * ar;   /* r4/type: флаги не касаются — касание уходит в стопку */ });   // pE: флаги «Паспорта» не налезают друг на друга
         if (!it.mini) placed.push(bx);
       }
       // v90: мини-точка у самого острия другой капли (Ватикан под каплей Италии в Риме) не рисуется — иначе у столицы второй кружок;
       // при приближении они расходятся
       const tips = drops.filter(it => !it.mini);
       for (const it of drops) if (it.mini && tips.some(t => Math.hypot(t.x - it.x, t.y - it.y) < 8)) it.hide = true;
+      // r4/type: стопка флагов — мини-флаг, лежащий у полного флага (ближе 30 pt), не рисуется отдельно: у ведущего флага бейдж «+N»
+      if (PSd) { for (const t of tips) { t.stack = 0; t.stackPins = []; }
+        for (const it of drops) { if (!it.mini || it.hide) continue; let best = null, bd = 30 * s; for (const t of tips) { const d = Math.hypot(t.x - it.x, t.y - it.y); if (d < bd) { bd = d; best = t; } } if (best) { it.hide = true; best.stack++; best.stackPins.push(it.pin); } } }
     }
     items.sort((a, b) => (b.mini ? 1 : 0) - (a.mini ? 1 : 0) || a.y - b.y);
+    const dropPts = items.filter(it => it.drop && !it.mini).map(it => ({ x: it.x, y: it.y, c: it.pin.country }));
     const singles = [], lab = [];
+    // pF (ревью: «у каждой посещённой точки — имя»): места подписей считаются ДО рисования точек. Кластер подписывается
+    // «Город +N». Точка, которой места не нашлось, рисуется вторым планом (меньше и тише), чтобы безымянная не спорила с подписанными
+    const BOT = PSL ? this.h - 96 : this.h;
+    const labOpts = (d, tw, g) => {
+      const o = [[d.x + g, d.y - 8, d.x + g + 2 + tw, d.y + 8, d.x + g], [d.x - g - 2 - tw, d.y - 8, d.x - g, d.y + 8, d.x - g - tw], [d.x - tw / 2, d.y + g - 2, d.x + tw / 2, d.y + g + 14, d.x - tw / 2]];
+      if (PSL) o.push([d.x - tw / 2, d.y - g - 16, d.x + tw / 2, d.y - g + 2, d.x - tw / 2], [d.x + g - 2, d.y - 20, d.x + g + tw, d.y - 4, d.x + g - 1], [d.x - g - tw, d.y - 20, d.x - g + 2, d.y - 4, d.x - g - tw + 1], [d.x + g - 2, d.y + 4, d.x + g + tw, d.y + 20, d.x + g - 1], [d.x - g - tw, d.y + 4, d.x - g + 2, d.y + 20, d.x - g - tw + 1]);   // r4/type: «ещё дальше вниз/вверх» убрано — подпись не дальше 8 px от края точки (Милан отрывался на 30 px)
+      return o;
+    };
+    const pre = new Map(), PRE = PSL && R >= 500 && this.showLabels && !this.pinIntro && !this.pinsWave && this.plans < 0.5;
+    if (PRE) {
+      ctx.font = font(700, 13);
+      const pb = items.filter(i => !i.hide).map(i => i.drop && !i.mini ? [i.x - 13, i.y - 13, i.x + 13, i.y + 13] : [i.x - i.r - 0.5, i.y - i.r - 0.5, i.x + i.r + 0.5, i.y + i.r + 0.5]);
+      const ph = (b) => pb.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
+      const cands = items.filter(i => !i.hide && !i.mini && (i.n > 1 || (!i.drop && i.pin.label) || (i.drop && i.open && i.pin.label))).map(i => {
+        const lead = i.n > 1 ? (i.members.find(m => m.key) || i.members.find(m => m.prio) || i.members[0]) : i.pin;
+        return { it: i, text: i.n > 1 ? (NOCNT ? (lead.label || lead.city || ' ') : `${lead.label || lead.city || ''} +${i.n - 1}`) : i.pin.label, g: i.n > 1 ? i.r + 3 : i.drop ? 15 : (i.pin.photo ? 13 : 9), prio: i.drop ? 3 : i.n > 1 ? 1 : (i.pin.prio || 0) };
+      }).filter(c => c.text && c.text[0] !== ' ').sort((a, b) => b.prio - a.prio || a.it.y - b.it.y);
+      for (const c of cands) {
+        if (this.hideLabel && c.text === this.hideLabel) { pre.set(c.it, null); continue; }
+        if (dropPts.some(q => q.c !== c.it.pin.country && Math.abs(q.x - c.it.x) + Math.abs(q.y - c.it.y) < 16)) continue;
+        const tw = ctx.measureText(c.text).width, o = labOpts(c.it, tw, c.g).find(o => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o));
+        if (o) { pb.push(o); pre.set(c.it, { o, text: c.text, base: c.it.n > 1 && !NOCNT ? c.text.replace(/ \+\d+$/, '') : c.text, k: c.it.n - 1 }); }
+      }
+      // r4/type: своя точка без места для имени — в «+N» ближайшей подписанной (до 40 px), а не немой кружок
+      for (const c of cands) {
+        if (pre.has(c.it) || c.it.drop) continue;
+        let best = null, bd = 80;   // pH: немых точек нет — к соседу до 80 px
+        for (const [it, v] of pre) { if (!v || it.drop) continue; const d = Math.hypot(it.x - c.it.x, it.y - c.it.y); if (d < bd) { bd = d; best = [it, v]; } }
+        if (!best) continue;
+        const [it, v] = best, o = v.o, k = v.k + c.it.n, text = NOCNT ? v.base : `${v.base} +${k}`, tw = ctx.measureText(text).width;
+        const side = o[2] <= it.x + 1 ? 'l' : o[0] >= it.x - 1 ? 'r' : 'c';
+        const q = side === 'l' ? [o[2] - tw - 2, o[1], o[2], o[3], o[2] - tw] : side === 'r' ? [o[0], o[1], o[0] + tw + 2, o[3], o[4]] : [it.x - tw / 2, o[1], it.x + tw / 2, o[3], it.x - tw / 2];
+        const rest = pb.filter(b => b !== o);
+        if (q[0] < 4 || q[2] > this.w - 4 || rest.some(b => !(q[2] < b[0] || q[0] > b[2] || q[3] < b[1] || q[1] > b[3])) || blocked(q)) continue;
+        pb[pb.indexOf(o)] = q; pre.set(it, { ...v, o: q, text, k }); c.it._folded = true; it._stackN = 1 + k;   // pG: ведущая точка — стопкой
+      }
+    }
     // v48: в «Планах» города гаснут вместе со своими странами; погасшие (меньше половины) не ловят касание
     const aMine = 1 - this.plans, aWish = this.plans;
     for (const it of (aMine > 0 ? items : [])) {
       if (it.hide) continue;
       // v102: «Только транзит» — капля, точка и кружок страны полупрозрачные (кластер — если в нём только транзит)
       const fa = (it.n > 1 ? it.members.every(m => m.faint) : it.pin && it.pin.faint) ? 0.5 : 1;
-      const a = (it.z < 0.25 ? 0.45 : 1) * aMine * fa, live = aMine >= 0.5;
+      const PSm = G.scheme.pass && !this.textured;   // pE: на краю шара флаг не полупрозрачный — у самого горизонта прячется целиком
+      if (PSm && it.z < 0.12) continue;
+      const a = (it.z < 0.25 && !PSm ? 0.45 : 1) * aMine * fa, live = aMine >= 0.5;
       ctx.globalAlpha = a;
       if (it.n > 1) {
         // v98: кант → янтарное кольцо → крем → ночная цифра; внешний край = it.r (как раньше). На «Схеме» (без снимка) кант 1.5 px:
@@ -972,23 +1450,30 @@ export class Globe {
         if (this.pinsWave || this.pinIntro) ctx.globalAlpha = a * Math.max(...it.members.map(pinFade));
         if (ctx.globalAlpha <= 0.004) { ctx.globalAlpha = 1; continue; }   // v106: невидимое не рисуем вовсе (и не ловит тап)
         const pose = pinPose(it.members); if (pose && pdHit(it.members)) ripples.push(it); if (pose) { ctx.save(); ctx.translate(it.x, it.y); ctx.scale(pose.s, pose.s); ctx.translate(-it.x, -it.y); }
+        if (NOCNT && G.scheme.pass && !this.textured) {   // pG: кучка — стопка точек без цифры
+          if (this.k < 1.6) passDot(ctx, it.x, it.y, Math.max(2.6, size * 0.72 * pinK())); else stackDots(ctx, it.x, it.y, Math.max(2.6, size * 0.72 * pinK()), it.n);   // pH: на шаре — просто точка
+          if (pose) ctx.restore();
+          if (live) { boxes.push([it.x - it.r, it.y - it.r, it.x + it.r, it.y + it.r]); drawn.push({ x: it.x, y: it.y, rr: Math.max(2.6, size * 0.72 * pinK()) + 4, pin: { kind: 'cluster', members: it.members } }); }
+          ctx.globalAlpha = 1; continue;
+        }
         ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 4, 1);
-        ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = G.clusterEdge; ctx.fill(); ctx.restore();
-        ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = G.clusterRing; ctx.fill();
-        ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = G.cluster; ctx.fill();
-        ctx.font = font(700, 11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = G.clusterInk;
+        const BR = G.scheme.pass && !this.textured ? (G.scheme.acc || G.scheme.ownA) : null;   // pE: кластер в цвете бренда (pF: и на инее)
+        ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fillStyle = BR ? '#040508' : G.clusterEdge; ctx.fill(); ctx.restore();
+        ctx.beginPath(); ctx.arc(it.x, it.y, r + CL_RING_W, 0, 7); ctx.fillStyle = BR ? '#FFFFFF' : G.clusterRing; ctx.fill();
+        ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, 7); ctx.fillStyle = BR || G.cluster; ctx.fill();
+        ctx.font = font(700, 12); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = BR ? '#FFFFFF' : G.clusterInk;
         ctx.fillText(String(it.n), it.x, it.y + 0.5);
         if (pose) ctx.restore();
         if (live) {
           boxes.push([it.x - it.r, it.y - it.r, it.x + it.r, it.y + it.r]);
-          drawn.push({ x: it.x, y: it.y, pin: { kind: 'cluster', members: it.members } });
+          drawn.push({ x: it.x, y: it.y, rr: it.r + 1.5, pin: { kind: 'cluster', members: it.members } });
         }
       } else if (it.mini) {
         const f = pinFade(it.pin);
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
-        posed(it.x, it.y, pinPose([it.pin]), false, () => cityDot(ctx, it.x, it.y, size * 0.7 * pinK(), 1.4));   // мини-точка страны: тот же крем с кантом, что у капли
-        if (live) drawn.push({ x: it.x, y: it.y, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
+        posed(it.x, it.y, pinPose([it.pin]), false, () => G.scheme.pass && !this.textured && this.k < 1.6 ? passDot(ctx, it.x, it.y, 2.2) : G.scheme.pass && !this.textured && it.pin.iso ? shapeMark(ctx, it.x, it.y, 5.2, { shape: 'flag', iso: it.pin.iso }) : cityDot(ctx, it.x, it.y, size * 0.7 * pinK(), 1.4));   // pF: «Паспорт» — мини-флаг вместо точки   // мини-точка страны: тот же крем с кантом, что у капли
+        if (live) drawn.push({ x: it.x, y: it.y, rr: 7.5, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
       } else if (it.drop) {
         // v76: капля страны — тот же рисунок, что у «Хочу» в «Планах», v78 — кремовая; на общем виде меньше (Европа не сливается);
         // тап открывает страну; подписи у капли нет — страну подписывает атласный слой
@@ -998,28 +1483,67 @@ export class Globe {
         // v117: форма из «Оформления»: капля — остриём в столицу; круг и флаг — по центру столицы. v121: капля с флагом — остриём
         const isDrop = isAnchored(shp), mr = 10 * s;   // v178: круг — того же размера, что флаг (и головка капли)
         if (pdHit([it.pin])) ripples.push(it);
-        posed(it.x, it.y, pinPose([it.pin]), isDrop, () => isDrop ? anchoredMark(ctx, it.x, it.y, s, shp, it.pin.iso) : shapeMark(ctx, it.x, it.y, mr, { iso: it.pin.iso }));
+        // pG (арт 4.2): на шаре k < 1,6 — белые точки вместо флагов (дуги главные, Европа не слипается); флаги проявляются к k 1,85
+        const PSf = G.scheme.pass && !this.textured && !isDrop, fA = PSf ? Math.max(0, Math.min(1, (this.k - 1.6) / 0.25)) : 1;
+        if (PSf && fA < 1) { const a1 = ctx.globalAlpha; ctx.globalAlpha = a1 * (1 - fA); passDot(ctx, it.x, it.y, 3); ctx.globalAlpha = a1 * fA; }
+        if (PSf && fA > 0 && it.stack > 0 && NOCNT) {
+          // v233 (Роман: «Б» — стопка флагов: тёмный диск + веер). Под ведущим флагом — один и тот же для всех стопок тёмный диск
+          // #1A1530 с кантом Фиолета (знак «здесь ещё есть»), сдвиг 4,5 pt вверх-вправо; флаги ушедших стран под ведущим не рисуются.
+          // Тап по стопке — веер (240 мс, easeOutCubic): видны все флаги стопки; тап по флагу веера — как тап по флагу
+          const a1 = ctx.globalAlpha, fp = this.fanP(it.pin.country); if (this.fan && this.fan.id === it.pin.country) this._fanSeen = true;
+          // pM (ревью pL: знак мал): сдвиг диска 6 pt, кант 1,5 pt — серп виден и на чужой суше
+          if (fp < 1) {
+            const ox = it.x + 6 * (1 - fp), oy = it.y - 6 * (1 - fp);
+            ctx.globalAlpha = a1 * (1 - fp);
+            ctx.beginPath(); ctx.arc(ox, oy, mr + 1.5, 0, 7); ctx.fillStyle = '#040508'; ctx.fill();
+            ctx.beginPath(); ctx.arc(ox, oy, mr - 0.25, 0, 7); ctx.fillStyle = '#1A1530'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#9B6BFF'; ctx.stroke();
+            // край стопки — своя зона касания (веер): серп за флагом, до ≈ 25 pt от центра флага
+            if (live && fp < 0.5) { const e6 = 0.71 * (mr + 6); drawn.push({ x: it.x + e6, y: it.y - e6, rr: mr + 2, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label, stack: it.stack, edge: true, sx: it.x, sy: it.y, mr } }); }
+          }
+          if (fp > 0) {
+            const n = it.stackPins.length;
+            it.stackPins.forEach((p2, j) => {
+              const [tx, ty] = this.fanPos(it.x, it.y, j, n, mr), x2 = it.x + (tx - it.x) * fp, y2 = it.y + (ty - it.y) * fp;
+              ctx.globalAlpha = a1 * Math.min(1, fp * 1.6);
+              shapeMark(ctx, x2, y2, mr, { iso: p2.iso });
+              if (live && fp > 0.5) { boxes.push([x2 - mr - 3, y2 - mr - 3, x2 + mr + 3, y2 + mr + 3]); drawn.push({ x: x2, y: y2, rr: mr + 2, pin: { kind: 'drop', country: p2.country, label: p2.label, fan: true } }); }
+            });
+          }
+          ctx.globalAlpha = a1;
+        }
+        if (fA > 0) posed(it.x, it.y, pinPose([it.pin]), isDrop, () => isDrop ? anchoredMark(ctx, it.x, it.y, s, shp, it.pin.iso) : shapeMark(ctx, it.x, it.y, mr, { iso: it.pin.iso }));
+        ctx.globalAlpha = a * f;
+        if (it.stack > 0 && !isDrop && !NOCNT) {   // r4/type: бейдж стопки «+N» — справа сверху флага, 9/700 белым на ночи, кант 1,5 белый
+          const t = '+' + it.stack; ctx.font = font(800, 8.5); const bw = Math.max(13, ctx.measureText(t).width + 6), bx = it.x + mr * 0.45, by = it.y - mr * 0.85;
+          ctx.beginPath(); ctx.roundRect(bx, by - 6, bw, 12, 6); ctx.fillStyle = '#9B6BFF'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#040508'; ctx.stroke();
+          ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, bx + bw / 2, by + 0.5);
+        }
         if (live) {
           const e = mr + 3;
           boxes.push(isDrop ? [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y + 1] : [it.x - e, it.y - e, it.x + e, it.y + e]);
-          drawn.push({ x: it.x, y: isDrop ? it.y - 17 * s : it.y, tip: [it.x, it.y, s], pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
+          drawn.push({ x: it.x, y: isDrop ? it.y - 17 * s : it.y, rr: mr + 2, tip: [it.x, it.y, s], pin: { kind: 'drop', country: it.pin.country, label: it.pin.label, stack: it.stack > 0 && NOCNT && !isDrop && G.scheme.pass && !this.textured ? it.stack : 0, sx: it.x, sy: it.y, mr } });
           // v90: у открытой страны капля стоит на месте столицы-города — подписываем город, как его точку
           if (it.open && it.pin.label) lab.push({ x: it.x, y: it.y, pin: { label: it.pin.label, prio: 2 } });
         }
       } else {
-        const f = pinFade(it.pin), sz = size * pinK() * (0.4 + 0.6 * f);
-        ctx.globalAlpha = a * f;
+        const f = pinFade(it.pin), sz = size * pinK() * (0.4 + 0.6 * f) * (PRE && !pre.has(it) ? 0.4 : 1) * (PSm ? 0.72 : 1);   // pG: точки «Паспорта» меньше   // r4/type: своя точка без имени — второй план ≈4 px (имя — в «+N» соседа или в списке)
+        ctx.globalAlpha = a * f * (PRE && !pre.has(it) ? 0.55 : 1);
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
         if (pdHit([it.pin])) ripples.push(it);
-        posed(it.x, it.y, pinPose([it.pin]), false, () => {
+        // pE: свой город на чужой территории (по контуру «как у ООН») — точка цветом акцента, а не белая
+        const foreign = G.scheme.pass && !this.textured && it.pin.country && this.terrOf(it.pin) && this.terrOf(it.pin) !== it.pin.country;
+        const hideF = PSm && PRE && !pre.has(it) && it._folded;   // pH: точка, ушедшая в стопку соседа, не рисуется (касание остаётся)
+        if (!hideF) posed(it.x, it.y, pinPose([it.pin]), false, () => {
           if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
-          cityMark(ctx, it.x, it.y, sz, 1.5);
+          if (foreign || (G.scheme.pass && G.scheme.frost && !this.textured)) cityDot(ctx, it.x, it.y, sz, 1.5, G.scheme.acc || '#9B6BFF');
+          else if (PSm) { if (it._stackN > 1 && pre.has(it)) stackDots(ctx, it.x, it.y, sz, it._stackN); else passDot(ctx, it.x, it.y, sz); }
+          else cityMark(ctx, it.x, it.y, sz, 1.5);   // pE: на инее — точка акцентом
         });
         const e = it.r + 0.5;
         if (live) {
           boxes.push([it.x - e, it.y - e, it.x + e, it.y + e]);
-          drawn.push({ x: it.x, y: it.y, pin: it.pin });
+          drawn.push({ x: it.x, y: it.y, rr: hideF ? 0 : sz + (it.pin.photo ? 3.2 : 0) + 2.5, pin: it.pin });
         }
         lab.push({ x: it.x, y: it.y, pin: it.pin });
         if (f >= 1 && it.z >= 0.25) singles.push(it);
@@ -1083,7 +1607,7 @@ export class Globe {
       if (g) g.m.push(m); else mp.push({ x: p.x, y: p.y, m: [m] });
     }
     for (const g of mp) {
-      if (g.m.length > 1 && this.k >= SPREAD_K) {
+      if (g.m.length > 1 && this.k >= (G.scheme.pass && !this.textured ? 38 : SPREAD_K)) {   // pD: «Паспорт» — предел k 40
         // приблизили до предела, а места всё ещё рядом (в одном квартале) — раскрываем веером вокруг точки
         const n = g.m.length, rr = Math.max(30, n * 26 / (2 * Math.PI));
         ctx.save(); ctx.strokeStyle = rgba(G.pin, 0.75); ctx.lineWidth = 1.2;
@@ -1123,7 +1647,7 @@ export class Globe {
       }
       // 3) атласный слой: названия своих стран (гаснут в «Планах» вместе со странами)
       if (aMine > 0) ctx.globalAlpha = aMine;
-      if (aMine > 0 && this.countryLabels && R > 450 && R < 2600) {
+      if (aMine > 0 && this.countryLabels && R > 450 && R < 2600 && !(G.scheme.pass && !this.textured && this.detail)) {   // pD: в «Паспорте» страны подписывает атлас (geo10)
         ctx.font = font(600, 15, 'serif');
         for (const cl of this.countryLabels) {
           const w = R * Math.sin(cl.rad) * 2;
@@ -1152,26 +1676,86 @@ export class Globe {
         }
       }
       // 4) подписи городов по ступеням
-      if (R >= 500) {
+      if (PRE) {   // pF: подписи по заранее найденным местам (точки и кластеры «Город +N»)
+        this._labNames = new Set();
+        for (const [it, v] of pre) {
+          if (!v || hit(v.o)) continue;
+          boxes.push(v.o);
+          let lt = FRL;
+          if (FRL) { const ll = this.invert((v.o[0] + v.o[2]) / 2, v.o[1] + 8), u = ll ? this.landAt(ll[0], ll[1]) : null, su = this.styles.get(u); lt = su === 'visited' || su === 'lived'; }
+          label(v.text, v.o[4], v.o[1] + 8, G.label, font(700, 13), 3.5, lt);
+          this._labNames.add(it.n > 1 ? (it.members[0].label || '') : v.text);
+          if (it.n > 1) for (const m of it.members) if (m.label) this._labNames.add(m.label);
+        }
+      } else if (R >= 500) {
         const seen = new Set();   // у пина с миниатюрой две «точки тапа» — подписываем один раз, у пина
         let cand = lab.filter(d => d.pin.label && !seen.has(d.pin) && seen.add(d.pin));
+        this._labNames = new Set();
         cand.sort((a, b) => (b.pin.prio || 0) - (a.pin.prio || 0) || (b.pin.photo ? 1 : 0) - (a.pin.photo ? 1 : 0));
-        if (R < 1400) cand = cand.filter(d => d.pin.prio > 0 || d.pin.photo).slice(0, 12);
-        ctx.font = font(500, 12);
+        if (R < 1400 && !(PSL && R >= 500)) cand = cand.filter(d => d.pin.prio > 0 || d.pin.photo).slice(0, 12);   // pE: «Паспорт» — с k≈6 подписываем все свои точки
+        ctx.font = font(700, 13);
         for (const d of cand) {
+          if (this.hideLabel && d.pin.label === this.hideLabel) continue;   // pE: имя уже в карточке места
+          // pE: город у самой капли другой страны (Ватикан у Рима) — без подписи, иначе он «подписывает» чужую каплю
+          if (PSL && dropPts.some(q => q.c !== d.pin.country && Math.abs(q.x - d.x) + Math.abs(q.y - d.y) < 16)) continue;
           const tw = ctx.measureText(d.pin.label).width;
           const g = d.pin.photo ? 13 : 9;   // у пина с фото двойное кольцо — подпись чуть дальше
           const opts = [[d.x + g, d.y - 8, d.x + g + 2 + tw, d.y + 8, d.x + g], [d.x - g - 2 - tw, d.y - 8, d.x - g, d.y + 8, d.x - g - tw], [d.x - tw / 2, d.y + g - 2, d.x + tw / 2, d.y + g + 14, d.x - tw / 2]];
-          const o = opts.find(o => o[0] >= 4 && o[2] <= this.w - 4 && !hit(o) && !blocked(o)); if (!o) continue;
+          // pE: у каждой своей точки — имя: ещё четыре места (над точкой и по диагоналям)
+          if (PSL) opts.push([d.x - tw / 2, d.y - g - 16, d.x + tw / 2, d.y - g + 2, d.x - tw / 2], [d.x + g - 2, d.y - 20, d.x + g + tw, d.y - 4, d.x + g - 1], [d.x - g - tw, d.y - 20, d.x - g + 2, d.y - 4, d.x - g - tw + 1], [d.x + g - 2, d.y + 4, d.x + g + tw, d.y + 20, d.x + g - 1], [d.x - g - tw, d.y + 4, d.x - g + 2, d.y + 20, d.x - g - tw + 1]);
+          const o = opts.find(o => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !hit(o) && !blocked(o)); if (!o) continue;
           boxes.push(o);
-          label(d.pin.label, o[4], o[1] + 8, G.label, font(600, 12), 3.5);
+          let lt = FRL;
+          if (FRL) { const ll = this.invert(o[4] + (o[2] - o[0]) / 2, o[1] + 8), u = ll ? this.landAt(ll[0], ll[1]) : null, su = this.styles.get(u); lt = su === 'visited' || su === 'lived'; }
+          label(d.pin.label, o[4], o[1] + 8, G.label, font(700, 13), 3.5, lt);
+          this._labNames.add(d.pin.label);
         }
       }
       ctx.globalAlpha = 1;
     }
-    this._drawnPins = drawn;
+    if (this.fan && !this._fanSeen) this.fan = null;   // v233: стопка разошлась (приближение) — веер закрыт
+    this._fanSeen = false;
+    this._drawnPins = drawn; this._boxes = boxes;
   }
 
+  // pE: страна, на чьей территории стоит точка (контуры 1:50m; кэш по координатам)
+  // по контурам кадра «как у ООН» (1:10m, geo10), пока они есть; запоминается только найденное по 1:10m
+  landAt(lon, lat) {   // страна под точкой по контурам кадра, без кэша и без поиска рядом
+    const src = this._srcCur; if (!src) return null; let bb = null, ba = Infinity;
+    for (const [id, rings] of src) for (const r of rings) {
+      const b = r.bbox, L = r.wrap && lon < 0 ? lon + 360 : lon;
+      if (L < b[0] || L > b[2] || lat < b[1] || lat > b[3]) continue;
+      if (pointInRing(L, lat, r.flat) && r.area < ba) { bb = id; ba = r.area; }
+    }
+    return bb;
+  }
+  terrOf(pin) { return pin.lon == null ? null : this.terrAt(pin.lon, pin.lat); }
+  terrAt(lon, lat) {
+    const m = this._terr || (this._terr = new Map()), k = lon.toFixed(3) + ',' + lat.toFixed(3);
+    if (m.has(k)) return m.get(k);
+    const src = this._srcCur, fine = !!(src && this._srcFine);
+    let best = null, bestArea = Infinity;
+    const at = (lo, la) => { let bb = null, ba = Infinity; for (const [id, rings] of src) for (const r of rings) {
+      const b = r.bbox, L = r.wrap && lo < 0 ? lo + 360 : lo;
+      if (L < b[0] || L > b[2] || la < b[1] || la > b[3]) continue;
+      if (pointInRing(L, la, r.flat) && r.area < ba) { bb = id; ba = r.area; }
+    } return bb; };
+    if (fine) {
+      best = at(lon, lat);
+      // точка города у самой воды (Севастополь, Венеция) — берём сушу в 4–8 км вокруг
+      for (const d of best ? [] : [0.05, 0.1]) { const cnt = new Map(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const q = at(lon + a * d, lat + b * d); if (q) cnt.set(q, (cnt.get(q) || 0) + 1); }
+        if (cnt.size) { best = [...cnt].sort((a, b) => b[1] - a[1])[0][0]; break; } }
+    }
+    else best = this.countryAt(lon, lat);
+    // спорные земли «как у ООН» (Крым) лежат поверх стран отдельной сушей без хозяина — точка на них не «своя»
+    const fc = fine && this.detail.frameCells(this);
+    if (fc) for (const cell of fc.cells) for (const r of [...cell.land, ...cell.isl]) {
+      const b = r.bbox; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;
+      if (pointInRing(lon, lat, r.flat)) { best = 'disputed'; break; }
+    }
+    if (fine && fc) m.set(k, best);
+    return best;
+  }
   // v78: радиус дома — на ~2 px больше малого кластера (9 + кольцо 2): кружки «Пути» уступают ему место. v96: и на «Странах»/«Планах»
   homeR() { return 9 * (G.homeK || 1); }   // v122: маленький дом (×0,8) — и место под ним меньше
   // v104/v105: ход проявления пина на заставке, 0…1. pinIntro = { t, lands: [{ lon, lat, t, hub, country }], dur, R, tail }.

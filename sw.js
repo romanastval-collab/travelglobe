@@ -2,8 +2,8 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v235';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
+const VERSION = 'world-v236';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
   'icons/apple-touch-icon-11.png', 'icons/apple-touch-icon-11-globe.png', 'icons/apple-touch-icon-11-globe-light.png'];
@@ -31,6 +31,10 @@ const isMedia = (p) => [...MEDIA_SHELL, ...MEDIA_LAZY].some(u => p.endsWith('/' 
 // Новый кэш world-flags-2: старый (img/flags, img/flags-1x1) удаляется при активации; докачка — как раньше, после активации
 // и по сигналу 'flags', по 8 файлов, установку не задерживает
 const FLAGS = 'world-flags-2';
+// v236: данные нового глобуса (pO) — поля img/fv, рельеф мест img/pk, высоты img/hl2.webp, контуры data/geo — ~9 МБ.
+// При установке НЕ качаются: свой постоянный кэш, кладутся при первом обращении (по мере приближения). Поменялись — поднять GLOBE
+const GLOBE = 'world-globe-1';
+const isGlobe = (p) => /\/(img\/(fv|pk)\/[^/]+|img\/hl2\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
 const FLAG_RASTER = new Set('ad af as aw bm bn bo br bt bz dm do ec eg es fj fk gs gt hr ht im io ir je kh ky kz li lk md me mp mt mx ni om pn pt py rs sa sm sv sx tc tm va vg vi xk zw'.split(' '));
 const FLAG_CODES = 'ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' ');
 const FLAG_FILES = FLAG_CODES.flatMap(k => ['4x3', '1x1'].map(d => `img/flags-svg/${d}/${k}.${FLAG_RASTER.has(k) ? 'webp' : 'svg'}`));
@@ -77,7 +81,7 @@ self.addEventListener('install', e => {
   ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== MEDIA && k !== FLAGS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== MEDIA && k !== FLAGS && k !== GLOBE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
   cacheFlags();   // v197: не ждём — активация не задерживается; гарантию даёт сигнал 'flags' от приложения
 });
 self.addEventListener('message', e => {
@@ -94,6 +98,10 @@ self.addEventListener('fetch', e => {
   }
   if (isFlag(url.pathname)) {
     e.respondWith(caches.open(FLAGS).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
+    return;
+  }
+  if (isGlobe(url.pathname)) {
+    e.respondWith(caches.open(GLOBE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
   if (isMedia(url.pathname)) {

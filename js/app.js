@@ -1,7 +1,8 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
+import { PASS, setPassOwn, applyPass } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -11,10 +12,16 @@ import {
 } from './store.js';
 import { passportCard, countryCard, cityCard, tipsCard, freeCanvas, yearCard } from './cards.js';
 import { Earth } from './earth.js';
+import { Detail } from './geo10.js';   // вариант Б: детали при приближении для всех трёх глобусов
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
+// r4/art: эксперименты арт-директора (?art=lay,xf,pal  xfdur=мс)
+const ARTQ = new URLSearchParams(location.search), ARTS = (ARTQ.get('art') || '').split(',');
+const ARTX = { lay: true, xf: !ARTS.includes('noxf'), pal: true, fix: !ARTS.includes('nofix'), r: +(ARTQ.get('ar') || 0.58), cy: +(ARTQ.get('acy') || 0.53), xfd: +(ARTQ.get('xfdur') || 220) };   // pG: всё из r4/art включено
+window._artx = ARTX;
+const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '235';
+const VERSION = '236';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -253,13 +260,17 @@ async function boot() {
   { const c0 = introHub() || NO_HUB;
     globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) }); }
   globe.lo = prepareRings(lo);
+  applyPass();
+  globe.detail = new Detail();
+  globe.detail.onload = () => { globe.dirty = true; };
   store.opts.countryAt = (lon, lat) => globe.countryAt(((lon + 540) % 360) - 180, Math.max(-89.9, Math.min(89.9, lat)));   // v158
   // v221: дуги, пины и флажки гаснут на время полёта «флаг → страница страны» и обратно (MK, marksStep): между 0 и 1 они рисуются
   // на отдельном слое и кладутся с прозрачностью (свои globalAlpha пинов не ломаются), при 0 — не рисуются вовсе
   const pins0 = globe.drawPins.bind(globe);
   globe.drawArcs = (ctx) => { const c = marksBegin(ctx); if (c) { drawWishArcs(c); drawPathRoutes(c); } };   // v65: + маршруты «Пути»
-  globe.drawPins = (ctx) => { if (MK.ctx) pins0(MK.ctx); else globe._drawnPins = []; };
-  globe.drawOver = (ctx) => { if (MK.ctx) drawPathFlags(MK.ctx); marksEnd(ctx); };   // v118: флаги года «Пути» — поверх пинов
+  // pN: раскладка «вхолостую» (globe._dry, до рек и дуг) — тот же расчёт пинов в переданный пустой контекст; пины скрыты (MK.a ≈ 0) — пусто
+  globe.drawPins = (ctx) => { if (globe._dry) { if (MK.a > 0.004) pins0(ctx); else globe._drawnPins = []; return; } if (MK.ctx) pins0(MK.ctx); else globe._drawnPins = []; };
+  globe.drawOver = (ctx) => { if (MK.ctx) drawPathFlags(MK.ctx); marksEnd(ctx); drawPlaceCard(ctx); if (PC.open) pcDot(); };   // pD: + карточка места вблизи   // v118: флаги года «Пути» — поверх пинов
   setupEarth();
   setupSheet();
   layout();
@@ -276,6 +287,7 @@ async function boot() {
   window.worldUp?.();   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
   try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
+  setupLoopSleep();
   requestAnimationFrame(loop);
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
   const introP = runIntro().catch(() => {});
@@ -299,6 +311,13 @@ async function boot() {
   $('#btn-map').setAttribute('aria-label', 'Вид глобуса');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
+  // pO (V51): быстрые перелёты; полёт — тот же flyTo (плавный, k по пути — по кадру анимации, не по жесту)
+  const quick = (fn) => () => { if (!globe || introRunning) return; ui.touched = true; spinA = 0; fn(); };
+  const allGlobe = () => flyTo(50, 33, 1, 1450);
+  const qa = $('#summit'), qe = $('#peak2'), qd = $('#dateline');
+  if (qa) qa.onclick = quick(() => { const t = qa.textContent; if (t.startsWith('Альпы')) flyTo(8.2, 46.2, 14, 1450); else if (t.startsWith('Маттерхорн')) flyTo(7.658, 45.976, 70, 1200); else if (t.startsWith('Вершина')) flyTo(7.658, 45.976, 150, 940); else allGlobe(); });
+  if (qe) qe.onclick = quick(() => { const t = qe.textContent; if (t.startsWith('Эверест')) flyTo(86.925, 27.988, 40, 1550); else if (t.startsWith('Вершина')) flyTo(86.925, 27.988, 150, 940); else allGlobe(); });
+  if (qd) qd.onclick = quick(() => { if (qd.textContent.startsWith('Весь')) allGlobe(); else flyTo(179.99, 66.8, 24, 1550); });
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); pathRedraw?.(); clearTimeout(pgResize.tm); pgResize.tm = setTimeout(pgResize, 150); });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
@@ -541,7 +560,9 @@ async function runIntro() {
   let vx = 3 * Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = 3 * Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
   for (const l of lands) if (!l.hub) { const b = toVec(l.lon, l.lat); vx += b[0] * 0.5; vy += b[1] * 0.5; }
   const endLon = Math.atan2(vy, vx) * 180 / Math.PI;
-  const finalLat = Math.max(-35, Math.min(45, home.lat - 10));
+  // pG (арт 4.1, п.8): камера смотрит в центр поездок — широта = средняя по дому (×3) и городам, в пределах 25…42°
+  let sLat = 3 * home.lat, sN = 3; for (const l of lands) if (!l.hub) { sLat += l.lat * 0.5; sN += 0.5; }
+  const finalLat = passMode() ? 33 : Math.max(-35, Math.min(45, home.lat - 10));   // pI (ревьюер): ≈35° с. ш. — Европа, Африка, Индия; Россия уходит за верхний край
   introRunning = true;
   const wm = $('.wm', sp);
   const day = introDay(wm);
@@ -662,14 +683,14 @@ async function runIntro() {
 // ————————————————————————————————— фото-Земля (WebGL) и режимы карты
 let earthReady = Promise.resolve();
 let earth = null, earthErr = '';
-const MAP_MODES = { night: 'День и ночь', day: 'Спутник', scheme: 'Схема' };
+const MAP_MODES = { night: 'День и ночь', day: 'Спутник', scheme: 'Паспорт' };   // вариант В: «Схема» — шар паспорта
 function setupEarth() {
-  let mode = 'day';
-  try { mode = localStorage.getItem('world-map') || 'day'; } catch { }
+  let mode = 'scheme';   // вариант В: главный глобус — нарисованный шар паспорта
+  try { mode = localStorage.getItem('world-map') || 'scheme'; } catch { }
   try { earth = new Earth($('#earth')); } catch (e) { console.warn('webgl', e); earthErr = String(e && e.message || e).slice(0, 120); earth = null; }
   if (!earth || !earth.ok) { earth = null; mode = 'scheme'; }
   if (earth) earth.onchange = onEarthChange;
-  globe.beforeRender = (g) => { if (earth) { earth.draw(g); g.textured = earth.active ? earth.drawMode : false; } };
+  globe.beforeRender = (g) => { applyPass(); if (earth) { earth.draw(g); g.textured = earth.active ? earth.drawMode : false; } pickPlaceCard(); };   // pE: карточка места выбирается до пинов — её город не подписывается дважды
   setMapMode(mode, false);
   // v121: «День и ночь» — терминатор сдвигается на ¼° в минуту: раз в минуту один кадр (глобус стоит — больше не рисуем)
   setInterval(() => { if (earth && earth.mode === 'night' && !document.hidden) globe.dirty = true; }, 60000);
@@ -779,7 +800,7 @@ function shapeIcon(k) {
 // цвета независимо»). Сверху вниз: три карточки-глобуса (выбранная залита акцентом) · Дом (8) · Маршруты (переключатель + 8) ·
 // Пины (формы + светлые + 8) — каждый блок одной карточкой · «Сбросить» (дом, маршруты, пины, форма; не акцент).
 // превью — готовые глобусы (img/prev-*.webp, 240 px): ортографическая проекция тех же текстур, Европа и Африка
-const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Схема', 'img/prev-scheme.webp']];
+const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Паспорт', 'img/prev-scheme.webp']];
 // v125: в светлой теме — светлые шары «Голубого мрамора» (снято в лаборатории на 16:30 UTC; ночь на превью статичная)
 const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe() ? `img/prev-d${darkSky}-${k}.webp` : img;
 function lookContent() {
@@ -802,7 +823,10 @@ function lookContent() {
   const link = h('button', { type: 'button', class: 'lk-link', 'data-k': 'to-style', 'aria-label': 'Цвета и пины — открыть «Оформление»',
     onclick: () => { haptic(); setLookKind('style'); } },
     h('span', { class: 'lk-link-t' }, 'Цвета и пины'), h('span', { class: 'lk-link-v' }, 'Оформление'), h('span', { class: 'chev', html: svg.chev }));
-  return [maps, routes, link];
+  // вариант В: свои страны на шаре паспорта — акцентом (как в паспорте) или инеем «Был» #EAF1FA
+  const own = curMap === 'scheme' ? h('div', { class: 'lk-blk lk-own' }, lkHead('Свои страны', PASS.own === 'frost' ? 'Иней «Был»' : 'Цветом акцента, как в паспорте'),
+    lkSeg('Свои страны', 'own', [['accent', 'Акцент'], ['frost', 'Иней']], PASS.own, (k) => { setPassOwn(k); globe.dirty = true; refreshLook(); })) : null;
+  return [maps, own, routes, link].filter(Boolean);
 }
 // v131 (совет, «гибрид А3»): «Оформление» — шторка поверх живого глобуса: тема, акцент, цвет маршрутов, пины (форма, размер, цвет),
 // «Сбросить». Блоки — те же, что были в «Виде глобуса» (v123–v129): между блоками 16, плитки через 10, строки через 12
@@ -1287,6 +1311,18 @@ const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice
 // v234 «Шёлк»: подложка T.silk.under (#050813 63 %), цветная линия w (color — градиент silkGrad или цвет), светлая середина
 // T.silk.core белым 88 %; подложка и середина растут вместе с w (горячая дуга). Без shadowBlur
 function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 } = {}) {
+  if (!dash && passMode()) {   // pE: «Паспорт» — дуга как в карточке: тёмная подложка, ореол акцента, яркая линия, светлое ядро
+    const fr = xy.map(p => [p[0], p[1], !p[2]]);
+    // pI (ревьюер п.3): 1 px, градиент вдоль дуги — у города белая 0,7, к дому #9B6BFF 0,25, последние 15 % у дома гаснут (без «паука»)
+    const a0 = fr[0], a1 = fr[fr.length - 1];
+    if (!a0 || !a1 || (Math.abs(a1[0] - a0[0]) + Math.abs(a1[1] - a0[1]) < 1)) return;
+    const lg = ctx.createLinearGradient(a0[0], a0[1], a1[0], a1[1]);
+    lg.addColorStop(0, 'rgba(155,107,255,0)'); lg.addColorStop(0.15, 'rgba(155,107,255,0.25)'); lg.addColorStop(0.6, 'rgba(205,185,255,0.45)'); lg.addColorStop(1, 'rgba(255,255,255,0.7)');
+    ctx.strokeStyle = lg;
+    ctx.globalAlpha = alpha * 0.22; ctx.lineWidth = 3; strokePts(ctx, fr);
+    ctx.globalAlpha = alpha; ctx.lineWidth = 1; strokePts(ctx, fr);
+    return;
+  }
   if (dash) ctx.setLineDash(Array.isArray(dash) ? dash : [6, 5]);   // v79: переезд между домами — пунктир
   // v127 (Роман: «ужасно отображаются маршруты»): часть дуги за шаром и точка конца за шаром больше не рисуются —
   // сквозь глобус просвечивал веер дуг на обратной стороне. Видно только то, что над видимой стороной шара
@@ -1477,9 +1513,13 @@ function drawPathRoutes(ctx) {
   // d177: часы заставки для дуг (PR.intro): live — t ставит runIntro; после заставки идут дальше, пока не догорят «горячие» концы
   const IP = PR.intro, T = IP ? (IP.live ? IP.t : IP.t + (now - IP.tEnd) * IP.sp) : null;
   if (IP && !IP.live && T > IP.last + ROUTE_HOT) PR.intro = null;
-  let list = [...PR.map.values()], fadeA = 1;
+  // pD: на шаре «Паспорт» дуги гаснут при приближении (k 2,2 → 7: 100 % → 10 %) — вблизи не перечёркивают карту
+  // pE (ревью): k 1,6 → 3 — до 40 %, к k 10 — до нуля (вблизи дуги не перечёркивают карту вовсе)
+  const kk = globe.k, zA = passMode() ? (kk <= 1.4 ? 1 : Math.max(0, 1 - (kk - 1.4) / 1.8) ** 1.5) : 1;   // pG (п.7): гаснут при приближении — к k 3,2 нет   // pF: к k 3 — 25 %
+  if (zA <= 0.01) return;
+  let list = [...PR.map.values()], fadeA = zA;
   if (!list.length && PR.fade) {
-    fadeA = 1 - (now - PR.fade.t0) / ROUTE_FADE;
+    fadeA = zA * (1 - (now - PR.fade.t0) / ROUTE_FADE);
     if (fadeA <= 0) { PR.fade = null; return; }
     list = PR.fade.list;
   }
@@ -1515,6 +1555,16 @@ function drawPathRoutes(ctx) {
       ctx.globalAlpha = fadeA; ctx.lineWidth = 2.4; ctx.strokeStyle = TH.globe.routeCore; strokePts(ctx, tail);
       const hd = xy[xy.length - 1]; if (!hd[2]) heads.push(hd);
     } else if (hot > 0) { const hd = xy[xy.length - 1]; if (!hd[2]) heads.push([hd[0], hd[1], hot]); }
+  }
+  // pE: узел дуг у дома — кольцо-хаб, как на карточке паспорта (под флагом страны, видно кольцом вокруг)
+  const hm = store.data.home;
+  if (passMode() && hm && Number.isFinite(hm.lat) && fadeA > 0.05) {
+    const q = globe.project(hm.lon, hm.lat);
+    if (q.visible && q.z > 0.1) {
+      ctx.globalAlpha = fadeA; ctx.beginPath(); ctx.arc(q.x, q.y, 17, 0, 7); ctx.fillStyle = 'rgba(6,10,24,0.55)'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = TH.pathRoute.color; ctx.stroke();
+      ctx.beginPath(); ctx.arc(q.x, q.y, 15.2, 0, 7); ctx.lineWidth = 1.2; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+    }
   }
   for (const [x, y, k] of heads) {
     const a = fadeA * (typeof k === 'number' ? k : 1), gr = ctx.createRadialGradient(x, y, 0, x, y, 11);
@@ -1586,6 +1636,9 @@ function capitalCity(c, cp) {
 }
 function syncGlobe() {
   globe.styles = new Map(store.all.map(c => [c.id, globeStatus(c)]).filter(e => e[1]));
+  globe.isoOf = (id) => { const k = store.byId && store.byId.get(id); return k ? k.iso2 : null; };   // pJ: маска «своё» для шейдера полей
+  // pE (ревью): на странице страны в «Паспорте» соседние свои страны гаснут до 25 % — герой страницы один
+  if (passMode() && ui.selected) for (const [id, st] of globe.styles) if (id !== ui.selected && (st === 'visited' || st === 'lived')) globe.styles.set(id, 'dim');
   // первое фото города — миниатюра над пином при приближении (один проход по фото, а не поиск на каждый город)
   const firstPhoto = new Map();
   for (const p of photos.cache) { const k = p.country + '\u0001' + p.city, q = firstPhoto.get(k); if (!q || (p.added || 0) < (q.added || 0)) firstPhoto.set(k, p); }
@@ -1732,7 +1785,19 @@ function drawMask() {
   globe.dirty = true;
 }
 
-let anim = null, inertia = null, spin = null, lastT = 0;
+let anim = null, inertia = null, spin = null, lastT = 0, zin = null;   // pG: zin — инерция щипка (скорость log k в мс)
+// эксперимент Б — смена уровня детализации без «щелчка»: последний кадр движения кладём поверх и гасим за 220 мс (ease-out),
+// новый (подробный) кадр проступает под ним. Касание сразу убирает слой (прерываемо)
+function xfadeSnap() {
+  const cv = globe.canvas; if (!cv || !cv.width) return;
+  let o = document.getElementById('xfade');
+  if (!o) { o = document.createElement('canvas'); o.id = 'xfade'; o.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;opacity:0'; cv.after(o);
+    cv.addEventListener('pointerdown', () => { o.style.transition = 'none'; o.style.opacity = '0'; }); }
+  o.width = cv.width; o.height = cv.height; o.style.width = cv.style.width || cv.clientWidth + 'px'; o.style.height = cv.style.height || cv.clientHeight + 'px';
+  o.getContext('2d').drawImage(cv, 0, 0);
+  o.style.transition = 'none'; o.style.opacity = '1'; void o.offsetWidth;
+  o.style.transition = `opacity ${ARTX.xfd}ms cubic-bezier(0.23, 1, 0.32, 1)`; o.style.opacity = '0';
+}
 // v219: центр шара, сдвинутый к кадру карты страницы страны, и отрезки полёта «шар ↔ карта» (см. pgFlyIn)
 let gOff = null;
 // v221 (разбор d1): поворот ведёт, зум догоняет — страна не «проскакивает» мимо (у Армении не видно Аравии, см. pgStep);
@@ -1812,9 +1877,16 @@ function loop(t) {
     if (p >= 1) { anim = null; globe.interacting = false; }
   } else if (inertia) {
     globe.lon0 -= inertia.vx * dt; globe.lat0 = clampLat(globe.lat0 + inertia.vy * dt);
-    inertia.vx *= Math.pow(0.94, dt / 16); inertia.vy *= Math.pow(0.94, dt / 16);
+    const dk = rm() ? 0 : globe.k < 2 ? 0.965 : 0.95;   // pG (арт 2.3): шар — тяжёлый предмет (τ ≈ 450 мс), карта летит меньше
+    inertia.vx *= Math.pow(dk, dt / 16); inertia.vy *= Math.pow(dk, dt / 16);
     globe.dirty = true;
     if (Math.abs(inertia.vx) + Math.abs(inertia.vy) < 0.0005) { inertia = null; globe.interacting = false; }
+  } else if (zin) {   // pG (арт 2.3): щипок «досматывает», как в Apple Maps — log k с затуханием 0,90 / 16 мс, у предела останавливается
+    const KZ = Math.max(maxK(), globe.k);   // pM (ревью pL: инерция резала k до предела места скачком): не ниже текущего k — дальше ведёт пружина предела
+    const k1 = Math.max(minK(), Math.min(KZ, globe.k * Math.exp(zin.v * dt)));
+    if (zin.x != null) { const a0 = globe.invert(zin.x, zin.y); globe.k = k1; const a1 = globe.invert(zin.x, zin.y); if (a0 && a1) { globe.lon0 += norm180(a0[0] - a1[0]); globe.lat0 = clampLat(globe.lat0 + a0[1] - a1[1]); } } else globe.k = k1;
+    zin.v *= Math.pow(0.90, dt / 16); globe.dirty = true;
+    if (Math.abs(zin.v) < 0.00015 || k1 === KZ || k1 === minK()) { zin = null; globe.interacting = false; }
   } else if (GA ? spinA > 0 : autoSpin()) {
     globe.lon0 -= 0.0012 * dt * (GA ? spinA : 1);   // медленное вращение до первого касания
     globe.dirty = true;
@@ -1824,10 +1896,24 @@ function loop(t) {
   if (pathFlagsBusy) globe.dirty = true;   // v118: флаг года вырастает
   if (sheet.animating) stepSheet(t);
   marksStep(dt);   // v221: дуги и пины гаснут на время полёта «флаг ↔ страница»
+  // pM (ревью pL, п.1: рывок 87 → 30 у края блоков ≈1 км): k выше предела места (сдвиг за край блоков, щипок со сдвигом) плавно
+  // ведётся к пределу — экспонента по log k, τ ≈ 160 мс, шаг не больше ×1,12 за кадр (80 → 24 на 60 Гц ≈ 0,5 с), центр экрана на месте;
+  // во время щипка и полёта — нет; pN: и пока хоть один палец на экране — спуск после отпускания (pinchLive)
+  limGlide = false;
+  if (!anim && !zin && !pinchLive()) {
+    const L = maxK();
+    if (globe.k > L * 1.002) {
+      limGlide = true;
+      const lk = Math.log(globe.k) - Math.log(L), st = Math.min(0.12, lk * (1 - Math.exp(-Math.min(dt, 50) / 160)));   // шаг ≤ ×1,12 за кадр
+      globe.k = rm() ? L : Math.exp(Math.log(globe.k) - Math.max(st, Math.min(lk, 0.004)));
+      if (globe.k < L * 1.002) globe.k = L;
+      globe.dirty = true;
+    }
+  }
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
-  const moving = introRunning || !!spin || !!anim || !!inertia || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0;
+  const moving = limGlide || introRunning || !!spin || !!anim || !!inertia || !!zin || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0;
   if (moving) { globe.moving = true; loop.still = 0; }
-  else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { globe.moving = false; globe.dirty = true; } }
+  else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { if (ARTX.xf) xfadeSnap(); globe.moving = false; globe.dirty = true; } }
   updateChrome();
   if (aim) aimFrame();
   // v60: загорание страны после добавления — когда полёт закончился (motion.md п.5)
@@ -1838,8 +1924,25 @@ function loop(t) {
   }
   // v60: самовращение (единственное движение) — кадр не чаще ~30 в секунду: сдвиг за кадр меньше пикселя, на глаз так же плавно
   const onlyAuto = (autoSpin() || spinA > 0) && !spin && !anim && !inertia && !sheet.animating && !sheet.dragging && !globe.interacting && !globe.ignite && !globe.pinsWave && !globe._plansAnim;
+  globe.spinOnly = onlyAuto || !!(anim && anim.calm);   // pI: полёт камеры к карточке места рисуется полным проходом   // pH: самовращение до касания — полный рельеф и фаска (первый кадр «вау»), упрощение только под пальцем и в инерции
   if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) { globe.render(); loop.drawn = t; }
+  // r12-02: в покое цикл кадров спит (раньше вызывался 60 раз/с и будил процессор). Будят: globe.dirty = true, касание, таймер-сторож
+  if (!globe.dirty && !moving && !loopBusy() && !(pathRoutes.busy && t < pathRoutes.busy)) { loop.sleeping = true; loop.n0 = 0; return; }
   requestAnimationFrame(loop);
+}
+let limGlide = false, pinchLive = () => false;
+let cvTap = null;
+const ghostClick = (e) => !!(cvTap && performance.now() - cvTap.t < 450 && Math.hypot(e.clientX - cvTap.x, e.clientY - cvTap.y) < 30);
+// pM: click того же касания, попавший не в шар (страница или шторка успели появиться под пальцем), — гасится
+addEventListener('click', (e) => { if (ghostClick(e) && !(e.target && e.target.id === 'globe')) { e.preventDefault(); e.stopPropagation(); } }, true);
+const loopBusy = () => !!(limGlide || (ARTX.fix && globe.moving) || zin || anim || spin || inertia || aim || introRunning || sheet.animating || sheet.dragging || pgJobs.length || pendingIgnite || pendingDrop || pathFlagsBusy || (MK.a > 0.004 && MK.a < 0.996));
+function wakeLoop() { if (loop.sleeping) { loop.sleeping = false; lastT = 0; requestAnimationFrame(loop); } }
+function setupLoopSleep() {
+  let d = globe.dirty;
+  Object.defineProperty(globe, 'dirty', { get: () => d, set: (v) => { d = v; if (v) wakeLoop(); }, configurable: true });
+  for (const ev of ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'keydown', 'resize', 'visibilitychange', 'transitionend'])
+    addEventListener(ev, wakeLoop, { capture: true, passive: true });
+  setInterval(() => { if (loop.sleeping && loopBusy()) wakeLoop(); }, 250);
 }
 // v60 (motion.md п.5): страна, добавленная пользователем, загорается на глобусе, когда камера долетела до неё
 let pendingIgnite = null;
@@ -1865,8 +1968,9 @@ function autoSpin() {
 const clampLat = (v) => Math.max(-80, Math.min(80, v));
 const norm180 = (v) => ((v + 540) % 360) - 180;
 
-function flyTo(lon, lat, k, dur, ease) {
-  inertia = null;
+function flyTo(lon, lat, k, dur, ease, soft) {
+  // pM: soft — не ниже текущего k (конец щипка за пределом): остаток до предела места ведёт пружина, без скачка
+  inertia = null; k = soft ? Math.min(k, Math.max(maxKAt(lon, lat), globe.k)) : Math.min(maxKAt(lon, lat), k);
   const dlon = norm180(lon - globe.lon0);
   const far = angularDistance(globe.lon0, globe.lat0, lon, lat);
   // «нырок»: в середине пути карта отдаляется так, чтобы обе точки были на экране (Япония → Португалия — целая Земля),
@@ -1980,14 +2084,17 @@ function flyOverview() {
     const fit = globe.fitFor([], cs.flatMap(c => c.cities));
     if (fit) { lon = fit.lon; lat = fit.lat; }
   }
-  flyTo(lon, Math.max(-35, Math.min(45, lat)), ui.tab === 'plans' && !pathState ? (syncPlans.k = plansK()) : 1);   // v93: обзор «Планов» — крупнее
+  flyTo(lon, passMode() ? 33 : Math.max(-35, Math.min(45, lat)), ui.tab === 'plans' && !pathState ? (syncPlans.k = plansK()) : 1);   // v93: обзор «Планов» — крупнее
 }
 
 // ————————————————————————————————— жесты на глобусе
 function setupGestures() {
+  // pJ (мерцание на iPhone): Safari сам пытается масштабировать страницу щипком (gesturestart/change) — запрещаем
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   const cv = $('#globe');
   const pts = new Map();
   let start = null, pinch = null, moved = false, last = null, samples = [];
+  pinchLive = () => !!pinch || pts.size > 0;   // pN (ревью pM): пальцы на экране (щипок или сдвиг) — предел не спускается, точка под пальцем держится
   // v43: долгое нажатие (~500 мс) — «Точка на карте» прямо здесь: лёгкая вибрация и прицел в этой точке
   let lp = 0, lpFired = false;
   const lpCancel = () => { clearTimeout(lp); lp = 0; };
@@ -1998,8 +2105,8 @@ function setupGestures() {
   const DT = 280, DR = 28;
   const zoomAt = (x, y, f) => {
     const ll = f > 1 ? globe.invert(x, y) : null;
-    const k = Math.max(minK(), Math.min(90, globe.k * f));
-    if (ll) flyTo(ll[0], ll[1], k, 420); else flyTo(globe.lon0, globe.lat0, k, 380);
+    const k = Math.max(minK(), Math.min(maxK(), globe.k * f));
+    if (ll) flyTo(ll[0], ll[1], k, 245, (t) => 1 - Math.pow(1 - t, 3)); else flyTo(globe.lon0, globe.lat0, k, 245, (t) => 1 - Math.pow(1 - t, 3));   // pJ: 245 мс easeOutCubic (как Codex)
   };
   const tap = (x, y) => {
     const now = performance.now();
@@ -2016,22 +2123,27 @@ function setupGestures() {
     else onTap(x, y);
   };
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('selectstart', (e) => e.preventDefault());   // pN: долгое нажатие (веер стопки) — без выделения и лупы iOS
   cv.addEventListener('pointerdown', (e) => {
     try { cv.setPointerCapture(e.pointerId); } catch { }
     if (e.isPrimary) { pts.clear(); pinch = null; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    ui.touched = true; anim = null; inertia = null; spin = null;
+    ui.touched = true; anim = null; inertia = null; spin = null; zin = null;
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = false; last = { x: e.clientX, y: e.clientY }; samples = []; }
     lpCancel(); lpFired = false;
     if (pts.size === 1 && !aim && !document.querySelector('#modals .modal')) {
       const x0 = e.clientX, y0 = e.clientY;
       // v212 (Роман, п.6): долгое нажатие на карту больше не ставит место (мест в городах нет)
-      void x0; void y0; lp = 0;
+      // pM: долгое нажатие на стопку флагов (380 мс) — веер
+      const sp = globe.pinAt(x0, y0, 14);
+      lp = sp && sp.stack > 0 && !pathState && !(globe.fan && globe.fan.dir > 0) ? setTimeout(() => { lp = 0; if (moved || pts.size !== 1) return; lpFired = true; haptic(); globe.fanOpen(sp.country); }, 380) : 0;
     }
     if (pts.size === 2) {
       lpCancel();
       const [a, b] = [...pts.values()];
-      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: globe.k, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      globe.frame(); pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: globe.k, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, raw: globe.k, hist: [], ok: PC.open };
+      pinch.ll = globe.invert(pinch.mx, pinch.my);   // pJ: точка под пальцами в начале щипка
+      pinch.KM = Math.max(maxK(), globe.k);   // pL: честный предел — по месту в начале щипка, в жесте не меняется (уже приближенное не «прыгает»)
       twoTap = start && performance.now() - start.t < 200 ? { t: performance.now(), d: pinch.d, mx: pinch.mx, my: pinch.my } : null;
       moved = true;
     }
@@ -2043,11 +2155,22 @@ function setupGestures() {
     if (pts.size === 2 && pinch) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
+      // pL (ревью pK: мёртвая зона ~100 мс в начале щипка): карта идёт за пальцами с первого события; тап двумя пальцами — только если
+      // пальцы так и не сдвинулись дальше 12 px (тогда отдаление ×0,5 идёт от почти неизменного k)
       if (twoTap && (Math.abs(d - twoTap.d) > 12 || Math.hypot((a.x + b.x) / 2 - twoTap.mx, (a.y + b.y) / 2 - twoTap.my) > 12)) twoTap = null;
-      if (twoTap) return;   // пальцы стоят — пока это тап двумя пальцами, карту не двигаем
-      globe.k = Math.max(minK(), Math.min(90, pinch.k * d / pinch.d));
+      // pK (ревью pJ: ×4 пальцев давали ×3,2 k): масштаб — от расстояния пальцев в начале щипка (1:1). Накопленные за «защиту от тапа»
+      // 12 px не прыгают в один кадр, а догоняются за ≈0,4 с (поправка lc гаснет экспонентой)
+      if (pinch.lc) { const tn0 = performance.now(); pinch.lc *= Math.max(0.85, Math.exp(-(tn0 - pinch.lt) / 150));   /* при редких событиях — не больше 15 % за событие */ pinch.lt = tn0; if (Math.abs(pinch.lc) < 0.002) pinch.lc = 0; }
+      // pG (арт 2.3, 5): за пределом — резинка k = kMax·(k/kMax)^0,3; за k 18 снизу выглядывает карточка места
+      const raw = pinch.k * d / pinch.d * Math.exp(pinch.lc || 0), KM = pinch.KM || maxK(), mn = minK(); pinch.raw = raw;
+      // pL (ревью pK: резинка ×1,33 и отскок): за пределом — потолок ×1,1 (мягко: наклон у предела как прежде, дальше упор)
+      const rb = (r) => Math.exp(Math.log(1.1) * Math.tanh(Math.log(r) / Math.log(1.1) * 0.3));
+      globe.k = rm() ? Math.max(mn, Math.min(KM, raw)) : raw > KM ? KM * rb(raw / KM) : raw < mn ? mn / rb(mn / raw) : raw;
+      const tn = performance.now(); pinch.hist.push([tn, Math.log(globe.k), (a.x + b.x) / 2, (a.y + b.y) / 2]); while (pinch.hist.length > 2 && tn - pinch.hist[0][0] > 80) pinch.hist.shift();
+      if (PC.open && raw < pinch.k * 0.88) closePlaceCard();   // pI: щипок карточку не открывает
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      rotateBy(mx - pinch.mx, my - pinch.my);
+      // pJ (по образцу Codex Camera.pin): географическая точка под пальцами остаётся под пальцами
+      if (pinch.ll) pinTo(pinch.ll, mx, my); else rotateBy(mx - pinch.mx, my - pinch.my);
       pinch.mx = mx; pinch.my = my;
       globe.interacting = true; globe.dirty = true;
       return;
@@ -2066,16 +2189,18 @@ function setupGestures() {
     pts.delete(e.pointerId);
     lpCancel();
     if (lpFired) { if (!pts.size) { lpFired = false; pinch = null; globe.interacting = false; globe.dirty = true; } return; }   // долгое нажатие уже открыло прицел — не тап
-    if (pts.size === 1) { const p = [...pts.values()][0]; last = { x: p.x, y: p.y }; pinch = null; return; }
+    if (pts.size === 1) { const p = [...pts.values()][0]; last = { x: p.x, y: p.y }; pinchEnd(pinch); pinch = null; return; }
     if (pts.size > 0) return;
+    if (pinch) { pinchEnd(pinch); pinch = null; globe.dirty = true; if (!twoTap) return; }
     pinch = null;
     if (twoTap) {   // оба пальца коснулись и ушли, не двигаясь, быстрее 350 мс — отдалить
       const ok = performance.now() - twoTap.t < 350; twoTap = null;
       if (ok && !aim) { zoomAt(0, 0, 0.5); globe.interacting = false; globe.dirty = true; return; }
     }
-    if (!moved && start && performance.now() - start.t < 500) { tap(e.clientX, e.clientY); globe.interacting = false; globe.dirty = true; return; }
-    const recent = samples.filter(s => performance.now() - s.t < 90);
-    if (recent.length) {
+    if (!moved && start && performance.now() - start.t < 500) { cvTap = { t: performance.now(), x: e.clientX, y: e.clientY }; tap(e.clientX, e.clientY); globe.interacting = false; globe.dirty = true; return; }
+    const recent = samples.filter(s => performance.now() - s.t < 80);   // pG (арт 2.3): 80 мс, не меньше 2 сэмплов; медленнее 0,02°/мс — без инерции
+    const vs = recent.length >= 2 ? (() => { const span = Math.max(16, performance.now() - recent[0].t), f = degPerPx(); return Math.hypot(recent.reduce((a, s) => a + s.dx, 0) / span * f.x, recent.reduce((a, s) => a + s.dy, 0) / span * f.y); })() : 0;
+    if (recent.length >= 2 && vs >= 0.02 && !rm()) {
       const span = Math.max(16, performance.now() - recent[0].t);
       const sx = recent.reduce((a, s) => a + s.dx, 0), sy = recent.reduce((a, s) => a + s.dy, 0);
       const f = degPerPx();
@@ -2087,14 +2212,127 @@ function setupGestures() {
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', (e) => {
     e.preventDefault(); ui.touched = true; anim = null; spin = null;
-    globe.k = Math.max(minK(), Math.min(90, globe.k * Math.exp(-e.deltaY * 0.0015)));
+    globe.k = Math.max(minK(), Math.min(Math.max(maxK(), globe.k), globe.k * Math.exp(-e.deltaY * 0.0015)));
     globe.dirty = true;
   }, { passive: false });
 }
+// pG: конец щипка — за пределом пружина назад (≈350 мс, без отскока) и, если тянули далеко или быстро, карточка места;
+// в пределах — инерция зума из последних 80 мс
+function pinchEnd(P) {
+  if (!P) return;
+  const KM = P.KM || maxK(), mn = minK(), h0 = P.hist[0], h1 = P.hist[P.hist.length - 1];
+  const v = h0 && h1 && h1[0] - h0[0] > 8 ? (h1[1] - h0[1]) / (h1[0] - h0[0]) : 0;
+  if (P.raw > KM * 1.001) {
+    const p = Math.log(P.raw / KM) / Math.log(26 / 18);
+    void p;
+    flyTo(globe.lon0, globe.lat0, KM, rm() ? 1 : 350, null, true); return;
+  }
+  placeCardPeek(0, true);
+  if (P.raw < mn * 0.999) { flyTo(globe.lon0, globe.lat0, mn, rm() ? 1 : 350); return; }
+  if (!rm() && Math.abs(v) > 0.0004) { zin = { v: Math.max(-0.004, Math.min(0.004, v)), x: h1[2], y: h1[3] }; globe.interacting = true; wakeLoop(); }
+}
+// ——— pG (арт 5): карточка места на пределе зума k 18. Дальше карту не приближаем — открываем место: флаг, город, факты, соседи, «Открыть город»
+function pcNearest() {
+  let best = null, bd = 170;
+  for (const c of store.all) {
+    if (c.status === 'wish' || !c.cities) continue;
+    for (const x of c.cities) {
+      if (!Number.isFinite(x.lat)) continue;
+      const q = globe.project(x.lon, x.lat); if (!q.visible) continue;
+      const d = Math.hypot(q.x - globe.cx, q.y - globe.cy) + (x.name === c.name && c.cities.length === 1 ? 24 : 0);
+      if (d < bd) { bd = d; best = { c, x }; }
+    }
+  }
+  return best;
+}
+// pH (ревьюер п.5): камера над карточкой — точка места на 38 % высоты экрана (над карточкой), а не под ней
+function pcCam(best) {
+  if (!best) return null; const q = globe.project(best.x.lon, best.x.lat); if (!q.visible) return null;
+  const sc = KMAX_SCALE(), ll = globe.invert(q.x, q.y + (globe.cy - globe.h * 0.38) * sc);
+  return ll;
+}
+const KMAX_SCALE = () => Math.max(1, globe.k / maxK());
+// точка места поверх затемнения: белая с кольцом #9B6BFF 2 px — DOM над .plc-dim, следует за картой
+function pcDot() {
+  if (!PC.dot) return;
+  if (!PC.open || !PC.best) { PC.dot.style.opacity = '0'; return; }
+  const q = globe.project(PC.best.x.lon, PC.best.x.lat);
+  PC.dot.style.opacity = q.visible ? '1' : '0'; PC.dot.style.transform = `translate(${q.x - 9}px, ${q.y - 9}px)`;
+}
+function pcEnsure() {
+  if (PC.el) return;
+  PC.dim = h('div', { class: 'plc-dim', onclick: () => { if (performance.now() - (PC.t0 || 0) > 450) closePlaceCard(); } });   // pI: «призрачный» клик того же касания, что открыло карточку, её не закрывает
+  PC.el = h('div', { class: 'plc-card', role: 'dialog', 'aria-label': 'Карточка места' });
+  PC.dot = h('div', { class: 'plc-dot', 'aria-hidden': 'true' });
+  document.body.append(PC.dim, PC.dot, PC.el);
+  let y0 = null, dy = 0;
+  PC.el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; PC.el.style.transition = 'none'; });
+  PC.el.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); PC.el.style.transform = `translateY(${dy}px)`; });
+  const up = () => { if (y0 == null) return; y0 = null; if (dy > 60) closePlaceCard(); else { PC.el.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)'; PC.el.style.transform = 'translateY(0)'; } };
+  PC.el.addEventListener('pointerup', up); PC.el.addEventListener('pointercancel', up);
+}
+function pcFill(best) {
+  const { c, x } = best, ts = cityTrips(x), ys = [...new Set(ts.map(t => t.y).filter(Boolean))].sort(), km = homeKm(c, x);
+  // pH: год уже в подзаголовке — вместо плитки «год» плитка «N городов в стране»
+  const nc = c.cities.length;
+  const facts = [[String(nc), plural(nc, 'город', 'города', 'городов') + ' в стране'],
+    [String(Math.max(1, ts.length)), plural(Math.max(1, ts.length), 'поездка', 'поездки', 'поездок')], km ? [km.replace(/\s*км$/, ''), 'км от дома'] : null].filter(Boolean);
+  const near = c.cities.filter(y => y !== x && Number.isFinite(y.lat)).map(y => [y, distanceKm(x, y)]).sort((a, b) => a[1] - b[1]).slice(0, 6).map(([y]) => y);
+  const iso = (c.iso2 || '').toLowerCase();
+  PC.el.replaceChildren(
+    h('div', { class: 'plc-grab' }),
+    h('div', { class: 'plc-head' }, h('span', { class: 'plc-flag' }, iso ? h('img', { src: `img/flags-1x1/${iso}.webp`, alt: '', onerror: (e) => { e.target.replaceWith(document.createTextNode(flag(c.iso2))); } }) : flag(c.iso2)),
+      h('div', null, h('div', { class: 'plc-name' }, x.name), h('div', { class: 'plc-sub' }, [c.name !== x.name ? c.name : null, ys.length ? ys.join(', ') : null].filter(Boolean).join(' · ')))),
+    h('div', { class: 'plc-facts' }, facts.map(([v, l]) => h('div', { class: 'plc-fact' }, h('b', null, v), h('span', null, l)))),
+    near.length ? h('div', { class: 'plc-near' }, h('div', { class: 'plc-nh' }, 'Рядом, ' + c.name),
+      h('div', { class: 'plc-chips' }, near.map(y => h('button', { type: 'button', class: 'plc-chip', onclick: () => { haptic(); PC.best = { c, x: y }; pcFill(PC.best); globe.hideLabel = y.name; const q0 = globe.project(y.lon, y.lat), ll = q0.visible ? globe.invert(q0.x, q0.y + (globe.cy - globe.h * 0.38)) : null; flyTo(ll ? ll[0] : y.lon, ll ? ll[1] : y.lat, maxK(), 700); } }, y.name)))) : null,
+    h('button', { type: 'button', class: 'plc-open', onclick: () => { closePlaceCard(); openCity(c, x); } }, 'Открыть город'));
+}
+function placeCardPeek(raw, done) {
+  if (!passMode() || PC.open) return;
+  const KM = maxK(), p = raw > KM ? Math.min(1, Math.log(raw / KM) / Math.log(26 / 18)) : 0;
+  if (p <= 0) { if (PC.el && PC.peek) { PC.peek = false; PC.el.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)'; PC.el.style.transform = 'translateY(115%)'; PC.dim.style.transition = 'opacity .3s'; PC.dim.style.opacity = '0'; } return; }
+  if (!PC.peek) { PC.best = pcNearest(); if (!PC.best) return; pcEnsure(); pcFill(PC.best); PC.peek = true; }
+  PC.el.style.transition = 'none'; PC.dim.style.transition = 'none';
+  PC.el.style.transform = `translateY(${(1 - p) * 100}%) scale(${0.94 + 0.06 * p})`; PC.dim.style.opacity = String(0.3 * p); PC.dim.style.pointerEvents = 'none';
+}
+function openPlaceCard(best) {
+  best = best || (PC.peek && PC.best) || pcNearest(); if (!best) return;
+  pcEnsure(); if (!PC.peek || PC.best !== best) pcFill(best);
+  PC.best = best; PC.open = true; PC.peek = false; globe.hideLabel = best.x.name; PC.t0 = performance.now();
+  PC.el.style.transition = rm() ? 'none' : 'transform .45s cubic-bezier(.34,1.25,.64,1)'; PC.el.style.transform = 'translateY(0) scale(1)';
+  PC.dim.style.transition = rm() ? 'none' : 'opacity .3s'; PC.dim.style.opacity = '0.3'; PC.dim.style.pointerEvents = 'auto';   // pH: затемнение 0,3
+  document.body.classList.add('pc-on'); haptic(); pcDot();
+}
+function closePlaceCard() {
+  if (!PC.el) return;
+  PC.open = false; PC.peek = false; globe.hideLabel = null; globe.dirty = true; wakeLoop();
+  PC.el.style.transition = rm() ? 'none' : 'transform .3s cubic-bezier(.32,.72,0,1)'; PC.el.style.transform = 'translateY(115%)';
+  PC.dim.style.transition = rm() ? 'none' : 'opacity .3s'; PC.dim.style.opacity = '0'; PC.dim.style.pointerEvents = 'none';
+  document.body.classList.remove('pc-on'); pcDot();
+}
+window._pc = { open: openPlaceCard, close: closePlaceCard };
 const minK = () => 0.7;
+// pD: шар «Паспорт» (вектор NE 1:10m) — предел приближения k = 40 (≈ z 7,4): ближе у атласа нет данных, был бы пустой лист
+function passMode() { return !!(TH.globe.scheme && TH.globe.scheme.pass) && (!earth || earth.mode === 'scheme'); }
+// pL (ревью pK, п.1): честный предел — k 90 там, где есть блоки ≈1 км (Европа, Ближний Восток), иначе k 30 (данные 3,3 км).
+// Предел берётся по точке в центре экрана; щипок, начатый над Европой, не «упирается» на полпути при сдвиге
+// pM (ревью pL, п.7: ступени текселей вне блоков на k30): где блоков ≈1 км нет, честный предел k 24 (данные 3,3 км)
+function maxKAt(lon, lat) { const f = window._fields; if (!f || !f.have2 || !Number.isFinite(lon)) return 90; if (f.peakAt && f.peakAt(lon, lat, 0.8)) return 150; return f.hasL2(lon, lat) ? 90 : 24; }   // pO: в месте с подробным рельефом (1,28°, ≈125 м) — до k 150
+function maxK() { const c = globe && globe.invert ? globe.invert(globe.cx, globe.cy) : null; return c ? maxKAt(c[0], c[1]) : 90; }   // pI (Роман: «почему не даёт приближать»): предел снова k 90, карточка места — по касанию города   // pG (п.9, путь 1 ревьюера): предел «Паспорта» k 18 — дальше карточка места
 function degPerPx() {
   const d = 180 / Math.PI / globe.R;
   return { x: d / Math.max(0.25, Math.cos(globe.lat0 * Math.PI / 180)), y: d };
+}
+// pJ: повернуть шар так, чтобы точка ll [lon, lat] оказалась в (x, y) экрана — 3 шага Ньютона по численному якобиану
+function pinTo(ll, x, y) {
+  const g = globe, P = () => { g.frame(); const p = g.project(ll[0], ll[1]); return [p.x - x, p.y - y]; };
+  for (let i = 0; i < 4; i++) {
+    const e = P(); if (Math.hypot(e[0], e[1]) < 0.3) break; const h = 0.02 / Math.max(1, g.k);
+    g.lon0 += h; const a = P(); g.lon0 -= h; g.lat0 += h; const b = P(); g.lat0 -= h;
+    const J = [[(a[0] - e[0]) / h, (b[0] - e[0]) / h], [(a[1] - e[1]) / h, (b[1] - e[1]) / h]], d = J[0][0] * J[1][1] - J[0][1] * J[1][0]; if (!d) break;
+    g.lon0 -= (J[1][1] * e[0] - J[0][1] * e[1]) / d; g.lat0 = clampLat(g.lat0 - (-J[1][0] * e[0] + J[0][0] * e[1]) / d);
+  }
 }
 function rotateBy(dx, dy) {
   const f = degPerPx();
@@ -2115,6 +2353,16 @@ function toBall() { select(null); flyOverview(); if (sheet.snap !== 'peek') snap
 function onTap(x, y) {
   if (aim) return;   // в режиме прицела тап по карте ничего не открывает — точку ставит кнопка
   const pin = globe.pinAt(x, y, 14);
+  // v233 (Роман: «Б» — стопка флагов: тёмный диск + веер): тап по стопке раскрывает веер; повторный тап или тап мимо — свернуть;
+  // тап по флагу в веере — как тап по флагу
+  // pM (ревью pL: ведущую страну стопки тапом не выбрать, «пинг-понг»): тап по ведущему флагу — его страна (как у одиночного флага);
+  // веер — тапом по краю стопки (серп диска справа сверху: дальше 0,75 радиуса флага от центра в сторону диска, до ≈ 25 pt) или
+  // долгим нажатием на стопку (380 мс). Открытый веер: флаг веера или ведущий — выбор страны; край или мимо — свернуть
+  // pN (ревью pM: край съедал 13–26 % тапов по флагу): веер — только видимый серп диска (дальше радиуса флага + 1 pt, в сторону диска),
+  // весь флаг — выбор страны
+  const edgeTap = !!(pin && pin.stack > 0 && pin.sx != null && (() => { const dx = x - pin.sx, dy = y - pin.sy, d = Math.hypot(dx, dy); return d > pin.mr + 1 && dx > -0.35 * d && dy < 0.35 * d; })());
+  if (globe.fan && globe.fan.dir > 0) { const fid = globe.fan.id; globe.fanClose(); if (!(pin && (pin.fan || (pin.country === fid && !edgeTap)))) return; }
+  else if (edgeTap && !pathState) { haptic(); globe.fanOpen(pin.country); return; }
   if (ui.selected && !pathState && !pinOfSelected(pin)) { toBall(); return; }
   if (pin && pin.kind === 'cluster') {
     // v79: «Путь» — кружок из городов одной страны выбирает эту страну
@@ -2122,7 +2370,7 @@ function onTap(x, y) {
     const fit = globe.fitFor([], pin.members);
     // места рядом: приближаем, пока не разойдутся (с SPREAD_K слипшиеся раскрываются веером); если уже ближе некуда — список мест
     const fk = fit ? zoomForRadius(Math.max(fit.rad * 1.3, pin.places ? 0.0015 : 0.02), globe.baseR, availHalf()) : 0;
-    const k = pin.places ? Math.min(90, Math.max(SPREAD_K, fk)) : Math.min(60, fk);
+    const k = pin.places ? Math.min(maxK(), Math.max(SPREAD_K, fk)) : Math.min(60, fk);
     if (pin.places && (!fit || globe.k >= k * 0.85)) {
       const c = store.country(ui.selected);
       if (c) actionSheet(`${pin.members.length} ${plural(pin.members.length, 'место', 'места', 'мест')}`, pin.members.map(m => [m.name, () => { const p = c.places.find(p => p.id === m.place); if (p) openPlaceEditor(c, p); }]));
@@ -2133,6 +2381,12 @@ function onTap(x, y) {
   }
   if (pin && pin.kind === 'place') { const c = store.country(ui.selected); const p = c?.places.find(p => p.id === pin.place); if (p) openPlaceEditor(c, p); return; }
   if (pin && pin.country && pathState && pathState.sel !== pin.country) { pathSelect(pin.country); return; }   // v79: в «Пути» город — это его страна в пути
+  // pI (Роман): карточка места — по касанию своего города на «Паспорте» вблизи (k ≥ 6); камера ставит город над карточкой
+  const pcName = pin && (pin.city || (pin.kind === 'drop' ? pin.label : null));   // флаг страны стоит на столице — это тоже её город
+  if (pin && pin.country && pcName && passMode() && globe.k >= 6 && !pathState) {
+    const c = store.country(pin.country), x = c && c.cities && c.cities.find(y => y.name === pcName);
+    if (x) { openPlaceCard({ c, x }); const t = pcCam({ c, x }); if (t) { flyTo(t[0], t[1], globe.k, rm() ? 1 : 300); if (anim) anim.calm = true; } return; }
+  }
   if (pin && pin.country) { select(pin.country, pin.city); return; }
   if (pin && pin.kind === 'home') { toast('Дом: ' + (globe.home?.name || store.data.home?.name || '')); return; }
   if (pin && pin.kind === 'oldhome') { toast(`${gw('Жили', 'Жил', 'Жила')} здесь: ${pin.name}${pin.yrs ? ', ' + pin.yrs : ''}`); return; }
@@ -2572,6 +2826,7 @@ function closeCountry() {
   else flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
 }
 function select(id, city = null) {
+  if (PC.open) closePlaceCard();   // pG: карточка места уступает странице
   if (id) ui.pathHomes = false;
   // v211: страну открыли из сводки страны в «Пути» — «‹ Путь» возвращает к этой сводке, а не ко всему пути
   if (pathState && id) { ui.pathBack = ui.tab === 'years' ? pathState.sel || null : null; stopPath(); }
@@ -2712,6 +2967,11 @@ function globeLayout(v) {
   const sheetTop = H - Math.max(sheet.barZone || 0, Math.min(v, sheet.snaps.mid));
   const avail = Math.max(120, sheetTop - top);
   // v201 (Роман): шар чуть выше — центр на 5 % места выше середины между шапкой и шторкой
+  // pF (ревью): «Паспорт» — шар выше на ~35 pt (≈ 70 px @2) и на 6 % крупнее: меньше пустоты под шапкой
+  // r4/art: эксперимент А — «шар-горизонт»: шар шире экрана (выходит за края на ~7 %), центр ниже — пустота под шаром уходит
+  // pI (ревьюер): целый диск 0,88 W (≈346 pt), центр на 0,50 высоты экрана — атмосфера видна по всему кругу
+  if (passMode() && ARTX.lay) { const R0 = Math.min(W * 0.44, avail * 0.45); return { cx: W / 2, cy: Math.max(top + R0 + 34, Math.min(H * 0.5, top + avail - R0 - 30)), baseR: R0, avail }; }
+  if (passMode()) return { cx: W / 2, cy: top + avail * 0.39, baseR: Math.min(W * 0.49, avail * 0.44), avail };
   return { cx: W / 2, cy: top + avail * 0.45, baseR: Math.min(W * 0.46, avail * 0.44), avail };
 }
 let introLayout = null;     // на заставке глобус большой и низко, как горизонт
@@ -2811,6 +3071,18 @@ function updateChrome() {
   if (hideTop !== lastHideTop) { $('#topbar').classList.toggle('zoom-hide', hideTop); lastHideTop = hideTop; safeZones(); }
   const showOv = !!ui.selected || globe.k > 1.2;
   if (showOv !== lastOverview) { $('#btn-overview').classList.toggle('off', !showOv); lastOverview = showOv; placeMapCtl(); }
+  // pO (V51): быстрые перелёты — видны на «Странах» без выбранной страны при свёрнутой шторке; подпись кнопки — по месту и k
+  { const pl = $('#places47');
+    if (pl) {
+      const hide = !!(!passMode() || ui.selected || aim || globe.flat || sheet.snap !== 'peek' || ui.tab !== 'countries');
+      if (pl.hidden !== hide) pl.hidden = hide;
+      const f = window._fields, at = (lon, lat) => Math.abs(((globe.lon0 - lon + 540) % 360) - 180) < 4 && Math.abs(globe.lat0 - lat) < 4;
+      const inAlps = globe.k >= 10 && at(8.2, 46.2), inEv = globe.k >= 10 && at(86.9, 28), east = globe.k > 10 && Math.abs(globe.lon0) > 165 && globe.lat0 > 55;
+      const t1 = !inAlps ? 'Альпы · 14×' : globe.k < 50 ? 'Маттерхорн · 70×' : globe.k < 112 ? 'Вершина · 150×' : 'Весь шар';
+      const t2 = inEv ? (globe.k < 100 ? 'Вершина · 150×' : 'Весь шар') : 'Эверест · 40×', t3 = east ? 'Весь шар' : 'Чукотка · 24×';
+      for (const [id, t] of [['summit', t1], ['peak2', t2], ['dateline', t3]]) { const b = $('#' + id); if (b && b.textContent !== t) b.textContent = t; }
+      { const b = $('#dateline'), h3 = /Маттерхорн|Вершина/.test(t1 + t2); if (b && b.hidden !== h3) b.hidden = h3; }   // длинные подписи — третья кнопка уходит (не заходит под кнопки карты)
+    } }
 }
 
 // ————————————————————————————————— содержимое шторки
@@ -2987,7 +3259,7 @@ function sheetMotion(depth, key) {
     const dir = Math.sign(ti(ui.tab) - ti(prev.tab));
     if (ui.tab === 'profile') { swapIn($('#profile'), dir, { dist: 16, dur: 240 }); return; }
     swapIn($('#sheet-body'), dir); swapIn($('#stats'), dir, { dist: 8 });
-    if (prev.tab === 'profile') for (const q of ['#earth', '#globe', '#sheet', '#mapctl']) swapIn($(q), 0, { dur: 260 });
+    if (prev.tab === 'profile') for (const q of ['#earth', '#fields', '#globe', '#sheet', '#mapctl']) swapIn($(q), 0, { dur: 260 });
     return;
   }
   if (prev.key === key) return;
@@ -3815,6 +4087,65 @@ function cityView(c, x, ent) {
   wrap.append(cityActs(c, x));
   return wrap;
 }
+// pD: «карточка места» — на шаре «Паспорт» вблизи (k > 25) у вашего города, ближайшего к середине кадра (не дальше 110 pt):
+// флаг, город, страна, годы поездок и расстояние от дома. Без новых данных — всё из ваших записей. Подписи атласа её обходят
+// pK (ревью pJ: подсказка вспыхивала посреди щипка): решение «показать / спрятать» — только когда пальцев на шаре нет,
+// с гистерезисом (появляется с k 25, уходит ниже k 23); пока пальцы на шаре — держится решение последнего покоя; проявление — 200 мс по времени
+const PCH = { card: null, on: false, t: 0 };
+function pickPlaceCard() {
+  globe._card = null; globe.hideLabel = null; globe._cardBox = null;
+  if (!passMode() || globe.noPins || globe.pinIntro || pathState || PC.open) { PCH.on = false; PCH.card = null; return; }
+  if (globe.interacting) { if (PCH.on && PCH.card) { globe._card = PCH.card; globe.hideLabel = PCH.card.x.name; } return; }
+  if (globe.k < (PCH.on ? 23 : 25)) { PCH.on = false; PCH.card = null; return; }
+  let best = null, bd = 110;
+  for (const c of store.all) {
+    if (c.status === 'wish' || !c.cities) continue;
+    for (const x of c.cities) {
+      if (!Number.isFinite(x.lat)) continue;
+      const q = globe.project(x.lon, x.lat); if (!q.visible) continue;
+      const d = Math.hypot(q.x - globe.cx, q.y - globe.cy) + (x.name === c.name && c.cities.length === 1 ? 24 : 0);   // город-государство уступает соседу (Рим, а не Ватикан)
+      if (d < bd) { bd = d; best = { c, x }; }
+    }
+  }
+  if (!best) { PCH.on = false; PCH.card = null; return; }
+  if (!PCH.on || !PCH.card || PCH.card.x !== best.x) PCH.t = performance.now();
+  PCH.on = true; PCH.card = best;
+  globe._card = best; globe.hideLabel = best.x.name;
+}
+function drawPlaceCard(ctx) {
+  const best = globe._card; if (!best || !passMode()) return;
+  const a = Math.min(1, (performance.now() - PCH.t) / 200); if (a < 1) globe.dirty = true;   // pK: проявление по времени, не по k   // pG: подсказка места — только у предела k 18 (не полупрозрачной на k 16) if (a <= 0.02) return;
+  const { c, x } = best, q = globe.project(x.lon, x.lat), ts = cityTrips(x), ys = [...new Set(ts.map(t => t.y).filter(Boolean))].sort();
+  const km = homeKm(c, x);
+  const sub = [c.name !== x.name ? c.name : null, ys.length ? (ys.length > 2 ? `${ys[0]}–${ys[ys.length - 1]}` : ys.join(', ')) : null, ts.length > 1 ? `${ts.length} ${plural(ts.length, 'поездка', 'поездки', 'поездок')}` : null, km ? km + ' от дома' : null].filter(Boolean).join(' · ');
+  const F = 'Manrope, -apple-system, system-ui, sans-serif', ACC = TH.globe.scheme.ownA || '#9B6BFF';
+  ctx.save(); ctx.globalAlpha = a;
+  // точка карточки подсвечена кольцом акцента
+  ctx.beginPath(); ctx.arc(q.x, q.y, 16, 0, 7); ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(4,5,8,0.55)'; ctx.stroke(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  ctx.font = `700 16px ${F}`; const w1 = ctx.measureText(x.name).width;
+  ctx.font = `500 12px ${F}`; const w2 = ctx.measureText(sub).width;
+  const W = Math.min(globe.w - 32, Math.max(w1, w2) + 70), H = 58, T = 10;
+  let bx = Math.max(16, Math.min(globe.w - 16 - W, q.x - W / 2)), by = q.y - 24 - T - H, up = true;
+  const av = globe.avoid || [];
+  if (by < 60 || av.some(b => !(bx + W < b[0] || bx > b[2] || by + H < b[1] || by > b[3]))) { by = q.y + 24 + T; up = false; }   // сверху тесно — под точкой
+  // карточка с хвостиком-треугольником к точке (одна фигура)
+  const tx = Math.max(bx + 22, Math.min(bx + W - 22, q.x)), r = 16, p = new Path2D();
+  p.moveTo(bx + r, by); 
+  if (!up) { p.lineTo(tx - T, by); p.lineTo(tx, by - T); p.lineTo(tx + T, by); }
+  p.lineTo(bx + W - r, by); p.arcTo(bx + W, by, bx + W, by + r, r); p.lineTo(bx + W, by + H - r); p.arcTo(bx + W, by + H, bx + W - r, by + H, r);
+  if (up) { p.lineTo(tx + T, by + H); p.lineTo(tx, by + H + T); p.lineTo(tx - T, by + H); }
+  p.lineTo(bx + r, by + H); p.arcTo(bx, by + H, bx, by + H - r, r); p.lineTo(bx, by + r); p.arcTo(bx, by, bx + r, by, r); p.closePath();
+  if (a >= 0.99) { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6; }   // iOS: тень с прозрачностью рисуется мимо globalAlpha
+  ctx.fillStyle = 'rgba(20,20,28,0.94)'; ctx.fill(p); ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.stroke(p);
+  if (!flagCircle(ctx, c.iso2, bx + 29, by + H / 2, 15)) { ctx.font = `22px ${F}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(flag(c.iso2), bx + 29, by + H / 2); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `700 16px ${F}`; ctx.fillStyle = '#F4F6FA'; ctx.fillText(x.name, bx + 54, by + 25);
+  ctx.font = `500 12px ${F}`; ctx.fillStyle = 'rgba(200,208,224,0.8)'; ctx.fillText(sub, bx + 54, by + 43, W - 66);
+  ctx.restore();
+  if (globe._boxes) globe._boxes.push([bx, by - (up ? 0 : T), bx + W, by + H + (up ? T : 0)].map(Math.round));
+  globe._cardBox = [bx, by - (up ? 0 : T), bx + W, by + H + (up ? T : 0)];   // pL: под карточкой места реку гасим (geo10.drawRivers)
+}
 // v212: расстояние от нынешнего дома до города — «70 км»; сам дом (бейдж «Живу здесь») и дом не задан — null
 function homeKm(c, x) {
   const home0 = store.data.home; if (!home0 || !Number.isFinite(x.lat) || !Number.isFinite(home0.lat)) return null;
@@ -4140,11 +4471,24 @@ function prepCanvas(cv, w, hh) {
 // v219: карта страницы — вид шара сверху на страну (ортографическая проекция того же глобуса, см. pgMapProj). Снимок Земли — кадр
 // самого WebGL-шара в камере карты (earthShot): та же текстура, тот же свет, тот же ореол — в конце полёта карта и шар совпадают
 // до пикселя. Нет WebGL (или «Схема») — тот же вид, посчитанный по снимку «Голубой мрамор» на процессоре
+// вариант В: карта страницы страны в «Паспорте» — второй экземпляр векторного глобуса в камере карты (те же контуры, детали NE 10m,
+// свои страны акцентом, реки и озёра); без пинов и подписей — точки городов страницы свои. Снимок Земли не нужен
+let pgGlobe = null;
+function passMapTex(g, P) {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  if (!pgGlobe) pgGlobe = new Globe(document.createElement('canvas'), { maxDpr: d, decor: true });
+  const q = pgGlobe;
+  q.lo = globe.lo; q.hi = globe.hi; q.detail = globe.detail; q.styles = globe.styles; q.isoOf = globe.isoOf;   // pK: маска «своё» для шейдера полей и на карте страницы q.selected = null; q.noPins = true; q.showLabels = false; q.plans = 0;
+  q.lon0 = P.lon0; q.lat0 = P.lat0; q.resize(P.w, P.h, P.ox, P.oy, globe.baseR); q.k = P.R / globe.baseR; q.textured = false;
+  q.render();
+  g.drawImage(q.canvas, 0, 0, P.w, P.h);
+}
 function drawMapTex(cv, P, img, restore = true) {
   const w = P.w, hh = P.h, g = prepCanvas(cv, w, hh);
   const sky = g.createLinearGradient(0, 0, 0, hh); sky.addColorStop(0, '#080A10'); sky.addColorStop(1, '#05060A');
   g.fillStyle = sky; g.fillRect(0, 0, w, hh);
   cv.style.filter = ''; cv.style.transform = '';
+  if (!earth || earth.mode === 'scheme') { passMapTex(g, P); return true; }   // вариант В: карта страницы — тот же нарисованный шар
   if (earthShot(g, P, restore)) return true;
   if (img && img.naturalWidth) orthoCPU(g, P, img);
   return false;
@@ -4234,7 +4578,24 @@ function drawMapLines(cv, c, P, vl) {
     const acc = (getComputedStyle(document.documentElement).getPropertyValue('--accent-ink') || '#AB83FF').trim() || '#AB83FF';
     g.beginPath(); own.forEach(ring);
     g.globalAlpha = 0.1; g.fillStyle = acc; g.fill(); g.globalAlpha = 1;
-    g.save(); g.shadowColor = acc; g.shadowBlur = 12; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.7; g.stroke(); g.restore();
+    // r4/type: контур прерывается под подписями городов (как дороги под подписями в Apple Maps) — вырез по рамке подписи +3 px
+    g.save();
+    if (P.knock && P.knock.length) { g.beginPath(); g.rect(0, 0, w, hh); for (const r of P.knock) g.roundRect(r[0] - 3, r[1] - 1, r[2] - r[0] + 6, r[3] - r[1] + 2, 6); g.clip('evenodd'); g.beginPath(); own.forEach(ring); }
+    g.shadowColor = acc; g.shadowBlur = 12; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.7; g.stroke(); g.restore();
+    // pI (ревьюер: Калининград «вне контура»): анклав меньше точки города не виден под ней — вокруг мелких частей страны
+    // светлое кольцо 11 px с заливкой акцентом, точка города оказывается внутри подсвеченной части
+    g.save();
+    for (const r of own) {
+      const rr = R * Math.sin(Math.min(r.rad, Math.PI / 2)); if (rr > 9) continue;
+      const cd = r.c[0] * vd[0] + r.c[1] * vd[1] + r.c[2] * vd[2]; if (cd < 0) continue;
+      const qc = P.view(r.c[0], r.c[1], r.c[2]), x = ox + R * qc[0], y = oy - R * qc[1];
+      if (x < -12 || y < -12 || x > w + 12 || y > hh + 12) continue;
+      // pN (ревью pM: «пустые кольца» на странице России): кольцо — только у части, где стоит видимая точка города (P.dots — точки
+      // после слияния близких в «стопку»); город, ушедший в стопку соседа (Севастополь → Сочи), пустого кольца не даёт. Данные не меняются
+      if (!(P.dots ? P.dots.some(q => Math.hypot(q[0] - x, q[1] - y) < rr + 4) : (c.cities || []).some(ct => Number.isFinite(ct.lat) && (() => { const pp = P.p(ct.lon, ct.lat); return Math.hypot(pp[0] - x, pp[1] - y) < rr + 4; })()))) continue;   // только части страны с вашим городом
+      g.beginPath(); g.arc(x, y, 11, 0, 7); g.globalAlpha = 0.18; g.fillStyle = acc; g.fill(); g.globalAlpha = 0.9; g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
+    }
+    g.restore();
   }
   // v222 (консилиум 221: из В4 — только финал): мир вокруг страны мягко притушен в ночь (вода и соседи, ~0,5), сама страна —
   // героем; край выреза растушёван на 2–3 px (тень при destination-out), у карликов — вырезано кольцо ореола. Слой проявляется
@@ -4358,28 +4719,54 @@ function pgMap(ent, c) {
   // точки-города: тап — страница города; дом — белая точка. v211: сначала все точки, потом подписи — подпись не ставится, если задевает
   // любую точку или подпись (раньше поздние точки ложились на готовые подписи: «…сква»); дом подписан всегда и первым
   const all = c.cities.filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon)).map(x => { const [px, py] = P.p(x.lon, x.lat); return { x, px, py, home: !!isHomeCity(c, x), w: cityTrips(x).length + photos.forCity(c.id, x.name).length }; });
+  { const ins = pgInsideMask(c, P); if (ins) for (const d of all) { const q = pgNudge(ins, d.px, d.py); if (q) { d.px = q[0]; d.py = q[1]; } } }   // pK: Сочи — внутрь контура
   // точка у самого края (под «‹ Страны» или под заголовком страны) — тоже стрелкой, а не полуточкой за краем
   const sat0 = sheet.sat || 0, inside = (d) => d.px > 12 && d.px < P.w - 12 && d.py > sat0 + 54 && d.py < P.h - 66;
   const pts = all.filter(inside)
     .sort((a, b) => b.home - a.home || b.w - a.w);
   // v212 (14A): город далеко от основной части страны (Гонолулу, Анкоридж у США) — у края карты стрелка с названием; касание — город
   const far = farArrows(all.filter(d => !pts.includes(d)), P, c);
+  // pF (ревью): города ближе 16 pt друг к другу на карте страницы — одна точка с подписью «Москва +4» (главный — дом или
+  // самый посещаемый: pts уже так отсортированы); остальные — в списке ниже
+  if (passMode()) for (let i = 0; i < pts.length; i++) {
+    const d = pts[i]; if (d.grp) continue;
+    for (let j = i + 1; j < pts.length; j++) { const e = pts[j]; if (!e.grp && Math.hypot(e.px - d.px, e.py - d.py) < 16) { e.grp = d; d.more = (d.more || 0) + 1; } }
+  }
+  for (let i = pts.length - 1; i >= 0; i--) if (pts[i].grp) pts.splice(i, 1);
+  const lbName = (d) => d.more && !NOCNT ? `${d.x.name} +${d.more}` : d.x.name;   // pG: стопка без цифры (ждёт Романа)
+  // r4/type: подпись не пересекает светящийся контур страны — маска контура (штрих 7 px, растр 2 px); подпись, которая задевает
+  // контур, берётся только если другого места нет. Целиком внутри страны или целиком снаружи — как в Apple Maps
+  const edge = pgEdgeMask(c, P);
+  const onEdge = (r) => edge ? edge(r) : 0;
   const placed = pts.map(d => [d.px - 7, d.py - 7, d.px + 7, d.py + 7]).concat(far.map(f => f.box));
   const free = (r) => !placed.some(q => !(r[2] < q[0] || r[0] > q[2] || r[3] < q[1] || r[1] > q[3]));
   const hits = (r) => placed.reduce((n, q) => n + !(r[2] < q[0] || r[0] > q[2] || r[3] < q[1] || r[1] > q[3]), 0);
   for (const d of pts) {
-    const tw = labelW(d.x.name), opts = [
+    const tw = labelW(lbName(d)), opts = [
       ['r', [d.px + 14, d.py - 10, d.px + 14 + tw, d.py + 10]], ['l', [d.px - 14 - tw, d.py - 10, d.px - 14, d.py + 10]],
       ['t', [d.px - tw / 2, d.py - 32, d.px + tw / 2, d.py - 12]], ['b', [d.px - tw / 2, d.py + 12, d.px + tw / 2, d.py + 32]],
+      ['rt', [d.px + 12, d.py - 26, d.px + 12 + tw, d.py - 6]], ['rb', [d.px + 12, d.py + 6, d.px + 12 + tw, d.py + 26]],   // pF: и по диагоналям
+      ['lt', [d.px - 12 - tw, d.py - 26, d.px - 12, d.py - 6]], ['lbm', [d.px - 12 - tw, d.py + 6, d.px - 12, d.py + 26]],
     ].filter(([, r]) => r[0] > 8 && r[2] < P.w - 8 && r[1] > 4 && r[3] < P.h - 4);
-    let pick = opts.find(([, r]) => free(r));
+    let pick = opts.find(([, r]) => free(r) && !onEdge(r)) || opts.find(([, r]) => free(r));
     // дом подписан всегда: если свободного места нет — там, где задевает меньше всего
     if (!pick && d.home && opts.length) pick = opts.slice().sort((a, b) => hits(a[1]) - hits(b[1]))[0];
-    if (pick) { d.side = pick[0]; placed.push(pick[1]); }
+    if (pick) { d.side = pick[0]; d.box = pick[1]; placed.push(pick[1]); }
   }
-  const dots = pts.map(({ x, px, py, home, side }) => {
-    const b = h('button', { type: 'button', class: 'pc-dot' + (home ? ' home' : '') + (side ? ' lbd' : '') + (x.name === ui.focusCity ? ' sel' : ''), 'aria-label': `${x.name}: открыть город`, 'data-city': x.name, onclick: (e) => openCity(c, nearDot(e, x)) },
-      side ? h('span', { class: 'lb' + (side === 'r' ? '' : ' ' + side) }, x.name) : null);
+  // r4/type: точка без подписи — в «+N» ближайшего подписанного города до 40 px (немых точек на карте страницы нет)
+  for (const d of pts) {
+    if (d.side || d.home) continue;
+    let best = null, bd = 70;   // pH: немых точек нет — к соседу до 70 px
+    for (const e of pts) if (e.side && e !== d) { const q = Math.hypot(e.px - d.px, e.py - d.py); if (q < bd) { bd = q; best = e; } }
+    if (best) { best.more = (best.more || 0) + 1 + (d.more || 0); d.fold = true; }
+  }
+  const dk = JSON.stringify(pts.filter(d => !d.fold).map(d => [Math.round(d.px), Math.round(d.py)]));
+  if (P.dotsKey !== dk) { P.dots = JSON.parse(dk); P.dotsKey = dk; P.knockKey = null; }   // pN: видимые точки — для колец мелких частей страны
+  { const kn = pts.filter(d => d.side && d.box).map(d => { const b = d.box.slice(), tw = labelW(lbName(d)); if (/^l/.test(d.side)) b[0] = b[2] - tw; else if (d.side === 't' || d.side === 'b') { b[0] = d.px - tw / 2; b[2] = d.px + tw / 2; } else b[2] = b[0] + tw; return b; }), kk = JSON.stringify(kn.map(b => b.map(Math.round)));
+    if (P.knockKey !== kk) { P.knock = kn; P.knockKey = kk; const vc = M.el.querySelector('canvas.vc'); if (vc.width && !PG.defer) drawMapLines(vc, c, P, M.el.querySelector('canvas.vl')); } }
+  const dots = pts.map((d0) => { const { x, px, py, home, side } = d0;
+    const b = h('button', { type: 'button', class: 'pc-dot' + (home ? ' home' : '') + (side ? ' lbd' : '') + (d0.fold ? ' fold' : '') + (d0.more && NOCNT ? ' stk' : '') + (x.name === ui.focusCity ? ' sel' : ''), 'aria-label': `${x.name}: открыть город`, 'data-city': x.name, onclick: (e) => openCity(c, nearDot(e, x)) },
+      side ? h('span', { class: 'lb' + (side === 'r' ? '' : ' ' + side) }, lbName(d0)) : null);
     b.style.left = px.toFixed(1) + 'px'; b.style.top = py.toFixed(1) + 'px';
     return b;
   });
@@ -4395,6 +4782,39 @@ function pgMap(ent, c) {
 }
 // стрелки к городам за краем карты: точка на краю видимой области (над заголовком страны, под кнопкой «назад») по направлению
 // из середины карты; подпись — внутрь карты. Две стрелки рядом — вторая сдвигается
+// pK (ревью: «Сочи вне подсвеченного контура»): город у самого берега (Сочи, Севастополь) — точка 10–12 pt наполовину в море,
+// и на мелком масштабе кажется, что город вне страны. Точку сдвигаем внутрь контура страны не больше чем на 8 pt, если круг
+// точки (r 6) задевает край; данные не меняются, касание открывает тот же город
+function pgInsideMask(c, P) {
+  const src = globe.hi || globe.lo, own = src && src.get(c.id); if (!own || !own.length) return null;
+  const w = Math.ceil(P.w), hh = Math.ceil(P.h);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.beginPath();
+  for (const r of own) { const f = r.flat, st = Math.max(1, Math.floor(r.n / 3000)); for (let i = 0; i < r.n; i += st) { const [x, y] = P.p(f[2 * i], f[2 * i + 1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); }
+  g.fillStyle = '#000'; g.fill('evenodd');
+  const a = g.getImageData(0, 0, w, hh).data;
+  return (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < w && y < hh && a[4 * (y * w + x) + 3] > 127; };
+}
+function pgNudge(inside, px, py, rad = 6, max = 8) {
+  const ok = (x, y) => { if (!inside(x, y)) return false; for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6; if (!inside(x + rad * Math.cos(t), y + rad * Math.sin(t))) return false; } return true; };
+  if (ok(px, py) || !inside(px, py) && ![...Array(12).keys()].some(i => inside(px + rad * Math.cos(i * Math.PI / 6), py + rad * Math.sin(i * Math.PI / 6)))) return null;   // уже внутри — или город далеко вне контура (данные), не трогаем
+  for (let r = 1; r <= max; r++) for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12, x = px + r * Math.cos(t), y = py + r * Math.sin(t); if (ok(x, y)) return [x, y]; }
+  for (let r = 1; r <= max; r++) for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12, x = px + r * Math.cos(t), y = py + r * Math.sin(t); if (inside(x, y) && inside(x + (x - px) / r * rad * 0.5, y + (y - py) / r * rad * 0.5)) return [x, y]; }
+  return null;
+}
+function pgEdgeMask(c, P) {
+  const src = globe.hi || globe.lo, own = src && src.get(c.id); if (!own || !own.length) return null;
+  const S = 2, w = Math.ceil(P.w / S), hh = Math.ceil(P.h / S);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.setTransform(1 / S, 0, 0, 1 / S, 0, 0); g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = '#000';
+  g.beginPath();
+  for (const r of own) { const f = r.flat, st = Math.max(1, Math.floor(r.n / 1500)); for (let i = 0; i < r.n; i += st) { const [x, y] = P.p(f[2 * i], f[2 * i + 1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); }
+  g.stroke();
+  const a = g.getImageData(0, 0, w, hh).data;
+  return (r) => { let n = 0; for (let y = Math.max(0, r[1] / S | 0); y <= Math.min(hh - 1, r[3] / S | 0); y++) for (let x = Math.max(0, r[0] / S | 0); x <= Math.min(w - 1, r[2] / S | 0); x++) if (a[4 * (y * w + x) + 3] > 40) n++; return n; };
+}
 function farArrows(list, P, c) {
   if (!list.length) return [];
   const sat = sheet.sat || 0, L = 14, R = P.w - 14, T = sat + 64, B = P.h - 74, cx = P.w / 2, cy = (T + B) / 2, out = [];
@@ -4660,7 +5080,9 @@ function renderPages() {
       el.style.setProperty('--mo-t', PG_FLY_MAP + 'ms');
       // v222 (продуктовый UX, QA): касание посреди полёта (второй тап по флагу, «‹», что угодно на месте будущей страницы) — назад:
       // движение разворачивается с текущего места (flyTo), городские плитки под прозрачным листом не открываются
-      const stop = (e) => { if (!el.classList.contains('pg-mo') || el.classList.contains('pg-mx')) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'click') navBack(); };
+      // pM (ревью pL: «призрачный» click после касания флага закрывал страницу): click того же касания, что открыло страну
+      // (≤ 450 мс, ≤ 30 px от точки тапа по шару), гасится и назад не ведёт
+      const stop = (e) => { if (!el.classList.contains('pg-mo') || el.classList.contains('pg-mx')) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'click' && !ghostClick(e)) navBack(); };
       el.addEventListener('click', stop, true); el.addEventListener('pointerdown', stop, true);
       void el.offsetWidth; el.classList.add('pg-mi');
       setTimeout(() => {
@@ -5590,7 +6012,7 @@ function startAim(o = {}) {
   if (pathState) stopPath();
   const reduce = rm();
   const tgt = o.at || aimTarget(o.country?.id || ui.selected) || { lon: globe.lon0, lat: globe.lat0 };
-  const k = globe.k >= 40 ? Math.min(90, globe.k) : 45;      // уровень города
+  const k = globe.k >= 40 ? Math.min(maxK(), globe.k) : 45;      // уровень города
   const at = h('div', { class: 'aim-at', 'aria-hidden': 'true' }, h('span', { class: 'aim-shadow' }), h('span', { class: 'aim-drop', html: AIM_SVG() }));
   const where = h('div', { class: 'aim-where' });
   const placeBtn = h('button', { type: 'button', class: 'btn', onclick: () => place() }, 'Поставить здесь');
@@ -5613,7 +6035,7 @@ function startAim(o = {}) {
     if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); place(); return; }
     const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
     if (step) { e.preventDefault(); anim = null; rotateBy(step[0], step[1]); globe.dirty = true; return; }
-    if (e.key === '+' || e.key === '=' || e.key === '-') { e.preventDefault(); anim = null; globe.k = Math.max(minK(), Math.min(90, globe.k * (e.key === '-' ? 0.8 : 1.25))); globe.dirty = true; }
+    if (e.key === '+' || e.key === '=' || e.key === '-') { e.preventDefault(); anim = null; globe.k = Math.max(minK(), Math.min(Math.max(maxK(), globe.k), globe.k * (e.key === '-' ? 0.8 : 1.25))); globe.dirty = true; }
   };
   addEventListener('keydown', onKey);
   // свайп вниз по панели с кнопками — отмена (как у окон)

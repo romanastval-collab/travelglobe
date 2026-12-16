@@ -84,7 +84,7 @@ void main() {
       float lm = dot(dc, vec3(0.299, 0.587, 0.114));
       vec3 nc = mix(dc * nk.x, cNightL * (0.86 + 0.6 * lm), nk.y);
       nc = mix(nc, cNightL * 0.80, wtr * 0.30);
-      nc += vec3(1.0, 0.80, 0.46) * smoothstep(0.05, 0.30, nl.r) * nk.z * mix(1.1, 1.1 * nk.w, mine) + vec3(1.0, 0.62, 0.28) * smoothstep(0.03, 0.22, nl.r) * 0.24;
+      nc += vec3(0.87, 0.91, 1.0) * smoothstep(0.05, 0.30, nl.r) * nk.z * mix(1.1, 1.1 * nk.w, mine) + vec3(0.62, 0.72, 0.95) * smoothstep(0.03, 0.22, nl.r) * 0.18;   // вариант Б: огни холодные белые (В9 А, токен lit #DDE8FF)
       if (sunrise.x > 0.5) {
         float dl = dot(p, sunrise.yz) + sunrise.w;
         dc = mix(nc, dc, smoothstep(0.0, 0.28, dl)) + cDawn * 0.16 * exp(-pow((dl - 0.1) / 0.06, 2.0)) * step(-2.0, sunrise.w);
@@ -181,6 +181,7 @@ export function sunDir(ms) {
 // только для проверки: ?debugTime=2026-12-21T06:00Z — глобус показывает свет на это время
 const DEBUG_T = (() => { try { const v = new URLSearchParams(location.search).get('debugTime'); const t = v ? Date.parse(v) : NaN; return isNaN(t) ? null : t; } catch { return null; } })();
 const nowUTC = () => DEBUG_T ?? Date.now();
+export const sunNow = () => sunDir(nowUTC());   // вариант Б: подписи «Дня и ночи» — только на дневной стороне
 
 // glob-ui (проба дизайнера): океан на 20 % темнее и на 30 % спокойнее — суша «своих» стран и дуги читаются первыми. Без ключа — (1, 1)
 const GUI_OCEAN = [0.8, 0.7];   // v174: выбрано Романом

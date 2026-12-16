@@ -1,0 +1,14 @@
+World (v236, глобус из прототипа pO): источники рельефа, высот и огней (перенесены из World-Orbit-V51)
+
+1) Высоты суши и дна (img/hl2.webp, обе полосы; снег на вершинах, «выпуклость» материков, хребты дна)
+   NOAA National Centers for Environmental Information, ETOPO1 Global Relief Model, Ice Surface.
+   Amante, C. and B. W. Eakins (2009), doi:10.7289/V5C8276M. Public domain (U.S. Government work).
+   Переупаковано: 3600×1800 → 2048×1024, кодировка V51 (128 — уровень моря).
+
+2) Подробный рельеф мест (img/pk/alps.webp, himalaya.webp, andes.webp — 1,28° × 1,28°, ≈125 м)
+   Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018
+   provided under COPERNICUS by the European Union and ESA; all rights reserved.
+   https://registry.opendata.aws/copernicus-dem/  (через V51 engine/peaks, слой 3″; отмывка и снег — иллюстративные)
+
+3) Огни городов — в приложении НЕ используются (файла нет, рисование выключено: js/fields.js LIGHTS = false).
+   Огни — после выяснения лицензии у Codex.

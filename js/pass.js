@@ -1,0 +1,22 @@
+// v236 (pO, «Глобус-паспорт»): «Схема» — нарисованный шар паспорта. Перенесено из прототипа pO без правки theme.js:
+// схема подменяется перед кадром (applyPass), свои страны — цветом акцента T.accent (или инеем «Был» #EAF1FA).
+import { T, rgba, onLook, onTheme } from './theme.js';
+const hx = (h) => { const s = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16)); };
+export const mix = (a, b, t) => { const A0 = hx(a), B0 = hx(b); return '#' + A0.map((v, i) => Math.round(v + (B0[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+const FROST = '#EAF1FA';
+const SCHEME_PASS = { pass: true, water0: '#16253F', water1: '#070B18', land: '#37363F', coast: 'rgba(196,208,232,0.42)', visited: '#9B6BFF', lived: '#9B6BFF', sel: '#2B3142', other: '#232937',
+  edge: 'rgba(236,232,244,0.13)', mineEdge: '#AB83FF', mineUnder: null, neutral: '#C9D2DE', grat: 'rgba(170,190,230,0.06)', shade: 'rgba(4,5,8,0.55)',
+  lake: '#0A101F', river: '#5A6E96', shore: 'rgba(150,172,214,0.45)', seaInk: '#7F8FB0', land2: '#33323B', countryInk: 'rgba(214,220,232,0.62)' };
+export const PASS = { own: (() => { try { return localStorage.getItem('world-pass-own') === 'frost' ? 'frost' : 'accent'; } catch { return 'accent'; } })() };
+let key = '';
+export function setPassOwn(v) { PASS.own = v === 'frost' ? 'frost' : 'accent'; try { localStorage.setItem('world-pass-own', PASS.own); } catch { } key = ''; applyPass(); }
+export function applyPass() {
+  let S = T.globe.scheme;
+  if (!S || !S.pass) { S = T.globe.scheme = JSON.parse(JSON.stringify(SCHEME_PASS)); key = ''; }
+  const A = T.accent, k = PASS.own + A.base + A.ink; if (k === key) return; key = k;
+  const fr = PASS.own === 'frost';
+  S.visited = fr ? rgba(FROST, 0.82) : rgba(A.base, 0.9); S.lived = fr ? rgba(FROST, 0.95) : A.base;
+  S.mineEdge = fr ? '#FFFFFF' : A.ink; S.halo = A.base; S.rimC = A.ink; S.tinyMine = fr ? FROST : A.base;
+  S.acc = A.base; S.ownA = fr ? FROST : A.base; S.ownInk = fr ? '#FFFFFF' : A.ink; S.frost = fr;
+}
+onLook(() => { key = ''; }); onTheme(() => { key = ''; });
