@@ -117,15 +117,25 @@ export class Detail {
     this.pending.add(id);
     const [lod, key] = id.split(':'), q = this.idx.lod[lod].q;
     fetch(`${this.base}c${lod}_${key}.json`).then(r => r.json()).then(j => {
+      // v241: контуры клетки готовятся порциями по ≈4 мс между кадрами, а не одним куском (до 1500 колец — 15–40 мс в главном
+      // потоке в середине щипка); клетка появляется, когда готова целиком
       const cell = { lod: +lod, c: new Map(), land: [], isl: [], lake: [], riv: [], dash: [] };
-      for (const [cid, a] of j.c || []) { const r = prep(dec(a, q)); r.id = cid; if (!cell.c.has(cid)) cell.c.set(cid, []); cell.c.get(cid).push(r); }
-      for (const a of j.land || []) cell.land.push(prep(dec(a, q)));
-      for (const a of j.isl || []) cell.isl.push(prep(dec(a, q)));
-      for (const [mz, a] of j.lake || []) { const r = prep(dec(a, q)); r.mz = mz; cell.lake.push(r); }
-      for (const [[mz, nm], a] of j.riv || []) { const r = prep(dec(a, q)); r.mz = mz; r.name = nm; cell.riv.push(r); }
-      for (const a of j.dash || []) cell.dash.push(prep(dec(a, q)));
-      this.cells.set(id, cell); this.pending.delete(id); this.ver++;
-      if (this.onload) this.onload();
+      const work = [];
+      for (const [cid, a] of j.c || []) work.push(() => { const r = prep(dec(a, q)); r.id = cid; if (!cell.c.has(cid)) cell.c.set(cid, []); cell.c.get(cid).push(r); });
+      for (const a of j.land || []) work.push(() => cell.land.push(prep(dec(a, q))));
+      for (const a of j.isl || []) work.push(() => cell.isl.push(prep(dec(a, q))));
+      for (const [mz, a] of j.lake || []) work.push(() => { const r = prep(dec(a, q)); r.mz = mz; cell.lake.push(r); });
+      for (const [[mz, nm], a] of j.riv || []) work.push(() => { const r = prep(dec(a, q)); r.mz = mz; r.name = nm; cell.riv.push(r); });
+      for (const a of j.dash || []) work.push(() => cell.dash.push(prep(dec(a, q))));
+      let i = 0;
+      const step = () => {
+        const t0 = performance.now();
+        while (i < work.length && (performance.now() - t0 < 4 || i % 40)) work[i++]();
+        if (i < work.length) { setTimeout(step, 0); return; }
+        this.cells.set(id, cell); this.pending.delete(id); this.ver++;
+        if (this.onload) this.onload();
+      };
+      step();
     }).catch(e => { this.pending.delete(id); console.warn('geo10 cell', id, e); });
   }
   // уровень для кадра: самый подробный, у которого загружены все клетки кадра (пока грузится — предыдущий)
