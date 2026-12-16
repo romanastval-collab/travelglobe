@@ -1,0 +1,89 @@
+// v238: ?bench=1 — автопилот жестов и счётчик кадров, чтобы снять цифры на iPhone без записи экрана.
+// Жесты — настоящие PointerEvent в холст #globe (весь путь rotateBy → щипок → инерция → покой). Кадры считаются по rAF:
+// по шагам p50 / p95 / max интервала, число кадров дольше 50 мс и сколько полос текстур записано (window._fields.pumpN).
+// Оверлей сверху слева, кнопка «Скопировать» кладёт текст в буфер. Запуск: index.html?bench=1 (заставка пропускается сама).
+const STEPS = [
+  ['покой k1', 'rest', 700],
+  ['вращение k1', 'drag', 1000, { dx: -260, dy: 0 }],
+  ['бросок k1', 'fling', 220, { dx: -240, dy: 30 }],
+  ['инерция → покой', 'rest', 1600],
+  ['щипок 1→4', 'pinch', 900, { f: 4 }],
+  ['покой k4', 'rest', 800],
+  ['вращение k4', 'drag', 800, { dx: 180, dy: -90 }],
+  ['покой', 'rest', 700],
+  ['щипок 4→16', 'pinch', 900, { f: 4 }],
+  ['покой k16 (блоки)', 'rest', 1200],
+  ['щипок 16→60', 'pinch', 900, { f: 3.75 }],
+  ['покой k60', 'rest', 1200],
+  ['щипок 60→9', 'pinch', 900, { f: 0.15 }],
+  ['покой k9', 'rest', 700],
+  ['уход в океан k9', 'drag', 1500, { dx: 330, dy: 40 }],
+  ['догрузка в покое', 'rest', 1600],
+  ['касание без движения k9', 'hold', 600],
+  ['конец', 'rest', 500],
+];
+export function benchStart(api) {
+  const { globe, flyTo } = api, cv = document.getElementById('globe');
+  const box = document.createElement('div');
+  box.id = 'bench'; box.style.cssText = 'position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;max-width:92vw;background:rgba(10,12,24,.86);color:#e8e8f4;font:10px/1.3 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:10px;white-space:pre;pointer-events:none';
+  document.body.appendChild(box);
+  const synth = (type, id, x, y, primary) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, isPrimary: !!primary, pointerType: 'touch', bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 }));
+  const frames = []; let label = 'старт', raf = 0, lastT = 0, F = window._fields;
+  const tick = (t) => { if (lastT) frames.push({ dt: t - lastT, s: label, p: F ? F.pumpN || 0 : 0 }); lastT = t; raf = requestAnimationFrame(tick); };
+  const q = (a, p) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
+  const report = (final) => {
+    const by = new Map(); for (const f of frames) { if (!by.has(f.s)) by.set(f.s, []); by.get(f.s).push(f); }
+    const all = frames.map(f => f.dt), lines = [];
+    const F2 = window._fields, W = F2 && F2.c ? F2.c.width + '×' + F2.c.height + ' ×' + F2.step : '—';
+    lines.push(`World v${api.version} · bench · ${innerWidth}×${innerHeight} @${devicePixelRatio} · буфер ${W}`);
+    lines.push(`всего: ${all.length} кадров, p50 ${q(all, .5).toFixed(1)} p95 ${q(all, .95).toFixed(1)} max ${Math.max(0, ...all).toFixed(0)} мс, >50 мс: ${all.filter(d => d > 50).length}`);
+    lines.push('шаг                   кадр  p50   p95   max >50 пол');
+    for (const [s, fs] of by) {
+      const d = fs.map(f => f.dt), pump = fs.length > 1 ? fs[fs.length - 1].p - fs[0].p : 0;
+      lines.push(`${s.padEnd(21).slice(0, 21)} ${String(fs.length).padStart(4)} ${q(d, .5).toFixed(1).padStart(5)} ${q(d, .95).toFixed(1).padStart(5)} ${Math.max(...d).toFixed(0).padStart(5)} ${String(d.filter(x => x > 50).length).padStart(3)} ${String(pump).padStart(3)}`);
+    }
+    if (!final) lines.push(`… идёт: ${label}`);
+    const txt = lines.join('\n'); box.textContent = txt;
+    if (final) {
+      const b = document.createElement('button'); b.textContent = 'Скопировать'; b.style.cssText = 'margin-top:8px;font:600 13px system-ui;padding:8px 14px;border-radius:9px;border:0;background:#7650D9;color:#fff;pointer-events:auto';
+      b.onclick = () => { const done = () => { b.textContent = 'Скопировано'; }; const sel = () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch { } ta.remove(); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, sel); else sel(); };
+      box.appendChild(document.createTextNode('\n')); box.appendChild(b);
+      const c = document.createElement('button'); c.textContent = 'Закрыть'; c.style.cssText = b.style.cssText + ';background:#444;margin-left:8px'; c.onclick = () => box.remove(); box.appendChild(c);
+      window._benchResult = { text: txt, frames };
+    }
+    return txt;
+  };
+  const cx = () => globe.cx, cy = () => globe.cy;
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const frame = () => new Promise(r => requestAnimationFrame(r));
+  // палец ведём по кадрам rAF (как настоящий жест: одно событие на кадр)
+  const drag = async (dur, dx, dy, release) => {
+    const x0 = cx() - dx / 2, y0 = cy() - dy / 2 + 20, t0 = performance.now(); synth('pointerdown', 7, x0, y0, true);
+    for (;;) { const t = await frame(); const p = Math.min(1, (t - t0) / dur); synth('pointermove', 7, x0 + dx * p, y0 + dy * p, true); if (p >= 1) break; }
+    if (!release) await frame();
+    synth('pointerup', 7, x0 + dx, y0 + dy, true);
+  };
+  const pinch = async (dur, f) => {
+    const d0 = f > 1 ? 40 : 160, d1 = d0 * f, x = cx(), y = cy(), t0 = performance.now();
+    synth('pointerdown', 11, x - d0, y, true); synth('pointerdown', 12, x + d0, y, false);
+    for (;;) { const t = await frame(); const p = Math.min(1, (t - t0) / dur), d = d0 * Math.pow(d1 / d0, p); synth('pointermove', 11, x - d, y, true); synth('pointermove', 12, x + d, y, false); if (p >= 1) break; }
+    await frame(); synth('pointerup', 11, x - d1, y, true); synth('pointerup', 12, x + d1, y, false);
+  };
+  const hold = async (dur) => { const x = cx(), y = cy() + 40; synth('pointerdown', 7, x, y, true); await frame(); synth('pointermove', 7, x + 1, y, true); await wait(dur); synth('pointerup', 7, x + 1, y, true); };
+  const run = async () => {
+    // ждём поля и заставку, ставим камеру на Европу k1 без анимации
+    for (let i = 0; i < 300 && !(window._fields && window._fields.ready && !document.body.classList.contains('intro')); i++) await wait(100);
+    F = window._fields; api.quiet(); flyTo(10, 45, 1, 1); await wait(900);
+    raf = requestAnimationFrame(tick); lastT = 0;
+    for (const [name, kind, dur, o] of STEPS) {
+      label = name; report(false);
+      if (kind === 'rest') await wait(dur);
+      else if (kind === 'drag') await drag(dur, o.dx, o.dy, false);
+      else if (kind === 'fling') await drag(dur, o.dx, o.dy, true);
+      else if (kind === 'pinch') await pinch(dur, o.f);
+      else if (kind === 'hold') await hold(dur);
+    }
+    cancelAnimationFrame(raf); report(true);
+  };
+  run().catch(e => { box.textContent = 'bench: ошибка ' + e; });
+}

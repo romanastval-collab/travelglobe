@@ -5,6 +5,9 @@ import { OLD as OLDR } from './relief.js';
 // Каждый режим красит слой по-своему: «Спутник» — тонкие светлые линии и подписи; «День и ночь» — подписи только на дневной
 // стороне; «Схема» — атлас: суша, вода, реки, озёра, моря и подписи (цвета «Схемы»). Мелкие страны — кружок в любом режиме.
 import { toVec } from './globe.js';
+// v238: ширины подписей — кэш по шрифту и тексту: measureText не зовётся в каждом кадре жеста (десятки раз на кадр)
+const TWC = new Map();
+export const textW = (ctx, s) => { const k = ctx.font + '|' + (ctx.letterSpacing || '') + '|' + s; let v = TWC.get(k); if (v == null) { v = ctx.measureText(s).width; if (TWC.size > 6000) TWC.clear(); TWC.set(k, v); } return v; };
 import { sunNow } from './earth.js';
 const D2R = Math.PI / 180;
 const UIF = 'Manrope, -apple-system, system-ui, sans-serif';
@@ -321,9 +324,12 @@ export class Detail {
   // Граница — ребро, общее для колец двух разных стран (одна топология: вершины соседей совпадают); берег и срез клетки — нет.
   // Страна лежит в клетке своего центра, поэтому рёбра ищутся по всем клеткам кадра сразу, но только в рамке вокруг кадра
   // (кэш: рамка вдвое больше кадра; пересчёт — когда кадр из неё вышел). Зависит только от вида, не от жеста
-  borderLines(cells, box) {
+  // v238: сборка линий границ — генератор: уступает после каждых 40 колец (drawBorders ведёт его с бюджетом 3 мс на кадр,
+  // старые линии рисуются, пока новые не готовы); целиком за раз это стоило 10–40 мс в кадре жеста при входе в новый район
+  borderLines(cells, box) { const it = this.borderLinesGen(cells, box); let r; do r = it.next(); while (!r.done); return r.value; }
+  *borderLinesGen(cells, box) {
     // ключи — числа: вершина → номер (Map по целой сетке 1/2000°), ребро → min·2²⁶ + max (точно в double)
-    const VI = new Map(), E = new Map(), TW = 67108864;
+    const VI = new Map(), E = new Map(), TW = 67108864; let cnt = 0;
     const vid = (x, y) => { const k = Math.round((x + 360) * 2000) * 524288 + Math.round((y + 90) * 2000); let v = VI.get(k); if (v === undefined) { v = VI.size; VI.set(k, v); } return v; };
     const inB = (x, y) => !box || (x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3]);
     const rings = [];
@@ -337,10 +343,11 @@ export class Detail {
         ek[i] = k; const o = E.get(k);
         if (o === undefined) E.set(k, cid); else if (o !== cid) E.set(k, '#');
       }
-      rings.push([r, ek]);
+      rings.push([r, ek]); if ((++cnt & 31) === 0) yield;
     }
     const out = [], done = new Set();
     for (const [r, ek] of rings) {
+      if ((++cnt & 31) === 0) yield;
       const f = r.flat, n = f.length >> 1; let run = null;
       const flush = () => { if (run && run.length >= 4) out.push(prep(Float64Array.from(run))); run = null; };
       for (let i = 0; i < n; i++) {
@@ -364,7 +371,14 @@ export class Detail {
     if (!fits) {
       const m = view ? Math.max(0.5, (view[2] - view[0]) * 0.5, (view[3] - view[1]) * 0.5) : 0;
       const box = view ? [view[0] - m, view[1] - m, view[2] + m, view[3] + m] : null;
-      const t0 = performance.now(); C = this._bdc = { key, box, lines: this.borderLines(ids.map(id => this.cells.get(id)), box) }; C.ms = performance.now() - t0;
+      // v238: новые линии собираются по шагам (≤ 3 мс за кадр; без старых линий — сразу целиком), старые рисуются до готовности
+      let J = this._bdJ;
+      if (!J || J.key !== key || !C || !J.box || (view && !(view[0] >= J.box[0] && view[2] <= J.box[2] && view[1] >= J.box[1] && view[3] <= J.box[3]))) J = this._bdJ = { key, box, it: this.borderLinesGen(ids.map(id => this.cells.get(id)), box), t0: performance.now() };
+      const t0 = performance.now(); let r;
+      do r = J.it.next(); while (!r.done && (!C || performance.now() - t0 < 3));
+      if (r.done) { C = this._bdc = { key, box: J.box, lines: r.value, ms: performance.now() - J.t0 }; this._bdJ = null; }
+      else g._fAgain = true;   // ещё кадр — досборка
+      if (!C) return;
     }
     const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D();
     for (const r of C.lines) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, p, r, R, cx, cy);
@@ -697,7 +711,7 @@ export class Detail {
     // на ступень меньше; опять нет — подписи нет (своя страна узнаётся по флагу). Считается в покое раз на ступень приближения
     // и шаг сдвига; во время жеста — прежние места (смещения от точки NE), новые подписи не появляются — без мигания
     const vk = Math.round(Math.log2(g.k) * 4) + ':' + Math.round(g.lon0 * g.k / 12) + ':' + Math.round(g.lat0 * g.k / 12);
-    const busy = g.interacting || g.moving; let budget = g.interacting ? 6 : g.moving ? 12 : 99;   // в жесте — не больше двух новых расчётов за кадр, в инерции — восьми
+    const busy = g.interacting || g.moving; let budget = g.interacting ? 0 : g.moving ? 2 : 99;   // v238: под пальцем новых расчётов нет (fitCountry читает маску getImageData), в инерции и полёте — не больше одного за кадр; подписи считаются в покое
     const order = this._cOrd && this._cOrdK === vk ? this._cOrd : this.countries.slice().sort((a, b) => {
       const sa = g.styles.get(a.id), sb = g.styles.get(b.id), ma = sa === 'visited' || sa === 'lived', mb = sb === 'visited' || sb === 'lived';
       return (mb - ma) || ((b._lp && b._lp.area || 0) - (a._lp && a._lp.area || 0)) || (a.mz - b.mz);
@@ -776,7 +790,7 @@ export class Detail {
     for (const t of this._tinyLab || []) {
       if (this._placed && this._placed.has(t.name)) continue;
       ctx.font = `${t.mine ? 600 : 500} 12px ${UIF}`;
-      const tw = ctx.measureText(t.name).width;
+      const tw = textW(ctx, t.name);
       const ym = Math.max(70, Math.min(g.h - 170, (t.vy0 + t.vy1) / 2));
       for (const [x, y] of [[t.x, t.top - 10], [t.x, t.bot + 10], [t.x, ym], [t.x0 - tw / 2 - 8, ym], [t.x1 + tw / 2 + 8, ym]]) {
         const b = [x - tw / 2 - 3, y - 8, x + tw / 2 + 3, y + 8];
@@ -848,7 +862,7 @@ export class Detail {
       const big = p.cap || p.pop > 3e6;
       const f = pc ? (p.cap ? `600 11.5px ${UIF}` : big ? `500 11.5px ${UIF}` : `500 10.5px ${UIF}`)   /* r4/type: атлас тише своих (свои — 13/700) */ : `${big ? 700 : 600} ${big ? 13 : 11.5}px ${UIF}`;
       ctx.font = f;
-      const tw = ctx.measureText(p.name).width, dr = pc ? (p.cap ? 3 : 2) : big ? 3 : 2.3, hgt = big ? 9 : 8;
+      const tw = textW(ctx, p.name), dr = pc ? (p.cap ? 3 : 2) : big ? 3 : 2.3, hgt = big ? 9 : 8;
       const dot = [x - dr - 1, y - dr - 1, x + dr + 1, y + dr + 1];
       // на месте города уже стоит ваш пин (капля страны в столице) — точку не рисуем, подпись ставим рядом с пином
       const under = hit(dot); if (under && !big) continue;
@@ -912,7 +926,7 @@ export class Detail {
         if (vis.length < 2) continue;
         const [x, y, vv] = vis[vis.length >> 1];
         if (!dayOk(vv)) continue;
-        const tw = ctx.measureText(r.name).width, b = [x - tw / 2 - 6, y - 21, x + tw / 2 + 6, y + 3];
+        const tw = textW(ctx, r.name), b = [x - tw / 2 - 6, y - 21, x + tw / 2 + 6, y + 3];
         if (hit(b)) continue;
         boxes.push(b); done.add(r.name);
         ctx.globalAlpha = a0 * FA('r' + r.name);

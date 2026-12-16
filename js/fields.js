@@ -128,12 +128,14 @@ void main(){
   float lat=90.-v*180., lon=u*360.-180.;
   float u2=fract(u+.5)-.5; float us=fwidth(u)>fwidth(u2)+.01?u2:u;   // запас .01: вдали от шва всегда u (выбор одинаков в четвёрке)
   float hm=0., bro=0., Lc=0.;
-  if(uHw>.001){
+  // v238: высоты читаются только там, где их вклад не нулевой — на суше (снег, рельеф) и в глубокой воде (хребты дна, gw < .8);
+  // на шельфе и мелководье множитель рельефа воды и так 0 (smoothstep(.55,.75,t) = 1) — картинка та же, выборок меньше
+  if(uHw>.001&&(f.land+f.lake>.001||f.gw<.8)){
     vec4 hx=texture2D(uHL,vec2(us,v));
     float n0=hx.r*255.-128.; hm=n0*abs(n0)*(n0<0.?11500./16384.:9000./16129.);
     // крупный рельеф («выпуклая» Африка, хребты дна): разность высот на ±1,5 текселя (≈0,26°), мип +1,5 — гладко, без зерна
     bro=(hx.g*255.-128.)/127.*uHw*uBro;   // крупный рельеф (свет с СЗ), запечён по сглаженным высотам
-    Lc=hx.b*uHw;
+    ${LIGHTS ? 'Lc=hx.b*uHw;' : ''}
   }
   // pO: подробный рельеф места (Альпы, Гималаи, Анды; 1,28° ≈ 125 м): отмывка заменяет G полей, высота — для снега. Вес — только по k
   float pw=0., hp=0.;
@@ -240,7 +242,7 @@ void main(){
     float al=q.y*.72-q.x*.69;
     float night=(1.-smoothstep(-.23,.275,.26*z+.966*al))*uNt;
     col*=1.-.50*night;
-    col+=vec3(.89,.638,.351)*night*sat(lm+f.lake)*(1.-exp(-3.55*max(Lc-.012,0.)))*1.15;
+    ${LIGHTS ? 'col+=vec3(.89,.638,.351)*night*sat(lm+f.lake)*(1.-exp(-3.55*max(Lc-.012,0.)))*1.15;' : ''}
   }
   // pO (V51): небо — голубая дымка атмосферы у края на светлой стороне (на общем виде)
   col+=vec3(.05,.14,.30)*pow(limb,1.7)*(.25+.75*sun)*(1.-uDw)*.85;
@@ -269,6 +271,12 @@ vec3 at(vec2 o){
 void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/uOut; vec3 s=vec3(0.); float W=0.;
   for(int i=-5;i<=5;i++){ float w=exp(-float(i*i)/8.); s+=w*at(p+uDir*float(i)/uOut); W+=w; }
   gl_FragColor=vec4(s/W,1.); }`;
+// v238: высоты hl2.webp (серый 2048², сверху высоты, снизу крупный рельеф) раскладываются по каналам R/G проходом на GPU —
+// без getImageData и цикла по 8 МБ на главном потоке (в v237 это стоило 0,1–0,3 с в начале сеанса)
+const FS_H = `precision highp float;uniform sampler2D uSrc;
+void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(2048.,1024.); gl_FragColor=vec4(texture2D(uSrc,vec2(p.x,p.y*.5)).r,texture2D(uSrc,vec2(p.x,.5+p.y*.5)).r,0.,1.); }`;
+// v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
+const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
 const U = ['uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv'];
 export class Fields {
@@ -277,14 +285,16 @@ export class Fields {
     this.blocks2 = new Map(); this.slots2 = [null, null, null, null]; this.bins = new Map(); this.loading2 = 0;
     this.lut = new Uint8Array(256 * 4); this.lutKey = ''; this.tab = new Uint8Array(6 * 3 * 4); this.tab2 = new Uint8Array(18 * 9 * 4);
     this.gen = 1; this.baseGen = [0, 0]; this.obGen = 0; this.dlog = [];
+    this.jobs = []; this.step = 1;   // v238: очередь записи в GPU; ступень разрешения буфера (1 или 0,75), одна на сеанс
+    try { const st = +sessionStorage.getItem('world-gstep'); if (st === 0.75) this.step = st; } catch { }
     try {
       const dom = document.getElementById('fields');
       const c = this.c = dom || document.createElement('canvas'); this.dom = !!dom;
-      const gl = this.gl = c.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true });
+      const gl = this.gl = c.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: false, antialias: false, alpha: true });   // v238: без preserveDrawingBuffer — буфер не копируется каждый кадр (холст никто не читает: снимки идут через кадровый буфер)
       if (!gl || !gl.getExtension('OES_standard_derivatives')) return;
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       const prog = (fs) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); return pr; };
-      const pr = this.pr = prog(FS); this.prA = prog(FS_A); this.prB = prog(FS_B);
+      const pr = this.pr = prog(FS); this.prA = prog(FS_A); this.prB = prog(FS_B); this.prH = prog(FS_H);
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.useProgram(pr);
@@ -292,6 +302,7 @@ export class Fields {
       gl.uniform1i(this.u.uBase, 0); gl.uniform1i(this.u.uAt, 1); gl.uniform1i(this.u.uTab, 2); gl.uniform1i(this.u.uAt2, 5); gl.uniform1i(this.u.uTab2, 6); gl.uniform1i(this.u.uOB, 7); gl.uniform1i(this.u.uHL, 3); gl.uniform1i(this.u.uPK, 4);
       this.uA = Object.fromEntries(['uSrc', 'uLut', 'uOrg', 'uSz', 'uG', 'uGo', 'uGm'].map(n => [n, gl.getUniformLocation(this.prA, n)]));
       this.uB = Object.fromEntries(['uSrc', 'uOut', 'uDir', 'uFirst', 'uScale'].map(n => [n, gl.getUniformLocation(this.prB, n)]));
+      this.uH = gl.getUniformLocation(this.prH, 'uSrc');
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       // pN (память iPhone): атласы 4096² (по 64 МБ) заводятся при первом блоке своего уровня; до того — 1×1
       const px1 = new Uint8Array(4);
@@ -310,21 +321,24 @@ export class Fields {
       this.tHL = null; this.hlT0 = 0; this.vecBorders = true;   // pO: вблизи границы — вектор (geo10.drawBorders)
       // pO (V51): огни, высоты и крупный рельеф — один серый WebP 2048×3072 (три полосы), сливаются в RGBA 2048×1024
       // (R — высоты, G — рельеф, B — огни): в шейдере одна выборка. Мипмапы, трилинейно — огни не мерцают при вращении
-      this.pic && fetch(LIGHTS ? 'img/hl.webp' : 'img/hl2.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.blob(); }).then(b => this.pic(b)).then(im => {
-        const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        const cx = cv.getContext('2d', { willReadFrequently: true }), px = new Uint8Array(W * H * 4);
-        for (const [band, ch] of (LIGHTS ? [[0, 2], [1, 0], [2, 1]] : [[0, 0], [1, 1]])) {   // v236: без огней — полосы высот и рельефа, B = 0
-          cx.clearRect(0, 0, W, H); cx.drawImage(im, 0, band * H, W, H, 0, 0, W, H);
-          const d = cx.getImageData(0, 0, W, H).data; for (let i = 0, j = ch; i < d.length; i += 4, j += 4) px[j] = d[i];
-        }
-        if (im.close) im.close(); cv.width = cv.height = 1;
-        for (let j = 3; j < px.length; j += 4) px[j] = 255;
-        const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        this.tHL = t; this.hlT0 = performance.now(); for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
+      // v238: серый файл грузится полосами в черновик LUMINANCE 2048², затем один проход (FS_H) раскладывает полосы в R/G текстуры
+      // 2048×1024 и строит мипмапы; главный поток не трогает пиксели (без огней: LIGHTS = false, третьей полосы нет)
+      this.pic && fetch('img/hl2.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.blob(); }).then(b => this.pic(b)).then(im => this.strips(im, 2048, 2048)).then(parts => {
+        this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
+          const W = 2048, H = 1024, t = gl.createTexture(), fb = gl.createFramebuffer();
+          gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+          gl.useProgram(this.prH); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, W, H);
+          gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tHs); gl.uniform1i(this.uH, 4);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(this.tHs); this.tHs = null; gl.useProgram(this.pr);
+          gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          this.tHL = t; this.hlT0 = performance.now(); for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
+        } });
       }).catch(e => console.warn('fields hl', e));
       // pO: подробный рельеф мест (img/pk/<id>.webp: сверху отмывка, снизу высота); в GPU — одно место (1024×2048, мипмапы)
       // места: [id, lon, lat, полуширина°, hmax м] — из pOw/pk/bake.py (Copernicus GLO-30 через V51 engine/peaks)
@@ -339,8 +353,10 @@ export class Fields {
         // pN: основа — две половины 2048² (RB без потерь + G с потерями), сливаются проходом прямо в текстуру 4096×2048
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         Promise.all([0, 1].map(i => this.decode('base', 'b' + i))).then(ims => {
-          ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi));
-          this.baseGen = [0, 0]; this.ready = true; for (const g of this.wait) g.dirty = true; this.wait.clear();
+          let left = 2; const g0 = this.gen;
+          ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi, () => {
+            if (--left) return; this.baseGen = [g0, g0]; this.ready = true; for (const g of this.wait) g.dirty = true; this.wait.clear();
+          }));
         }).catch((e) => { console.warn('fields base', e); this.ok = false; });
       }).catch(() => { this.ok = false; });
       c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ok = false; });
@@ -425,19 +441,52 @@ export class Fields {
   decode(fn, key) {
     const e = this.pk && this.pk[fn] && this.pk[fn][key];
     if (!e) return Promise.reject(new Error('fields pk ' + fn + ' ' + key));
-    return this.bin(fn).then(buf => Promise.all([this.pic(new Blob([new Uint8Array(buf, e[0], e[1])], { type: 'image/webp' })), this.pic(new Blob([new Uint8Array(buf, e[2], e[3])], { type: 'image/webp' }))]));
+    return this.bin(fn).then(buf => Promise.all([this.pic(new Blob([new Uint8Array(buf, e[0], e[1])], { type: 'image/webp' })), this.pic(new Blob([new Uint8Array(buf, e[2], e[3])], { type: 'image/webp' }))]))
+      .then(([rb, gi]) => Promise.all([this.strips(rb, 2048, 2048), this.strips(gi, 2048, 2048)]));
+  }
+  // v238: картинка → полосы по STRIP строк (вырезка из готового ImageBitmap, без повторного декодирования); целиком — если вырезать нельзя
+  strips(im, w, h) {
+    if (typeof createImageBitmap !== 'function' || typeof ImageBitmap === 'undefined' || !(im instanceof ImageBitmap) || h <= STRIP) return Promise.resolve([im]);
+    const ps = []; for (let y = 0; y < h; y += STRIP) ps.push(createImageBitmap(im, 0, y, w, Math.min(STRIP, h - y), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+    return Promise.all(ps).then(a => { if (im.close) im.close(); return a; }, () => [im]);
+  }
+  addJob(j) { this.jobs.push(j); if (this.lastG) this.lastG.dirty = true; }
+  // v238: ступень разрешения буфера шара — одна на сеанс (app.js: первый замер кадров); меняет только размер буфера, не картинку
+  setStep(v) { if (this.step === v) return; this.step = v; try { sessionStorage.setItem('world-gstep', String(v)); } catch { } if (this.lastG) this.lastG.dirty = true; }
+  // v238: очередь записи в GPU — по полосе за шаг; в жесте ≤ ~2,5 мс процессорного времени на кадр (минимум одна полоса), в покое больше
+  pump(g) {
+    if (!this.jobs.length) return;
+    const t0 = performance.now(), lim = g && (g.moving || g.interacting) ? 2.5 : 8; let n = 0;
+    while (this.jobs.length && n < 8 && (n === 0 || performance.now() - t0 < lim)) {
+      const j = this.jobs[0]; this.strip(j); n++;
+      if (j.i >= j.parts.length) { this.jobs.shift(); if (j.done) j.done(); }
+    }
+    this.pumped = n; this.pumpN = (this.pumpN || 0) + n; this.pumpMs = performance.now() - t0;
+    if (this.jobs.length && g) g.dirty = g._fAgain = true;
+  }
+  strip(j) {
+    const gl = this.gl, p = j.parts[j.i], h = p.height || STRIP, y = j.y;
+    if (j.type === 'merge') {
+      gl.activeTexture(gl.TEXTURE0 + j.unit); gl.bindTexture(gl.TEXTURE_2D, j.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, j.ox, j.oy + y, gl.RGBA, gl.UNSIGNED_BYTE, p);
+      if (!this.tG) { this.tG = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 2048, 2048, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tG); }
+      const q = j.gi[j.i]; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.LUMINANCE, gl.UNSIGNED_BYTE, q); if (q.close) q.close();
+      this.gUse = performance.now();
+      this.bakeA(j.tex, j.unit, j.ox, j.oy, j.tw, j.th, [0, y, 2048, y + h], true);
+    } else if (j.type === 'hl') {
+      if (!this.tHs) { this.tHs = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 2048, 2048, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tHs); }
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.LUMINANCE, gl.UNSIGNED_BYTE, p);
+    } else if (j.type === 'pk') {
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, j.tex);
+      if (j.i === 0) gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1024, 2048, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.LUMINANCE, gl.UNSIGNED_BYTE, p);
+    }
+    if (p.close) p.close(); j.y += h; j.i++;
   }
   // RB → в кусок текстуры, серый G → черновик LUMINANCE 2048² (4 МБ, удаляется через 2 с простоя), затем один проход: G + маска «своё»
-  merge(tex, unit, ox, oy, tw, th, rb, gi) {
-    const gl = this.gl;
-    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, ox, oy, gl.RGBA, gl.UNSIGNED_BYTE, rb);
-    if (!this.tG) this.tG = this.mk(4); else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tG); }
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, gi);
-    this.gUse = performance.now();
-    this.bakeA(tex, unit, ox, oy, tw, th, null, true);
-    for (const x of [rb, gi]) if (x && x.close) x.close();
+  // v238: rb, gi — массивы полос (strips); запись идёт через очередь (pump), done — когда кусок записан целиком
+  merge(tex, unit, ox, oy, tw, th, rb, gi, done) {
     this.merges = (this.merges || 0) + 1;
+    this.addJob({ type: 'merge', tex, unit, ox, oy, tw, th, parts: rb, gi, i: 0, y: 0, done });
   }
   // pM: рамки изменений после поколения g0, пересечённые с куском (u0, v0 — угол куска, du, dv — его размер в долях карты),
   // в текселях куска 2048²; null — кусок целиком; [] — кусок не задет
@@ -493,80 +542,119 @@ export class Fields {
     const c = g.invert(g.cx, g.cy); if (!c) return;
     const p = this.peakAt(c[0], c[1], 4); if (!p || (this.pkP && (this.pkP.id === p.id || this.pkP.loading))) return;
     const pk = { id: p.id, p, loading: true, t0: 0 }; this.pkP = pk;
-    fetch('img/pk/' + p.id + '.webp').then(r => { if (!r.ok) throw new Error('pk'); return r.blob(); }).then(b => this.pic(b)).then(im => {
+    // v238: полосами через очередь; мипмапы — одним вызовом в конце (≈2 МБ), не в кадре с загрузкой полос
+    fetch('img/pk/' + p.id + '.webp').then(r => { if (!r.ok) throw new Error('pk'); return r.blob(); }).then(b => this.pic(b)).then(im => this.strips(im, 1024, 2048)).then(parts => {
       const gl = this.gl; if (!this.tPK) this.tPK = gl.createTexture();
-      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tPK);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, im); if (im.close) im.close();
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      pk.loading = false; pk.t0 = performance.now(); g.dirty = true;
+      this.addJob({ type: 'pk', tex: this.tPK, parts, i: 0, y: 0, done: () => {
+        gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tPK); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        pk.loading = false; pk.t0 = performance.now(); g.dirty = true;
+      } });
     }).catch(e => { console.warn('fields pk', e); if (this.pkP === pk) this.pkP = null; });
   }
   stream(g) {
     this.lastG = g; this.streamPeak(g);
     if (!this.have || g.k < 1.3) return;
-    const want = new Map(), want2 = new Map(), L2 = g.k >= 8 && this.have2 && this.have2.size;   // уровень 2 грузится заранее (с k 8), виден с k 16
-    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 8; j++) {
-      const x = g.w * i / 6, y = g.h * j / 8, ll = g.invert(x, y); if (!ll) continue;
-      const d = Math.hypot(x - g.w / 2, y - g.h * 0.45);
-      const bx = Math.min(5, Math.floor((ll[0] + 180) / 60)), by = Math.min(2, Math.floor((90 - ll[1]) / 60)), key = bx + '_' + by;
-      if (this.have.has(key) && (!want.has(key) || want.get(key) > d)) want.set(key, d);
-      if (L2) { const k2 = Math.min(17, Math.floor((ll[0] + 180) / 20)) + '_' + Math.min(8, Math.floor((90 - ll[1]) / 20)); if (this.have2.has(k2) && (!want2.has(k2) || want2.get(k2) > d)) want2.set(k2, d); }
-    }
+    const want = new Map(), want2 = new Map(), pre = new Map(), pre2 = new Map(), L2 = g.k >= 8 && this.have2 && this.have2.size;   // уровень 2 грузится заранее (с k 8), виден с k 16
+    // v238: направление движения — куда уходит картинка (точка центра прошлого кадра на экране сейчас); блоки впереди — первыми
+    let ld = null; const pc = this.prevC;
+    if (pc) { const q = g.project(pc[0], pc[1]); if (q && q.visible) { const vx = q.x - g.w / 2, vy = q.y - g.h * 0.45, L = Math.hypot(vx, vy); if (L > 2) ld = [-vx / L, -vy / L]; } }
+    const cc = g.invert(g.w / 2, g.h * 0.45); this.prevC = cc;
+    const look = (x, y, isPre) => {
+      const ll = g.invert(x, y); if (!ll) return;
+      let d = Math.hypot(x - g.w / 2, y - g.h * 0.45);
+      if (isPre && ld) { const dx = x - g.w / 2, dy = y - g.h * 0.45, L = Math.hypot(dx, dy) || 1; d *= 1 - 0.6 * (dx * ld[0] + dy * ld[1]) / L; }
+      const bx = Math.min(5, Math.floor((ll[0] + 180) / 60)), by = Math.min(2, Math.floor((90 - ll[1]) / 60)), key = bx + '_' + by, W = isPre ? pre : want;
+      if (this.have.has(key) && (!W.has(key) || W.get(key) > d)) W.set(key, d);
+      if (L2) { const k2 = Math.min(17, Math.floor((ll[0] + 180) / 20)) + '_' + Math.min(8, Math.floor((90 - ll[1]) / 20)), W2 = isPre ? pre2 : want2; if (this.have2.has(k2) && (!W2.has(k2) || W2.get(k2) > d)) W2.set(k2, d); }
+    };
+    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 8; j++) look(g.w * i / 6, g.h * j / 8, false);
+    // v238: предзагрузка — кольцо точек за краем экрана (35 % ширины/высоты): соседние блоки готовы до того, как палец их привезёт
+    const mw = g.w * 0.35, mh = g.h * 0.35;
+    for (let j = -1; j <= 9; j++) { look(-mw, g.h * j / 8, true); look(g.w + mw, g.h * j / 8, true); }
+    for (let i = 0; i <= 6; i++) { look(g.w * i / 6, -mh, true); look(g.w * i / 6, g.h + mh, true); }
+    for (const k of want.keys()) pre.delete(k); for (const k of want2.keys()) pre2.delete(k);
     const now = performance.now();
     for (const [key] of want) { const b = this.blocks.get(key); if (b) b.seen = now; }
     const order = [...want.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0]);
     // pN: новый блок грузим, только если для него есть слот (свободный или с ненужным кадру блоком) — раскодированные картинки не копятся
-    const room = (slots, m, w, busy) => slots.filter(k => k == null || !w.has(k) || !m.get(k)).length - busy;
+    const room = (slots, m, w, busy) => slots.filter(k => k == null || !m.get(k) || (!w.has(k) && !m.get(k).busy)).length - busy;
+    // v238: слоты для предзагрузки — свободные или с блоком, не виденным 10 с (не вытесняем только что ушедшие с экрана)
+    const roomPre = (slots, m, w, busy) => slots.filter(k => k == null || !m.get(k) || (!w.has(k) && !m.get(k).busy && now - m.get(k).seen > 10000)).length - busy;
+    let pending = 0;
     for (const key of order) {
       if (this.loading >= 2) break;
       let b = this.blocks.get(key);
-      if (b && (b.slot != null || b.loading)) continue;
+      if (b && (b.slot != null || b.loading)) { if (b.loading) pending++; continue; }
       if (b && b.img && b.slot == null) { this.place(b, want, g); continue; }
       if (room(this.slots, this.blocks, want, this.loading) <= 0) break;
-      b = { key, loading: true, seen: now, slot: null, t0: 0 }; this.blocks.set(key, b); this.loading++;
+      b = { key, loading: true, seen: now, slot: null, t0: 0 }; this.blocks.set(key, b); this.loading++; pending++;
       this.decode('t_' + key, key).then(ims => { this.loading--; b.loading = false; b.img = ims; this.place(b, want, g); g.dirty = true; })
         .catch(e => { this.loading--; b.loading = false; b.bad = true; console.warn('fields l1', e); });
     }
+    // v238: предзагрузка соседей — когда видимые блоки на месте, по одному, только в свободный слот
+    const stuck = (m) => { for (const b of m.values()) if (b.pre && b.img && b.slot == null) return true; return false; };
+    if (!pending && this.loading < 1 && !stuck(this.blocks)) for (const key of [...pre.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0])) {
+      let b = this.blocks.get(key);
+      if (b && (b.slot != null || b.loading || b.bad)) continue;
+      if (b && b.img) { b.pre = true; this.place(b, want, g); break; }
+      if (roomPre(this.slots, this.blocks, want, this.loading) <= 0) break;
+      b = { key, loading: true, seen: now - 9000, slot: null, t0: 0, pre: true }; this.blocks.set(key, b); this.loading++;
+      this.decode('t_' + key, key).then(ims => { this.loading--; b.loading = false; b.img = ims; if (this.lastG) { this.place(b, want, this.lastG); this.lastG.dirty = true; } })
+        .catch(e => { this.loading--; b.loading = false; b.bad = true; console.warn('fields l1', e); });
+      break;
+    }
     // уровень 2: файл .bin — до 5 блоков, каждый раскодируется отдельно (2048²) прямо в свой слот
     for (const [key] of want2) { const b = this.blocks2.get(key); if (b) b.seen = now; }
+    let pending2 = 0;
     for (const key of [...want2.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0])) {
       let b = this.blocks2.get(key);
-      if (b && (b.slot != null || b.loading)) continue;
+      if (b && (b.slot != null || b.loading)) { if (b.loading) pending2++; continue; }
       if (b && b.img) { this.place2(b, want2, g); continue; }
       if (this.loading2 >= 1 || room(this.slots2, this.blocks2, want2, this.loading2) <= 0) break;
       const [fn] = this.have2.get(key);
-      b = { key, loading: true, seen: now, slot: null, t0: 0 }; this.blocks2.set(key, b); this.loading2++;
+      b = { key, loading: true, seen: now, slot: null, t0: 0 }; this.blocks2.set(key, b); this.loading2++; pending2++;
       this.decode(fn, key).then(ims => { this.loading2--; b.loading = false; b.img = ims; this.place2(b, want2, g); g.dirty = true; })
         .catch(e => { this.loading2--; b.loading = false; b.bad = true; console.warn('fields l2', e); });
+    }
+    if (!pending2 && this.loading2 < 1 && g.k >= 12 && !stuck(this.blocks2)) for (const key of [...pre2.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0])) {
+      let b = this.blocks2.get(key);
+      if (b && (b.slot != null || b.loading || b.bad)) continue;
+      if (b && b.img) { b.pre = true; this.place2(b, want2, g); break; }
+      if (roomPre(this.slots2, this.blocks2, want2, this.loading2) <= 0) break;
+      const [fn] = this.have2.get(key);
+      b = { key, loading: true, seen: now - 9000, slot: null, t0: 0, pre: true }; this.blocks2.set(key, b); this.loading2++;
+      this.decode(fn, key).then(ims => { this.loading2--; b.loading = false; b.img = ims; if (this.lastG) { this.place2(b, want2, this.lastG); this.lastG.dirty = true; } })
+        .catch(e => { this.loading2--; b.loading = false; b.bad = true; console.warn('fields l2', e); });
+      break;
     }
   }
   place(b, want, g) {
     let s = this.slots.indexOf(null);
     if (s < 0) {
       let best = -1, bt = Infinity;
-      this.slots.forEach((k, i) => { const o = this.blocks.get(k); if (o && !want.has(k) && o.seen < bt) { bt = o.seen; best = i; } });
+      this.slots.forEach((k, i) => { const o = this.blocks.get(k); if (o && !want.has(k) && !o.busy && o.seen < bt && !(b.pre && performance.now() - o.seen < 10000)) { bt = o.seen; best = i; } });
       if (best < 0) return;
       const old = this.blocks.get(this.slots[best]); old.slot = null; s = best;
     }
     const gl = this.gl;
     if (!this.at1) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tAt); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this.at1 = true; }
-    this.merge(this.tAt, 1, (s % 2) * 2048, Math.floor(s / 2) * 2048, 4096, 4096, b.img[0], b.img[1]); b.img = null;
-    this.slots[s] = b.key; b.slot = s; b.t0 = performance.now(); b.gen = this.gen; b.baked = true; g.dirty = true;
+    const img = b.img, g0 = this.gen; b.img = null; this.slots[s] = b.key; b.slot = s; b.busy = true; b.baked = false;
+    this.merge(this.tAt, 1, (s % 2) * 2048, Math.floor(s / 2) * 2048, 4096, 4096, img[0], img[1], () => { b.busy = false; b.t0 = performance.now(); b.gen = g0; b.baked = true; g.dirty = true; });
   }
   place2(b, want, g) {
     let s = this.slots2.indexOf(null);
     if (s < 0) {
       let best = -1, bt = Infinity;
-      this.slots2.forEach((k, i) => { const o = this.blocks2.get(k); if (o && !want.has(k) && o.seen < bt) { bt = o.seen; best = i; } });
+      this.slots2.forEach((k, i) => { const o = this.blocks2.get(k); if (o && !want.has(k) && !o.busy && o.seen < bt && !(b.pre && performance.now() - o.seen < 10000)) { bt = o.seen; best = i; } });
       if (best < 0) return;
       const old = this.blocks2.get(this.slots2[best]); old.slot = null; s = best;
     }
     const gl = this.gl;
     if (!this.at2) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this.at2 = true; }
-    this.merge(this.tAt2, 5, (s % 2) * 2048, Math.floor(s / 2) * 2048, 4096, 4096, b.img[0], b.img[1]); b.img = null;
-    this.slots2[s] = b.key; b.slot = s; b.t0 = performance.now(); b.gen = this.gen; b.baked = true; g.dirty = true;
+    const img = b.img, g0 = this.gen; b.img = null; this.slots2[s] = b.key; b.slot = s; b.busy = true; b.baked = false;
+    this.merge(this.tAt2, 5, (s % 2) * 2048, Math.floor(s / 2) * 2048, 4096, 4096, img[0], img[1], () => { b.busy = false; b.t0 = performance.now(); b.gen = g0; b.baked = true; g.dirty = true; });
   }
   // уровень 2 есть под точкой (для честного предела зума)
   hasL2(lon, lat) { return !!(this.have2 && this.have2.has(Math.min(17, Math.floor((lon + 180) / 20)) + '_' + Math.min(8, Math.floor((90 - lat) / 20)))); }
@@ -577,13 +665,14 @@ export class Fields {
   }
   draw(ctx, g) {
     if (!this.ok) return false;
+    this.lastG = g; this.pumped = 0; this.pump(g);   // v238: полосы записи — до кадра, в бюджете
     if (!this.ready) { this.wait.add(g); return false; }
     this.stream(g);
     const x0 = Math.max(0, Math.floor(g.cx - g.R)), y0 = Math.max(0, Math.floor(g.cy - g.R));
     const x1 = Math.min(g.w, Math.ceil(g.cx + g.R)), y1 = Math.min(g.h, Math.ceil(g.cy + g.R));
     const main = this.isMain(g);
     if (x1 - x0 < 2 || y1 - y0 < 2) { if (main) this.clearDom(); return true; }
-    const gl = this.gl, c = this.c, s = Math.min(2, g.dpr || 1, 2900 / Math.max(g.w, g.h));
+    const gl = this.gl, c = this.c, s = Math.min(2, g.dpr || 1, 2900 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса
     const uDw = Math.max(0, Math.min(1, (g.k - 1.42) / 1.12)), uDw2 = Math.max(0, Math.min(1, (g.k - 16) / 4)), uBv = Math.max(0, Math.min(1, 3 - g.k));
     const uBe = Math.max(0, Math.min(1, (g.k - 1.7) / 0.3));   // pM (ревью pL: скорость шара): фаски на шаре k < 1,7 нет, к k 2 проявляется
     // маска «своё»: куски, нужные кадру, допекаются рамками изменившихся стран. pM: бюджет текселей на кадр — устаревший кусок
@@ -598,6 +687,7 @@ export class Fields {
     const now = performance.now(), T = this.tab; T.fill(0); let fading = false, behind = false;
     const ord = (m) => [...m.entries()].filter(([, b]) => b.slot != null).sort((a, b) => (b[1].seen || 0) - (a[1].seen || 0));
     for (const [k, b] of ord(this.blocks)) {
+      if (b.busy) continue;   // v238: кусок ещё пишется полосами — не показываем и не допекаем
       const [bx, by] = k.split('_').map(Number);
       if (uDw > 0 && b.gen !== this.gen) { if (bud > 0 || !b.baked) spend(this.catchUp(b, this.tAt, 1, (b.slot % 2) * 2048, Math.floor(b.slot / 2) * 2048, 4096, 4096, bx / 6, by / 3, 1 / 6, 1 / 3)); else behind = true; }
       if (!b.baked) continue;
@@ -606,6 +696,7 @@ export class Fields {
     }
     const T2 = this.tab2; T2.fill(0);
     for (const [k, b] of ord(this.blocks2)) {
+      if (b.busy) continue;
       const [bx, by] = k.split('_').map(Number);
       if (uDw2 > 0 && b.gen !== this.gen) { if (bud > 0 || !b.baked) spend(this.catchUp(b, this.tAt2, 5, (b.slot % 2) * 2048, Math.floor(b.slot / 2) * 2048, 4096, 4096, bx / 18, by / 9, 1 / 18, 1 / 9)); else behind = true; }
       if (!b.baked) continue;
@@ -614,7 +705,7 @@ export class Fields {
     }
     if (behind || this.baseGen[0] !== this.gen || this.baseGen[1] !== this.gen) { if (uDw < 0.999 || behind) g.dirty = g._fAgain = true; }
     if (fading) g.dirty = g._fAgain = true;
-    if (this.tG && now - this.gUse > 2000 && !this.loading && !this.loading2) { gl.deleteTexture(this.tG); this.tG = null; }
+    if (this.tG && now - this.gUse > 2000 && !this.loading && !this.loading2 && !this.jobs.length) { gl.deleteTexture(this.tG); this.tG = null; }
     gl.useProgram(this.pr);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tTab); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 6, 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, T);
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tTab2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 18, 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, T2);
@@ -668,7 +759,8 @@ export class Fields {
     } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tTab); gl.uniform4f(u.uPk, 0, 0, 1, 0); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (main) {
-      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
+      // v238: globe.render рисует фон кольцом вокруг диска (без заливки под шаром) — вырезать нечего; вырез остался для прочих вызовов
+      if (!g._noPunch) { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
       return true;
     }
     const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);

@@ -12,6 +12,7 @@ import {
 } from './store.js';
 import { passportCard, countryCard, cityCard, tipsCard, freeCanvas, yearCard } from './cards.js';
 import { Earth } from './earth.js';
+import { fields } from './fields.js';   // v238: ступень буфера шара (?step=), bench
 import { Detail } from './geo10.js';   // вариант Б: детали при приближении для всех трёх глобусов
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 // r4/art: эксперименты арт-директора (?art=lay,xf,pal  xfdur=мс)
@@ -21,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '237';
+const VERSION = '238';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -289,6 +290,9 @@ async function boot() {
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   setupLoopSleep();
   requestAnimationFrame(loop);
+  // v238: ?bench=1 — автопилот жестов и счётчик кадров (js/bench.js); ?step=0.75 — ступень буфера шара вручную
+  if (ARTQ.get('step')) { const st = +ARTQ.get('step'); if (st === 0.75 || st === 1) { fields().setStep(st); stepProbe.done = true; } }
+  if (ARTQ.get('bench')) import('./bench.js').then(m => m.benchStart({ globe, flyTo, version: VERSION, quiet: () => { ui.touched = true; spin = null; anim = null; inertia = null; zin = null; } })).catch(e => console.warn('bench', e));
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
   const introP = runIntro().catch(() => {});
   introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
@@ -1925,12 +1929,26 @@ function loop(t) {
   // v60: самовращение (единственное движение) — кадр не чаще ~30 в секунду: сдвиг за кадр меньше пикселя, на глаз так же плавно
   const onlyAuto = (autoSpin() || spinA > 0) && !spin && !anim && !inertia && !sheet.animating && !sheet.dragging && !globe.interacting && !globe.ignite && !globe.pinsWave && !globe._plansAnim;
   globe.spinOnly = onlyAuto || !!(anim && anim.calm);   // pI: полёт камеры к карточке места рисуется полным проходом   // pH: самовращение до касания — полный рельеф и фаска (первый кадр «вау»), упрощение только под пальцем и в инерции
-  if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) { globe.render(); loop.drawn = t; }
+  if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) { globe.render(); loop.drawn = t; stepProbe(t, moving && !onlyAuto); }
   // r12-02: в покое цикл кадров спит (раньше вызывался 60 раз/с и будил процессор). Будят: globe.dirty = true, касание, таймер-сторож
   if (!globe.dirty && !moving && !loopBusy() && !(pathRoutes.busy && t < pathRoutes.busy)) { loop.sleeping = true; loop.n0 = 0; return; }
   requestAnimationFrame(loop);
 }
 let limGlide = false, pinchLive = () => false;
+// v238 (Роман: «чтобы никаких замедлений при вращении и зуме»): ступень разрешения буфера шара — один замер на сеанс.
+// Первые 60 кадров движения (заставка, жест, инерция, полёт), когда поля готовы и в кадре не писались полосы текстур:
+// среднее больше 20 мс → ступень 0,75 (буфер шейдера меньше; холст подписей и пинов тот же, картинка и стиль те же).
+// Ступень не меняется по жесту или паузе — картинка зависит только от k, мерцанию взяться неоткуда
+function stepProbe(t, moving) {
+  if (stepProbe.done) return;
+  const F = window._fields; if (!F || !F.ready) return;
+  if (F.step !== 1) { stepProbe.done = true; return; }
+  const dt = stepProbe.last ? t - stepProbe.last : 0; stepProbe.last = t;
+  if (!moving || !dt || dt > 100 || F.pumped || F.jobs.length) return;
+  stepProbe.n = (stepProbe.n || 0) + 1; stepProbe.sum = (stepProbe.sum || 0) + dt;
+  if (stepProbe.n >= 60) { stepProbe.done = true; stepProbe.avg = stepProbe.sum / stepProbe.n; if (stepProbe.avg > 20) F.setStep(0.75); }
+}
+window._stepProbe = stepProbe;
 let cvTap = null;
 const ghostClick = (e) => !!(cvTap && performance.now() - cvTap.t < 450 && Math.hypot(e.clientX - cvTap.x, e.clientY - cvTap.y) < 30);
 // pM: click того же касания, попавший не в шар (страница или шторка успели появиться под пальцем), — гасится

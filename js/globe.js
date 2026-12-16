@@ -3,6 +3,7 @@ import { T as THEME, BRAND, rgba } from './theme.js';
 import { mix } from './pass.js';
 import { relief, OLD as OLDR } from './relief.js';
 import { fields } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
+import { textW } from './geo10.js';   // v238: кэш ширин подписей
 const D2R = Math.PI / 180;
 // r4/light: эксперимент «свет и материал» (?lit=1). Источник света — слева сверху (та же точка lx, ly, что у перелива)
 const LIT = true;   // pG: свет и материал r4/light — по умолчанию
@@ -840,7 +841,15 @@ export class Globe {
     this.frame();
     const R = this.R, cx = this.cx, cy = this.cy;
 
-    if (this.decor) {
+    const T = this.textured;
+    // v238: шар рисует шейдер полей на своём холсте под этим — фон кладём только кольцом вокруг диска (clip evenodd), без заливки
+    // океана под шаром и без выреза destination-out в fields.draw; когда диск накрывает весь экран — фон не рисуем вовсе.
+    // Картинка та же (под шаром фон всё равно вырезался), но на k > 3,5 за кадр уходят три полноэкранных прохода Canvas 2D
+    const useF = !T && !this.flat && G.scheme.pass && this.decor && !G.scheme.pal && fields().ok && fields().ready;
+    this._noPunch = useF;
+    const covered = useF && Math.hypot(Math.max(cx, this.w - cx), Math.max(cy, this.h - cy)) < R - 2;
+    if (this.decor && !covered) {
+      if (useF) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, this.w, this.h); ctx.arc(cx, cy, R, 0, 7); ctx.clip('evenodd'); }
       // pH: фон (небо, звёзды, ореол в 3 слоя) не зависит от поворота — рисуется один раз в offscreen и кладётся одним drawImage;
       // пересобирается при смене центра, радиуса, размера или темы (во время щипка — каждый кадр, как раньше)
       const ckey = [cx, cy, R, this.w, this.h, dpr, G.scheme.halo, G.scheme.pass, this.textured, this.flat, TH.night.atm, this.stars && this.stars.length].join('|');
@@ -854,11 +863,11 @@ export class Globe {
         }
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bc.cv, 0, 0); ctx.restore();
       } else this.drawBack(ctx, R, cx, cy);
+      if (useF) ctx.restore();
     }
-    const T = this.textured;
     // океан (в режиме «схема»; в фото-режимах под нами Земля на WebGL)
     const lx = cx - R * 0.3, ly = cy - R * 0.35;
-    if (!T && !this.flat) {
+    if (!T && !this.flat && !useF) {
       const og = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.5);
       og.addColorStop(0, G.scheme.water0); if (G.scheme.pass) og.addColorStop(0.55, mix(G.scheme.water0, G.scheme.water1, 0.6)); og.addColorStop(1, G.scheme.water1);   // «Схема»: вода темнее суши #2E3D5E, как на плоской карте
       ctx.fillStyle = og;
@@ -1416,7 +1425,7 @@ export class Globe {
       for (const c of cands) {
         if (this.hideLabel && c.text === this.hideLabel) { pre.set(c.it, null); continue; }
         if (dropPts.some(q => q.c !== c.it.pin.country && Math.abs(q.x - c.it.x) + Math.abs(q.y - c.it.y) < 16)) continue;
-        const tw = ctx.measureText(c.text).width, o = labOpts(c.it, tw, c.g).find(o => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o));
+        const tw = textW(ctx, c.text), o = labOpts(c.it, tw, c.g).find(o => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o));
         if (o) { pb.push(o); pre.set(c.it, { o, text: c.text, base: c.it.n > 1 && !NOCNT ? c.text.replace(/ \+\d+$/, '') : c.text, k: c.it.n - 1 }); }
       }
       // r4/type: своя точка без места для имени — в «+N» ближайшей подписанной (до 40 px), а не немой кружок
@@ -1425,7 +1434,7 @@ export class Globe {
         let best = null, bd = 80;   // pH: немых точек нет — к соседу до 80 px
         for (const [it, v] of pre) { if (!v || it.drop) continue; const d = Math.hypot(it.x - c.it.x, it.y - c.it.y); if (d < bd) { bd = d; best = [it, v]; } }
         if (!best) continue;
-        const [it, v] = best, o = v.o, k = v.k + c.it.n, text = NOCNT ? v.base : `${v.base} +${k}`, tw = ctx.measureText(text).width;
+        const [it, v] = best, o = v.o, k = v.k + c.it.n, text = NOCNT ? v.base : `${v.base} +${k}`, tw = textW(ctx, text);
         const side = o[2] <= it.x + 1 ? 'l' : o[0] >= it.x - 1 ? 'r' : 'c';
         const q = side === 'l' ? [o[2] - tw - 2, o[1], o[2], o[3], o[2] - tw] : side === 'r' ? [o[0], o[1], o[0] + tw + 2, o[3], o[4]] : [it.x - tw / 2, o[1], it.x + tw / 2, o[3], it.x - tw / 2];
         const rest = pb.filter(b => b !== o);
@@ -1514,7 +1523,7 @@ export class Globe {
         if (fA > 0) posed(it.x, it.y, pinPose([it.pin]), isDrop, () => isDrop ? anchoredMark(ctx, it.x, it.y, s, shp, it.pin.iso) : shapeMark(ctx, it.x, it.y, mr, { iso: it.pin.iso }));
         ctx.globalAlpha = a * f;
         if (it.stack > 0 && !isDrop && !NOCNT) {   // r4/type: бейдж стопки «+N» — справа сверху флага, 9/700 белым на ночи, кант 1,5 белый
-          const t = '+' + it.stack; ctx.font = font(800, 8.5); const bw = Math.max(13, ctx.measureText(t).width + 6), bx = it.x + mr * 0.45, by = it.y - mr * 0.85;
+          const t = '+' + it.stack; ctx.font = font(800, 8.5); const bw = Math.max(13, textW(ctx, t) + 6), bx = it.x + mr * 0.45, by = it.y - mr * 0.85;
           ctx.beginPath(); ctx.roundRect(bx, by - 6, bw, 12, 6); ctx.fillStyle = '#9B6BFF'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#040508'; ctx.stroke();
           ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, bx + bw / 2, by + 0.5);
         }
@@ -1698,7 +1707,7 @@ export class Globe {
           if (this.hideLabel && d.pin.label === this.hideLabel) continue;   // pE: имя уже в карточке места
           // pE: город у самой капли другой страны (Ватикан у Рима) — без подписи, иначе он «подписывает» чужую каплю
           if (PSL && dropPts.some(q => q.c !== d.pin.country && Math.abs(q.x - d.x) + Math.abs(q.y - d.y) < 16)) continue;
-          const tw = ctx.measureText(d.pin.label).width;
+          const tw = textW(ctx, d.pin.label);
           const g = d.pin.photo ? 13 : 9;   // у пина с фото двойное кольцо — подпись чуть дальше
           const opts = [[d.x + g, d.y - 8, d.x + g + 2 + tw, d.y + 8, d.x + g], [d.x - g - 2 - tw, d.y - 8, d.x - g, d.y + 8, d.x - g - tw], [d.x - tw / 2, d.y + g - 2, d.x + tw / 2, d.y + g + 14, d.x - tw / 2]];
           // pE: у каждой своей точки — имя: ещё четыре места (над точкой и по диагоналям)
