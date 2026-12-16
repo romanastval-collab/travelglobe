@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '233';
+const VERSION = '234';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1252,7 +1252,7 @@ function glowStroke(ctx, pts, core = 1.8, alpha = 1, k = 1) {
 // маршрут «Пути» (v108, решение Романа): так же, как маршруты «Планов» (strokeArc), только сплошной линией — T.pathRoute #AB83FF 1,7 px,
 // тёмная подложка, тусклая часть за шаром; без белого ядра и свечения. Только что прилетевшая дуга (hot) — чуть толще и светлее.
 // Переезд между домами — прежний нейтральный пунктир
-function strokeRoute(ctx, xy, alpha, { endDot = false, dash = false, hot = 0 } = {}) {
+function strokeRoute(ctx, xy, alpha, { endDot = false, dash = false, hot = 0, paint = null, ends = null } = {}) {
   if (dash) {   // переезд между домами — как в v107: подложка, слабое свечение, нейтральный пунктир
     ctx.setLineDash([6, 5]);
     const fr = xy.map(p => [p[0], p[1], !p[2]]);
@@ -1262,20 +1262,44 @@ function strokeRoute(ctx, xy, alpha, { endDot = false, dash = false, hot = 0 } =
     ctx.setLineDash([]);
     return;
   }
-  const P = TH.pathRoute, c = hot > 0 ? mixHex(P.color, '#FFFFFF', P.hotLight * hot) : P.color;
-  strokeArc(ctx, xy, c, alpha, { endDot, w: P.w + P.hotW * hot });
+  // v234: «Шёлк» — paint: градиент дуги (silkGrad, кэш на маршруте); только что прилетевшая — свой, светлее, пока горит
+  const P = TH.pathRoute, g = hot > 0 && ends ? silkGrad(ctx, ends, hot) : paint || TH.silk.route;
+  strokeArc(ctx, xy, g, alpha, { endDot, w: TH.silk.w + P.hotW * hot });
+}
+// v234 «Шёлк» (прототип Codex World-Colors, MODEL.drawing.silk): линейный градиент по хорде дуги — от дома (0) к концу (1):
+// base цвета маршрутов → route (54 %) → белый. ends — [x0, y0, x1, y1] экранные начало и конец всей дуги. hot — светлее к белому
+function silkGrad(ctx, ends, hot = 0) {
+  const S = TH.silk, [x0, y0, x1, y1] = ends, k = hot > 0 ? TH.pathRoute.hotLight * hot : 0;
+  const from = k ? mixHex(S.from, '#FFFFFF', k) : S.from, mid = k ? mixHex(S.route, '#FFFFFF', k) : S.route;
+  if (Math.abs(x1 - x0) + Math.abs(y1 - y0) < 1) return mid;   // нулевая хорда — градиент не рисуется, берём цвет маршрута
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, from); g.addColorStop(S.mid, mid); g.addColorStop(1, '#FFFFFF');
+  return g;
+}
+// концы всей дуги на экране (дом и цель): a, b — точки на шаре (toVec)
+function arcEnds(a, b) {
+  const R = globe.R, cx = globe.cx, cy = globe.cy, p = globe.view(a[0], a[1], a[2]), q = globe.view(b[0], b[1], b[2]);
+  return [cx + R * p[0], cy - R * p[1], cx + R * q[0], cy - R * q[1]];
 }
 const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 // 8 дек.: dash — массив штриха (маршруты «Планов» — пунктир без свечения, см. T.wishRoute), w — толщина линии
+// v234 «Шёлк»: подложка T.silk.under (#050813 63 %), цветная линия w (color — градиент silkGrad или цвет), светлая середина
+// T.silk.core белым 88 %; подложка и середина растут вместе с w (горячая дуга). Без shadowBlur
 function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 } = {}) {
   if (dash) ctx.setLineDash(Array.isArray(dash) ? dash : [6, 5]);   // v79: переезд между домами — пунктир
   // v127 (Роман: «ужасно отображаются маршруты»): часть дуги за шаром и точка конца за шаром больше не рисуются —
   // сквозь глобус просвечивал веер дуг на обратной стороне. Видно только то, что над видимой стороной шара
   ctx.globalAlpha = alpha;
   const fr = xy.map(p => [p[0], p[1], !p[2]]);
-  ctx.lineWidth = w + 2.5; ctx.strokeStyle = TH.globe.routeUnder; strokePts(ctx, fr);   // тёмная подложка (обе темы, T.globe.routeUnder): читается на снимке и на снегу
-  ctx.lineWidth = w; ctx.strokeStyle = color; strokePts(ctx, fr);
+  silkPts(ctx, fr, color, alpha, w);
   if (dash) ctx.setLineDash([]);
+}
+function silkPts(ctx, fr, color, alpha, w) {
+  const S = TH.silk, d = w - S.w;
+  ctx.globalAlpha = alpha; ctx.lineWidth = S.under + d; ctx.strokeStyle = S.underC; strokePts(ctx, fr);   // тёмная подложка (обе темы): читается на снимке и на снегу
+  ctx.lineWidth = w; ctx.strokeStyle = color; strokePts(ctx, fr);
+  ctx.globalAlpha = alpha * S.coreA; ctx.lineWidth = S.core + d * 0.5; ctx.strokeStyle = '#FFFFFF'; strokePts(ctx, fr);
+  ctx.globalAlpha = alpha;
 }
 // v115: маршруты «Хочу» тоже под общим переключателем «Маршруты» (pathRoutes.on): выключили — гаснут за ROUTE_FADE, включили — проявляются
 function syncWishRoutes() {
@@ -1312,14 +1336,14 @@ function drawWishArcs(ctx) {
     // v215: часть дуги, ушедшая за плоскость горизонта (поднятая над краем, но уже «за» шаром), гаснет плавно — без обрыва
     // на краю и без узкой петли над домом, когда дуга уходит через полюс на обратную сторону
     const xy = sm.map(p => [cx + R * p[0], cy - R * p[1], p[3]]), fa = sm.map(p => p[3] ? 0 : p[2] >= 0 ? 1 : Math.max(0, 1 + p[2] / 0.2));
-    strokeArc(ctx, xy.map((p, i) => [p[0], p[1], p[2] || fa[i] < 1]), TH.pathRoute.color, m, { endDot: e >= 1 && end[2] <= 0.05, w: TH.pathRoute.w });
+    // v234: «Шёлк», как на «Странах» и «Пути» (градиент по хорде дом → цель; дуг «Планов» мало — градиент на кадр)
+    const gr = silkGrad(ctx, arcEnds(a, b));
+    strokeArc(ctx, xy.map((p, i) => [p[0], p[1], p[2] || fa[i] < 1]), gr, m, { endDot: e >= 1 && end[2] <= 0.05, w: TH.silk.w });
     for (let i = 1; i < xy.length; i++) {
       const f = Math.min(fa[i - 1], fa[i]), g = Math.max(fa[i - 1], fa[i]);
       if (g <= 0 || (f >= 1)) continue;
       const seg = [[xy[i - 1][0], xy[i - 1][1], true], [xy[i][0], xy[i][1], true]];
-      ctx.globalAlpha = m * (f + g) / 2;
-      ctx.lineWidth = TH.pathRoute.w + 2.5; ctx.strokeStyle = TH.globe.routeUnder; strokePts(ctx, seg);
-      ctx.lineWidth = TH.pathRoute.w; ctx.strokeStyle = TH.pathRoute.color; strokePts(ctx, seg);
+      silkPts(ctx, seg, gr, m * (f + g) / 2, TH.silk.w);
     }
   }
   ctx.restore();
@@ -1477,11 +1501,14 @@ function drawPathRoutes(ctx) {
     // v108: «Путь» — как «Планы», сплошной линией #AB83FF; только что прилетевшая дуга чуть толще и светлее (hot)
     // v118: при ▶ / выбранном годе дуги прошлых лет приглушены до 30 %, дуги текущего года яркие
     const fa = fadeA * (r.fi ? Math.min(1, (now - r.fi) / ROUTE_FADE) : 1) * (pathFlagsOn() && r.cid && pathFirst(store.country(r.cid) || {}) !== pathState.year ? 0.3 : 1);
-    strokeRoute(ctx, xy, fa, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot });
+    // v234 «Шёлк»: градиент по хорде дуги кэшируется на маршруте — новый, только когда сдвинулась камера (r.cam), сменился цвет или слой
+    const gk = r.cam + TH.silk.from + TH.silk.route;
+    if (r.gk !== gk || r.gx !== ctx) { r.ends = arcEnds(r.a, r.b); r.grad = silkGrad(ctx, r.ends); r.gk = gk; r.gx = ctx; }
+    strokeRoute(ctx, xy, fa, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot, paint: r.grad, ends: r.ends });
     if (iv) {
       // заставка: передний край чуть светлее цвета маршрутов (без белого и без точки) — дуга «летит», а не зажигает огонёк
       if (g < 1) { const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.75) - 1));
-        ctx.globalAlpha = fadeA * 0.9; ctx.lineWidth = TH.pathRoute.w + 0.5; ctx.strokeStyle = mixHex(TH.pathRoute.color, '#FFFFFF', 0.3); strokePts(ctx, tail); }
+        ctx.globalAlpha = fadeA * 0.9; ctx.lineWidth = TH.silk.w + 0.5; ctx.strokeStyle = mixHex(TH.silk.route, '#FFFFFF', 0.3); strokePts(ctx, tail); }
     } else if (g < 1) {
       const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
       ctx.globalAlpha = fadeA; ctx.lineWidth = 2.4; ctx.strokeStyle = TH.globe.routeCore; strokePts(ctx, tail);

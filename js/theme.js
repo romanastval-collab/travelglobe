@@ -57,6 +57,11 @@ export const T = {
   // маршруты «Пути» (v108, решение Романа 7 дек. 22:16): как «Планы», только сплошной линией — тот же цвет, толщина и тёмная подложка,
   // без белого ядра и свечения; «горячий» (только что прилетевший при проигрывании) — чуть толще и светлее
   pathRoute: { color: '#AB83FF', w: 1.7, hotW: 0.8, hotLight: 0.35 },
+  // v234 (Роман: «давай пока один шелк сделаем») — маршруты «Шёлк» из прототипа Codex World-Colors (MODEL.routes silk, drawing):
+  // тёмная подложка 3,75 px #050813 63 %, цветная линия 1,95 px с градиентом вдоль дуги (дом — base цвета маршрутов, 54 % — route,
+  // конец — белый), светлая середина 0,96 px белым 88 %. Ширины — px при шаре 400 px, как у нас (у V51 1,7/4,2 = наши 1,7 и 1,7 + 2,5).
+  // from / route перекрашивает paint() по цвету «Маршрутов» (SWATCH[look.route].base / .rt)
+  silk: { w: 1.95, under: 3.75, core: 0.96, underC: 'rgba(5,8,19,0.63)', coreA: 0.88, mid: 0.54, from: ACCENT, route: '#C9AFFF' },
   globe: {
     frost: FROST, frostFill: 0.20, frostLived: 0.30, frostStroke: 0.85, frostUnder: 0.55,
     border: 'rgba(255,255,255,0.18)', borderNight: 'rgba(190,205,230,0.13)',
@@ -80,17 +85,18 @@ export const BRAND = clone(T);
 // tile / press / text — кнопка «+ Страны» и переключатели: белый текст ≥ 4,5 : 1, а где белый не проходит и на сильно
 // затемнённой плитке (Мята, Лайм, Янтарь) — заливка самим цветом и тёмный текст (≥ 7 : 1). Проверка — tests в review v117.
 export const SWATCH = {
-  violet: { lt: '#6A3FD9', ln: '#945FFB', name: 'Фиолет', base: '#9B6BFF', ink: '#AB83FF', deep: '#24193B', label: '#A47AFF', tile: '#8656F0', press: '#7446E0', text: '#FFFFFF' },
-  sapphire: { lt: '#1D58C4', ln: '#387BF2', name: 'Сапфир', base: '#4C8DFF', ink: '#699FFF', deep: '#13223D', tile: '#3A6FDB', press: '#3565C6', text: '#FFFFFF' },
-  azure: { lt: '#0A6A86', ln: '#0A8BAC', name: 'Лазурь', base: '#33C6F0', ink: '#54CFF2', deep: '#0E2D3A', tile: '#0E7EA3', press: '#0D7294', text: '#FFFFFF' },
-  mint: { lt: '#0D6D51', ln: '#09916E', name: 'Мята', base: '#2ED3A3', ink: '#4FDAB2', deep: '#0D302A', tile: '#2ED3A3', press: '#2ABF94', text: '#0D302A' },
-  lime: { lt: '#476C14', ln: '#608D04', name: 'Лайм', base: '#A8E05A', ink: '#B6E574', deep: '#26321C', tile: '#A8E05A', press: '#98CA52', text: '#26321C' },
-  amber: { lt: '#8C5400', ln: '#B07302', name: 'Янтарь', base: '#FFB23F', ink: '#FFBE5E', deep: '#372916', tile: '#FFB23F', press: '#E6A13A', text: '#372916' },
-  coral: { lt: '#B23019', ln: '#E34937', name: 'Коралл', base: '#FF6B57', ink: '#FF8372', deep: '#371B1B', tile: '#C24B3B', press: '#AF4436', text: '#FFFFFF' },
-  rose: { lt: '#B41E66', ln: '#E43B8E', name: 'Роза', base: '#FF5FA8', ink: '#FF79B6', deep: '#37192B', tile: '#CC3F84', press: '#B83978', text: '#FFFFFF' },
+  violet: { rt: '#C9AFFF', lt: '#6A3FD9', ln: '#945FFB', name: 'Фиолет', base: '#9B6BFF', ink: '#AB83FF', deep: '#24193B', label: '#A47AFF', tile: '#8656F0', press: '#7446E0', text: '#FFFFFF' },
+  sapphire: { rt: '#98BDFF', lt: '#1D58C4', ln: '#387BF2', name: 'Сапфир', base: '#4C8DFF', ink: '#699FFF', deep: '#13223D', tile: '#3A6FDB', press: '#3565C6', text: '#FFFFFF' },
+  azure: { rt: '#74D8F5', lt: '#0A6A86', ln: '#0A8BAC', name: 'Лазурь', base: '#33C6F0', ink: '#54CFF2', deep: '#0E2D3A', tile: '#0E7EA3', press: '#0D7294', text: '#FFFFFF' },
+  mint: { rt: '#77E8CA', lt: '#0D6D51', ln: '#09916E', name: 'Мята', base: '#2ED3A3', ink: '#4FDAB2', deep: '#0D302A', tile: '#2ED3A3', press: '#2ABF94', text: '#0D302A' },
+  lime: { rt: '#C4EA8F', lt: '#476C14', ln: '#608D04', name: 'Лайм', base: '#A8E05A', ink: '#B6E574', deep: '#26321C', tile: '#A8E05A', press: '#98CA52', text: '#26321C' },
+  amber: { rt: '#FFCD85', lt: '#8C5400', ln: '#B07302', name: 'Янтарь', base: '#FFB23F', ink: '#FFBE5E', deep: '#372916', tile: '#FFB23F', press: '#E6A13A', text: '#372916' },
+  coral: { rt: '#FFA399', lt: '#B23019', ln: '#E34937', name: 'Коралл', base: '#FF6B57', ink: '#FF8372', deep: '#371B1B', tile: '#C24B3B', press: '#AF4436', text: '#FFFFFF' },
+  rose: { rt: '#FC9FC7', lt: '#B41E66', ln: '#E43B8E', name: 'Роза', base: '#FF5FA8', ink: '#FF79B6', deep: '#37192B', tile: '#CC3F84', press: '#B83978', text: '#FFFFFF' },
 };
 // lightui: ln — ступень «линия» для светлой темы: графика и значки (график «Пути», значок меню, маршруты), ≥ 3 : 1 к плашке выбранной вкладки #E1E2E6 (≈ 4 : 1 к белому),
 // тот же тон OKLCH, что base, только темнее ровно настолько, насколько нужно; lt остаётся ступенью для мелкого текста (≥ 4,6 : 1)
+// v234: rt — цвет маршрута «Шёлк» (середина градиента), из прототипа Codex World-Colors: palette[].levels[«Обычный»].route того же цвета
 export const SWATCH_ORDER = ['violet', 'sapphire', 'azure', 'mint', 'lime', 'amber', 'coral', 'rose'];
 // v125: lt — тёмная ступень для текста, значков и маршрутов в светлой теме (≥ 4,6 : 1 к плашке выбранной вкладки #E2E3E8,
 // ≥ 5,9 : 1 к белому; таблица — light-council.md). base текстом на белом нельзя (1,6–3,5 : 1)
@@ -285,6 +291,7 @@ function paint() {
   Object.assign(T.act, { bg: A.tile, press: A.press, text: A.text });
   T.progress.fill = A.ink;
   T.wish = R.ink; T.pathRoute.color = R.ink;
+  T.silk.from = R.base; T.silk.route = R.rt || mix(R.base, '#FFFFFF', 0.46);   // v234: «Шёлк» — в тон цвету маршрутов, обе темы
   // v125: светлая тема — текст, прогресс, меню и маршруты тёмной ступенью lt (светлая ступень на светлом тонет)
   T.accent.line = A.ink; T.globe.routeUnder = BRAND.globe.routeUnder;
   if (L) {
