@@ -1,4 +1,4 @@
-import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
+import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl } from './globe.js';
@@ -14,7 +14,7 @@ import { Earth } from './earth.js';
 import { geo, toLatin, hasCyrillic, placeWord } from './geo.js';
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '234';
+const VERSION = '235';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -823,7 +823,8 @@ function styleContent() {
         h('img', { class: 'ic-img', src, alt: '', width: 64, height: 64, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
     })),
     h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите World с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У World на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
-  const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`), swLine('accent', 'Акцент'));
+  const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`), swLine('accent', 'Акцент'),
+    lkSeg('Контраст', 'contrast', CONTRASTS, look.contrast, (k) => setLook({ contrast: k })));   // v235: 12 цветов и 3 контраста (палитра Codex)
   const routes = h('div', { class: 'lk-blk lk-rcol' }, lkHead('Маршруты', `${pathRoutes.on ? 'Цвет дуг' : 'Скрыты — включаются в «Виде глобуса»'} · ${SWATCH[look.route].name}`), swLine('route', 'Маршруты'));
   // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
   const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },

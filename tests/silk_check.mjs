@@ -15,7 +15,9 @@ const th = await import(pathToFileURL(path.join(root, 'js/theme.js')).href);
 const S = th.T.silk;
 const want = { w: 1.95, under: 3.75, core: 0.96, underC: 'rgba(5,8,19,0.63)', coreA: 0.88, mid: 0.54 };
 for (const [k, v] of Object.entries(want)) if (S?.[k] !== v) fail(`T.silk.${k} = ${S?.[k]}, нужно ${v}`);
-const RT = { violet: '#C9AFFF', sapphire: '#98BDFF', azure: '#74D8F5', mint: '#77E8CA', lime: '#C4EA8F', amber: '#FFCD85', coral: '#FFA399', rose: '#FC9FC7' };
+// v235: rt — из палитры Codex (12 цветов, уровень «Обычный» по умолчанию)
+const RT = Object.fromEntries(Object.entries(th.PALETTE).map(([k, p]) => [k, p[2][1][2]]));
+if (th.SWATCH_ORDER.length !== 12) fail('цветов не 12');
 for (const k of th.SWATCH_ORDER) if (th.SWATCH[k].rt !== RT[k]) fail(`SWATCH.${k}.rt = ${th.SWATCH[k].rt}, нужно ${RT[k]}`);
 for (const light of [false, true]) for (const k of th.SWATCH_ORDER) {
   try { th.setTheme?.(light ? 'light' : 'dark'); } catch { }

@@ -97,7 +97,37 @@ export const SWATCH = {
 // lightui: ln — ступень «линия» для светлой темы: графика и значки (график «Пути», значок меню, маршруты), ≥ 3 : 1 к плашке выбранной вкладки #E1E2E6 (≈ 4 : 1 к белому),
 // тот же тон OKLCH, что base, только темнее ровно настолько, насколько нужно; lt остаётся ступенью для мелкого текста (≥ 4,6 : 1)
 // v234: rt — цвет маршрута «Шёлк» (середина градиента), из прототипа Codex World-Colors: palette[].levels[«Обычный»].route того же цвета
-export const SWATCH_ORDER = ['violet', 'sapphire', 'azure', 'mint', 'lime', 'amber', 'coral', 'rose'];
+// v235 (Роман: «ты не добавил палитру же еще акцентного цвета») — палитра Codex World-Palette.json: 12 цветов × 3 контраста.
+// На цвет: имя, base, уровни [Мягкий, Обычный, Высокий] = [ink, button, route]. Текст на кнопке — #0B1018 (как у Codex, ≥ 4,5 : 1)
+export const PALETTE = {
+  violet: ['Фиолет', '#9B6BFF', [['#A58FDF','#9878E4','#AA96E1'],['#BD9EFF','#9B6BFF','#C9AFFF'],['#DCCBFF','#B38FFF','#E9DFFF']]],
+  iris: ['Ирис', '#7983FF', [['#8F96DE','#8189E4','#969CE0'],['#A1A7FF','#7983FF','#B2B7FF'],['#CCD0FF','#99A1FF','#DFE2FF']]],
+  sapphire: ['Сапфир', '#518FFF', [['#789CDD','#6591E4','#80A2DF'],['#82AEFF','#518FFF','#98BDFF'],['#BCD4FF','#7BAAFF','#D5E4FF']]],
+  azure: ['Лазурь', '#33C6F0', [['#67B9D5','#51B6DA','#70BDD8'],['#56D0F3','#33C6F0','#74D8F5'],['#A9E7F9','#64D4F4','#CAF0FB']]],
+  frost: ['Лёд', '#A7DAFF', [['#A6C3DD','#A0C4E4','#ABC7DF'],['#B6E0FF','#A7DAFF','#C3E6FF'],['#DAEFFF','#BCE3FF','#E8F5FF']]],
+  mint: ['Мята', '#37DDB1', [['#69C5B3','#54C6AF','#72C8B8'],['#59E3BE','#37DDB1','#77E8CA'],['#ABF1DE','#67E5C4','#CBF6EB']]],
+  jade: ['Нефрит', '#3DCA82', [['#6CBB9A','#58B98F','#75BFA0'],['#5ED397','#3DCA82','#7BDBAA'],['#AEE9CA','#6CD7A0','#CDF1DE']]],
+  lime: ['Лайм', '#A8E05A', [['#A6C784','#A1C874','#ABCA8B'],['#B7E576','#A8E05A','#C4EA8F'],['#DAF2BA','#BDE782','#E8F7D4']]],
+  amber: ['Янтарь', '#FFB54C', [['#D5AF7D','#DCAB6A','#D8B485'],['#FFC26A','#FFB54C','#FFCD85'],['#FFE0B4','#FFC777','#FFECD0']]],
+  coral: ['Коралл', '#FF7565', [['#D58D8A','#DC7F7B','#D89491'],['#FF8F83','#FF7565','#FFA399'],['#FFC5BE','#FF968A','#FFDBD7']]],
+  rose: ['Роза', '#FA70AC', [['#D28AB1','#D87CAB','#D591B6'],['#FB8ABB','#FA70AC','#FC9FC7'],['#FDC3DC','#FB92C0','#FEDAE9']]],
+  orchid: ['Орхидея', '#CE83FA', [['#BB94DB','#BA89E0','#BF9ADD'],['#D698FB','#CE83FA','#DDABFC'],['#EACBFD','#DAA1FB','#F2DFFE']]],
+};
+export const SWATCH_ORDER = Object.keys(PALETTE);
+export const CONTRASTS = [['s', 'Мягкий'], ['n', 'Обычный'], ['h', 'Высокий']];
+// раскладывает выбранный уровень контраста по ступеням SWATCH (на месте: все читают SWATCH[k].ink и т. д.)
+function applyContrast(c) {
+  const i = Math.max(0, CONTRASTS.findIndex(x => x[0] === c));
+  for (const [k, [name, base, lv]] of Object.entries(PALETTE)) {
+    const S = SWATCH[k] || (SWATCH[k] = {});
+    const [ink, btn, rt] = lv[i < 0 ? 1 : i];
+    Object.assign(S, { name, base, ink, label: ink, tile: btn, press: mix(btn, '#0E1116', 0.12), text: '#0B1018', rt });
+    if (!S.deep) S.deep = mix(base, '#0E1116', 0.82);
+    if (!S.lt) S.lt = mix(base, '#000000', 0.5);
+    if (!S.ln) S.ln = mix(base, '#000000', 0.25);
+  }
+}
+applyContrast('n');
 // v125: lt — тёмная ступень для текста, значков и маршрутов в светлой теме (≥ 4,6 : 1 к плашке выбранной вкладки #E2E3E8,
 // ≥ 5,9 : 1 к белому; таблица — light-council.md). base текстом на белом нельзя (1,6–3,5 : 1)
 // v120 (Роман): акцент приложения отдельно от цвета дома. accent — меню, кнопки, переключатели, прогресс, график «Пути»
@@ -114,7 +144,7 @@ export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Пин']];
 export const HOME_SIZES = [['s', 'Маленький', 0.8], ['l', 'Большой', 1]];
 export const PIN_LIGHT = '#F4F6FA';
 export const LOOK_KEY = 'world-look';   // только этот телефон: в резервную копию не входит (store.js копирует свои ключи)
-const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'flag', pinSize: 'm', homeStyle: 'beacon', homeSize: 'l' };
+const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'flag', pinSize: 'm', homeStyle: 'beacon', homeSize: 'l', contrast: 'n' };
 export const look = { ...LOOK0 };
 // приводит к допустимому. Миграция v117–v119: акцента не было — он брал цвет дома (у людей ничего не меняется);
 // маршрут «как дом» ('home') становится самим цветом дома
@@ -129,11 +159,12 @@ function normLook(l) {
   if (l && PIN_SIZES.some(s => s[0] === l.pinSize)) o.pinSize = l.pinSize;
   if (l && HOME_STYLES.some(s => s[0] === l.homeStyle)) o.homeStyle = l.homeStyle;
   if (l && HOME_SIZES.some(s => s[0] === l.homeSize)) o.homeSize = l.homeSize;
+  if (l && CONTRASTS.some(s => s[0] === l.contrast)) o.contrast = l.contrast;   // v235
   return o;
 }
 // «стандартный вид глобуса» — дом, маршруты, пины и форма (акцент не в счёт: он живёт в Настройках)
 export const isDefaultGlobe = (l = look) => ['home', 'route', 'pin', 'shape', 'pinSize', 'homeStyle', 'homeSize'].every(k => l[k] === LOOK0[k]);
-export const isDefaultLook = (l = look) => isDefaultGlobe(l) && l.accent === LOOK0.accent;
+export const isDefaultLook = (l = look) => isDefaultGlobe(l) && l.accent === LOOK0.accent && l.contrast === LOOK0.contrast;
 export const routeKey = (l = look) => l.route;
 const lookFns = new Set();
 export const onLook = (fn) => { lookFns.add(fn); return () => lookFns.delete(fn); };
@@ -283,6 +314,7 @@ function repaint() {
 if (MQ && MQ.addEventListener) MQ.addEventListener('change', () => { if (themePref === 'auto') repaint(); });
 // перекрашивает T на месте (globe.js, app.js, tabbar читают токены при рисовании) и переменные CSS
 function paint() {
+  applyContrast(look.contrast);   // v235
   applyTheme();
   const L = isLight();
   const A = SWATCH[look.accent], H = SWATCH[look.home], R = SWATCH[look.route], P = look.pin === 'light' ? null : SWATCH[look.pin];
@@ -329,7 +361,7 @@ export function setLook(patch, { save = true } = {}) {
   for (const f of lookFns) { try { f(look); } catch (e) { console.warn(e); } }
 }
 // «Сбросить» в шторке: дом, маршруты, пины, форма, размер, вид дома — акцент остаётся
-export const resetLook = () => setLook({ ...LOOK0, accent: look.accent });
+export const resetLook = () => setLook({ ...LOOK0, accent: look.accent, contrast: look.contrast });
 
 // ——— CSS: те же токены переменными (через CSSOM — CSP style-src 'self' это разрешает)
 function cssVars() {
