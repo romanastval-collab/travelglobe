@@ -1649,9 +1649,9 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .chips.pop-chips button .cap { color: color-mix(in srgb, var(--accent-ink) 70%, transparent); }
 .chips.pop-chips button:active { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
 /* v200 (Роман): флаги во вкладке «Страны» — 40×27 (на узком 34×23), 5 в ряд, промежутки свободнее */
-#sheet-body .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
-#sheet-body .flag-grid .flg-l { width: 36px; height: 27px; }
-@media (max-width: 359px) { #sheet-body .flag-grid .flg-l { width: 31px; height: 23px; } #sheet-body .flag-grid { gap: 8px 6px; } }
+#sheet-body .flag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 10px; }
+#sheet-body .flag-grid .flg-l { width: 50px; height: 38px; }
+@media (max-width: 359px) { #sheet-body .flag-grid .flg-l { width: 42px; height: 32px; } #sheet-body .flag-grid { gap: 10px 8px; } }
 /* v204 (Роман): карточка страны и экран города — «‹» слева вверху вместо круглых кнопок; действия — тихими строками внизу (как Настройки) */
 .card-acts { margin-top: 28px; }
 .card-acts .act-row .val { font-size: 15px; }
@@ -2213,10 +2213,13 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 #sheet-body .cont-sec .cont-card .val .of { color: var(--ink-3b); }
 #sheet-body .cont-sec .cont-card .cont-head.empty .val { opacity: 1; }
 #sheet-body .cont-card .cont-sep { height: 1px; margin: 0 16px; background: rgba(242,244,248,.08); }
-#sheet-body .cont-sec .cont-card .flag-grid { display: grid; grid-template-columns: repeat(5, 52px); justify-content: space-between; gap: 12px 0; margin: 0; padding: 12px 10px 14px; }
+/* v239 (Роман: «5 в ряд с крупным флагом… вариант Б»): флаг 50×38 почти во всю ячейку, зазор 10×12; на ≤359 — 42×32; в альбомной — автозаполнение */
+#sheet-body .cont-sec .cont-card .flag-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-content: stretch; gap: 12px 10px; margin: 0; padding: 12px 12px 14px; }
+@media (min-width: 600px) { #sheet-body .cont-sec .cont-card .flag-grid { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); } }
 #sheet-body .cont-sec .cont-card .flag-grid button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0; border-radius: 10px; transition: background-color .15s, transform .15s cubic-bezier(.32,.72,0,1); }
 #sheet-body .cont-sec .cont-card .flag-grid button:active { background: rgba(255,255,255,.06); transform: scale(.96); }
-#sheet-body .cont-sec .cont-card .flg-l { width: 36px; height: 27px; }
+#sheet-body .cont-sec .cont-card .flg-l { width: 50px; height: 38px; }
+@media (max-width: 359px) { #sheet-body .cont-sec .cont-card .flg-l { width: 42px; height: 32px; } #sheet-body .cont-sec .cont-card .flag-grid { gap: 10px 8px; } }
 /* самая свежая страна — точка-акцент под флагом, как «непрочитанное» в iOS */
 #sheet-body .cont-card .flag-grid button.new::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent-ink); }
 /* «Транзит» — темнее (v220: заголовок как у частей света 20/700 белым, без «не в счёт» и без подписей под флагами) */
