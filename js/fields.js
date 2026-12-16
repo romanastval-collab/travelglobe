@@ -323,7 +323,7 @@ export class Fields {
       // (R — высоты, G — рельеф, B — огни): в шейдере одна выборка. Мипмапы, трилинейно — огни не мерцают при вращении
       // v238: серый файл грузится полосами в черновик LUMINANCE 2048², затем один проход (FS_H) раскладывает полосы в R/G текстуры
       // 2048×1024 и строит мипмапы; главный поток не трогает пиксели (без огней: LIGHTS = false, третьей полосы нет)
-      this.pic && fetch('img/hl2.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.blob(); }).then(b => this.pic(b)).then(im => this.strips(im, 2048, 2048)).then(parts => {
+      fetch('img/hl2.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 2048, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
           const W = 2048, H = 1024, t = gl.createTexture(), fb = gl.createFramebuffer();
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -441,8 +441,29 @@ export class Fields {
   decode(fn, key) {
     const e = this.pk && this.pk[fn] && this.pk[fn][key];
     if (!e) return Promise.reject(new Error('fields pk ' + fn + ' ' + key));
-    return this.bin(fn).then(buf => Promise.all([this.pic(new Blob([new Uint8Array(buf, e[0], e[1])], { type: 'image/webp' })), this.pic(new Blob([new Uint8Array(buf, e[2], e[3])], { type: 'image/webp' }))]))
-      .then(([rb, gi]) => Promise.all([this.strips(rb, 2048, 2048), this.strips(gi, 2048, 2048)]));
+    return this.bin(fn).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }]));
+  }
+  // v240: сжатые байты → полосы ImageBitmap. Раскодирует Worker (js/fields-worker.js): в Safari createImageBitmap(blob) декодирует
+  // синхронно в вызвавшем потоке — в главном это был рывок 150–250 мс на блок при каждом щипке. Без Worker (или если он сломался) —
+  // прежний путь в главном потоке. make() → [{ buf: ArrayBuffer (передаётся Worker'у, поэтому при откате берётся заново), w, h, type? }];
+  // результат — [[полосы…]…]
+  bitmaps(make) {
+    if (this.wk === undefined) {
+      this.wk = null; this.wkQ = new Map(); this.wkId = 0;
+      try {
+        if (typeof Worker === 'function' && typeof createImageBitmap === 'function') {
+          const w = new Worker('js/fields-worker.js');
+          w.onmessage = (ev) => { const m = ev.data, q = this.wkQ.get(m.id); if (!q) return; this.wkQ.delete(m.id); if (m.err) q.rej(new Error(m.err)); else q.res(m.out); };
+          w.onerror = (e) => { console.warn('fields worker', e && e.message); this.wk = null; for (const q of this.wkQ.values()) q.rej(new Error('worker')); this.wkQ.clear(); };
+          this.wk = w;
+        }
+      } catch (e) { console.warn('fields worker', e); this.wk = null; }
+    }
+    const slow = () => Promise.all(make().map(p => this.pic(new Blob([p.buf], { type: p.type || 'image/webp' })).then(im => this.strips(im, p.w, p.h))));
+    if (!this.wk) return slow();
+    const id = ++this.wkId, parts = make();
+    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej }); this.wk.postMessage({ id, strip: STRIP, parts }, parts.map(p => p.buf)); })
+      .catch(e => { console.warn('fields worker →', e && e.message); return slow(); });
   }
   // v238: картинка → полосы по STRIP строк (вырезка из готового ImageBitmap, без повторного декодирования); целиком — если вырезать нельзя
   strips(im, w, h) {
@@ -543,7 +564,7 @@ export class Fields {
     const p = this.peakAt(c[0], c[1], 4); if (!p || (this.pkP && (this.pkP.id === p.id || this.pkP.loading))) return;
     const pk = { id: p.id, p, loading: true, t0: 0 }; this.pkP = pk;
     // v238: полосами через очередь; мипмапы — одним вызовом в конце (≈2 МБ), не в кадре с загрузкой полос
-    fetch('img/pk/' + p.id + '.webp').then(r => { if (!r.ok) throw new Error('pk'); return r.blob(); }).then(b => this.pic(b)).then(im => this.strips(im, 1024, 2048)).then(parts => {
+    fetch('img/pk/' + p.id + '.webp').then(r => { if (!r.ok) throw new Error('pk'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 1024, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
       const gl = this.gl; if (!this.tPK) this.tPK = gl.createTexture();
       this.addJob({ type: 'pk', tex: this.tPK, parts, i: 0, y: 0, done: () => {
         gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tPK); gl.generateMipmap(gl.TEXTURE_2D);
