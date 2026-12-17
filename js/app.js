@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '257';
+const VERSION = '258';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2092,10 +2092,14 @@ function flyToCountryTop(id, dur) {
   const c = store.country(id) || store.byId.get(id);
   const rings = (globe.hi || globe.lo).get(id) || [], pts = c && c.cities ? c.cities : [];
   const fit = globe.fitFor(rings, pts); if (!fit) return false;
-  const l = globeLayout(sheet.snaps.mid);
-  const k = Math.min(zoomForRadius(Math.max(fit.rad, 0.01), globe.baseR, Math.min(innerWidth, l.avail) * 0.36), maxKAt(fit.lon, fit.lat));
-  const off = (globe.cy - l.cy) / (globe.baseR * k) * 180 / Math.PI;   // страна выше центра шара — на середину просвета
-  flyTo(fit.lon, Math.max(-85, Math.min(85, fit.lat - off)), k, dur, eFly);
+  // v258 (Роман: «наверх страна не поднимается»): просвет — между шапкой и верхом окна «Добавить» (≈ 40 % высоты экрана);
+  // страна вписывается в него и встаёт в его середину, а не в центр шара, который окно накрывает
+  const H = appH(), top = ($('#topbar')?.offsetHeight || sheet.sat + 110) - 12, modalTop = H * 0.40;
+  const band = Math.max(120, modalTop - top), yT = top + band / 2;
+  const k = Math.min(zoomForRadius(Math.max(fit.rad, 0.01), globe.baseR, Math.min(innerWidth, band) * 0.38), maxKAt(fit.lon, fit.lat));
+  const off = (globe.cy - yT) / (globe.baseR * k) * 180 / Math.PI;   // страна выше центра шара — на середину просвета
+  const lat = Math.max(-88, Math.min(88, fit.lat - off));
+  flyTo(fit.lon, lat, k, dur, eFly); if (anim) anim.lat[1] = lat;   // без clampLat (±80): север/юг тоже должны подняться в просвет
   return true;
 }
 function flyToCountry(id, dur, ease) {
