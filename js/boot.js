@@ -52,5 +52,14 @@ try {
   // js/app.js: запустился — сторож снимается (и его окно, если уже показано); boot упал — окно сразу
   window.worldUp = () => { window.worldStarted = true; clearTimeout(tm); if (box) box.remove(); box = null; };
   window.worldFail = () => { clearTimeout(tm); window.worldStarted = false; show(); };
+  // v283 (QA ночи 18.12): после обновления в той же вкладке Safari может собрать смешанный набор модулей (app.js новый, globe.js
+  // старый из памяти) — SyntaxError «Importing binding name … is not found» и окно «не запустился». Такой сбой лечится одним
+  // перезапуском: делаем его сами, один раз за сессию; если не помогло — обычное окно
+  window.addEventListener('error', (e) => {
+    const m = String((e && e.message) || (e && e.error && e.error.message) || '');
+    if (!/Importing binding name|does not provide an export|import.*not found/i.test(m)) return;
+    try { if (sessionStorage.getItem('world-modfix')) return; sessionStorage.setItem('world-modfix', '1'); } catch (err) { return; }
+    clearTimeout(tm); location.reload();
+  });
   tm = setTimeout(show, WAIT);
 })();
