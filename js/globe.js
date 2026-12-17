@@ -900,7 +900,14 @@ export class Globe {
         }
         fields().setLut(this, this.styles, this.selected, this.plans || 0, this.isoOf || (() => null), igI);
         this._fAgain = false; const _tf = performance.now(); this._FG = T0('gl', () => fields().draw(ctx, this)); this._msF = performance.now() - _tf;   // v241: время полей (bench)
-        if (!this._FG && fields().ok) { ctx.fillStyle = '#0A1022'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); this._FG = true; }   // поля ещё грузятся — тёмный шар, без векторной подмены
+        if (!this._FG && fields().ok) {   // поля ещё грузятся — тёмный шар, без векторной подмены
+          ctx.fillStyle = '#0A1022'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+          // v271 (Роман: «глобус отрисовывается от дома, без чёрного экрана»): заставка полей больше не ждёт — пока их нет,
+          // на тёмном шаре тонкие берега из грубых контуров (lo), чтобы круг проявления не открывал пустой диск; контур кэшируется по виду
+          if (this.lo) { const fb = this._fbc || (this._fbc = {}), key = [this.lon0, this.lat0, R, cx, cy].join('|');
+            if (fb.key !== key) { const P = new Path2D(); for (const [, rings] of this.lo) for (const r of rings) { const c = r.c, v = this.view(c[0], c[1], c[2]); if (v[2] < -r.sinRad || R * r.sinRad < 0.6) continue; this.ringPath(P, r, R, cx, cy); } fb.key = key; fb.P = P; }
+            ctx.strokeStyle = rgba(G.frost, 0.18); ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(fb.P); }
+          this._FG = true; }
       }
     }
     if (!this._FG && this.canvas.id === 'globe' && window._fields) window._fields.clearDom();   // pK: шар не по полям (снимок, плоская карта) — холст полей пуст

@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '270';
+const VERSION = '271';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -373,7 +373,8 @@ const INTRO_CFG = {
   S: { short: true },   // «Коротко» (~2 с): Земля сразу на своём месте, без восхода и переезда
 };
 // часы дуг: маршруты вылетают из дома с off мс заставки и все садятся к landBy (introPlan)
-const IK_FULL = { off: 1080, landBy: 3250 }, IK_SHORT = { off: 200, landBy: 1250 }, IK_GROW = { off: 260, landBy: 2150 };   // v265: «Из дома» — дуги вылетают, как только шар пошёл расти
+// v271 (Роман: «глобус отрисовывается от дома, без чёрного экрана»): «Из дома» — дуги вылетают с 0,12 с часов (≈ 90 мс), вместе с кругом проявления
+const IK_FULL = { off: 1080, landBy: 3250 }, IK_SHORT = { off: 200, landBy: 1250 }, IK_GROW = { off: 120, landBy: 2150 };
 let IK = IK_FULL;
 let introRunning = false;
 // центр заставки: дом; нет дома — первый свой город, затем центр первой страны; совсем пусто — null (без хаба)
@@ -415,7 +416,10 @@ function strokePts(ctx, pts) {
 // Точку дома рисует сам глобус (v55) — она не исчезает ни на кадр. «Уменьшение движения»: только дом, затем за 0,4 с — главный экран.
 const IT = { END: 4500, M0: 2925, M1: 3975 };
 const IT_S = { END: 1950, M0: 1250, M1: 1500 };   // «Коротко»: дуги садятся к 1,25 с, шапка — с 1,25 с, шторка выезжает с 1,5 с
-const IT_G = { END: 3200, M0: 2150, M1: 2900 };   // v265 «Из дома» (Роман: «без замедления»): рост 0,15…1,5 с, дуги сели к 2,15 с, шапка с 2,15 с
+// v271 (Роман: «глобус отрисовывается от дома, без чёрного экрана»): «Из дома» — часы заставки идут в 1,35 раза быстрее настоящих (SP):
+// круг проявления от дома 0…2150 (≈ 0…1,6 с), «World» тает 0…950 (≈ 0,7 с), дуги сели и шапка — 2150 (≈ 1,6 с), конец 2800 (≈ 2,1 с)
+const IT_G = { END: 2800, M0: 2150, M1: 2800 };
+const RV_FEATHER = 44;   // v271: перо круга проявления, px
 const seg01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const eOut = (x, p = 3) => 1 - Math.pow(1 - x, p);
 const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -597,16 +601,47 @@ async function runIntro() {
     sp.classList.add('hide');
   } else {
     const grow = !!cfg.grow;
-    // v261 «Из дома»: точка дома — там, где она будет на готовом экране; шар начинается с 2 % радиуса вокруг неё
+    // v261 «Из дома»: точка дома — там, где она будет на готовом экране
+    // v271 (Роман: «глобус не вырастает, приближаясь и увеличиваясь, — а отрисовывается от дома»): шар сразу в конечной раскладке
+    // и размере, неподвижен; его проявляет круг с центром в точке дома (paintCover ниже), масштаба больше нет
     let hx = L.cx, hy = L.cy;
     if (grow) { introLayout = L; applyGlobeLayout(); globe.k = 1; globe.lon0 = endLon; globe.lat0 = finalLat; const q = globe.project(home.lon, home.lat); if (q.visible) { hx = q.x; hy = q.y; } }
-    const growL = (sc) => ({ cx: hx + (L.cx - hx) * sc, cy: hy + (L.cy - hy) * sc, baseR: L.baseR * sc });
-    const I = grow ? growL(0.02) : short ? { cx: L.cx, cy: L.cy, baseR: L.baseR * 0.94 } : cfg.layout(W, H);   // «Коротко»: сразу на месте, лёгкий «вдох» 94 → 100 %
+    const I = grow ? L : short ? { cx: L.cx, cy: L.cy, baseR: L.baseR * 0.94 } : cfg.layout(W, H);   // «Коротко»: сразу на месте, лёгкий «вдох» 94 → 100 %
     introLayout = I; applyGlobeLayout();
     const lon0i = grow ? endLon : endLon + (short ? 12 : 16), lat0i = short || grow ? finalLat : Math.max(-40, home.lat - 40);
     globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
-    const sunOn = !short && earth && earth.mode === 'day';   // восход — в обеих темах; «Коротко» — без восхода
+    // v271: «Из дома» — без восхода (свет по Земле спорил бы с кругом от дома; ночной снимок 2048 не грузится)
+    const sunOn = !short && !grow && earth && earth.mode === 'day';   // восход — в обеих темах; «Коротко» — без восхода
+    // v271: круг проявления — холст заставки (cv) рисует то же небо и те же звёзды, что CSS-небо #splash::before и сам глобус,
+    // и вырезает в них круг (destination-in наоборот: destination-out) с центром в доме: радиус 0 → до дальнего угла экрана (шар,
+    // ореол и всё небо под холстом — одно целое, холст в конце пуст), перо RV_FEATHER, по кромке — лёгкий фронт цветом атмосферы,
+    // гаснущий, когда круг вышел за диск. Пока круг мал, точку дома рисует сам холст (под ним — та же точка глобуса)
+    const RV = grow ? { full: Math.hypot(Math.max(hx, W - hx), Math.max(hy, H - hy)) + RV_FEATHER, disk: Math.hypot(hx - L.cx, hy - L.cy) + L.baseR + RV_FEATHER } : null;   // disk — дом → дальний край диска (с пером)
+    const paintCover = (r) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      if (r >= RV.full) return;
+      ctx.save(); ctx.translate(W / 2, 0); ctx.scale(1.3 * W, 0.8 * H);
+      const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); sg.addColorStop(0, TH.night.bgTop); sg.addColorStop(0.55, TH.night.bg); sg.addColorStop(1, TH.night.bg);
+      ctx.fillStyle = sg; ctx.fillRect(-0.5 / 1.3, 0, 1 / 1.3, 1 / 0.8); ctx.restore();
+      const PSs = passMode(); let si = 0;   // звёзды — как globe.drawBack: в «Паспорте» вдвое реже и не у края шара
+      for (const [x, y, rr, a] of TH.night.stars === false ? [] : globe.stars) {
+        if (PSs) { if (si++ % 2) continue; if (Math.hypot(x * W - L.cx, y * H - L.cy) < L.baseR + 40) continue; }
+        ctx.fillStyle = rgba(rr > 0.9 ? TH.night.star : TH.night.starDim, PSs ? 0.25 + 0.35 * Math.min(1, a) : Math.min(0.85, a * 1.1));
+        ctx.beginPath(); ctx.arc(x * W, y * H, rr, 0, 7); ctx.fill();
+      }
+      if (r > 0) {
+        ctx.globalCompositeOperation = 'destination-out';
+        const g = ctx.createRadialGradient(hx, hy, Math.max(0, r - RV_FEATHER), hx, hy, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 7); ctx.fill();
+        const fa = 0.2 * (1 - seg01(r, RV.disk * 0.8, RV.disk * 1.1));   // фронт гаснет, выйдя за диск
+        if (fa > 0) { ctx.globalCompositeOperation = 'lighter'; const c = passMode() && TH.globe.scheme.halo || TH.night.atm[0][1], f = ctx.createRadialGradient(hx, hy, Math.max(0, r - RV_FEATHER), hx, hy, r + RV_FEATHER * 0.5);
+          f.addColorStop(0, rgba(c, 0)); f.addColorStop(0.55, rgba(c, fa)); f.addColorStop(1, rgba(c, 0)); ctx.fillStyle = f; ctx.beginPath(); ctx.arc(hx, hy, r + RV_FEATHER * 0.5, 0, 7); ctx.fill(); }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      if (r < 24) { ctx.fillStyle = rgba(TH.globe.home, 1 - r / 24); ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill(); }
+    };
+    if (grow) { sp.classList.add('rv'); paintCover(0); }   // первый кадр: небо, «World», точка дома — в тот же кадр, что гаснет CSS-небо
     // v140: «ночь → день» в светлой теме — небо светлеет вместе с восходом на Земле, в «Коротко» — с веером дуг (introDay.at)
 
     const nightP = sunOn ? earth.load('night2k', 'img/earth-night-2k.jpg') : Promise.resolve();
@@ -618,13 +653,12 @@ async function runIntro() {
     // v265 (Роман: «шар появлялся пустым — чёрный диск»): в «Паспорте» ждём первый уровень полей (fields.readyP) до 3,5 с —
     // на экране в это время «World» и точка дома, а не чёрный круг
     const texReady = passMode() ? Promise.all([fields().readyP, earthReady]) : Promise.all([earthReady, nightP]);
-    // v265: пока ждём текстуры — на небе уже точка дома с мягким пульсом (Роман: «сначала долго чёрный экран — плохо»)
-    let preOn = grow; const pre0 = performance.now();
-    if (grow) { const pre = () => { if (!preOn) return; const k = ((performance.now() - pre0) % 1400) / 1400; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = rgba(TH.globe.home, 1); ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill();
-      ctx.strokeStyle = rgba(TH.globe.home, 0.6 * (1 - k)); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hx, hy, 6 + 22 * k, 0, 7); ctx.stroke(); requestAnimationFrame(pre); }; requestAnimationFrame(pre); }
-    await Promise.race([Promise.all([Promise.race([texReady, wait(passMode() ? 3500 : 2500)]), wait(250), warmFlags(flagIsos)]), skipped]);
-    preOn = false;
+    // v271 (Роман: «не понимаю, зачем долго висит чёрный экран при запуске»): «Из дома» снимков не ждёт — только один кадр,
+    // чтобы первый кадр холста (небо, точка дома) вышел на экран; что не догрузилось, проявляется по ходу, как и после заставки
+    // («День и ночь»/«Спутник» до снимка — векторный шар, «Паспорт» до полей — тёмный шар с берегами, globe.js). Флаги пинов
+    // греются параллельно: первый пин — не раньше 0,4 с
+    if (grow) { warmFlags(flagIsos); await Promise.race([new Promise(r => requestAnimationFrame(r)), skipped]); }
+    else await Promise.race([Promise.all([Promise.race([texReady, wait(passMode() ? 3500 : 2500)]), wait(250), warmFlags(flagIsos)]), skipped]);
     // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как Земля начнёт проявляться:
     // иначе буквы замирали на 0,2–0,5 с. Два кадра на то, чтобы первый кадр с новыми текстурами ушёл в видеокарту
     drawMask();
@@ -645,8 +679,8 @@ async function runIntro() {
         if (pathRoutes.intro) pathRoutes.intro.t = t;
         const p = Math.min(1, t / it.M1), e = short ? eOut(seg01(t, 0, 900)) : eInOut(seg01(t, it.M0, it.M1));
         globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));
-        // v261 «Из дома»: рост 2 → 100 % за 0,3…2,4 с (часы заставки), дуги вылетают с IK.off, когда шар уже ≈ 40 %
-        introLayout = grow ? growL(0.02 + 0.98 * eInOut(seg01(t, 150, 1500))) : { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };   // v265: рост 0,15…1,5 с
+        // v271 «Из дома»: шар неподвижен в конечной раскладке — его проявляет круг от дома (paintCover ниже)
+        introLayout = grow ? L : { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
         globe.lat0 = lat0i + (finalLat - lat0i) * e;
         // свет катится по Земле с востока (справа сверху — оттуда, где встаёт солнце)
         // (ровно и неторопливо: линия рассвета проходит видимый край Земли за ~2 с, без рывка в середине)
@@ -655,7 +689,10 @@ async function runIntro() {
         if (globe.pinIntro) { if (!done) globe.pinIntro.t = t; else if (!globe.pinIntro.tail) globe.pinIntro.tail = { t0: performance.now(), dur: 350 }; }
         applyGlobeLayout(); globe.frame(); globe.dirty = true;
         // d177: своих дуг у заставки нет — маршруты рисует глобус (растут, когда свет дошёл до дома, и остаются)
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+        // v271: круг проявления от дома — до края диска за 0…1600 часов (≈ 1,2 с, почти ровно: eOut 1,25, без торможения в конце),
+        // дальше по небу до дальнего угла к M1 (там под холстом то же небо — меняется только хвост ореола); пропуск тапом (done) — круг сразу полный
+        if (grow) paintCover(done ? RV.full : t < 1600 ? RV.disk * eOut(t / 1600, 1.25) : RV.disk + (RV.full - RV.disk) * seg01(t, 1600, it.M1));
+        else { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
         if (sunOn) drawSunrise(ctx, t, dpr);
         day.at(t, short);
         // дом вспыхивает, когда до него доходит свет: кольцо и тёплый ореол (сама точка — на глобусе, сквозь вырез)
@@ -670,7 +707,8 @@ async function runIntro() {
         const hd = short ? it.M0 : it.M0 + 225;   // шапка: «Коротко» — пока садятся последние дуги
         // v142: пропустили тапом — слово не исчезает рывком, гаснет вместе с заставкой (.hide)
         // v149 (Роман): «World» — пока Земля большая; гаснет, как только она начинает уменьшаться
-        if (wm && !done) { const wa = 1 - eOut(seg01(t, short ? 0 : it.M0, short ? 450 : it.M0 + 450));
+        // v271 (Роман: «от дома начинают отрастать дуги, в этот же момент надпись World начинает исчезать»): «Из дома» — тает с 0 за 950 часов (≈ 0,7 с)
+        if (wm && !done) { const wa = 1 - eOut(seg01(t, short || grow ? 0 : it.M0, short ? 450 : grow ? 950 : it.M0 + 450));
           wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
         if (t >= hd && !shown) { shown = true; document.body.classList.remove('intro'); }
         if (t >= hd && !counted && INTRO_AT == null) { counted = true; statsShown = !!THEME_RELOAD; renderStats(); }   // v158: после смены темы — без набега
