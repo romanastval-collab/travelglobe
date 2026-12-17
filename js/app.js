@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '253';
+const VERSION = '254';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2230,7 +2230,7 @@ function setupGestures() {
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', (e) => {
-    e.preventDefault(); ui.touched = true; anim = null; spin = null;
+    e.preventDefault(); ui.touched = true; anim = null; spin = null; tapTok = null;
     globe.k = Math.max(minK(), Math.min(Math.max(maxK(), globe.k), globe.k * Math.exp(-e.deltaY * 0.0015)));
     globe.dirty = true;
   }, { passive: false });
@@ -2420,8 +2420,11 @@ function onTap(x, y) {
   if (!id) { if (sheet.snap === 'mid' || sheet.snap === 'full') snapTo('peek'); return; }
   if (store.country(id)) { select(id, null, { spin: true }); return; }   // v251 (Роман): по тапу на шаре — сначала поворот к стране
   const cat = store.byId.get(id);
-  if (cat) openConfirmCountry(cat);
+  // v254 (Роман: «тап по шару плавно не поворачивает шар»): и для чужой страны — сначала поворот к ней (PRE_SPIN), потом окно «Добавить»;
+  // если за это время начался новый жест или тап — окно не открываем
+  if (cat) { const tok = tapTok = {}; flyToCountry(id, PRE_SPIN, eFly); setTimeout(() => { if (tapTok === tok && !ui.selected) openConfirmCountry(cat); }, PRE_SPIN - 80); }
 }
+let tapTok = null;   // v254: метка последнего тапа по шару
 
 // ——— вкладка «Путь» (v59: была «Даты»): путь по годам — проигрывание и промотка по кривой
 let pathRun = 0, pathPlaying = false;
