@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '264';
+const VERSION = '265';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -373,7 +373,7 @@ const INTRO_CFG = {
   S: { short: true },   // «Коротко» (~2 с): Земля сразу на своём месте, без восхода и переезда
 };
 // часы дуг: маршруты вылетают из дома с off мс заставки и все садятся к landBy (introPlan)
-const IK_FULL = { off: 1080, landBy: 3250 }, IK_SHORT = { off: 200, landBy: 1250 };
+const IK_FULL = { off: 1080, landBy: 3250 }, IK_SHORT = { off: 200, landBy: 1250 }, IK_GROW = { off: 260, landBy: 2150 };   // v265: «Из дома» — дуги вылетают, как только шар пошёл расти
 let IK = IK_FULL;
 let introRunning = false;
 // центр заставки: дом; нет дома — первый свой город, затем центр первой страны; совсем пусто — null (без хаба)
@@ -415,6 +415,7 @@ function strokePts(ctx, pts) {
 // Точку дома рисует сам глобус (v55) — она не исчезает ни на кадр. «Уменьшение движения»: только дом, затем за 0,4 с — главный экран.
 const IT = { END: 4500, M0: 2925, M1: 3975 };
 const IT_S = { END: 1950, M0: 1250, M1: 1500 };   // «Коротко»: дуги садятся к 1,25 с, шапка — с 1,25 с, шторка выезжает с 1,5 с
+const IT_G = { END: 3200, M0: 2150, M1: 2900 };   // v265 «Из дома» (Роман: «без замедления»): рост 0,15…1,5 с, дуги сели к 2,15 с, шапка с 2,15 с
 const seg01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const eOut = (x, p = 3) => 1 - Math.pow(1 - x, p);
 const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -541,9 +542,9 @@ function introDay(wm) {
 }
 async function runIntro() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A, short = !!cfg.short, it = short ? IT_S : IT;
+  const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A, short = !!cfg.short, growI = !!cfg.grow, it = short ? IT_S : growI ? IT_G : IT;
   const SP = short ? 1 : 1.35;   // d177 A: полная заставка в 1,35 раза быстрее — 4,0 → 2,9 с
-  IK = short ? IK_SHORT : IK_FULL;
+  IK = short ? IK_SHORT : growI ? IK_GROW : IK_FULL;
   const sp = $('#splash');
   sp.dataset.v = INTRO_V;
   // v104: пины видны и на заставке — каждый проявляется, когда до него долетела дуга (globe.pinIntro); подписей нет
@@ -614,7 +615,16 @@ async function runIntro() {
     // v135 (Роман: «заставка тормозит в самом начале — исключить»): пока на экране неподвижный фон (v142: ночное небо и «World»), ждём снимки дольше (до 2,5 с, было 0,9):
     // если снимок доезжал уже во время анимации, его отправка в видеокарту замораживала кадры. Заодно заранее готовим флаги пинов
     const flagIsos = look.shape === 'flag' || look.shape === 'dropflag' ? store.all.map(c => c.iso2) : [];
-    await Promise.race([Promise.all([Promise.race([Promise.all([earthReady, nightP]), wait(2500)]), wait(250), warmFlags(flagIsos)]), skipped]);
+    // v265 (Роман: «шар появлялся пустым — чёрный диск»): в «Паспорте» ждём первый уровень полей (fields.readyP) до 3,5 с —
+    // на экране в это время «World» и точка дома, а не чёрный круг
+    const texReady = passMode() ? Promise.all([fields().readyP, earthReady]) : Promise.all([earthReady, nightP]);
+    // v265: пока ждём текстуры — на небе уже точка дома с мягким пульсом (Роман: «сначала долго чёрный экран — плохо»)
+    let preOn = grow; const pre0 = performance.now();
+    if (grow) { const pre = () => { if (!preOn) return; const k = ((performance.now() - pre0) % 1400) / 1400; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = rgba(TH.globe.home, 1); ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = rgba(TH.globe.home, 0.6 * (1 - k)); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hx, hy, 6 + 22 * k, 0, 7); ctx.stroke(); requestAnimationFrame(pre); }; requestAnimationFrame(pre); }
+    await Promise.race([Promise.all([Promise.race([texReady, wait(passMode() ? 3500 : 2500)]), wait(250), warmFlags(flagIsos)]), skipped]);
+    preOn = false;
     // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как Земля начнёт проявляться:
     // иначе буквы замирали на 0,2–0,5 с. Два кадра на то, чтобы первый кадр с новыми текстурами ушёл в видеокарту
     drawMask();
@@ -636,7 +646,7 @@ async function runIntro() {
         const p = Math.min(1, t / it.M1), e = short ? eOut(seg01(t, 0, 900)) : eInOut(seg01(t, it.M0, it.M1));
         globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));
         // v261 «Из дома»: рост 2 → 100 % за 0,3…2,4 с (часы заставки), дуги вылетают с IK.off, когда шар уже ≈ 40 %
-        introLayout = grow ? growL(0.02 + 0.98 * eInOut(seg01(t, 300, 2400))) : { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
+        introLayout = grow ? growL(0.02 + 0.98 * eInOut(seg01(t, 150, 1500))) : { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };   // v265: рост 0,15…1,5 с
         globe.lat0 = lat0i + (finalLat - lat0i) * e;
         // свет катится по Земле с востока (справа сверху — оттуда, где встаёт солнце)
         // (ровно и неторопливо: линия рассвета проходит видимый край Земли за ~2 с, без рывка в середине)

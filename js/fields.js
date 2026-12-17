@@ -281,7 +281,7 @@ const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), �
 const U = ['uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
-    this.ok = false; this.ready = false; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
+    this.ok = false; this.ready = false; this.readyP = new Promise(r => { this._readyRes = r; }) /* v265: заставка ждёт первый уровень */; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
     this.blocks2 = new Map(); this.slots2 = [null, null, null, null]; this.bins = new Map(); this.loading2 = 0;
     this.lut = new Uint8Array(256 * 4); this.lutKey = ''; this.tab = new Uint8Array(6 * 3 * 4); this.tab2 = new Uint8Array(18 * 9 * 4);
     this.gen = 1; this.baseGen = [0, 0]; this.obGen = 0; this.dlog = [];
@@ -357,7 +357,7 @@ export class Fields {
         Promise.all([0, 1].map(i => this.decode('base', 'b' + i))).then(ims => {
           let left = 2; const g0 = this.gen;
           ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi, () => {
-            if (--left) return; this.baseGen = [g0, g0]; this.ready = true; for (const g of this.wait) g.dirty = true; this.wait.clear();
+            if (--left) return; this.baseGen = [g0, g0]; this.ready = true; this._readyRes && this._readyRes(); for (const g of this.wait) g.dirty = true; this.wait.clear();
             setTimeout(() => this.alloc(1), 1500);   // v241: атлас уровня 1 (64 МБ) заводится заранее в покое, а не в кадре первого щипка
           }));
         }).catch((e) => { console.warn('fields base', e); this.ok = false; });
