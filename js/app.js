@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '250';
+const VERSION = '251';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2418,7 +2418,7 @@ function onTap(x, y) {
   }
   // v204: без открытой страны тап по пустому месту (космос, море) убирает шторку — виден весь шар
   if (!id) { if (sheet.snap === 'mid' || sheet.snap === 'full') snapTo('peek'); return; }
-  if (store.country(id)) { select(id); return; }
+  if (store.country(id)) { select(id, null, { spin: true }); return; }   // v251 (Роман): по тапу на шаре — сначала поворот к стране
   const cat = store.byId.get(id);
   if (cat) openConfirmCountry(cat);
 }
@@ -2844,7 +2844,7 @@ function closeCountry() {
   if (back && pathState && pathState.sel) flyToCountry(pathState.sel);
   else flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
 }
-function select(id, city = null) {
+function select(id, city = null, opts = {}) {
   if (PC.open) closePlaceCard();   // pG: карточка места уступает странице
   if (id) ui.pathHomes = false;
   // v211: страну открыли из сводки страны в «Пути» — «‹ Путь» возвращает к этой сводке, а не ко всему пути
@@ -2858,9 +2858,16 @@ function select(id, city = null) {
   // v79: закрыли страну во вкладке «Путь» — путь возвращается (раньше маршруты пропадали до смены вкладки)
   if (!id && ui.tab === 'years' && !pathState && store.countries.length) { const b = ui.pathBack && store.country(ui.pathBack) ? ui.pathBack : null; pathState = { year: nowYear(), focus: null, all: true, sel: b }; }
   if (!id) ui.pathBack = null;
+  // v251 (Роман: «тап по стране просто открывает страну, а хочу плавное вращение к ней»): по тапу на шаре — сначала шар
+  // поворачивается к стране крупно и по центру (PRE_SPIN), и только потом летит в карту страницы (pgFlyIn); из списка — как раньше
+  const spin = !!(opts.spin && fresh && !city && !rm());
+  PG.moT = spin ? PG_FLY_MAP + PRE_SPIN : 0;
   syncGlobe();
   renderSheet();
-  if (id) {   // v209: страница едет поверх — шторка и прокрутка списка под ней не меняются
+  if (id && spin) {
+    flyToCountry(id, PRE_SPIN, eFly);
+    setTimeout(() => { if (ui.selected === id) pgFlyIn(store.country(id), PG_FLY_MAP); }, PRE_SPIN - 40);
+  } else if (id) {   // v209: страница едет поверх — шторка и прокрутка списка под ней не меняются
     // v211 (Роман): открыли из списка — полёт виден целиком, страница въезжает следом (renderPages, PG_FLY). v213: 1050 мс, мягкое торможение
     const dur = fresh ? (city ? PG_FLY : PG_FLY_MAP) : undefined, ease = dur ? eFly : undefined;   // v250 (Роман): поворот к стране виден всегда, «уменьшение движения» глобус не касается
     if (city) { const x = store.city(id, city); if (x) flyToCity(x, dur, ease); }
@@ -4866,7 +4873,7 @@ const PG_FLY = 1050, PG_IN = 380;
 // v221 (разбор d1): туда — 1200 мс, лист страницы проявляется со сдвигом 40 px вместе с подъёмом шара и встаёт с ним; карта и «‹» —
 // сразу после совпадения кадра (≤ 200 мс): всё замирает к ~1,4 с. Назад — 1000 мс, шар трогается через PG_MO_HOLD
 // v222 (консилиум 221, В5): туда — полёт 1050 мс, всё замирает к ~1,33 с; назад короче (выход короче входа): ~0,9 с вместе с задержкой
-const PG_FLY_MAP = 1050, PG_BACK = 840;
+const PG_FLY_MAP = 1050, PG_BACK = 840, PRE_SPIN = 900;   // v251: PRE_SPIN — поворот шара к стране перед полётом в карту (тап по шару)
 // v215: всё на месте к PG_FLY_MAP + PG_MO_END; назад — страница тает за PG_MO_OUT, шар начинает отдаляться через PG_MO_HOLD
 const PG_MO_END = 280, PG_MO_OUT = 300, PG_MO_HOLD = 60;
 // v221 (a11y 2.4.3): после «назад» фокус — на флаг, с которого открыли страну (или первый флаг этой страны), шторка снова доступна
@@ -5095,7 +5102,8 @@ function renderPages() {
       const el = top.el; el.style.transition = ''; el.classList.add('pg-mo');   // переходы — из CSS (pgSet ставит transition: none)
       // v219: шар сам приходит в кадр карты (pgFlyIn) — карта страницы проявляется поверх совпадающего шара, снизу поднимается страница
       el.dataset.mo = 'globe'; pgRise(top);
-      el.style.setProperty('--mo-t', PG_FLY_MAP + 'ms');
+      const moT = PG.moT || PG_FLY_MAP; PG.moT = 0;   // v251
+      el.style.setProperty('--mo-t', moT + 'ms');
       // v222 (продуктовый UX, QA): касание посреди полёта (второй тап по флагу, «‹», что угодно на месте будущей страницы) — назад:
       // движение разворачивается с текущего места (flyTo), городские плитки под прозрачным листом не открываются
       // pM (ревью pL: «призрачный» click после касания флага закрывал страницу): click того же касания, что открыло страну
@@ -5108,7 +5116,7 @@ function renderPages() {
         el.removeEventListener('click', stop, true); el.removeEventListener('pointerdown', stop, true);
         el.classList.remove('pg-mo', 'pg-mi'); fin(); pgBase(W * PG_PAR, PG_DIM, false);   // основа уже скрыта (pg-on) — на место для смахивания
         pgFocus();
-      }, PG_FLY_MAP + PG_MO_END);
+      }, moT + PG_MO_END);
       return;
     }
     const go = () => {
