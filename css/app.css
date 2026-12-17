@@ -1342,9 +1342,9 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 
 /* v177 (Роман: «ночь в паспорте светлее — сделай так же»): небо за глобусом — как в паспорте (cards.js passG2:
    #1A2032 сверху → #161921 на 42 % → #06070B внизу). Строка часов (#edge) — цвет верха неба, без шва */
-html:not([data-theme=light]) body { background: linear-gradient(180deg, #1A2032 0%, #161921 42%, #06070B 100%) fixed; }
-html:not([data-theme=light]) #edge { background-color: var(--edge-top, #1A2032); }
-html:not([data-theme=light]) body.edge-dim #edge { background-color: #0A0D14; }   /* #1A2032 под затемнением окна rgba(0,0,0,.6) */
+html:not([data-theme=light]) body { background: #040508; }   /* v252: фон — ночь #040508 (бренд «Фиолет»), шар рисует космос сам */
+html:not([data-theme=light]) #edge { background-color: var(--edge-top, #040508); }   /* v252 (Роман: «бесит в шапке линия другого цвета»): строка часов — как космос за шаром (#040508), без полосы */
+html:not([data-theme=light]) body.edge-dim #edge { background-color: #020304; }   /* v252: #040508 под затемнением окна */
 html:not([data-theme=light]) body.on-profile #edge { background-color: var(--night-0); }
 
 /* ——— v179 (d177, вариант A): «Куда ещё» — список строк, как «Хочу поехать»: группы со счётчиком, по 3 строки, «Ещё N» */

@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '251';
+const VERSION = '252';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -3099,7 +3099,7 @@ function updateChrome() {
   // pO (V51): быстрые перелёты — видны на «Странах» без выбранной страны при свёрнутой шторке; подпись кнопки — по месту и k
   { const pl = $('#places47');
     if (pl) {
-      const hide = !!(!passMode() || ui.selected || aim || globe.flat || sheet.snap !== 'peek' || ui.tab !== 'countries');
+      const hide = true;   // v252 (Роман: «надоела надпись про Эверест и Альпы — удали»): быстрые перелёты pO убраны; те же места доступны поиском
       if (pl.hidden !== hide) pl.hidden = hide;
       const f = window._fields, at = (lon, lat) => Math.abs(((globe.lon0 - lon + 540) % 360) - 180) < 4 && Math.abs(globe.lat0 - lat) < 4;
       const inAlps = globe.k >= 10 && at(8.2, 46.2), inEv = globe.k >= 10 && at(86.9, 28), east = globe.k > 10 && Math.abs(globe.lon0) > 165 && globe.lat0 > 55;
