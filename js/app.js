@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '260';
+const VERSION = '261';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -355,7 +355,7 @@ const THEME_RELOAD = (() => { try { const v = sessionStorage.getItem(THEME_RELOA
 const INTRO_FORCE = (() => { try { const v = sessionStorage.getItem('world-intro-force'); sessionStorage.removeItem('world-intro-force'); return v; } catch { return null; } })();
 const INTRO_V = INTRO_Q.get('intro') || INTRO_FORCE || (() => {
   try { const d = new Date().toDateString(); if (localStorage.getItem(INTRO_DAY_KEY) === d) return 'S'; localStorage.setItem(INTRO_DAY_KEY, d); } catch { }
-  return 'B';
+  return 'D';   // v261: полная заставка — «Из дома» (была «Горизонт» B: огромный шар тормозил в «Паспорте»)
 })();
 const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
 const INTRO_HOLD = INTRO_Q.has('hold');   // v142: стоп-кадр перед «go» — проверка картинок запуска (tests/launch_images.py)
@@ -364,6 +364,9 @@ const INTRO_CFG = {
   A: { layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },        // «Планета»: глобус целиком
   B: { layout: (W, H) => ({ cx: W / 2, cy: H * 0.98, baseR: W * 1.08 }) },       // «Горизонт»: большой край Земли, как на иконке
   C: { layout: (W, H) => ({ cx: W / 2, cy: H * 0.6, baseR: W * 0.5 }) },
+  // v261 (Роман: «заставка ужасная и тормозит; ок — появляется точка дома, от неё летят дуги и из неё же плавно вырастает глобус»):
+  // «Из дома» — шар растёт из точки дома на её месте на экране (центр шара едет от точки к своему месту), дуги вылетают из дома
+  D: { grow: true },
   S: { short: true },   // «Коротко» (~2 с): Земля сразу на своём месте, без восхода и переезда
 };
 // часы дуг: маршруты вылетают из дома с off мс заставки и все садятся к landBy (introPlan)
@@ -589,9 +592,14 @@ async function runIntro() {
     day.done();
     sp.classList.add('hide');
   } else {
-    const I = short ? { cx: L.cx, cy: L.cy, baseR: L.baseR * 0.94 } : cfg.layout(W, H);   // «Коротко»: сразу на месте, лёгкий «вдох» 94 → 100 %
+    const grow = !!cfg.grow;
+    // v261 «Из дома»: точка дома — там, где она будет на готовом экране; шар начинается с 2 % радиуса вокруг неё
+    let hx = L.cx, hy = L.cy;
+    if (grow) { introLayout = L; applyGlobeLayout(); globe.k = 1; globe.lon0 = endLon; globe.lat0 = finalLat; const q = globe.project(home.lon, home.lat); if (q.visible) { hx = q.x; hy = q.y; } }
+    const growL = (sc) => ({ cx: hx + (L.cx - hx) * sc, cy: hy + (L.cy - hy) * sc, baseR: L.baseR * sc });
+    const I = grow ? growL(0.02) : short ? { cx: L.cx, cy: L.cy, baseR: L.baseR * 0.94 } : cfg.layout(W, H);   // «Коротко»: сразу на месте, лёгкий «вдох» 94 → 100 %
     introLayout = I; applyGlobeLayout();
-    const lon0i = endLon + (short ? 12 : 16), lat0i = short ? finalLat : Math.max(-40, home.lat - 40);
+    const lon0i = grow ? endLon : endLon + (short ? 12 : 16), lat0i = short || grow ? finalLat : Math.max(-40, home.lat - 40);
     globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
     const sunOn = !short && earth && earth.mode === 'day';   // восход — в обеих темах; «Коротко» — без восхода
@@ -624,7 +632,8 @@ async function runIntro() {
         if (pathRoutes.intro) pathRoutes.intro.t = t;
         const p = Math.min(1, t / it.M1), e = short ? eOut(seg01(t, 0, 900)) : eInOut(seg01(t, it.M0, it.M1));
         globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));
-        introLayout = { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
+        // v261 «Из дома»: рост 2 → 100 % за 0,3…2,4 с (часы заставки), дуги вылетают с IK.off, когда шар уже ≈ 40 %
+        introLayout = grow ? growL(0.02 + 0.98 * eInOut(seg01(t, 300, 2400))) : { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
         globe.lat0 = lat0i + (finalLat - lat0i) * e;
         // свет катится по Земле с востока (справа сверху — оттуда, где встаёт солнце)
         // (ровно и неторопливо: линия рассвета проходит видимый край Земли за ~2 с, без рывка в середине)

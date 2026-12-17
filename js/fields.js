@@ -177,7 +177,7 @@ void main(){
   float slope=(f.gl*255.-128.)*1.5*(1.+(1.-uDw)*.6);
   // pO (V51): суша нейтрально-тёплая серая, отмывка глубже (полям — мелкая, высотам — крупная «выпуклость»)
   vec3 ground=vec3(.272,.276,.290)+vec3(.97,.98,1.)*clamp(slope*.0031,-.15,.25);
-  ground*=1.+bro*.30;
+  ground*=1.+bro*.60;   // v261 (рельеф 2б, Роман: «Б»): крупная отмывка вдвое весомее — при .30 её почти не было видно за мелкой отмывкой полей
   // лёд и снег: Гренландия/Антарктида (по id) белые с отмывкой; снег на вершинах — по высоте и широте, мягкий край, круче — меньше
   float hh=mix(hm,hp,pw);
   float snl=mix(4950.,460.,smoothstep(.24,1.43,abs(lat)*.0174533))-420.*(1.-pw);   // высоты 2048 сглажены (≈20 км): снеговая линия ниже; в месте с подробным рельефом — как есть
@@ -325,7 +325,7 @@ export class Fields {
       // (R — высоты, G — рельеф, B — огни): в шейдере одна выборка. Мипмапы, трилинейно — огни не мерцают при вращении
       // v238: серый файл грузится полосами в черновик LUMINANCE 2048², затем один проход (FS_H) раскладывает полосы в R/G текстуры
       // 2048×1024 и строит мипмапы; главный поток не трогает пиксели (без огней: LIGHTS = false, третьей полосы нет)
-      fetch('img/hl4.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
+      fetch('img/hl5.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
           const W = 4096, H = 2048, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (height22 Codex, ≈10 км)
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -780,7 +780,7 @@ export class Fields {
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const hw = this.tHL ? Math.min(1, (now - this.hlT0) / 400) : 0; if (hw > 0 && hw < 1) g.dirty = g._fAgain = true;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tHL || this.tTab);
-    gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(3.5, 5, g.k)); gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, this.vecBorders && !g._frost ? 1 - sm(5.5, 8, g.k) : 1); gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
+    gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(7, 11, g.k)); /* v261: отмывка 4096 держится до k≈9 (было до 5 — для высот 2048) */ gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, this.vecBorders && !g._frost ? 1 - sm(5.5, 8, g.k) : 1); gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
     const pk = this.pkP, pkOn = pk && !pk.loading && this.tPK && g.k > 8;
     if (pkOn) {
       const e = Math.min(1, (now - pk.t0) / 360); if (e < 1) g.dirty = g._fAgain = true;
