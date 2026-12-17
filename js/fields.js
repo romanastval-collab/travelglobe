@@ -19,6 +19,7 @@ uniform sampler2D uBase;uniform sampler2D uAt;uniform sampler2D uTab;uniform sam
 uniform float uSel;uniform vec4 uIgn;uniform float uIgA;
 uniform sampler2D uHL;uniform sampler2D uPK;uniform vec4 uPk;uniform float uPh;uniform float uHw;uniform float uNt;uniform float uBk;uniform float uBx;uniform float uBro;uniform float uCo;uniform float uDbg;
 uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
+uniform float uCv;uniform float uDim;
 struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;};
 F zero(){return F(0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.);}
 // pL: канал A = биты своего: 1 — был/жил, 2 — «хочу», 4 — приглушённая (путь/транзит). Выбранная и «загорается» — uniform по id
@@ -76,9 +77,16 @@ float iso(float v,float fw){return smoothstep(.5-fw*.7,.5+fw*.7,v);}
 vec3 knee(vec3 c){ float m=max(c.r,max(c.g,c.b)); if(m<=.86) return c; float t=.86+.1*(1.-exp(-(m-.86)/.1)); return c*(t/m); }
 void main(){
   vec2 fc=vec2(gl_FragCoord.x, uH-gl_FragCoord.y)/uS+uO;
-  vec2 q=vec2((fc.x-uC.x)/uR, -(fc.y-uC.y)/uR);
-  float r2=dot(q,q); if(r2>=1.) discard;
-  float z=sqrt(1.-r2);
+  vec2 q0=vec2((fc.x-uC.x)/uR, -(fc.y-uC.y)/uR);
+  // Б3-2 (v273): разворот шар → карта одной формулой с кривизной uCv (1 — шар, 0 — азимутальная равнопромежуточная):
+  // ρ = |q0|, a = asin(min(c·ρ, 1))/c (c → 0: a = ρ), за краем — c·ρ ≥ 1 или a ≥ 3,1; вид-вектор P = (q0/ρ·sin a, cos a).
+  // При c = 1 это ровно прежние q и z = sqrt(1 − ρ²). Свет считается по qₗ = q0·c, zₗ = sqrt(1 − |qₗ|²): на карте он ровный, лимба нет
+  float rho=length(q0); float a;
+  if(uCv>1e-3){ float cr=uCv*rho; if(cr>=1.) discard; a=asin(cr)/uCv; } else a=rho;
+  if(a>=3.1) discard;
+  vec2 qd=rho>1e-7?q0/rho:vec2(0.);
+  vec2 q=qd*sin(a); float z=cos(a);
+  vec2 ql=q0*uCv; float zl=sqrt(max(0.,1.-dot(ql,ql)));
   float c0=uRot.x,s0=uRot.y,cp=uRot.z,sp=uRot.w;
   float Z=cp*q.y+sp*z, W=-sp*q.y+cp*z;
   float X=W*c0-q.x*s0, Y=W*s0+q.x*c0;
@@ -152,9 +160,9 @@ void main(){
   // лёд: по данным (A высот, порог .30….70 — край мягкий, но не размазанный); пока высоты не загружены или маски нет — по id Гренландии/Антарктиды (uIce)
   float iceId=(abs(f.id*255.-uIce.x)<.5||abs(f.id*255.-uIce.y)<.5)?1.:0.;
   float ice=max(smoothstep(.30,.70,icm)*uHw,iceId*(1.-uHw));
-  float sun=sat(.49+.51*(q.y*.72-q.x*.69));
-  float bright=sat(.17+.85*z+.48*q.y-.35*q.x);
-  float limb=1.-z;
+  float sun=sat(.49+.51*(ql.y*.72-ql.x*.69));
+  float bright=sat(.17+.85*zl+.48*ql.y-.35*ql.x);
+  float limb=1.-zl;
   float shadow=(.49+.51*bright)*(1.-.3*limb*limb);
   f.own=min(f.own,f.land+f.lake); f.sel=min(f.sel,f.land+f.lake); f.ign=min(f.ign,f.land+f.lake);
   float fl=max(fwidth(f.land),1e-4), fo=max(fwidth(f.own),1e-4), fs=max(fwidth(f.sel),1e-4), fk=max(fwidth(f.lake),1e-4), fi=max(fwidth(f.ign),1e-4);
@@ -177,7 +185,7 @@ void main(){
   wa=mix(wa,vec3(.070,.270,.350),smoothstep(.90,.985,t)*.85);
   wa*=1.+bro*.70*(1.-.6*smoothstep(.75,.95,t));   // рельеф 3: отмывка дна (G hl6, вдвое мягче суши) — хребты, желоба, край шельфа; на шельфе тише
   vec3 water=wa*(.56+.56*bright);
-  float sheen=sat((-.48*q.x+.69*q.y+.54*z-.78)/.22);
+  float sheen=sat((-.48*ql.x+.69*ql.y+.54*zl-.78)/.22);
   water+=sheen*sheen*sun*vec3(.063,.07,.085)*1.4;
   float slope=(f.gl*255.-128.)*1.5*(1.+(1.-uDw)*.6);
   // pO (V51): суша нейтрально-тёплая серая, отмывка глубже (полям — мелкая, высотам — крупная «выпуклость»)
@@ -247,8 +255,8 @@ void main(){
   col=mix(col,col+.08,sm); col=mix(col,vec3(1.),(1.-smoothstep(0.,1.1,abs(f.sel-.5)/fs))*.85*step(.02,f.sel));
   // pO (V51): ночь — терминатор внизу справа (по виду, не по времени), огни городов; только на общем виде (uNt по k)
   if(uNt>.001){
-    float al=q.y*.72-q.x*.69;
-    float night=(1.-smoothstep(-.23,.275,.26*z+.966*al))*uNt;
+    float al=ql.y*.72-ql.x*.69;
+    float night=(1.-smoothstep(-.23,.275,.26*zl+.966*al))*uNt;
     col*=1.-.50*night;
     ${LIGHTS ? 'float lg=pow(sat(Lc*uLtP.y),uLtP.x); col+=vec3(.89,.638,.351)*max(night,uLtP.z*uNt)*sat(lm+f.lake)*lg*(1.+om*uLtP.w)*1.;' : ''}   // v247: колено яркости (уLtP.x — степень, .y — усиление), слабые огни и днём (.z), сквозь фиолет своих (.w)
   }
@@ -257,7 +265,7 @@ void main(){
   col+=vec3(.55,.6,1.)*.22*limb*limb*(.28+sun*.27);
   if(uFr<.5) col=knee(col);
   if(uDbg>.5) col=uDbg<1.5?vec3(Lc):uDbg<2.5?vec3(hm/5000.):vec3(.5+bro*.5);
-  float aa=clamp((1.-sqrt(r2))*uR*uS*1.2,0.,1.);
+  float aa=uCv>1e-3?clamp((1.-uCv*rho)*uR*uS*1.2/uCv,0.,1.):1.;   // Б3-2: сглаживание края по c·ρ; на карте края нет
   gl_FragColor=vec4(col*aa,aa);
 }`;
 // pL: запись маски «своё» в канал A куска текстуры (один раз при смене таблицы): RGB как есть, A = биты своего по id
@@ -286,7 +294,7 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
-const U = ['uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
+const U = ['uCv', 'uDim', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
     this.ok = false; this.ready = false; this.readyP = new Promise(r => { this._readyRes = r; }) /* v265: заставка ждёт первый уровень */; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
@@ -716,8 +724,9 @@ export class Fields {
     this.lastG = g; this.pumped = 0; this.pump(g);   // v238: полосы записи — до кадра, в бюджете
     if (!this.ready) { this.wait.add(g); return false; }
     this.stream(g);
-    const x0 = Math.max(0, Math.floor(g.cx - g.R)), y0 = Math.max(0, Math.floor(g.cy - g.R));
-    const x1 = Math.min(g.w, Math.ceil(g.cx + g.R)), y1 = Math.min(g.h, Math.ceil(g.cy + g.R));
+    const RE = g.edgeR != null ? g.edgeR : g.R;   // Б3-2: при развороте край карты R·E (globe.curvFrame)
+    const x0 = Math.max(0, Math.floor(g.cx - RE)), y0 = Math.max(0, Math.floor(g.cy - RE));
+    const x1 = Math.min(g.w, Math.ceil(g.cx + RE)), y1 = Math.min(g.h, Math.ceil(g.cy + RE));
     const main = this.isMain(g);
     if (x1 - x0 < 2 || y1 - y0 < 2) { if (main) this.clearDom(); return true; }
     const gl = this.gl, c = this.c, s = Math.min(2, g.dpr || 1, 2900 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса
@@ -788,6 +797,7 @@ export class Fields {
       gl.uniform2f(u.uO, x0, y0); gl.uniform1f(u.uH, H);
     }
     gl.uniform2f(u.uC, g.cx, g.cy); gl.uniform1f(u.uR, g.R); gl.uniform4f(u.uRot, g.c0, g.s0, g.cp, g.sp);
+    gl.uniform1f(u.uCv, g.curv == null ? 1 : g.curv); gl.uniform1f(u.uDim, g.dim || 0);
     gl.uniform1f(u.uS, sx); gl.uniform1f(u.uK, g.k); gl.uniform1f(u.uFr, g._frost ? 1 : 0);
     gl.uniform1f(u.uDw, uDw); gl.uniform1f(u.uDw2, uDw2); gl.uniform1f(u.uBs, g.k > 20 ? 1 : 0); gl.uniform1f(u.uBs2, g.k > 45 ? 1 : 0);
     gl.uniform1f(u.uP, this.plans || 0); gl.uniform1f(u.uBv, uBv); gl.uniform1f(u.uBe, uBe);
@@ -808,7 +818,7 @@ export class Fields {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (main) {
       // v238: globe.render рисует фон кольцом вокруг диска (без заливки под шаром) — вырезать нечего; вырез остался для прочих вызовов
-      if (!g._noPunch) { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
+      if (!g._noPunch) { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(g.cx, g.cy, RE, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
       return true;
     }
     const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);

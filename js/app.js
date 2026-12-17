@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '278';
+const VERSION = '279';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -271,7 +271,7 @@ async function boot() {
   // v221: дуги, пины и флажки гаснут на время полёта «флаг → страница страны» и обратно (MK, marksStep): между 0 и 1 они рисуются
   // на отдельном слое и кладутся с прозрачностью (свои globalAlpha пинов не ломаются), при 0 — не рисуются вовсе
   const pins0 = globe.drawPins.bind(globe);
-  globe.drawArcs = (ctx) => { const c = marksBegin(ctx); if (c) { drawWishArcs(c); drawPathRoutes(c); } };   // v65: + маршруты «Пути»
+  globe.drawArcs = (ctx) => { const c = marksBegin(ctx), aA = globe.arcA == null ? 1 : globe.arcA; if (c && aA > 0.004) { c.save(); c.globalAlpha = aA; drawWishArcs(c); drawPathRoutes(c); c.restore(); } };   // v65: + маршруты «Пути»; Б3-2: при открытой стране дуги гаснут (globe.arcA)
   // pN: раскладка «вхолостую» (globe._dry, до рек и дуг) — тот же расчёт пинов в переданный пустой контекст; пины скрыты (MK.a ≈ 0) — пусто
   globe.drawPins = (ctx) => { if (globe._dry) { if (MK.a > 0.004) pins0(ctx); else globe._drawnPins = []; return; } if (MK.ctx) pins0(MK.ctx); else globe._drawnPins = []; };
   globe.drawOver = (ctx) => { if (MK.ctx) drawPathFlags(MK.ctx); marksEnd(ctx); drawPlaceCard(ctx); if (PC.open) pcDot(); };   // pD: + карточка места вблизи   // v118: флаги года «Пути» — поверх пинов
@@ -2000,6 +2000,7 @@ function loop(t) {
   if (pathRoutes.busy && t < pathRoutes.busy) globe.dirty = true;   // v65: дуги «Пути» растут или гаснут
   if (pathFlagsBusy) globe.dirty = true;   // v118: флаг года вырастает
   if (sheet.animating) stepSheet(t);
+  if (CURV.c || CURV.dim || CURV.arc) curvStep(t);   // Б3-2: разворот шар ↔ карта и гашение — после камеры
   marksStep(dt);   // v221: дуги и пины гаснут на время полёта «флаг ↔ страница»
   // pM (ревью pL, п.1: рывок 87 → 30 у края блоков ≈1 км): k выше предела места (сдвиг за край блоков, щипок со сдвигом) плавно
   // ведётся к пределу — экспонента по log k, τ ≈ 160 мс, шаг не больше ×1,12 за кадр (80 → 24 на 60 Гц ≈ 0,5 с), центр экрана на месте;
@@ -2016,7 +2017,7 @@ function loop(t) {
     }
   }
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
-  const moving = limGlide || introRunning || !!spin || !!anim || !!inertia || !!zin || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0;
+  const moving = limGlide || introRunning || !!spin || !!anim || !!inertia || !!zin || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0 || !!CURV.c;   // Б3-2: во время разворота — как в движении (geo10 подписи не перекладываются)
   if (moving) { globe.moving = true; loop.still = 0; }
   // v275 (Роман: «моргали дуги, когда крутил шар и останавливался»): в «Паспорте» шар рисует шейдер на #fields, а #globe над ним
   // прозрачный (globe._noPunch) — снимок xfadeSnap клал копию полупрозрачных дуг, границ и пинов поверх таких же: альфа удваивалась,
@@ -2058,7 +2059,7 @@ let cvTap = null;
 const ghostClick = (e) => !!(cvTap && performance.now() - cvTap.t < 450 && Math.hypot(e.clientX - cvTap.x, e.clientY - cvTap.y) < 30);
 // pM: click того же касания, попавший не в шар (страница или шторка успели появиться под пальцем), — гасится
 addEventListener('click', (e) => { if (ghostClick(e) && !(e.target && e.target.id === 'globe')) { e.preventDefault(); e.stopPropagation(); } }, true);
-const loopBusy = () => !!(limGlide || (ARTX.fix && globe.moving) || zin || anim || spin || inertia || aim || introRunning || sheet.animating || sheet.dragging || pgJobs.length || pendingIgnite || pendingDrop || pathFlagsBusy || (MK.a > 0.004 && MK.a < 0.996));
+const loopBusy = () => !!(limGlide || (ARTX.fix && globe.moving) || zin || anim || spin || inertia || aim || introRunning || sheet.animating || sheet.dragging || pgJobs.length || pendingIgnite || pendingDrop || pathFlagsBusy || (MK.a > 0.004 && MK.a < 0.996) || curvBusy());
 function wakeLoop() { if (loop.sleeping) { loop.sleeping = false; lastT = 0; requestAnimationFrame(loop); } }
 function setupLoopSleep() {
   let d = globe.dirty;
@@ -2254,7 +2255,7 @@ function setupGestures() {
     try { cv.setPointerCapture(e.pointerId); } catch { }
     if (e.isPrimary) { pts.clear(); pinch = null; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    ui.touched = true; anim = null; inertia = null; spin = null; zin = null;
+    ui.touched = true; anim = null; inertia = null; spin = null; zin = null; if (CURV.c) CURV.c.k1 = null;   // Б3-2: палец ведёт k сам
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = false; last = { x: e.clientX, y: e.clientY }; samples = []; }
     lpCancel(); lpFired = false;
     if (pts.size === 1 && !aim && !document.querySelector('#modals .modal')) {
@@ -2318,6 +2319,8 @@ function setupGestures() {
       globe.k = rm() ? Math.max(mn, Math.min(KM, raw)) : raw > KM ? KM * rb(raw / KM) : raw < mn ? mn / rb(mn / raw) : raw;
       const tn = performance.now(); pinch.hist.push([tn, Math.log(globe.k), (a.x + b.x) / 2, (a.y + b.y) / 2]); while (pinch.hist.length > 2 && tn - pinch.hist[0][0] > 80) pinch.hist.shift();
       if (PC.open && raw < pinch.k * 0.88) closePlaceCard();   // pI: щипок карточку не открывает
+      // Б3-2 (решение оркестратора): на карте страны щипок до k < 0,6·k просвета — закрыть страну (карта сворачивается в шар); жест отпускаем
+      if (ui.selected && !ui.cityView && globe.curv < 1 && band && globe.k < 0.6 * band.k) { closeCountry(); pinch = null; pts.clear(); globe.interacting = false; globe.dirty = true; return; }
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       // pJ (по образцу Codex Camera.pin): географическая точка под пальцами остаётся под пальцами
       if (pinch.ll) pinTo(pinch.ll, mx, my); else rotateBy(mx - pinch.mx, my - pinch.my);
@@ -2361,8 +2364,9 @@ function setupGestures() {
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', (e) => {
-    e.preventDefault(); ui.touched = true; anim = null; spin = null;
+    e.preventDefault(); ui.touched = true; anim = null; spin = null; if (CURV.c) CURV.c.k1 = null;
     globe.k = Math.max(minK(), Math.min(Math.max(maxK(), globe.k), globe.k * Math.exp(-e.deltaY * 0.0015)));
+    if (ui.selected && !ui.cityView && globe.curv < 1 && band && globe.k < 0.6 * band.k) closeCountry();   // Б3-2: отдалили карту страны — назад к шару
     globe.dirty = true;
   }, { passive: false });
 }
@@ -2990,6 +2994,7 @@ function select(id, city = null, opts = {}) {
   // v211: страну открыли из сводки страны в «Пути» — «‹ Путь» возвращает к этой сводке, а не ко всему пути
   if (pathState && id) { ui.pathBack = ui.tab === 'years' ? pathState.sel || null : null; stopPath(); }
   const changed = ui.selected !== id, fresh = !ui.selected && !!id;
+  if (!id && changed) curvBack();   // Б3-2: страна закрыта — карта сворачивается в шар, гашение уходит
   // v54: в «Планах» закрыли страну — глобус возвращается к дому и маршрутам (раньше оставался на стране)
   if (changed && id) haptic();
   if (id && ui.tab === 'profile') { ui.tab = 'countries'; ui.profPage = null; }   // v74: в Профиле глобуса нет — страна открывается в «Странах»
@@ -3020,8 +3025,55 @@ function select(id, city = null, opts = {}) {
 function openCountrySheet(id) {
   const dur = 380;
   if (sheet.snap === 'peek') snapTo('mid'); else tweenLayout(dur);   // v266: раскладка «страна открыта» (просвет без шапки) — плавно
-  flyToBand(id, dur);
+  const wasFlat = globe.curv < 1;
+  if (!flyToBand(id, dur)) return;
+  // Б3-2 (v273, Роман 17.12: «страна уезжает плавно в просвет, и из страны глобуса красиво и плавно разворачивается в страну карты»):
+  // разворот шар → карта стартует через 200 мс после начала подъёма (решение оркестратора: внахлёст), 520 мс кривой .22,.9,.3,1,
+  // одновременно log k сферы → k плоскости; гашение соседей 0 → 1 за 400 мс (Б3-3); дуги гаснут за 200 мс до разворота.
+  // Антарктида — без разворота; тап по соседу уже на карте — остаёмся на карте и переезжаем к нему
+  if (id === '010' || wasFlat) { if (wasFlat && CURV.c) CURV.c.k1 = null; return; }
+  const b = band; CURV.tok = (CURV.tok || 0) + 1; const tok = CURV.tok;
+  tweenTo('arc', 0, 200);
+  if (rm()) { setTimeout(() => { if (CURV.tok !== tok || ui.selected !== id) return; globe.curv = 0; if (!anim) globe.k = b.k; else anim.k[1] = b.k; globe.dirty = true; tweenTo('dim', 1, 200); }, dur); return; }
+  setTimeout(() => { if (CURV.tok !== tok || ui.selected !== id) return; tweenTo('c', 0, 520, { kb: b.kS, k1: b.k }); tweenTo('dim', 1, 400); }, 200);
 }
+// Б3-2: назад (‹, смахивание шторки, тап по океану, вкладка — всё через select(null)): карта сворачивается в шар за 420 мс вместе с уходом
+// шторки и flyOverview, гашение 1 → 0 за 240 мс, дуги возвращаются
+function curvBack() {
+  CURV.tok = (CURV.tok || 0) + 1; band = null;
+  if (!(globe.curv < 1 || CURV.c || CURV.dim || (globe.arcA != null && globe.arcA < 1))) return;
+  if (rm()) { CURV.c = null; globe.curv = 1; globe.dirty = true; tweenTo('dim', 0, 200); tweenTo('arc', 1, 200); return; }
+  tweenTo('c', 1, 420); tweenTo('dim', 0, 240); tweenTo('arc', 1, 240, 240);
+}
+// Б3-2: твины разворота — по образцу layTween, шаг в loop после камеры: c — globe.curv (c(t) = √(1 − e) туда, √e обратно — заметная часть
+// разворота у шара проходит ровно; вместе с c, если задано k1, масштаб идёт log k сферы (kb) → k плоскости (k1) поверх полёта),
+// dim — globe.dim (гашение соседей, uDim), arc — globe.arcA (дуги). Жест (anim = null) отвязывает k от разворота (k1 = null)
+const CURV = { c: null, dim: null, arc: null, tok: 0 };
+function tweenTo(what, to, dur, extra = 0) {
+  const from = what === 'c' ? globe.curv : what === 'dim' ? (globe.dim || 0) : (globe.arcA == null ? 1 : globe.arcA);
+  const o = typeof extra === 'object' ? extra : {}, delay = typeof extra === 'number' ? extra : 0;
+  if (from === to && !o.k1) { CURV[what] = null; return; }
+  CURV[what] = { t0: performance.now() + delay, dur, from, to, kb: o.kb, k1: o.k1 || null };
+  globe.dirty = true;
+}
+function curvStep(t) {
+  const T = CURV.c;
+  if (T) {
+    const p = Math.max(0, Math.min(1, (t - T.t0) / T.dur)), e = eUI(p);
+    globe.curv = T.to < T.from ? Math.sqrt(1 - e) * (T.from - T.to) + T.to : T.from + (T.to - T.from) * Math.sqrt(e);
+    if (T.k1) { const base = anim ? globe.k : T.kb; globe.k = Math.exp(Math.log(base) + (Math.log(T.k1) - Math.log(T.kb)) * e); }
+    if (p >= 1) { globe.curv = T.to; if (T.k1 && !anim) globe.k = T.k1; CURV.c = null; }
+    globe.dirty = true;
+  }
+  for (const w of ['dim', 'arc']) {
+    const D = CURV[w]; if (!D) continue;
+    const p = Math.max(0, Math.min(1, (t - D.t0) / D.dur)), e = eUI(p), v = D.from + (D.to - D.from) * e;
+    if (w === 'dim') globe.dim = v; else globe.arcA = v;
+    if (p >= 1) CURV[w] = null;
+    globe.dirty = true;
+  }
+}
+const curvBusy = () => !!(CURV.c || CURV.dim || CURV.arc);
 // Б3-1 (v273, Роман 17.12: «все страны помещаются вверх неравномерно — кто-то больше, кто-то меньше»): единое правило размера —
 // рамка главной части страны (globe.fitBox) занимает 82 % ширины просвета или 80 % его высоты (что раньше), центр рамки — в центре
 // просвета. Раньше в просвет вписывалась сфера fit.rad: у вытянутых и «хвостатых» стран рамка выходила на 55–75 % (замер роли 6:
@@ -3049,9 +3101,12 @@ function flyToBand(id, dur) {
   const rings = (globe.hi || globe.lo).get(id) || [], pts = c && c.cities ? c.cities : [];
   const fit = globe.fitFor(rings, pts); if (!fit) return false;
   const l = globeLayout(sheet.snaps[sheet.snap === 'peek' ? 'mid' : sheet.snap]);
-  const t = bandFit(rings, pts, fit, l, 1);
-  band = { id, lon: t.lon, lat: t.lat, k: t.k, box: t.box };
-  flyTo(t.lon, t.lat, t.k, dur, eFly); if (anim) anim.lat[1] = Math.max(-88, Math.min(88, t.lat));
+  // Б3-2: цель — плоская карта (curv 0); на шаре летим к её центру тем k, что даёт ту же рамку на сфере (kS), разворот ведёт kS → k.
+  // Антарктида остаётся шаром — рамка по сфере; уже на карте (тап по соседу) — сразу к плоской рамке
+  const onBall = globe.curv >= 1, ant = id === '010';
+  const t = ant ? bandFit(rings, pts, fit, l, 1) : bandFit(rings, pts, fit, l, 0), tS = ant || !onBall ? t : bandFit(rings, pts, fit, l, 1);
+  band = { id, lon: t.lon, lat: t.lat, k: t.k, kS: tS.k, box: t.box };
+  flyTo(t.lon, t.lat, tS.k, dur, eFly); if (anim) anim.lat[1] = Math.max(-88, Math.min(88, t.lat));
   if (t.box && c && Math.max(t.box.x1 - t.box.x0, t.box.y1 - t.box.y0) < 16 && c.iso2 !== 'AQ') { const cd = countryDot(c); const ac = getComputedStyle(document.documentElement).getPropertyValue('--accent-ink').trim(); if (cd) MK.halo = { v: toVec(cd.lon, cd.lat), c: /^#[0-9a-f]{6}$/i.test(ac) ? ac : '#AB83FF', band: 1 }; }
   return true;
 }

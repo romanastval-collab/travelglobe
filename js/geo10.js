@@ -213,11 +213,13 @@ export class Detail {
   // ——— линия (реки, пунктир) — как ringPath глобуса, но без замыкания и без обхода по краю диска
   linePath(g, path, r, R, cx, cy) {
     const { xyz, n } = r, c0 = g.c0, s0 = g.s0, cp = g.cp, sp = g.sp, TOL = 0.9 / R;
+    const cv = g.curv < 1, hz = cv ? (g.curvFrame(), g._hz) : 0;   // Б3-2: разворот шар → карта (см. Globe.warpF)
     let pen = false, lx = 0, ly = 0;
     for (let i = 0; i < n; i++) {
       const X = xyz[3 * i], Y = xyz[3 * i + 1], Z = xyz[3 * i + 2], W = X * c0 + Y * s0;
-      const qx = Y * c0 - X * s0, qy = cp * Z - sp * W, qz = sp * Z + cp * W;
-      if (qz < 0) { pen = false; continue; }
+      let qx = Y * c0 - X * s0, qy = cp * Z - sp * W; const qz = sp * Z + cp * W;
+      if (qz < hz) { pen = false; continue; }
+      if (cv) { const f = g.warpF(qz); if (f !== f) { pen = false; continue; } qx *= f; qy *= f; }
       if (pen && Math.abs(qx - lx) + Math.abs(qy - ly) < TOL && i < n - 1) continue;
       if (pen) path.lineTo(cx + R * qx, cy - R * qy); else path.moveTo(cx + R * qx, cy - R * qy);
       pen = true; lx = qx; ly = qy;
@@ -335,10 +337,12 @@ export class Detail {
       }
       pts = []; lx = 9; ly = 9;
     };
+    const cv = g.curv < 1, hz = cv ? (g.curvFrame(), g._hz) : 0;   // Б3-2
     for (let i = i0; i <= i1; i++) {
       const X = xyz[3 * i], Y = xyz[3 * i + 1], Z = xyz[3 * i + 2], W = X * c0 + Y * s0;
-      const qx = Y * c0 - X * s0, qy = cp * Z - sp * W, qz = sp * Z + cp * W;
-      if (qz < 0) { flush(); continue; }
+      let qx = Y * c0 - X * s0, qy = cp * Z - sp * W; const qz = sp * Z + cp * W;
+      if (qz < hz) { flush(); continue; }
+      if (cv) { const f = g.warpF(qz); if (f !== f) { flush(); continue; } qx *= f; qy *= f; }
       if (pts.length && Math.abs(qx - lx) + Math.abs(qy - ly) < TOL && i < i1) continue;
       pts.push(cx + R * qx, cy - R * qy); lx = qx; ly = qy;
     }
