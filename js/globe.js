@@ -1346,7 +1346,7 @@ export class Globe {
         items.push({ x, y, ax: x, ay: y, z: Math.max(...c.list.map(i => i.z)), n, r: (n >= 10 ? 11 : 9) + CL_RING_W, members: c.list.map(i => i.pin), pin: c.list[0].pin, drop: false, open: false });
       }
       // pE: кружки и точки не садятся на флаг страны — выталкиваем из круга флага (радиус флага + 3 pt)
-      const fr = 13 * countryS() + 10;   // + кольцо-хаб дома
+      const fr = 13 * countryS() + 2;   // + кольцо-хаб дома (v262: кольцо вдвое меньше)
       for (const d of items) if (d.drop) for (const t of items) {
         if (t.drop || t === d) continue;
         let dx = t.x - d.x, dy = t.y - d.y, dd = Math.hypot(dx, dy); const need = fr + t.r + 2;
@@ -1429,7 +1429,10 @@ export class Globe {
       if (PSL) o.push([d.x - tw / 2, d.y - g - 16, d.x + tw / 2, d.y - g + 2, d.x - tw / 2], [d.x + g - 2, d.y - 20, d.x + g + tw, d.y - 4, d.x + g - 1], [d.x - g - tw, d.y - 20, d.x - g + 2, d.y - 4, d.x - g - tw + 1], [d.x + g - 2, d.y + 4, d.x + g + tw, d.y + 20, d.x + g - 1], [d.x - g - tw, d.y + 4, d.x - g + 2, d.y + 20, d.x - g - tw + 1]);   // r4/type: «ещё дальше вниз/вверх» убрано — подпись не дальше 8 px от края точки (Милан отрывался на 30 px)
       return o;
     };
-    const pre = new Map(), PRE = PSL && R >= 500 && this.showLabels && !this.pinIntro && !this.pinsWave && this.plans < 0.5;
+    // v262 (Роман: «города перемещаются при зуме — лучше не показывать название до увеличения, только пин»): подписи своих
+    // городов — с k 7 (проявление 7 → 8); до того — только точки
+    const LK = Math.max(0, Math.min(1, this.k - 7));
+    const pre = new Map(), PRE = PSL && R >= 500 && LK > 0 && this.showLabels && !this.pinIntro && !this.pinsWave && this.plans < 0.5;
     if (PRE) {
       ctx.font = font(700, 13);
       const pb = items.filter(i => !i.hide).map(i => i.drop && !i.mini ? [i.x - 13, i.y - 13, i.x + 13, i.y + 13] : [i.x - i.r - 0.5, i.y - i.r - 0.5, i.x + i.r + 0.5, i.y + i.r + 0.5]);
@@ -1714,7 +1717,7 @@ export class Globe {
           boxes.push(v.o);
           let lt = FRL;
           if (FRL) { const ll = this.invert((v.o[0] + v.o[2]) / 2, v.o[1] + 8), u = ll ? this.landAt(ll[0], ll[1]) : null, su = this.styles.get(u); lt = su === 'visited' || su === 'lived'; }
-          label(v.text, v.o[4], v.o[1] + 8, G.label, font(700, 13), 3.5, lt);
+          { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * LK; label(v.text, v.o[4], v.o[1] + 8, G.label, font(700, 13), 3.5, lt); ctx.globalAlpha = a0; }   // v262: проявление 7 → 8
           this._labNames.add(it.n > 1 ? (it.members[0].label || '') : v.text);
           if (it.n > 1) for (const m of it.members) if (m.label) this._labNames.add(m.label);
         }

@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '261';
+const VERSION = '262';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1573,9 +1573,10 @@ function drawPathRoutes(ctx) {
   if (passMode() && hm && Number.isFinite(hm.lat) && fadeA > 0.05) {
     const q = globe.project(hm.lon, hm.lat);
     if (q.visible && q.z > 0.1) {
-      ctx.globalAlpha = fadeA; ctx.beginPath(); ctx.arc(q.x, q.y, 17, 0, 7); ctx.fillStyle = 'rgba(6,10,24,0.55)'; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = TH.pathRoute.color; ctx.stroke();
-      ctx.beginPath(); ctx.arc(q.x, q.y, 15.2, 0, 7); ctx.lineWidth = 1.2; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+      // v262 (Роман: «дом огромный — посмотри, какой круг»): кольцо-хаб вдвое меньше (17 → 8,5), обводки тоньше
+      ctx.globalAlpha = fadeA; ctx.beginPath(); ctx.arc(q.x, q.y, 8.5, 0, 7); ctx.fillStyle = 'rgba(6,10,24,0.55)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = TH.pathRoute.color; ctx.stroke();
+      ctx.beginPath(); ctx.arc(q.x, q.y, 7.3, 0, 7); ctx.lineWidth = 1; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
     }
   }
   for (const [x, y, k] of heads) {
@@ -2430,7 +2431,7 @@ function onTap(x, y) {
   // v204: без открытой страны тап по пустому месту (космос, море) убирает шторку — виден весь шар
   // v255 (Роман: «тап по шару — плавный поворот к этому месту, не важно, страна или океан»): море/суша без страны — шар плавно
   // поворачивается к точке касания (масштаб тот же); космос — как раньше
-  if (!id) { if (sheet.snap === 'mid' || sheet.snap === 'full') snapTo('peek'); const ll = globe.flat ? null : globe.invert(x, y); if (ll && !ui.selected) flyTo(ll[0], ll[1], globe.k, PRE_SPIN, eFly); return; }
+  if (!id) { if (ui.selected && !ui.cityView) { closeCountry(); return; } if (sheet.snap === 'mid' || sheet.snap === 'full') snapTo('peek'); const ll = globe.flat ? null : globe.invert(x, y); if (ll && !ui.selected) flyTo(ll[0], ll[1], globe.k, PRE_SPIN, eFly); return; }   // v262: тап по морю при открытой стране — назад
   if (store.country(id)) { select(id, null, { spin: true }); return; }   // v251 (Роман): по тапу на шаре — сначала поворот к стране
   const cat = store.byId.get(id);
   // v254 (Роман: «тап по шару плавно не поворачивает шар»): и для чужой страны — сначала поворот к ней (PRE_SPIN), потом окно «Добавить»;
@@ -2860,6 +2861,7 @@ function pathSheetPlay(on) {
 function closeCountry() {
   const back = ui.tab === 'years' && ui.pathBack;
   select(null);
+  if (!back && sheet.snap !== 'peek') snapTo('peek');   // v262: страна закрыта — шторка уходит, шар возвращается к обзору
   if (back && pathState && pathState.sel) flyToCountry(pathState.sel);
   else flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
 }
@@ -2881,20 +2883,34 @@ function select(id, city = null, opts = {}) {
   // v251 (Роман: «тап по стране просто открывает страну, а хочу плавное вращение к ней»): по тапу на шаре — сначала шар
   // поворачивается к стране крупно и по центру (PRE_SPIN), и только потом летит в карту страницы (pgFlyIn); из списка — как раньше
   const spin = !!(fresh && !city && !ui.pathBack);   // v253 (Роман: «при выборе страны шар сначала плавно поворачивается — не сделано»): для любого первого выбора страны — с шара и из списка, и при «уменьшении движения»
-  PG.moT = spin ? PG_FLY_MAP + PRE_SPIN : 0;
+  PG.moT = 0;
   syncGlobe();
   renderSheet();
-  if (id && spin) {
+  // v262 (Роман: «тап по стране: шар плавно поворачивается к стране, потом страна плавно поднимается наверх и появляется шторка —
+  // так для всех, своих и не своих»): страна живёт в шторке (как до v209), а не на странице поверх шара. По тапу на шаре — сначала
+  // поворот к стране крупно и по центру (PRE_SPIN), затем шторка поднимается до середины, а шар вместе с ней уезжает в просвет
+  // над ней (openCountrySheet). Из списка (шторка уже поднята) — сразу перелёт к стране в просвет. Город — страница поверх (как было)
+  if (id && city) { const x = store.city(id, city); if (x) flyToCity(x, fresh ? PG_FLY : undefined, fresh ? eFly : undefined); }
+  else if (id && spin) {
     flyToCountry(id, PRE_SPIN, eFly);
-    setTimeout(() => { if (ui.selected === id) pgFlyIn(store.country(id), PG_FLY_MAP); }, PRE_SPIN - 40);
-  } else if (id) {   // v209: страница едет поверх — шторка и прокрутка списка под ней не меняются
-    // v211 (Роман): открыли из списка — полёт виден целиком, страница въезжает следом (renderPages, PG_FLY). v213: 1050 мс, мягкое торможение
-    const dur = fresh ? (city ? PG_FLY : PG_FLY_MAP) : undefined, ease = dur ? eFly : undefined;   // v250 (Роман): поворот к стране виден всегда, «уменьшение движения» глобус не касается
-    if (city) { const x = store.city(id, city); if (x) flyToCity(x, dur, ease); }
-    else if (dur) pgFlyIn(store.country(id), dur);   // v219: шар летит и сам становится картой страницы (pgFlyIn)
-    // v222: «уменьшение движения» — страница проявляется кроссфейдом (~180 мс), шар встаёт к стране уже под ней, без видимого скачка
-    else if (changed) flyToCountry(id, dur, ease);
-  }
+    setTimeout(() => { if (ui.selected === id && !ui.cityView) openCountrySheet(id); }, PRE_SPIN - 40);
+  } else if (id && changed) openCountrySheet(id);
+}
+// v262: шторка со страной — до середины экрана; шар едет в просвет над ней (globeLayout по каждому кадру шторки), страна —
+// в центр шара тем масштабом, что впишет её в просвет (flyToBand). Шторка уже поднята — только перелёт
+function openCountrySheet(id) {
+  const dur = 380;
+  if (sheet.snap === 'peek') snapTo('mid');
+  flyToBand(id, dur);
+}
+function flyToBand(id, dur) {
+  const c = store.country(id) || store.byId.get(id);
+  const rings = (globe.hi || globe.lo).get(id) || [], pts = c && c.cities ? c.cities : [];
+  const fit = globe.fitFor(rings, pts); if (!fit) return false;
+  const l = globeLayout(sheet.snaps[sheet.snap === 'peek' ? 'mid' : sheet.snap]);
+  const k = Math.min(zoomForRadius(Math.max(fit.rad, 0.01), l.baseR, Math.min(innerWidth, l.avail) * 0.38), maxKAt(fit.lon, fit.lat));
+  flyTo(fit.lon, fit.lat, k, dur, eFly); if (anim) anim.lat[1] = Math.max(-88, Math.min(88, fit.lat));
+  return true;
 }
 
 // ————————————————————————————————— шторка
@@ -2946,7 +2962,8 @@ function setupSheet() {
       // палец остановился перед отпусканием (>90 мс без движения) — это не смахивание
       const vEnd = performance.now() - drag.t > 90 ? 0 : drag.vel;
       snapTo(best, true, -vEnd);   // v158: доводка пружиной со скоростью пальца (вниз у пальца — плюс, у шторки — минус)
-      if (best === 'peek' && wasOpen) startSpin(vEnd);
+      if (best === 'peek' && wasOpen && ui.selected && !ui.cityView) { closeCountry(); }   // v262: шторку со страной стянули вниз — назад к обзору
+      else if (best === 'peek' && wasOpen) startSpin(vEnd);
     }
     drag = null; sheet.dragging = false;
   };
@@ -2961,7 +2978,7 @@ function setupSheet() {
   grab.addEventListener('mousedown', e => { onStart(e.clientY, false); const mm = ev => onMove(ev.clientY, ev); const mu = () => { onEnd(); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); });
   // «полностью» совпадает с серединой (мало содержимого в «Планах»/«Пути») — из середины сразу вниз
   // v74: свёрнутая шторка (видны ручка и заголовок вкладки) — касание раскрывает её до середины
-  el.addEventListener('click', (e) => { if (sheet.snap === 'peek' && !e.target.closest('#grab')) snapTo('mid'); });
+  el.addEventListener('click', (e) => { if (sheet.snap === 'peek' && !sheet.animating && !e.target.closest('#grab')) snapTo('mid'); });   // v262: клик «‹ Страны» внутри шторки только что опустил её — не поднимать обратно
   grab.addEventListener('click', () => { if (!drag) { fitFull(); snapTo(sheet.snap === 'peek' || sheet.snap === 'play' ? 'mid' : sheet.snap === 'mid' && sheet.snaps.full > sheet.snaps.mid + 4 ? 'full' : 'peek'); } });
 }
 // v153: iOS запоминает цвет строки с часами и сам не обновляет — снимаем полосу на кадр, и он перечитывает её цвет
@@ -3302,6 +3319,8 @@ function renderSheet() {
   const body = $('#sheet-body');
   const st = body.scrollTop;
   const c = ui.selected && store.country(ui.selected);
+  // v262: страна — в шторке (countrySheet); город — страница поверх (renderPages)
+  if (c && !(ui.cityView && store.city(c.id, ui.cityView))) { body.replaceChildren(countrySheet(c)); body.scrollTop = 0; sheetMotion(1, 'c:' + c.id); renderPages(); fitFull(); return; }
   // v209: страна и город — страницы поверх (renderPages); в шторке под ними остаётся корень вкладки (список стран, «Планы»).
   // «Путь» под страницей не перестраиваем — проигрыватель остановлен, шторка покажет путь после возврата
   if (!(c && ui.tab === 'years')) { body.replaceChildren(summaryView()); body.scrollTop = st; }
@@ -3942,6 +3961,12 @@ const secN = (title, n, o) => { const s = sec(title, o); if (n) s.querySelector(
 // v260: страница страны, которой ещё нет в данных (тап по чужой стране на шаре): шапка как у «Хочу» («Ещё не были · 3 400 км
 // от дома»), ниже — та же форма, что в окне «Новая страна» (openConfirmCountry): «Был | Хочу», город (свои/популярные, поиск),
 // «Когда», кнопка «Добавить». Сохранение — commitVisit / addCountry('wish'): страна становится настоящей, страница перерисовывается на месте
+// v262: страна в шторке: строка «‹ Страны» (назад) и та же карточка, что была на странице (countryView / ghostView)
+function countrySheet(c) {
+  const back = h('button', { type: 'button', class: 'sc-back', onclick: () => { haptic(); closeCountry(); }, 'aria-label': `Назад: ${tabName()}` },
+    h('span', { class: 'ic', html: lineSvg('back', 20, 2.4) }), h('span', null, tabName()));
+  return h('div', { class: 'sheet-cc' }, back, c.ghost ? ghostView(c) : countryView(c));
+}
 function ghostView(c) {
   const cat = store.byId.get(c.id) || c;
   const wrap = h('div', { class: 'country-card pg-country pg-new' });
@@ -5144,8 +5169,7 @@ function renderPages() {
   const root = $('#pages'); if (!root || !store) return;
   const want = [];
   const c = ui.tab !== 'profile' && ui.selected && store.country(ui.selected);
-  if (c) {
-    want.push({ kind: 'country', id: c.id, key: 'c|' + c.id });
+  if (c) {   // v262: страница только у города — страна в шторке (countrySheet)
     const x = ui.cityView && store.city(c.id, ui.cityView);
     if (x) want.push({ kind: 'city', id: c.id, city: x.name, key: `y|${c.id}|${x.name}` });
   }

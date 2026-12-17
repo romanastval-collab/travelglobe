@@ -160,9 +160,10 @@ async def run(p, fx):
         await shot(pg, f'{fx[:-5]}-path-transit.png')
         # страница страны: у города с двумя датами — «ещё 1 пересадка», не «поездка»
         await pg.evaluate(f"_dbg.select(_dbg.store.all.find(c => c.iso2 === '{c['iso2']}').id)")
-        await until(pg, "!!document.querySelector('#pages .pg-country .city-list')", timeout=8000)
-        pgt = NB(await pg.evaluate("[...document.querySelectorAll('#pages .pg-country')].pop().textContent"))
-        chk(P + f'страница транзита {c["name"]}: «ещё 1 пересадка», без «поездк»', 'ещё 1 пересадка' in pgt and 'оездк' not in pgt, pgt[:300])
+        # v262: страна — в шторке (.sheet-cc), не на странице
+        await until(pg, "!!document.querySelector('#sheet-body .sheet-cc .city-list')", timeout=8000)
+        pgt = NB(await pg.evaluate("document.querySelector('#sheet-body .sheet-cc').textContent"))
+        chk(P + f'шторка транзита {c["name"]}: «ещё 1 пересадка», без «поездк»', 'ещё 1 пересадка' in pgt and 'оездк' not in pgt, pgt[:300])
         await shot(pg, f'{fx[:-5]}-country-transit.png')
     chk(P + 'ошибок в консоли нет', not errs, errs[:3])
     await b.close()
