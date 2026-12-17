@@ -92,6 +92,27 @@ export function ownDot(ctx, x, y, r, a = 1) {
   ctx.beginPath(); ctx.arc(x, y, r + 3.2, 0, 7); ctx.lineWidth = 1; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
   ctx.globalAlpha = a0;
 }
+// v284 (QA: Киото и Осака сливались в один маркер): внешний радиус своего пина v281 — точка ×1,35, кольцо и тёмный зазор (r + 3,2 + 1,2)
+export const ownR = (r) => r * 1.35 + 4.4;
+// v284 (QA: Киото и Осака сливались в один маркер): бейдж «+N» у стопки своих городов на k ≥ 7 — пилюля 12 px, 8,5/800 белым на Фиолете,
+// кант ночи 1,2; стоит у края пина (r — внешний радиус ownR) в первом свободном углу: вверх-вправо, вверх-влево, вниз-вправо, вниз-влево —
+// угол занят, если пилюля легла бы на одну из рамок avoid (соседние пины, своя подпись). badgeRect — рамка [x0, y0, x1, y1, n], stackBadge — рисунок
+// prev — прежний угол (0–3): остаётся, пока свободен; в жесте и полёте (busy) — всегда (как сторона подписи v260: пилюля не скачет при зуме)
+export function badgeRect(ctx, x, y, r, n, avoid, prev, busy) {
+  const f0 = ctx.font; ctx.font = `800 8.5px ${UIF}`; const bw = Math.max(13, textW(ctx, '+' + n) + 6), bh = 12; ctx.font = f0;
+  const c = [[1, -1], [-1, -1], [1, 1], [-1, 1]].map(([sx, sy], i) => { const l = sx > 0 ? x + r * 0.35 : x - r * 0.35 - bw, tp = sy < 0 ? y - r * 0.35 - bh : y + r * 0.35; return [l, tp, l + bw, tp + bh, n, i]; });
+  const hit = (b) => (avoid || []).some(q => q && !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
+  if (prev != null && c[prev] && (busy || !hit(c[prev]))) return c[prev];
+  return c.find(q => !hit(q)) || c[0];
+}
+export function stackBadge(ctx, b, a = 1) {
+  if (!b || a <= 0) return;
+  const a0 = ctx.globalAlpha, f0 = ctx.font, ta = ctx.textAlign, tb = ctx.textBaseline, bw = b[2] - b[0], bh = b[3] - b[1];
+  ctx.globalAlpha = a0 * a; ctx.font = `800 8.5px ${UIF}`;
+  ctx.beginPath(); ctx.roundRect(b[0], b[1], bw, bh, 6); ctx.fillStyle = '#9B6BFF'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#040508'; ctx.stroke();
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+' + b[4], b[0] + bw / 2, b[1] + bh / 2 + 0.5);
+  ctx.globalAlpha = a0; ctx.font = f0; ctx.textAlign = ta; ctx.textBaseline = tb;
+}
 export function cityDot(ctx, x, y, r, edge = 1.5, fill) {
   const col = fill || G.pin, ring = !fill && G.pinColored;   // v117: цветной пин — в кайме: тёмный кант + белое кольцо
   ctx.beginPath(); ctx.arc(x, y, r + edge, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill();
@@ -1408,12 +1429,17 @@ export class Globe {
       // v260 (Роман: «пины прыгают при зуме — должны быть статичны»): состав кружков считается только в покое; в жесте и полёте
       // прежний состав сохраняется (кружок едет с географией, а не перескакивает на новый центр при слиянии/распаде)
       const pid = (it) => `${it.pin.country}|${it.pin.city || it.pin.label || ''}`, busyC = this.interacting || this.moving;
+      // v284 (QA: Киото и Осака сливались в один маркер): порог стопки на k ≥ 7 — два своих пина v281 не налезают друг на друга:
+      // 2 · ownR (точка ×1,35 + кольцо + зазор ≈ 9,75) + 2 px ≈ 21,5 px при среднем пине; до k 7 — прежние 18 px. Порог растёт не быстрее
+      // экрана (18 · k / 7), иначе пара, раздельная на k 7, слиплась бы на k 7,5 при приближении. Киото–Осака (43 км): на k 8 ≈ 10,6 px,
+      // k 12 ≈ 15,9 px — стопка «Киото +1»; раздельно с k ≈ 16 (на k 8 раздельно не бывает: пины были бы один на другом)
+      const thrC = this.k > 7 ? Math.min(2 * ownR(size * pinK() * 0.72) + 2, 18 * this.k / 7) : 18;
       if (busyC && this._clMem) {
         const by = new Map();
         for (const it of singles0) { const gi = this._clMem.get(pid(it)); if (gi == null) { cl.push({ list: [it], sx: it.x, sy: it.y }); continue; } let c = by.get(gi); if (!c) { c = { list: [], sx: 0, sy: 0 }; by.set(gi, c); cl.push(c); } c.list.push(it); c.sx += it.x; c.sy += it.y; }
       } else {
         for (const it of singles0) {
-          const c = cl.find(c => Math.hypot(c.sx / c.list.length - it.x, c.sy / c.list.length - it.y) < 18);
+          const c = cl.find(c => Math.hypot(c.sx / c.list.length - it.x, c.sy / c.list.length - it.y) < thrC);   // v284: было 18 на любом k
           if (c) { c.list.push(it); c.sx += it.x; c.sy += it.y; } else cl.push({ list: [it], sx: it.x, sy: it.y });
         }
         this._clMem = new Map(); cl.forEach((c, gi) => { for (const it of c.list) this._clMem.set(pid(it), gi); });
@@ -1516,10 +1542,17 @@ export class Globe {
     // города пусто, атласные города на своей заливке тише на 30 %)
     const OWN_K = 1 + 0.35 * LK;
     const pre = new Map(), PRE = PSL && R >= 500 && LK > 0 && this.showLabels && !this.pinIntro && !this.pinsWave && this.plans < 0.5;
+    // v284 (QA: Киото и Осака сливались в один маркер): на k ≥ 7 (где действует v281) стопка своих городов считается: NOCNT не действует —
+    // подпись «Киото +1», у пина бейдж «+N» (stackBadge); до k 7 — стопка без числа, как была (pG/pH). CNT7 — только «Паспорт» без снимка
+    const CNT7 = PSL && LK > 0, noCnt = NOCNT && !CNT7, rOwn = ownR(size * pinK() * 0.72);
     if (PRE) {
       ctx.font = font(700, 13);
       // v281: рамка точки — r + 2 (под кольцо ×1,35: 3,96 · 1,35 + 3,7 ≈ 9), рамка флага ±13 — как была
-      const pb = items.filter(i => !i.hide).map(i => { const e = i.drop || i.n > 1 ? 0.5 : 2; return i.drop && !i.mini ? [i.x - 13, i.y - 13, i.x + 13, i.y + 13] : [i.x - i.r - e, i.y - i.r - e, i.x + i.r + e, i.y + i.r + e]; });
+      const vis = items.filter(i => !i.hide), pb = vis.map(i => { const e = i.drop || i.n > 1 ? 0.5 : 2; return i.drop && !i.mini ? [i.x - 13, i.y - 13, i.x + 13, i.y + 13] : [i.x - i.r - e, i.y - i.r - e, i.x + i.r + e, i.y + i.r + e]; });
+      const notMe = (i) => { const j = vis.indexOf(i); return pb.filter((b, m) => m !== j); };   // v284: рамки всех, кроме самого пина (его рамка задевает любой угол бейджа)
+      const BS = this._badgeSide || (this._badgeSide = new Map()), busyB = this.interacting || this.moving, bkey = (i) => { const m = i.n > 1 ? (i.members.find(m => m.key) || i.members[0]) : i.pin; return `${m.country}|${m.city || m.label || ''}`; };
+      const badge = (i, n, avoid) => { const b = badgeRect(ctx, i.x, i.y, rOwn, n, avoid, BS.get(bkey(i)), busyB); BS.set(bkey(i), b[5]); return b; };
+      if (CNT7) for (const i of vis) if (i.n > 1 && !i.drop) pb.push(i._badge = badge(i, i.n - 1, notMe(i)));   // v284: угол бейджа «+N» стопки — мимо соседних пинов (угол липнет к прежнему); подписи его обходят
       const ph = (b) => pb.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
       const cands = items.filter(i => !i.hide && !i.mini && (i.n > 1 || (!i.drop && i.pin.label) || (i.drop && i.open && i.pin.label))).map(i => {
         const lead = i.n > 1 ? (i.members.find(m => m.key) || i.members.find(m => m.prio) || i.members[0]) : i.pin;
@@ -1527,19 +1560,22 @@ export class Globe {
         // (±13 / ±7,5), а проверка ph считает касание рамок пересечением; из 8 мест годились только «справа» и «слева», и у шапки
         // (avoid), у края экрана или рядом с другой подписью имя пропадало (Париж в просвете на k 14). Теперь зазор 16 у флага
         // и 12 у точки (рамка r + 2 = 9) — все 8 мест рабочие. Подписи есть только с k 7 (PRE), поэтому смена зазора ничего не сдвигает
-        return { it: i, text: i.n > 1 ? (NOCNT ? (lead.label || lead.city || ' ') : `${lead.label || lead.city || ''} +${i.n - 1}`) : i.pin.label, g: i.n > 1 ? i.r + 3 : i.drop ? 16 : (i.pin.photo ? 15 : 12), prio: i.drop ? 3 : i.n > 1 ? 1 : (i.pin.prio || 0) };
+        // v284: у стопки с бейджем зазор подписи — не меньше вылета бейджа «+N» за центр + 1 (пилюля 16 px у края пина: ≈ x ± 19,4 → зазор 20,4;
+        // был i.r + 3 = 13,5 — подпись справа/слева ложилась на пилюлю)
+        const base = i.n > 1 ? (lead.label || lead.city || '') : i.pin.label, bg = i._badge ? Math.max(i._badge[2] - i.x, i.x - i._badge[0]) + 1 : 0;
+        return { it: i, base, text: i.n > 1 ? (noCnt ? (base || ' ') : `${base} +${i.n - 1}`) : base, g: i.n > 1 ? Math.max(i.r + 3, bg) : i.drop ? 16 : (i.pin.photo ? 15 : 12), prio: i.drop ? 3 : i.n > 1 ? 1 : (i.pin.prio || 0) };
       }).filter(c => c.text && c.text[0] !== ' ').sort((a, b) => b.prio - a.prio || a.it.y - b.it.y);
       // v260 (Роман: «города продолжают перемещаться при зуме»): сторона подписи своего города липнет к прежней (this._labSide);
       // в жесте и полёте новая сторона не ищется — подпись лучше пропадёт на время, чем перескочит
       const LS = this._labSide || (this._labSide = new Map()), busyL = this.interacting || this.moving;
       for (const c of cands) {
-        if (this.hideLabel && c.text === this.hideLabel) { pre.set(c.it, null); continue; }
+        if (this.hideLabel && (c.text === this.hideLabel || c.base === this.hideLabel)) { pre.set(c.it, null); continue; }   // v284: и «Киото +1» при открытом Киото
         if (dropPts.some(q => q.c !== c.it.pin.country && Math.abs(q.x - c.it.x) + Math.abs(q.y - c.it.y) < 16)) continue;
         const tw = textW(ctx, c.text), opts = labOpts(c.it, tw, c.g), okL = (o) => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o);
         const lead = c.it.n > 1 ? (c.it.members.find(m => m.key) || c.it.members[0]) : c.it.pin, key = `${lead.country}|${lead.city || lead.label || ''}`, prev = LS.get(key);
         let o = prev != null && opts[prev] && okL(opts[prev]) ? opts[prev] : null;
         if (!o && !(busyL && prev != null)) o = opts.find(okL);
-        if (o) { LS.set(key, opts.indexOf(o)); pb.push(o); pre.set(c.it, { o, text: c.text, base: c.it.n > 1 && !NOCNT ? c.text.replace(/ \+\d+$/, '') : c.text, k: c.it.n - 1 }); }
+        if (o) { LS.set(key, opts.indexOf(o)); pb.push(o); pre.set(c.it, { o, text: c.text, base: c.base || c.text, k: c.it.n - 1, fold: [] }); }
       }
       // r4/type: своя точка без места для имени — в «+N» ближайшей подписанной (до 40 px), а не немой кружок
       for (const c of cands) {
@@ -1547,12 +1583,13 @@ export class Globe {
         let best = null, bd = 80;   // pH: немых точек нет — к соседу до 80 px
         for (const [it, v] of pre) { if (!v || it.drop) continue; const d = Math.hypot(it.x - c.it.x, it.y - c.it.y); if (d < bd) { bd = d; best = [it, v]; } }
         if (!best) continue;
-        const [it, v] = best, o = v.o, k = v.k + c.it.n, text = NOCNT ? v.base : `${v.base} +${k}`, tw = textW(ctx, text);
+        const [it, v] = best, o = v.o, k = v.k + c.it.n, text = noCnt ? v.base : `${v.base} +${k}`, tw = textW(ctx, text);   // v284: на k ≥ 7 — с числом
         const side = o[2] <= it.x + 1 ? 'l' : o[0] >= it.x - 1 ? 'r' : 'c';
         const q = side === 'l' ? [o[2] - tw - 2, o[1], o[2], o[3], o[2] - tw] : side === 'r' ? [o[0], o[1], o[0] + tw + 2, o[3], o[4]] : [it.x - tw / 2, o[1], it.x + tw / 2, o[3], it.x - tw / 2];
         const rest = pb.filter(b => b !== o);
         if (q[0] < 4 || q[2] > this.w - 4 || rest.some(b => !(q[2] < b[0] || q[0] > b[2] || q[3] < b[1] || q[1] > b[3])) || blocked(q)) continue;
-        pb[pb.indexOf(o)] = q; pre.set(it, { ...v, o: q, text, k }); c.it._folded = true; it._stackN = 1 + k;   // pG: ведущая точка — стопкой
+        pb[pb.indexOf(o)] = q; pre.set(it, { ...v, o: q, text, k, fold: [...v.fold, ...(c.it.n > 1 ? c.it.members.map(m => m.label) : [c.it.pin.label])] }); c.it._folded = true; it._stackN = 1 + k;   // pG: ведущая точка — стопкой   // v284: имена ушедших в стопку — атлас их не дублирует
+        if (CNT7) it._badge = badge(it, k, notMe(it));   // v284: бейдж «+N» ведущей точки — в угол мимо своей подписи и соседних пинов (подпись уже стоит, pb включает q)
       }
     }
     // v48: в «Планах» города гаснут вместе со своими странами; погасшие (меньше половины) не ловят касание
@@ -1573,9 +1610,13 @@ export class Globe {
         if (ctx.globalAlpha <= 0.004) { ctx.globalAlpha = 1; continue; }   // v106: невидимое не рисуем вовсе (и не ловит тап)
         const pose = pinPose(it.members); if (pose && pdHit(it.members)) ripples.push(it); if (pose) { ctx.save(); ctx.translate(it.x, it.y); ctx.scale(pose.s, pose.s); ctx.translate(-it.x, -it.y); }
         if (NOCNT && G.scheme.pass && !this.textured) {   // pG: кучка — стопка точек без цифры
-          if (this.k < 1.6) passDot(ctx, it.x, it.y, Math.max(2.6, size * 0.72 * pinK())); else stackDots(ctx, it.x, it.y, Math.max(2.6, size * 0.72 * pinK()), it.n);   // pH: на шаре — просто точка
+          // v284 (QA: Киото и Осака сливались в один маркер): на k ≥ 7 стопка — свой пин v281 (точка ×1,35 с кольцом) и бейдж «+N»,
+          // проявление 7 → 8 вместе с подписью «Киото +1»; до k 7 — stackDots без числа, как было
+          const sd = Math.max(2.6, size * 0.72 * pinK()), bb = CNT7 ? (it._badge || badgeRect(ctx, it.x, it.y, rOwn, it.n - 1, null)) : null;
+          if (CNT7) { ownDot(ctx, it.x, it.y, sd * OWN_K, LK); stackBadge(ctx, bb, LK); }
+          else if (this.k < 1.6) passDot(ctx, it.x, it.y, sd); else stackDots(ctx, it.x, it.y, sd, it.n);   // pH: на шаре — просто точка
           if (pose) ctx.restore();
-          if (live) { boxes.push([it.x - it.r, it.y - it.r, it.x + it.r, it.y + it.r]); drawn.push({ x: it.x, y: it.y, rr: Math.max(2.6, size * 0.72 * pinK()) + 4, pin: { kind: 'cluster', members: it.members } }); }
+          if (live) { boxes.push([it.x - it.r, it.y - it.r, it.x + it.r, it.y + it.r]); if (bb) boxes.push(bb); drawn.push({ x: it.x, y: it.y, rr: sd * (CNT7 ? OWN_K : 1) + 4, pin: { kind: 'cluster', members: it.members } }); }
           ctx.globalAlpha = 1; continue;
         }
         ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 4, 1);
@@ -1660,7 +1701,7 @@ export class Globe {
         if (!hideF) posed(it.x, it.y, pinPose([it.pin]), false, () => {
           if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
           if (foreign || (G.scheme.pass && G.scheme.frost && !this.textured)) cityDot(ctx, it.x, it.y, sz, 1.5, G.scheme.acc || '#9B6BFF');
-          else if (PSm) { if (it._stackN > 1 && pre.has(it)) stackDots(ctx, it.x, it.y, sz, it._stackN); else if (own7) ownDot(ctx, it.x, it.y, sz, LK); else passDot(ctx, it.x, it.y, sz); }
+          else if (PSm) { if (it._stackN > 1 && pre.has(it)) { if (CNT7) { const bb = it._badge || badgeRect(ctx, it.x, it.y, rOwn, it._stackN - 1, [pre.get(it).o]); ownDot(ctx, it.x, it.y, sz, LK); stackBadge(ctx, bb, LK); boxes.push(bb); } else stackDots(ctx, it.x, it.y, sz, it._stackN); } else if (own7) ownDot(ctx, it.x, it.y, sz, LK); else passDot(ctx, it.x, it.y, sz); }   // v284: стопка на k ≥ 7 — свой пин и бейдж «+N»
           else cityMark(ctx, it.x, it.y, sz, 1.5);   // pE: на инее — точка акцентом
         });
         const e = own7 ? it.r + 2 : it.r + 0.5;   // v281: под кольцо (как рамка pb)
@@ -1807,8 +1848,9 @@ export class Globe {
           let lt = FRL;
           if (FRL) { const ll = this.invert((v.o[0] + v.o[2]) / 2, v.o[1] + 8), u = ll ? this.landAt(ll[0], ll[1]) : null, su = this.styles.get(u); lt = su === 'visited' || su === 'lived'; }
           { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * LK; label(v.text, v.o[4], v.o[1] + 8, '#FFFFFF', font(700, 13), 2, lt); ctx.globalAlpha = a0; }   // v262: проявление 7 → 8   // v281: белая #FFFFFF, ореол ночи 2 px (атлас на своей заливке — белый 0,95 · 0,7, см. geo10)
-          this._labNames.add(it.n > 1 ? (it.members[0].label || '') : v.text);
+          this._labNames.add(it.n > 1 ? (it.members[0].label || '') : (v.base || v.text));   // v284: имя без « +N»
           if (it.n > 1) for (const m of it.members) if (m.label) this._labNames.add(m.label);
+          for (const f of v.fold || []) if (f) this._labNames.add(f);   // v284: ушедшие в стопку соседа — тоже заняты
         }
       } else if (R >= 500) {
         const seen = new Set();   // у пина с миниатюрой две «точки тапа» — подписываем один раз, у пина
