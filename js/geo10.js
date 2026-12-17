@@ -370,9 +370,9 @@ export class Detail {
   // v238: сборка линий границ — генератор: уступает после каждых 40 колец (drawBorders ведёт его с бюджетом 3 мс на кадр,
   // старые линии рисуются, пока новые не готовы); целиком за раз это стоило 10–40 мс в кадре жеста при входе в новый район
   borderLines(cells, box) { const it = this.borderLinesGen(cells, box); let r; do r = it.next(); while (!r.done); return r.value; }
-  *borderLinesGen(cells, box) {
+  *borderLinesGen(cells, box, isOwn) {   // v269: isOwn(id) — чтобы отделить рёбра между двумя своими странами (линия ярче)
     // ключи — числа: вершина → номер (Map по целой сетке 1/2000°), ребро → min·2²⁶ + max (точно в double)
-    const VI = new Map(), E = new Map(), TW = 67108864; let cnt = 0;
+    const VI = new Map(), E = new Map(), E2 = new Map(), TW = 67108864; let cnt = 0;
     const vid = (x, y) => { const k = Math.round((x + 360) * 2000) * 524288 + Math.round((y + 90) * 2000); let v = VI.get(k); if (v === undefined) { v = VI.size; VI.set(k, v); } return v; };
     const inB = (x, y) => !box || (x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3]);
     const rings = [];
@@ -384,18 +384,21 @@ export class Detail {
         if ((!inB(f[2 * i], f[2 * i + 1]) && !inB(f[2 * j], f[2 * j + 1])) || (f[2 * i] === f[2 * j] && f[2 * i + 1] === f[2 * j + 1])) { ek[i] = -1; continue; }
         const a = vid(f[2 * i], f[2 * i + 1]), b2 = vid(f[2 * j], f[2 * j + 1]), k = a < b2 ? a * TW + b2 : b2 * TW + a;
         ek[i] = k; const o = E.get(k);
-        if (o === undefined) E.set(k, cid); else if (o !== cid) E.set(k, '#');
+        if (o === undefined) E.set(k, cid); else if (o !== cid) { E.set(k, '#'); if (isOwn && isOwn(o) && isOwn(cid)) E2.set(k, 1); }
       }
       rings.push([r, ek]); if ((++cnt & 31) === 0) yield;
     }
     const out = [], done = new Set();
     for (const [r, ek] of rings) {
       if ((++cnt & 31) === 0) yield;
-      const f = r.flat, n = f.length >> 1; let run = null;
-      const flush = () => { if (run && run.length >= 4) out.push(prep(Float64Array.from(run))); run = null; };
+      const f = r.flat, n = f.length >> 1; let run = null, cls = 0;
+      const flush = () => { if (run && run.length >= 4) { const l = prep(Float64Array.from(run)); l.own2 = cls === 1; out.push(l); } run = null; };
       for (let i = 0; i < n; i++) {
         const k = ek[i], j = (i + 1) % n;
-        if (k >= 0 && E.get(k) === '#' && !done.has(k)) { done.add(k); if (!run) run = [f[2 * i], f[2 * i + 1]]; run.push(f[2 * j], f[2 * j + 1]); } else flush();
+        if (k >= 0 && E.get(k) === '#' && !done.has(k)) {
+          const c2 = E2.get(k) || 0; if (run && c2 !== cls) flush();   // v269: смена «обе свои» ↔ «нет» — новая линия
+          done.add(k); cls = c2; if (!run) run = [f[2 * i], f[2 * i + 1]]; run.push(f[2 * j], f[2 * j + 1]);
+        } else flush();
       }
       flush();
     }
@@ -408,7 +411,10 @@ export class Detail {
     const ids = (g.k >= 9 && at(2)) || at(1); if (!ids) return;
     let x0 = 999, x1 = -999, y0 = 999, y1 = -999, any = false;
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const ll = g.invert(g.w * i / 4, g.h * j / 4); if (!ll) continue; any = true; x0 = Math.min(x0, ll[0]); x1 = Math.max(x1, ll[0]); y0 = Math.min(y0, ll[1]); y1 = Math.max(y1, ll[1]); }
-    const view = any && x1 - x0 < 180 ? [x0, y0, x1, y1] : null, key = ids.join(',');
+    // v269: свои страны — в ключе кэша (добавил страну — линии между своими пересобираются)
+    const isOwn = (id) => { const st = g.styles.get(id); return st === 'visited' || st === 'lived'; };
+    let nOwn = 0; for (const st of g.styles.values()) if (st === 'visited' || st === 'lived') nOwn++;
+    const view = any && x1 - x0 < 180 ? [x0, y0, x1, y1] : null, key = ids.join(',') + '|' + nOwn;
     let C = this._bdc;
     const fits = C && C.key === key && (!C.box || (view && view[0] >= C.box[0] && view[2] <= C.box[2] && view[1] >= C.box[1] && view[3] <= C.box[3]));
     if (!fits) {
@@ -416,22 +422,26 @@ export class Detail {
       const box = view ? [view[0] - m, view[1] - m, view[2] + m, view[3] + m] : null;
       // v238: новые линии собираются по шагам (≤ 3 мс за кадр; без старых линий — сразу целиком), старые рисуются до готовности
       let J = this._bdJ;
-      if (!J || J.key !== key || !C || !J.box || (view && !(view[0] >= J.box[0] && view[2] <= J.box[2] && view[1] >= J.box[1] && view[3] <= J.box[3]))) J = this._bdJ = { key, box, it: this.borderLinesGen(ids.map(id => this.cells.get(id)), box), t0: performance.now() };
+      if (!J || J.key !== key || !C || !J.box || (view && !(view[0] >= J.box[0] && view[2] <= J.box[2] && view[1] >= J.box[1] && view[3] <= J.box[3]))) J = this._bdJ = { key, box, it: this.borderLinesGen(ids.map(id => this.cells.get(id)), box, isOwn), t0: performance.now() };
       const t0 = performance.now(); let r;
       do r = J.it.next(); while (!r.done && (!C || performance.now() - t0 < 3));
       if (r.done) { C = this._bdc = { key, box: J.box, lines: r.value, ms: performance.now() - J.t0 }; this._bdJ = null; }
       else g._fAgain = true;   // ещё кадр — досборка
       if (!C) return;
     }
-    const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D();
-    for (const r of C.lines) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, p, r, R, cx, cy);
+    const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D(), p2 = new Path2D();
+    for (const r of C.lines) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, r.own2 ? p2 : p, r, R, cx, cy);
+    const frost = !!(g._frost);
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = a * 0.94;
     ctx.strokeStyle = 'rgba(8,12,31,0.37)'; ctx.lineWidth = 1.18; ctx.stroke(p);
     ctx.strokeStyle = 'rgba(245,245,255,0.82)'; ctx.lineWidth = Math.max(0.45, Math.min(0.63, (0.81 + 0.065 * Math.log2(g.k)) / 2)); ctx.stroke(p);
+    // v269 (Роман, п. 10): граница двух своих стран — заметная: тёмная подложка 2 px и светлая линия 1 px (в «Инее» — тёмно-синяя линия)
+    ctx.strokeStyle = frost ? 'rgba(255,255,255,0.35)' : 'rgba(8,12,31,0.55)'; ctx.lineWidth = 2.1; ctx.stroke(p2);
+    ctx.strokeStyle = frost ? 'rgba(62,76,110,0.9)' : 'rgba(250,248,255,0.96)'; ctx.lineWidth = 1.05; ctx.stroke(p2);
     ctx.restore();
   }
   drawRivers(ctx, g, G) {
-    if (G && G.scheme && G.scheme.pass && !G.scheme.frost) this.drawBorders(ctx, g);
+    if (G && G.scheme && G.scheme.pass) this.drawBorders(ctx, g);   // v269: и в «Инее»
     const fc = this.frameCells(g) || this.bigCells(g); if (!fc) return;
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g), S = G.scheme, EU = this.eu, sm = g.k > 16;
     const a = Math.max(0, Math.min(1, (g.k - (DETAIL_K - 0.5)) / 1.5));   // плавное появление 3,5 → 5 (по k, как в pI)

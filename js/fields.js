@@ -206,7 +206,10 @@ void main(){
   float lB=max(lC,lBd);
   vec3 lc=mix(vec3(.62,.66,.78),vec3(.93,.91,1.),om);   // pO (V51): берег своей страны — почти белая тонкая линия
   col=mix(col,lc,sat(lB*mix(.55,.82,om)*(.7+.3*sun)*mix(kb,1.,om)));
-  col=mix(col,vec3(.902,.863,1.),mix(sat(f.ln*2.4),bord,mag)*om*lm*sat(1.-edgeOwn*2.)*.45*uBk*uBx*(uFr>.5?0.:1.));   // внутренние границы своих — как в pK (без +40 %)
+  // v269 (Роман, просмотр п. 10: «смотри на границу между своими странами»): граница двух своих стран — заметно светлее (.85, было .45);
+  // в «Инее» (светлые страны) — тёмно-синяя линия вместо невидимой белой
+  vec3 ibc=uFr>.5?vec3(.30,.36,.52):vec3(.93,.90,1.);
+  col=mix(col,ibc,mix(sat(f.ln*2.4),bord,mag)*om*lm*sat(1.-edgeOwn*2.)*(uFr>.5?.75:.85)*uBk*uBx);
   col=mix(col,uFr>.5?vec3(1.):vec3(.86,.78,1.),edgeOwn*mag*.6*mix(.35,1.,uBk));
   // фаска-эмаль по внешнему краю своих (свет сверху-слева белым 0,34, тень снизу-справа #45257D 0,3, полоса 1,1 pt)
   vec2 go=vec2(dFdx(f.own),dFdy(f.own)); float gn=length(go);
@@ -780,7 +783,7 @@ export class Fields {
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const hw = this.tHL ? Math.min(1, (now - this.hlT0) / 400) : 0; if (hw > 0 && hw < 1) g.dirty = g._fAgain = true;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tHL || this.tTab);
-    gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(7, 11, g.k)); /* v261: отмывка 4096 держится до k≈9 (было до 5 — для высот 2048) */ gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, this.vecBorders && !g._frost ? 1 - sm(5.5, 8, g.k) : 1); gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
+    gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(7, 11, g.k)); /* v261: отмывка 4096 держится до k≈9 (было до 5 — для высот 2048) */ gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, this.vecBorders ? 1 - sm(5.5, 8, g.k) : 1) /* v269: и в «Инее» границы вблизи рисует вектор */; gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
     const pk = this.pkP, pkOn = pk && !pk.loading && this.tPK && g.k > 8;
     if (pkOn) {
       const e = Math.min(1, (now - pk.t0) / 360); if (e < 1) g.dirty = g._fAgain = true;
