@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '254';
+const VERSION = '255';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2417,7 +2417,9 @@ function onTap(x, y) {
     if (!id && pathState.sel) { pathSelect(null); return; }
   }
   // v204: без открытой страны тап по пустому месту (космос, море) убирает шторку — виден весь шар
-  if (!id) { if (sheet.snap === 'mid' || sheet.snap === 'full') snapTo('peek'); return; }
+  // v255 (Роман: «тап по шару — плавный поворот к этому месту, не важно, страна или океан»): море/суша без страны — шар плавно
+  // поворачивается к точке касания (масштаб тот же); космос — как раньше
+  if (!id) { if (sheet.snap === 'mid' || sheet.snap === 'full') snapTo('peek'); const ll = globe.flat ? null : globe.invert(x, y); if (ll && !ui.selected) flyTo(ll[0], ll[1], globe.k, PRE_SPIN, eFly); return; }
   if (store.country(id)) { select(id, null, { spin: true }); return; }   // v251 (Роман): по тапу на шаре — сначала поворот к стране
   const cat = store.byId.get(id);
   // v254 (Роман: «тап по шару плавно не поворачивает шар»): и для чужой страны — сначала поворот к ней (PRE_SPIN), потом окно «Добавить»;

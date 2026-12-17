@@ -727,7 +727,8 @@ export class Detail {
       cands.sort((a, b) => a[2] - b[2]);
       if (prev) {   // v251: прежнее место — первым, если рамка целиком на суше (проверка по той же маске)
         const i = Math.round((ax + prev.dx - x0) / S - bw / 2), j = Math.round((ay + prev.dy - y0) / S - bh / 2);
-        if (i >= 0 && j >= 0 && i + bw <= cw && j + bh <= ch) { const sm = sum(i, j, i + bw, j + bh); if (sm >= full * need && !(TN && sumT(TN, i, j, i + bw, j + bh) > 0)) cands.unshift([prev.dx, prev.dy, -1]); }
+        const i0 = Math.max(i, 0), j0 = Math.max(j, 0), i1 = Math.min(i + bw, cw), j1 = Math.min(j + bh, ch);   // v255: рамка у края растра — по видимой части
+        if (i1 > i0 && j1 > j0) { const sm = sum(i0, j0, i1, j1); if (sm >= full * Math.min(need, 0.35) && !(TN && sumT(TN, i0, j0, i1, j1) > 0)) cands.unshift([prev.dx, prev.dy, -1]); }
       }
       const offs = [];
       for (const q of cands) { if (offs.every(o => Math.abs(o[0] - q[0]) + Math.abs(o[1] - q[1]) >= 10)) offs.push([q[0], q[1]]); if (offs.length >= 48) break; }
@@ -742,14 +743,15 @@ export class Detail {
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g), S = G.scheme;
     if (z > 9.5) { if (idle) g._labRest = new Map(); return; }
     const a0 = Math.max(0, Math.min(1, (g.k - 1.4) / 0.6)) * (z > 8.6 ? Math.max(0, (9.5 - z) / 0.9) : 1);
-    const hit = (b) => boxes.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3])) || avoid.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
+    // v255: рамки с меткой own — места, зарезервированные за подписями стран (см. drawLabels); своя рамка стране не мешает
+    const hit = (b, own) => boxes.some(o => o.own !== own && !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3])) || avoid.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
     // pH (ревьюер п.6): подпись своей страны может лечь поверх мелкой точки города (рамка < 150 px²), но не флага и не подписи
     // pI: рамка флага (≈26×26) для подписи своей страны ужата на 7 px с каждой стороны — имя может подойти к флагу вплотную
     const shr = (o) => { const ar = (o[2] - o[0]) * (o[3] - o[1]); return ar < 1100 && o[2] - o[0] < 40 ? [o[0] + 7, o[1] + 7, o[2] - 7, o[3] - 7] : o; };
     // pL (ревью pK: «Прага» / «Чехия» наползают): от подписей (рамки шире флага) — поле 4 pt
     // pN (ревью pM: «Прага» вплотную над «Чехия»): поле 6 pt
     const padT = (o) => { const ar = (o[2] - o[0]) * (o[3] - o[1]); const w = o[2] - o[0], h = o[3] - o[1]; if (ar < 1100 && w < 40 && w < h * 1.4) return shr(o); const py = h <= 22 ? 6 : 4; return [o[0] - 4, o[1] - py, o[2] + 4, o[3] + py]; };   // флаг — квадратная рамка; подпись (широкая, выс. ≤ 22: «Прага» 37×16) — над/под ней 6 pt
-    const hitM = (b) => boxes.some(o0 => { if ((o0[2] - o0[0]) * (o0[3] - o0[1]) < 150) return false; const o = padT(o0); return !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]); }) || avoid.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
+    const hitM = (b, own) => boxes.some(o0 => { if (o0.own === own) return false; if ((o0[2] - o0[0]) * (o0[3] - o0[1]) < 150) return false; const o = padT(o0); return !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]); }) || avoid.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
     const skip = new Set((this._tinyLab || []).map(t => t.id));
     const lid0 = (px, py) => { const ll = g.invert(px, py); return ll ? g.landAt(ll[0], ll[1]) : null; };
     ctx.save(); ctx.lineJoin = 'round'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
@@ -788,7 +790,8 @@ export class Detail {
       // v250 (Роман: «при вращении названия начинают перемещаться»): подпись липнет к прежнему месту — если оно ещё внутри суши
       // (есть среди мест расчёта, допуск 8 px) и свободно, берём его, а не «лучшее» по близости к точке NE
       const L0p = g._labRest && g._labRest.get(c.id);
-      if (L0p && busy) {   // v250–v253: в жесте подпись приколота к своей точке на глобусе (geo-якорь), а не к смещению в пикселях от точки NE —
+      if (busy && !L0p) continue;   // v255: в жесте новые подписи не появляются и ничего не ищется — только прежние, на своих точках
+      if (L0p && (busy || c._mvRest === g._restId)) {   // v250–v255: в жесте (и после одной перекладки за период покоя) подпись приколота к своей точке на глобусе (geo-якорь) —
         // иначе у края шара она «плыла» по стране. Ушла за край — подпись ждёт покоя, нового места в жесте не ищет
         let px = x + L0p.dx, py = y + L0p.dy;
         if (L0p.gv) { const q = g.view(L0p.gv[0], L0p.gv[1], L0p.gv[2]); if (q[2] < 0.05) continue; px = g.cx + q[0] * g.R; py = g.cy - q[1] * g.R; }
@@ -796,9 +799,9 @@ export class Detail {
         if (b[0] < -40 || b[2] > g.w + 40 || b[1] < -40 || b[3] > g.h) continue; fs = -1; ls = L0p.ls; }
       if (L0p && !busy) for (const V of cc.vars) {
         if (b) break;
-        const o = V.offs.find(o => Math.abs(o[0] - L0p.dx) + Math.abs(o[1] - L0p.dy) <= 8); if (!o) continue;
+        const o = V.offs.find(o => Math.abs(o[0] - L0p.dx) + Math.abs(o[1] - L0p.dy) <= 8); if (g._dbgLab) (g._dbgLab[c.name] = g._dbgLab[c.name] || []).push(['V', V.step[0], !!o, cc.vk === vk, V.offs.slice(0, 3).map(a => a.join('/')).join(' '), 'L0p', L0p.dx, L0p.dy]); if (!o) continue;
         const tw = V.tw, q = [x + L0p.dx - tw / 2 - 3, y + L0p.dy - V.step[0] * 0.62, x + L0p.dx + tw / 2 + 3, y + L0p.dy + V.step[0] * 0.62];   // ровно прежнее место (o — лишь подтверждение, что оно на суше)
-        if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96 || (mine ? hitM(q) : hit(q))) continue;
+        if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96 || (mine ? hitM(q, c.id) : hit(q, c.id))) { if (g._dbgLab) g._dbgLab[c.name].push(['q-fail', q.map(Math.round).join(','), 'hit', boxes.filter(o => o.own !== c.id && !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])).map(o => (o.own || o.tag || '?') + ':' + o.map(Math.round).join(',')).join(' | '), 'avoid', avoid.filter(o => !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])).length]); continue; }
         b = q; xx = x + L0p.dx; yy = y + L0p.dy; [fs, ls] = V.step;
       }
       for (const V of cc.vars) {
@@ -806,7 +809,7 @@ export class Detail {
         const tw = V.tw;
         for (const [dx, dy] of V.offs) {
           const q = [x + dx - tw / 2 - 3, y + dy - V.step[0] * 0.62, x + dx + tw / 2 + 3, y + dy + V.step[0] * 0.62];
-          if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96 || (mine ? hitM(q) : hit(q))) continue;
+          if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96 || (mine ? hitM(q, c.id) : hit(q, c.id))) continue;
           b = q; xx = x + dx; yy = y + dy; [fs, ls] = V.step; break;
         }
         if (b) break;
@@ -821,17 +824,18 @@ export class Detail {
       if (!b) continue;
       ff(ctx, font || `${mine ? 700 : 500} ${fs}px ${UIF}`, ls + 'px');
       boxes.push(b); n++;
-      if (!busy && L0 && (Math.abs(L0.dx - (xx - x)) + Math.abs(L0.dy - (yy - y)) > 3 || L0.font !== ctx.font)) {
+      if (!busy && L0 && (Math.abs(L0.dx - (xx - x)) + Math.abs(L0.dy - (yy - y)) > 3 || L0.font !== ctx.font)) { c._mvRest = g._restId;   // v255: одна перекладка за период покоя
         const gh0 = this._ghost || (this._ghost = new Map()); gh0.set(c.id + '#m', { ...L0, t: performance.now() });
-        if (this._seen) this._seen.set('c' + c.id, performance.now());
+        if (this._seen) this._seen.set('c' + c.id, performance.now() + 230);   // v255: сначала старая гаснет (200 мс), потом новая проявляется — движения нет
       }
-      const al = a0 * this.fadeA('c' + c.id);
+      const al = a0 * Math.max(0, this.fadeA('c' + c.id));
       ctx.globalAlpha = al;
+      if (al <= 0) { this._fading = true; { const ll = g.flat ? null : g.invert(xx, yy), gv = ll ? toVec(ll[0], ll[1]) : (L0p && L0p.gv) || null; live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw: 0, sk: '', fl: '', b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, sx: xx, sy: yy, src: 'wait' }); } continue; }   // v255: место занято, рисовать ещё рано
       const FRc = S.frost && mine;
       const lw = FRc ? 3 : mine ? 3 : 2.2, sk = FRc ? '#EAF1FA' : mine ? 'rgba(52,22,128,0.55)' : 'rgba(4,5,8,0.62)', fl = FRc ? '#2A2F3D' : mine ? '#FFFFFF' : '#8A93A8';
       haloText(ctx, c.name, xx, yy, lw, sk, fl);   // v244: из кэша картинок
       { const ll = g.flat ? null : g.invert(xx, yy), gv = ll ? toVec(ll[0], ll[1]) : (L0p && L0p.gv) || null;   // v253: точка подписи на глобусе
-        live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw, sk, fl, b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, src: fs === -1 ? 'L0' : L0p ? 'rest' : 'new' }); }
+        live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw, sk, fl, b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, sx: xx, sy: yy, src: fs === -1 ? 'L0' : L0p ? 'rest' : 'new' }); }
     }
     // ушедшая подпись гаснет за 180 мс (ease-out) на своём месте, если её место не заняли — без «щелчка» при зуме
     const now = performance.now(), gh = this._ghost || (this._ghost = new Map());
@@ -874,6 +878,10 @@ export class Detail {
   }
   drawLabels(ctx, g, G, mode, boxes, avoid, taken) {
     if (!this.places || g.flat) return;
+    if (g._labLog) g._labLog = [];   // v255: журнал положений подписей городов за кадр (автотест)
+    // v255: номер «периода покоя» — растёт при каждой остановке шара; за один период подпись вправе сменить место не больше
+    // одного раза (иначе две подписи перебивают друг другу места и качаются туда-сюда)
+    { const bz = g.interacting || g.moving; if (bz) g._wasBusy = true; else if (g._wasBusy) { g._wasBusy = false; g._restId = (g._restId || 0) + 1; } }
     LSB.spent = 0; LSB.more = false;   // v244: бюджет новых картинок подписей — на кадр
     const pc = !mode && G.scheme.pass;   // вариант В: подписи стран — с общего вида; вблизи — после городов (города важнее)
     this._placed = new Set(taken);
@@ -893,6 +901,13 @@ export class Detail {
     const seaInk = scheme ? (S.seaInk || '#9CC2F2') : 'rgba(200,222,255,0.85)', seaHalo = S.pass ? 'rgba(4,5,8,0.75)' : rgba('#06142E', 0.7);
     ctx.textAlign = 'center';
     const PF = window.__bprof ? (g._pf || (g._pf = {})) : null; let _tp = performance.now(); const lap = (n) => { if (!PF) return; const t = performance.now(); PF['l.' + n] = (PF['l.' + n] || 0) + t - _tp; _tp = t; };   // v244: разбор времени подписей для bench
+    // v255 (Роман: «названия стран прыгают»): места подписей стран из последнего покоя резервируются заранее — иначе появившаяся
+    // в покое подпись города занимала место, и подпись страны переезжала. Рамка помечена own = id страны (своя ей не мешает)
+    if (pc && g._labRest) for (const [id, L] of g._labRest) {
+      if (!L.gv) continue; const q = g.view(L.gv[0], L.gv[1], L.gv[2]); if (q[2] < 0.05) continue;
+      const px = g.cx + q[0] * g.R, py = g.cy - q[1] * g.R, r = [px + L.b[0] - L.dx, py + L.b[1] - L.dy, px + L.b[2] - L.dx, py + L.b[3] - L.dy];
+      if (r[2] < 0 || r[0] > g.w || r[3] < 0 || r[1] > g.h) continue; r.own = id; boxes.push(r);
+    }
     for (const s of this.seas) {
       if (s.mz > z + 0.2 || (s.cl === 'ocean' && z > 6)) continue;
       if (!dayOk(s.v)) continue;
@@ -903,7 +918,7 @@ export class Detail {
       const tw = textW(ctx, s.name);   // v244: ширина из кэша
       const b = [x - tw / 2 - 2, y - 8, x + tw / 2 + 2, y + 8];
       if (b[0] < 4 || b[2] > g.w - 4 || b[1] < 0 || b[3] > (pc ? g.h - 96 : g.h) || hit(b)) continue;
-      boxes.push(b);
+      b.tag = 'sea:' + s.name; boxes.push(b);
       ctx.globalAlpha = a0 * FA('s' + s.name);
       haloText(ctx, s.name, x, y, pc ? 2.2 : 3, scheme ? seaHalo : halo, pc ? 'rgba(178,190,212,0.86)' : seaInk);   // pO (V51): моря — мягкий серо-голубой курсив; v244: из кэша картинок
     }
@@ -939,8 +954,11 @@ export class Detail {
       // v250: сторона подписи липнет к прежней (p._side), меняется только если прежнее место занято или вышло за край
       const okO = (o) => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o);
       const busyP = g.interacting || g.moving;
-      const o = (p._side != null && opts[p._side] && okO(opts[p._side])) ? opts[p._side] : (busyP && p._side != null ? null : opts.find(okO)); if (!o) continue;   // v251: в жесте сторона не меняется — подпись лучше погаснет, чем перескочит
-      p._side = opts.indexOf(o);
+      const hold = busyP || p._mvRest === g._restId;   // v251/v255: в жесте и после одной смены за период покоя сторона не меняется — подпись лучше погаснет, чем перескочит
+      const o = (p._side != null && opts[p._side] && okO(opts[p._side])) ? opts[p._side] : (hold && p._side != null ? null : opts.find(okO)); if (!o) continue;
+      const side = opts.indexOf(o);
+      if (p._side != null && side !== p._side) { p._mvRest = g._restId; p._flipT = performance.now(); p._old = opts[p._side]; if (this._seen) this._seen.set('p' + p.name + ':' + side, p._flipT + 220); }   // v255: смена стороны — старая гаснет 200 мс, новая проявляется после
+      p._side = side; o.tag = 'city:' + p.name; if (g._labLog) g._labLog.push([p.name, (o[0] + o[2]) / 2, (o[1] + o[3]) / 2]);   // v255: журнал для автотестатеста
       boxes.push(dot, o); n++; if (p.cap) placedCaps.push([x, y]); this._placed.add(p.name);
       // pE: чья территория под городом (контуры 1:50m, один раз на город) — на своей стране подписи белые, на чужой #8A93A8
       if (pc) p.cid = g.terrAt(p.lon, p.lat);
@@ -957,7 +975,8 @@ export class Detail {
       // pL (ревью pK, п.3): город атласа на своей заливке — только с k 8 (проявление 7 → 8 по k), до того Фиолет без «призраков»
       const oF = pc && underOwn && !S.frost ? Math.max(0, Math.min(1, g.k - 7)) : 1;
       if (oF <= 0) { boxes.length -= 2; n--; this._placed.delete(p.name); continue; }
-      ctx.globalAlpha = a0 * FA('p' + p.name + ':' + p._side) * oF;   // v251: смена стороны — с проявлением
+      const aP = Math.max(0, FA('p' + p.name + ':' + p._side)); ctx.globalAlpha = a0 * aP * oF;   // v251/v255: смена стороны — с проявлением после затухания старой
+      const skipTxt = aP <= 0; if (skipTxt) this._fading = true;
       if (!under) {
         if (pc) {   // pE: город атласа — маленькая тёмная/серая точка без колец (белые 12 pt — только ваши города)
           const r0 = p.cap ? 3 : 2;
@@ -974,8 +993,10 @@ export class Detail {
       ctx.textAlign = o[5]; const ty = o[6] ?? y;
       const FRu = pc && S.frost && underOwn;
       // pL (ревью pK, п.3: серые «призраки» на Фиолете): на своей заливке город атласа — белый 0,95 с тёмно-фиолетовой обводкой 3 pt
-      haloText(ctx, p.name, o[4], ty, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
-        pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)'));   // v244: из кэша картинок
+      if (!skipTxt) haloText(ctx, p.name, o[4], ty, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
+        pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)'));
+      if (p._old && performance.now() - p._flipT < 200) { const q = p._old, t = (performance.now() - p._flipT) / 200; ctx.globalAlpha = a0 * oF * (1 - t) * (1 - t); ctx.textAlign = q[5]; haloText(ctx, p.name, q[4], q[6] ?? y, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
+        pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)')); this._fading = true; }   // v255: старая сторона гаснет   // v244: из кэша картинок
     }
     // реки по имени (свой словарь) — одна подпись на реку, у середины видимого куска; «Паспорт» — только крупные (NE min_zoom ≤ 4)
     const fc = this.frameCells(g);
