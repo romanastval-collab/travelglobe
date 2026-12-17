@@ -20,6 +20,16 @@ const STEPS = [
   ['уход в океан k9', 'drag', 1500, { dx: 330, dy: 40 }],
   ['догрузка в покое', 'rest', 1600],
   ['касание без движения k9', 'hold', 600],
+  // Б3-4 (v273): кадр шара (c 1) и плоской карты страны (c 0, гашение) на k 1,3 / 3 / 9 / 24 — один и тот же сдвиг пальцем; порог: js p50 карты не хуже шара +10 %
+  ['вид k1.3 шар', 'set', 0, { k: 1.3, curv: 1 }], ['сдвиг k1.3 c1', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k1.3 карта', 'set', 0, { k: 1.3, curv: 0 }], ['сдвиг k1.3 c0', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k3 шар', 'set', 0, { k: 3, curv: 1 }], ['сдвиг k3 c1', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k3 карта', 'set', 0, { k: 3, curv: 0 }], ['сдвиг k3 c0', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k9 шар', 'set', 0, { k: 9, curv: 1 }], ['сдвиг k9 c1', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k9 карта', 'set', 0, { k: 9, curv: 0 }], ['сдвиг k9 c0', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k24 шар', 'set', 0, { k: 24, curv: 1 }], ['сдвиг k24 c1', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k24 карта', 'set', 0, { k: 24, curv: 0 }], ['сдвиг k24 c0', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид шар', 'set', 0, { k: 9, curv: 1 }],
   ['конец', 'rest', 500],
 ];
 export function benchStart(api) {
@@ -91,6 +101,7 @@ export function benchStart(api) {
       else if (kind === 'fling') await drag(dur, o.dx, o.dy, true);
       else if (kind === 'pinch') await pinch(dur, o.f);
       else if (kind === 'hold') await hold(dur);
+      else if (kind === 'set') { api.quiet(); flyTo(10, 45, o.k, 1); await wait(300); globe.curv = o.curv; globe.dim = o.curv < 1 ? 1 : 0; globe.focus = o.curv < 1 ? '380' : null; globe.dirty = true; await wait(600); }   // Б3-4: камера Европа, кривизна и гашение (Италия — «открытая») без твинов
     }
     cancelAnimationFrame(raf); report(true);
   };

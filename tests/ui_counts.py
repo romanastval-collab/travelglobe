@@ -162,6 +162,7 @@ async def run(p, fx):
         await pg.evaluate(f"_dbg.select(_dbg.store.all.find(c => c.iso2 === '{c['iso2']}').id)")
         # v262: страна — в шторке (.sheet-cc), не на странице
         await until(pg, "!!document.querySelector('#sheet-body .sheet-cc .city-list')", timeout=8000)
+        await pg.wait_for_timeout(600)   # v273 (Б3): разворот шар → карта после подъёма (≈ 0,2 + 0,52 с) — снимок в покое
         pgt = NB(await pg.evaluate("document.querySelector('#sheet-body .sheet-cc').textContent"))
         chk(P + f'шторка транзита {c["name"]}: «ещё 1 пересадка», без «поездк»', 'ещё 1 пересадка' in pgt and 'оездк' not in pgt, pgt[:300])
         await shot(pg, f'{fx[:-5]}-country-transit.png')
