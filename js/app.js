@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '262';
+const VERSION = '263';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -239,6 +239,9 @@ async function relinkPhotos() {
 // ————————————————————————————————— запуск
 async function boot() {
   if (window.top !== window.self) { document.body.replaceChildren(h('p', { style: 'color:#fff;padding:40px;text-align:center' }, 'Откройте World по прямой ссылке')); return; }
+  // v263: ?demo=1 — тестовые данные (tests/fixtures/trips_main.json, без личных) в пустое приложение, для симулятора и проверок;
+  // при уже имеющихся данных ничего не делает
+  if (ARTQ.get('demo') === '1') { try { if (!localStorage.getItem('moy-globus-data-v1')) { const d = await getJSON('tests/fixtures/trips_main.json'); localStorage.setItem('moy-globus-data-v1', JSON.stringify(d.data)); } } catch (e) { console.warn(e); } }
   const [catJson, lo, caps, pops, ars] = await Promise.all([
     getJSON('data/catalog.json'),
     getJSON('data/borders-lo.json'),
