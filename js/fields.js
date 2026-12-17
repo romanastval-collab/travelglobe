@@ -127,13 +127,14 @@ void main(){
   // Шов по долготе: у 180° координата выборки — u−1 (непрерывна в четвёрке пикселей, иначе мип у шва берёт весь ряд)
   float lat=90.-v*180., lon=u*360.-180.;
   float u2=fract(u+.5)-.5; float us=fwidth(u)>fwidth(u2)+.01?u2:u;   // запас .01: вдали от шва всегда u (выбор одинаков в четвёрке)
-  float hm=0., bro=0., Lc=0.;
+  float hm=0., bro=0., Lc=0., icm=0.;
   // v238: высоты читались только на суше и в глубокой воде; рельеф 3 (дно океана): и на шельфе — глубина (цвет воды) и отмывка дна из hl6
   if(uHw>.001){
     vec4 hx=texture2D(uHL,vec2(us,v));
     float n0=hx.r*255.-128.; hm=n0*abs(n0)*(n0<0.?11500./16384.:9000./16129.);
     // крупный рельеф («выпуклая» Африка, хребты дна): разность высот на ±1,5 текселя (≈0,26°), мип +1,5 — гладко, без зерна
     bro=(hx.g*255.-128.)/127.*uHw*uBro;   // крупный рельеф (свет с СЗ), запечён по сглаженным высотам
+    icm=hx.a;   // рельеф 4: маска ледников и шельфовых льдов (Natural Earth), 1 = лёд, край мягкий (усреднение 8192 → 2048)
     ${LIGHTS ? 'Lc=hx.b*uHw*uLt;' : ''}
   }
   // pO: подробный рельеф места (Альпы, Гималаи, Анды; 1,28° ≈ 125 м): отмывка заменяет G полей, высота — для снега. Вес — только по k
@@ -148,7 +149,9 @@ void main(){
     pw*=step(.5,f.land+f.lake);
     f.gl=mix(f.gl,psh,pw);
   }
-  float ice=(abs(f.id*255.-uIce.x)<.5||abs(f.id*255.-uIce.y)<.5)?1.:0.;
+  // лёд: по данным (A высот, порог .30….70 — край мягкий, но не размазанный); пока высоты не загружены или маски нет — по id Гренландии/Антарктиды (uIce)
+  float iceId=(abs(f.id*255.-uIce.x)<.5||abs(f.id*255.-uIce.y)<.5)?1.:0.;
+  float ice=max(smoothstep(.30,.70,icm)*uHw,iceId*(1.-uHw));
   float sun=sat(.49+.51*(q.y*.72-q.x*.69));
   float bright=sat(.17+.85*z+.48*q.y-.35*q.x);
   float limb=1.-z;
@@ -278,8 +281,8 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/uOut; vec3 s=vec3(0.); float W=0
   gl_FragColor=vec4(s/W,1.); }`;
 // v238: высоты hl2.webp (серый 2048², сверху высоты, снизу крупный рельеф) раскладываются по каналам R/G проходом на GPU —
 // без getImageData и цикла по 8 МБ на главном потоке (в v237 это стоило 0,1–0,3 с в начале сеанса)
-const FS_H = `precision highp float;uniform sampler2D uSrc;
-void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,1.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; переносится как есть
+const FS_H = `precision highp float;uniform sampler2D uSrc;uniform sampler2D uIs;uniform float uIo;
+void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,uIo>.5?texture2D(uIs,p).r:0.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; рельеф 4: A — маска льда из img/ice6.webp (2048×1024, билинейно), без неё 0
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
@@ -309,7 +312,7 @@ export class Fields {
       gl.uniform1i(this.u.uBase, 0); gl.uniform1i(this.u.uAt, 1); gl.uniform1i(this.u.uTab, 2); gl.uniform1i(this.u.uAt2, 5); gl.uniform1i(this.u.uTab2, 6); gl.uniform1i(this.u.uOB, 7); gl.uniform1i(this.u.uHL, 3); gl.uniform1i(this.u.uPK, 4);
       this.uA = Object.fromEntries(['uSrc', 'uLut', 'uOrg', 'uSz', 'uG', 'uGo', 'uGm'].map(n => [n, gl.getUniformLocation(this.prA, n)]));
       this.uB = Object.fromEntries(['uSrc', 'uOut', 'uDir', 'uFirst', 'uScale'].map(n => [n, gl.getUniformLocation(this.prB, n)]));
-      this.uH = gl.getUniformLocation(this.prH, 'uSrc');
+      this.uH = gl.getUniformLocation(this.prH, 'uSrc'); this.uHi = gl.getUniformLocation(this.prH, 'uIs'); this.uHio = gl.getUniformLocation(this.prH, 'uIo');
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       // pN (память iPhone): атласы 4096² (по 64 МБ) заводятся при первом блоке своего уровня; до того — 1×1
       const px1 = new Uint8Array(4);
@@ -330,7 +333,11 @@ export class Fields {
       // (R — высоты, G — рельеф, B — огни): в шейдере одна выборка. Мипмапы, трилинейно — огни не мерцают при вращении
       // v238: серый файл грузится полосами в черновик LUMINANCE 2048², затем один проход (FS_H) раскладывает полосы в R/G текстуры
       // 2048×1024 и строит мипмапы; главный поток не трогает пиксели (без огней: LIGHTS = false, третьей полосы нет)
-      fetch('img/hl6.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
+      // рельеф 4 (В8): маска ледников и шельфовых льдов (Natural Earth 10m) — серый img/ice6.webp 2048×1024, грузится рядом с высотами
+      // и при запекании (FS_H) ложится в A текстуры высот; не загрузилась — A = 0 и лёд Гренландии/Антарктиды по id (uIce), как раньше
+      const iceP = fetch('img/ice6.webp').then(r => { if (!r.ok) throw new Error('ice'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 2048, h: 1024 }])).then(([parts]) => parts).catch(e => { console.warn('ice6', e && e.message); return null; });
+      fetch('img/hl6.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => Promise.all([parts, iceP])).then(([parts, ice]) => {   // v240: раскодирование — в Worker
+        if (ice) this.addJob({ type: 'ice', parts: ice, i: 0, y: 0 });   // очередь по порядку: маска записана раньше запекания высот
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
           const W = 4096, H = 2048, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (≈10 км); рельеф 2c: из ETOPO 2022 (hl6)
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -339,8 +346,11 @@ export class Fields {
           gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
           gl.useProgram(this.prH); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, W, H);
           gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tHs); gl.uniform1i(this.uH, 4);
+          gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tIs || this.tAt2); gl.uniform1i(this.uHi, 5); gl.uniform1f(this.uHio, this.tIs ? 1 : 0);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2);
           gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(this.tHs); this.tHs = null; gl.useProgram(this.pr);
+          if (this.tIs) { gl.deleteTexture(this.tIs); this.tIs = null; this.iceOn = true; }   // маска в A высот; id-правило (uIce) выключается
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -504,6 +514,9 @@ export class Fields {
     } else if (j.type === 'hl') {
       if (!this.tHs) { this.tHs = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tHs); }   // v246: RGBA — в B огни городов (черновик живёт до запекания)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, p);
+    } else if (j.type === 'ice') {   // рельеф 4: маска льда — серый черновик 2048×1024 (2 МБ, живёт до запекания высот), билинейно
+      if (!this.tIs) { this.tIs = this.mk(4, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 2048, 1024, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tIs); }
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.LUMINANCE, gl.UNSIGNED_BYTE, p);
     } else if (j.type === 'pk') {
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, j.tex);
       if (j.i === 0) gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1024, 2048, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null);
@@ -780,7 +793,7 @@ export class Fields {
     gl.uniform1f(u.uP, this.plans || 0); gl.uniform1f(u.uBv, uBv); gl.uniform1f(u.uBe, uBe);
     gl.uniform1f(u.uSel, this.selFi || -9); const gi = this.igFi || [-9, -9, -9, -9]; gl.uniform4f(u.uIgn, gi[0], gi[1], gi[2], gi[3]); gl.uniform1f(u.uIgA, this.igA || 0);
     const ig = g._igU || [0, 0]; gl.uniform2f(u.uIg, ig[0], ig[1]);
-    gl.uniform2f(u.uIce, this.ids && this.ids.GL || -9, this.ids && this.ids.AQ || -9);
+    gl.uniform2f(u.uIce, !this.iceOn && this.ids && this.ids.GL || -9, !this.iceOn && this.ids && this.ids.AQ || -9);   // рельеф 4: с маской льда id-правило не нужно
     // pO: высоты/огни (блок 3) и рельеф места (блок 4) — привязываются перед кадром (проходы bakeA/merge занимают эти блоки на время записи)
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const hw = this.tHL ? Math.min(1, (now - this.hlT0) / 400) : 0; if (hw > 0 && hw < 1) g.dirty = g._fAgain = true;

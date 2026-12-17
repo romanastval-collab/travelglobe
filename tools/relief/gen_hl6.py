@@ -5,7 +5,7 @@
 #       (мелкие хребты сохраняются); в воде (шаг 3, «дно океана») — отмывка дна тем же светом, σ 4 px, вдвое слабее суши
 #       (хребты, желоба, край шельфа); полоса −100…−20 м — смешение суши и дна;
 #   B — огни городов: копия из hl5.
-# Запуск (≈1 мин, 2 ядра, ~2 ГБ):  python3 -I tools/relief/gen_hl6.py <etopo_8192x4096_i16.npy> <hl5.webp> <out hl6.webp> [preview.png]
+# Запуск (≈15 с, 2 ядра, ~2 ГБ):  python3 -I tools/relief/gen_hl6.py <etopo_8192x4096_i16.npy> <hl5.webp> <out hl6.webp> [preview.png] [σ суши=3] [σ дна=7] [ice_mask_8192x4096.png out_ice6.webp]
 import sys, time, cv2, numpy as np
 t0 = time.time()
 src, hl5p, outp = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -94,3 +94,16 @@ if prev:   # превью G: Европа–Кавказ (10° з. д.…60° в
         crop = cv2.resize(crop, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_CUBIC)
         cv2.putText(crop, name, (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.2, 255, 2); rows.append(crop)
     cv2.imwrite(prev, np.vstack(rows))
+
+# --- шаг 4 (В8-4): маска льда — отдельный серый WebP img/ice6.webp 2048×1024 (255 = лёд), усреднение 8192 → 2048 = мягкий край.
+# Отдельный файл, а не A-канал hl6: при раскодировании WebP с альфой браузер может предумножить RGB на A (Safari — не проверено),
+# а при A = 0 почти на всей карте это уничтожило бы высоты в R. В GPU маска подмешивается в A текстуры высот одним проходом (FS_H).
+if len(sys.argv) > 7:
+    icep, iceout = sys.argv[7], sys.argv[8]
+    m = cv2.imread(icep, cv2.IMREAD_UNCHANGED); assert m is not None and m.shape == (2 * H, 2 * W), (icep, None if m is None else m.shape)
+    mi = cv2.resize(m.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    mi = np.clip(np.round(mi), 0, 255).astype(np.uint8)
+    ok = cv2.imwrite(iceout, mi, [cv2.IMWRITE_WEBP_QUALITY, 101])
+    rb = cv2.imread(iceout, cv2.IMREAD_UNCHANGED)
+    if rb.ndim == 3: rb = rb[..., 0]
+    print('ice written', ok, rb.shape, 'lossless roundtrip equal:', np.array_equal(rb, mi), 'ice share', round(float((mi > 127).mean()), 4), flush=True)
