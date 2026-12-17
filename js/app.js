@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '266';
+const VERSION = '267';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -287,7 +287,7 @@ async function boot() {
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get pathRoutes() { return pathRoutes; }, sheet };
+  window._dbg = { globe, store, openLook, setLookKind, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get pathRoutes() { return pathRoutes; }, sheet };
   window.worldUp?.();   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
   try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
@@ -840,20 +840,15 @@ function lookContent() {
       h('span', { class: 'mc-globe ' + k, style: `background-image:url(${mapPrev(k, img)})`, 'aria-hidden': 'true' }),
       h('span', { class: 'mc-t' }, t));
   }));
-  // 2) Маршруты — только переключатель (pathRoutes.on, 'world-path-routes'). v131: цвет дуг — в «Оформлении»
-  const rsw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
+  // v266 (Роман, просмотр п. 11–12: «оставь только выбор глобуса — всё выбирается в оформлении»): переключатель «Маршруты»,
+  // «Свои страны» (акцент/иней) и строка «Цвета и пины» ушли в «Оформление»
+  return [maps];
+}
+// v266: переключатель маршрутов — в шапке блока «Маршруты» «Оформления»
+function routesSwitch() {
+  return h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
     'aria-label': 'Маршруты: дуги из дома', 'data-k': 'routes',
-    onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); } });
-  const routes = h('div', { class: 'lk-blk lk-routes' },
-    h('label', { class: 'lk-switch lk-hd' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Маршруты'), h('span', { class: 's' }, 'Дуги из дома')), rsw));
-  // 3) v131: тихая строка-ссылка — цвета маршрутов и пинов, форма и размер пинов теперь в «Оформлении» (та же шторка, глобус виден)
-  const link = h('button', { type: 'button', class: 'lk-link', 'data-k': 'to-style', 'aria-label': 'Цвета и пины — открыть «Оформление»',
-    onclick: () => { haptic(); setLookKind('style'); } },
-    h('span', { class: 'lk-link-t' }, 'Цвета и пины'), h('span', { class: 'lk-link-v' }, 'Оформление'), h('span', { class: 'chev', html: svg.chev }));
-  // вариант В: свои страны на шаре паспорта — акцентом (как в паспорте) или инеем «Был» #EAF1FA
-  const own = curMap === 'scheme' ? h('div', { class: 'lk-blk lk-own' }, lkHead('Свои страны', PASS.own === 'frost' ? 'Иней «Был»' : 'Цветом акцента, как в паспорте'),
-    lkSeg('Свои страны', 'own', [['accent', 'Акцент'], ['frost', 'Иней']], PASS.own, (k) => { setPassOwn(k); globe.dirty = true; refreshLook(); })) : null;
-  return [maps, own, routes, link].filter(Boolean);
+    onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); refreshLook(); } });
 }
 // v131 (совет, «гибрид А3»): «Оформление» — шторка поверх живого глобуса: тема, акцент, цвет маршрутов, пины (форма, размер, цвет),
 // «Сбросить». Блоки — те же, что были в «Виде глобуса» (v123–v129): между блоками 16, плитки через 10, строки через 12
@@ -876,7 +871,12 @@ function styleContent() {
     h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите World с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У World на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
   const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`), swLine('accent', 'Акцент'),
     lkSeg('Контраст', 'contrast', CONTRASTS, look.contrast, (k) => setLook({ contrast: k })));   // v235: 12 цветов и 3 контраста (палитра Codex)
-  const routes = h('div', { class: 'lk-blk lk-rcol' }, lkHead('Маршруты', `${pathRoutes.on ? 'Цвет дуг' : 'Скрыты — включаются в «Виде глобуса»'} · ${SWATCH[look.route].name}`), swLine('route', 'Маршруты'));
+  // v266: переключатель дуг — здесь же, в шапке блока; выключены — палитра спрятана
+  const routes = h('div', { class: 'lk-blk lk-rcol' }, lkHead('Маршруты', pathRoutes.on ? `Дуги из дома · ${SWATCH[look.route].name}` : 'Дуги из дома скрыты', routesSwitch()),
+    pathRoutes.on ? swLine('route', 'Маршруты') : null);
+  // v266: свои страны на шаре «Паспорта» — акцентом или инеем «Был» (перенесено из «Вида глобуса»)
+  const own = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-own' }, lkHead('Свои страны', PASS.own === 'frost' ? 'Иней «Был»' : 'Цветом акцента, как в паспорте'),
+    lkSeg('Свои страны', 'own', [['accent', 'Акцент'], ['frost', 'Иней']], PASS.own, (k) => { setPassOwn(k); globe.dirty = true; refreshLook(); })) : null;
   // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
   const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
     SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
@@ -884,7 +884,7 @@ function styleContent() {
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    ...(LIGHT_OFF ? [] : [theme]), icon, acc, routes, pins,
+    ...(LIGHT_OFF ? [] : [theme]), icon, acc, own, routes, pins,
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
     h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
       onclick: () => { haptic(); resetLook(); toast('Маршруты и пины: стандартные'); } }, 'Сбросить маршруты и пины'),
