@@ -56,6 +56,8 @@ svg { display: block; }
 #grab { height: 24px; flex: none; display: flex; justify-content: center; align-items: center; touch-action: none; }
 .handle { width: 36px; height: 5px; border-radius: 3px; }
 #sheet-body { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 0 16px calc(var(--tb-b) + var(--tb-h) + 24px); overscroll-behavior: contain; scrollbar-width: none; }
+/* v266: страна открыта, шторка на середине — содержимое листается до конца, не поднимая шторку (отступ = скрытая часть шторки) */
+body.cc-mid #sheet-body { padding-bottom: calc(var(--tb-b) + var(--tb-h) + 24px + var(--sheet-off, 0px)); }
 #sheet-body::-webkit-scrollbar { display: none; }
 
 /* поиск */

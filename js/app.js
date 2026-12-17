@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '265';
+const VERSION = '266';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2874,7 +2874,7 @@ function pathSheetPlay(on) {
 function closeCountry() {
   const back = ui.tab === 'years' && ui.pathBack;
   select(null);
-  if (!back && sheet.snap !== 'peek') snapTo('peek');   // v262: страна закрыта — шторка уходит, шар возвращается к обзору
+  if (!back && sheet.snap !== 'peek') snapTo('peek'); else tweenLayout(380);   // v262: страна закрыта — шторка уходит, шар возвращается к обзору (v266: раскладка — плавно)
   if (back && pathState && pathState.sel) flyToCountry(pathState.sel);
   else flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
 }
@@ -2913,7 +2913,7 @@ function select(id, city = null, opts = {}) {
 // в центр шара тем масштабом, что впишет её в просвет (flyToBand). Шторка уже поднята — только перелёт
 function openCountrySheet(id) {
   const dur = 380;
-  if (sheet.snap === 'peek') snapTo('mid');
+  if (sheet.snap === 'peek') snapTo('mid'); else tweenLayout(dur);   // v266: раскладка «страна открыта» (просвет без шапки) — плавно
   flyToBand(id, dur);
 }
 function flyToBand(id, dur) {
@@ -2921,7 +2921,7 @@ function flyToBand(id, dur) {
   const rings = (globe.hi || globe.lo).get(id) || [], pts = c && c.cities ? c.cities : [];
   const fit = globe.fitFor(rings, pts); if (!fit) return false;
   const l = globeLayout(sheet.snaps[sheet.snap === 'peek' ? 'mid' : sheet.snap]);
-  const k = Math.min(zoomForRadius(Math.max(fit.rad, 0.01), l.baseR, Math.min(innerWidth, l.avail) * 0.38), maxKAt(fit.lon, fit.lat));
+  const k = Math.min(zoomForRadius(Math.max(fit.rad, 0.01), l.baseR, Math.min(innerWidth, l.avail) * 0.46), maxKAt(fit.lon, fit.lat));   // v266: страна — 92 % просвета (было 76 %)
   flyTo(fit.lon, fit.lat, k, dur, eFly); if (anim) anim.lat[1] = Math.max(-88, Math.min(88, fit.lat));
   return true;
 }
@@ -2955,6 +2955,9 @@ function setupSheet() {
       const atFull = sheet.snap === 'full';
       if (atFull && (body.scrollTop > 0 || dy < 0)) { drag = null; sheet.dragging = false; return; }
       if (dy > 0 && body.scrollTop > 0 && !drag.head) { drag = null; sheet.dragging = false; return; }   // v204: вниз по прокрученному списку — прокрутка
+      // v266 (Роман, просмотр п. 2: «шторка страны прыгает в полный экран»): страна открыта — жест вверх по карточке листает её,
+      // шторка остаётся на середине, страна видна в просвете (в полный экран — только тапом по ручке)
+      if (dy < 0 && sheet.snap === 'mid' && ui.selected && !ui.cityView && !drag.head) { drag = null; sheet.dragging = false; return; }
       if (Math.abs(dy) < 6) return;
       drag.active = true; drag.y0 = y; drag.v0 = sheet.y;
     }
@@ -3040,6 +3043,9 @@ function globeLayout(v) {
   // v131: открыта шторка «Вид глобуса» / «Оформление» — глобус вписан в просвет над ней (шапка спрятана — от верхней безопасной зоны)
   if (lookUI.h) { const t2 = sheet.sat + 10, av = Math.max(120, H - lookUI.h - t2); return { cx: W / 2, cy: t2 + av / 2, baseR: Math.min(W * 0.46, av * 0.45), avail: av }; }
   const sheetTop = H - Math.max(sheet.barZone || 0, Math.min(v, sheet.snaps.mid));
+  // v266 (Роман, просмотр п. 2: «наверху много пустого места, страна мелкая»): страна открыта в шторке — шапки нет, просвет
+  // от верхней безопасной зоны до шторки, шар по его центру и крупнее
+  if (ui.selected && !ui.cityView && !introLayout) { const t2 = sheet.sat + 8, av = Math.max(120, sheetTop - t2); return { cx: W / 2, cy: t2 + av * 0.5, baseR: Math.min(W * 0.52, av * 0.47), avail: av }; }
   const avail = Math.max(120, sheetTop - top);
   // v201 (Роман): шар чуть выше — центр на 5 % места выше середины между шапкой и шторкой
   // pF (ревью): «Паспорт» — шар выше на ~35 pt (≈ 70 px @2) и на 6 % крупнее: меньше пустоты под шапкой
@@ -3075,10 +3081,17 @@ function applyGlobeLayout() {
   globe.resize(innerWidth, appH(), gOff && !introLayout ? gOff.cx : l.cx, gOff && !introLayout ? gOff.cy : l.cy, l.baseR);   // v219: шар под страницей страны — в кадре её карты
   if (earth) earth.resize(innerWidth, appH(), globe.dpr);
 }
+function syncCcMid() {
+  const ccMid = !!ui.selected && !ui.cityView && sheet.snap !== 'peek' && !introRunning;
+  if (ccMid !== sheet._ccMid) { sheet._ccMid = ccMid; document.body.classList.toggle('cc-mid', ccMid); }
+  if (ccMid) $('#sheet-body').style.setProperty('--sheet-off', Math.max(0, appH() - sheet.y) + 'px');
+}
 function setSheetY(y) {
   if (introRunning) y = 0;                            // на заставке шторки нет, даже если iOS пришлёт resize
   sheet.y = y;
   $('#sheet').style.transform = `translateY(${appH() - y}px)`;
+  // v266: на середине нижняя часть шторки за экраном — карточка страны получает отступ снизу на эту высоту и листается, не поднимая шторку
+  syncCcMid();
   placeMapCtl();
   applyGlobeLayout();
 }
@@ -3324,6 +3337,7 @@ const statusWord = (c) => c.status === 'wish' ? gw('хотим поехать', 
 let sheetHold = 0;   // v138: смена темы на заставке — шторка (спрятана) перерисуется отдельной задачей, не в кадре перехода
 function renderSheet() {
   if (sheetHold) { sheetHold = 2; return; }
+  syncCcMid();   // v266
   applyGender(store.data.gender);
   renderStats();
   renderTiles();
@@ -3993,14 +4007,15 @@ function ghostView(c) {
   const segBtns = keys.map(k => h('button', { type: 'button', class: k, role: 'radio', onclick: () => { if (status === k) return; haptic(); status = k; syncSeg(); draw(); } }, STATUS[k].title));
   const syncSeg = () => { thumb.style.transform = `translateX(${Math.max(0, keys.indexOf(status)) * 100}%)`; segBtns.forEach((b, i) => { const on = keys[i] === status; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); };
   const segBox = h('div', { class: 'seg two', role: 'radiogroup', 'aria-label': 'Статус' }, thumb, segBtns); syncSeg();
-  const when = whenField({ sub: () => [city && city.name, cat.name].filter(Boolean).join(', '), onChange: () => sync() });
+  const when = whenField({ sub: () => [city && city.name, cat.name].filter(Boolean).join(', '), onChange: () => { sync(); requestAnimationFrame(() => reveal(btn)); } });
   const box = h('div', { class: 'trip-box' }), hint = h('div', { class: 'note trip-hint', 'aria-live': 'polite' });
   const btn = h('button', { type: 'button', class: 'btn been-here pg-new-go', onclick: () => go() }, 'Добавить');
   const fs = facts[cat.iso2] || [];
   loadPopCities().then(v => { pc = v; draw(); });
   const same = (a, b) => sameCityPt(a, b, 1e9);
-  const pick = (x) => { haptic(); city = city && same(city, x) ? null : { name: x.name, lat: x.lat, lon: x.lon, hint: x.hint }; draw(); };
-  const search = () => openAdd({ country: cat, only: 'city', onCity: (it) => { city = { name: String(it.name).slice(0, 80), lat: it.lat, lon: it.lon, hint: it.hint }; draw(); } });
+  const reveal = (el) => { const sb = $('#sheet-body'); if (!sb || !el) return; const r = el.getBoundingClientRect(), lim = innerHeight - (sheet.barZone || 82) - 8; if (r.bottom > lim) sb.scrollTo({ top: sb.scrollTop + r.bottom - lim, behavior: rm() ? 'auto' : 'smooth' }); };   // v266: выбранное поле видно над меню
+  const pick = (x) => { haptic(); city = city && same(city, x) ? null : { name: x.name, lat: x.lat, lon: x.lon, hint: x.hint }; draw(); city && requestAnimationFrame(() => reveal(when.el)); };
+  const search = () => openAdd({ country: cat, only: 'city', onCity: (it) => { city = { name: String(it.name).slice(0, 80), lat: it.lat, lon: it.lon, hint: it.hint }; draw(); requestAnimationFrame(() => reveal(when.el)); } });
   function draw() {
     if (status === 'wish') { box.replaceChildren(...(fs[0] ? [h('div', { class: 'note' }, fs[0])] : [])); sync(); return; }
     const pop = pc ? popFor(pc, cat.iso2) : [], chips = pop.slice(0, 10);
