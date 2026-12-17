@@ -44,7 +44,7 @@ export function shadeOn(ctx, color, blur, oy = 0) {
 // v106 (просьба Романа: «где жил — менее заметно, намного»): бывший дом — тихий значок без свечения, ореола и тени:
 // r = 8 (≈ 60 % маяка с ореолом, 13,5 px), ночная подложка 60 %, тонкое песочное кольцо пунктиром 1,3 px и контурный домик — песок 55 %.
 // От города (сплошная кремовая точка с кантом) и транзита (та же точка, .5) отличается пунктиром и домиком — полый, а не залитый.
-export const OLD_HOME_R = 8;
+export const OLD_HOME_R = 5;   // v260: вместе с домом (×0,5 → 4,5) — бывшие дома чуть крупнее нынешнего ядра
 function beaconHome(ctx, x, y, r, old, big) {
   const HB_NIGHT = G.homeHalo, HB_AMB = G.home, HB_SAND = G.homeRing, HB_OLD = G.neutral;
   const hs = big ? 1.18 : 1.05;   // крупно (R ≥ 900) домик на ~12 % больше
@@ -1326,9 +1326,18 @@ export class Globe {
     if (dropMode && G.scheme.pass && !this.textured && !this.pinIntro && !this.pinsWave) {
       const singles0 = items.filter(it => !it.drop && it.n === 1), rest = items.filter(it => it.drop || it.n !== 1), cl = [];
       singles0.sort((a, b) => a.y - b.y || a.x - b.x);
-      for (const it of singles0) {
-        const c = cl.find(c => Math.hypot(c.sx / c.list.length - it.x, c.sy / c.list.length - it.y) < 18);
-        if (c) { c.list.push(it); c.sx += it.x; c.sy += it.y; } else cl.push({ list: [it], sx: it.x, sy: it.y });
+      // v260 (Роман: «пины прыгают при зуме — должны быть статичны»): состав кружков считается только в покое; в жесте и полёте
+      // прежний состав сохраняется (кружок едет с географией, а не перескакивает на новый центр при слиянии/распаде)
+      const pid = (it) => `${it.pin.country}|${it.pin.city || it.pin.label || ''}`, busyC = this.interacting || this.moving;
+      if (busyC && this._clMem) {
+        const by = new Map();
+        for (const it of singles0) { const gi = this._clMem.get(pid(it)); if (gi == null) { cl.push({ list: [it], sx: it.x, sy: it.y }); continue; } let c = by.get(gi); if (!c) { c = { list: [], sx: 0, sy: 0 }; by.set(gi, c); cl.push(c); } c.list.push(it); c.sx += it.x; c.sy += it.y; }
+      } else {
+        for (const it of singles0) {
+          const c = cl.find(c => Math.hypot(c.sx / c.list.length - it.x, c.sy / c.list.length - it.y) < 18);
+          if (c) { c.list.push(it); c.sx += it.x; c.sy += it.y; } else cl.push({ list: [it], sx: it.x, sy: it.y });
+        }
+        this._clMem = new Map(); cl.forEach((c, gi) => { for (const it of c.list) this._clMem.set(pid(it), gi); });
       }
       items.length = 0; items.push(...rest);
       for (const c of cl) {
@@ -1394,7 +1403,11 @@ export class Globe {
       for (const it of drops) {
         const bx = PSd ? [it.x - 12 * s, it.y - 12 * s, it.x + 12 * s, it.y + 12 * s] : [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
         const ar = (bx[2] - bx[0]) * (bx[3] - bx[1]);
-        it.mini = placed.some(o => { const ix = Math.min(bx[2], o[2]) - Math.max(bx[0], o[0]), iy = Math.min(bx[3], o[3]) - Math.max(bx[1], o[1]); return ix > 0 && iy > 0 && ix * iy > (PSd ? 0.03 : DROP_OVER) * ar;   /* r4/type: флаги не касаются — касание уходит в стопку */ });   // pE: флаги «Паспорта» не налезают друг на друга
+        // v260: флаг → мини-точка и обратно — с гистерезисом (вниз > 6 %, вверх < 1 % перекрытия) и не в жесте: флаги не мигают при зуме
+        const ovl = placed.reduce((m, o) => { const ix = Math.min(bx[2], o[2]) - Math.max(bx[0], o[0]), iy = Math.min(bx[3], o[3]) - Math.max(bx[1], o[1]); return ix > 0 && iy > 0 ? Math.max(m, ix * iy / ar) : m; }, 0);
+        const was = it.pin._mini, busyM = this.interacting || this.moving;
+        it.mini = PSd ? (busyM && was != null ? was : (was ? ovl > 0.01 : ovl > 0.06)) : ovl > DROP_OVER; it.pin._mini = it.mini;
+        // (до v260: it.mini = перекрытие > 3 % без гистерезиса — флаги мигали при зуме; r4/type: флаги не касаются — касание уходит в стопку)
         if (!it.mini) placed.push(bx);
       }
       // v90: мини-точка у самого острия другой капли (Ватикан под каплей Италии в Риме) не рисуется — иначе у столицы второй кружок;
@@ -1425,11 +1438,17 @@ export class Globe {
         const lead = i.n > 1 ? (i.members.find(m => m.key) || i.members.find(m => m.prio) || i.members[0]) : i.pin;
         return { it: i, text: i.n > 1 ? (NOCNT ? (lead.label || lead.city || ' ') : `${lead.label || lead.city || ''} +${i.n - 1}`) : i.pin.label, g: i.n > 1 ? i.r + 3 : i.drop ? 15 : (i.pin.photo ? 13 : 9), prio: i.drop ? 3 : i.n > 1 ? 1 : (i.pin.prio || 0) };
       }).filter(c => c.text && c.text[0] !== ' ').sort((a, b) => b.prio - a.prio || a.it.y - b.it.y);
+      // v260 (Роман: «города продолжают перемещаться при зуме»): сторона подписи своего города липнет к прежней (this._labSide);
+      // в жесте и полёте новая сторона не ищется — подпись лучше пропадёт на время, чем перескочит
+      const LS = this._labSide || (this._labSide = new Map()), busyL = this.interacting || this.moving;
       for (const c of cands) {
         if (this.hideLabel && c.text === this.hideLabel) { pre.set(c.it, null); continue; }
         if (dropPts.some(q => q.c !== c.it.pin.country && Math.abs(q.x - c.it.x) + Math.abs(q.y - c.it.y) < 16)) continue;
-        const tw = textW(ctx, c.text), o = labOpts(c.it, tw, c.g).find(o => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o));
-        if (o) { pb.push(o); pre.set(c.it, { o, text: c.text, base: c.it.n > 1 && !NOCNT ? c.text.replace(/ \+\d+$/, '') : c.text, k: c.it.n - 1 }); }
+        const tw = textW(ctx, c.text), opts = labOpts(c.it, tw, c.g), okL = (o) => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o);
+        const lead = c.it.n > 1 ? (c.it.members.find(m => m.key) || c.it.members[0]) : c.it.pin, key = `${lead.country}|${lead.city || lead.label || ''}`, prev = LS.get(key);
+        let o = prev != null && opts[prev] && okL(opts[prev]) ? opts[prev] : null;
+        if (!o && !(busyL && prev != null)) o = opts.find(okL);
+        if (o) { LS.set(key, opts.indexOf(o)); pb.push(o); pre.set(c.it, { o, text: c.text, base: c.it.n > 1 && !NOCNT ? c.text.replace(/ \+\d+$/, '') : c.text, k: c.it.n - 1 }); }
       }
       // r4/type: своя точка без места для имени — в «+N» ближайшей подписанной (до 40 px), а не немой кружок
       for (const c of cands) {

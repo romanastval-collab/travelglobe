@@ -141,7 +141,7 @@ export const SHAPES = [['drop', 'Капля'], ['dropflag', 'Капля с фл�
 export const PIN_SIZES = [['s', 'Маленький', 0.8], ['m', 'Средний', 1], ['l', 'Большой', 1.25]];
 export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Пин']];
 // v122: размер дома — большой (как было, по умолчанию) или маленький (×0,8); и у маяка, и у дома-пина
-export const HOME_SIZES = [['s', 'Маленький', 0.8], ['l', 'Большой', 1]];
+export const HOME_SIZES = [['s', 'Маленький', 0.4], ['l', 'Большой', 0.5]];   // v260 (Роман: «дом огромный — уменьшить в 2 раза»): весь рисунок маяка вдвое меньше
 export const PIN_LIGHT = '#F4F6FA';
 export const LOOK_KEY = 'world-look';   // только этот телефон: в резервную копию не входит (store.js копирует свои ключи)
 const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'flag', pinSize: 'm', homeStyle: 'beacon', homeSize: 'l', contrast: 'n' };

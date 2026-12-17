@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '259';
+const VERSION = '260';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2088,20 +2088,6 @@ function marksEnd(ctx) {
 function availHalf() { const l = globeLayout(sheet.snaps.mid); return Math.min(innerWidth, l.avail) * 0.36; }
 // v256 (Роман: «сначала к стране, а потом плавно страну показывать вверху»): поворот к стране так, чтобы она встала в просвет над
 // шторкой (центр полосы над snaps.mid), а не в центр экрана, который накроет окно «Добавить». false — контура нет
-function flyToCountryTop(id, dur) {
-  const c = store.country(id) || store.byId.get(id);
-  const rings = (globe.hi || globe.lo).get(id) || [], pts = c && c.cities ? c.cities : [];
-  const fit = globe.fitFor(rings, pts); if (!fit) return false;
-  // v258 (Роман: «наверх страна не поднимается»): просвет — между шапкой и верхом окна «Добавить» (≈ 40 % высоты экрана);
-  // страна вписывается в него и встаёт в его середину, а не в центр шара, который окно накрывает
-  const H = appH(), top = ($('#topbar')?.offsetHeight || sheet.sat + 110) - 12, modalTop = H * 0.40;
-  const band = Math.max(120, modalTop - top), yT = top + band / 2;
-  const k = Math.min(zoomForRadius(Math.max(fit.rad, 0.01), globe.baseR, Math.min(innerWidth, band) * 0.38), maxKAt(fit.lon, fit.lat));
-  const off = (globe.cy - yT) / (globe.baseR * k) * 180 / Math.PI;   // страна выше центра шара — на середину просвета
-  const lat = Math.max(-88, Math.min(88, fit.lat - off));
-  flyTo(fit.lon, lat, k, dur, eFly); if (anim) anim.lat[1] = lat;   // без clampLat (±80): север/юг тоже должны подняться в просвет
-  return true;
-}
 function flyToCountry(id, dur, ease) {
   const c = store.country(id) || store.byId.get(id);
   const rings = (globe.hi || globe.lo).get(id) || [];
@@ -2440,9 +2426,12 @@ function onTap(x, y) {
   const cat = store.byId.get(id);
   // v254 (Роман: «тап по шару плавно не поворачивает шар»): и для чужой страны — сначала поворот к ней (PRE_SPIN), потом окно «Добавить»;
   // если за это время начался новый жест или тап — окно не открываем
-  if (cat) { const tok = tapTok = {}; if (!flyToCountryTop(id, PRE_SPIN)) { const ll = globe.flat ? null : globe.invert(x, y); if (ll) flyTo(ll[0], ll[1], globe.k, PRE_SPIN, eFly); } setTimeout(() => { if (tapTok === tok && !ui.selected) openConfirmCountry(cat); }, PRE_SPIN - 80); }
+  // v260 (Роман: «все страны должны одинаково открываться: шар плавно поворачивается к стране, страна поднимается наверх,
+  // внизу шторка страны — своя и не своя»): чужая страна открывается той же страницей, что и своя (store.ghost — страна,
+  // которой в данных ещё нет); форма «Был | Хочу», город, когда — на самой странице вместо окна «Добавить»
+  if (cat) { store.ghost = store.ghostOf(cat); select(id, null, { spin: true }); }
 }
-let tapTok = null;   // v254: метка последнего тапа по шару
+let tapTok = null;   // v254: метка последнего тапа по шару (сбрасывается жестом)
 
 // ——— вкладка «Путь» (v59: была «Даты»): путь по годам — проигрывание и промотка по кривой
 let pathRun = 0, pathPlaying = false;
@@ -2876,6 +2865,7 @@ function select(id, city = null, opts = {}) {
   if (id && ui.tab === 'profile') { ui.tab = 'countries'; ui.profPage = null; }   // v74: в Профиле глобуса нет — страна открывается в «Странах»
   ui.selected = id; ui.focusCity = city; ui.cityView = city || null;
   ui.query = '';
+  if (store.ghost && store.ghost.id !== id) { const g = store.ghost; setTimeout(() => { if (store.ghost === g && ui.selected !== g.id) store.ghost = null; }, 1600); }   // v260: после обратного полёта
   // v79: закрыли страну во вкладке «Путь» — путь возвращается (раньше маршруты пропадали до смены вкладки)
   if (!id && ui.tab === 'years' && !pathState && store.countries.length) { const b = ui.pathBack && store.country(ui.pathBack) ? ui.pathBack : null; pathState = { year: nowYear(), focus: null, all: true, sel: b }; }
   if (!id) ui.pathBack = null;
@@ -3940,6 +3930,59 @@ function countryTripsText(c) {
   return `${n} ${plural(n, 'поездка', 'поездки', 'поездок')} · ${y0 === y1 ? y0 : y0 + '–' + y1}`;
 }
 const secN = (title, n, o) => { const s = sec(title, o); if (n) s.querySelector('h3').append(h('span', { class: 'cnt' }, String(n))); return s; };
+// v260: страница страны, которой ещё нет в данных (тап по чужой стране на шаре): шапка как у «Хочу» («Ещё не были · 3 400 км
+// от дома»), ниже — та же форма, что в окне «Новая страна» (openConfirmCountry): «Был | Хочу», город (свои/популярные, поиск),
+// «Когда», кнопка «Добавить». Сохранение — commitVisit / addCountry('wish'): страна становится настоящей, страница перерисовывается на месте
+function ghostView(c) {
+  const cat = store.byId.get(c.id) || c;
+  const wrap = h('div', { class: 'country-card pg-country pg-new' });
+  const km = wishKm(c);
+  const head = h('div', { class: 'pc-head' }, h('div', { class: 'pc-fl' }, flagEl(c.iso2, 'l'), h('h1', { class: c.name.length > 16 ? 'long' : null }, c.name)),
+    h('div', { class: 'pc-yr' }, 'Ещё не\u00A0были' + (km != null ? ` · ${kmText(km)} от\u00A0дома` : '')),
+    h('div', { class: 'pc-facts' }, 'Отметьте поездку или добавьте страну в\u00A0планы'));
+  wrap.append(head);
+  let status = 'visited', city = null, pc = null;
+  const keys = Object.keys(STATUS), thumb = h('span', { class: 'thumb' });
+  const segBtns = keys.map(k => h('button', { type: 'button', class: k, role: 'radio', onclick: () => { if (status === k) return; haptic(); status = k; syncSeg(); draw(); } }, STATUS[k].title));
+  const syncSeg = () => { thumb.style.transform = `translateX(${Math.max(0, keys.indexOf(status)) * 100}%)`; segBtns.forEach((b, i) => { const on = keys[i] === status; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); };
+  const segBox = h('div', { class: 'seg two', role: 'radiogroup', 'aria-label': 'Статус' }, thumb, segBtns); syncSeg();
+  const when = whenField({ sub: () => [city && city.name, cat.name].filter(Boolean).join(', '), onChange: () => sync() });
+  const box = h('div', { class: 'trip-box' }), hint = h('div', { class: 'note trip-hint', 'aria-live': 'polite' });
+  const btn = h('button', { type: 'button', class: 'btn been-here pg-new-go', onclick: () => go() }, 'Добавить');
+  const fs = facts[cat.iso2] || [];
+  loadPopCities().then(v => { pc = v; draw(); });
+  const same = (a, b) => sameCityPt(a, b, 1e9);
+  const pick = (x) => { haptic(); city = city && same(city, x) ? null : { name: x.name, lat: x.lat, lon: x.lon, hint: x.hint }; draw(); };
+  const search = () => openAdd({ country: cat, only: 'city', onCity: (it) => { city = { name: String(it.name).slice(0, 80), lat: it.lat, lon: it.lon, hint: it.hint }; draw(); } });
+  function draw() {
+    if (status === 'wish') { box.replaceChildren(...(fs[0] ? [h('div', { class: 'note' }, fs[0])] : [])); sync(); return; }
+    const pop = pc ? popFor(pc, cat.iso2) : [], chips = pop.slice(0, 10);
+    box.replaceChildren(...[
+      sec('Город'),
+      city ? h('div', { class: 'row single trip-city' }, h('span', { class: 'lead' }, h('span', { class: 'kind plain' }, ico('pin', 17))),
+        h('div', { class: 'main' }, h('div', { class: 't' }, city.name), h('div', { class: 's' }, city.hint || cat.name)),
+        h('button', { type: 'button', class: 'link', onclick: () => { haptic(); city = null; draw(); } }, 'Изменить'))
+        : h('button', { type: 'button', class: 'search wc-search', onclick: search }, h('span', { class: 'ico', html: svg.search }), h('span', { class: 'ph' }, `Найти город: ${cat.name}`)),
+      !city && chips.length ? h('div', { class: 'chips pop-chips' }, chips.map(x => h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => pick(x) },
+        h('span', { class: 'pl', 'aria-hidden': 'true' }, ico('plus', 14, 2.6)), x.name, isCapital(cat.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null))) : null,
+      sec('Когда'), when.el, hint,
+    ].filter(Boolean));
+    sync();
+  }
+  function sync() {
+    const need = status !== 'wish' ? [!city && 'город', !when.get() && 'когда были'].filter(Boolean) : [];
+    hint.textContent = need.length ? `Выберите ${need.join(' и ')}` : ''; hint.hidden = !need.length;
+    btn.disabled = need.length > 0; btn.textContent = status === 'wish' ? 'В планы' : 'Добавить';
+  }
+  function go() {
+    if (status === 'wish') { store.addCountry(cat, 'wish', []); haptic(); syncGlobe(); renderSheet(); renderTiles(); toast(`В планах: ${cat.name}`); maybeFirstRun(); return; }
+    const t = when.get(); if (!city || !t) return;
+    commitVisit(cat, city, t);
+  }
+  wrap.append(h('div', { class: 'pg-new-form' }, segBox, box, btn));
+  draw();
+  return wrap;
+}
 function countryView(c) {
   const wrap = h('div', { class: 'country-card pg-country' });
   const keys = Object.keys(STATUS);
@@ -5039,7 +5082,7 @@ function pgFill(ent) {
   if (sig === ent.sig) return;
   ent.sig = sig;
   const st = ent.sc.scrollTop;
-  if (ent.kind === 'country') ent.sc.replaceChildren(pgMap(ent, c), countryView(c));
+  if (ent.kind === 'country') ent.sc.replaceChildren(pgMap(ent, c), c.ghost ? ghostView(c) : countryView(c));   // v260
   else ent.sc.replaceChildren(cityView(c, x, ent));
   ent.sc.scrollTop = st;
   pgFitTitle(ent.sc);
@@ -6365,7 +6408,7 @@ function openConfirmCountry(cat, defaultStatus, preset = {}) {
 }
 // v231: поездка «Был» сохраняется (из «Новой поездки» и из окна «+»): страна «Был» (из «Хочу» — переходит), город с датой
 function commitVisit(cat, city, t) {
-  const ex = store.country(cat.id);
+  const ex0 = store.country(cat.id), ex = ex0 && ex0.ghost ? null : ex0;   // v260: ghost-страна со страницы — как отсутствующая
   const lit = !ex || ex.status === 'wish';   // страна впервые «зажглась» на глобусе
   const cat0 = store.byId.get(cat.id) || cat;
   if (!ex) store.addCountry(cat0, 'visited', []);

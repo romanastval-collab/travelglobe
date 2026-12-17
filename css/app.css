@@ -2414,3 +2414,11 @@ body.intro #pb-note { opacity: 0; }
 #places47[hidden],body:is(.intro,.look-open,.on-profile,.pg-on,.aiming) #places47{display:none}
 @media(max-width:365px){#places47 button{padding:0 7px;font-size:12px}}
 @media(max-height:680px) and (orientation:portrait){#places47{display:none}}
+
+/* v260: страница чужой страны (с шара): форма «Был | Хочу», город, когда, «Добавить» — на самой странице вместо окна */
+.pg-new .pg-new-form { padding: 0 0 8px; }
+.pg-new .pg-new-form .seg { margin: 16px 0 4px; }
+.pg-new .trip-box .sec { margin-top: 14px; }
+.pg-new .btn.pg-new-go { display: flex; width: 100%; height: 50px; margin-top: 18px; border-radius: 14px; font-size: 16px; font-weight: 600; background: var(--act-bg); color: var(--act-ink); box-shadow: none; align-items: center; justify-content: center; }
+.pg-new .btn.pg-new-go:active { background: var(--act-press); }
+.pg-new .btn.pg-new-go:disabled { opacity: .45; }

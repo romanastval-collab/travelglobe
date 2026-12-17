@@ -248,11 +248,15 @@ export class Store {
   // v192 (Роман: «снова в Италию»): в «Хочу поехать» — страны «Хочу» и страны, где уже были, с отметкой «хочу снова» (again).
   // Статус такой страны не меняется («Был»): счёт стран, паспорт и «Путь» её видят как раньше
   get wishlist() { return this.data.countries.filter(c => c.status === 'wish' || c.again === true).sort(byName); }
-  country(id) { return this.data.countries.find(c => c.id === id); }
+  // v260: ghost — страна с шара, которой ещё нет в данных: её страница открывается как у своих (сначала поворот шара, потом
+  // страница снизу), а в список и копию данных она не попадает, пока не нажали «Добавить»
+  country(id) { return this.data.countries.find(c => c.id === id) || (this.ghost && this.ghost.id === id ? this.ghost : undefined); }
+  ghostOf(cat) { return { id: cat.id, iso2: cat.iso2, name: cat.name, continent: cat.continent, region: cat.region, un: cat.un, status: 'new', ghost: true, years: [], cities: [], places: [] }; }
 
   // ——— мутации
   addCountry(cat, status = 'visited', years = []) {
-    let c = this.country(cat.id);
+    let c = this.data.countries.find(x => x.id === cat.id);   // v260: не ghost
+    if (this.ghost && this.ghost.id === cat.id) this.ghost = null;
     if (!c) {
       c = { id: cat.id, iso2: cat.iso2, name: cat.name, continent: cat.continent, region: cat.region, un: cat.un, status, years: [...years], cities: [], places: [] };
       this.data.countries.push(c);
