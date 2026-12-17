@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '269';
+const VERSION = '270';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -7484,7 +7484,7 @@ function profileContent() {
         return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })()) : null,
     // v213 (Роман, п.5): строки «Все поездки» в Настройках больше нет — они в «Пути» (переключатель «Первые / Все поездки»)
     h('div', { class: 'list prof-rows' }, lookTile(),
-      profTile('intro', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', 'B'); } catch { } location.reload(); })),
+      profTile('intro', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', 'D'); } catch { } location.reload(); })),   // v270: «Из дома» (D), а не старый «Горизонт» (B)
     h('div', { class: 'list prof-rows' },
       (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);
         return profTile('data', 'Данные', ago, () => openProfPage('data'), { cls: 'prof-data', dot: backupOverdue(), valNode: m ? [h('span', { class: 'kw' }, 'копия '), m[1]] : null }); })()),
