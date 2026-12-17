@@ -18,7 +18,7 @@ uniform vec2 uC;uniform vec2 uO;uniform float uR;uniform vec4 uRot;uniform float
 uniform sampler2D uBase;uniform sampler2D uAt;uniform sampler2D uTab;uniform sampler2D uAt2;uniform sampler2D uTab2;uniform sampler2D uOB;
 uniform float uSel;uniform vec4 uIgn;uniform float uIgA;
 uniform sampler2D uHL;uniform sampler2D uPK;uniform vec4 uPk;uniform float uPh;uniform float uHw;uniform float uNt;uniform float uBk;uniform float uBx;uniform float uBro;uniform float uCo;uniform float uDbg;
-uniform float uLt;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
+uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
 struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;};
 F zero(){return F(0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.);}
 // pL: канал A = биты своего: 1 — был/жил, 2 — «хочу», 4 — приглушённая (путь/транзит). Выбранная и «загорается» — uniform по id
@@ -242,7 +242,7 @@ void main(){
     float al=q.y*.72-q.x*.69;
     float night=(1.-smoothstep(-.23,.275,.26*z+.966*al))*uNt;
     col*=1.-.50*night;
-    ${LIGHTS ? 'col+=vec3(.89,.638,.351)*night*sat(lm+f.lake)*(1.-exp(-3.55*max(Lc-.012,0.)))*1.15;' : ''}
+    ${LIGHTS ? 'float lg=pow(sat(Lc*uLtP.y),uLtP.x); col+=vec3(.89,.638,.351)*max(night,uLtP.z*uNt)*sat(lm+f.lake)*lg*(1.+om*uLtP.w)*.85;' : ''}   // v247: колено яркости (уLtP.x — степень, .y — усиление), слабые огни и днём (.z), сквозь фиолет своих (.w)
   }
   // pO (V51): небо — голубая дымка атмосферы у края на светлой стороне (на общем виде)
   col+=vec3(.05,.14,.30)*pow(limb,1.7)*(.25+.75*sun)*(1.-uDw)*.85;
@@ -278,14 +278,15 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(2048.,1024.); vec4 a=textur
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
-const U = ['uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt'];
+const U = ['uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
     this.ok = false; this.ready = false; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
     this.blocks2 = new Map(); this.slots2 = [null, null, null, null]; this.bins = new Map(); this.loading2 = 0;
     this.lut = new Uint8Array(256 * 4); this.lutKey = ''; this.tab = new Uint8Array(6 * 3 * 4); this.tab2 = new Uint8Array(18 * 9 * 4);
     this.gen = 1; this.baseGen = [0, 0]; this.obGen = 0; this.dlog = [];
-    this.lightsOn = /[?&]lights=1\b/.test(location.search);   // v246: огни городов — пока только по ?lights=1 (источник lights16 подтверждает Codex)
+    this.lightsOn = /[?&]lights=1\b/.test(location.search);
+    { const m = /[?&]lt=([\d.,]+)/.exec(location.search); const v = m ? m[1].split(',').map(Number) : []; this.ltP = [v[0] || 1.0, v[1] || 1.0, v[2] ?? 0.35, v[3] ?? 0.7]; }   // v247: ?lt=степень,усиление,днём,сквозь-свои   // v246: огни городов — пока только по ?lights=1 (источник lights16 подтверждает Codex)
     this.jobs = []; this.step = 1;   // v238: очередь записи в GPU; ступень разрешения буфера (1 или 0,75), одна на сеанс
     try { const st = +sessionStorage.getItem('world-gstep'); if (st === 0.75) this.step = st; } catch { }
     try {
@@ -779,7 +780,7 @@ export class Fields {
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const hw = this.tHL ? Math.min(1, (now - this.hlT0) / 400) : 0; if (hw > 0 && hw < 1) g.dirty = g._fAgain = true;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tHL || this.tTab);
-    gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(3.5, 5, g.k)); gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, this.vecBorders && !g._frost ? 1 - sm(5.5, 8, g.k) : 1); gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
+    gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(3.5, 5, g.k)); gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, this.vecBorders && !g._frost ? 1 - sm(5.5, 8, g.k) : 1); gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
     const pk = this.pkP, pkOn = pk && !pk.loading && this.tPK && g.k > 8;
     if (pkOn) {
       const e = Math.min(1, (now - pk.t0) / 360); if (e < 1) g.dirty = g._fAgain = true;
