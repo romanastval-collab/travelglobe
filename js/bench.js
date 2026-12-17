@@ -29,7 +29,8 @@ export function benchStart(api) {
   document.body.appendChild(box);
   const synth = (type, id, x, y, primary) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, isPrimary: !!primary, pointerType: 'touch', bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 }));
   const frames = []; let label = 'старт', raf = 0, lastT = 0, F = window._fields;
-  const tick = (t) => { if (lastT) { const n = globe._nR || 0; frames.push({ dt: t - lastT, s: label, p: F ? F.pumpN || 0 : 0, js: n !== tick.n ? (globe._msR || 0) : 0, gl: n !== tick.n ? (globe._msF || 0) : 0 }); tick.n = n; } lastT = t; raf = requestAnimationFrame(tick); };   // v241: js — время кадра в главном потоке (render), gl — из него поля (fields.draw); 0 — кадр не рисовался
+  window.__bprof = true;   // v244: render раскладывает время кадра по кускам (globe._pf)
+  const tick = (t) => { if (lastT) { const n = globe._nR || 0; frames.push({ dt: t - lastT, s: label, p: F ? F.pumpN || 0 : 0, js: n !== tick.n ? (globe._msR || 0) : 0, gl: n !== tick.n ? (globe._msF || 0) : 0, pf: n !== tick.n ? globe._pf : null }); tick.n = n; } lastT = t; raf = requestAnimationFrame(tick); };   // v241: js — время кадра в главном потоке (render), gl — из него поля (fields.draw); 0 — кадр не рисовался
   const q = (a, p) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
   const report = (final) => {
     const by = new Map(); for (const f of frames) { if (!by.has(f.s)) by.set(f.s, []); by.get(f.s).push(f); }
@@ -47,6 +48,10 @@ export function benchStart(api) {
       lines.push(`${s.padEnd(21).slice(0, 21)} ${String(fs.length).padStart(4)} ${q(d, .5).toFixed(1).padStart(5)} ${q(d, .95).toFixed(1).padStart(5)} ${Math.max(...d).toFixed(0).padStart(5)} ${String(d.filter(x => x > 50).length).padStart(3)} ${q(js, .5).toFixed(0).padStart(3)} ${Math.max(0, ...js).toFixed(0).padStart(3)} ${q(gl, .5).toFixed(0).padStart(3)} ${String(pump).padStart(3)}`);
     }
     if (!final) lines.push(`… идёт: ${label}`);
+    // v244: самые долгие кадры JS по шагам (> 8 мс) — из чего они состояли
+    const peaks = [];
+    for (const [s, fs] of by) { let m = null; for (const f of fs) if (f.js > 8 && (!m || f.js > m.js)) m = f; if (m && m.pf) peaks.push(`${s}: ${m.js.toFixed(0)} мс = ` + Object.entries(m.pf).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')); }
+    if (peaks.length) { lines.push('пики js (из чего):'); for (const p of peaks) lines.push('  ' + p); }
     const txt = lines.join('\n'); box.textContent = txt;
     if (final) {
       const b = document.createElement('button'); b.textContent = 'Скопировать'; b.style.cssText = 'margin-top:8px;font:600 13px system-ui;padding:8px 14px;border-radius:9px;border:0;background:#7650D9;color:#fff;pointer-events:auto';

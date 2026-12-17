@@ -833,12 +833,14 @@ export class Globe {
   }
 
   render() {
+    // v244: разбор времени кадра для bench (?bench=1): куски render по именам, только когда включён window.__bprof
+    const PF = window.__bprof ? (this._pf = {}) : null, T0 = (n, f) => { if (!PF) return f(); const t = performance.now(); try { return f(); } finally { PF[n] = (PF[n] || 0) + performance.now() - t; } };
     this.stepPlans();
-    if (this.beforeRender) this.beforeRender(this);
+    if (this.beforeRender) T0('before', () => this.beforeRender(this));
     const ctx = this.ctx, dpr = this.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
-    this.frame();
+    T0('frame', () => this.frame());
     const R = this.R, cx = this.cx, cy = this.cy;
 
     const T = this.textured;
@@ -897,7 +899,7 @@ export class Globe {
           this._igU = [ss(0, 0.3, igP0) * (1 - ss(0.7, 1, igP0)), flash]; igI = { ids: ig0.ids, id: ig0.id, ph: igP0 < 0.45 ? 'a' : 'b' };
         }
         fields().setLut(this, this.styles, this.selected, this.plans || 0, this.isoOf || (() => null), igI);
-        this._fAgain = false; const _tf = performance.now(); this._FG = fields().draw(ctx, this); this._msF = performance.now() - _tf;   // v241: время полей (bench)
+        this._fAgain = false; const _tf = performance.now(); this._FG = T0('gl', () => fields().draw(ctx, this)); this._msF = performance.now() - _tf;   // v241: время полей (bench)
         if (!this._FG && fields().ok) { ctx.fillStyle = '#0A1022'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); this._FG = true; }   // поля ещё грузятся — тёмный шар, без векторной подмены
       }
     }
@@ -1202,13 +1204,13 @@ export class Globe {
       const t0 = performance.now();
       ctx.save(); this._dry = true; try { this.drawPins(dryCtx(ctx)); } finally { this._dry = false; ctx.restore(); }
       this._dryMs = performance.now() - t0;
-      this.riverLayer(ctx, G);
+      T0('rivers', () => this.riverLayer(ctx, G));
     }
-    if (this.drawArcs) this.drawArcs(ctx);   // v52: маршруты «Планов» — под пинами и каплями
-    if (!(window.__bskip && window.__bskip.has('pins'))) this.drawPins(ctx);   // v243: опыт ?skip=pins
-    if (this.drawOver) this.drawOver(ctx);   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
+    if (this.drawArcs) T0('arcs', () => this.drawArcs(ctx));   // v52: маршруты «Планов» — под пинами и каплями
+    if (!(window.__bskip && window.__bskip.has('pins'))) T0('pins', () => this.drawPins(ctx));   // v243: опыт ?skip=pins
+    if (this.drawOver) T0('over', () => this.drawOver(ctx));   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
     // вариант Б: подписи морей, столиц и городов — после пинов, обходят их и подписи ваших мест
-    if (this.detail && this.showLabels && !this.pinIntro && !this.noPins && !(window.__bskip && window.__bskip.has('lbl'))) this.detail.drawLabels(ctx, this, G, T, this._boxes || [], this.avoid || [], this._labNames || new Set());
+    if (this.detail && this.showLabels && !this.pinIntro && !this.noPins && !(window.__bskip && window.__bskip.has('lbl'))) T0('labels', () => this.detail.drawLabels(ctx, this, G, T, this._boxes || [], this.avoid || [], this._labNames || new Set()));
     const fanA = this._fanAnim; this._fanAnim = false;
     // pN: поля проявляют блок (280 мс) или допекают маску — кадр нужен и дальше (раньше g.dirty из fields.draw стирался здесь,
     // и проявление «замерзало» до следующего касания — касание без движения меняло картинку)

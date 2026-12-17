@@ -8,6 +8,39 @@ import { toVec } from './globe.js';
 // v238: ширины подписей — кэш по шрифту и тексту: measureText не зовётся в каждом кадре жеста (десятки раз на кадр)
 const TWC = new Map();
 export const textW = (ctx, s) => { const k = ctx.font + '|' + (ctx.letterSpacing || '') + '|' + s; let v = TWC.get(k); if (v == null) { v = ctx.measureText(s).width; if (TWC.size > 6000) TWC.clear(); TWC.set(k, v); } return v; };
+// v244: шрифт и межбуквенный ставятся, только если отличаются от текущих: смена letterSpacing/font заставляет Canvas заново
+// подбирать шрифт (на iPhone — до миллисекунды), а в циклах подписей это делалось для каждого кандидата, даже невидимого
+export const ff = (ctx, f, l) => { if (f != null && ctx.font !== f) ctx.font = f; if (l != null && 'letterSpacing' in ctx && ctx.letterSpacing !== l) ctx.letterSpacing = l; };
+
+// v244: подпись с ореолом — из кэша картинок. strokeText (ореол) на iPhone стоит 1–2 мс на слово; подписей в кадре десятки —
+// в покое на k 4–16 это 15–45 мс кадра. Каждая уникальная подпись (текст, шрифт, межбуквенный, ореол, краска, dpr) рисуется
+// один раз в маленький холст, дальше — drawImage. Выравнивание и базовая линия — как у ctx в момент вызова (center/left/right, middle).
+// globalAlpha ctx действует на drawImage как на текст. Кэш ≤ 600 записей, при переполнении очищается
+// Новые картинки делаются в бюджете ≈2 мс на кадр (LSB): что не успело — не рисуется в этом кадре, кадр просится ещё раз
+// (подписи и так проявляются плавно — задержка в 1–2 кадра не видна). Это снимает пик «пришла клетка — 30 новых подписей разом»
+const LSC = new Map(), LSB = { t0: 0, spent: 0, more: false };
+export function haloText(ctx, name, x, y, lw, sk, fl) {
+  const dpr = ctx.getTransform ? (ctx.getTransform().a || 1) : 1;
+  const ls = ctx.letterSpacing || '0px', al = ctx.textAlign || 'start';
+  const key = `${ctx.font}|${ls}|${lw}|${sk}|${fl}|${al}|${Math.round(dpr * 100)}|${name}`;
+  let e = LSC.get(key);
+  if (!e) {
+    if (LSB.spent > 2) { LSB.more = true; return false; }
+    const t0 = performance.now();
+    const tw = ctx.measureText(name).width, fs = parseFloat(ctx.font.match(/(\d+(?:\.\d+)?)px/)?.[1] || 12);
+    const pad = lw + 2, w = Math.ceil(tw + pad * 2), h = Math.ceil(fs * 1.5 + pad * 2);
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * dpr)); cv.height = Math.max(1, Math.ceil(h * dpr));
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.font = ctx.font; if ('letterSpacing' in c) c.letterSpacing = ls; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = lw; c.strokeStyle = sk; c.strokeText(name, pad, h / 2); c.fillStyle = fl; c.fillText(name, pad, h / 2);
+    e = { cv, w, h, pad, tw };
+    if (LSC.size > 600) LSC.clear();
+    LSC.set(key, e); LSB.spent += performance.now() - t0;
+  }
+  const ox = al === 'center' ? e.tw / 2 : al === 'right' || al === 'end' ? e.tw : 0;
+  ctx.drawImage(e.cv, x - ox - e.pad, y - e.h / 2, e.w, e.h);
+  return true;
+}
 import { sunNow } from './earth.js';
 const D2R = Math.PI / 180;
 const UIF = 'Manrope, -apple-system, system-ui, sans-serif';
@@ -81,7 +114,7 @@ export class Detail {
   fadeEnd(g) {
     const m = this._seen; if (m) for (const k of [...m.keys()]) if (!this._live || !this._live.has(k)) m.delete(k);
     this._live = null; this._first = false;
-    this._again = this._fading; this._fading = false;
+    this._again = this._fading || LSB.more || !!this._fitMore; this._fading = false; this._fitMore = false;   // v244: не все картинки/места подписей успели — ещё кадр
   }
   zoomZ(g) { return Math.log2(g.k * g.baseR / 40.75); }   // ≈ уровень веб-карты (r08): k = 1 → 2,1; k = 90 → 8,6
   // клетки уровня lod, задевающие кадр (по 25 точкам экрана)
@@ -671,9 +704,8 @@ export class Detail {
         if (k) { tx = x0 + (sx / k + 0.5) * S; ty = y0 + (sy / k + 0.5) * S; } } }
     const vars = [];   // все ступени кегля: крупная занята флагом — пробуем меньшую
     for (const st of steps) {
-      if ('letterSpacing' in ctx) ctx.letterSpacing = st[1] + 'px';
-      ctx.font = `${mine ? 700 : 500} ${st[0]}px ${UIF}`;
-      const tw = ctx.measureText(c.name).width;
+      ff(ctx, `${mine ? 700 : 500} ${st[0]}px ${UIF}`, st[1] + 'px');
+      const tw = textW(ctx, c.name);   // v244: ширина из кэша
       const bw = Math.ceil((tw + 4) / S), bh = Math.ceil((st[0] * 0.9 + 2) / S);   // буквы (высота строчных с выносными ≈ 0,9 кегля) + 2 px до берега; ореол может касаться берега
       if (bw > cw || bh > ch) continue;
       // буквы целиком на своей суше; на общем виде (k < 4) — не меньше 85 % рамки и обе трети строки (середина и концы) на ней:
@@ -694,7 +726,7 @@ export class Detail {
       for (const q of cands) { if (offs.every(o => Math.abs(o[0] - q[0]) + Math.abs(o[1] - q[1]) >= 10)) offs.push([q[0], q[1]]); if (offs.length >= 48) break; }
       vars.push({ offs, step: st, tw });
     }
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ff(ctx, null, '0px');
     return vars.length ? { vk, vars, offs: vars[0].offs, step: vars[0].step, tw: vars[0].tw, area } : { ...none, vars: [], area };
   }
   drawCountries(ctx, g, G, boxes, avoid, taken) {
@@ -721,7 +753,12 @@ export class Detail {
     // на ступень меньше; опять нет — подписи нет (своя страна узнаётся по флагу). Считается в покое раз на ступень приближения
     // и шаг сдвига; во время жеста — прежние места (смещения от точки NE), новые подписи не появляются — без мигания
     const vk = Math.round(Math.log2(g.k) * 4) + ':' + Math.round(g.lon0 * g.k / 12) + ':' + Math.round(g.lat0 * g.k / 12);
-    const busy = g.interacting || g.moving; let budget = g.interacting ? 0 : g.moving ? 2 : 99;   // v238: под пальцем новых расчётов нет (fitCountry читает маску getImageData), в инерции и полёте — не больше одного за кадр; подписи считаются в покое
+    const busy = g.interacting || g.moving; let budget = g.interacting ? 0 : g.moving ? 2 : 99;
+    // v244: в покое расчёт мест (fitCountry — растр + getImageData на страну, 1–3 мс на iPhone) идёт в бюджете ≈3 мс на кадр, остальное —
+    // в следующих кадрах (подпись пока на прежнем месте или появится чуть позже; и так проявляется 240 мс). Раньше после каждого жеста
+    // все 15–30 стран считались в одном кадре — 20–45 мс
+    const tB = performance.now(), tMax = g.moving ? 1.5 : 3; let fitN = 0;
+    const mayFit = () => { if (budget <= 0) return false; if (fitN && performance.now() - tB > tMax) { this._fitMore = true; return false; } budget--; fitN++; return true; };   // v238: под пальцем новых расчётов нет (fitCountry читает маску getImageData), в инерции и полёте — не больше одного за кадр; подписи считаются в покое
     const order = this._cOrd && this._cOrdK === vk ? this._cOrd : this.countries.slice().sort((a, b) => {
       const sa = g.styles.get(a.id), sb = g.styles.get(b.id), ma = sa === 'visited' || sa === 'lived', mb = sb === 'visited' || sb === 'lived';
       return (mb - ma) || ((b._lp && b._lp.area || 0) - (a._lp && a._lp.area || 0)) || (a.mz - b.mz);
@@ -738,7 +775,7 @@ export class Detail {
       // r4/type: две ступени, видно с первого взгляда — своя страна 15/700 белым (ореол в тон заливки), чужая 11,5/500 #8A93A8
       const steps = ant ? [[17, 3.4]] : mine ? [[15, 0.6], [13.5, 0.5], [12, 0.4], [11, 0.3], [10.5, 0.2]] : big ? [[12, 1.4], [11, 1]] : [[11, 1], [10.5, 0.6]];
       let cc = c._lp;
-      if (!(cc && (cc.vk === vk || busy)) && budget-- > 0) cc = c._lp = this.fitCountry(ctx, g, c, x, y, steps, mine, vk);
+      if (!(cc && (cc.vk === vk || busy)) && mayFit()) { const _t = performance.now(); cc = c._lp = this.fitCountry(ctx, g, c, x, y, steps, mine, vk); if (g._pf) g._pf['l.fit'] = (g._pf['l.fit'] || 0) + performance.now() - _t; }
       if (!cc || !cc.vars || !cc.vars.length) continue;
       let b = null, xx = x, yy = y, fs = 0, ls = 0;
       for (const V of cc.vars) {
@@ -758,8 +795,7 @@ export class Detail {
       let font = null;
       if (!b && busy && L0) { xx = x + L0.dx; yy = y + L0.dy; b = [x + L0.b[0], y + L0.b[1], x + L0.b[2], y + L0.b[3]]; font = L0.font; ls = L0.ls; if (b[0] < -40 || b[2] > g.w + 40) b = null; }
       if (!b) continue;
-      if ('letterSpacing' in ctx) ctx.letterSpacing = ls + 'px';
-      ctx.font = font || `${mine ? 700 : 500} ${fs}px ${UIF}`;
+      ff(ctx, font || `${mine ? 700 : 500} ${fs}px ${UIF}`, ls + 'px');
       boxes.push(b); n++;
       if (!busy && L0 && (Math.abs(L0.dx - (xx - x)) + Math.abs(L0.dy - (yy - y)) > 3 || L0.font !== ctx.font)) {
         const gh0 = this._ghost || (this._ghost = new Map()); gh0.set(c.id + '#m', { ...L0, t: performance.now() });
@@ -769,8 +805,7 @@ export class Detail {
       ctx.globalAlpha = al;
       const FRc = S.frost && mine;
       const lw = FRc ? 3 : mine ? 3 : 2.2, sk = FRc ? '#EAF1FA' : mine ? 'rgba(52,22,128,0.55)' : 'rgba(4,5,8,0.62)', fl = FRc ? '#2A2F3D' : mine ? '#FFFFFF' : '#8A93A8';
-      ctx.lineWidth = lw; ctx.strokeStyle = sk; ctx.strokeText(c.name, xx, yy);
-      ctx.fillStyle = fl; ctx.fillText(c.name, xx, yy);
+      haloText(ctx, c.name, xx, yy, lw, sk, fl);   // v244: из кэша картинок
       live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw, sk, fl, b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y] });
     }
     // ушедшая подпись гаснет за 180 мс (ease-out) на своём месте, если её место не заняли — без «щелчка» при зуме
@@ -782,24 +817,22 @@ export class Detail {
       const v = g.view(L.c.v[0], L.c.v[1], L.c.v[2]); if (v[2] < 0.15) { gh.delete(id); continue; }
       const x = cx + R * v[0], y = cy - R * v[1], q = [x + L.b[0], y + L.b[1], x + L.b[2], y + L.b[3]];
       if (!String(id).endsWith('#m') && hit(q)) { gh.delete(id); continue; }
-      if ('letterSpacing' in ctx) ctx.letterSpacing = L.ls + 'px';
-      ctx.font = L.font; ctx.globalAlpha = a0 * (1 - p) * (1 - p);
-      ctx.lineWidth = L.lw; ctx.strokeStyle = L.sk; ctx.strokeText(L.name, x + L.dx, y + L.dy);
-      ctx.fillStyle = L.fl; ctx.fillText(L.name, x + L.dx, y + L.dy);
+      ff(ctx, L.font, L.ls + 'px'); ctx.globalAlpha = a0 * (1 - p) * (1 - p);
+      haloText(ctx, L.name, x + L.dx, y + L.dy, L.lw, L.sk, L.fl);   // v244: из кэша картинок
       this._fading = true;
     }
     this._lastC = live; if (!busy) g._labRest = live;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ff(ctx, null, '0px');
     ctx.restore();
   }
   // подписи мелких стран у кольца-контура (pD): над кольцом, если места нет — под ним
   drawTinyLabels(ctx, g, boxes, avoid) {
     const hit = (b) => boxes.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3])) || avoid.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
+    ff(ctx, null, '1.5px');
     for (const t of this._tinyLab || []) {
       if (this._placed && this._placed.has(t.name)) continue;
-      ctx.font = `${t.mine ? 600 : 500} 12px ${UIF}`;
+      ff(ctx, `${t.mine ? 600 : 500} 12px ${UIF}`);
       const tw = textW(ctx, t.name);
       const ym = Math.max(70, Math.min(g.h - 170, (t.vy0 + t.vy1) / 2));
       for (const [x, y] of [[t.x, t.top - 10], [t.x, t.bot + 10], [t.x, ym], [t.x0 - tw / 2 - 8, ym], [t.x1 + tw / 2 + 8, ym]]) {
@@ -807,19 +840,19 @@ export class Detail {
         if (b[0] < 4 || b[2] > g.w - 4 || b[1] < 0 || b[3] > g.h - 96 || hit(b)) continue;
         boxes.push(b);
         ctx.globalAlpha = this.fadeA('t' + t.id);
-        ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(4,5,8,0.7)'; ctx.strokeText(t.name, x, y);
-        ctx.fillStyle = t.mine ? 'rgba(255,255,255,0.95)' : '#8A93A8'; ctx.fillText(t.name, x, y);
+        haloText(ctx, t.name, x, y, 2.2, 'rgba(4,5,8,0.7)', t.mine ? 'rgba(255,255,255,0.95)' : '#8A93A8');   // v244: из кэша картинок
         break;
       }
     }
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ff(ctx, null, '0px');
     ctx.restore();
   }
   drawLabels(ctx, g, G, mode, boxes, avoid, taken) {
     if (!this.places || g.flat) return;
+    LSB.spent = 0; LSB.more = false;   // v244: бюджет новых картинок подписей — на кадр
     const pc = !mode && G.scheme.pass;   // вариант В: подписи стран — с общего вида; вблизи — после городов (города важнее)
     this._placed = new Set(taken);
-    if (g.k < DETAIL_K - 0.5) { if (pc) this.drawTinyLabels(ctx, g, boxes, avoid); if (pc) this.drawCountries(ctx, g, G, boxes, avoid, taken); if (pc) this.fadeEnd(g); return; }
+    if (g.k < DETAIL_K - 0.5) { if (pc) this.drawTinyLabels(ctx, g, boxes, avoid); if (pc) this.drawCountries(ctx, g, G, boxes, avoid, taken); if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true; return; }
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g);
     const a0 = Math.max(0, Math.min(1, (g.k - (DETAIL_K - 0.5)) / 1.5));
     const sun = mode === 'night' ? sunNow() : null;
@@ -834,31 +867,31 @@ export class Detail {
     // моря и заливы — курсивом, цвет воды (океаны — крупнее и шире)
     const seaInk = scheme ? (S.seaInk || '#9CC2F2') : 'rgba(200,222,255,0.85)', seaHalo = S.pass ? 'rgba(4,5,8,0.75)' : rgba('#06142E', 0.7);
     ctx.textAlign = 'center';
+    const PF = window.__bprof ? (g._pf || (g._pf = {})) : null; let _tp = performance.now(); const lap = (n) => { if (!PF) return; const t = performance.now(); PF['l.' + n] = (PF['l.' + n] || 0) + t - _tp; _tp = t; };   // v244: разбор времени подписей для bench
     for (const s of this.seas) {
       if (s.mz > z + 0.2 || (s.cl === 'ocean' && z > 6)) continue;
       if (!dayOk(s.v)) continue;
       const v = g.view(s.v[0], s.v[1], s.v[2]); if (v[2] < 0.25) continue;
       const x = cx + R * v[0], y = cy - R * v[1];
       const oc = pc && s.cl === 'ocean';
-      if (pc && 'letterSpacing' in ctx) ctx.letterSpacing = oc ? '2.5px' : '0.8px';
-      ctx.font = `italic ${oc ? 500 : 500} ${oc ? 13 : pc ? 11.5 : 12}px ${UIF}`;
-      const key = ctx.font + (oc ? 'o' : 's'), tw = s.tk === key ? s.tw : (s.tk = key, s.tw = ctx.measureText(s.name).width);
+      ff(ctx, `italic 500 ${oc ? 13 : pc ? 11.5 : 12}px ${UIF}`, pc ? (oc ? '2.5px' : '0.8px') : null);
+      const tw = textW(ctx, s.name);   // v244: ширина из кэша
       const b = [x - tw / 2 - 2, y - 8, x + tw / 2 + 2, y + 8];
       if (b[0] < 4 || b[2] > g.w - 4 || b[1] < 0 || b[3] > (pc ? g.h - 96 : g.h) || hit(b)) continue;
       boxes.push(b);
       ctx.globalAlpha = a0 * FA('s' + s.name);
-      ctx.lineWidth = pc ? 2.2 : 3; ctx.strokeStyle = scheme ? seaHalo : halo; ctx.strokeText(s.name, x, y);
-      ctx.fillStyle = pc ? 'rgba(178,190,212,0.86)' : seaInk; ctx.fillText(s.name, x, y);   // pO (V51): моря — мягкий серо-голубой курсив
+      haloText(ctx, s.name, x, y, pc ? 2.2 : 3, scheme ? seaHalo : halo, pc ? 'rgba(178,190,212,0.86)' : seaInk);   // pO (V51): моря — мягкий серо-голубой курсив; v244: из кэша картинок
     }
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ff(ctx, null, '0px'); lap('seas');
     // pN (ревью pM: «Прага» вплотную над «Чехия»): до z 6,5 подписи стран ставятся раньше городов атласа (иерархия «Паспорта»
     // страна → столица → город), города обходят их с полем 4 pt; ближе — как было (города важнее). Ступень — только по k
     const early = pc && z < 6.5;
-    if (early) { this.drawTinyLabels(ctx, g, boxes, avoid); this.drawCountries(ctx, g, G, boxes, avoid, taken); for (const L of (this._lastC || new Map()).values()) this._placed.add(L.name); }
+    if (early) { this.drawTinyLabels(ctx, g, boxes, avoid); lap('tiny'); this.drawCountries(ctx, g, G, boxes, avoid, taken); lap('countries'); for (const L of (this._lastC || new Map()).values()) this._placed.add(L.name); }
     // города: столицы раньше, дальше — по min_zoom Natural Earth и населению. pD: крупные столицы раньше крошечных
     // (Рим раньше Ватикана — иначе подпись Ватикана занимала место у Рима)
     const placedCaps = [];
     if (g._card && g.hideLabel) { const q = g.project(g._card.x.lon, g._card.x.lat); if (q.visible) placedCaps.push([q.x, q.y]); }   // pE: у города карточки не ставим Ватикан
+    lap('pre');
     const order = pc ? (this._pOrd || (this._pOrd = this.places.slice().sort((a, b) => (b.cap - a.cap) || ((a.pop < 2e4) - (b.pop < 2e4))))) : this.places;
     for (const p of order) {
       if (n >= MAX) break;
@@ -871,7 +904,7 @@ export class Detail {
       if (pc && p.pop < 2e4 && (placedCaps.some(([qx, qy]) => Math.abs(qx - x) + Math.abs(qy - y) < 40) || (g._drawnPins || []).some(d => d.pin && d.pin.kind === 'drop' && Math.abs(d.x - x) + Math.abs((d.tip ? d.tip[1] : d.y) - y) < 40))) continue;   // pF: и у капли своей страны   // Ватикан у Рима, Монако у Ниццы
       const big = p.cap || p.pop > 3e6;
       const f = pc ? (p.cap ? `600 11.5px ${UIF}` : big ? `500 11.5px ${UIF}` : `500 10.5px ${UIF}`)   /* r4/type: атлас тише своих (свои — 13/700) */ : `${big ? 700 : 600} ${big ? 13 : 11.5}px ${UIF}`;
-      ctx.font = f;
+      ff(ctx, f);
       const tw = textW(ctx, p.name), dr = pc ? (p.cap ? 3 : 2) : big ? 3 : 2.3, hgt = big ? 9 : 8;
       const dot = [x - dr - 1, y - dr - 1, x + dr + 1, y + dr + 1];
       // на месте города уже стоит ваш пин (капля страны в столице) — точку не рисуем, подпись ставим рядом с пином
@@ -912,14 +945,14 @@ export class Detail {
       ctx.textAlign = o[5]; const ty = o[6] ?? y;
       const FRu = pc && S.frost && underOwn;
       // pL (ревью pK, п.3: серые «призраки» на Фиолете): на своей заливке город атласа — белый 0,95 с тёмно-фиолетовой обводкой 3 pt
-      ctx.lineWidth = pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2; ctx.strokeStyle = pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo; ctx.strokeText(p.name, o[4], ty);
-      ctx.fillStyle = pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)'); ctx.fillText(p.name, o[4], ty);
+      haloText(ctx, p.name, o[4], ty, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
+        pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)'));   // v244: из кэша картинок
     }
     // реки по имени (свой словарь) — одна подпись на реку, у середины видимого куска; «Паспорт» — только крупные (NE min_zoom ≤ 4)
     const fc = this.frameCells(g);
     if (fc && z >= 5.5) {
-      ctx.font = `italic 500 11px ${UIF}`; ctx.textAlign = 'center';
-      if (pc && 'letterSpacing' in ctx) ctx.letterSpacing = '0.6px';
+      ff(ctx, `italic 500 11px ${UIF}`, pc ? '0.6px' : null); ctx.textAlign = 'center';
+      lap('cities');
       const done = new Set();
       for (const cell of fc.cells) for (const r of cell.riv) {
         if (!r.name || done.has(r.name) || r.mz > z || (pc && r.mz > Math.max(4, z - 1.2))) continue;   // pE: вблизи (z ≥ 7) — и средние реки (Тибр)
@@ -943,13 +976,13 @@ export class Detail {
         // pO (V51): подпись реки на своей стране — яркий белый на тёмно-фиолетовой обводке, на чужой — мягкий серый
         let rOwn = false;
         if (pc) { const ll = g.invert(x, y - 9), su = ll ? g.landAt(ll[0], ll[1]) : null, st = g.styles.get(su); rOwn = st === 'visited' || st === 'lived'; }
-        ctx.lineWidth = 3; ctx.strokeStyle = pc ? (rOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : scheme ? seaHalo : halo; ctx.strokeText(r.name, x, y - 9);
-        ctx.fillStyle = pc ? (rOwn ? 'rgba(255,255,255,0.96)' : 'rgba(166,175,192,0.92)') : scheme ? (S.seaInk || '#9CC2F2') : 'rgba(200,222,255,0.9)'; ctx.fillText(r.name, x, y - 9);
+        haloText(ctx, r.name, x, y - 9, 3, pc ? (rOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : scheme ? seaHalo : halo, pc ? (rOwn ? 'rgba(255,255,255,0.96)' : 'rgba(166,175,192,0.92)') : scheme ? (S.seaInk || '#9CC2F2') : 'rgba(200,222,255,0.9)');   // v244: из кэша картинок
       }
-      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      ff(ctx, null, '0px');
     }
     ctx.restore();
-    if (pc && !early) { this.drawTinyLabels(ctx, g, boxes, avoid); this.drawCountries(ctx, g, G, boxes, avoid, taken); }
-    if (pc) this.fadeEnd(g);
+    lap('rivers');
+    if (pc && !early) { this.drawTinyLabels(ctx, g, boxes, avoid); lap('tiny'); this.drawCountries(ctx, g, G, boxes, avoid, taken); lap('countries'); }
+    if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true;
   }
 }
