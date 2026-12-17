@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '274';
+const VERSION = '275';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2018,7 +2018,11 @@ function loop(t) {
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
   const moving = limGlide || introRunning || !!spin || !!anim || !!inertia || !!zin || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0;
   if (moving) { globe.moving = true; loop.still = 0; }
-  else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { if (ARTX.xf) xfadeSnap(); globe.moving = false; globe.dirty = true; } }
+  // v275 (Роман: «моргали дуги, когда крутил шар и останавливался»): в «Паспорте» шар рисует шейдер на #fields, а #globe над ним
+  // прозрачный (globe._noPunch) — снимок xfadeSnap клал копию полупрозрачных дуг, границ и пинов поверх таких же: альфа удваивалась,
+  // дуги вспыхивали на +48 % яркости и гасли 220 мс (замер /tmp/team/arcs_before.png). Кадр движения и покоя там одинаковы
+  // (контуры и рельеф — в шейдере, pJ), так что снимок не нужен; остаётся для непрозрачных режимов («Спутник», «Схема»)
+  else if (globe.moving) { loop.still = (loop.still || 0) + dt; if (loop.still > 150) { if (ARTX.xf && !globe._noPunch) xfadeSnap(); globe.moving = false; globe.dirty = true; } }
   updateChrome();
   if (aim) aimFrame();
   // v60: загорание страны после добавления — когда полёт закончился (motion.md п.5)
