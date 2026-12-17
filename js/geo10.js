@@ -656,7 +656,7 @@ export class Detail {
     const src = g._srcCur, rings = (src && src.get(c.id)) || (this.extra && this.extra.get(c.id));
     const none = { vk, offs: [], step: steps[0], tw: 0, area: 0 };
     if (!rings || !rings.length) return none;
-    const R = g.R, cx = g.cx, cy = g.cy, W = g.w, H = g.h - 96, S = 3;
+    const R = g.R, cx = g.cx, cy = g.cy, W = g.w, H = g.h - 96; let S = 3;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const polys = [];
     for (const r of rings) {
       const vc = g.view(r.c[0], r.c[1], r.c[2]); if (vc[2] < -r.sinRad) continue;
@@ -673,6 +673,9 @@ export class Detail {
     }
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
     if (!polys.length || x1 - x0 < 12 || y1 - y0 < 8) return none;
+    // v245: шаг растра растёт с площадью (не больше ≈6000 клеток): страна на весь экран считалась 16–25 мс на iPhone (36 000 клеток
+    // × ступени кегля); места всё равно прореживаются до 10 px, так что шаг до 7 px точности не меняет
+    S = Math.max(3, Math.ceil(Math.sqrt((x1 - x0) * (y1 - y0) / 6000)));
     const cw = Math.ceil((x1 - x0) / S) + 1, ch = Math.ceil((y1 - y0) / S) + 1;
     const cv = this._fitCv || (this._fitCv = (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(8, 8) : document.createElement('canvas')));
     if (cv.width < cw) cv.width = cw; if (cv.height < ch) cv.height = ch;
