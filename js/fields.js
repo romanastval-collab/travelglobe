@@ -692,6 +692,7 @@ export class Fields {
   }
   draw(ctx, g) {
     if (!this.ok) return false;
+    if (window.__bskip && window.__bskip.has('gl')) return true;   // v243: опыт ?skip=gl — шейдер не рисуется (холст хранит последний кадр)
     this.lastG = g; this.pumped = 0; this.pump(g);   // v238: полосы записи — до кадра, в бюджете
     if (!this.ready) { this.wait.add(g); return false; }
     this.stream(g);

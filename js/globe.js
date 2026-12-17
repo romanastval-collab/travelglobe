@@ -902,6 +902,7 @@ export class Globe {
       }
     }
     if (!this._FG && this.canvas.id === 'globe' && window._fields) window._fields.clearDom();   // pK: шар не по полям (снимок, плоская карта) — холст полей пуст
+    if (window.__bskip && window.__bskip.has('2d')) { ctx.restore(); this.dirty = !!this._fAgain; return; }   // v243: опыт ?skip=2d — без слоя Canvas 2D (границы, подписи, пины), только шейдер
     if (this._FG) {} else {
       if (!FL) {
       if (!T) this.graticule(ctx, R, cx, cy);
@@ -1204,10 +1205,10 @@ export class Globe {
       this.riverLayer(ctx, G);
     }
     if (this.drawArcs) this.drawArcs(ctx);   // v52: маршруты «Планов» — под пинами и каплями
-    this.drawPins(ctx);
+    if (!(window.__bskip && window.__bskip.has('pins'))) this.drawPins(ctx);   // v243: опыт ?skip=pins
     if (this.drawOver) this.drawOver(ctx);   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
     // вариант Б: подписи морей, столиц и городов — после пинов, обходят их и подписи ваших мест
-    if (this.detail && this.showLabels && !this.pinIntro && !this.noPins) this.detail.drawLabels(ctx, this, G, T, this._boxes || [], this.avoid || [], this._labNames || new Set());
+    if (this.detail && this.showLabels && !this.pinIntro && !this.noPins && !(window.__bskip && window.__bskip.has('lbl'))) this.detail.drawLabels(ctx, this, G, T, this._boxes || [], this.avoid || [], this._labNames || new Set());
     const fanA = this._fanAnim; this._fanAnim = false;
     // pN: поля проявляют блок (280 мс) или допекают маску — кадр нужен и дальше (раньше g.dirty из fields.draw стирался здесь,
     // и проявление «замерзало» до следующего касания — касание без движения меняло картинку)

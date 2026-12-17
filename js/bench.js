@@ -35,7 +35,7 @@ export function benchStart(api) {
     const by = new Map(); for (const f of frames) { if (!by.has(f.s)) by.set(f.s, []); by.get(f.s).push(f); }
     const all = frames.map(f => f.dt), lines = [];
     const F2 = window._fields, W = F2 && F2.c ? F2.c.width + '×' + F2.c.height + ' ×' + F2.step : '—';
-    lines.push(`World v${api.version} · bench · ${innerWidth}×${innerHeight} @${devicePixelRatio} · буфер ${W}`);
+    lines.push(`World v${api.version} · bench · ${innerWidth}×${innerHeight} @${devicePixelRatio} · буфер ${W}${window.__bskip ? ' · без ' + [...window.__bskip].join(',') : ''}`);   // v243: опыты ?skip=
     lines.push(`всего: ${all.length} кадров, p50 ${q(all, .5).toFixed(1)} p95 ${q(all, .95).toFixed(1)} max ${Math.max(0, ...all).toFixed(0)} мс, >50 мс: ${all.filter(d => d > 50).length}`);
     lines.push('шаг                   кадр  p50   p95   max >50  js jsM  gl пол');
     for (const [s, fs] of by) {

@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '242';
+const VERSION = '243';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -291,7 +291,8 @@ async function boot() {
   setupLoopSleep();
   requestAnimationFrame(loop);
   // v238: ?bench=1 — автопилот жестов и счётчик кадров (js/bench.js); ?step=0.75 — ступень буфера шара вручную
-  if (ARTQ.get('step')) { const st = +ARTQ.get('step'); if (st === 0.75 || st === 1) { fields().setStep(st); stepProbe.done = true; } }
+  if (ARTQ.get('step')) { const st = +ARTQ.get('step'); if (st === 0.5 || st === 0.75 || st === 1) { fields().setStep(st); stepProbe.done = true; } }   // v243: + 0,5 для опытов
+  if (ARTQ.get('skip')) window.__bskip = new Set(ARTQ.get('skip').split(','));   // v243: опыты bench — ?skip=gl | 2d | lbl | pins (что не рисовать)
   if (ARTQ.get('bench')) import('./bench.js').then(m => m.benchStart({ globe, flyTo, version: VERSION, quiet: () => { ui.touched = true; spin = null; anim = null; inertia = null; zin = null; } })).catch(e => console.warn('bench', e));
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
   const introP = runIntro().catch(() => {});
