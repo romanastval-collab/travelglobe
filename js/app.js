@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '255';
+const VERSION = '256';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2086,6 +2086,18 @@ function marksEnd(ctx) {
   ctx.restore();
 }
 function availHalf() { const l = globeLayout(sheet.snaps.mid); return Math.min(innerWidth, l.avail) * 0.36; }
+// v256 (Роман: «сначала к стране, а потом плавно страну показывать вверху»): поворот к стране так, чтобы она встала в просвет над
+// шторкой (центр полосы над snaps.mid), а не в центр экрана, который накроет окно «Добавить». false — контура нет
+function flyToCountryTop(id, dur) {
+  const c = store.country(id) || store.byId.get(id);
+  const rings = (globe.hi || globe.lo).get(id) || [], pts = c && c.cities ? c.cities : [];
+  const fit = globe.fitFor(rings, pts); if (!fit) return false;
+  const l = globeLayout(sheet.snaps.mid);
+  const k = Math.min(zoomForRadius(Math.max(fit.rad, 0.01), globe.baseR, Math.min(innerWidth, l.avail) * 0.36), maxKAt(fit.lon, fit.lat));
+  const off = (globe.cy - l.cy) / (globe.baseR * k) * 180 / Math.PI;   // страна выше центра шара — на середину просвета
+  flyTo(fit.lon, Math.max(-85, Math.min(85, fit.lat - off)), k, dur, eFly);
+  return true;
+}
 function flyToCountry(id, dur, ease) {
   const c = store.country(id) || store.byId.get(id);
   const rings = (globe.hi || globe.lo).get(id) || [];
@@ -2164,7 +2176,7 @@ function setupGestures() {
       pinch.ll = globe.invert(pinch.mx, pinch.my);   // pJ: точка под пальцами в начале щипка
       pinch.KM = Math.max(maxK(), globe.k);   // pL: честный предел — по месту в начале щипка, в жесте не меняется (уже приближенное не «прыгает»)
       twoTap = start && performance.now() - start.t < 200 ? { t: performance.now(), d: pinch.d, mx: pinch.mx, my: pinch.my } : null;
-      moved = true;
+      moved = true; tapTok = null;   // v256: щипок после тапа — окно «Добавить» не открываем
     }
     if (pts.size > 2) twoTap = null;
   });
@@ -2197,7 +2209,7 @@ function setupGestures() {
     if (pts.size !== 1) return;
     const dx = e.clientX - last.x, dy = e.clientY - last.y;
     if (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
-    moved = true; lpCancel();
+    moved = true; lpCancel(); tapTok = null;   // v256: начался жест — окно «Добавить» после тапа не открываем
     rotateBy(dx, dy);
     samples.push({ dx, dy, t: performance.now() }); if (samples.length > 5) samples.shift();
     last = { x: e.clientX, y: e.clientY };
@@ -2230,7 +2242,7 @@ function setupGestures() {
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', (e) => {
-    e.preventDefault(); ui.touched = true; anim = null; spin = null; tapTok = null;
+    e.preventDefault(); ui.touched = true; anim = null; spin = null;
     globe.k = Math.max(minK(), Math.min(Math.max(maxK(), globe.k), globe.k * Math.exp(-e.deltaY * 0.0015)));
     globe.dirty = true;
   }, { passive: false });
@@ -2424,7 +2436,7 @@ function onTap(x, y) {
   const cat = store.byId.get(id);
   // v254 (Роман: «тап по шару плавно не поворачивает шар»): и для чужой страны — сначала поворот к ней (PRE_SPIN), потом окно «Добавить»;
   // если за это время начался новый жест или тап — окно не открываем
-  if (cat) { const tok = tapTok = {}; flyToCountry(id, PRE_SPIN, eFly); setTimeout(() => { if (tapTok === tok && !ui.selected) openConfirmCountry(cat); }, PRE_SPIN - 80); }
+  if (cat) { const tok = tapTok = {}; if (!flyToCountryTop(id, PRE_SPIN)) { const ll = globe.flat ? null : globe.invert(x, y); if (ll) flyTo(ll[0], ll[1], globe.k, PRE_SPIN, eFly); } setTimeout(() => { if (tapTok === tok && !ui.selected) openConfirmCountry(cat); }, PRE_SPIN - 80); }
 }
 let tapTok = null;   // v254: метка последнего тапа по шару
 
