@@ -123,7 +123,7 @@ void main(){
     else d2=quad(uAt2,lp2,vec2(0.),vec2(2047.),org2,vec2(4096.),1.);
     if(dw2<.999) f=mixF(f,d2,dw2); else f=d2;
   }
-  // pO (V51): высоты ETOPO1 (нижняя половина uHL, кодировка V51: 128 — уровень моря, квадратично), огни городов (верхняя половина).
+  // pO (V51): высоты (R, кодировка V51: 128 — уровень моря, квадратично; с рельефа 2c — ETOPO 2022, img/hl6.webp), крупная отмывка (G), огни городов (B).
   // Шов по долготе: у 180° координата выборки — u−1 (непрерывна в четвёрке пикселей, иначе мип у шва берёт весь ряд)
   float lat=90.-v*180., lon=u*360.-180.;
   float u2=fract(u+.5)-.5; float us=fwidth(u)>fwidth(u2)+.01?u2:u;   // запас .01: вдали от шва всегда u (выбор одинаков в четвёрке)
@@ -277,7 +277,7 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/uOut; vec3 s=vec3(0.); float W=0
 // v238: высоты hl2.webp (серый 2048², сверху высоты, снизу крупный рельеф) раскладываются по каналам R/G проходом на GPU —
 // без getImageData и цикла по 8 МБ на главном потоке (в v237 это стоило 0,1–0,3 с в начале сеанса)
 const FS_H = `precision highp float;uniform sampler2D uSrc;
-void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,1.); }`;   // v249: hl4 4096×2048 — R высоты, G крупная отмывка, B огни; переносится как есть
+void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,1.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; переносится как есть
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
@@ -328,9 +328,9 @@ export class Fields {
       // (R — высоты, G — рельеф, B — огни): в шейдере одна выборка. Мипмапы, трилинейно — огни не мерцают при вращении
       // v238: серый файл грузится полосами в черновик LUMINANCE 2048², затем один проход (FS_H) раскладывает полосы в R/G текстуры
       // 2048×1024 и строит мипмапы; главный поток не трогает пиксели (без огней: LIGHTS = false, третьей полосы нет)
-      fetch('img/hl5.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
+      fetch('img/hl6.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
-          const W = 4096, H = 2048, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (height22 Codex, ≈10 км)
+          const W = 4096, H = 2048, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (≈10 км); рельеф 2c: из ETOPO 2022 (hl6)
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);

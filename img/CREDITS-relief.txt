@@ -1,9 +1,11 @@
 World (v236, глобус из прототипа pO): источники рельефа, высот и огней (перенесены из World-Orbit-V51)
 
-1) Высоты суши и дна (img/hl2.webp, обе полосы; снег на вершинах, «выпуклость» материков, хребты дна)
-   NOAA National Centers for Environmental Information, ETOPO1 Global Relief Model, Ice Surface.
-   Amante, C. and B. W. Eakins (2009), doi:10.7289/V5C8276M. Public domain (U.S. Government work).
-   Переупаковано: 3600×1800 → 2048×1024, кодировка V51 (128 — уровень моря).
+1) Высоты суши и дна (img/hl6.webp, каналы R и G; снег на вершинах, «выпуклость» материков, хребты дна) — с рельефа 2c (В8):
+   NOAA National Centers for Environmental Information. ETOPO 2022 15 Arc-Second Global Relief Model (30″ surface), 2022.
+   doi:10.25921/fd45-gt74. Public domain (U.S. Government work).
+   Переупаковано: 43200×21600 → 8192×4096 (усреднение) → 4096×2048, кодировка V51 (128 — уровень моря); отмывка посчитана
+   на сетке 8192 (tools/relief/gen_hl6.py). До v27x (hl2…hl5) — ETOPO1 Global Relief Model, Ice Surface, Amante & Eakins (2009),
+   doi:10.7289/V5C8276M, через мозаику height22 (Codex).
 
 2) Подробный рельеф мест (img/pk/alps.webp, himalaya.webp, andes.webp — 1,28° × 1,28°, ≈125 м)
    Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018
