@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '258';
+const VERSION = '259';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -889,19 +889,17 @@ function lookHeight(kind, panel) {
   need += parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2;
   return Math.min(cap, Math.ceil(need));
 }
-// v131: глобус над шторкой — высота шторки плавно (0,38 с), глобус следует за ней каждый кадр (globeLayout читает lookUI.h)
-function animLookH(to) {
+// v131: глобус над шторкой — высота шторки плавно, глобус следует за ней.
+// v259 (Роман: «ужасно прыгает шар, когда из слоёв выходишь… подпрыгивает и встаёт на место»): раньше при открытии шар
+// перескакивал в верхнюю раскладку сразу (шторка ещё внизу), а при закрытии ехал по промежуточной формуле и в конце
+// допрыгивал до обычной. Теперь lookUI.h — целевая высота, а сам шар едет от текущего места к конечной раскладке одной
+// кривой со шторкой (tweenLayout: 420 мс открытие, 260 мс закрытие, 380 мс смена высоты — как в CSS .modal.look .panel)
+function animLookH(to, dur) {
   const from = lookUI.h || 0;
   lookUI.hAnim = null;
-  if (rm() || Math.abs(to - from) < 1 || !from && !to) { lookUI.h = to; applyGlobeLayout(); globe.dirty = true; return; }
-  const a = lookUI.hAnim = { t0: performance.now() };
-  const step = (t) => {
-    if (lookUI.hAnim !== a) return;
-    const p = Math.min(1, (t - a.t0) / 380), e = 1 - Math.pow(1 - p, 3);
-    lookUI.h = from + (to - from) * e; applyGlobeLayout(); globe.dirty = true;
-    if (p < 1) requestAnimationFrame(step); else lookUI.hAnim = null;
-  };
-  requestAnimationFrame(step);
+  lookUI.h = to;
+  if (Math.abs(to - from) < 1 || !from && !to) { applyGlobeLayout(); globe.dirty = true; return; }
+  tweenLayout(dur || (to ? 420 : 260));
 }
 // v131: смена шторки на месте («Вид глобуса» ⇄ «Оформление»): шапка, содержимое, высота; камера «Оформления» — весь глобус
 function setLookKind(kind) {
@@ -918,7 +916,7 @@ function setLookKind(kind) {
   body.replaceChildren(...(kind === 'style' ? styleContent() : lookContent()).filter(Boolean));
   const hh = lookHeight(kind, panel);
   panel.style.height = hh + 'px';
-  if (lookUI.shown) animLookH(hh); else lookUI.h = hh;
+  if (lookUI.shown) animLookH(hh, 380); else lookUI.h = hh;
   if (kind === 'style' && prev !== 'style') fitStyleCam();
   if (lookUI.shown) lookUI.root.focus({ preventScroll: true });   // фокус — на шторку (без рамки на кнопке); Tab ведёт по порядку
 }
@@ -950,7 +948,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
     setScreen();
     animLookH(0);
     if (ui.tab === 'profile') {   // в Настройках глобуса не видно — камера на место сразу, строка «Оформление» — с новым акцентом
-      lookUI.hAnim = null; lookUI.h = 0; applyGlobeLayout();
+      lookUI.hAnim = null; lookUI.h = 0; layTween = null; applyGlobeLayout();
       if (cam) { anim = null; Object.assign(globe, { lon0: cam.lon, lat0: cam.lat, k: cam.k }); globe.dirty = true; }
       syncGlobe();
       renderProfile();
@@ -979,7 +977,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
   document.body.classList.add('look-open');
   setScreen();
   if (ui.tab === 'profile') syncGlobe();   // v131: глобус «Стран» (globeTab)
-  applyGlobeLayout();
+  if (instant || ui.tab === 'profile') { layTween = null; applyGlobeLayout(); } else tweenLayout(420);   // v259: шар едет вверх вместе со шторкой
   swipeToClose(panel, back);
   edgeBack.init();   // v180: смахивание от левого края = «‹» (только когда «‹» видна — в «Оформлении»)
   if (kind === 'map') { const hm = store.data.home; if (hm && hm.lon != null) flyTo(hm.lon, clampLat(hm.lat), Math.min(globe.k, 1.4)); }
@@ -1896,6 +1894,8 @@ function loop(t) {
     globe.lon0 -= 0.0012 * dt * (GA ? spinA : 1);   // медленное вращение до первого касания
     globe.dirty = true;
   }
+  // v259: шар в покое — долгота в пределах ±180 (после оборотов пальцем и самовращения набегали сотни градусов)
+  if (!(spin || anim || inertia || zin || globe.interacting) && Math.abs(globe.lon0) > 180) globe.lon0 = norm180(globe.lon0);
   if (globe.arcT0 && globe._plansTo === 1 && t < globe.arcT0 + 600 + 60 * (globe.wishArcs || globe.wishMarks).length) globe.dirty = true;
   if (pathRoutes.busy && t < pathRoutes.busy) globe.dirty = true;   // v65: дуги «Пути» растут или гаснут
   if (pathFlagsBusy) globe.dirty = true;   // v118: флаг года вырастает
@@ -1985,7 +1985,7 @@ function autoSpin() {
   return sheet.snap === 'peek' && !document.querySelector('#modals .modal');
 }
 const clampLat = (v) => Math.max(-80, Math.min(80, v));
-const norm180 = (v) => ((v + 540) % 360) - 180;
+const norm180 = (v) => ((v % 360) + 540) % 360 - 180;   // v259: и для v < −540 (шар, прокрученный на несколько оборотов, летел «через весь мир»)
 
 function flyTo(lon, lat, k, dur, ease, soft) {
   // pM: soft — не ниже текущего k (конец щипка за пределом): остаток до предела места ведёт пружина, без скачка
@@ -3002,7 +3002,7 @@ function layout() {
   $('#sheet').style.height = sheet.fullMax + 'px';
   fitFull();
   // v131: открыта шторка «Вид глобуса» / «Оформление» — её высота от нового размера экрана (поворот, клавиатура)
-  if (lookUI.root && lookUI.panel) { const hh = lookHeight(lookUI.kind, lookUI.panel); lookUI.panel.style.height = hh + 'px'; lookUI.hAnim = null; lookUI.h = hh; }
+  if (lookUI.root && lookUI.panel) { const hh = lookHeight(lookUI.kind, lookUI.panel); lookUI.panel.style.height = hh + 'px'; lookUI.hAnim = null; lookUI.h = hh; layTween = null; }
   setSheetY(aim ? 0 : sheet.snaps[sheet.snap] ?? sheet.snaps.peek);   // прицел «Точки на карте»: шторка спрятана
 }
 function globeLayout(v) {
@@ -3021,8 +3021,28 @@ function globeLayout(v) {
   return { cx: W / 2, cy: top + avail * 0.45, baseR: Math.min(W * 0.46, avail * 0.44), avail };
 }
 let introLayout = null;     // на заставке глобус большой и низко, как горизонт
+// v259: переезд шара между раскладками — одной кривой с шторкой (--ease: cubic-bezier(.22,.9,.3,1)); from — где шар сейчас,
+// цель считается каждый кадр заново (globeLayout), так что конец пути всегда совпадает с конечной раскладкой — без допрыга
+function cubicBezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (t) => ((ax * t + bx) * t + cx) * t, sy = (t) => ((ay * t + by) * t + cy) * t, dx = (t) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x) => { let t = x; for (let i = 0; i < 8; i++) { const e = sx(t) - x; if (Math.abs(e) < 1e-5) break; const d = dx(t); if (Math.abs(d) < 1e-6) break; t -= e / d; } return sy(Math.max(0, Math.min(1, t))); };
+}
+const eUI = cubicBezier(.22, .9, .3, 1);
+let layTween = null;        // { t0, dur, from: { cx, cy, baseR } }
+function tweenLayout(dur = 420) {
+  if (!globe || introLayout) return;
+  layTween = { t0: performance.now(), dur, from: { cx: globe.cx, cy: globe.cy, baseR: globe.baseR } };
+  const step = () => { if (!layTween) return; applyGlobeLayout(); globe.dirty = true; if (layTween) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 function applyGlobeLayout() {
-  const l = introLayout || globeLayout(sheet.y);
+  let l = introLayout || globeLayout(sheet.y);
+  if (layTween && !introLayout) {
+    const p = Math.min(1, (performance.now() - layTween.t0) / layTween.dur), f = layTween.from;
+    if (p >= 1) layTween = null;
+    else { const e = eUI(p); l = { cx: f.cx + (l.cx - f.cx) * e, cy: f.cy + (l.cy - f.cy) * e, baseR: f.baseR + (l.baseR - f.baseR) * e, avail: l.avail }; }
+  }
   globe.resize(innerWidth, appH(), gOff && !introLayout ? gOff.cx : l.cx, gOff && !introLayout ? gOff.cy : l.cy, l.baseR);   // v219: шар под страницей страны — в кадре её карты
   if (earth) earth.resize(innerWidth, appH(), globe.dpr);
 }
@@ -3122,7 +3142,7 @@ function updateChrome() {
     if (pl) {
       const hide = true;   // v252 (Роман: «надоела надпись про Эверест и Альпы — удали»): быстрые перелёты pO убраны; те же места доступны поиском
       if (pl.hidden !== hide) pl.hidden = hide;
-      const f = window._fields, at = (lon, lat) => Math.abs(((globe.lon0 - lon + 540) % 360) - 180) < 4 && Math.abs(globe.lat0 - lat) < 4;
+      const f = window._fields, at = (lon, lat) => Math.abs(norm180(globe.lon0 - lon)) < 4 && Math.abs(globe.lat0 - lat) < 4;
       const inAlps = globe.k >= 10 && at(8.2, 46.2), inEv = globe.k >= 10 && at(86.9, 28), east = globe.k > 10 && Math.abs(globe.lon0) > 165 && globe.lat0 > 55;
       const t1 = !inAlps ? 'Альпы · 14×' : globe.k < 50 ? 'Маттерхорн · 70×' : globe.k < 112 ? 'Вершина · 150×' : 'Весь шар';
       const t2 = inEv ? (globe.k < 100 ? 'Вершина · 150×' : 'Весь шар') : 'Эверест · 40×', t3 = east ? 'Весь шар' : 'Чукотка · 24×';

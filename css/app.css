@@ -669,7 +669,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 .path-h h3, .sec h3 { font-size: 21px; font-weight: 500; letter-spacing: 0; }
 .path-h span { font-size: 13px; }
 /* при приближении карты или выбранной стране шапка, «+» и тень под ними плавно уходят (300 мс) — только прозрачность */
-#topbar { transition: opacity .3s var(--ease); }
+#topbar { transition: opacity .3s var(--ease), visibility 0s; }
 #topbar.zoom-hide { opacity: 0; }
 #topbar.zoom-hide, #topbar.zoom-hide * { pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) { #topbar { transition: none; } }
@@ -1027,7 +1027,9 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .lk-reset:not(:disabled):active { opacity: .45; }
 .modal.look .lk-note { margin-top: 4px; }
 @media (max-width: 359px) { .mc-globe { width: 48px; height: 48px; } .map-card { padding: 8px 2px 6px; gap: 4px; } .map-cards { gap: 6px; } .lk-switch { min-height: 52px; } .modal.look .shp { height: 44px; } }
-body.look-open #sheet, body.look-open #mapctl, body.look-open #topbar { visibility: hidden; }
+body.look-open #sheet { visibility: hidden; }
+/* v259: шапка и кнопки карты при открытии «Вида глобуса» гаснут (0,25 с), а не исчезают кадром */
+body.look-open #mapctl, body.look-open #topbar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s var(--ease), visibility 0s .25s; }
 /* Настройки → «Оформление»: точка акцента и его имя */
 .prof-look .lead.chip { background: var(--accent-tile); color: var(--act-ink); }
 .look-dots { display: inline-flex; gap: 7px; align-items: center; }
