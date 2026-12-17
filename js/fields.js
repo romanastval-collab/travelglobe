@@ -242,7 +242,7 @@ void main(){
     float al=q.y*.72-q.x*.69;
     float night=(1.-smoothstep(-.23,.275,.26*z+.966*al))*uNt;
     col*=1.-.50*night;
-    ${LIGHTS ? 'float lg=pow(sat(Lc*uLtP.y),uLtP.x); col+=vec3(.89,.638,.351)*max(night,uLtP.z*uNt)*sat(lm+f.lake)*lg*(1.+om*uLtP.w)*.85;' : ''}   // v247: колено яркости (уLtP.x — степень, .y — усиление), слабые огни и днём (.z), сквозь фиолет своих (.w)
+    ${LIGHTS ? 'float lg=pow(sat(Lc*uLtP.y),uLtP.x); col+=vec3(.89,.638,.351)*max(night,uLtP.z*uNt)*sat(lm+f.lake)*lg*(1.+om*uLtP.w)*1.;' : ''}   // v247: колено яркости (уLtP.x — степень, .y — усиление), слабые огни и днём (.z), сквозь фиолет своих (.w)
   }
   // pO (V51): небо — голубая дымка атмосферы у края на светлой стороне (на общем виде)
   col+=vec3(.05,.14,.30)*pow(limb,1.7)*(.25+.75*sun)*(1.-uDw)*.85;
@@ -274,7 +274,7 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/uOut; vec3 s=vec3(0.); float W=0
 // v238: высоты hl2.webp (серый 2048², сверху высоты, снизу крупный рельеф) раскладываются по каналам R/G проходом на GPU —
 // без getImageData и цикла по 8 МБ на главном потоке (в v237 это стоило 0,1–0,3 с в начале сеанса)
 const FS_H = `precision highp float;uniform sampler2D uSrc;
-void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(2048.,1024.); vec4 a=texture2D(uSrc,vec2(p.x,p.y*.5)); gl_FragColor=vec4(a.r,texture2D(uSrc,vec2(p.x,.5+p.y*.5)).r,a.b,1.); }`;   // v246: B — огни городов (верхняя половина hl3, канал B)
+void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,1.); }`;   // v249: hl4 4096×2048 — R высоты, G крупная отмывка, B огни; переносится как есть
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
@@ -286,7 +286,7 @@ export class Fields {
     this.lut = new Uint8Array(256 * 4); this.lutKey = ''; this.tab = new Uint8Array(6 * 3 * 4); this.tab2 = new Uint8Array(18 * 9 * 4);
     this.gen = 1; this.baseGen = [0, 0]; this.obGen = 0; this.dlog = [];
     this.lightsOn = !/[?&]lights=0\b/.test(location.search);   // v248: огни включены (Роман: «Ok» на v247); ?lights=0 — выключить
-    { const m = /[?&]lt=([\d.,]+)/.exec(location.search); const v = m ? m[1].split(',').map(Number) : []; this.ltP = [v[0] || 1.0, v[1] || 1.0, v[2] ?? 0.35, v[3] ?? 0.7]; }   // v247: ?lt=степень,усиление,днём,сквозь-свои   // v246: огни городов — пока только по ?lights=1 (источник lights16 подтверждает Codex)
+    { const m = /[?&]lt=([\d.,]+)/.exec(location.search); const v = m ? m[1].split(',').map(Number) : []; this.ltP = [v[0] || 1.0, v[1] || 1.4, v[2] ?? 0.45, v[3] ?? 0.7]; }   // v249: огни заметнее (Роман: «стали совсем незаметными»)   // v247: ?lt=степень,усиление,днём,сквозь-свои   // v246: огни городов — пока только по ?lights=1 (источник lights16 подтверждает Codex)
     this.jobs = []; this.step = 1;   // v238: очередь записи в GPU; ступень разрешения буфера (1 или 0,75), одна на сеанс
     try { const st = +sessionStorage.getItem('world-gstep'); if (st === 0.75) this.step = st; } catch { }
     try {
@@ -325,9 +325,9 @@ export class Fields {
       // (R — высоты, G — рельеф, B — огни): в шейдере одна выборка. Мипмапы, трилинейно — огни не мерцают при вращении
       // v238: серый файл грузится полосами в черновик LUMINANCE 2048², затем один проход (FS_H) раскладывает полосы в R/G текстуры
       // 2048×1024 и строит мипмапы; главный поток не трогает пиксели (без огней: LIGHTS = false, третьей полосы нет)
-      fetch('img/hl3.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 2048, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
+      fetch('img/hl4.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => {   // v240: раскодирование — в Worker
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
-          const W = 2048, H = 1024, t = gl.createTexture(), fb = gl.createFramebuffer();
+          const W = 4096, H = 2048, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (height22 Codex, ≈10 км)
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -497,7 +497,7 @@ export class Fields {
       this.gUse = performance.now();
       this.bakeA(j.tex, j.unit, j.ox, j.oy, j.tw, j.th, [0, y, 2048, y + h], true);
     } else if (j.type === 'hl') {
-      if (!this.tHs) { this.tHs = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2048, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tHs); }   // v246: RGBA — в B огни городов (черновик живёт до запекания)
+      if (!this.tHs) { this.tHs = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tHs); }   // v246: RGBA — в B огни городов (черновик живёт до запекания)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, p);
     } else if (j.type === 'pk') {
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, j.tex);
