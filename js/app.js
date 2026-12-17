@@ -2,7 +2,7 @@ import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe,
 import { PASS, setPassOwn, applyPass } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '273';
+const VERSION = '274';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -287,7 +287,7 @@ async function boot() {
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get pathRoutes() { return pathRoutes; }, sheet };
+  window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, get pathRoutes() { return pathRoutes; }, sheet };
   window.worldUp?.();   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
   try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
@@ -2163,7 +2163,8 @@ function marksStep(dt) {
   const want = anim && anim.pg ? anim.pg.mk : gOff ? 0 : 1;
   const a = rm() ? want : want > MK.a ? Math.min(want, MK.a + dt / 200) : Math.max(want, MK.a - dt / 180);
   if (a !== MK.a) { MK.a = a; globe.dirty = true; }
-  if (MK.a >= 1 && MK.halo && !gOff && !(anim && anim.pg)) { MK.halo = null; globe.dirty = true; }
+  if (MK.a >= 1 && MK.halo && !MK.halo.band && !gOff && !(anim && anim.pg)) { MK.halo = null; globe.dirty = true; }
+  if (MK.halo && MK.halo.band && !(ui.selected && band && band.id === ui.selected)) { MK.halo = null; globe.dirty = true; }   // Б3-1: ореол мелкой страны в просвете — пока она открыта
 }
 function marksBegin(ctx) {
   if (MK.a <= 0.004) return (MK.ctx = null);
@@ -2176,7 +2177,7 @@ function marksBegin(ctx) {
 function marksEnd(ctx) {
   if (MK.ctx && MK.ctx !== ctx) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = MK.a; ctx.drawImage(MK.L, 0, 0); ctx.restore(); }
   MK.ctx = null;
-  const H = MK.halo, ha = H ? 1 - MK.a : 0;
+  const H = MK.halo, ha = H ? (H.band ? 1 : 1 - MK.a) : 0;
   if (ha <= 0.004 || globe.flat) return;
   const q = globe.view(H.v[0], H.v[1], H.v[2]); if (q[2] <= 0) return;
   const x = globe.cx + globe.R * q[0], y = globe.cy - globe.R * q[1];
@@ -3017,13 +3018,37 @@ function openCountrySheet(id) {
   if (sheet.snap === 'peek') snapTo('mid'); else tweenLayout(dur);   // v266: раскладка «страна открыта» (просвет без шапки) — плавно
   flyToBand(id, dur);
 }
+// Б3-1 (v273, Роман 17.12: «все страны помещаются вверх неравномерно — кто-то больше, кто-то меньше»): единое правило размера —
+// рамка главной части страны (globe.fitBox) занимает 82 % ширины просвета или 80 % его высоты (что раньше), центр рамки — в центре
+// просвета. Раньше в просвет вписывалась сфера fit.rad: у вытянутых и «хвостатых» стран рамка выходила на 55–75 % (замер роли 6:
+// /tmp/team/design/measure.json). Итерации: k0 из zoomForRadius → рамка → масштаб → центр рамки через azInvert → камера, трижды.
+// Потолок — maxKAt; страна мельче 16 px на экране получает кольцо-ореол (MK.halo). curv — кривизна, под которую считаем (Б3-2)
+const BAND_FILL = [0.82, 0.80];
+let band = null;   // { id, lon, lat, k, box } — последняя раскладка «страна в просвете» (щипок: k < 0,6·band.k → закрыть)
+function bandFit(rings, pts, fit, l, curv = 1) {
+  const W = innerWidth, av = l.avail;
+  let lon = fit.lon, lat = fit.lat, k = zoomForRadius(Math.max(fit.rad, 0.01), l.baseR, Math.min(W, av) * 0.46), box = null;
+  // на шаре рамка широкой северной страны (Канада, Россия) заметно зависит от центра — шагов до 8, пока масштаб и центр не устоятся (<0,5 %, <0,5 px)
+  for (let it = 0; it < 8; it++) {
+    const S = l.baseR * k, b = globe.fitBox(rings, pts, lon, lat, S, curv); if (!b) break;
+    const f = Math.min(BAND_FILL[0] * W / Math.max(1, b.x1 - b.x0), BAND_FILL[1] * av / Math.max(1, b.y1 - b.y0));
+    const k1 = Math.max(1, Math.min(k * f, maxKAt(lon, lat), 150)), g = k1 / k, mx = (b.x0 + b.x1) / 2 * g, my = (b.y0 + b.y1) / 2 * g;
+    box = { x0: b.x0 * g - mx, y0: b.y0 * g - my, x1: b.x1 * g - mx, y1: b.y1 * g - my, n: b.n }; k = k1;
+    const ll = azInvert(lon, lat, l.baseR * k, curv, mx, my);
+    if (ll) { lon = ll[0]; lat = ll[1]; }
+    if (Math.abs(g - 1) < 0.005 && Math.hypot(mx, my) < 0.5) break;
+  }
+  return { lon, lat, k, box };
+}
 function flyToBand(id, dur) {
   const c = store.country(id) || store.byId.get(id);
   const rings = (globe.hi || globe.lo).get(id) || [], pts = c && c.cities ? c.cities : [];
   const fit = globe.fitFor(rings, pts); if (!fit) return false;
   const l = globeLayout(sheet.snaps[sheet.snap === 'peek' ? 'mid' : sheet.snap]);
-  const k = Math.min(zoomForRadius(Math.max(fit.rad, 0.01), l.baseR, Math.min(innerWidth, l.avail) * 0.46), maxKAt(fit.lon, fit.lat));   // v266: страна — 92 % просвета (было 76 %)
-  flyTo(fit.lon, fit.lat, k, dur, eFly); if (anim) anim.lat[1] = Math.max(-88, Math.min(88, fit.lat));
+  const t = bandFit(rings, pts, fit, l, 1);
+  band = { id, lon: t.lon, lat: t.lat, k: t.k, box: t.box };
+  flyTo(t.lon, t.lat, t.k, dur, eFly); if (anim) anim.lat[1] = Math.max(-88, Math.min(88, t.lat));
+  if (t.box && c && Math.max(t.box.x1 - t.box.x0, t.box.y1 - t.box.y0) < 16 && c.iso2 !== 'AQ') { const cd = countryDot(c); const ac = getComputedStyle(document.documentElement).getPropertyValue('--accent-ink').trim(); if (cd) MK.halo = { v: toVec(cd.lon, cd.lat), c: /^#[0-9a-f]{6}$/i.test(ac) ? ac : '#AB83FF', band: 1 }; }
   return true;
 }
 

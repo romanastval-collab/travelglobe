@@ -2014,6 +2014,56 @@ export class Globe {
     rad = Math.max(rad, 0.006);
     return { lon: Math.atan2(c[1], c[0]) / D2R, lat: Math.asin(c[2]) / D2R, rad };
   }
+
+  // Б3-1 (v273, Роман 17.12: «все страны помещаются вверх неравномерно — кто-то больше, кто-то меньше»): рамка главной части страны
+  // на экране при камере (lon0, lat0), масштабе S px/рад у центра и кривизне curv (1 — шар, 0 — плоская азимутальная равнопромежуточная).
+  // Раньше flyToBand вписывал в просвет сферу fit.rad — у вытянутых стран (Чили, Норвегия) и стран с «хвостами» рамка выходила мельче.
+  // Острова — фильтр как в fitFor; контур прорежен до ≤600 точек на кольцо, длинные рёбра (прямые границы по параллели: Канада—США,
+  // Алжир) уплотнены до ≤0,5° — растр полей идёт по настоящей линии, а не по хорде между вершинами. Возвращает px относительно
+  // центра камеры (x вправо, y вниз) и число точек; null — контура нет
+  fitBox(rings, points, lon0, lat0, S, curv = 1) {
+    const l = lon0 * D2R, p = lat0 * D2R, c0 = Math.cos(l), s0 = Math.sin(l), cp = Math.cos(p), sp = Math.sin(p);
+    const aMax = curv > 1e-3 ? Math.min(Math.PI / 2 / curv, 3.1) : 3.1;
+    const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0 };
+    const add = (X, Y, Z) => {
+      const W = X * c0 + Y * s0, qx = Y * c0 - X * s0, qy = cp * Z - sp * W, qz = sp * Z + cp * W;
+      const a = Math.acos(Math.max(-1, Math.min(1, qz))); if (!(a < aMax)) return;
+      const s = Math.sin(a), f = s < 1e-9 ? 0 : (curv > 1e-3 ? Math.sin(curv * a) / curv : a) / s;
+      const x = S * qx * f, y = -S * qy * f;
+      if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; b.n++;
+    };
+    const addLL = (lon, lat) => { const v = toVec(lon, lat); add(v[0], v[1], v[2]); };
+    if (rings && rings.length) {
+      const sorted = [...rings].sort((a, b) => b.area - a.area), main = sorted[0];
+      for (const r of sorted) {
+        const d = Math.acos(Math.max(-1, Math.min(1, r.c[0] * main.c[0] + r.c[1] * main.c[1] + r.c[2] * main.c[2])));
+        if (!(r === main || (d < main.rad + 0.12 && r.area > main.area * 0.002))) continue;
+        const st = Math.max(1, Math.floor(r.n / 600)), f = r.flat, n = r.n;
+        for (let i = 0; i < n; i += st) {
+          const j = Math.min(n - 1, i + st), lo0 = f[2 * i], la0 = f[2 * i + 1], lo1 = f[2 * j], la1 = f[2 * j + 1];
+          add(r.xyz[3 * i], r.xyz[3 * i + 1], r.xyz[3 * i + 2]);
+          const gap = Math.max(Math.abs(lo1 - lo0) * Math.cos((la0 + la1) / 2 * D2R), Math.abs(la1 - la0));
+          if (gap > 0.5 && gap < 90) { const m = Math.min(64, Math.ceil(gap / 0.5)); for (let q = 1; q < m; q++) addLL(lo0 + (lo1 - lo0) * q / m, la0 + (la1 - la0) * q / m); }
+        }
+      }
+    }
+    for (const q of points || []) if (q && Number.isFinite(q.lon)) addLL(q.lon, q.lat);
+    return b.n ? b : null;
+  }
+}
+
+// Б3-1: обратная проекция для произвольной камеры: смещение (dx вправо, dy вниз) в px от центра → [lon, lat] или null (за краем).
+// curv = 1 — ортографическая (как Globe.invert), 0 — азимутальная равнопромежуточная
+export function azInvert(lon0, lat0, S, curv, dx, dy) {
+  const qx = dx / S, qy = -dy / S, rho = Math.hypot(qx, qy);
+  let a;
+  if (curv > 1e-3) { if (curv * rho >= 1) return null; a = Math.asin(curv * rho) / curv; } else a = rho;
+  if (a >= 3.1) return null;
+  const s = rho > 1e-12 ? Math.sin(a) / rho : 0, x = qx * s, y = qy * s, z = Math.cos(a);
+  const l = lon0 * D2R, p = lat0 * D2R, c0 = Math.cos(l), s0 = Math.sin(l), cp = Math.cos(p), sp = Math.sin(p);
+  const Z = cp * y + sp * z, W = -sp * y + cp * z;
+  const X = W * c0 - x * s0, Y = W * s0 + x * c0;
+  return [Math.atan2(Y, X) / D2R, Math.asin(Math.max(-1, Math.min(1, Z))) / D2R];
 }
 
 export function zoomForRadius(rad, baseR, availHalf) {
