@@ -791,12 +791,17 @@ export class Detail {
       // (есть среди мест расчёта, допуск 8 px) и свободно, берём его, а не «лучшее» по близости к точке NE
       const L0p = g._labRest && g._labRest.get(c.id);
       if (busy && !L0p) continue;   // v255: в жесте новые подписи не появляются и ничего не ищется — только прежние, на своих точках
-      if (L0p && (busy || c._mvRest === g._restId)) {   // v250–v255: в жесте (и после одной перекладки за период покоя) подпись приколота к своей точке на глобусе (geo-якорь) —
-        // иначе у края шара она «плыла» по стране. Ушла за край — подпись ждёт покоя, нового места в жесте не ищет
-        let px = x + L0p.dx, py = y + L0p.dy;
-        if (L0p.gv) { const q = g.view(L0p.gv[0], L0p.gv[1], L0p.gv[2]); if (q[2] < 0.05) continue; px = g.cx + q[0] * g.R; py = g.cy - q[1] * g.R; }
-        xx = px; yy = py; b = [px + L0p.b[0] - L0p.dx, py + L0p.b[1] - L0p.dy, px + L0p.b[2] - L0p.dx, py + L0p.b[3] - L0p.dy];
-        if (b[0] < -40 || b[2] > g.w + 40 || b[1] < -40 || b[3] > g.h) continue; fs = -1; ls = L0p.ls; }
+      // v250–v257: в жесте (и после одной перекладки за период покоя) подпись приколота к своей точке на глобусе (geo-якорь) — иначе
+      // у края шара она «плыла» по стране. v257 (Роман: «при зуме не менять размер и место»): и в покое после зума подпись держит
+      // место и кегль, пока масштаб в пределах ×2,5 от того, при котором она появилась (k0), и место свободно. Ушла за край — ждёт
+      if (L0p) {
+        let px = x + L0p.dx, py = y + L0p.dy, off = false;
+        if (L0p.gv) { const q = g.view(L0p.gv[0], L0p.gv[1], L0p.gv[2]); if (q[2] < 0.05) off = true; else { px = g.cx + q[0] * g.R; py = g.cy - q[1] * g.R; } }
+        const bb = [px + L0p.b[0] - L0p.dx, py + L0p.b[1] - L0p.dy, px + L0p.b[2] - L0p.dx, py + L0p.b[3] - L0p.dy];
+        if (bb[0] < -40 || bb[2] > g.w + 40 || bb[1] < -40 || bb[3] > g.h) off = true;
+        const zoomHold = !busy && L0p.k0 && g.k > L0p.k0 / 2.5 && g.k < L0p.k0 * 2.5 && !(mine ? hitM(bb, c.id) : hit(bb, c.id));
+        if (busy || c._mvRest === g._restId || zoomHold) { if (off) continue; xx = px; yy = py; b = bb; fs = -1; ls = L0p.ls; }
+      }
       if (L0p && !busy) for (const V of cc.vars) {
         if (b) break;
         const o = V.offs.find(o => Math.abs(o[0] - L0p.dx) + Math.abs(o[1] - L0p.dy) <= 8); if (g._dbgLab) (g._dbgLab[c.name] = g._dbgLab[c.name] || []).push(['V', V.step[0], !!o, cc.vk === vk, V.offs.slice(0, 3).map(a => a.join('/')).join(' '), 'L0p', L0p.dx, L0p.dy]); if (!o) continue;
@@ -830,12 +835,12 @@ export class Detail {
       }
       const al = a0 * Math.max(0, this.fadeA('c' + c.id));
       ctx.globalAlpha = al;
-      if (al <= 0) { this._fading = true; { const ll = g.flat ? null : g.invert(xx, yy), gv = ll ? toVec(ll[0], ll[1]) : (L0p && L0p.gv) || null; live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw: 0, sk: '', fl: '', b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, sx: xx, sy: yy, src: 'wait' }); } continue; }   // v255: место занято, рисовать ещё рано
+      if (al <= 0) { this._fading = true; { const ll = g.flat ? null : g.invert(xx, yy), gv = ll ? toVec(ll[0], ll[1]) : (L0p && L0p.gv) || null; live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw: 0, sk: '', fl: '', b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, sx: xx, sy: yy, k0: g.k, src: 'wait' }); } continue; }   // v255: место занято, рисовать ещё рано
       const FRc = S.frost && mine;
       const lw = FRc ? 3 : mine ? 3 : 2.2, sk = FRc ? '#EAF1FA' : mine ? 'rgba(52,22,128,0.55)' : 'rgba(4,5,8,0.62)', fl = FRc ? '#2A2F3D' : mine ? '#FFFFFF' : '#8A93A8';
       haloText(ctx, c.name, xx, yy, lw, sk, fl);   // v244: из кэша картинок
       { const ll = g.flat ? null : g.invert(xx, yy), gv = ll ? toVec(ll[0], ll[1]) : (L0p && L0p.gv) || null;   // v253: точка подписи на глобусе
-        live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw, sk, fl, b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, sx: xx, sy: yy, src: fs === -1 ? 'L0' : L0p ? 'rest' : 'new' }); }
+        live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw, sk, fl, b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, sx: xx, sy: yy, k0: fs === -1 && L0p && L0p.k0 ? L0p.k0 : g.k, src: fs === -1 ? 'L0' : L0p ? 'rest' : 'new' }); }
     }
     // ушедшая подпись гаснет за 180 мс (ease-out) на своём месте, если её место не заняли — без «щелчка» при зуме
     const now = performance.now(), gh = this._ghost || (this._ghost = new Map());
