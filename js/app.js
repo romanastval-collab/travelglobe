@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '272';
+const VERSION = '273';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -298,7 +298,7 @@ async function boot() {
   if (ARTQ.get('skip')) window.__bskip = new Set(ARTQ.get('skip').split(','));   // v243: опыты bench — ?skip=gl | 2d | lbl | pins (что не рисовать)
   if (ARTQ.get('bench')) import('./bench.js').then(m => m.benchStart({ globe, flyTo, version: VERSION, quiet: () => { ui.touched = true; spin = null; anim = null; inertia = null; zin = null; } })).catch(e => console.warn('bench', e));
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
-  const introP = runIntro().catch(() => {});
+  const introP = runIntro().catch((e) => console.warn('intro', e));   // v271: ошибка заставки — в консоль, не молча
   introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
   introP.then(() => { endNight(); if (earth) earth.hold(false); });
   // v158: «Оформление» после перезапуска открывает сама заставка (runIntro), до того как погаснет   // v157: вернуть «Оформление» после перезапуска   // v138: тема пользователя — и если заставка оборвалась. v135: страховка — снимки не остаются придержанными, если заставка оборвалась
@@ -554,6 +554,26 @@ async function runIntro() {
   IK = short ? IK_SHORT : growI ? IK_GROW : IK_FULL;
   const sp = $('#splash');
   sp.dataset.v = INTRO_V;
+  // v273 (Роман: «зум заблокирован»): защита — заставка (position: fixed, z-index 200, pointer-events auto) и класс body.intro
+  // (body.intro #globe { pointer-events: none }) не должны остаться, что бы ни случилось: упала с ошибкой — главный экран сразу
+  // (catch ниже); через 6 с касания идут сквозь заставку; не кончилась за 9 с (цикл кадров оборвался исключением) — снимается
+  // принудительно; ошибка — в консоль (раньше глоталась молча в boot: runIntro().catch(() => {}))
+  let day = null, over = false;
+  const fail = (e) => {
+    if (over) return; over = true;
+    console.warn('intro', e);
+    introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false;
+    if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
+    if (earth) { earth.sunrise = null; earth.hold(false); }
+    sp.style.pointerEvents = 'none'; sp.classList.add('go', 'clear', 'hide');
+    document.body.classList.remove('intro', 'intro-sky'); document.documentElement.style.removeProperty('--edge-top');
+    try { if (day) day.done(); } catch { }
+    statsShown = true; try { renderStats(); } catch { }
+    snapTo(store.all.length ? 'peek' : 'mid', false); applyGlobeLayout(); globe.dirty = true;
+    setTimeout(() => sp.remove(), 800);
+  };
+  const wd = setTimeout(() => { sp.style.pointerEvents = 'none'; }, 6000), wd2 = INTRO_HOLD || INTRO_AT != null ? 0 : setTimeout(() => fail(new Error('intro timeout 9 s')), 9000);
+  try {   // тело заставки без переотступа — ради читаемого диффа
   // v104: пины видны и на заставке — каждый проявляется, когда до него долетела дуга (globe.pinIntro); подписей нет
   globe.noPins = false;
   globe.home = store.data.home; globe.homePulse = 0;
@@ -584,7 +604,7 @@ async function runIntro() {
   const finalLat = passMode() ? 33 : Math.max(-35, Math.min(45, home.lat - 10));   // pI (ревьюер): ≈35° с. ш. — Европа, Африка, Индия; Россия уходит за верхний край
   introRunning = true;
   const wm = $('.wm', sp);
-  const day = introDay(wm);
+  day = introDay(wm);
 
   if (reduce) {
     // «уменьшение движения»: глобус сразу на месте, на тёмном небе — только точка дома; через 0,25 с за 0,4 с проявляется главный экран
@@ -662,6 +682,7 @@ async function runIntro() {
     // греются параллельно: первый пин — не раньше 0,4 с
     if (grow) { warmFlags(flagIsos); await Promise.race([new Promise(r => requestAnimationFrame(r)), skipped]); }
     else await Promise.race([Promise.all([Promise.race([texReady, wait(passMode() ? 3500 : 2500)]), wait(250), warmFlags(flagIsos)]), skipped]);
+    if (over) return;   // v273: сторож уже снял заставку — анимацию не начинаем
     // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как Земля начнёт проявляться:
     // иначе буквы замирали на 0,2–0,5 с. Два кадра на то, чтобы первый кадр с новыми текстурами ушёл в видеокарту
     drawMask();
@@ -677,6 +698,7 @@ async function runIntro() {
     let shown = false, counted = false;
     await new Promise(res => {
       const step = (now) => {
+        if (over) { res(); return; }   // v273: сторож снял заставку — цикл кадров заканчивается
         const t = INTRO_AT != null ? INTRO_AT * SP : done ? it.M1 : (performance.now() - t0) * SP;
         if (!done) lastT = t;
         if (pathRoutes.intro) pathRoutes.intro.t = t;
@@ -713,12 +735,13 @@ async function runIntro() {
         // v271 (Роман: «от дома начинают отрастать дуги, в этот же момент надпись World начинает исчезать»): «Из дома» — тает с 0 за 950 часов (≈ 0,7 с)
         if (wm && !done) { const wa = 1 - eOut(seg01(t, short || grow ? 0 : it.M0, short ? 450 : grow ? 950 : it.M0 + 450));
           wm.style.opacity = String(wa); wm.style.transform = `translateY(${-14 * (1 - wa)}px)`; }
-        if (t >= hd && !shown) { shown = true; document.body.classList.remove('intro'); }
+        if (t >= hd && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; }   // v271: главный экран показан — заставка касаний не ловит
         if (t >= hd && !counted && INTRO_AT == null) { counted = true; statsShown = !!THEME_RELOAD; renderStats(); }   // v158: после смены темы — без набега
         if (INTRO_AT != null || t < it.M1) requestAnimationFrame(step); else res();
       };
       requestAnimationFrame(step);
     });
+    if (over) return;   // v271
     if (earth) { earth.sunrise = null; earth.release('night2k'); earth.hold(false); }
     day.done();
     sp.classList.add('hide');
@@ -746,6 +769,9 @@ async function runIntro() {
     setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
   }
   setTimeout(() => sp.remove(), 800);
+  over = true;   // v273: дошли до конца — сторожа не нужны
+  } catch (e) { fail(e); }   // v273: заставка упала — главный экран сразу, заставка снимается и не перекрывает шар
+  finally { clearTimeout(wd); clearTimeout(wd2); sp.style.pointerEvents = 'none'; }
 }
 
 // ————————————————————————————————— фото-Земля (WebGL) и режимы карты
@@ -2219,7 +2245,7 @@ function setupGestures() {
   };
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('selectstart', (e) => e.preventDefault());   // pN: долгое нажатие (веер стопки) — без выделения и лупы iOS
-  cv.addEventListener('pointerdown', (e) => {
+  const down = (e) => {
     try { cv.setPointerCapture(e.pointerId); } catch { }
     if (e.isPrimary) { pts.clear(); pinch = null; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2243,7 +2269,31 @@ function setupGestures() {
       moved = true; tapTok = null;   // v256: щипок после тапа — окно «Добавить» не открываем
     }
     if (pts.size > 2) twoTap = null;
-  });
+  };
+  cv.addEventListener('pointerdown', down);
+  // v273 (Роман: «зум заблокирован»): страна или список открыты — шторка стоит ровно на середине экрана, а щипок в симуляторе iPhone
+  // (Option + мышь) ставит оба пальца вокруг центра экрана — то есть на ручку шторки, и до шара они не доходят (в Chromium:
+  // щипок в центре при шторке «mid» — k 1 → 1, у центра шара — 1 → 4). Теперь два пальца на ручке — щипок шара, и второй
+  // палец, упавший на шторку, когда первый уже на шаре, — тоже: такие указатели захватываются холстом (setPointerCapture)
+  // и идут в те же обработчики; шторка свой жест при двух касаниях отменяет (setupSheet)
+  const touchPts = new Map();   // все активные касания страницы: id → { x, y, t: цель }
+  const dropT = (e) => touchPts.delete(e.pointerId);
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.target });
+    const t = e.target; if (t === cv || pts.has(e.pointerId) || !t.closest) return;
+    if (aim || sheet.snap === 'full' || document.querySelector('#modals .modal') || document.body.classList.contains('pg-on')) return;
+    const inSheet = t.closest('#sheet'), inGrab = t.closest('#grab'), ctl = t.closest('button, a, input, textarea, select, [contenteditable]');
+    let join = null;
+    if (pts.size === 1 && inSheet && !ctl) join = [e];   // второй палец — на шторке
+    else if (!pts.size && inGrab && touchPts.size === 2) {   // оба пальца — на ручке
+      const o = [...touchPts].find(([id]) => id !== e.pointerId);
+      if (o && o[1].t.closest && o[1].t.closest('#grab')) join = [{ pointerId: o[0], clientX: o[1].x, clientY: o[1].y, isPrimary: true }, e];
+    }
+    if (join) for (const p of join) down(p);
+  }, { capture: true, passive: true });
+  document.addEventListener('pointerup', dropT, { capture: true, passive: true });
+  document.addEventListener('pointercancel', dropT, { capture: true, passive: true });
   cv.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3037,9 +3087,11 @@ function setupSheet() {
   const grab = $('#grab');
   grab.setAttribute('role', 'button'); grab.setAttribute('tabindex', '0'); grab.setAttribute('aria-label', 'Развернуть или свернуть панель');
   grab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); grab.click(); } });
-  grab.addEventListener('touchstart', e => onStart(e.touches[0].clientY, false), { passive: true });
-  body.addEventListener('touchstart', e => onStart(e.touches[0].clientY, true, e.target), { passive: true });
-  el.addEventListener('touchmove', e => onMove(e.touches[0].clientY, e), { passive: false });
+  // v273 (Роман: «зум заблокирован»): два касания — это щипок шара (setupGestures), а не жест шторки: начатый жест отменяется
+  const two = (e) => { if (e.touches.length < 2) return false; drag = null; sheet.dragging = false; return true; };
+  grab.addEventListener('touchstart', e => { if (!two(e)) onStart(e.touches[0].clientY, false); }, { passive: true });
+  body.addEventListener('touchstart', e => { if (!two(e)) onStart(e.touches[0].clientY, true, e.target); }, { passive: true });
+  el.addEventListener('touchmove', e => { if (!two(e)) onMove(e.touches[0].clientY, e); }, { passive: false });
   el.addEventListener('touchend', onEnd); el.addEventListener('touchcancel', onEnd);
   // мышь (компьютер): тянем за ручку
   grab.addEventListener('mousedown', e => { onStart(e.clientY, false); const mm = ev => onMove(ev.clientY, ev); const mu = () => { onEnd(); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); });
