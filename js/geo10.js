@@ -961,6 +961,11 @@ export class Detail {
     if (g._card && g.hideLabel) { const q = g.project(g._card.x.lon, g._card.x.lat); if (q.visible) placedCaps.push([q.x, q.y]); }   // pE: у города карточки не ставим Ватикан
     lap('pre');
     const order = pc ? (this._pOrd || (this._pOrd = this.places.slice().sort((a, b) => (b.cap - a.cap) || ((a.pop < 2e4) - (b.pop < 2e4))))) : this.places;
+    // v281 (Роман: «города, в которых не был, смешиваются с Лионом»): на k ≥ 7 свои города — главные. Атлас (и столицы) в 40 px
+    // от своего города — точки или флага-столицы (globe._drawnPins этого кадра) — не ставится (гаснет 6,5 → 7, место не бронируется);
+    // атласные города на своей заливке — тише на 30 % (столицы — как были). Свои подписи ставятся раньше (drawPins) — приоритет у них
+    const own7 = pc ? Math.max(0, Math.min(1, (g.k - 6.5) / 0.5)) : 0;
+    const ownPts = own7 > 0 ? (g._drawnPins || []).filter(d => d.pin && !d.pin.fan && !d.pin.edge && (d.pin.kind === 'drop' ? !!d.pin.label : !!d.pin.city)).map(d => [d.pin.sx ?? d.x, d.pin.sy ?? d.y]) : [];
     for (const p of order) {
       if (n >= MAX) break;
       const show = p.cap ? z >= 4 : p.mz <= z - 0.6;
@@ -969,6 +974,8 @@ export class Detail {
       const v = g.view(p.v[0], p.v[1], p.v[2]); if (v[2] < 0.2) continue;
       const x = cx + R * v[0], y = cy - R * v[1];
       if (x < 0 || y < 0 || x > g.w || y > g.h) continue;
+      let nearOwn = 0;   // v281: доля гашения у своего города (1 — не рисуем и место не бронируем)
+      if (own7 > 0 && ownPts.some(([qx, qy]) => Math.hypot(qx - x, qy - y) < 40)) { if (own7 >= 1) continue; nearOwn = own7; }
       if (pc && p.pop < 2e4 && (placedCaps.some(([qx, qy]) => Math.abs(qx - x) + Math.abs(qy - y) < 40) || (g._drawnPins || []).some(d => d.pin && d.pin.kind === 'drop' && Math.abs(d.x - x) + Math.abs((d.tip ? d.tip[1] : d.y) - y) < 40))) continue;   // pF: и у капли своей страны   // Ватикан у Рима, Монако у Ниццы
       const big = p.cap || p.pop > 3e6;
       const f = pc ? (p.cap ? `600 11.5px ${UIF}` : big ? `500 11.5px ${UIF}` : `500 10.5px ${UIF}`)   /* r4/type: атлас тише своих (свои — 13/700) */ : `${big ? 700 : 600} ${big ? 13 : 11.5}px ${UIF}`;
@@ -1004,7 +1011,8 @@ export class Detail {
       const oF = pc && underOwn && !S.frost ? Math.max(0, Math.min(1, g.k - 7)) : 1;
       if (oF <= 0) { boxes.length -= 2; n--; this._placed.delete(p.name); continue; }
       const dP = pc ? dimOf(g, p.cid) : 1;   // Б3-3: города соседей гаснут, города открытой страны остаются
-      const aP = Math.max(0, FA('p' + p.name + ':' + p._side)); ctx.globalAlpha = a0 * aP * oF * dP;   // v251/v255: смена стороны — с проявлением после затухания старой
+      const quiet = pc && underOwn && !p.cap ? (1 - 0.3 * own7) * (1 - nearOwn) : 1 - nearOwn;   // v281: атлас на своей заливке тише на 30 % с k 7; у своего города гаснет
+      const aP = Math.max(0, FA('p' + p.name + ':' + p._side)); ctx.globalAlpha = a0 * aP * oF * dP * quiet;   // v251/v255: смена стороны — с проявлением после затухания старой
       const skipTxt = aP <= 0 || dP <= 0.004; if (aP <= 0) this._fading = true;
       if (dP <= 0.004) { if (g._labLog) g._labLog.pop(); continue; }   // погашенная подпись места не занимает в журнале автотеста
       if (!under) {
@@ -1025,7 +1033,7 @@ export class Detail {
       // pL (ревью pK, п.3: серые «призраки» на Фиолете): на своей заливке город атласа — белый 0,95 с тёмно-фиолетовой обводкой 3 pt
       if (!skipTxt) haloText(ctx, p.name, o[4], ty, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
         pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)'));
-      if (p._old && performance.now() - p._flipT < 200) { const q = p._old, t = (performance.now() - p._flipT) / 200; ctx.globalAlpha = a0 * oF * (1 - t) * (1 - t); ctx.textAlign = q[5]; haloText(ctx, p.name, q[4], q[6] ?? y, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
+      if (p._old && performance.now() - p._flipT < 200) { const q = p._old, t = (performance.now() - p._flipT) / 200; ctx.globalAlpha = a0 * oF * quiet * (1 - t) * (1 - t); ctx.textAlign = q[5]; haloText(ctx, p.name, q[4], q[6] ?? y, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
         pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)')); this._fading = true; }   // v255: старая сторона гаснет   // v244: из кэша картинок
     }
     // реки по имени (свой словарь) — одна подпись на реку, у середины видимого куска; «Паспорт» — только крупные (NE min_zoom ≤ 4)

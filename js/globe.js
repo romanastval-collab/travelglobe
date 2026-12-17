@@ -82,6 +82,16 @@ export function stackDots(ctx, x, y, r, n) {
   ctx.beginPath(); ctx.arc(x, y, r + 3.4, 0, 7); ctx.lineWidth = 1.2; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
 }
 export const NOCNT = true;
+// v281 (Роман: «города, в которых не был, смешиваются с Лионом»): свой город на k ≥ 7 — та же точка ×1,35 и белое кольцо 1 px
+// через тёмный зазор (a — проявление 7 → 8, вместе с подписью); до k 7 — passDot без изменений (v262)
+export function ownDot(ctx, x, y, r, a = 1) {
+  passDot(ctx, x, y, r);
+  if (a <= 0) return;
+  const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * a;
+  ctx.beginPath(); ctx.arc(x, y, r + 3.2, 0, 7); ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(4,5,8,0.55)'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r + 3.2, 0, 7); ctx.lineWidth = 1; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  ctx.globalAlpha = a0;
+}
 export function cityDot(ctx, x, y, r, edge = 1.5, fill) {
   const col = fill || G.pin, ring = !fill && G.pinColored;   // v117: цветной пин — в кайме: тёмный кант + белое кольцо
   ctx.beginPath(); ctx.arc(x, y, r + edge, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill();
@@ -1501,14 +1511,23 @@ export class Globe {
     // v262 (Роман: «города перемещаются при зуме — лучше не показывать название до увеличения, только пин»): подписи своих
     // городов — с k 7 (проявление 7 → 8); до того — только точки
     const LK = Math.max(0, Math.min(1, this.k - 7));
+    // v281 (Роман: «города, в которых не был, смешиваются с Лионом»): на k ≥ 7 свой город — главный: точка ×1,35 с белым кольцом
+    // (OWN_K, проявление 7 → 8), подпись 13/700 белая #FFFFFF с ореолом ночи 2 px; атлас уступает (geo10: 40 px вокруг своего
+    // города пусто, атласные города на своей заливке тише на 30 %)
+    const OWN_K = 1 + 0.35 * LK;
     const pre = new Map(), PRE = PSL && R >= 500 && LK > 0 && this.showLabels && !this.pinIntro && !this.pinsWave && this.plans < 0.5;
     if (PRE) {
       ctx.font = font(700, 13);
-      const pb = items.filter(i => !i.hide).map(i => i.drop && !i.mini ? [i.x - 13, i.y - 13, i.x + 13, i.y + 13] : [i.x - i.r - 0.5, i.y - i.r - 0.5, i.x + i.r + 0.5, i.y + i.r + 0.5]);
+      // v281: рамка точки — r + 2 (под кольцо ×1,35: 3,96 · 1,35 + 3,7 ≈ 9), рамка флага ±13 — как была
+      const pb = items.filter(i => !i.hide).map(i => { const e = i.drop || i.n > 1 ? 0.5 : 2; return i.drop && !i.mini ? [i.x - 13, i.y - 13, i.x + 13, i.y + 13] : [i.x - i.r - e, i.y - i.r - e, i.x + i.r + e, i.y + i.r + e]; });
       const ph = (b) => pb.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
       const cands = items.filter(i => !i.hide && !i.mini && (i.n > 1 || (!i.drop && i.pin.label) || (i.drop && i.open && i.pin.label))).map(i => {
         const lead = i.n > 1 ? (i.members.find(m => m.key) || i.members.find(m => m.prio) || i.members[0]) : i.pin;
-        return { it: i, text: i.n > 1 ? (NOCNT ? (lead.label || lead.city || ' ') : `${lead.label || lead.city || ''} +${i.n - 1}`) : i.pin.label, g: i.n > 1 ? i.r + 3 : i.drop ? 15 : (i.pin.photo ? 13 : 9), prio: i.drop ? 3 : i.n > 1 ? 1 : (i.pin.prio || 0) };
+        // v276 (причина «нет подписи у флага/точки у края»): зазор подписи был 15 у флага и 9 у точки — ровно по рамке пина
+        // (±13 / ±7,5), а проверка ph считает касание рамок пересечением; из 8 мест годились только «справа» и «слева», и у шапки
+        // (avoid), у края экрана или рядом с другой подписью имя пропадало (Париж в просвете на k 14). Теперь зазор 16 у флага
+        // и 12 у точки (рамка r + 2 = 9) — все 8 мест рабочие. Подписи есть только с k 7 (PRE), поэтому смена зазора ничего не сдвигает
+        return { it: i, text: i.n > 1 ? (NOCNT ? (lead.label || lead.city || ' ') : `${lead.label || lead.city || ''} +${i.n - 1}`) : i.pin.label, g: i.n > 1 ? i.r + 3 : i.drop ? 16 : (i.pin.photo ? 15 : 12), prio: i.drop ? 3 : i.n > 1 ? 1 : (i.pin.prio || 0) };
       }).filter(c => c.text && c.text[0] !== ' ').sort((a, b) => b.prio - a.prio || a.it.y - b.it.y);
       // v260 (Роман: «города продолжают перемещаться при зуме»): сторона подписи своего города липнет к прежней (this._labSide);
       // в жесте и полёте новая сторона не ищется — подпись лучше пропадёт на время, чем перескочит
@@ -1629,7 +1648,8 @@ export class Globe {
           if (it.open && it.pin.label) lab.push({ x: it.x, y: it.y, pin: { label: it.pin.label, prio: 2 } });
         }
       } else {
-        const f = pinFade(it.pin), sz = size * pinK() * (0.4 + 0.6 * f) * (PRE && !pre.has(it) ? 0.4 : 1) * (PSm ? 0.72 : 1);   // pG: точки «Паспорта» меньше   // r4/type: своя точка без имени — второй план ≈4 px (имя — в «+N» соседа или в списке)
+        const own7 = PSm && PRE && pre.has(it);   // v281: свой город с подписью на k ≥ 7 — точка ×1,35 (OWN_K) и белое кольцо
+        const f = pinFade(it.pin), sz = size * pinK() * (0.4 + 0.6 * f) * (PRE && !pre.has(it) ? 0.4 : 1) * (PSm ? 0.72 : 1) * (own7 ? OWN_K : 1);   // pG: точки «Паспорта» меньше   // r4/type: своя точка без имени — второй план ≈4 px (имя — в «+N» соседа или в списке)
         ctx.globalAlpha = a * f * (PRE && !pre.has(it) ? 0.55 : 1);
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
@@ -1640,13 +1660,13 @@ export class Globe {
         if (!hideF) posed(it.x, it.y, pinPose([it.pin]), false, () => {
           if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
           if (foreign || (G.scheme.pass && G.scheme.frost && !this.textured)) cityDot(ctx, it.x, it.y, sz, 1.5, G.scheme.acc || '#9B6BFF');
-          else if (PSm) { if (it._stackN > 1 && pre.has(it)) stackDots(ctx, it.x, it.y, sz, it._stackN); else passDot(ctx, it.x, it.y, sz); }
+          else if (PSm) { if (it._stackN > 1 && pre.has(it)) stackDots(ctx, it.x, it.y, sz, it._stackN); else if (own7) ownDot(ctx, it.x, it.y, sz, LK); else passDot(ctx, it.x, it.y, sz); }
           else cityMark(ctx, it.x, it.y, sz, 1.5);   // pE: на инее — точка акцентом
         });
-        const e = it.r + 0.5;
+        const e = own7 ? it.r + 2 : it.r + 0.5;   // v281: под кольцо (как рамка pb)
         if (live) {
           boxes.push([it.x - e, it.y - e, it.x + e, it.y + e]);
-          drawn.push({ x: it.x, y: it.y, rr: hideF ? 0 : sz + (it.pin.photo ? 3.2 : 0) + 2.5, pin: it.pin });
+          drawn.push({ x: it.x, y: it.y, rr: hideF ? 0 : sz + (it.pin.photo ? 3.2 : 0) + 2.5 + (own7 ? 1.5 : 0), pin: it.pin });
         }
         lab.push({ x: it.x, y: it.y, pin: it.pin });
         if (f >= 1 && it.z >= 0.25) singles.push(it);
@@ -1786,7 +1806,7 @@ export class Globe {
           boxes.push(v.o);
           let lt = FRL;
           if (FRL) { const ll = this.invert((v.o[0] + v.o[2]) / 2, v.o[1] + 8), u = ll ? this.landAt(ll[0], ll[1]) : null, su = this.styles.get(u); lt = su === 'visited' || su === 'lived'; }
-          { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * LK; label(v.text, v.o[4], v.o[1] + 8, G.label, font(700, 13), 3.5, lt); ctx.globalAlpha = a0; }   // v262: проявление 7 → 8
+          { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * LK; label(v.text, v.o[4], v.o[1] + 8, '#FFFFFF', font(700, 13), 2, lt); ctx.globalAlpha = a0; }   // v262: проявление 7 → 8   // v281: белая #FFFFFF, ореол ночи 2 px (атлас на своей заливке — белый 0,95 · 0,7, см. geo10)
           this._labNames.add(it.n > 1 ? (it.members[0].label || '') : v.text);
           if (it.n > 1) for (const m of it.members) if (m.label) this._labNames.add(m.label);
         }
