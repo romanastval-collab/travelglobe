@@ -276,6 +276,9 @@ body.intro #topbar *, body.intro #globe { pointer-events: none; }
 #mapctl button:active { background: var(--night-4); }
 #mapctl.hidden { opacity: 0; pointer-events: none; }
 #mapctl #btn-overview.off { display: none; }
+/* v27x: «Слои» спрятаны, пока глобус один («Паспорт»); позже: «Слои» → Глобус / Карта. Без линии-разделителя над соседом */
+#mapctl #btn-map.off { display: none; }
+#mapctl #btn-map.off + button { box-shadow: none; }
 body.intro #mapctl { opacity: 0; pointer-events: none; }
 #sheet-body > div > .searchrow { position: sticky; top: 0; z-index: 2; background: var(--night-1); margin: 0 -16px 8px; padding: 4px 16px 8px; }
 

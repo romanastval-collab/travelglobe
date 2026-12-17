@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v271';
+const VERSION = 'world-v272';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/fields-worker.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'js/bench.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -10,13 +10,15 @@ const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'j
 // v158: тяжёлое (снимки Земли, границы, шрифт, превью, большие иконки) — в своём постоянном кэше, НЕ качается заново
 // с каждой версией (раньше каждое обновление тянуло ~5,7 МБ). Поменялся такой файл — поднять MEDIA (world-media-N)
 const MEDIA = 'world-media-1';   // v187: новые иконки -11 докачиваются установкой (только недостающие), без повторной загрузки 5,7 МБ
-const MEDIA_SHELL = ['img/earth-day-marble.webp', 'img/earth-night.jpg', 'img/earth-night-2k.jpg', 'data/borders-lo.json', 'data/borders-hi.json', 'fonts/manrope.woff2',
-  'img/prev-marble-day.webp', 'img/prev-marble-night.webp', 'img/prev-marble-scheme.webp',
-  'img/prev-ddeep-day.webp', 'img/prev-ddeep-night.webp', 'img/prev-ddeep-scheme.webp',
+// v27x (Роман 17.12): «Спутник» и «День и ночь» убраны из приложения — снимки Земли (earth-day-marble 1,0 МБ, earth-night 0,5 МБ,
+// earth-night-2k 0,15 МБ) и превью трёх глобусов (prev-*) при установке больше не качаются; файлы в репозитории оставлены
+// («потом может быть вернёмся»). Уже лежащие в world-media-1 не трогаем (MEDIA не переименовывать — иначе перекачка границ и шрифта)
+const MEDIA_SHELL = ['data/borders-lo.json', 'data/borders-hi.json', 'fonts/manrope.woff2',
   'icons/icon-192-11.png', 'icons/icon-512-11.png', 'icons/icon-512-maskable-11.png', 'icons/icon-192-11-globe.png', 'icons/icon-512-11-globe.png', 'icons/icon-512-maskable-11-globe.png',
   'icons/icon-192-11-globe-light.png', 'icons/icon-512-11-globe-light.png', 'icons/icon-512-maskable-11-globe-light.png'];
-// по требованию (нужны редко: «Поделиться», старые превью) — кладутся в тот же постоянный кэш при первом обращении
-const MEDIA_LAZY = ['img/earth-day.jpg', 'img/earth-water.png', 'img/prev-night.webp', 'img/prev-day.webp', 'img/prev-scheme.webp'];
+// по требованию (нужны редко) — кладутся в тот же постоянный кэш при первом обращении. v27x: только дневной снимок для карточек
+// «Поделиться» (earthSnapshot в app.js: страна, город); маска воды и превью глобусов не нужны «Паспорту»
+const MEDIA_LAZY = ['img/earth-day.jpg'];
 const isMedia = (p) => [...MEDIA_SHELL, ...MEDIA_LAZY].some(u => p.endsWith('/' + u));
 // v196: флаги шторок (img/flags/xx.webp, 250 шт., ~0,2 МБ) — свой постоянный кэш.
 // v197 (Роман: «загрузить сразу все флаги, чтобы не было эмодзи»): докачиваются все недостающие флаги — один раз

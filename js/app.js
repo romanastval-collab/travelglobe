@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '271';
+const VERSION = '272';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -318,6 +318,9 @@ async function boot() {
   $('#btn-map').innerHTML = uiSvg('layers');
   $('#btn-map').setAttribute('aria-label', 'Вид глобуса');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
+  // v272 (Роман 17.12): один глобус «Паспорт» — выбирать нечего, «Слои» спрятаны (display:none — и из порядка фокуса)
+  // позже: «Слои» → Глобус / Карта (плоская карта)
+  if (!MAP_MODES_ON) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   // pO (V51): быстрые перелёты; полёт — тот же flyTo (плавный, k по пути — по кадру анимации, не по жесту)
   const quick = (fn) => () => { if (!globe || introRunning) return; ui.touched = true; spinA = 0; fn(); };
@@ -749,9 +752,14 @@ async function runIntro() {
 let earthReady = Promise.resolve();
 let earth = null, earthErr = '';
 const MAP_MODES = { night: 'День и ночь', day: 'Спутник', scheme: 'Паспорт' };   // вариант В: «Схема» — шар паспорта
+// v272 (Роман 17.12): «Спутник» и «День и ночь» убраны из приложения, код оставлен — «потом может быть вернёмся».
+// Пока false: единственный режим — 'scheme' («Паспорт»); сохранённый 'night'/'day' переводится в 'scheme' при старте (setMapMode пишет
+// localStorage 'world-map'); шторка «Вид глобуса» и кнопка «Слои» (#btn-map) спрятаны; снимки earth-day/night/water не грузятся
+const MAP_MODES_ON = false;
 function setupEarth() {
   let mode = 'scheme';   // вариант В: главный глобус — нарисованный шар паспорта
   try { mode = localStorage.getItem('world-map') || 'scheme'; } catch { }
+  if (!MAP_MODES_ON) mode = 'scheme';   // v272: один глобус — сохранённый «День и ночь» / «Спутник» становится «Паспортом»
   try { earth = new Earth($('#earth')); } catch (e) { console.warn('webgl', e); earthErr = String(e && e.message || e).slice(0, 120); earth = null; }
   if (!earth || !earth.ok) { earth = null; mode = 'scheme'; }
   if (earth) earth.onchange = onEarthChange;
@@ -794,7 +802,7 @@ function setLightTextures(mode) {
   earthReady = Promise.all(ps).then(() => { globe.dirty = true; });
 }
 function setMapMode(mode, announce = true) {
-  if (!earth && mode !== 'scheme') mode = 'scheme';
+  if ((!earth || !MAP_MODES_ON) && mode !== 'scheme') mode = 'scheme';   // v272: без Земли и пока режимы выключены — только «Паспорт»
   try { localStorage.setItem('world-map', mode); } catch { }
   if (earth) { earth.light = isLight(); earth.baked = bakedURL(); }
   if (earth && earth.baked) setLightTextures(mode);
@@ -806,7 +814,8 @@ function setMapMode(mode, announce = true) {
     // второй снимок не держим в памяти (≈32 МБ видеопамяти каждый) — при возврате догрузится из кэша
     for (const m of ['night', 'day']) if (m !== mode && !(mode === 'night' && m === 'day')) earth.release(m);
     if (mode === 'night') earth.load('day', 'img/earth-day.jpg').then(() => { globe.dirty = true; });   // v121: «День и ночь» — дневная сторона
-    earth.load('water', 'img/earth-water.png').then(() => { globe.dirty = true; });
+    if (mode !== 'scheme') earth.load('water', 'img/earth-water.png').then(() => { globe.dirty = true; });   // v272: «Паспорту» маска воды не нужна
+    else earth.release('water');
   }
   globe.dirty = true;
   if (announce) haptic();
@@ -869,6 +878,8 @@ const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 
 // v125: в светлой теме — светлые шары «Голубого мрамора» (снято в лаборатории на 16:30 UTC; ночь на превью статичная)
 const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe() ? `img/prev-d${darkSky}-${k}.webp` : img;
 function lookContent() {
+  // v272: режимы выключены — карточек глобусов нет (сюда не попасть: openLook('map') ведёт в «Оформление», «Слои» спрятаны)
+  if (!MAP_MODES_ON) return [];
   const curMap = earth ? earth.mode : 'scheme';
   // 1) Карта — три глобуса в ряд; выбранная карточка целиком залита акцентом
   const maps = h('div', { class: 'map-cards', role: 'radiogroup', 'aria-label': 'Карта' }, MAPS.map(([k, t, img]) => {
@@ -991,6 +1002,7 @@ function fitStyleCam() {
 // kind: 'map' — кнопка слоёв («Вид глобуса»), 'style' — Настройки → «Оформление» (с любой вкладки — та же шторка над глобусом)
 function openLook(kind = 'map', { instant = false } = {}) {
   if (typeof kind !== 'string') kind = 'map';
+  if (!MAP_MODES_ON && kind === 'map') kind = 'style';   // v272: «Вида глобуса» нет — любой вход ведёт в «Оформление»
   if (lookUI.root) { lookUI.close && lookUI.close(); return; }   // кнопка слоёв — открыть/закрыть
   if (!globe) return;
   const prevFocus = document.activeElement;
@@ -1099,6 +1111,7 @@ function themeFade(apply) {
 // светлая ↔ тёмная (в том числе «Как в системе» на лету): снимки Земли своей темы; превью шторки и меню перерисует onLook
 onTheme(() => { if (earth) setMapMode(earth.mode, false); if (globe) globe.dirty = true; refreshEdge(); });
 function cycleMapMode() {
+  if (!MAP_MODES_ON) return;   // v272: переключать нечего
   const order = earth ? ['night', 'day', 'scheme'] : ['scheme'];
   const cur = earth ? earth.mode : 'scheme';
   setMapMode(order[(order.indexOf(cur) + 1) % order.length]);
