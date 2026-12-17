@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '263';
+const VERSION = '264';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -7148,8 +7148,19 @@ async function copyBeforeRestore(next) {
   }, 'save-copy']]);
 }
 // v58: восстановление из файла — общее для Профиля и пустого экрана нового телефона
+// v264: ?paste=1 — восстановить копию из вставленного текста (симулятор: файл туда не положить, а вставка из буфера работает)
+function pasteRestore() {
+  const ta = h('textarea', { class: 'inp', rows: 8, placeholder: 'Вставьте сюда содержимое файла копии world-….json', style: 'width:100%;font:13px/1.3 ui-monospace,monospace' });
+  const m = modal({ title: 'Копия из буфера', right: 'Восстановить', onRight: (close) => {
+    const t = ta.value.trim(); if (!t) { toast('Пусто: вставьте текст копии', 3000); return; }
+    close(); restoreFromFile(new File([t], 'paste.json', { type: 'application/json' }));
+  }, content: h('div', null, ta, h('p', { class: 'note' }, 'Откройте файл копии в текстовом редакторе, выделите всё, скопируйте и вставьте сюда.')) });
+  setTimeout(() => ta.focus(), 450);
+  return m;
+}
 function chooseRestoreFile() {
   if (busyNow()) return;
+  if (ARTQ.get('paste') === '1') { pasteRestore(); return; }
   const i = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
   i.onchange = () => { const f = i.files[0]; i.remove(); restoreFromFile(f); };
   document.body.append(i); i.click();
