@@ -285,7 +285,7 @@ export class Fields {
     this.blocks2 = new Map(); this.slots2 = [null, null, null, null]; this.bins = new Map(); this.loading2 = 0;
     this.lut = new Uint8Array(256 * 4); this.lutKey = ''; this.tab = new Uint8Array(6 * 3 * 4); this.tab2 = new Uint8Array(18 * 9 * 4);
     this.gen = 1; this.baseGen = [0, 0]; this.obGen = 0; this.dlog = [];
-    this.lightsOn = /[?&]lights=1\b/.test(location.search);
+    this.lightsOn = !/[?&]lights=0\b/.test(location.search);   // v248: огни включены (Роман: «Ok» на v247); ?lights=0 — выключить
     { const m = /[?&]lt=([\d.,]+)/.exec(location.search); const v = m ? m[1].split(',').map(Number) : []; this.ltP = [v[0] || 1.0, v[1] || 1.0, v[2] ?? 0.35, v[3] ?? 0.7]; }   // v247: ?lt=степень,усиление,днём,сквозь-свои   // v246: огни городов — пока только по ?lights=1 (источник lights16 подтверждает Codex)
     this.jobs = []; this.step = 1;   // v238: очередь записи в GPU; ступень разрешения буфера (1 или 0,75), одна на сеанс
     try { const st = +sessionStorage.getItem('world-gstep'); if (st === 0.75) this.step = st; } catch { }
