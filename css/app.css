@@ -2434,3 +2434,34 @@ body.intro #pb-note { opacity: 0; }
 .sheet-cc .pc-head { margin-top: 0; }
 .sheet-cc .pc-head h1 { font-size: 30px; }
 .sheet-cc .pg-country::before { display: none; }   /* подложка листа страницы — в шторке не нужна */
+
+/* ===== v268 (Роман, просмотр 17.12, п. 3–6): одна высота плиток и строк (56), одна плашка значка (36, акцент), серые подсказки ===== */
+/* п. 3: строки-действия («Удалить страну», «Удалить город») — как строки Настроек: 56 и плашка 36 */
+.prof-row { min-height: 56px; gap: 12px; }
+.prof-row .lead.chip.chip { width: 36px; height: 36px; margin: 0; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
+.prof-row .lead.chip svg { width: 22px; height: 22px; }
+.prof-row .lead.chip svg path, .prof-row .lead.chip svg circle[fill="none"] { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.prof-row.danger .lead.chip.chip { background: var(--danger-bg); color: var(--danger); }
+/* п. 3 + 5: форма страны («Был | Хочу», город, «Когда», «Добавить») — все плитки 56, значки в плашке 36 акцентом */
+.pg-new-form .seg { padding: 3px; }
+.pg-new-form .seg button { height: 50px; font-size: 16px; }
+.pg-new-form .wc-search { height: 56px; padding: 0 14px; gap: 12px; border-radius: var(--r-card); background: var(--night-2); }
+.pg-new-form .wc-search .ico { position: static; width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-ink); flex: none; }
+.pg-new-form .wc-search .ico svg { width: 20px; height: 20px; }
+.pg-new-form .trip-city { min-height: 56px; margin-bottom: 10px; }
+.pg-new-form .trip-city .main { padding: 6px 0; }
+.pg-new-form .trip-city .kind.plain { width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); }
+.pg-new-form .trip-city .lead { width: 36px; }
+.when-field { min-height: 56px; padding: 0 14px; gap: 12px; border-radius: var(--r-card); }
+.when-field .wf-i { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-ink); flex: none; }
+.pg-new .btn.pg-new-go { height: 56px; border-radius: var(--r-card); }
+/* п. 6: «Выбрать год и месяц» — белым, как остальной текст плиток */
+.when-field.empty .wf-v { color: var(--ink); font-weight: 500; }
+/* п. 4: «+ Город» и подсказки городов — серые плитки с белым текстом, не акцент */
+.sec .act, html[data-theme=light] .sec .act { background: var(--night-3); color: var(--ink); }
+.sec .act:active { background: var(--night-4); opacity: 1; }
+.chips.pop-chips button, html[data-theme=light] .chips.pop-chips button { background: var(--night-3); color: var(--ink); font-weight: 500; box-shadow: none; min-height: 40px; }
+.chips.pop-chips button .pl, .chips.pop-chips button .cap { color: var(--ink-3); }
+.chips.pop-chips button.on, html[data-theme=light] .chips.pop-chips button.on { background: var(--night-4); color: var(--ink); font-weight: 600; }
+.chips.pop-chips button.on .pl { color: var(--ink); }
+.chips.pop-chips button:active { background: var(--night-4); }
