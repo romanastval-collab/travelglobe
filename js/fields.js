@@ -252,7 +252,20 @@ void main(){
     vec3 fr=vec3(.918,.945,.98);
     col=mix(col,fr,im*uIg.y*.45); col=mix(col,fr,iline*uIg.x);
   }
-  col=mix(col,col+.08,sm); col=mix(col,vec3(1.),(1.-smoothstep(0.,1.1,abs(f.sel-.5)/fs))*.85*step(.02,f.sel));
+  col=mix(col,col+.08,sm); col=mix(col,vec3(1.),(1.-smoothstep(0.,1.1,abs(f.sel-.5)/fs))*.85*step(.02,f.sel)*(1.-uDim));
+  // Б3-3 (v273, Роман 17.12: «соседние страны вокруг и океаны гаснут, чтобы видно отчётливо было только нашу страну»): uDim 0…1.
+  // Открытая страна (f.sel): своя — как есть; чужая — суша ×1,3 холодный лифт (≈#5C5E66), рельеф остаётся. Соседи: обесцвечивание 40 %,
+  // затем к ночи #040508 до 30 %; океан и озёра — к ночи до 50 %. Граница открытой — вектором поверх (globe.render: иней 1,5 pt + подложка)
+  if(uDim>.001){
+    vec3 night=vec3(.0157,.0196,.0314);
+    float lum=dot(col,vec3(.299,.587,.114));
+    vec3 dl=mix(night,mix(col,vec3(lum),.4),.3);
+    vec3 dw=mix(col,night,.5);
+    vec3 dimmed=mix(dw,dl,lm*(1.-km));
+    vec3 lift=min(col*vec3(1.26,1.29,1.37),vec3(.92));
+    vec3 keepC=mix(col,lift,(1.-om)*lm);
+    col=mix(col,mix(dimmed,keepC,sm),uDim);
+  }
   // pO (V51): ночь — терминатор внизу справа (по виду, не по времени), огни городов; только на общем виде (uNt по k)
   if(uNt>.001){
     float al=ql.y*.72-ql.x*.69;

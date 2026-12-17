@@ -441,6 +441,7 @@ export class Globe {
     this.plans = 0;                   // 0 — свои страны и города, 1 — «Хочу» (вкладка «Планы»); между ними — кроссфейд
     this._plansTo = 0; this._plansAnim = null;
     this.interacting = false;
+    this.focus = null; this.dim = 0;  // Б3-3 (v273): открытая страна и сила гашения соседей (0…1) — шейдер uDim, подписи geo10, пины
     this.curv = 1;                    // Б3-2 (v273): кривизна 1 — шар, 0 — плоская карта (азимутальная равнопромежуточная вокруг центра камеры); между — разворот
     this.dirty = true;
     this.stars = [];
@@ -602,8 +603,8 @@ export class Globe {
     let px, py, pz, qx, qy, qz;
     { const X = xyz[3 * (n - 1)], Y = xyz[3 * (n - 1) + 1], Z = xyz[3 * (n - 1) + 2], W = X * c0 + Y * s0;
       px = Y * c0 - X * s0; py = cp * Z - sp * W; pz = sp * Z + cp * W; }
-    for (let i = 0; i < n; i++) {
-      const X = xyz[3 * i], Y = xyz[3 * i + 1], Z = xyz[3 * i + 2], W = X * c0 + Y * s0;
+    const step = (X, Y, Z) => {
+      const W = X * c0 + Y * s0;
       qx = Y * c0 - X * s0; qy = cp * Z - sp * W; qz = sp * Z + cp * W;
       const pin = pz >= hz, qin = qz >= hz;
       if (pin !== qin) {
@@ -614,6 +615,21 @@ export class Globe {
       }
       if (qin) { if (cv) { const f = this.warpF(qz); if (f === f) { out[o++] = qx * f; out[o++] = qy * f; out[o++] = 0; } } else { out[o++] = qx; out[o++] = qy; out[o++] = 0; } }
       px = qx; py = qy; pz = qz;
+    };
+    // Б3-3: длинное прямое ребро (граница по параллели: Канада—США 49°, Алжир) на экране — не хорда, а линия по lon/lat, как растр полей:
+    // ребро длиннее 0,5° и 6 px делится на куски ≤ 0,5° (запас буфера — ниже, по числу кусков)
+    const fl = r.flat, DEN = fl && R > 60 ? 0.0087 : 0, mxE = DEN ? 6 / R : 0;
+    for (let i = 0; i < n; i++) {
+      const X = xyz[3 * i], Y = xyz[3 * i + 1], Z = xyz[3 * i + 2];
+      if (DEN) {
+        const j = i ? i - 1 : n - 1, ch = Math.abs(X - xyz[3 * j]) + Math.abs(Y - xyz[3 * j + 1]) + Math.abs(Z - xyz[3 * j + 2]);
+        if (ch > DEN && ch > mxE) {
+          const m = Math.min(48, Math.ceil(ch / DEN)), lo0 = fl[2 * j], la0 = fl[2 * j + 1], dlo = fl[2 * i] - lo0, dla = fl[2 * i + 1] - la0;
+          if (Math.abs(dlo) < 90 && o + m * 6 + 12 > out.length) { const nb = new Float64Array(out.length * 2 + m * 6); nb.set(out); out = this._out = nb; }
+          if (Math.abs(dlo) < 90) for (let q = 1; q < m; q++) { const v = toVec(lo0 + dlo * q / m, la0 + dla * q / m); step(v[0], v[1], v[2]); }
+        }
+      }
+      step(X, Y, Z);
     }
     const m = o / 3;
     if (m < 3) return;
@@ -1244,6 +1260,19 @@ export class Globe {
       this._dryMs = performance.now() - t0;
       T0('rivers', () => this.riverLayer(ctx, G));
     }
+    // Б3-3: граница открытой страны при гашении — вектором поверх шейдера: иней #EAF1FA 90 % 1,5 pt на тёмной подложке 0,5 pt
+    // (в «Инее» — #4D5C85); контур кэшируется по виду, во время разворота строится каждый кадр (одна страна)
+    if (this._FG && this.focus && this.dim > 0.004 && !FL) T0('focus', () => {
+      const src = this._srcCur || this.hi || this.lo, rings = src && src.get(this.focus);
+      if (rings && rings.length) {
+        const fb = this._fob || (this._fob = {}), key = [this.focus, this.lon0, this.lat0, R, cx, cy, this.curv, rings.length, rings[0].n].join('|');
+        if (fb.key !== key) { const P = new Path2D(); for (const r of rings) { const v = this.view(r.c[0], r.c[1], r.c[2]); if (v[2] < -r.sinRad || R * r.sinRad < 0.35) continue; this.ringPath(P, r, R, cx, cy); } fb.key = key; fb.P = P; }
+        ctx.save(); ctx.globalAlpha = this.dim; ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(4,5,8,0.85)'; ctx.lineWidth = 2.5; ctx.stroke(fb.P);
+        ctx.strokeStyle = G.scheme.frost ? '#4D5C85' : 'rgba(234,241,250,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(fb.P);
+        ctx.restore();
+      }
+    });
     if (this.drawArcs) T0('arcs', () => this.drawArcs(ctx));   // v52: маршруты «Планов» — под пинами и каплями
     if (!(window.__bskip && window.__bskip.has('pins'))) T0('pins', () => this.drawPins(ctx));   // v243: опыт ?skip=pins
     if (this.drawOver) T0('over', () => this.drawOver(ctx));   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
@@ -1321,7 +1350,9 @@ export class Globe {
     const pi = this.pinIntro;
     if (pi && pi.tail && now0() - pi.tail.t0 > pi.tail.dur) this.pinIntro = null;
     const introP = (pin) => this.pinIntro && pin.lon != null ? this.introProg(pin) : 1;
-    const pinFade = (pin) => (ig && (ig.ids ? ig.ids.has(pin.country) : pin.country === ig.id) ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1) * (pin.lon != null ? waveA(pin) : 1) * introAlpha(introP(pin)) * (pdHit([pin]) ? introAlpha(pdP) : 1);
+    // Б3-3: при открытой стране (focus, dim) пины чужих стран — 0,3 (кластер с её городом — как свой)
+    const dimPin = (pin) => this.focus && this.dim > 0 && !(pin.country === this.focus || pin.kind === 'place' || (pin.kind === 'cluster' && (pin.members || []).some(m => m.country === this.focus))) ? 1 - 0.7 * this.dim : 1;
+    const pinFade = (pin) => (ig && (ig.ids ? ig.ids.has(pin.country) : pin.country === ig.id) ? Math.max(0, Math.min(1, (igP - 0.45) / 0.4)) : 1) * (pin.lon != null ? waveA(pin) : 1) * introAlpha(introP(pin)) * (pdHit([pin]) ? introAlpha(pdP) : 1) * dimPin(pin);
     // масштаб и «приземление» пина (только на заставке): 0,6 → 1 с лёгким перелётом; капля ещё и опускается на место на 5 px
     // glob-anim: новый город «приземляется» — тот же масштаб с перелётом, что на заставке, капля падает на 10 px, от точки расходится одно кольцо
     const pd = this.pinDrop, pdP = pd ? Math.min(1, (now0() - pd.t0) / pd.dur) : 1;

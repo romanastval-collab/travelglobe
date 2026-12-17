@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '279';
+const VERSION = '280';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -287,7 +287,7 @@ async function boot() {
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой
   addEventListener('world-error', (e) => toast(e.detail, 6000));
 
-  window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, get pathRoutes() { return pathRoutes; }, sheet };
+  window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet };
   window.worldUp?.();   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
   try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
@@ -2194,9 +2194,12 @@ function marksEnd(ctx) {
 function availHalf() { const l = globeLayout(sheet.snaps.mid); return Math.min(innerWidth, l.avail) * 0.36; }
 // v256 (Роман: «сначала к стране, а потом плавно страну показывать вверху»): поворот к стране так, чтобы она встала в просвет над
 // шторкой (центр полосы над snaps.mid), а не в центр экрана, который накроет окно «Добавить». false — контура нет
+// Б3-1: контуры страны для подбора вида — как их рисует geo10: для 16 стран из extra (Антарктида целиком, Гибралтар, Ватикан, Свальбард…)
+// контуры оттуда (в hi у Антарктиды только острова — камера попадала на полуостров), у остальных — hi/lo
+function countryRings(id) { const d = globe.detail, ex = d && d.extra && d.extra.get(id); return (ex && ex.length ? ex : (globe.hi || globe.lo).get(id)) || []; }
 function flyToCountry(id, dur, ease) {
   const c = store.country(id) || store.byId.get(id);
-  const rings = (globe.hi || globe.lo).get(id) || [];
+  const rings = countryRings(id);
   const pts = c && c.cities ? c.cities : [];
   const fit = globe.fitFor(rings, pts);
   if (!fit) return;
@@ -3026,6 +3029,7 @@ function openCountrySheet(id) {
   const dur = 380;
   if (sheet.snap === 'peek') snapTo('mid'); else tweenLayout(dur);   // v266: раскладка «страна открыта» (просвет без шапки) — плавно
   const wasFlat = globe.curv < 1;
+  globe.focus = id;   // Б3-3: гашение соседей — вокруг этой страны (сила — globe.dim)
   if (!flyToBand(id, dur)) return;
   // Б3-2 (v273, Роман 17.12: «страна уезжает плавно в просвет, и из страны глобуса красиво и плавно разворачивается в страну карты»):
   // разворот шар → карта стартует через 200 мс после начала подъёма (решение оркестратора: внахлёст), 520 мс кривой .22,.9,.3,1,
@@ -3069,7 +3073,7 @@ function curvStep(t) {
     const D = CURV[w]; if (!D) continue;
     const p = Math.max(0, Math.min(1, (t - D.t0) / D.dur)), e = eUI(p), v = D.from + (D.to - D.from) * e;
     if (w === 'dim') globe.dim = v; else globe.arcA = v;
-    if (p >= 1) CURV[w] = null;
+    if (p >= 1) { CURV[w] = null; if (w === 'dim' && D.to === 0) globe.focus = null; }
     globe.dirty = true;
   }
 }
@@ -3098,7 +3102,7 @@ function bandFit(rings, pts, fit, l, curv = 1) {
 }
 function flyToBand(id, dur) {
   const c = store.country(id) || store.byId.get(id);
-  const rings = (globe.hi || globe.lo).get(id) || [], pts = c && c.cities ? c.cities : [];
+  const rings = countryRings(id), pts = c && c.cities ? c.cities : [];
   const fit = globe.fitFor(rings, pts); if (!fit) return false;
   const l = globeLayout(sheet.snaps[sheet.snap === 'peek' ? 'mid' : sheet.snap]);
   // Б3-2: цель — плоская карта (curv 0); на шаре летим к её центру тем k, что даёт ту же рамку на сфере (kS), разворот ведёт kS → k.
