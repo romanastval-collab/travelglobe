@@ -464,7 +464,7 @@ export class Fields {
     if (!this.wk) return slow();
     const id = ++this.wkId, parts = make();
     return new Promise((res, rej) => { this.wkQ.set(id, { res, rej }); this.wk.postMessage({ id, strip: STRIP, parts }, parts.map(p => p.buf)); })
-      .catch(e => { console.warn('fields worker →', e && e.message); return slow(); });
+      .catch(e => { console.warn('fields worker →', e && e.message); this.lastErr = 'worker ' + (e && e.message || e); return slow(); });
   }
   // v238: картинка → полосы по STRIP строк (вырезка из готового ImageBitmap, без повторного декодирования); целиком — если вырезать нельзя
   strips(im, w, h) {
@@ -614,7 +614,7 @@ export class Fields {
       if (room(this.slots, this.blocks, want, this.loading) <= 0) break;
       b = { key, loading: true, seen: now, slot: null, t0: 0 }; this.blocks.set(key, b); this.loading++; pending++;
       this.decode('t_' + key, key).then(ims => { this.loading--; b.loading = false; b.img = ims; this.place(b, want, g); g.dirty = true; })
-        .catch(e => { this.loading--; b.loading = false; b.bad = true; console.warn('fields l1', e); });
+        .catch(e => { this.loading--; b.loading = false; b.bad = true; this.lastErr = 'l1 ' + (e && e.message || e); console.warn('fields l1', e); });
     }
     // v238: предзагрузка соседей — когда видимые блоки на месте, по одному, только в свободный слот
     const stuck = (m) => { for (const b of m.values()) if (b.pre && b.img && b.slot == null) return true; return false; };
@@ -625,7 +625,7 @@ export class Fields {
       if (roomPre(this.slots, this.blocks, want, this.loading) <= 0) break;
       b = { key, loading: true, seen: now - 9000, slot: null, t0: 0, pre: true }; this.blocks.set(key, b); this.loading++;
       this.decode('t_' + key, key).then(ims => { this.loading--; b.loading = false; b.img = ims; if (this.lastG) { this.place(b, want, this.lastG); this.lastG.dirty = true; } })
-        .catch(e => { this.loading--; b.loading = false; b.bad = true; console.warn('fields l1', e); });
+        .catch(e => { this.loading--; b.loading = false; b.bad = true; this.lastErr = 'l1 ' + (e && e.message || e); console.warn('fields l1', e); });
       break;
     }
     // уровень 2: файл .bin — до 5 блоков, каждый раскодируется отдельно (2048²) прямо в свой слот
@@ -639,7 +639,7 @@ export class Fields {
       const [fn] = this.have2.get(key);
       b = { key, loading: true, seen: now, slot: null, t0: 0 }; this.blocks2.set(key, b); this.loading2++; pending2++;
       this.decode(fn, key).then(ims => { this.loading2--; b.loading = false; b.img = ims; this.place2(b, want2, g); g.dirty = true; })
-        .catch(e => { this.loading2--; b.loading = false; b.bad = true; console.warn('fields l2', e); });
+        .catch(e => { this.loading2--; b.loading = false; b.bad = true; this.lastErr = 'l2 ' + (e && e.message || e); console.warn('fields l2', e); });
     }
     if (!pending2 && this.loading2 < 1 && g.k >= 12 && !stuck(this.blocks2)) for (const key of [...pre2.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0])) {
       let b = this.blocks2.get(key);
@@ -649,7 +649,7 @@ export class Fields {
       const [fn] = this.have2.get(key);
       b = { key, loading: true, seen: now - 9000, slot: null, t0: 0, pre: true }; this.blocks2.set(key, b); this.loading2++;
       this.decode(fn, key).then(ims => { this.loading2--; b.loading = false; b.img = ims; if (this.lastG) { this.place2(b, want2, this.lastG); this.lastG.dirty = true; } })
-        .catch(e => { this.loading2--; b.loading = false; b.bad = true; console.warn('fields l2', e); });
+        .catch(e => { this.loading2--; b.loading = false; b.bad = true; this.lastErr = 'l2 ' + (e && e.message || e); console.warn('fields l2', e); });
       break;
     }
   }
