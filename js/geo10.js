@@ -781,7 +781,19 @@ export class Detail {
       if (!(cc && (cc.vk === vk || busy)) && mayFit()) { const _t = performance.now(); cc = c._lp = this.fitCountry(ctx, g, c, x, y, steps, mine, vk); if (g._pf) g._pf['l.fit'] = (g._pf['l.fit'] || 0) + performance.now() - _t; }
       if (!cc || !cc.vars || !cc.vars.length) continue;
       let b = null, xx = x, yy = y, fs = 0, ls = 0;
+      // v250 (Роман: «при вращении названия начинают перемещаться»): подпись липнет к прежнему месту — если оно ещё внутри суши
+      // (есть среди мест расчёта, допуск 8 px) и свободно, берём его, а не «лучшее» по близости к точке NE
+      const L0p = g._labRest && g._labRest.get(c.id);
+      if (L0p && busy) { xx = x + L0p.dx; yy = y + L0p.dy; b = [x + L0p.b[0], y + L0p.b[1], x + L0p.b[2], y + L0p.b[3]]; if (b[0] < -40 || b[2] > g.w + 40 || b[1] < -40 || b[3] > g.h) b = null; else { fs = -1; ls = L0p.ls; } }   // v250: в жесте — всегда прежнее место, без перебора
+      if (L0p && !busy) for (const V of cc.vars) {
+        if (b) break;
+        const o = V.offs.find(o => Math.abs(o[0] - L0p.dx) + Math.abs(o[1] - L0p.dy) <= 8); if (!o) continue;
+        const tw = V.tw, q = [x + o[0] - tw / 2 - 3, y + o[1] - V.step[0] * 0.62, x + o[0] + tw / 2 + 3, y + o[1] + V.step[0] * 0.62];
+        if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96 || (mine ? hitM(q) : hit(q))) continue;
+        b = q; xx = x + o[0]; yy = y + o[1]; [fs, ls] = V.step;
+      }
       for (const V of cc.vars) {
+        if (b) break;
         const tw = V.tw;
         for (const [dx, dy] of V.offs) {
           const q = [x + dx - tw / 2 - 3, y + dy - V.step[0] * 0.62, x + dx + tw / 2 + 3, y + dy + V.step[0] * 0.62];
@@ -795,7 +807,7 @@ export class Detail {
       // в жесте — только подписи последнего покоя (новые не появляются), каждая на прежнем месте, если новое не нашлось
       const L0 = g._labRest && g._labRest.get(c.id);
       if (busy && g._labRest && !L0) continue;
-      let font = null;
+      let font = fs === -1 && L0p ? L0p.font : null;
       if (!b && busy && L0) { xx = x + L0.dx; yy = y + L0.dy; b = [x + L0.b[0], y + L0.b[1], x + L0.b[2], y + L0.b[3]]; font = L0.font; ls = L0.ls; if (b[0] < -40 || b[2] > g.w + 40) b = null; }
       if (!b) continue;
       ff(ctx, font || `${mine ? 700 : 500} ${fs}px ${UIF}`, ls + 'px');
@@ -914,7 +926,10 @@ export class Detail {
       const under = hit(dot); if (under && !big) continue;
       const gx = under ? 15 + P : dr + 3;   // pD: поля P — иначе подпись у своей капли всегда «задевала» её
       const opts = [[x + gx, y - hgt, x + gx + 2 + tw, y + hgt, x + gx + 1, 'left'], [x - gx - 2 - tw, y - hgt, x - gx, y + hgt, x - gx - 1, 'right'], [x - tw / 2 - 1, y + dr + 1, x + tw / 2 + 1, y + dr + 2 * hgt + 1, x, 'center', y + dr + hgt + 1]];
-      const o = opts.find(o => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o)); if (!o) continue;
+      // v250: сторона подписи липнет к прежней (p._side), меняется только если прежнее место занято или вышло за край
+      const okO = (o) => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o);
+      const o = (p._side != null && opts[p._side] && okO(opts[p._side])) ? opts[p._side] : opts.find(okO); if (!o) continue;
+      p._side = opts.indexOf(o);
       boxes.push(dot, o); n++; if (p.cap) placedCaps.push([x, y]); this._placed.add(p.name);
       // pE: чья территория под городом (контуры 1:50m, один раз на город) — на своей стране подписи белые, на чужой #8A93A8
       if (pc) p.cid = g.terrAt(p.lon, p.lat);

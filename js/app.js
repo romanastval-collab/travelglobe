@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '249';
+const VERSION = '250';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2002,7 +2002,7 @@ function flyTo(lon, lat, k, dur, ease, soft) {
   const prev = anim;
   anim = {
     // «уменьшение движения»: камера переходит сразу, без полёта
-    t0: Math.max(performance.now(), PG.holdCam || 0), dur: rm() ? 1 : dur || (bump > 0.05 ? Math.min(1600, 700 + far * 250 + 250 * Math.min(2.5, bump)) : Math.min(1100, 600 + far * 250)),
+    t0: Math.max(performance.now(), PG.holdCam || 0), dur: dur || (bump > 0.05 ? Math.min(1600, 700 + far * 250 + 250 * Math.min(2.5, bump)) : Math.min(1100, 600 + far * 250)),
     lon: [globe.lon0], dlon, lat: [globe.lat0, clampLat(lat)], k: [globe.k, k], bump: bump > 0.05 ? bump : 0, km: kMid, ease: ease || null,
     zin: !(bump > 0.05) && k > globe.k * 1.5,
   };
@@ -2012,7 +2012,7 @@ function flyTo(lon, lat, k, dur, ease, soft) {
     const rev = !!(prev && prev.pg && prev.pg.ph === PGF.in), now = performance.now();
     anim.pg = { ph: PGF.out, c0: [gOff.cx, gOff.cy], c1: () => { const l = globeLayout(sheet.y); return [l.cx, l.cy]; } }; pgPath(anim.pg, lon, lat, k, false); anim.bump = 0;
     if (rev) anim.t0 = now;
-    if (!dur && !rm()) anim.dur = rev ? pgRevDur(prev, now) : PG_BACK;
+    if (!dur) anim.dur = rev ? pgRevDur(prev, now) : PG_BACK;   // v250: и при «уменьшении движения»
   }
 }
 // v221: путь камеры полёта «шар ↔ карта»: по большому кругу (прямо в страну, без «пролёта» соседей); поворот больше 90° — лёгкое
@@ -2862,11 +2862,10 @@ function select(id, city = null) {
   renderSheet();
   if (id) {   // v209: страница едет поверх — шторка и прокрутка списка под ней не меняются
     // v211 (Роман): открыли из списка — полёт виден целиком, страница въезжает следом (renderPages, PG_FLY). v213: 1050 мс, мягкое торможение
-    const dur = fresh && !rm() ? (city ? PG_FLY : PG_FLY_MAP) : undefined, ease = dur ? eFly : undefined;
+    const dur = fresh ? (city ? PG_FLY : PG_FLY_MAP) : undefined, ease = dur ? eFly : undefined;   // v250 (Роман): поворот к стране виден всегда, «уменьшение движения» глобус не касается
     if (city) { const x = store.city(id, city); if (x) flyToCity(x, dur, ease); }
     else if (dur) pgFlyIn(store.country(id), dur);   // v219: шар летит и сам становится картой страницы (pgFlyIn)
     // v222: «уменьшение движения» — страница проявляется кроссфейдом (~180 мс), шар встаёт к стране уже под ней, без видимого скачка
-    else if (changed && fresh && rm() && !city) setTimeout(() => { if (ui.selected === id) flyToCountry(id); }, 200);
     else if (changed) flyToCountry(id, dur, ease);
   }
 }
@@ -5078,7 +5077,7 @@ function renderPages() {
   const fin = () => { if (PG.seq !== seq) return; PG.anim = 0; B.remove('pg-anim', 'pg-fly'); pgCover(); };
   if (add.length) {   // вглубь: страница въезжает справа, нижний уровень сдвигается на 28 % и темнеет
     const under = PG.stack.length - 1;
-    const fly = under < 0 && !rm(), dur = fly ? PG_IN : PG_DUR, flyMap = fly && add.length === 1 && add[0].kind === 'country';
+    const fly = under < 0, dur = fly ? PG_IN : PG_DUR, flyMap = fly && add.length === 1 && add[0].kind === 'country';
     PG.defer = flyMap;   // v222: снимок Земли для карты — не в кадре тапа (pgMap)
     try { for (const w of add) PG.stack.push(pgMake(w)); } finally { PG.defer = false; }
     const n = PG.stack.length, top = PG.stack[n - 1];
