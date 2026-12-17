@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '252';
+const VERSION = '253';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2860,7 +2860,7 @@ function select(id, city = null, opts = {}) {
   if (!id) ui.pathBack = null;
   // v251 (Роман: «тап по стране просто открывает страну, а хочу плавное вращение к ней»): по тапу на шаре — сначала шар
   // поворачивается к стране крупно и по центру (PRE_SPIN), и только потом летит в карту страницы (pgFlyIn); из списка — как раньше
-  const spin = !!(opts.spin && fresh && !city && !rm());
+  const spin = !!(fresh && !city && !ui.pathBack);   // v253 (Роман: «при выборе страны шар сначала плавно поворачивается — не сделано»): для любого первого выбора страны — с шара и из списка, и при «уменьшении движения»
   PG.moT = spin ? PG_FLY_MAP + PRE_SPIN : 0;
   syncGlobe();
   renderSheet();
@@ -5056,7 +5056,7 @@ function renderPages() {
     const x = ui.cityView && store.city(c.id, ui.cityView);
     if (x) want.push({ kind: 'city', id: c.id, city: x.name, key: `y|${c.id}|${x.name}` });
   }
-  const tabChg = PG.tab !== ui.tab, instant = tabChg || rm() || introRunning; PG.tab = ui.tab;
+  const tabChg = PG.tab !== ui.tab, instant = tabChg || (rm() && !PG.moT) || introRunning; PG.tab = ui.tab;   // v253: полёт к стране — страница ждёт его и при «уменьшении движения»
   const old = PG.stack; let i = 0;
   while (i < want.length && i < old.length && old[i].key === want[i].key) i++;
   for (let k = 0; k < i; k++) pgFill(old[k]);
@@ -5067,7 +5067,7 @@ function renderPages() {
   const W = innerWidth, B = document.body.classList;
   if (instant || (gone.length && add.length)) {   // другая страна, переименование города, смена вкладки — без движения
     // v222 (Aladicf): «уменьшение движения» — не мгновенная смена, а кроссфейд ~180 мс (без полёта и сдвигов)
-    const xf = rm() && !tabChg && !introRunning && !(gone.length && add.length);
+    const xf = rm() && !PG.moT && !tabChg && !introRunning && !(gone.length && add.length);   // v253
     gone.forEach(e => {
       if (!xf) { pgDispose(e); return; }
       e.el.style.pointerEvents = 'none'; e.el.inert = true; e.el.classList.add('pg-xout'); setTimeout(() => pgDispose(e), 260);
