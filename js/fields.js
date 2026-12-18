@@ -347,6 +347,7 @@ export class Fields {
     { const m = /[?&]lt=([\d.,]+)/.exec(location.search); const v = m ? m[1].split(',').map(Number) : []; this.ltP = [v[0] || 1.0, v[1] || 1.4, v[2] ?? 0.45, v[3] ?? 0.7]; }   // v249: огни заметнее (Роман: «стали совсем незаметными»)   // v247: ?lt=степень,усиление,днём,сквозь-свои   // v246: огни городов — пока только по ?lights=1 (источник lights16 подтверждает Codex)
     this.jobs = []; this.step = 1;   // v238: очередь записи в GPU; ступень разрешения буфера (1 или 0,75), одна на сеанс
     try { const st = +sessionStorage.getItem('world-gstep'); if (st > 0.4 && st < 1) this.step = st; } catch { }
+    try { performance.mark('w-fields0'); } catch { }
     this.init();
   }
   // v28x (план глобуса п. 3): всё, что живёт в GPU (программы, текстуры, высоты hl6/ice6, основа), заводится здесь — и при первом заходе,
@@ -390,6 +391,10 @@ export class Fields {
       // 2048×1024 и строит мипмапы; главный поток не трогает пиксели (без огней: LIGHTS = false, третьей полосы нет)
       // рельеф 4 (В8): маска ледников и шельфовых льдов (Natural Earth 10m) — серый img/ice6.webp 2048×1024, грузится рядом с высотами
       // и при запекании (FS_H) ложится в A текстуры высот; не загрузилась — A = 0 и лёд Гренландии/Антарктиды по id (uIce), как раньше
+      // v298 (Роман 18.12: «бесит контурный шар»): высоты (4,9 МБ) и лёд качаются и раскодируются ПОСЛЕ раскодирования основы —
+      // раньше они шли одновременно и занимали Worker: основа (заливка, берега, отмывка суши) была готова на 1–2 с позже, а заставка
+      // её ждёт. Рельеф высот потом проявляется за 400 мс (hlT0), как и раньше
+      const hlGo = () => {
       const iceP = fetch('img/ice6.webp').then(r => { if (!r.ok) throw new Error('ice'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 2048, h: 1024 }])).then(([parts]) => parts).catch(e => { console.warn('ice6', e && e.message); return null; });
       fetch('img/hl6.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => Promise.all([parts, iceP])).then(([parts, ice]) => {   // v240: раскодирование — в Worker
         if (ice) this.addJob({ type: 'ice', parts: ice, i: 0, y: 0 });   // очередь по порядку: маска записана раньше запекания высот
@@ -409,9 +414,10 @@ export class Fields {
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          this.tHL = t; this.hlT0 = performance.now(); for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
+          this.tHL = t; this.hlT0 = performance.now(); try { performance.mark('w-hl'); } catch { } for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
         } });
       }).catch(e => console.warn('fields hl', e));
+      };
       // pO: подробный рельеф мест (img/pk/<id>.webp: сверху отмывка, снизу высота); в GPU — одно место (1024×2048, мипмапы)
       // места: [id, lon, lat, полуширина°, hmax м] — из pOw/pk/bake.py (Copernicus GLO-30 через V51 engine/peaks)
       this.peaks = [["alps", 7.72, 45.98, 0.64, 4600.0], ["himalaya", 86.925, 27.99, 0.64, 8800.0], ["andes", -70.01, -32.65, 0.64, 7000.0]].map(([id, lon, lat, half, hmax]) => ({ id, lon, lat, half, hmax })); this.pkP = null;
@@ -424,10 +430,13 @@ export class Fields {
         this.pk = bj.pk || {};
         // pN: основа — две половины 2048² (RB без потерь + G с потерями), сливаются проходом прямо в текстуру 4096×2048
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        try { performance.mark('w-fj'); } catch { }
         Promise.all([0, 1].map(i => this.decode('base', 'b' + i))).then(ims => {
+          try { performance.mark('w-fd'); } catch { }
+          hlGo();
           let left = 2; const g0 = this.gen;
           ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi, () => {
-            if (--left) return; this.baseGen = [g0, g0]; this.ready = true; this._readyRes && this._readyRes(); for (const g of this.wait) g.dirty = true; this.wait.clear();
+            if (--left) return; this.baseGen = [g0, g0]; this.ready = true; try { performance.mark('w-fields'); } catch { } this._readyRes && this._readyRes(); for (const g of this.wait) g.dirty = true; this.wait.clear();
             setTimeout(() => this.alloc(1), 1500);   // v241: атлас уровня 1 (64 МБ) заводится заранее в покое, а не в кадре первого щипка
           }));
         }).catch((e) => { console.warn('fields base', e); this.ok = false; });
@@ -519,7 +528,7 @@ export class Fields {
   // Держим только сжатые байты файла; картинки раскодируются по одной (2048², ≈16 МБ) и отпускаются сразу после записи в атлас
   bin(fn) {
     let p = this.bins.get(fn);
-    if (!p) { p = fetch(BASE + fn + '.webp').then(r => { if (!r.ok) throw new Error('fields ' + fn); return r.arrayBuffer(); }); this.bins.set(fn, p); p.catch(() => this.bins.delete(fn)); }
+    if (!p) { p = fetch(BASE + fn + '.webp').then(r => { if (!r.ok) throw new Error('fields ' + fn); return r.arrayBuffer(); }); if (fn === 'base') p.then(() => { try { performance.mark('w-fb'); } catch { } }, () => { }); this.bins.set(fn, p); p.catch(() => this.bins.delete(fn)); }
     return p;
   }
   pic(blob) {
@@ -568,8 +577,10 @@ export class Fields {
   // v238: очередь записи в GPU — по полосе за шаг; в жесте ≤ ~2,5 мс процессорного времени на кадр (минимум одна полоса), в покое больше
   pump(g) {
     if (!this.jobs.length) return;
-    const t0 = performance.now(), lim = g && (g.moving || g.interacting) ? 2.5 : 8; let n = 0;
-    while (this.jobs.length && n < 8 && (n === 0 || performance.now() - t0 < lim)) {
+    // v298 (Роман 18.12: «бесит контурный шар»): пока основа не готова (запуск, заставка ждёт поля и стоит), шаг — до 30 мс и 32 полос:
+    // основа ложится за 1–2 кадра, а не за 4–8
+    const boot = !this.ready && !(g && (g.moving || g.interacting)), t0 = performance.now(), lim = g && (g.moving || g.interacting) ? 2.5 : boot ? 30 : 8, nMax = boot ? 32 : 8; let n = 0;
+    while (this.jobs.length && n < nMax && (n === 0 || performance.now() - t0 < lim)) {
       const j = this.jobs[0]; this.strip(j); n++;
       if (j.i >= j.parts.length) { this.jobs.shift(); if (j.done) j.done(); }
     }
