@@ -348,7 +348,8 @@ const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(pre
 // v29x (план глобуса п. 9): ореол по свету. Направление света — как в шейдере полей (sun: ql.y·.72 − ql.x·.69, вверх-влево),
 // в координатах холста (y вниз) — угол atan2(−.72, −.69). Сам ореол — двухцентровой радиальный градиент (Globe.litHalo); закон m(θ)
 // для тонких линий (кромка лимба, линия края шара): m = .3 + .9·((1 + cos θ)/2)^1,5 — свет 1,2, терминатор .62, ночь .3; делится на HALO_HI
-const STAR_PAR = 0.025;   // v29x (план глобуса п. 13): дальние звёзды — 2,5 % от сдвига пальца
+// v29x (Роман 18.12: «Звёзды B»): наоборот v296 — ближние крупные (70) сдвигаются сильнее, 4 % от сдвига пальца; дальние мелкие (40) — 1,5 %
+const STAR_NEAR = 0.04, STAR_PAR = 0.015;
 const HALO_HI = 1.2, HALO_A = Math.atan2(-0.72, -0.69);
 const haloM = (c) => 0.3 + 0.9 * Math.pow((1 + c) / 2, 1.5);
 // конусный градиент силы по свету: a · m(θ)/HALO_HI цветом col
@@ -511,18 +512,20 @@ export class Globe {
     let s = 7;
     const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 70; i++) this.stars.push([rnd(), rnd(), rnd() * 1.2 + 0.4, 0.25 + rnd() * 0.5]);
-    // v29x (план глобуса п. 13): второй, дальний слой звёзд — мельче и тусклее; сдвигается на 2,5 % от движения пальца (starNudge)
-    this.farStars = []; this._sOff = [0, 0];
+    // v29x (план глобуса п. 13): второй, дальний слой звёзд — мельче и тусклее. «Звёзды B»: ближние сдвигаются на 4 %, дальние на 1,5 % (starNudge)
+    this.farStars = []; this._sOff = [0, 0]; this._sOffN = [0, 0];
     for (let i = 0; i < 40; i++) this.farStars.push([rnd(), rnd(), rnd() * 0.4 + 0.35, 0.12 + rnd() * 0.2]);
   }
   // v29x (план глобуса п. 13): дальние звёзды отвечают только на жест — app.js зовёт starNudge из поворота пальцем (rotateBy)
-  // и инерции после него; полёты, вращение заставки и щипок их не двигают. Сдвиг — 2,5 % от сдвига поверхности шара (в pt),
+  // и инерции после него; полёты, вращение заставки и щипок их не двигают. Сдвиг — 4 % (ближние) и 1,5 % (дальние) от сдвига поверхности шара (в pt),
   // в ту же сторону. «Уменьшить движение» и плоская карта — без сдвига
   starNudge(dx, dy) {
     if (this.mapMode || reducedMotion() || !Number.isFinite(dx + dy)) return;
     const W = this.w || 1, H = this.h || 1;
     this._sOff[0] = ((this._sOff[0] + Math.max(-60, Math.min(60, dx)) * STAR_PAR) % W + W) % W;
     this._sOff[1] = ((this._sOff[1] + Math.max(-60, Math.min(60, dy)) * STAR_PAR) % H + H) % H;
+    this._sOffN[0] = ((this._sOffN[0] + Math.max(-60, Math.min(60, dx)) * STAR_NEAR) % W + W) % W;
+    this._sOffN[1] = ((this._sOffN[1] + Math.max(-60, Math.min(60, dy)) * STAR_NEAR) % H + H) % H;
   }
   drawFarStars(ctx, R, cx, cy) {
     const nk = this.nightK == null ? null : this.nightK, sa = (TH.night.stars === false ? nk || 0 : 1) * (this.starK == null ? 1 : this.starK);
@@ -537,6 +540,15 @@ export class Globe {
         ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 7); n++;
       }
       if (n) { ctx.fillStyle = rgba(TH.night.starDim, (lo ? 0.3 : 0.17) * sa); ctx.fill(); }
+    }
+    // v29x («Звёзды B»): ближний слой (крупные, 70) — тоже вне кэша фона, со своим сдвигом _sOffN; отбор и яркость — как было в drawBack
+    const PSs = LIT && G.scheme.pass; let si = 0; const [nx, ny] = this._sOffN;
+    for (const [x, y, r, a] of this.stars) {
+      if (PSs && si++ % 2) continue;   // pI: на «Паспорте» звёзд вдвое меньше
+      const px = (x * W + nx) % W, py = (y * H + ny) % H;
+      if ((px - cx) * (px - cx) + (py - cy) * (py - cy) < R2) continue;
+      ctx.fillStyle = rgba(r > 0.9 ? TH.night.star : TH.night.starDim, (PSs ? 0.25 + 0.35 * Math.min(1, a) : Math.min(0.85, a * 1.1)) * sa);
+      ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
     }
   }
 
@@ -1048,7 +1060,7 @@ export class Globe {
       if (hk < 1) ctx.restore();
       // звёзды
       const PSs = LIT && G.scheme.pass && !this.textured; let si = 0;
-      for (const [x, y, r, a] of (this.flat || !sa ? [] : this.stars)) {   // v125: в светлой теме звёзд нет
+      for (const [x, y, r, a] of (this.flat || !sa || !this.textured ? [] : this.stars)) {   // v125: в светлой теме звёзд нет   // v29x («Звёзды B»): без фото-слоя ближние звёзды рисует drawFarStars (сдвиг в жесте)
         if (this.textured && Math.hypot(x * this.w - cx, y * this.h - cy) < R * 1.02) continue;
         if (PSs) { if (si++ % 2) continue; if (Math.hypot(x * this.w - cx, y * this.h - cy) < R + 40) continue; }   // pI: звёзд вдвое меньше, у края шара их нет
         ctx.fillStyle = rgba(r > 0.9 ? TH.night.star : TH.night.starDim, (PSs ? 0.25 + 0.35 * Math.min(1, a) : Math.min(0.85, a * 1.1)) * sa);
