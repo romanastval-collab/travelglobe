@@ -345,6 +345,18 @@ function homePin(ctx, x, y, s, shape) {
 // пин остриём в точку: капля или капля с флагом
 export function anchoredMark(ctx, x, y, s, shape, iso) { return shape === 'dropflag' ? dropFlag(ctx, x, y, s, iso) : placeDrop(ctx, x, y, s); }
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// v29x (план глобуса п. 9): ореол по свету. Направление света — как в шейдере полей (sun: ql.y·.72 − ql.x·.69, вверх-влево),
+// в координатах холста (y вниз) — угол atan2(−.72, −.69). Сам ореол — двухцентровой радиальный градиент (Globe.litHalo); закон m(θ)
+// для тонких линий (кромка лимба, линия края шара): m = .3 + .9·((1 + cos θ)/2)^1,5 — свет 1,2, терминатор .62, ночь .3; делится на HALO_HI
+const STAR_PAR = 0.025;   // v29x (план глобуса п. 13): дальние звёзды — 2,5 % от сдвига пальца
+const HALO_HI = 1.2, HALO_A = Math.atan2(-0.72, -0.69);
+const haloM = (c) => 0.3 + 0.9 * Math.pow((1 + c) / 2, 1.5);
+// конусный градиент силы по свету: a · m(θ)/HALO_HI цветом col
+function haloMask(c, cx, cy, a, col = '#000000') {
+  const g = c.createConicGradient(HALO_A, cx, cy);
+  for (let i = 0; i <= 24; i++) g.addColorStop(i / 24, rgba(col, a * haloM(Math.cos(i / 24 * 2 * Math.PI)) / HALO_HI));
+  return g;
+}
 // пин места — янтарная «капля» с тёмной точкой (макет «Места · А»); s — масштаб (1 = 28 pt высотой)
 // v48: метка страны «Хочу» во вкладке «Планы» — та же капля, голубая #5BC0DE (цвет планов), меньше места
 // кант капли не тоньше 1.4 px и на мелких каплях общего вида (крем на снегу держится только им)
@@ -499,6 +511,33 @@ export class Globe {
     let s = 7;
     const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 70; i++) this.stars.push([rnd(), rnd(), rnd() * 1.2 + 0.4, 0.25 + rnd() * 0.5]);
+    // v29x (план глобуса п. 13): второй, дальний слой звёзд — мельче и тусклее; сдвигается на 2,5 % от движения пальца (starNudge)
+    this.farStars = []; this._sOff = [0, 0];
+    for (let i = 0; i < 40; i++) this.farStars.push([rnd(), rnd(), rnd() * 0.4 + 0.35, 0.12 + rnd() * 0.2]);
+  }
+  // v29x (план глобуса п. 13): дальние звёзды отвечают только на жест — app.js зовёт starNudge из поворота пальцем (rotateBy)
+  // и инерции после него; полёты, вращение заставки и щипок их не двигают. Сдвиг — 2,5 % от сдвига поверхности шара (в pt),
+  // в ту же сторону. «Уменьшить движение» и плоская карта — без сдвига
+  starNudge(dx, dy) {
+    if (this.mapMode || reducedMotion() || !Number.isFinite(dx + dy)) return;
+    const W = this.w || 1, H = this.h || 1;
+    this._sOff[0] = ((this._sOff[0] + Math.max(-60, Math.min(60, dx)) * STAR_PAR) % W + W) % W;
+    this._sOff[1] = ((this._sOff[1] + Math.max(-60, Math.min(60, dy)) * STAR_PAR) % H + H) % H;
+  }
+  drawFarStars(ctx, R, cx, cy) {
+    const nk = this.nightK == null ? null : this.nightK, sa = (TH.night.stars === false ? nk || 0 : 1) * (this.starK == null ? 1 : this.starK);
+    if (this.flat || this.textured || !sa || !this.farStars) return;
+    const W = this.w, H = this.h, [ox, oy] = this._sOff, R2 = (R + 40) * (R + 40);
+    for (const [lo, hi] of [[0, 0.22], [0.22, 1]]) {
+      ctx.beginPath(); let n = 0;
+      for (const [x, y, r, a] of this.farStars) {
+        if (a < lo || a >= hi) continue;
+        const px = (x * W + ox) % W, py = (y * H + oy) % H;
+        if ((px - cx) * (px - cx) + (py - cy) * (py - cy) < R2) continue;   // у края шара и на нём звёзд нет (ореол, шар на холсте полей)
+        ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 7); n++;
+      }
+      if (n) { ctx.fillStyle = rgba(TH.night.starDim, (lo ? 0.3 : 0.17) * sa); ctx.fill(); }
+    }
   }
 
   get R() { return this.baseR * this.k; }
@@ -920,9 +959,22 @@ export class Globe {
     };
     // pI (ревьюер): атмосфера — внешнее свечение 28 pt от #7A6BFF · 0,45 у края до 0 (по всему кругу), линия края — в «ободке»
     void ring;
-    const g = ctx.createRadialGradient(cx, cy, R, cx, cy, R + 28);
-    for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba('#7A6BFF', al));
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R + 28, 0, 7); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
+    // v29x (план глобуса п. 9): ореол по свету — один двухцентровой радиальный градиент (стоимость та же, что у ровного кольца:
+    // одна заливка по кольцу, без промежуточных холстов). Свет — тот же, что в шейдере полей (сверху слева, экранный вектор
+    // (−0,69; −0,72)). Начальный круг градиента — внутри диска, касается края со стороны света (центр +7 pt к свету, радиус R − 7):
+    // там у края t = 0 — полная сила; к ночной стороне край дальше от начального круга — t растёт, ореол слабее. Конечный круг —
+    // центр +2 pt к свету, радиус R + 28. Расчёт (R 180): сила у края — свет 1 (0,54; было ровно 0,45), 45° — 0,84, терминатор
+    // (90°) — 0,55, 135° — 0,41, ночь — 0,35; ширина свечения 30 → 28 → 26 pt. Цвет тот же (#7A6BFF). Плюс тонкая светлая кромка
+    // лимба (линия 1,2 pt, #7A6BFF + 40 % белого) — по тому же закону (конусный градиент; нет его на iOS < 16,1 — кромки нет)
+    const lx = -0.69 / 0.9967, ly = -0.72 / 0.9967, s0 = 7, e0 = 2, RO = R + 28;
+    const g = ctx.createRadialGradient(cx + lx * s0, cy + ly * s0, Math.max(0, R - s0), cx + lx * e0, cy + ly * e0, RO);
+    for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba('#7A6BFF', al * HALO_HI));
+    ctx.save(); ctx.beginPath(); ctx.arc(cx + lx * e0, cy + ly * e0, RO, 0, 7); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd');
+    if (typeof ctx.createConicGradient === 'function') {
+      ctx.lineWidth = 1.2; ctx.strokeStyle = haloMask(ctx, cx, cy, 0.5, mix('#7A6BFF', '#FFFFFF', 0.4));
+      ctx.beginPath(); ctx.arc(cx, cy, R + 0.6, 0, 7); ctx.stroke();
+    }
+    ctx.restore();
   }
   // океан: мягкий блик-specular со стороны света — широкое пятно 0,62 R (8 %) и «горячая точка» 0,16 R (9 %), холодный #C8D4FF
   litOcean(ctx, R, cx, cy) {
@@ -1067,6 +1119,7 @@ export class Globe {
         }
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bc.cv, 0, 0); ctx.restore();
       } else this.drawBack(ctx, R, cx, cy);
+      this.drawFarStars(ctx, R, cx, cy);   // v29x (план глобуса п. 13): дальний слой — поверх кэша фона, вне кэша (сдвигается в жесте)
       if (useF || bgA < 1) ctx.restore();
     }
     // океан (в режиме «схема»; в фото-режимах под нами Земля на WebGL)
@@ -1397,7 +1450,13 @@ export class Globe {
     // ободок (Б3-2: при развороте тает вместе с фоном)
     if (this.decor && !T && !FL && bgA > 0 && !MM) {
       ctx.save(); ctx.globalAlpha = bgA;
-      if (LIT && G.scheme.pass && G.scheme.rimC && (this._BA || 0) > 0) { ctx.strokeStyle = rgba('#C9BEFF', 0.7 * this._BA); ctx.lineWidth = 1; }   // pI: тонкая линия края 1 pt #C9BEFF · 0,7
+      if (LIT && G.scheme.pass && G.scheme.rimC && (this._BA || 0) > 0) {   // pI: тонкая линия края 1 pt #C9BEFF · 0,7
+        // v29x (план глобуса п. 9): линия края — по свету, как ореол: со стороны света 0,7, у терминатора ≈ 0,36, в ночи 0,18
+        if (typeof ctx.createConicGradient === 'function') {
+          ctx.strokeStyle = haloMask(ctx, cx, cy, 0.7 * this._BA, '#C9BEFF');
+        } else ctx.strokeStyle = rgba('#C9BEFF', 0.7 * this._BA);
+        ctx.lineWidth = 1;
+      }
       else if (LIT && G.scheme.pass && G.scheme.rimC) {   // r4/light: кромка светлее со стороны света (0,75) и гаснет в тени (0,12)
         const lg = ctx.createLinearGradient(cx - R * 0.7, cy - R * 0.7, cx + R * 0.7, cy + R * 0.7);
         lg.addColorStop(0, rgba(mix(G.scheme.rimC, '#FFFFFF', 0.35), 0.75)); lg.addColorStop(0.5, rgba(G.scheme.rimC, 0.32)); lg.addColorStop(1, rgba(G.scheme.rimC, 0.12));

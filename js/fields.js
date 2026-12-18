@@ -668,6 +668,11 @@ export class Fields {
   stream(g) {
     this.lastG = g; this.streamPeak(g);
     if (!this.at2 && g.k >= 6 && !g.moving && !g.interacting && this.have2 && this.have2.size) this.alloc(2);   // v241
+    // v29x (план глобуса п. 7): атлас L2 (4096², 64 МБ GPU) — после 60 с на k < 4 (шар, общий вид карты) освобождается; при приближении
+    // заводится снова (строка выше: с k 6 в спокойном кадре), блоки L2 раскодируются из сжатых байтов в памяти (this.bins) — без сети.
+    // L2 виден только с k 16 (uDw2), поэтому на k < 4 освобождение на экране не видно. window._fl2idle — задержка для автотеста (мс)
+    if (this.at2 && g.k < 4) { if (!this._l2T) this._l2T = setTimeout(() => this.dropL2(), window._fl2idle || 60000); }
+    else if (this._l2T) { clearTimeout(this._l2T); this._l2T = null; }
     if (!this.have || g.k < 1.3) return;
     const want = new Map(), want2 = new Map(), pre = new Map(), pre2 = new Map(), L2 = g.k >= 8 && this.have2 && this.have2.size;   // уровень 2 грузится заранее (с k 8), виден с k 16
     // v238: направление движения — куда уходит картинка (точка центра прошлого кадра на экране сейчас); блоки впереди — первыми
@@ -748,6 +753,19 @@ export class Fields {
     const gl = this.gl; if (!this.ok) return;
     if (level === 1 && !this.at1) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tAt); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this.at1 = true; }
     if (level === 2 && !this.at2) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); this.at2 = true; }
+  }
+  // v29x (план глобуса п. 7): освободить атлас L2. Только в покое уровня 2: нет загрузки, записи полосами (busy) и заданий в очереди;
+  // иначе — повтор через 5 с. Блоки L2 забываются (как при restore), таблица L2 пустеет со следующего кадра
+  dropL2() {
+    this._l2T = null;
+    const g = this.lastG, gl = this.gl;
+    if (!this.ok || this.lost || !this.at2 || !gl || !g || g.k >= 4) return;
+    let busy = this.loading2 > 0 || this.jobs.length > 0;
+    for (const b of this.blocks2.values()) if (b.busy || b.loading) busy = true;
+    if (busy) { this._l2T = setTimeout(() => this.dropL2(), 5000); return; }
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    this.at2 = false; this.blocks2.clear(); this.slots2 = [null, null, null, null]; this.l2Drops = (this.l2Drops || 0) + 1;
+    g.dirty = true;
   }
   place(b, want, g) {
     let s = this.slots.indexOf(null);

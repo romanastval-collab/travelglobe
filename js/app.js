@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '295';
+const VERSION = '296';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -2124,6 +2124,7 @@ function loop(t) {
     globe.interacting = p < 1;
     if (p >= 1) { anim = null; globe.interacting = false; }
   } else if (inertia) {
+    { const f = degPerPx(); globe.starNudge(inertia.vx * dt / f.x, inertia.vy * dt / f.y); }   // v29x (план глобуса п. 13): инерция — продолжение жеста
     globe.lon0 -= inertia.vx * dt; globe.lat0 = clampLat(globe.lat0 + inertia.vy * dt);
     const dk = rm() ? 0 : globe.k < 2 ? 0.965 : 0.95;   // pG (арт 2.3): шар — тяжёлый предмет (τ ≈ 450 мс), карта летит меньше
     inertia.vx *= Math.pow(dk, dt / 16); inertia.vy *= Math.pow(dk, dt / 16);
@@ -2641,6 +2642,7 @@ function pinTo(ll, x, y) {
 }
 function rotateBy(dx, dy) {
   const f = degPerPx();
+  globe.starNudge(dx, dy);   // v29x (план глобуса п. 13): дальние звёзды — только в ответ на жест
   globe.lon0 -= dx * f.x;
   globe.lat0 = clampLat(globe.lat0 + dy * f.y);
 }
