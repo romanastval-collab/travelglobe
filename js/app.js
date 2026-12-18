@@ -1,5 +1,5 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
-import { PASS, setPassOwn, applyPass, setOwnFill, fillStyle } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
+import { PASS, applyPass, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat } from './globe.js';
@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '297';
+const VERSION = '298';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -1071,15 +1071,19 @@ function styleContent() {
   // v266: переключатель дуг — здесь же, в шапке блока; выключены — палитра спрятана
   const routes = h('div', { class: 'lk-blk lk-rcol' }, lkHead('Маршруты', pathRoutes.on ? `Дуги из дома · ${SWATCH[look.route].name}` : 'Дуги из дома скрыты', routesSwitch()),
     pathRoutes.on ? swLine('route', 'Маршруты') : null);
-  // v266: свои страны на шаре «Паспорта» — акцентом или инеем «Был» (перенесено из «Вида глобуса»)
+  // v266: свои страны на шаре «Паспорта» (перенесено из «Вида глобуса»)
   // v288 (Роман 18.12: «заливать свои страны да/нет»): переключатель в шапке блока (как у «Маршрутов»); «нет» — свои страны на шаре
-  // как чужие (заливка, граница, рельеф, огни, подписи), выбор «Акцент / Иней» спрятан. Статистика, «Был», шторка — без изменений
+  // как чужие (заливка, граница, рельеф, огни, подписи). Статистика, «Был», шторка — без изменений
+  // v29x (Роман 18.12: «вместо блока Заливать свои страны сделал блок Заливка стран — там должен быть тогл заливать или не заливать…
+  // и ещё 3 маленьких плитки — это яркость заливки — мягкая, средняя, сильная… прямо сейчас у нас сильная»): «Акцент / Иней» убраны —
+  // цвет заливки всегда из палитры «Акцент» выше; под переключателем — сегмент яркости (как «Контраст»), при «нет» спрятан
   const fillSw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: PASS.fill, 'aria-checked': PASS.fill ? 'true' : 'false',
-    'aria-label': 'Заливать свои страны', 'data-k': 'own-fill',
+    'aria-label': 'Заливка стран', 'data-k': 'own-fill',
     onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setOwnFill(on); syncGlobe(); globe.dirty = true; refreshLook(); } });
+  const lvName = (FILL_LEVELS.find(x => x[0] === PASS.lvl) || FILL_LEVELS[2])[1];
   const own = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-own' },
-    lkHead('Заливать свои страны', !PASS.fill ? 'Нет · как остальные страны' : PASS.own === 'frost' ? 'Инеем «Был»' : 'Цветом акцента, как в паспорте', fillSw),
-    PASS.fill ? lkSeg('Свои страны', 'own', [['accent', 'Акцент'], ['frost', 'Иней']], PASS.own, (k) => { setPassOwn(k); globe.dirty = true; refreshLook(); }) : null) : null;
+    lkHead('Заливка стран', !PASS.fill ? 'Нет · как остальные страны' : `${lvName} · цветом акцента`, fillSw),
+    PASS.fill ? lkSeg('Яркость заливки', 'own-lv', FILL_LEVELS, PASS.lvl, (k) => { setOwnLevel(k); globe.dirty = true; refreshLook(); }) : null) : null;
   // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
   const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
     SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',

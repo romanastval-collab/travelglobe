@@ -1,6 +1,6 @@
 // v236: огни городов выключены — лицензия файла огней (V51 lights16) не выяснена; огни — после выяснения лицензии у Codex.
 // img/hl2.webp: 2048×2048, сверху высоты ETOPO1, снизу крупный рельеф (полосы 1 и 2 из hl.webp pO, без полосы огней)
-import { ownSeam } from './pass.js';   // v286: толщина «шва» своих — одна с вектором geo10
+import { ownSeam, ownGL, fillAmount } from './pass.js';   // v286: толщина «шва» своих — одна с вектором geo10
 const LIGHTS = true;   // v246: огни городов из img/hl3.webp (канал B); показ — по uLt (см. lightsOn)
 // pJ (консилиум «Глобус», круг 7): шар «Паспорт» по образцу атласа Codex — весь шар одним проходом во фрагментном шейдере.
 // Данные — «поля» (img/fields/): R = id территории NE 10m «как у ООН» (0 — вода), G = отмывка суши (128 — ровно) или тон глубины
@@ -20,6 +20,7 @@ uniform sampler2D uBase;uniform sampler2D uAt;uniform sampler2D uTab;uniform sam
 uniform float uSel;uniform vec4 uIgn;uniform float uIgA;
 uniform sampler2D uHL;uniform sampler2D uPK;uniform vec4 uPk;uniform float uPh;uniform float uHw;uniform float uNt;uniform float uBk;uniform float uBx;uniform float uBro;uniform float uCo;uniform float uDbg;
 uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
+uniform vec3 uAc;uniform vec3 uAcD;uniform vec3 uAcL;uniform vec3 uAcE;uniform vec3 uAcS;uniform float uFl;
 uniform float uCv;uniform float uDim;uniform vec4 uSm;uniform float uOS;uniform float uMap;uniform vec2 uMC;uniform vec2 uMY;uniform float uML;
 struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;};
 F zero(){return F(0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.);}
@@ -220,15 +221,16 @@ void main(){
   ground=mix(ground,snowC,snowM);
   ground*=shadow*1.08;
   float dz=sat((log(uK)-log(30.))/log(3.));
-  vec3 pig=mix(vec3(.608,.420,1.),vec3(.431,.310,.788),dz);
+  // v29x (Роман 18.12: «цвет акцента автоматом заливал наши страны»): заливка — цвет акцента (uAc; Фиолет — прежние .608,.420,1)
+  vec3 pig=mix(uAc,uAcD,dz);
   if(uFr>.5) pig=vec3(.918,.945,.98);
   float vl=1.+rlf(slope*(uFr>.5?.0045:.0047),.34,.44);   // pO (V51): рельеф сквозь Фиолет ярче на светлых склонах, тени мягче
   vec3 mine=pig*vl*(.77+.245*bright)*(1.-.17*limb*limb);
   mine=mix(mine,vec3(.94,.94,1.)*(.62+.38*bright)*(1.+clamp(slope*.0040,-.35,.2)),snow*.42*(uFr>.5?0.:1.));   // pO: снег вершин сквозь Фиолет
-  mine=mix(ground,mine,mix(1.,.82,dz));
+  mine=mix(ground,mine,uFl*mix(1.,.82,dz));   // v29x (Роман 18.12: «яркость заливки — мягкая, средняя, сильная»): uFl .45/.7/1 — доля акцента поверх суши с рельефом
   vec3 col=mix(water,ground,lm);
   col=mix(col,mine,om*lm);
-  col=mix(col,(uFr>.5?vec3(.70,.76,.86):vec3(.227,.153,.518))*shadow*1.1,om*km);
+  col=mix(col,(uFr>.5?vec3(.70,.76,.86):uAcL)*shadow*1.1,om*km*mix(.5,1.,uFl));   // v29x: озеро внутри своей — тон акцента, на «Мягкой» тише
   // линии: берег светлый, границы тише, край своих — светлый. pL (ревью pK, Codex k1): на шаре (k < 3) линии на 40 % ярче
   float kb=1.+.4*sat((3.-uK)/1.5);
   // pO (V51): границы стран на общем виде почти не видны и проявляются с приближением (uBk — только по k); берег — тише на шаре
@@ -249,7 +251,7 @@ void main(){
     col=mix(col,uFr>.5?vec3(1.):vec3(.031,.047,.122),cD*uSm.y*(uFr>.5?.6:1.)*oo);
     col=mix(col,uFr>.5?vec3(.24,.30,.45):vec3(.98,.97,1.),cC*(uFr>.5?max(uSm.w,.9):uSm.w)*oo);
   }
-  col=mix(col,uFr>.5?vec3(1.):vec3(.86,.78,1.),edgeOwn*mag*.6*mix(.35,1.,uBk));
+  col=mix(col,uFr>.5?vec3(1.):uAcE,edgeOwn*mag*.6*mix(.35,1.,uBk));
   // фаска-эмаль по внешнему краю своих (свет сверху-слева белым 0,34, тень снизу-справа #45257D 0,3, полоса 1,1 pt)
   vec2 go=vec2(dFdx(f.own),dFdy(f.own)); float gn=length(go);
   float bwP=1.1*uS;
@@ -258,7 +260,7 @@ void main(){
     float band=om*lm*(1.-smoothstep(bwP*.55,bwP+.6,din))*(1.-uBv)*uBe;
     float face=dot(-go/gn,vec2(-.64,.77));
     col=mix(col,vec3(1.),band*sat(face*1.6)*(uFr>.5?.5:.34));
-    col=mix(col,uFr>.5?vec3(.50,.58,.70):vec3(.27,.145,.49),band*sat(-face*1.6)*(uFr>.5?.35:.3));
+    col=mix(col,uFr>.5?vec3(.50,.58,.70):uAcS,band*sat(-face*1.6)*(uFr>.5?.35:.3));
   }
   // pL (ревью pK: фаска на k < 3 ≈ 1 px): на шаре — по размытому полю «своё» (расстояние до края в пикселях экрана), полоса 1,6 pt
   if(uBv*uBe>.001){
@@ -269,7 +271,7 @@ void main(){
       float band=om*lm*smoothstep(-.3,.6,din)*(1.-smoothstep(bw*.5,bw+.8,din))*uBv*uBe;
       float face=dot(-gb/gl2,vec2(-.64,.77));
       col=mix(col,vec3(1.),band*sat(face*1.6)*(uFr>.5?.5:.48));
-      col=mix(col,uFr>.5?vec3(.50,.58,.70):vec3(.27,.145,.49),band*sat(-face*1.6)*(uFr>.5?.35:.34));
+      col=mix(col,uFr>.5?vec3(.50,.58,.70):uAcS,band*sat(-face*1.6)*(uFr>.5?.35:.34));
     }
   }
   if(uIg.x+uIg.y>.001){
@@ -333,7 +335,7 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
-const U = ['uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
+const U = ['uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
     this.ok = false; this.ready = false; this.readyP = new Promise(r => { this._readyRes = r; }) /* v265: заставка ждёт первый уровень */; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
@@ -879,6 +881,7 @@ export class Fields {
     }
     gl.uniform2f(u.uC, g.cx, g.cy); gl.uniform1f(u.uR, g.R); gl.uniform4f(u.uRot, g.c0, g.s0, g.cp, g.sp);
     { const sw = ownSeam(g.k); gl.uniform4f(u.uSm, sw.wd, sw.ad, sw.wc, sw.ac); gl.uniform1f(u.uOS, g.hi && g.detail && g.detail.drawOwnSeams && !window._fnoOS ? 1 : 0); }   // v286: «шов» своих
+    { const A = ownGL(); gl.uniform3fv(u.uAc, A.c); gl.uniform3fv(u.uAcD, A.d); gl.uniform3fv(u.uAcL, A.l); gl.uniform3fv(u.uAcE, A.e); gl.uniform3fv(u.uAcS, A.s); gl.uniform1f(u.uFl, fillAmount()); }   // v29x: заливка своих — цвет акцента и яркость
     gl.uniform1f(u.uCv, g.curv == null ? 1 : g.curv); gl.uniform1f(u.uDim, g.dim || 0);
     gl.uniform1f(u.uMap, MR ? 1 : 0);
     if (MR) { g.frame(); gl.uniform2f(u.uMC, g._mx, g._my); gl.uniform2f(u.uMY, g.mapYN, g.mapYS); gl.uniform1f(u.uML, g.mapL0); }

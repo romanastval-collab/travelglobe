@@ -1,6 +1,6 @@
 // Ночной глобус: ортографическая проекция на canvas с отсечением по горизонту.
 import { T as THEME, BRAND, rgba } from './theme.js';
-import { mix } from './pass.js';
+import { mix, fillAmount } from './pass.js';
 import { relief, OLD as OLDR } from './relief.js';
 import { fields } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
 import { textW } from './geo10.js';   // v238: кэш ширин подписей
@@ -1309,7 +1309,7 @@ export class Globe {
           ctx.lineJoin = 'round'; ctx.strokeStyle = rgba(G.scheme.frost ? '#FFFFFF' : G.scheme.ownA, G.scheme.frost ? 0.18 : 0.16); ctx.lineWidth = 6; ctx.stroke(own0);
           ctx.restore();
         }
-        ctx.globalAlpha = aMine * pk2;
+        ctx.globalAlpha = aMine * pk2 * (PS ? fillAmount() : 1);   // v29x: яркость заливки своих (запасной холст без полей; шар — шейдер uFl)
         if (PS && G.scheme.ownA) {
           // pF: на шаре перелив идёт по диску (к свету светлее, к краю глубже); с k 1,5 → 3,5 он плавно переходит в перелив
           // по экрану #A57BFF (северо-запад) → #8F60F5 (юго-восток) — вблизи заливка не плоская
@@ -1325,8 +1325,9 @@ export class Globe {
           ctx.fillStyle = og2; ctx.fill(paths.visited); ctx.fill(paths.lived);
           if (BA > 0 && !fr) {   // pI (ревьюер): на шаре Фиолет глубже — #7C4DFF, на свету не светлее #A68BFF, к краю #4A2BA6 (как затемнение основы)
             const rg = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.38, 0, cx - R * 0.1, cy - R * 0.12, R * 1.2);
-            rg.addColorStop(0, '#9E7EFF'); rg.addColorStop(0.32, '#8457FF'); rg.addColorStop(0.62, '#7C4DFF'); rg.addColorStop(0.86, '#5F3AD0'); rg.addColorStop(1, '#4A2BA6');
-            ctx.globalAlpha = aMine * BA; ctx.fillStyle = rg; ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.globalAlpha = aMine * pk2;
+            const VI = A0.toUpperCase() === '#9B6BFF';   // v29x: не Фиолет — те же ступени от цвета акцента
+            rg.addColorStop(0, VI ? '#9E7EFF' : mix(A0, '#FFFFFF', 0.1)); rg.addColorStop(0.32, VI ? '#8457FF' : A0); rg.addColorStop(0.62, VI ? '#7C4DFF' : mix(A0, '#000000', 0.08)); rg.addColorStop(0.86, VI ? '#5F3AD0' : mix(A0, '#000000', 0.25)); rg.addColorStop(1, VI ? '#4A2BA6' : mix(A0, '#000000', 0.4));
+            ctx.globalAlpha = aMine * BA * fillAmount(); ctx.fillStyle = rg; ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.globalAlpha = aMine * pk2 * fillAmount();
           }
         } else {
         ctx.fillStyle = G.scheme.visited; ctx.fill(paths.visited);
