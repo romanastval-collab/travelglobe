@@ -913,12 +913,16 @@ function parseTiff(v, t) {
 // ——— резервная копия: один JSON-файл с данными и фото
 // Копия собирается по частям в Blob — без одной гигантской строки в памяти.
 // v60: { noPhotos: true } — «копия без фото» (маленький файл): только данные, отметка noPhotos в файле
+// v315: геометка фото для файла копии — 2 знака (≈1 км); не число — как было (undefined в JSON не попадает)
+export const geo2 = (v) => typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 + 0 : v;
 export async function makeBackupBlob(store, photos, { noPhotos = false } = {}) {
   const parts = [`{"app":"moy-globus","version":1,"created":${JSON.stringify(new Date().toISOString())},${noPhotos ? '"noPhotos":true,' : ''}"data":${JSON.stringify(store.data)},"photos":[`];
   let first = true;
   for (const p of noPhotos ? [] : photos.cache) {
     const b = await photos.fullBlob(p.id); if (!b) continue;
-    const meta = JSON.stringify({ country: p.country, city: p.city, lat: p.lat, lon: p.lon, year: p.year, added: p.added });
+    // v315 (Роман: «Округлять геометки фото в копии», ~1 км): в файл — 2 знака после запятой; на телефоне координаты не меняются.
+    // Город и точка фото на глобусе берутся из p.country / p.city (координаты города в data), а не из геометки фото
+    const meta = JSON.stringify({ country: p.country, city: p.city, lat: geo2(p.lat), lon: geo2(p.lon), year: p.year, added: p.added });
     // каждое фото — отдельным Blob: длинные строки base64 не копятся в памяти
     parts.push(new Blob([(first ? '' : ',') + meta.slice(0, -1) + ',"data":"' + await blobToDataURL(b) + '"}']));
     first = false;
