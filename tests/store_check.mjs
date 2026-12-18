@@ -74,6 +74,39 @@ ok(!st5.country(vn[1]).places.length && st5.country(vn[1]).cities[0].notes[0].te
 // v232 (S-019): окно и тост восстановления считают как шапка — страны и города без транзита и «Хочу», транзит отдельно
 { const fx = JSON.parse(fs.readFileSync(new URL('./fixtures/trips_main.json', import.meta.url)));
   const st6 = new Store(catalog), pv = previewBackup(fx, st6); st6.replace(JSON.parse(JSON.stringify(fx.data)));
-  ok(pv.countries === st6.countryCount && pv.cities === st6.cityCount && pv.transit === 1 && pv.wish === 1, `восстановление: ${pv.countries} стран, ${pv.cities} городов = шапка (${st6.countryCount}, ${st6.cityCount}), транзит ${pv.transit}`); }
+  ok(pv.countries === st6.countryCount && pv.cities === st6.cityCount && pv.transit === 1 && pv.wish === 1, `восстановление: ${pv.countries} стран, ${pv.cities} городов = шапка (${st6.countryCount}, ${st6.cityCount}), транзит ${pv.transit}`);
+  // v318 (Роман: «Нет места — откатывать изменение»): запись не удалась — данные в памяти как в localStorage, save() → false
+  const before = JSON.stringify(st6.data), n0 = st6.countryCount, set = localStorage.setItem; let ev = 0;
+  globalThis.dispatchEvent = (e) => { if (e.type === 'world-error' && /не хватает места/.test(e.detail)) ev++; };
+  localStorage.setItem = () => { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; };
+  const fr = catalog.find(c => c[0] === 'FR'), au = st6.data.countries.find(c => c.status === 'wish');
+  const warn = console.warn; console.warn = () => {};
+  const r1 = st6.addCountry(st6.byId.get(fr[1])); st6.setStatus(au.id, 'visited'); const r3 = st6.save();
+  localStorage.setItem = set; globalThis.dispatchEvent = () => {}; console.warn = warn;
+  ok(r1 === null && r3 === false && ev === 3 && st6.countryCount === n0 && JSON.stringify(st6.data) === before && localStorage.getItem('moy-globus-data-v1') === before,
+    `нет места: изменения отменены в памяти (${st6.countryCount} = ${n0}), ошибок ${ev}`);
+  ok(st6.addCountry(st6.byId.get(fr[1])) && st6.countryCount === n0 + 1 && JSON.parse(localStorage.getItem('moy-globus-data-v1')).countries.some(c => c.id === fr[1]), 'место есть: запись проходит');
+  // v318 (приёмка): мутаторы сообщают о неудаче — renameCity/setStatus false, addNote null, setNote false, addCountries 0
+  const jc = st6.data.countries.find(c => c.cities.length), cn = jc.cities[0].name, de = catalog.find(c => c[0] === 'DE');
+  const nt = st6.addNote(jc.id, cn, 'старый текст'), b2 = JSON.stringify(st6.data);
+  localStorage.setItem = () => { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; }; console.warn = () => {};
+  const q = [st6.renameCity(jc.id, cn, 'Новое имя'), st6.addNote(jc.id, cn, 'новая'), st6.setNote(jc.id, cn, nt.id, 'другой'), st6.addCountries([st6.byId.get(de[1])]), st6.setStatus(au.id, 'visited')];
+  localStorage.setItem = set; console.warn = warn;
+  // откат — то, что прочитает перезапуск (load: порядок полей нормализованный, поэтому сверка с новым Store, а не со строкой)
+  const re = new Store(catalog), nts = st6.notes(jc.id, cn);
+  ok(q[0] === false && q[1] === null && q[2] === false && q[3] === 0 && q[4] === false && JSON.stringify(st6.data) === JSON.stringify(re.data) && localStorage.getItem('moy-globus-data-v1') === b2
+    && st6.city(jc.id, cn) && nts.length === 1 && nts[0].text === 'старый текст' && !st6.country(de[1]) && st6.country(au.id).status === 'wish',
+    `нет места: мутаторы вернули неудачу ${JSON.stringify(q)}, данные прежние`);
+  ok(st6.renameCity(jc.id, cn, 'Новое имя') === true && st6.city(jc.id, 'Новое имя'), 'место есть: renameCity → true'); }
+// v318 (приёмка, п. 3): перенос при запуске не записался — saved = то, что реально в хранилище (raw), откат — как при перезапуске
+{ const raw = JSON.stringify({ home: null, homes: [], countries: [{ id: at[1], status: 'lived', years: [2010], cities: [{ name: 'Вена', lat: 48.2, lon: 16.37, years: [2010] }], places: [] }] });
+  const set = localStorage.setItem, warn = console.warn; console.warn = () => {};
+  mem.clear(); mem.set('moy-globus-data-v1', raw);
+  localStorage.setItem = () => { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; };
+  const st7 = new Store(catalog);
+  const r = st7.setCountryYears(at[1], [2010, 2011]);
+  localStorage.setItem = set; console.warn = warn;
+  ok(st7.saved === raw && mem.get('moy-globus-data-v1') === raw, 'перенос не записался: saved = raw из хранилища');
+  ok(r === undefined && st7.country(at[1]).status === 'visited' && st7.homes.length === 1 && st7.country(at[1]).years.join() === '2010', 'откат после неудачной записи — данные как после перезапуска (перенесённые, годы прежние)'); }
 console.log(bad ? `store: ${bad} ошибок` : 'ok store');
 process.exit(bad ? 1 : 0);
