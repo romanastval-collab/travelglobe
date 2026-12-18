@@ -982,11 +982,11 @@ export class Globe {
     const AB = String((THEME.accent && THEME.accent.base) || '#9B6BFF').toUpperCase(), HC = AB === '#9B6BFF' ? '#7A6BFF' : mix(AB, '#6070FF', 0.3);
     const lx = -0.69 / 0.9967, ly = -0.72 / 0.9967, s0 = 7, e0 = 2, RO = R + 28;
     const g = ctx.createRadialGradient(cx + lx * s0, cy + ly * s0, Math.max(0, R - s0), cx + lx * e0, cy + ly * e0, RO);
-    for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba(HC, al * HALO_HI));
+    for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba(HC, al));   // v304 (разбор Команды дизайна п. 5): свечение ×1,0 вместо ×1,2 — без «неона»
     ctx.save(); ctx.beginPath(); ctx.arc(cx + lx * e0, cy + ly * e0, RO, 0, 7); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd');
     if (typeof ctx.createConicGradient === 'function') {
-      ctx.lineWidth = 1.2; ctx.strokeStyle = haloMask(ctx, cx, cy, 0.5, mix(HC, '#FFFFFF', 0.4));
-      ctx.beginPath(); ctx.arc(cx, cy, R + 0.6, 0, 7); ctx.stroke();
+      ctx.lineWidth = 0.75; ctx.strokeStyle = haloMask(ctx, cx, cy, 0.5, mix(HC, '#FFFFFF', 0.4));   // v304: кромка 1,2 → 0,75 pt — край шара резче
+      ctx.beginPath(); ctx.arc(cx, cy, R + 0.4, 0, 7); ctx.stroke();
     }
     ctx.restore();
   }
