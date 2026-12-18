@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '310';
+const VERSION = '311';
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -457,6 +457,11 @@ const RV_WAIT = 1200;   // v309 (Роман: «не кажется ли тебе
 // v308 (Роман 18.12: «начать отрисовку от моего дома — прям буквально шар начинает появляться от дома»): вариант 4 «От дома» —
 // до старта шара нет вовсе (только дом и «World»), поверхность появляется пятном вокруг дома и растёт по сфере до края, без силуэта и кромки
 const RV_KIND = [1, 2, 3, 4].includes(+INTRO_Q.get('rv')) ? +INTRO_Q.get('rv') : 4;
+// v311 (Роман 18.12 16:44: «маршруты долетают, а потом дорисовывается шар — это не очень; предложи несколько вариантов»): как дуги
+// согласованы с пятном от дома (только «От дома», ?ia=): 0 — как v309 (дуги по своим часам, садятся к 1,4 с — раньше пятна);
+// a «Вместе» — дуга садится ровно тогда, когда до города доходит край пятна; b «Сначала шар» — пятно за 1,25 с, дуги — по готовому шару;
+// c «Города зажигают» — дуги летят по тёмному, от каждого города, куда села дуга, тоже растёт пятно, пятна сливаются
+const IA = ['0', 'a', 'b', 'c'].includes(INTRO_Q.get('ia')) ? INTRO_Q.get('ia') : '0';
 function makeReveal(home) {
   const S = { t: 0 }, off = document.createElement('canvas'); off.width = off.height = RV_N;
   const oc = off.getContext('2d'), img = oc.createImageData(RV_N, RV_N), px = img.data;
@@ -502,12 +507,18 @@ function makeReveal(home) {
   S.vis = (d, t) => {   // видимость поверхности (0…1) на угловом расстоянии d от дома в момент t (мс часов заставки)
     if (RV_KIND === 2) { const th = 0.7 + (Math.PI + 0.6 - 0.7) * eOut(seg01(t, 0, 1300), 1.6); return sm(0, 220, t) * (1 - sm(th - 0.3, th + 0.3, d)); }
     if (RV_KIND === 3) { const p = seg01(t, 0, 1100); return sm(0, 1, p * 1.5 - (d / Math.PI) * 0.5); }
+    if (RV_KIND === 4 && IA === 'b') t *= 1.6;   // «Сначала шар»: то же пятно за 1,25 с
+    if (RV_KIND === 4 && IA === 'c') t *= 0.9;   // «Города зажигают»: пятно дома медленнее — его догоняют пятна городов
     if (RV_KIND === 4) { const x = seg01(t, 0, 2000), r = 1.15 * x * x * (3 - 2 * x), th = r <= 1 ? Math.asin(r) : Math.PI / 2 + (r - 1) / 0.15 * Math.max(0.3, (S.dV || Math.PI / 2) - Math.PI / 2 + 0.3); return 1 - sm(th - 0.18, th + 0.04, d); }   // пятно на экране растёт ровно (asin: на шаре края сжаты), до края диска — к ≈ 1,8 с   // v309 (Роман: «чтобы было заметнее, как от дома начинает появляться шар»): 2,4 с, плавный разгон, край уже (≈ 15°)   // фронт почти ровно: видимая половина — к ≈ 0,9 с, весь шар — к 1,7 с; мягкий край ≈ 25° внутрь
     const th = -0.45 + (Math.PI + 1.35) * eOut(seg01(t, 150, 1500), 1.25), sil = 0.3 * sm(0, 300, t);   // волна — через 150 мс, когда силуэт уже виден
     return Math.max(sil, 1 - sm(th - 0.45, th + 0.45, d));
   };
-  S.halo = (t) => RV_KIND === 4 ? sm(1350, 2000, t) : RV_KIND === 3 ? sm(0, 1100, t) : RV_KIND === 2 ? sm(300, 1300, t) : sm(150, 1200, t);   // «От дома»: ореол — когда фронт подходит к краю
-  S.doneAt = RV_KIND === 4 ? 2000 : RV_KIND === 3 ? 1100 : RV_KIND === 2 ? 1300 : 1500;
+  S.halo = (t) => RV_KIND === 4 ? (IA === 'b' ? sm(850, 1250, t) : sm(1350, 2000, t)) : RV_KIND === 3 ? sm(0, 1100, t) : RV_KIND === 2 ? sm(300, 1300, t) : sm(150, 1200, t);   // «От дома»: ореол — когда фронт подходит к краю
+  S.doneAt = RV_KIND === 4 ? (IA === 'b' ? 1250 : IA === 'c' ? 2250 : 2000) : RV_KIND === 3 ? 1100 : RV_KIND === 2 ? 1300 : 1500;
+  // v311: когда край пятна «От дома» доходит до точки на угловом расстоянии d (мс часов пятна, без множителей вариантов)
+  S.front = (d) => { const r = Math.sin(Math.min(Math.PI / 2, d + 0.04)) / 1.15; let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; (m * m * (3 - 2 * m) < r ? lo = m : hi = m); } return 2000 * (d + 0.04 >= Math.PI / 2 ? 0.93 : (lo + hi) / 2); };
+  S.th = (t) => { const x = seg01(t, 0, 2000), r = 1.15 * x * x * (3 - 2 * x); return r <= 1 ? Math.asin(r) : Math.PI / 2 + (r - 1) / 0.15 * 0.6; };   // v311: угол края пятна «От дома»
+  S.spots = [];   // v311 c: пятна городов — { v: вектор, t0: посадка дуги (мс) }
   S.hook = (ctx, g) => {
     if (g.mapMode) return mapHook(ctx, g);
     const t = S.t, R = g.R, cx = g.cx, cy = g.cy, night = cHex(TH.night.bg);
@@ -518,6 +529,10 @@ function makeReveal(home) {
     if (t < 0) { ctx.fillStyle = TH.night.bg; ctx.fillRect(cx - R - P, cy - R - P, 2 * (R + P), 2 * (R + P)); ctx.restore(); return; }   // поверхность не готова — шара нет
     const hv = g.view(hv0[0], hv0[1], hv0[2]);
     S.dV = Math.PI / 2 + Math.acos(Math.max(-1, Math.min(1, hv[2])));   // v309: угол от дома до самой дальней видимой точки диска
+    // v311 c: пятна городов в осях вида: [x, y, z, cos(внешний край), cos(внутренний край)] — растут 0 → 55° за 900 мс после посадки
+    const SV = [];
+    for (const s of S.spots) { const k = seg01(t, s.t0, s.t0 + 900); if (k <= 0) continue; const th = 0.96 * k * k * (3 - 2 * k), w = g.view(s.v[0], s.v[1], s.v[2]);
+      SV.push([w[0], w[1], w[2], Math.cos(th + 0.04), Math.cos(Math.max(0, th - 0.16))]); }
     const n = RV_N, f = (R + P) / R;   // маска чуть шире диска (P px): ободок шара не выглядывает по краям
     for (let j = 0; j < n; j++) {
       const y0 = (1 - (j + 0.5) * 2 / n) * f;
@@ -525,7 +540,9 @@ function makeReveal(home) {
         let x = ((i + 0.5) * 2 / n - 1) * f, y = y0, z; const r2 = x * x + y * y;
         if (r2 > 1) { const s = 1 / Math.sqrt(r2); x *= s; y *= s; z = 0; } else z = Math.sqrt(1 - r2);   // за краем диска — как на самом краю (без каймы при растяжке)
         const d = Math.acos(Math.max(-1, Math.min(1, x * hv[0] + y * hv[1] + z * hv[2]))), q = (j * n + i) * 4;
-        px[q] = night[0]; px[q + 1] = night[1]; px[q + 2] = night[2]; px[q + 3] = 255 * (1 - S.vis(d, t));
+        let v = S.vis(d, t);
+        for (const s of SV) { if (v >= 1) break; const c = x * s[0] + y * s[1] + z * s[2]; if (c > s[3]) v = Math.max(v, c >= s[4] ? 1 : (c - s[3]) / (s[4] - s[3])); }
+        px[q] = night[0]; px[q + 1] = night[1]; px[q + 2] = night[2]; px[q + 3] = 255 * (1 - v);
       }
     }
     oc.putImageData(img, 0, 0);
@@ -724,7 +741,8 @@ async function runIntro() {
   // d177: дуги заставки и есть маршруты глобуса: собираем их сразу (на заставке они растут по её часам, после — остаются).
   // Пин в точке посадки начинает проявляться (500 мс), когда до него долетела дуга; пин у дома — с вылетом первой. «Уменьшение движения» — сразу
   introRunning = true; syncPathRoutes();
-  const lands = reduce ? [] : introPlan(home, IK.off + 60, IK.landBy);
+  const IKv = rev && IA === 'b' ? { off: 850, landBy: 1900 } : rev && IA === 'c' ? { off: 60, landBy: 1050 } : IK;   // v311: часы дуг вариантов
+  const lands = reduce ? [] : introPlan(home, IKv.off + 60, IKv.landBy);
   const t1 = IK.off + 60;
   if (lands.length) pathRoutes.intro = { live: true, t: 0, sp: SP, last: Math.max(...lands.map(l => l.t)) };
   lands.push({ lon: home.lon, lat: home.lat, t: rev ? -1000 : t1, hub: true });   // v286: дом виден с первого кадра
@@ -804,6 +822,12 @@ async function runIntro() {
       if (r < 24) { ctx.fillStyle = rgba(TH.globe.home, 1 - r / 24); ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill(); }
     };
     const REV = rev ? makeReveal(home) : null;
+    // v311 a «Вместе»: каждая дуга садится, когда до её города доходит край пятна (вылет — той же волной по кругу)
+    if (REV && IA === 'a') for (const r of pathRoutes.map.values()) if (r.it0 != null && r.end) {
+      const d = angularDistance(home.lon, home.lat, r.end.lon, r.end.lat), T = REV.front(d); r.it0 = 0; r.idur = Math.max(250, T);
+      r.ef = (t) => Math.min(1, Math.max(0, REV.th(t) - 0.03) / Math.max(0.05, d)); }
+    if (REV && IA === 'a') for (const l of lands) if (!l.hub) l.t = REV.front(angularDistance(home.lon, home.lat, l.lon, l.lat)) - 60;
+    if (REV && IA === 'c') REV.spots = lands.filter(l => !l.hub).map(l => ({ v: toVec(l.lon, l.lat), t0: l.t + 40 }));
     if (REV) { REV.t = -1; globe.introCover = REV.hook; globe.haloK = 0; globe.dirty = true; }   // v286: покров — на холсте глобуса (под дугами и пинами), холст заставки пуст
     else if (grow) { sp.classList.add('rv'); paintCover(0); }   // первый кадр: небо, «World», точка дома — в тот же кадр, что гаснет CSS-небо
     // v140: «ночь → день» в светлой теме — небо светлеет вместе с восходом на Земле, в «Коротко» — с веером дуг (introDay.at)
@@ -852,7 +876,8 @@ async function runIntro() {
         if (over) { res(); return; }   // v273: сторож снял заставку — цикл кадров заканчивается
         const t = INTRO_AT != null ? INTRO_AT * SP : done ? it.M1 : (performance.now() - t0) * SP;
         if (!done) lastT = t;
-        if (pathRoutes.intro) pathRoutes.intro.t = t;
+        const aT = REV && IA !== '0' ? (REV.t0 == null ? -1 : t - REV.t0) : t;   // v311: дуги и пины — по часам пятна (поля опоздали — ждут вместе с шаром)
+        if (pathRoutes.intro) pathRoutes.intro.t = aT;
         const p = Math.min(1, t / it.M1), e = short ? eOut(seg01(t, 0, 900)) : eInOut(seg01(t, it.M0, it.M1));
         // v309 (Роман 18.12: «глобус не вырастает, просто приближаясь и увеличиваясь, а отрисовывается от дома»; 13:02 — «заметнее, как от дома
         // начинает появляться шар»): «Прорисовка» — шар неподвижен в конечной раскладке и размере, растёт только поверхность от дома
@@ -865,7 +890,7 @@ async function runIntro() {
         // (ровно и неторопливо: линия рассвета проходит видимый край Земли за ~2 с, без рывка в середине)
         if (earth) earth.sunrise = sunOn && t < 2600 ? [0.75, 0.66, -1.1 + 2.1 * sunP(t)] : null;
         // v104: пины идут по часам заставки; пропустили тапом — недопроявленные доходят за 350 мс (без скачка)
-        if (globe.pinIntro) { if (!done) globe.pinIntro.t = t; else if (!globe.pinIntro.tail) globe.pinIntro.tail = { t0: performance.now(), dur: 350 }; }
+        if (globe.pinIntro) { if (!done) globe.pinIntro.t = aT; else if (!globe.pinIntro.tail) globe.pinIntro.tail = { t0: performance.now(), dur: 350 }; }
         applyGlobeLayout(); if (globe.mapMode) globe.clampMap(); globe.frame(); globe.dirty = true;   // v295: карта — «в рамках» до любого чтения кадра (lat0 заставки ≠ конечному)
         // d177: своих дуг у заставки нет — маршруты рисует глобус (растут, когда свет дошёл до дома, и остаются)
         // v271: круг проявления от дома — до края диска за 0…1600 часов (≈ 1,2 с, почти ровно: eOut 1,25, без торможения в конце),
@@ -1867,7 +1892,7 @@ function drawPathRoutes(ctx) {
     const g = iv ? Math.max(0, Math.min(1, (T - r.it0) / r.idur)) : r.t0 ? Math.max(0, Math.min(1, (t - r.t0) / ROUTE_GROW)) : 1;
     if (g <= 0) continue;   // d177: дуга заставки ещё не вылетела
     // v187: дуга заставки тормозит мягче (1,4 вместо 2,4) — иначе она «доползала» последние проценты дольше, чем растёт пин
-    const e = Math.max(0.001, 1 - Math.pow(1 - g, iv ? 1.4 : 2.4));
+    const e = iv && r.ef ? Math.max(0.001, r.ef(T)) : Math.max(0.001, 1 - Math.pow(1 - g, iv ? 1.4 : 2.4));   // v311 a: конец дуги — ровно на краю пятна
     // v187 (Роман: «на концах загораются белые точки — плохо; должны органично появляться наши пины»): у дуг заставки (iv) нет
     // ни белой головы, ни белёсого «горячего» конца — дуга растёт своим цветом, а в точке посадки вырастает пин страны (globe.pinIntro)
     const hot = iv ? 0 : r.t0 ? (g < 1 ? 1 : Math.max(0, 1 - (t - r.t0 - ROUTE_GROW) / ROUTE_HOT)) : 0;   // только что прилетела — ещё горит
