@@ -452,7 +452,7 @@ export class Detail {
         const j = (i + 1) % n, x0 = gi(Math.min(f[2 * i], f[2 * j])), x1 = gi(Math.max(f[2 * i], f[2 * j])), y0 = gj(Math.min(f[2 * i + 1], f[2 * j + 1])), y1 = gj(Math.max(f[2 * i + 1], f[2 * j + 1]));
         if ((x1 - x0 + 1) * (y1 - y0 + 1) > 4000) continue;   // ребро через полмира (шов антимеридиана) — не граница
         for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) put(hsh(a, b), q, i);
-        if ((i & 4095) === 4095) yield;   // большое кольцо (Россия — тысячи рёбер) — тоже по шагам
+        if ((i & 1023) === 1023) yield;   // большое кольцо (Россия — тысячи рёбер) — тоже по шагам
       }
       if ((++cnt & 31) === 0) yield;
     }
@@ -480,7 +480,7 @@ export class Detail {
       if ((++cnt & 31) === 0) yield;
       const [r, ek, cid] = rings[q], f = r.flat, n = f.length >> 1;
       for (let i = 0; i < n; i++) {
-        if ((i & 1023) === 1023) yield;
+        if ((i & 255) === 255) yield;   // v307 (роль 8: 1 перескок подписи при зуме k 8) — шаг 256 рёбер вместо 1024
         const k = ek[i]; if (k < 0 || E.get(k) === '#') continue;
         const j = (i + 1) % n, A = near(f[2 * i], f[2 * i + 1], cid, false); if (!A) continue;
         const B = near(f[2 * j], f[2 * j + 1], cid, false); if (!B) continue;
@@ -493,6 +493,7 @@ export class Detail {
     // ребра (контуры упрощены по-разному: у Туркменистана одно ребро 56,79° → 55,91° уходит за стык трёх стран — оно не «близкое»,
     // а у Узбекистана — близкое; без этого правила участок не рисовал никто)
     for (let t = 0; t < QM.length; t += 4) {
+      if ((t & 1023) === 1020) yield;   // v307: выбор стороны — тоже по шагам
       const q = QM[t], i = QM[t + 1], c = QM[t + 2], ms = QM[t + 3], cid = rings[q][2], k = rings[q][1][i];
       let draw = String(cid) < String(c);
       if (!draw) {
@@ -605,7 +606,7 @@ export class Detail {
     const frost = !!(g._frost);
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = a * 0.94;
     ctx.strokeStyle = 'rgba(8,12,31,0.37)'; ctx.lineWidth = 1.18; ctx.stroke(p);
-    ctx.strokeStyle = 'rgba(245,245,255,0.82)'; ctx.lineWidth = Math.max(0.45, Math.min(0.63, (0.81 + 0.065 * Math.log2(g.k)) / 2)); ctx.stroke(p);
+    ctx.strokeStyle = 'rgba(245,245,255,0.92)'; ctx.lineWidth = Math.max(0.55, Math.min(0.75, (0.95 + 0.075 * Math.log2(g.k)) / 2)); ctx.stroke(p);   // v307: граница — главный штрих: ярче (.82 → .92) и на ступень толще (0,45–0,63 → 0,55–0,75 pt)
     // v269 (Роман, п. 10): граница двух своих стран — заметная: тёмная подложка 2 px и светлая линия 1 px (в «Инее» — тёмно-синяя линия)
     // v287 (Роман 18.12: «на своих странах её не видно»): шов своих — тем же штрихом, что borders-hi до k 8 (seamStroke): без скачка
     if (sA > 0) { ctx.globalAlpha = sA; this.lakeClip(ctx, g, C.own2 || (C.own2 = C.lines.filter(l => l.own2))); this.seamStroke(ctx, g, p2, frost); }   // v306: шов своих — без озёр (lakeClip)
@@ -634,9 +635,9 @@ export class Detail {
       if (a > 0) for (const r of cell.dash) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, dash, r, R, cx, cy);
     }
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const FR = S.frost, cold = FR ? 'rgba(40,62,104,0.42)' : 'rgba(44,112,148,0.75)', ink = FR ? 'rgba(60,84,128,0.8)' : 'rgba(58,39,132,0.92)';   // #3A2784 — на своей заливке   // v28x (план глобуса п. 2): реки на чужой суше — цветом воды (озёра, шельф), было почти чёрное rgba(5,9,26,.46)
+    const FR = S.frost, cold = FR ? 'rgba(40,62,104,0.42)' : 'rgba(44,112,148,0.55)', ink = FR ? 'rgba(60,84,128,0.8)' : 'rgba(58,39,132,0.92)';   // #3A2784 — на своей заливке   // v28x (план глобуса п. 2): реки на чужой суше — цветом воды (озёра, шельф), было почти чёрное rgba(5,9,26,.46)
     const wz = Math.max(0, Math.min(1, (z - 6) / 3));
-    const wb = Math.min(1.2 + 0.5 * wz, 0.8 + 0.4 * Math.max(0, Math.min(1, (g.k - 1.6) / 3)));
+    const wb = 0.8 * Math.min(1.2 + 0.5 * wz, 0.8 + 0.4 * Math.max(0, Math.min(1, (g.k - 1.6) / 3)));   // v307 (разбор Команды дизайна п. 6, Роман: «смотри границы»): реки на 20 % тоньше и тише (.75 → .55) — главный штрих граница
     // Нил, дельта и Насер — до маски маркеров: дельта видна вокруг флага Каира (флаг рисуется поверх)
     // pL (ревью pK, п.4): Нил — 1,6 pt тёмным Фиолетом на своей заливке (холодным на чужой), дельта веером, Насер — пятном
     if (EU) {
@@ -674,7 +675,7 @@ export class Detail {
     ctx.strokeStyle = cold;
     if (a <= 0) { ctx.restore(); ctx.restore(); return true; }
     ctx.globalAlpha = a;
-    [[0, 1.2 + 0.5 * wz], [1, 0.9 + 0.3 * wz], [2, 0.7 + 0.2 * wz]].forEach(([i, w]) => { ctx.lineWidth = w; ctx.stroke(riv[i]); });
+    [[0, 1.2 + 0.5 * wz], [1, 0.9 + 0.3 * wz], [2, 0.7 + 0.2 * wz]].forEach(([i, w]) => { ctx.lineWidth = w * 0.8; ctx.stroke(riv[i]); });
     ctx.lineWidth = 0.6; ctx.globalAlpha = a * 0.6; rivF.forEach(p => ctx.stroke(p)); ctx.globalAlpha = a;
     ctx.strokeStyle = 'rgba(150,175,230,0.16)'; ctx.lineWidth = 0.5; ctx.stroke(riv[0]); ctx.stroke(riv[1]);
     // pL (ревью pK, п.1): По, Рейн, Рона, Тибр с k 4 и реки Европы (NE rivers_europe) по уровню; на своей заливке — тёмным Фиолетом
