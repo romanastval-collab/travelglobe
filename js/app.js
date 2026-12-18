@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '313';
+const VERSION = '314';
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -6466,7 +6466,9 @@ function openAdd(opts = {}) {
   const msg = ([t, s], retryBtn) => h('div', { class: 'search-msg', role: 'status' }, h('span', { class: 'ico' }, ico('globe', 20)),
     h('div', null, h('div', { class: 't' }, t), h('div', { class: 's' }, s), retryBtn ? h('button', { type: 'button', class: 'btn secondary', onclick: retry }, 'Повторить') : null));
   const skeleton = () => h('div', { class: 'list skel', 'aria-hidden': 'true' }, [0, 1, 2].map(() => h('div', { class: 'row' }, h('span', { class: 'lead' }, h('i')), h('div', { class: 'main' }, h('i', { class: 'a' }), h('i', { class: 'b' })))));
-  const exit = (ic, t, s, f) => option(f, h('span', { class: 'kind plain' }, ico(ic, 17)), t, s, chev());
+  // v314 (Роман: «VoiceOver: «Найдено: 2» при «Ничего не нашлось»»): строки-выходы («Искать латиницей», «Искать подробнее»,
+  // «Поставить точку») — не результаты: помечаем, чтобы диктор не считал их в «Найдено: N»
+  const exit = (ic, t, s, f) => { const el = option(f, h('span', { class: 'kind plain' }, ico(ic, 17)), t, s, chev()); el.dataset.exit = '1'; return el; };
 
   function render() {
     opts_ = [];
@@ -6544,8 +6546,11 @@ function openAdd(opts = {}) {
     if (plus) nPr = results.querySelectorAll('.pr-row').length;
     input.setAttribute('aria-expanded', opts_.length ? 'true' : 'false');
     input.removeAttribute('aria-activedescendant');
+    // v314 (Роман: «VoiceOver: «Найдено: 2» при «Ничего не нашлось»»): диктор говорит то же, что на экране — считаем только
+    // найденные строки (без выходов); на экране «Ничего не нашлось» — диктор говорит его же
+    const nFound = opts_.filter(e => !e.dataset.exit).length + nPr;
     live.textContent = !q ? '' : S.status === 'loading' ? T.loading : S.status === 'offline' ? T.offline.join('. ') : S.status === 'error' ? T.down.join('. ')
-      : S.status === 'done' ? (opts_.length + nPr ? `Найдено: ${opts_.length + nPr}` : T.empty) : '';
+      : S.status === 'done' ? (nFound && !results.querySelector('.empty-note') ? `Найдено: ${nFound}` : T.empty) : '';
   }
   // стрелки — по строкам (выбранная — плашка #314462), Enter — выбрать строку или искать подробнее
   input.addEventListener('keydown', (e) => {
