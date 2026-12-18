@@ -409,7 +409,7 @@ export class Detail {
   // v238: сборка линий границ — генератор: уступает после каждых 40 колец (drawBorders ведёт его с бюджетом 3 мс на кадр,
   // старые линии рисуются, пока новые не готовы); целиком за раз это стоило 10–40 мс в кадре жеста при входе в новый район
   borderLines(cells, box) { const it = this.borderLinesGen(cells, box); let r; do r = it.next(); while (!r.done); return r.value; }
-  *borderLinesGen(cells, box, isOwn) {   // v269: isOwn(id) — чтобы отделить рёбра между двумя своими странами (линия ярче)
+  *borderLinesGen(cells, box, isOwn, tol = true) {   // v269: isOwn(id) — чтобы отделить рёбра между двумя своими странами (линия ярче); v306: tol — общие рёбра и по близости (см. ниже)
     // ключи — числа: вершина → номер (Map по целой сетке 1/2000°), ребро → min·2²⁶ + max (точно в double)
     const VI = new Map(), E = new Map(), E2 = new Map(), TW = 67108864; let cnt = 0;
     const vid = (x, y) => { const k = Math.round((x + 360) * 2000) * 524288 + Math.round((y + 90) * 2000); let v = VI.get(k); if (v === undefined) { v = VI.size; VI.set(k, v); } return v; };
@@ -425,7 +425,81 @@ export class Detail {
         ek[i] = k; const o = E.get(k);
         if (o === undefined) E.set(k, cid); else if (o !== cid) { E.set(k, '#'); if (isOwn && isOwn(o) && isOwn(cid)) E2.set(k, 1); }
       }
-      rings.push([r, ek]); if ((++cnt & 31) === 0) yield;
+      rings.push([r, ek, cid]); if ((++cnt & 31) === 0) yield;
+    }
+    // v306 (Роман 18.12: «смотри границы»): общие рёбра — и по близости, не только по точному совпадению вершин. В клетках 1:10m
+    // контуры соседей упрощены порознь: у Казахстана угол на 56° в. д. — 44,996° с. ш., у Узбекистана — 44,994°, и ребро вдоль
+    // 56° (≈ 400 км) не находилось — шов шёл кусками с пробелами (Кара-Богаз-Гол, Устюрт). Несовпавшее ребро страны A — общее
+    // с B, если его концы и середина лежат не дальше TD (0,02° ≈ 2 км) от контура B; рисует его страна с меньшим id (одна линия).
+    // Берег под условие не подходит: напротив него у соседа нет контура (залив Кара-Богаз-Гол — 0,2° воды между контурами)
+    const TD = 0.02, GS = 0.1, TK = new Map();
+    const gi = (x) => Math.floor((x + 400) / GS), gj = (y) => Math.floor((y + 100) / GS), HB = 262143;
+    // сетка рёбер 0,1°: хеш-таблица со списками на типизированных массивах (без Map и массивов на ячейку — сборка в 3–4 раза
+    // быстрее); коллизии хеша безвредны — расстояние считается честно. В сетке только рёбра в рамке (ek ≥ 0)
+    // own[h] — номер единственной страны в ячейке хеша (−2 — несколько): берег вдали от соседей отсекается без перебора рёбер
+    const head = new Int32Array(HB + 1).fill(-1), own = new Int32Array(HB + 1).fill(-1), CI = new Map(); let cap = 4096, ne = 0, nx = new Int32Array(cap), eq = new Int32Array(cap), es = new Int32Array(cap);
+    const hsh = (a, b) => ((a * 73856093) ^ (b * 19349663)) & HB;
+    const put = (h, q, i) => {
+      if (ne === cap) { cap *= 2; const g1 = new Int32Array(cap), g2 = new Int32Array(cap), g3 = new Int32Array(cap); g1.set(nx); g2.set(eq); g3.set(es); nx = g1; eq = g2; es = g3; }
+      nx[ne] = head[h]; eq[ne] = q; es[ne] = i; head[h] = ne++;
+      const ci = rings[q][3]; if (own[h] === -1) own[h] = ci; else if (own[h] !== ci) own[h] = -2;
+    };
+    if (tol) for (const R2 of rings) { let v = CI.get(R2[2]); if (v === undefined) CI.set(R2[2], v = CI.size); R2[3] = v; }
+    if (tol) for (let q = 0; q < rings.length; q++) {
+      const f = rings[q][0].flat, n = f.length >> 1, ek = rings[q][1];
+      for (let i = 0; i < n; i++) {
+        if (ek[i] < 0) continue;
+        const j = (i + 1) % n, x0 = gi(Math.min(f[2 * i], f[2 * j])), x1 = gi(Math.max(f[2 * i], f[2 * j])), y0 = gj(Math.min(f[2 * i + 1], f[2 * j + 1])), y1 = gj(Math.max(f[2 * i + 1], f[2 * j + 1]));
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) > 4000) continue;   // ребро через полмира (шов антимеридиана) — не граница
+        for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) put(hsh(a, b), q, i);
+        if ((i & 4095) === 4095) yield;   // большое кольцо (Россия — тысячи рёбер) — тоже по шагам
+      }
+      if ((++cnt & 31) === 0) yield;
+    }
+    // near: страны (кроме self), чей контур ближе TD к точке (x, y): Map страна → [кольцо, ребро, …] близких рёбер
+    const near = (x, y, self, segs) => {   // segs = false: только набор стран (Set), без списка рёбер
+      const a0 = gi(x), b0 = gj(y), si = CI.get(self); let res = null, other = false;
+      for (let a = a0 - 1; a <= a0 + 1 && !other; a++) for (let b = b0 - 1; b <= b0 + 1; b++) { const o = own[hsh(a, b)]; if (o !== -1 && o !== si) { other = true; break; } }
+      if (!other) return null;
+      const cs = Math.cos(y * D2R);
+      for (let a = a0 - 1; a <= a0 + 1; a++) for (let b = b0 - 1; b <= b0 + 1; b++) {
+        for (let e = head[hsh(a, b)]; e >= 0; e = nx[e]) {
+          const R2 = rings[eq[e]], c = R2[2]; if (c === self) continue;
+          const f = R2[0].flat, n = f.length >> 1, i = es[e], j = (i + 1) % n;
+          const ax = (f[2 * i] - x) * cs, ay = f[2 * i + 1] - y, dx = (f[2 * j] - f[2 * i]) * cs, dy = f[2 * j + 1] - f[2 * i + 1], d2 = dx * dx + dy * dy;
+          const s = d2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / d2)) : 0, ex = ax + s * dx, ey = ay + s * dy;
+          if (ex * ex + ey * ey > TD * TD) continue;
+          if (!segs) { (res || (res = new Set())).add(c); continue; }
+          if (!res) res = new Map(); let l = res.get(c); if (!l) res.set(c, l = []); l.push(eq[e], i);
+        }
+      }
+      return res;
+    };
+    const QK = new Map(), QM = [];   // ребро → страна-сосед; [кольцо, ребро, сосед, середина] — для выбора стороны
+    if (tol) for (let q = 0; q < rings.length; q++) {
+      if ((++cnt & 31) === 0) yield;
+      const [r, ek, cid] = rings[q], f = r.flat, n = f.length >> 1;
+      for (let i = 0; i < n; i++) {
+        if ((i & 1023) === 1023) yield;
+        const k = ek[i]; if (k < 0 || E.get(k) === '#') continue;
+        const j = (i + 1) % n, A = near(f[2 * i], f[2 * i + 1], cid, false); if (!A) continue;
+        const B = near(f[2 * j], f[2 * j + 1], cid, false); if (!B) continue;
+        let ok = false; for (const c of A) if (B.has(c)) { ok = true; break; } if (!ok) continue;
+        const M = near((f[2 * i] + f[2 * j]) / 2, (f[2 * i + 1] + f[2 * j + 1]) / 2, cid, true); if (!M) continue;
+        for (const c of A) if (B.has(c) && M.has(c)) { QK.set(k, c); QM.push(q, i, c, M.get(c)); break; }
+      }
+    }
+    // сторона: ребро рисует страна с меньшим id; страна с большим — только там, где у соседа рядом нет ни общего, ни «близкого»
+    // ребра (контуры упрощены по-разному: у Туркменистана одно ребро 56,79° → 55,91° уходит за стык трёх стран — оно не «близкое»,
+    // а у Узбекистана — близкое; без этого правила участок не рисовал никто)
+    for (let t = 0; t < QM.length; t += 4) {
+      const q = QM[t], i = QM[t + 1], c = QM[t + 2], ms = QM[t + 3], cid = rings[q][2], k = rings[q][1][i];
+      let draw = String(cid) < String(c);
+      if (!draw) {
+        draw = true;
+        for (let u = 0; u < ms.length; u += 2) { const k2 = rings[ms[u]][1][ms[u + 1]]; if (k2 >= 0 && (E.get(k2) === '#' || QK.get(k2) === cid)) { draw = false; break; } }
+      }
+      if (draw) TK.set(k, isOwn && isOwn(cid) && isOwn(c) ? 1 : 0);
     }
     const out = [], done = new Set();
     for (const [r, ek] of rings) {
@@ -433,9 +507,9 @@ export class Detail {
       const f = r.flat, n = f.length >> 1; let run = null, cls = 0;
       const flush = () => { if (run && run.length >= 4) { const l = prep(Float64Array.from(run)); l.own2 = cls === 1; out.push(l); } run = null; };
       for (let i = 0; i < n; i++) {
-        const k = ek[i], j = (i + 1) % n;
-        if (k >= 0 && E.get(k) === '#' && !done.has(k)) {
-          const c2 = E2.get(k) || 0; if (run && c2 !== cls) flush();   // v269: смена «обе свои» ↔ «нет» — новая линия
+        const k = ek[i], j = (i + 1) % n, tk = k >= 0 ? TK.get(k) : undefined;
+        if (k >= 0 && (E.get(k) === '#' || tk !== undefined) && !done.has(k)) {
+          const c2 = tk !== undefined ? tk : E2.get(k) || 0; if (run && c2 !== cls) flush();   // v269: смена «обе свои» ↔ «нет» — новая линия
           done.add(k); cls = c2; if (!run) run = [f[2 * i], f[2 * i + 1]]; run.push(f[2 * j], f[2 * j + 1]);
         } else flush();
       }
@@ -453,7 +527,7 @@ export class Detail {
     let S = this._osc;
     if (S && S.key === key && S.hi === hi) return S.lines;
     let J = this._osJ;
-    if (!J || J.key !== key || J.hi !== hi) J = this._osJ = { key, hi, it: this.borderLinesGen([{ c: ids.map(id => [id, hi.get(id)]) }], null, () => true) };
+    if (!J || J.key !== key || J.hi !== hi) J = this._osJ = { key, hi, it: this.borderLinesGen([{ c: ids.map(id => [id, hi.get(id)]) }], null, () => true, false) };   // v306: borders-hi — одна топология, близость не нужна
     const t0 = performance.now(); let r;
     do r = J.it.next(); while (!r.done && performance.now() - t0 < 3);
     if (!r.done) { g._fAgain = true; return S && S.lines; }
@@ -465,21 +539,45 @@ export class Detail {
     if (sw.wd > 0) { ctx.strokeStyle = frost ? `rgba(61,77,115,${Math.min(1, sw.ad * 1.45)})` : `rgba(8,12,31,${sw.ad})`; ctx.lineWidth = frost ? sw.wd * 0.85 : sw.wd; ctx.stroke(p); }
     if (sw.wc > 0) { ctx.strokeStyle = frost ? `rgba(61,77,115,${Math.max(sw.ac, 0.9)})` : `rgba(250,247,255,${sw.ac})`; ctx.lineWidth = sw.wc; ctx.stroke(p); }
   }
+  // v306 (Роман 18.12: «смотри границы»): шов своих не идёт по воде — граница через озеро (Арал, Сарыкамыш) на заливке видна
+  // тёмной линией поверх тёмного озера. Озёра кадра (от ~4×4 pt — растр полей их показывает) вырезаются из области рисования шва
+  // Только озёра, рамка которых задевает рамку линии шва (кэш по набору линий и клеток): иначе на k 4 в Европе путь и обрезка
+  // по сотням озёр (Финляндия) каждый кадр утяжеляли кадр жеста
+  lakeClip(ctx, g, L) {
+    const fc = this.frameCells(g); if (!fc || !L || !L.length) return;
+    let K = this._lkc;
+    if (!K || K.L !== L || K.fc !== fc) {
+      const out = [];
+      for (const cell of fc.cells) for (const r of cell.lake) {
+        const b = r.bbox;
+        for (const l of L) { const c = l.bbox; if (!(c[2] < b[0] || c[0] > b[2] || c[3] < b[1] || c[1] > b[3])) { out.push(r); break; } }
+      }
+      K = this._lkc = { L, fc, lakes: out };
+    }
+    if (!K.lakes.length) return;
+    const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g), p = new Path2D(); let any = false;
+    for (const r of K.lakes) if (r.mz <= z + 1.5 && r.area * (R * D2R) ** 2 >= 20 && this.onScreen(g, r, R, cx, cy)) { g.ringPath(p, r, R, cx, cy); any = true; }
+    if (!any) return;
+    p.rect(-10, -10, g.w + 20, g.h + 20); ctx.clip(p, 'evenodd');
+  }
   drawOwnSeams(ctx, g, al) {
     const L = this.ownSeamLines(g); if (!L || !L.length || al <= 0) return;
     const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D();
     for (const r of L) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, p, r, R, cx, cy);
-    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al; this.seamStroke(ctx, g, p, !!g._frost); ctx.restore();
+    ctx.save(); this.lakeClip(ctx, g, L); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al; this.seamStroke(ctx, g, p, !!g._frost); ctx.restore();
   }
   drawBorders(ctx, g) {
     const t = Math.max(0, Math.min(1, (g.k - 5.5) / 2.5)), a = t * t * (3 - 2 * t);
     // v286: шов своих до k 8 — по borders-hi; с k 5,5 → 8 его сменяет шов 1:10m ниже (до готовности клеток — остаётся borders-hi)
-    const ready = this.idx && a > 0 && this._bdc && this._bdc.key.endsWith('|' + this.ownKey(g));
-    this.drawOwnSeams(ctx, g, ready ? 1 - a : 1);
-    if (a <= 0 || !this.idx) return;
+    // v306 (Роман 18.12: «смотри границы» — шов «ступенчатый»): смена borders-hi → 1:10m за k 5,5 → 6, а не 5,5 → 8: на k 6–8
+    // две полупрозрачные линии из разных данных (расходятся до 1 pt на изгибах) давали двойной, рваный по тону шов. Шов 1:10m
+    // берётся, только когда собран для этого кадра (ключ клеток совпал), иначе — borders-hi целиком
+    const ts = Math.max(0, Math.min(1, (g.k - 5.5) / 0.5)), as = ts * ts * (3 - 2 * ts);
+    let sA = 0; const hiSeam = () => this.drawOwnSeams(ctx, g, 1 - sA);
+    if (a <= 0 || !this.idx) return hiSeam();
     // клетки: уровень 2 с k 9 (уровень 3 в публикацию не идёт), пока грузится — уровень 1
     const at = (lod) => { if (!this.idx.lod[lod]) return null; const ids = this.visible(g, lod); ids.forEach(id => this.load(id)); return ids.length && ids.every(id => this.cells.has(id)) ? ids : null; };
-    const ids = (g.k >= 9 && at(2)) || at(1); if (!ids) return;
+    const ids = (g.k >= 9 && at(2)) || at(1); if (!ids) return hiSeam();
     let x0 = 999, x1 = -999, y0 = 999, y1 = -999, any = false;
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const ll = g.invert(g.w * i / 4, g.h * j / 4); if (!ll) continue; any = true; x0 = Math.min(x0, ll[0]); x1 = Math.max(x1, ll[0]); y0 = Math.min(y0, ll[1]); y1 = Math.max(y1, ll[1]); }
     // v269: свои страны — в ключе кэша (добавил страну — линии между своими пересобираются)
@@ -494,11 +592,14 @@ export class Detail {
       let J = this._bdJ;
       if (!J || J.key !== key || !C || !J.box || (view && !(view[0] >= J.box[0] && view[2] <= J.box[2] && view[1] >= J.box[1] && view[3] <= J.box[3]))) J = this._bdJ = { key, box, it: this.borderLinesGen(ids.map(id => this.cells.get(id)), box, isOwn), t0: performance.now() };
       const t0 = performance.now(); let r;
-      do r = J.it.next(); while (!r.done && (!C || performance.now() - t0 < 3));
+      // v306: и первая сборка — по шагам (с поиском близких рёбер она 20–40 мс: целиком за кадр давала рывок жеста на k 5,5);
+      // пока линий нет, шов своих рисует borders-hi, светлые границы проявляются по k и так
+      do r = J.it.next(); while (!r.done && performance.now() - t0 < 3);
       if (r.done) { C = this._bdc = { key, box: J.box, lines: r.value, ms: performance.now() - J.t0 }; this._bdJ = null; }
       else g._fAgain = true;   // ещё кадр — досборка
-      if (!C) return;
+      if (!C) return hiSeam();
     }
+    sA = C.key === key ? as : 0; hiSeam();
     const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D(), p2 = new Path2D();
     for (const r of C.lines) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, r.own2 ? p2 : p, r, R, cx, cy);
     const frost = !!(g._frost);
@@ -507,7 +608,7 @@ export class Detail {
     ctx.strokeStyle = 'rgba(245,245,255,0.82)'; ctx.lineWidth = Math.max(0.45, Math.min(0.63, (0.81 + 0.065 * Math.log2(g.k)) / 2)); ctx.stroke(p);
     // v269 (Роман, п. 10): граница двух своих стран — заметная: тёмная подложка 2 px и светлая линия 1 px (в «Инее» — тёмно-синяя линия)
     // v287 (Роман 18.12: «на своих странах её не видно»): шов своих — тем же штрихом, что borders-hi до k 8 (seamStroke): без скачка
-    ctx.globalAlpha = a; this.seamStroke(ctx, g, p2, frost);
+    if (sA > 0) { ctx.globalAlpha = sA; this.lakeClip(ctx, g, C.own2 || (C.own2 = C.lines.filter(l => l.own2))); this.seamStroke(ctx, g, p2, frost); }   // v306: шов своих — без озёр (lakeClip)
     ctx.restore();
   }
   ownKey(g) { const o = []; for (const [id, st] of g.styles) if (st === 'visited' || st === 'lived') o.push(id); return o.sort().join(','); }
@@ -830,11 +931,15 @@ export class Detail {
           if (tw / 2 + 2 > hw * 1.08 || s[0] * 0.42 > hh) continue;   // шире или выше страны на экране — ступень меньше
           const q = [x - tw / 2 - 3, y - s[0] * 0.62, x + tw / 2 + 3, y + s[0] * 0.62];
           if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96) break;   // за краем экрана (и под таб-баром) — гаснет на месте
-          if (!(busy && prev) && (mine ? hitM(q, c.id) : hit(q, c.id))) break;   // занято более важным — гаснет, не перекладывается
+          // v306 (Роман 18.12: «смотри границы» — «Туркменистан» серый полупрозрачный под «Туркменбаши»): своя страна при занятом
+          // месте пробует кегль меньше на том же месте (не переезжает), чужая — гаснет
+          if (!(busy && prev) && (mine ? hitM(q, c.id) : hit(q, c.id))) { if (mine) continue; break; }   // занято более важным — гаснет, не перекладывается
           want = { st: s, q, font: ctx.font }; break;
         }
       }
-      let a = this._first ? (want ? 1 : 0) : want ? Math.min(1, a1 + dt / 200) : Math.max(0, a1 - dt / 200);   // проявление и затухание 200 мс
+      // v306 (Роман 18.12): своя подпись, которой больше нет места, гаснет за 80 мс — не висит серой полупрозрачной поверх
+      // подписи своего города (была 200 мс: в кадре видна «серая» подпись — белая на 40 % на Фиолете)
+      let a = this._first ? (want ? 1 : 0) : want ? Math.min(1, a1 + dt / 200) : Math.max(0, a1 - dt / (mine ? 80 : 200));   // проявление 200 мс, затухание 200 / 80 мс
       if (a <= 0) { A.delete(c.id); continue; } A.set(c.id, a); if (a < 1) this._fading = true;
       const FRc = S.frost && mine;
       const lw = FRc ? 3 : mine ? 3 : 2.2, sk = FRc ? '#EAF1FA' : mine ? 'rgba(52,22,128,0.55)' : 'rgba(4,5,8,0.62)', fl = FRc ? '#2A2F3D' : mine ? '#FFFFFF' : '#8A93A8';
