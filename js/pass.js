@@ -8,6 +8,12 @@ const SCHEME_PASS = { pass: true, water0: '#16253F', water1: '#070B18', land: '#
   edge: 'rgba(236,232,244,0.13)', mineEdge: '#AB83FF', mineUnder: null, neutral: '#C9D2DE', grat: 'rgba(170,190,230,0.06)', shade: 'rgba(4,5,8,0.55)',
   lake: '#0A101F', river: '#5A6E96', shore: 'rgba(150,172,214,0.45)', seaInk: '#7F8FB0', land2: '#33323B', countryInk: 'rgba(214,220,232,0.62)' };
 export const PASS = { own: (() => { try { return localStorage.getItem('world-pass-own') === 'frost' ? 'frost' : 'accent'; } catch { return 'accent'; } })() };
+// v288 (Роман 18.12: «заливать свои страны да/нет — и если отвечают нет, то нужно снимать заливку и вообще все условия граница, огни,
+// рельефы и прочее делать ровно такие же как для стран где мы не были»): только вид шара; ключ world-own-fill ('0' — нет), по умолчанию да
+PASS.fill = (() => { try { return localStorage.getItem('world-own-fill') !== '0'; } catch { return true; } })();
+export function setOwnFill(on) { PASS.fill = !!on; try { localStorage.setItem('world-own-fill', on ? '1' : '0'); } catch { } }
+// стиль страны на шаре: при «Заливать свои страны: нет» свои (был/жил, приглушённая, транзит) рисуются как чужие; «Хочу» — как было
+export const fillStyle = (st) => PASS.fill || st === 'wish' ? st : null;
 let key = '';
 export function setPassOwn(v) { PASS.own = v === 'frost' ? 'frost' : 'accent'; try { localStorage.setItem('world-pass-own', PASS.own); } catch { } key = ''; applyPass(); }
 export function applyPass() {

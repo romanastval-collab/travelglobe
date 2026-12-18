@@ -1,5 +1,5 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
-import { PASS, setPassOwn, applyPass } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
+import { PASS, setPassOwn, applyPass, setOwnFill, fillStyle } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT } from './globe.js';
@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '287';
+const VERSION = '288';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -361,7 +361,7 @@ const THEME_RELOAD = (() => { try { const v = sessionStorage.getItem(THEME_RELOA
 const INTRO_FORCE = (() => { try { const v = sessionStorage.getItem('world-intro-force'); sessionStorage.removeItem('world-intro-force'); return v; } catch { return null; } })();
 const INTRO_V = INTRO_Q.get('intro') || INTRO_FORCE || (() => {
   try { const d = new Date().toDateString(); if (localStorage.getItem(INTRO_DAY_KEY) === d) return 'S'; localStorage.setItem(INTRO_DAY_KEY, d); } catch { }
-  return 'E';   // v287 (Роман 18.12: «заставка — делать с нуля»): «Прорисовка»; v261: полная заставка — «Из дома» (была «Горизонт» B: огромный шар тормозил в «Паспорте»)
+  return 'E';   // v286 (Роман 18.12: «заставка — делать с нуля»): «Прорисовка»; v261: полная заставка — «Из дома» (была «Горизонт» B: огромный шар тормозил в «Паспорте»)
 })();
 const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
 const INTRO_HOLD = INTRO_Q.has('hold');   // v142: стоп-кадр перед «go» — проверка картинок запуска (tests/launch_images.py)
@@ -373,7 +373,7 @@ const INTRO_CFG = {
   // v261 (Роман: «заставка ужасная и тормозит; ок — появляется точка дома, от неё летят дуги и из неё же плавно вырастает глобус»):
   // «Из дома» — шар растёт из точки дома на её месте на экране (центр шара едет от точки к своему месту), дуги вылетают из дома
   D: { grow: true },
-  // v287 (Роман 18.12: «заставка — делать с нуля»): E «Прорисовка» — шар проявляется от дома по сфере (makeReveal), 2,3 с
+  // v286 (Роман 18.12: «заставка — делать с нуля»): E «Прорисовка» — шар проявляется от дома по сфере (makeReveal), 2,3 с
   E: { grow: true, rev: true },
   // v286: «Коротко» — та же «Прорисовка» на часах × 1,92 (1,2 с); прежняя «Коротко» (Земля сразу на месте, «вдох») — ?intro=S0
   S: { grow: true, rev: true, sp: 2300 / 1200 },
@@ -427,7 +427,7 @@ const IT_S = { END: 1950, M0: 1250, M1: 1500 };   // «Коротко»: дуг�
 // круг проявления от дома 0…2150 (≈ 0…1,6 с), «World» тает 0…950 (≈ 0,7 с), дуги сели и шапка — 2150 (≈ 1,6 с), конец 2800 (≈ 2,1 с)
 const IT_G = { END: 2800, M0: 2150, M1: 2800 };
 const RV_FEATHER = 44;   // v271: перо круга проявления, px
-// v287 (Роман 18.12: «заставка — делать с нуля»; консилиум дизайнеров — вариант E «Прорисовка», 7 очков из 12): шар проявляется
+// v286 (Роман 18.12: «заставка — делать с нуля»; консилиум дизайнеров — вариант E «Прорисовка», 7 очков из 12): шар проявляется
 // ОТ ДОМА ПО ПОВЕРХНОСТИ СФЕРЫ, а не кругом на экране (D читался как «шар растёт из точки»). Шар с первого кадра на своём месте
 // и в своём размере, дом — посередине экрана; поверх поверхности глобус кладёт «покров» (globe.introCover — до дуг и пинов, они
 // видны всегда): ночь за фронтом, фронт — тонкая кромка цветом дома по кругу на сфере (угловое расстояние от дома), за ним суша
@@ -641,7 +641,7 @@ async function runIntro() {
   // финальная долгота — между домом и своими городами (как считает приложение)
   let vx = 3 * Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = 3 * Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
   for (const l of lands) if (!l.hub) { const b = toVec(l.lon, l.lat); vx += b[0] * 0.5; vy += b[1] * 0.5; }
-  const endLon = rev ? home.lon : Math.atan2(vy, vx) * 180 / Math.PI;   // v287 (Роман: «сразу с нашим домом по центру»): дом — посередине экрана
+  const endLon = rev ? home.lon : Math.atan2(vy, vx) * 180 / Math.PI;   // v286 (Роман: «сразу с нашим домом по центру»): дом — посередине экрана
   // pG (арт 4.1, п.8): камера смотрит в центр поездок — широта = средняя по дому (×3) и городам, в пределах 25…42°
   let sLat = 3 * home.lat, sN = 3; for (const l of lands) if (!l.hub) { sLat += l.lat * 0.5; sN += 0.5; }
   const finalLat = passMode() ? 33 : Math.max(-35, Math.min(45, home.lat - 10));   // pI (ревьюер): ≈35° с. ш. — Европа, Африка, Индия; Россия уходит за верхний край
@@ -998,8 +998,14 @@ function styleContent() {
   const routes = h('div', { class: 'lk-blk lk-rcol' }, lkHead('Маршруты', pathRoutes.on ? `Дуги из дома · ${SWATCH[look.route].name}` : 'Дуги из дома скрыты', routesSwitch()),
     pathRoutes.on ? swLine('route', 'Маршруты') : null);
   // v266: свои страны на шаре «Паспорта» — акцентом или инеем «Был» (перенесено из «Вида глобуса»)
-  const own = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-own' }, lkHead('Свои страны', PASS.own === 'frost' ? 'Иней «Был»' : 'Цветом акцента, как в паспорте'),
-    lkSeg('Свои страны', 'own', [['accent', 'Акцент'], ['frost', 'Иней']], PASS.own, (k) => { setPassOwn(k); globe.dirty = true; refreshLook(); })) : null;
+  // v288 (Роман 18.12: «заливать свои страны да/нет»): переключатель в шапке блока (как у «Маршрутов»); «нет» — свои страны на шаре
+  // как чужие (заливка, граница, рельеф, огни, подписи), выбор «Акцент / Иней» спрятан. Статистика, «Был», шторка — без изменений
+  const fillSw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: PASS.fill, 'aria-checked': PASS.fill ? 'true' : 'false',
+    'aria-label': 'Заливать свои страны', 'data-k': 'own-fill',
+    onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setOwnFill(on); syncGlobe(); globe.dirty = true; refreshLook(); } });
+  const own = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-own' },
+    lkHead('Заливать свои страны', !PASS.fill ? 'Нет · на глобусе как остальные' : PASS.own === 'frost' ? 'Инеем «Был»' : 'Цветом акцента, как в паспорте', fillSw),
+    PASS.fill ? lkSeg('Свои страны', 'own', [['accent', 'Акцент'], ['frost', 'Иней']], PASS.own, (k) => { setPassOwn(k); globe.dirty = true; refreshLook(); }) : null) : null;
   // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
   const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
     SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
@@ -1786,7 +1792,7 @@ function capitalCity(c, cp) {
   return best;
 }
 function syncGlobe() {
-  globe.styles = new Map(store.all.map(c => [c.id, globeStatus(c)]).filter(e => e[1]));
+  globe.styles = new Map(store.all.map(c => [c.id, fillStyle(globeStatus(c))]).filter(e => e[1]));   // v287: «Заливать свои страны: нет» — свои на шаре как чужие
   globe.isoOf = (id) => { const k = store.byId && store.byId.get(id); return k ? k.iso2 : null; };   // pJ: маска «своё» для шейдера полей
   // pE (ревью): на странице страны в «Паспорте» соседние свои страны гаснут до 25 % — герой страницы один
   if (passMode() && ui.selected) for (const [id, st] of globe.styles) if (id !== ui.selected && (st === 'visited' || st === 'lived')) globe.styles.set(id, 'dim');
