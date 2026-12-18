@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '311';
+const VERSION = '312';
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -461,7 +461,7 @@ const RV_KIND = [1, 2, 3, 4].includes(+INTRO_Q.get('rv')) ? +INTRO_Q.get('rv') :
 // согласованы с пятном от дома (только «От дома», ?ia=): 0 — как v309 (дуги по своим часам, садятся к 1,4 с — раньше пятна);
 // a «Вместе» — дуга садится ровно тогда, когда до города доходит край пятна; b «Сначала шар» — пятно за 1,25 с, дуги — по готовому шару;
 // c «Города зажигают» — дуги летят по тёмному, от каждого города, куда села дуга, тоже растёт пятно, пятна сливаются
-const IA = ['0', 'a', 'b', 'c'].includes(INTRO_Q.get('ia')) ? INTRO_Q.get('ia') : '0';
+const IA = ['0', 'a', 'b', 'c'].includes(INTRO_Q.get('ia')) ? INTRO_Q.get('ia') : 'b';   // v312 (Роман 18.12 18:11: «вариант Б»): по умолчанию «Сначала шар»
 function makeReveal(home) {
   const S = { t: 0 }, off = document.createElement('canvas'); off.width = off.height = RV_N;
   const oc = off.getContext('2d'), img = oc.createImageData(RV_N, RV_N), px = img.data;
