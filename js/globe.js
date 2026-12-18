@@ -978,12 +978,14 @@ export class Globe {
     // центр +2 pt к свету, радиус R + 28. Расчёт (R 180): сила у края — свет 1 (0,54; было ровно 0,45), 45° — 0,84, терминатор
     // (90°) — 0,55, 135° — 0,41, ночь — 0,35; ширина свечения 30 → 28 → 26 pt. Цвет тот же (#7A6BFF). Плюс тонкая светлая кромка
     // лимба (линия 1,2 pt, #7A6BFF + 40 % белого) — по тому же закону (конусный градиент; нет его на iOS < 16,1 — кромки нет)
+    // v301 (Роман 18.12: «ореол — тоже в цвет палитры конечно же»): цвет ореола — от акцента; для Фиолета прежний #7A6BFF
+    const AB = String((THEME.accent && THEME.accent.base) || '#9B6BFF').toUpperCase(), HC = AB === '#9B6BFF' ? '#7A6BFF' : mix(AB, '#6070FF', 0.3);
     const lx = -0.69 / 0.9967, ly = -0.72 / 0.9967, s0 = 7, e0 = 2, RO = R + 28;
     const g = ctx.createRadialGradient(cx + lx * s0, cy + ly * s0, Math.max(0, R - s0), cx + lx * e0, cy + ly * e0, RO);
-    for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba('#7A6BFF', al * HALO_HI));
+    for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba(HC, al * HALO_HI));
     ctx.save(); ctx.beginPath(); ctx.arc(cx + lx * e0, cy + ly * e0, RO, 0, 7); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd');
     if (typeof ctx.createConicGradient === 'function') {
-      ctx.lineWidth = 1.2; ctx.strokeStyle = haloMask(ctx, cx, cy, 0.5, mix('#7A6BFF', '#FFFFFF', 0.4));
+      ctx.lineWidth = 1.2; ctx.strokeStyle = haloMask(ctx, cx, cy, 0.5, mix(HC, '#FFFFFF', 0.4));
       ctx.beginPath(); ctx.arc(cx, cy, R + 0.6, 0, 7); ctx.stroke();
     }
     ctx.restore();
