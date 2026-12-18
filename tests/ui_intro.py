@@ -68,6 +68,19 @@ async def main():
             await pg.mouse.click(196, 300)
             await after(pg, errs, 'пропуск тапом')
             await pg.close()
+            # 4б': поля опоздали (основа — через 3,5 с): дуги и шапка идут по часам, шар проявляется от дома, когда поля пришли,
+            # и покров снимается сам (без контурного шара в промежутке)
+            pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+            async def slow(r):
+                await asyncio.sleep(3.5); await r.continue_()
+            await pg.route('**/img/fv/base.webp', slow)
+            await pg.goto(BASE + '?intro=E')
+            await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)
+            st = await pg.evaluate("(() => ({ cover: !!window._dbg.globe.introCover, ready: window._fields.ready }))()")
+            chk('поля опоздали: на старте проявления покров есть, поля ещё не готовы', st['cover'] and not st['ready'], st)
+            chk('поля опоздали: после их прихода покров снят (шар проявился)', await until(pg, "window._fields.ready && !window._dbg.globe.introCover && window._dbg.globe.haloK == null", 20000))
+            await after(pg, errs, 'поля опоздали')
+            await pg.close()
             # 4б: поля не пришли — заставка не виснет
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
             await pg.route('**/img/fv/base.webp', lambda r: r.abort())

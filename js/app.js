@@ -893,8 +893,8 @@ async function runIntro() {
     if (earth) { earth.sunrise = null; earth.release('night2k'); earth.hold(false); }
     // v298: поля не успели к концу заставки — покров остаётся и проявляет шар от дома, когда они придут (часы — те же SP)
     if (REV && !over && (REV.t0 == null || REV.t < REV.doneAt + 50)) {
-      const tail = () => { if (over || globe.introCover !== REV.hook) return; const n = performance.now();
-        if (REV.real0 == null && surfOk()) REV.real0 = n;
+      const tail = () => { if (globe.introCover !== REV.hook) return;   // заставка кончилась (over = true) — хвост идёт; сорвалась — fail() снял покров const n = performance.now();
+        const n = performance.now(); if (REV.real0 == null && surfOk()) REV.real0 = n;
         REV.t = REV.real0 == null ? -1 : (n - REV.real0) * SP; globe.dirty = true;
         if (REV.t < REV.doneAt + 50) requestAnimationFrame(tail); else { globe.introCover = null; globe.haloK = null; globe.dirty = true; } };
       requestAnimationFrame(tail);
