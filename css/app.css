@@ -447,6 +447,19 @@ body.intro-sky #splash .wm svg.day { color: #13213F; filter: drop-shadow(0 1px 6
 #splash .wm { position: relative; z-index: 1; }
 #splash .wm svg { filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
 #splash::before { transition: opacity .6s var(--ease); }
+/* v298 (Роман 18.12: «бесит чёрный экран… контурный шар»): точка дома на заставке с первого кадра — значок дома (картинка из
+   js/app.js, место — js/boot.js) и мягкое «дыхание» вокруг него (CSS-анимация: идёт и когда главный поток занят загрузкой).
+   На «go» (класс rv) значок уходит в тот же кадр — дальше дом рисует глобус на том же месте; «дыхание» гаснет за 0,4 с */
+#splash .hm { display: none; position: absolute; left: calc(var(--sh-x, -100px) - 32px); top: calc(var(--sh-y, -100px) - 32px); width: 64px; height: 64px; z-index: 1;
+  background: var(--sh-img, none) center / 64px 64px no-repeat; pointer-events: none; }
+html.sh-home #splash .hm { display: block; }
+#splash .hm::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--sh-c, #9B6BFF) 42%, transparent) 0%, color-mix(in srgb, var(--sh-c, #9B6BFF) 14%, transparent) 60%, transparent 100%);
+  animation: sh-breath 2.4s ease-in-out infinite; }
+@keyframes sh-breath { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+#splash.rv .hm { background-image: none; opacity: 0; transition: opacity .4s var(--ease); }
+html.reload #splash .hm { display: none; }
+@media (prefers-reduced-motion: reduce) { #splash .hm::before { animation: none; opacity: .7; } }
 /* шапка ниже системной зоны затемнения iOS, без теней у текста */
 #topbar { padding-top: calc(var(--sat) + 22px); }
 #topbar .acts { top: calc(var(--sat) + 22px); }

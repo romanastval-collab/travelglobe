@@ -23,6 +23,8 @@ const PC = { el: null, dim: null, open: false, best: null };   // pG: карто
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
 const VERSION = '297';
+const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
+MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -242,6 +244,10 @@ async function boot() {
   // v263: ?demo=1 — тестовые данные (tests/fixtures/trips_main.json, без личных) в пустое приложение, для симулятора и проверок;
   // при уже имеющихся данных ничего не делает
   if (ARTQ.get('demo') === '1') { try { if (!localStorage.getItem('moy-globus-data-v1')) { const d = await getJSON('tests/fixtures/trips_main.json'); localStorage.setItem('moy-globus-data-v1', JSON.stringify(d.data)); } } catch (e) { console.warn(e); } }
+  // v298 (Роман 18.12: «бесит… контурный шар»): поля шара «Паспорт» (основа img/fv/base.webp, ≈0,8 МБ) начинают грузиться и
+  // раскодироваться здесь, параллельно со справочниками, а не с первого кадра глобуса (раньше — после справочников, фото и
+  // раскладки): заставка ждёт их перед проявлением (runIntro), и ждать так меньше. Шейдеры компилируются, пока идут справочники
+  if (!MAP_MODES_ON) try { fields(); } catch (e) { console.warn('fields', e); }
   const [catJson, lo, caps, pops, ars] = await Promise.all([
     getJSON('data/catalog.json'),
     getJSON('data/borders-lo.json'),
@@ -249,6 +255,7 @@ async function boot() {
     getJSON('data/population.json').catch(e => { console.warn(e); return {}; }),   // v101: нет файла — в «Рекордах» нет строк про население
     getJSON('data/area.json').catch(e => { console.warn(e); return {}; }),
   ]);
+  MARK('json');
   facts = catJson.facts;
   capitals = caps || {}; popul = pops || {}; areas = ars || {};
   store = new Store(catJson.catalog, { pickCity: homeCityFor, capitals });   // v100: перенос «Жил» в историю домов — при чтении данных
@@ -258,8 +265,13 @@ async function boot() {
   photos = new Photos();
   // v158: база фото на iPhone иногда не отвечает — не ждём её дольше 3 с, иначе World навсегда остаётся на заставке
   const photosUp = (async () => { await photos.init(); await relinkPhotos(); await finishPendingDelete(); photos.clearTrash().catch(e => console.warn(e)); })();
-  try { await Promise.race([photosUp, new Promise((_, rej) => setTimeout(() => rej(new Error('photos timeout')), 3000))]); } catch (e) { console.warn('photos', e); photosUp.catch(() => { }); }
+  // v298 (Роман 18.12: «бесит чёрный экран, который долго висит»): заставка фото не ждёт — на ней фото нет; база фото на iPhone
+  // открывается до 3 с (v158), и всё это время на экране был «World» без дома. Готова — шторка перерисовывается с фото
+  // (до того photos.cache пуст: счётчики фото и миниатюры — пустые, заставка шторку не показывает); во время заставки — не трогаем
+  // пины и дуги (syncGlobe пересобрал бы маршруты посреди их роста), ждём её конца
+  photosUp.then(() => { const up = () => { if (introRunning) { setTimeout(up, 300); return; } syncGlobe(); renderSheet(); }; up(); }, (e) => console.warn('photos', e));
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
+  MARK('photos');
 
   { const c0 = introHub() || NO_HUB;
     globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) });
@@ -271,7 +283,7 @@ async function boot() {
   store.opts.countryAt = (lon, lat) => globe.countryAt(((lon + 540) % 360) - 180, Math.max(-89.9, Math.min(89.9, lat)));   // v158
   // v221: дуги, пины и флажки гаснут на время полёта «флаг → страница страны» и обратно (MK, marksStep): между 0 и 1 они рисуются
   // на отдельном слое и кладутся с прозрачностью (свои globalAlpha пинов не ломаются), при 0 — не рисуются вовсе
-  const pins0 = globe.drawPins.bind(globe);
+  const pins0 = globe.drawPins.bind(globe); globe._pins0 = pins0;   // v298: слой пинов без MK — для значка дома на заставке (saveSplashHome)
   globe.drawArcs = (ctx) => { const c = marksBegin(ctx), aA = globe.arcA == null ? 1 : globe.arcA; if (c && aA > 0.004) { c.save(); c.globalAlpha = aA; if (globe.mapMode) { const r = globe.mapRect(); c.beginPath(); c.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); c.clip(); } drawWishArcs(c); drawPathRoutes(c); c.restore(); } };   // v295 (QA: заставка на карте): на карте дуги — в рамке карты (через полюс не вылезают выше 84° с.)   // v65: + маршруты «Пути»; Б3-2: при открытой стране дуги гаснут (globe.arcA)
   // pN: раскладка «вхолостую» (globe._dry, до рек и дуг) — тот же расчёт пинов в переданный пустой контекст; пины скрыты (MK.a ≈ 0) — пусто
   globe.drawPins = (ctx) => { if (globe._dry) { if (MK.a > 0.004) pins0(ctx); else globe._drawnPins = []; return; } if (MK.ctx) pins0(MK.ctx); else globe._drawnPins = []; };
@@ -377,7 +389,7 @@ const INTRO_CFG = {
   // v286 (Роман 18.12: «заставка — делать с нуля»): E «Прорисовка» — шар проявляется от дома по сфере (makeReveal), 2,3 с
   E: { grow: true, rev: true },
   // v286: «Коротко» — та же «Прорисовка» на часах × 1,92 (1,2 с); прежняя «Коротко» (Земля сразу на месте, «вдох») — ?intro=S0
-  S: { grow: true, rev: true, sp: 2300 / 1200 },
+  S: { grow: true, rev: true, sp: 2000 / 1200 },   // v298: 2,0 с часов → 1,2 с
   S0: { short: true },   // «Коротко» (~2 с): Земля сразу на своём месте, без восхода и переезда
 };
 // часы дуг: маршруты вылетают из дома с off мс заставки и все садятся к landBy (introPlan)
@@ -436,8 +448,11 @@ const RV_FEATHER = 44;   // v271: перо круга проявления, px
 // и вода. Маска RV_N×RV_N на диск растягивается с билинейным сглаживанием — мягкий фронт без blur-фильтров (iOS). Ореол и
 // свечение неба у шара (globe.haloK) проявляются, когда фронт дошёл до края. Часы IT_R/IK_R — реальные мс, без торможения в конце.
 // Прототипы F «Сеть» и G «Рассвет» — вне репозитория (/tmp/team/intro2_proto)
-const IT_R = { END: 2300, M0: 1600, M1: 2300 }, IK_R = { off: 100, landBy: 1600 };
+const IT_R = { END: 2000, M0: 1400, M1: 2000 }, IK_R = { off: 100, landBy: 1400 };   // v298 (цель Романа: от тапа до главного экрана ≤ 2,5–3 с): 2,3 → 2,0 с
 const RV_N = 144;
+const RV_WAIT = 2000;   // v298: сколько «Прорисовка» ждёт поля перед стартом (мс от начала заставки); дальше — без них, шар догонит
+// v298: вариант проявления шара (консилиум 18.12, DESIGN.md «## v298»): ?rv=1|2|3 — для сравнения; по умолчанию — победитель
+const RV_KIND = [1, 2, 3].includes(+INTRO_Q.get('rv')) ? +INTRO_Q.get('rv') : 1;
 function makeReveal(home) {
   const S = { t: 0 }, off = document.createElement('canvas'); off.width = off.height = RV_N;
   const oc = off.getContext('2d'), img = oc.createImageData(RV_N, RV_N), px = img.data;
@@ -474,28 +489,41 @@ function makeReveal(home) {
     ctx.save(); ctx.beginPath(); ctx.rect(mr[0], mr[1], mr[2] - mr[0], mr[3] - mr[1]); ctx.clip(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(mc, x0, y0, x1 - x0, y1 - y0); ctx.restore();
   };
+  // v298 (Роман 18.12: «бесит, как появляется шар… контурный шар, который я не просил»; консилиум — см. DESIGN.md «## v298»):
+  // (1) покров полный (шара не видно вовсе — ни контура, ни ореола), пока поверхность не готова: S.t < 0 (runIntro ставит часы
+  // проявления от момента готовности полей); (2) без светящейся кромки фронта; (3) вид проявления — RV_KIND:
+  // 1 «Волна по силуэту» — шар сразу виден тусклым силуэтом (настоящий, с заливкой и рельефом, ≈ 30 %), от дома по сфере идёт свет;
+  // 2 «Большой круг» — проявление по сфере начинается сразу с ≈ 40° вокруг дома, широким мягким краем; 3 «Целиком» — весь шар
+  // проявляется прозрачностью, у дома чуть раньше. Пропуск тапом — S.t = Infinity (покров снят)
+  S.vis = (d, t) => {   // видимость поверхности (0…1) на угловом расстоянии d от дома в момент t (мс часов заставки)
+    if (RV_KIND === 2) { const th = 0.7 + (Math.PI + 0.6 - 0.7) * eOut(seg01(t, 0, 1300), 1.6); return sm(0, 220, t) * (1 - sm(th - 0.3, th + 0.3, d)); }
+    if (RV_KIND === 3) { const p = seg01(t, 0, 1100); return sm(0, 1, p * 1.5 - (d / Math.PI) * 0.5); }
+    const th = -0.45 + (Math.PI + 1.35) * eOut(seg01(t, 150, 1500), 1.25), sil = 0.3 * sm(0, 300, t);   // волна — через 150 мс, когда силуэт уже виден
+    return Math.max(sil, 1 - sm(th - 0.45, th + 0.45, d));
+  };
+  S.halo = (t) => RV_KIND === 3 ? sm(0, 1100, t) : RV_KIND === 2 ? sm(300, 1300, t) : sm(150, 1200, t);
+  S.doneAt = RV_KIND === 3 ? 1100 : RV_KIND === 2 ? 1300 : 1500;
   S.hook = (ctx, g) => {
     if (g.mapMode) return mapHook(ctx, g);
-    const t = S.t, R = g.R, cx = g.cx, cy = g.cy, night = cHex(TH.night.bg), gC = cHex(TH.globe.home) || [155, 107, 255];
+    const t = S.t, R = g.R, cx = g.cx, cy = g.cy, night = cHex(TH.night.bg);
+    const hk = t < 0 ? 0 : S.halo(t); if (g.haloK !== (hk >= 1 ? null : hk)) { g.haloK = hk >= 1 ? null : hk; g.dirty = true; }   // ореол — со следующего кадра
+    if (t >= S.doneAt + 50) return;
+    const P = 3;
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R + P - 0.5, 0, 7); ctx.clip();
+    if (t < 0) { ctx.fillStyle = TH.night.bg; ctx.fillRect(cx - R - P, cy - R - P, 2 * (R + P), 2 * (R + P)); ctx.restore(); return; }   // поверхность не готова — шара нет
     const hv = g.view(hv0[0], hv0[1], hv0[2]);
-    const th = (Math.PI + 0.25) * eOut(seg01(t, 0, 1450), 1.25);                 // фронт — угол от дома, рад (весь шар — к 1,45 с)
-    const gA = 0.55 * (1 - sm(Math.PI - 0.4, Math.PI, th));                       // кромка гаснет, уходя за шар
-    const hk = sm(1.2, 1.9, th); if (g.haloK !== (hk >= 1 ? null : hk)) { g.haloK = hk >= 1 ? null : hk; g.dirty = true; }   // ореол — со следующего кадра
-    if (th - W > Math.PI + 0.05) return;
-    const n = RV_N, P = 3, f = (R + P) / R;   // маска чуть шире диска (P px): ободок шара не выглядывает по краям
+    const n = RV_N, f = (R + P) / R;   // маска чуть шире диска (P px): ободок шара не выглядывает по краям
     for (let j = 0; j < n; j++) {
       const y0 = (1 - (j + 0.5) * 2 / n) * f;
       for (let i = 0; i < n; i++) {
         let x = ((i + 0.5) * 2 / n - 1) * f, y = y0, z; const r2 = x * x + y * y;
         if (r2 > 1) { const s = 1 / Math.sqrt(r2); x *= s; y *= s; z = 0; } else z = Math.sqrt(1 - r2);   // за краем диска — как на самом краю (без каймы при растяжке)
-        const d = Math.acos(Math.max(-1, Math.min(1, x * hv[0] + y * hv[1] + z * hv[2])));
-        const cov = sm(th - W, th + W, d), e0 = th > 0.01 ? 1 - Math.min(1, Math.abs(d - th) / gW) : 0, e = gA * e0 * e0;
-        const al = Math.max(cov, e), k = al > 0 ? e / al : 0, q = (j * n + i) * 4;
-        px[q] = night[0] + (gC[0] - night[0]) * k; px[q + 1] = night[1] + (gC[1] - night[1]) * k; px[q + 2] = night[2] + (gC[2] - night[2]) * k; px[q + 3] = 255 * al;
+        const d = Math.acos(Math.max(-1, Math.min(1, x * hv[0] + y * hv[1] + z * hv[2]))), q = (j * n + i) * 4;
+        px[q] = night[0]; px[q + 1] = night[1]; px[q + 2] = night[2]; px[q + 3] = 255 * (1 - S.vis(d, t));
       }
     }
     oc.putImageData(img, 0, 0);
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R + P - 0.5, 0, 7); ctx.clip(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(off, cx - R - P, cy - R - P, 2 * (R + P), 2 * (R + P)); ctx.restore();
   };
   return S;
@@ -624,7 +652,27 @@ function introDay(wm) {
     },
   };
 }
+// v298 (Роман 18.12: «бесит чёрный экран»; ТЗ 17.12: «сразу с нашим домом по центру»): место дома на экране и его значок
+// (тот же рисунок globe.drawHome, PNG 64×64 pt) — в localStorage; js/boot.js ставит его на заставку до загрузки модулей.
+// Нет дома или он скрыт — запись стирается. Пишется, только если изменилась
+const SPLASH_HOME_KEY = 'world-splash-home';
+function saveSplashHome(x, y) {
+  try {
+    if (!globe || !globe.home || !(x > 0) || !(y > 0) || (!globe.homeMark && !globe._pins0)) { localStorage.removeItem(SPLASH_HOME_KEY); return; }
+    const S = 64, dpr = Math.min(3, devicePixelRatio || 1), c = document.createElement('canvas'); c.width = c.height = Math.round(S * dpr);
+    const cx = c.getContext('2d'); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.translate(S / 2 - x, S / 2 - y);
+    const hp0 = globe.homePulse; globe.homePulse = 0;
+    // дом — маяк (homeMark) или, с v124, обычный пин своего города: тогда — слой пинов, как его рисует глобус в первом кадре
+    // заставки (виден только пин дома, остальные ещё не «долетели»); _drawnPins после этого пересчитает следующий кадр
+    const dp0 = globe._drawnPins;
+    try { if (globe.homeMark) globe.drawHome(cx, Math.max(3, Math.min(5.5, 2 + globe.R / 300)), []); else globe._pins0(cx); } finally { globe.homePulse = hp0; globe._drawnPins = dp0; }
+    const col = /^#[0-9a-f]{6}$/i.test(TH.globe.home || '') ? TH.globe.home : null;
+    const js = JSON.stringify({ v: 1, w: innerWidth, h: innerHeight, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, c: col, img: c.toDataURL('image/png') });
+    if (localStorage.getItem(SPLASH_HOME_KEY) !== js) localStorage.setItem(SPLASH_HOME_KEY, js);
+  } catch (e) { console.warn('splash home', e); }
+}
 async function runIntro() {
+  MARK('intro');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cfg = INTRO_CFG[INTRO_V] || INTRO_CFG.A, short = !!cfg.short, growI = !!cfg.grow, rev = cfg.rev || null, it = rev ? IT_R : short ? IT_S : growI ? IT_G : IT;
   const SP = rev ? cfg.sp || 1 : short ? 1 : 1.35;   // d177 A: полная заставка в 1,35 раза быстрее — 4,0 → 2,9 с; v286: проявление — реальные мс («Коротко» — те же часы × sp)
@@ -685,6 +733,11 @@ async function runIntro() {
   introRunning = true;
   const wm = $('.wm', sp);
   day = introDay(wm);
+  // v298: поверхность шара готова — поля «Паспорта» загружены (или их не будет: нет WebGL / файл не пришёл — тогда шар рисует
+  // запасной вид, ждать нечего). До того покров полный: на экране «World», дом и небо, контурного шара нет
+  const surfOk = () => !passMode() || !fields().ok || fields().ready;
+  const surfP = (ms) => Promise.race([new Promise(res => { const w0 = performance.now(), ck = () => surfOk() || over || performance.now() - w0 > ms ? res() : setTimeout(ck, 25); ck(); }),
+    passMode() ? fields().readyP : new Promise(() => { })]);   // readyP — в ту же задачу, что поля готовы (опрос — страховка и предел ms)
 
   if (reduce) {
     // «уменьшение движения»: глобус сразу на месте, на тёмном небе — только точка дома; через 0,25 с за 0,4 с проявляется главный экран
@@ -692,8 +745,8 @@ async function runIntro() {
     // v142: «World» виден с первого кадра — гаснет вместе с заставкой
     const hp = store.data.home ? globe.project(store.data.home.lon, store.data.home.lat) : null;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (hp && hp.visible) globe.drawHome(ctx, Math.max(3, Math.min(5.5, 2 + globe.R / 300)), []);
-    await Promise.race([wait(250), skipped]);
+    if (hp && hp.visible && !document.documentElement.classList.contains('sh-home')) globe.drawHome(ctx, Math.max(3, Math.min(5.5, 2 + globe.R / 300)), []);   // v298: дом уже на заставке (js/boot.js) — второй не рисуем
+    await Promise.race([Promise.all([wait(250), surfP(RV_WAIT)]), skipped]);   // v298: и поля — без контурного шара под гаснущей заставкой
     // проявление за 0,4 с — прозрачностью из JS (CSS-переходы при «уменьшении движения» выключены глобально); без сдвигов
     document.body.classList.remove('intro');
     const top = $('#topbar'), f0 = performance.now();
@@ -745,7 +798,7 @@ async function runIntro() {
       if (r < 24) { ctx.fillStyle = rgba(TH.globe.home, 1 - r / 24); ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill(); }
     };
     const REV = rev ? makeReveal(home) : null;
-    if (REV) { globe.introCover = REV.hook; globe.haloK = 0; globe.dirty = true; }   // v286: покров — на холсте глобуса (под дугами и пинами), холст заставки пуст
+    if (REV) { REV.t = -1; globe.introCover = REV.hook; globe.haloK = 0; globe.dirty = true; }   // v286: покров — на холсте глобуса (под дугами и пинами), холст заставки пуст
     else if (grow) { sp.classList.add('rv'); paintCover(0); }   // первый кадр: небо, «World», точка дома — в тот же кадр, что гаснет CSS-небо
     // v140: «ночь → день» в светлой теме — небо светлеет вместе с восходом на Земле, в «Коротко» — с веером дуг (introDay.at)
 
@@ -762,16 +815,25 @@ async function runIntro() {
     // чтобы первый кадр холста (небо, точка дома) вышел на экран; что не догрузилось, проявляется по ходу, как и после заставки
     // («День и ночь»/«Спутник» до снимка — векторный шар, «Паспорт» до полей — тёмный шар с берегами, globe.js). Флаги пинов
     // греются параллельно: первый пин — не раньше 0,4 с
-    if (grow) { warmFlags(flagIsos); await Promise.race([new Promise(r => requestAnimationFrame(r)), skipped]); }
+    // v298 (Роман 18.12: «бесит контурный шар»): «Прорисовка» ждёт поля (до RV_WAIT): пока ждём — на экране неподвижные «World» и
+    // дом с мягким «дыханием» (CSS, #splash .hm), а не контурный шар. Не дождались — дуги и шапка идут по своим часам, а шар
+    // проявляется от дома, как только поля готовы (покров держится и после заставки, хвост ниже)
+    if (REV) { warmFlags(flagIsos); drawMask();
+      // v298: место и вид дома — для первого кадра следующего запуска (js/boot.js); снимается после первого кадра глобуса заставки
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!over) saveSplashHome(hx, hy); }));
+      await Promise.race([surfP(RV_WAIT), skipped]);
+      MARK('surf'); }
+    else if (grow) { warmFlags(flagIsos); await Promise.race([new Promise(r => requestAnimationFrame(r)), skipped]); }
     else await Promise.race([Promise.all([Promise.race([texReady, wait(passMode() ? 3500 : 2500)]), wait(250), warmFlags(flagIsos)]), skipped]);
     if (over) return;   // v273: сторож уже снял заставку — анимацию не начинаем
     // v89: вся тяжёлая подготовка (маска своих стран, первый кадр Земли) — до того, как Земля начнёт проявляться:
     // иначе буквы замирали на 0,2–0,5 с. Два кадра на то, чтобы первый кадр с новыми текстурами ушёл в видеокарту
-    drawMask();
-    await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), skipped]);
+    if (REV) await Promise.race([new Promise(r => requestAnimationFrame(r)), skipped]);   // v298: маска — уже до ожидания полей; кадр — чтобы поля легли в холст
+    else { drawMask(); await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), skipped]); }
     if (INTRO_HOLD) await new Promise(() => { });
     if (earth) earth.hold(true);                         // v135: не успевший снимок — после заставки, не посреди неё
     if (REV) sp.classList.add('rv');                    // v286: CSS-небо гаснет в тот же кадр — под ним уже небо глобуса с покровом и точкой дома
+    MARK('go');
     sp.classList.add('go', 'clear');                    // фон уходит — проявляется Земля («World» уже на месте, v142)
     const t0 = performance.now();
     let done = false, lastT = 0;
@@ -799,7 +861,9 @@ async function runIntro() {
         // d177: своих дуг у заставки нет — маршруты рисует глобус (растут, когда свет дошёл до дома, и остаются)
         // v271: круг проявления от дома — до края диска за 0…1600 часов (≈ 1,2 с, почти ровно: eOut 1,25, без торможения в конце),
         // дальше по небу до дальнего угла к M1 (там под холстом то же небо — меняется только хвост ореола); пропуск тапом (done) — круг сразу полный
-        if (REV) { REV.t = done ? it.M1 : t; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
+        if (REV) {   // v298: часы проявления — от готовности поверхности (обычно = от «go»); пропуск тапом — покров снят сразу (если поля готовы)
+          if (REV.t0 == null && surfOk()) { REV.t0 = INTRO_AT != null ? 0 : t; REV.real0 = performance.now() - (t - REV.t0) / SP; }
+          REV.t = REV.t0 == null ? -1 : done ? Infinity : t - REV.t0; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
         else if (grow) paintCover(done ? RV.full : t < 1600 ? RV.disk * eOut(t / 1600, 1.25) : RV.disk + (RV.full - RV.disk) * seg01(t, 1600, it.M1));
         else { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
         if (sunOn) drawSunrise(ctx, t, dpr);
@@ -827,11 +891,19 @@ async function runIntro() {
     });
     if (over) return;   // v271
     if (earth) { earth.sunrise = null; earth.release('night2k'); earth.hold(false); }
-    globe.introCover = null; globe.haloK = null;   // v286
+    // v298: поля не успели к концу заставки — покров остаётся и проявляет шар от дома, когда они придут (часы — те же SP)
+    if (REV && !over && (REV.t0 == null || REV.t < REV.doneAt + 50)) {
+      const tail = () => { if (over || globe.introCover !== REV.hook) return; const n = performance.now();
+        if (REV.real0 == null && surfOk()) REV.real0 = n;
+        REV.t = REV.real0 == null ? -1 : (n - REV.real0) * SP; globe.dirty = true;
+        if (REV.t < REV.doneAt + 50) requestAnimationFrame(tail); else { globe.introCover = null; globe.haloK = null; globe.dirty = true; } };
+      requestAnimationFrame(tail);
+    } else { globe.introCover = null; globe.haloK = null; }   // v286
     day.done();
     sp.classList.add('hide');
     if (!counted) { statsShown = !!THEME_RELOAD; renderStats(); }
   }
+  MARK('end');
   introRunning = false; spinSince = performance.now();   // v158: 30 с самовращения — после заставки
   // d177: часы дуг идут дальше, пока не догорят «горячие» концы последних посадок; дуги остаются как есть
   if (pathRoutes.intro) { const n = performance.now(); Object.assign(pathRoutes.intro, { live: false, tEnd: n }); pathRoutes.busy = Math.max(pathRoutes.busy, n + ROUTE_HOT + 100); }

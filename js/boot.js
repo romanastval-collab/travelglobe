@@ -5,6 +5,20 @@ try {
     document.documentElement.classList.add('reload', L ? 'reload-light' : 'reload-dark');
   }
 } catch (e) { }
+// v298 (Роман 18.12: «бесит чёрный экран… контурный шар»; ТЗ 17.12: «приложение сразу должно запускаться с нашим домом по центру»):
+// точка дома — на заставке с первого кадра, до загрузки модулей. js/app.js (runIntro) кладёт в localStorage 'world-splash-home'
+// место дома на экране и картинку значка дома (PNG data:, тот же рисунок, что у глобуса); здесь — синхронно, до разбора <body>,
+// только CSS-переменные (CSSOM, CSP не мешает) и класс html.sh-home. Экран другого размера или другой дом — точки нет (её поставит
+// сама заставка). Вид — css/app.css (#splash .hm)
+try {
+  const s = JSON.parse(localStorage.getItem('world-splash-home') || 'null');
+  if (s && s.v === 1 && Number.isFinite(s.x) && Number.isFinite(s.y) && Math.abs(s.w - innerWidth) < 1 && Math.abs(s.h - innerHeight) < 2 && typeof s.img === 'string' && s.img.startsWith('data:image/png;base64,')) {
+    const r = document.documentElement.style;
+    r.setProperty('--sh-x', s.x + 'px'); r.setProperty('--sh-y', s.y + 'px'); r.setProperty('--sh-img', 'url("' + s.img + '")');
+    if (/^#[0-9a-f]{6}$/i.test(s.c || '')) r.setProperty('--sh-c', s.c);
+    document.documentElement.classList.add('sh-home');
+  }
+} catch (e) { }
 // v232 (S-034; Роман, В6 А): «сторож» заставки. Если за 10 с приложение не сообщило, что запустилось (window.worldUp из js/app.js),
 // на заставке — «World не запустился» и две кнопки: «Сохранить данные» (файл с данными из памяти телефона — тот же JSON, что
 // хранит World; его принимает «Настройки → Данные → Восстановить из копии») и «Сбросить кэш и перезапустить» (удаляет кэш
