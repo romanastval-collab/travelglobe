@@ -5,6 +5,22 @@ import { relief, OLD as OLDR } from './relief.js';
 import { fields } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
 import { textW } from './geo10.js';   // v238: кэш ширин подписей
 const D2R = Math.PI / 180;
+// v28x (Роман 18.12: «Слои — Глобус или Карта»; «нарисовать плоскую карту, все особенности взять у нашего глобуса — ни в коем случае
+// не выпрямлять наш глобус — просто нарисовать… карта должна быть всегда в рамках экрана»): плоская карта мира — отдельный вид
+// (globe.mapMode), а не разворот шара. Проекция — цилиндрическая Паттерсона (Т. Паттерсон, 2014; семейство Natural Earth):
+// x = λ − λ₀, y = 1,0148φ + 0,23185φ⁵ − 0,14499φ⁷ + 0,02406φ⁹ (обратная — Ньютон по y, 3–6 шагов). Прямые края — карту можно
+// держать в рамках экрана без пустых углов (у Natural Earth / Робинсона / Equal Earth края выгнуты). Центр по долготе 11° в. д. —
+// шов по 169° з. д. (Берингов пролив): Россия с Чукоткой, Аляска и обе Америки целые. Широты 84° с. … 60° ю. (без Антарктиды)
+export const MAP = { L0: 11, N: 84, S: -60 };
+const PK1 = 1.0148, PK2 = 0.23185, PK3 = -0.14499, PK4 = 0.02406;
+export function mapY(phi) { const p2 = phi * phi; return phi * (PK1 + p2 * p2 * (PK2 + p2 * (PK3 + PK4 * p2))); }
+export function mapLat(y) {   // обратная: y → φ (рад)
+  let p = Math.max(-1.790857, Math.min(1.790857, y));
+  for (let i = 0; i < 8; i++) { const p2 = p * p, d = (p * (PK1 + p2 * p2 * (PK2 + p2 * (PK3 + PK4 * p2))) - y) / (PK1 + p2 * p2 * (5 * PK2 + p2 * (7 * PK3 + 9 * PK4 * p2))); p -= d; if (Math.abs(d) < 1e-9) break; }
+  return p;
+}
+const MAP_YN = mapY(MAP.N * D2R), MAP_YS = mapY(MAP.S * D2R), MAP_L0 = MAP.L0 * D2R;
+const wrapPi = (x) => x - 2 * Math.PI * Math.round(x / (2 * Math.PI));
 // r4/light: эксперимент «свет и материал» (?lit=1). Источник света — слева сверху (та же точка lx, ly, что у перелива)
 const LIT = true;   // pG: свет и материал r4/light — по умолчанию
 // v117: токены читаются при рисовании (а не копируются при загрузке) — «Оформление» перекрашивает глобус на лету.
@@ -473,6 +489,8 @@ export class Globe {
     this._plansTo = 0; this._plansAnim = null;
     this.interacting = false;
     this.focus = null; this.dim = 0;  // Б3-3 (v273): открытая страна и сила гашения соседей (0…1) — шейдер uDim, подписи geo10, пины
+    this.mapMode = false;             // v28x: плоская карта мира (см. MAP); lon0/lat0 — точка карты в (cx, cy), k — как у шара (R = baseR·k рад⁻¹)
+    this.mapBand = null;              // v28x: [верх, низ] просвета, в котором карта держится «в рамках экрана» (низ — край шторки)
     this.curv = 1;                    // Б3-2 (v273): кривизна 1 — шар, 0 — плоская карта (азимутальная равнопромежуточная вокруг центра камеры); между — разворот
     this.dirty = true;
     this.stars = [];
@@ -511,12 +529,17 @@ export class Globe {
 
   // Матрица поворота: мир -> вид
   frame() {
-    if (this._fl === this.lon0 && this._fp === this.lat0) return;
-    this._fl = this.lon0; this._fp = this.lat0;
+    if (this._fl === this.lon0 && this._fp === this.lat0 && this._fm === this.mapMode) return;
+    this._fl = this.lon0; this._fp = this.lat0; this._fm = this.mapMode;
+    this._mx = wrapPi(this.lon0 * D2R - MAP_L0); this._my = mapY(Math.max(-90, Math.min(90, this.lat0)) * D2R);   // v28x: центр карты в её единицах
     const l = this.lon0 * D2R, p = this.lat0 * D2R;
     this.c0 = Math.cos(l); this.s0 = Math.sin(l); this.cp = Math.cos(p); this.sp = Math.sin(p);
   }
   view(X, Y, Z) {
+    if (this.mapMode) {   // v28x: карта — [x − mx, y − my, 1 | −1 (за обрезом 84° с. / 60° ю.)]; вектор нормируется (дуги подняты над шаром)
+      const L = Math.hypot(X, Y, Z) || 1, ph = Math.asin(Math.max(-1, Math.min(1, Z / L)));
+      return [wrapPi(Math.atan2(Y, X) - MAP_L0) - this._mx, mapY(ph) - this._my, ph > MAP.N * D2R + 1e-9 || ph < MAP.S * D2R - 1e-9 ? -1 : 1];
+    }
     const W = X * this.c0 + Y * this.s0, qx = Y * this.c0 - X * this.s0, qy = this.cp * Z - this.sp * W, qz = this.sp * Z + this.cp * W;
     if (this.curv >= 1) return [qx, qy, qz];
     const f = this.warpF(qz);   // Б3-2: при развороте view() отдаёт [d·ρ/R, cos(c·a)] — все места «cx + R·q[0]» и пороги «q[2] < …» работают без правок
@@ -546,6 +569,10 @@ export class Globe {
   get fs() { return this.R; }
   wrapLon(d) { return ((d % 360) + 540) % 360 - 180; }
   project(lon, lat) {
+    if (this.mapMode) {
+      this.frame(); const R = this.R;
+      return { x: this.cx + R * (wrapPi(lon * D2R - MAP_L0) - this._mx), y: this.cy - R * (mapY(lat * D2R) - this._my), visible: lat <= MAP.N && lat >= MAP.S, z: 1 };
+    }
     if (this.flat) {
       const k = this.fs * D2R;
       return { x: this.cx + this.wrapLon(lon - this.lon0) * k, y: this.cy - (lat - this.lat0) * k, visible: true, z: 1 };
@@ -555,6 +582,11 @@ export class Globe {
     return { x: this.cx + this.R * p[0], y: this.cy - this.R * p[1], visible: p[2] > 0, z: p[2] };
   }
   invert(sx, sy) {
+    if (this.mapMode) {
+      this.frame(); const x = (sx - this.cx) / this.R + this._mx, y = (this.cy - sy) / this.R + this._my;
+      if (x < -Math.PI || x > Math.PI || y > MAP_YN || y < MAP_YS) return null;
+      return [wrapPi(x + MAP_L0) / D2R, mapLat(y) / D2R];
+    }
     if (this.flat) {
       const k = this.fs * D2R, lat = this.lat0 + (this.cy - sy) / k;
       if (lat > 90 || lat < -90) return null;
@@ -569,6 +601,66 @@ export class Globe {
     const X = W * this.c0 - x * this.s0, Y = W * this.s0 + x * this.c0;
     return [Math.atan2(Y, X) / D2R, Math.asin(Math.max(-1, Math.min(1, Z))) / D2R];
   }
+
+  get mapYN() { return MAP_YN; } get mapYS() { return MAP_YS; } get mapL0() { return MAP_L0; }
+  // v28x: прямоугольник карты на экране [x0, y0, x1, y1]
+  mapRect() { this.frame(); const R = this.R, cx = this.cx, cy = this.cy; return [cx + R * (-Math.PI - this._mx), cy - R * (MAP_YN - this._my), cx + R * (Math.PI - this._mx), cy - R * (MAP_YS - this._my)]; }
+  // v28x: самый мелкий масштаб карты — вписана по ширине экрана
+  mapMinK() { return this.w / (2 * Math.PI * this.baseR); }
+  // v28x («карта должна быть всегда в рамках экрана»): k не меньше «по ширине»; по горизонтали край карты не заходит внутрь экрана;
+  // по вертикали — в просвете mapBand: карта ниже просвета — по его середине, выше — края не заходят внутрь. Меняет lon0/lat0/k
+  clampMap() {
+    if (!this.mapMode || !this.w) return false;
+    const kMin = this.mapMinK(); let ch = false;
+    if (this.k < kMin) { this.k = kMin; ch = true; }
+    this.frame();
+    const R = this.R, cx = this.cx, cy = this.cy, w = this.w, B = this.mapBand || [0, this.h], bt = B[0], bb = B[1];
+    let mx = this._mx, my = this._my;
+    const xlo = cx / R - Math.PI, xhi = Math.PI - (w - cx) / R;
+    mx = xlo > xhi ? (xlo + xhi) / 2 : Math.max(xlo, Math.min(xhi, mx));
+    if (R * (MAP_YN - MAP_YS) <= bb - bt) my = (MAP_YN + MAP_YS) / 2 + ((bt + bb) / 2 - cy) / R;
+    else my = Math.max(MAP_YS + (bb - cy) / R, Math.min(MAP_YN - (cy - bt) / R, my));
+    if (Math.abs(mx - this._mx) > 1e-9 || Math.abs(my - this._my) > 1e-9) {
+      this.lon0 = wrapPi(mx + MAP_L0) / D2R; this.lat0 = mapLat(my) / D2R; this.frame(); ch = true;
+      this._mx = mx; this._my = my;   // точное значение (обратная Ньютоном — до 1e-9)
+    }
+    return ch;
+  }
+  // v28x: рамка главной части страны в единицах карты (x — рад от λ₀ без шва, y — mapY), острова — как в fitFor; null — контура нет
+  mapBox(rings, points) {
+    const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0 }, xs = [];
+    const add = (lon, lat, ref) => {
+      let x = wrapPi(lon * D2R - MAP_L0); if (ref != null) x = ref + wrapPi(x - ref);
+      const y = mapY(Math.max(MAP.S, Math.min(MAP.N, lat)) * D2R);
+      if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; b.n++; return x;
+    };
+    let ref = null;
+    if (rings && rings.length) {
+      const sorted = [...rings].sort((a, b) => b.area - a.area), main = sorted[0];
+      for (const r of sorted) {
+        const d = Math.acos(Math.max(-1, Math.min(1, r.c[0] * main.c[0] + r.c[1] * main.c[1] + r.c[2] * main.c[2])));
+        if (!(r === main || (d < main.rad + 0.12 && r.area > main.area * 0.002))) continue;
+        const st = Math.max(1, Math.floor(r.n / 600)), f = r.flat;
+        for (let i = 0; i < r.n; i += st) ref = add(f[2 * i], f[2 * i + 1], ref);
+      }
+    }
+    for (const q of points || []) if (q && Number.isFinite(q.lon)) ref = add(q.lon, q.lat, ref);
+    void xs;
+    if (!b.n) return null;
+    if (b.x0 < -Math.PI) { b.x0 = -Math.PI; } if (b.x1 > Math.PI) { b.x1 = Math.PI; }
+    return b;
+  }
+  // v28x: кольцо или линия на экране карты (рамка bbox; через шов — всегда да)
+  mapOn(r) {
+    this.frame();
+    const b = r.bbox, R = this.R, xa = wrapPi(b[0] * D2R - MAP_L0), xb = xa + (b[2] - b[0]) * D2R;
+    if (xb > Math.PI) return true;
+    const x0 = this.cx + R * (xa - this._mx), x1 = this.cx + R * (xb - this._mx);
+    const y0 = this.cy - R * (mapY(Math.min(90, b[3]) * D2R) - this._my), y1 = this.cy - R * (mapY(Math.max(-90, b[1]) * D2R) - this._my);
+    return !(x1 < -4 || x0 > this.w + 4 || y1 < -4 || y0 > this.h + 4);
+  }
+  // v28x: линия на карте [x, y] в долях R от центра камеры; шов карты — разрыв (NaN)
+  mapXY(X, Y, Z) { const L = Math.hypot(X, Y, Z) || 1; return [wrapPi(Math.atan2(Y, X) - MAP_L0) - this._mx, mapY(Math.asin(Math.max(-1, Math.min(1, Z / L)))) - this._my]; }
 
   hitTest(sx, sy, ids) {
     const ll = this.invert(sx, sy);
@@ -623,6 +715,7 @@ export class Globe {
   }
 
   ringPath(path, r, R, cx, cy, round = 0) {
+    if (this.mapMode) return this.ringPathMap(path, r, R, cx, cy);
     const { xyz, n } = r;
     // [x,y,isCut] — общий буфер на все контуры (без новых массивов на каждый кадр)
     let out = this._out;
@@ -719,6 +812,31 @@ export class Globe {
       }
     }
     path.closePath();
+  }
+
+  // v28x: контур на карте Паттерсона: долготы разворачиваются без шва (через шов — копии ±360°, лишнее закрывает клип карты),
+  // точки ближе 0,9 px к предыдущей пропускаются (как ringPath на шаре)
+  ringPathMap(path, r, R, cx, cy) {
+    this.frame();
+    const f = r.flat, n = r.n, mx = this._mx, my = this._my, TOL = 0.9 / R;
+    let xs = this._mxs; if (!xs || xs.length < n) xs = this._mxs = new Float64Array(Math.max(n, 4096));
+    let ys = this._mys; if (!ys || ys.length < n) ys = this._mys = new Float64Array(Math.max(n, 4096));
+    let x = wrapPi(f[0] * D2R - MAP_L0), lo = x, hi = x;
+    for (let i = 0; i < n; i++) {
+      if (i) { x += wrapPi((f[2 * i] - f[2 * i - 2]) * D2R); if (x < lo) lo = x; if (x > hi) hi = x; }
+      xs[i] = x; ys[i] = mapY(Math.max(-90, Math.min(90, f[2 * i + 1])) * D2R);
+    }
+    for (const o of [0, -2 * Math.PI, 2 * Math.PI]) {
+      if (hi + o < -Math.PI || lo + o > Math.PI) continue;
+      let lx = xs[0] + o, ly = ys[0];
+      path.moveTo(cx + R * (lx - mx), cy - R * (ly - my));
+      for (let i = 1; i < n; i++) {
+        const px = xs[i] + o, py = ys[i];
+        if (Math.abs(px - lx) + Math.abs(py - ly) < TOL && i < n - 1) continue;
+        lx = px; ly = py; path.lineTo(cx + R * (px - mx), cy - R * (py - my));
+      }
+      path.closePath();
+    }
   }
 
   // контур на плоской карте: кольцо сдвигается на ±360°, чтобы быть ближе к центру; рисуются видимые копии
@@ -917,6 +1035,7 @@ export class Globe {
     const PF = window.__bprof ? (this._pf = {}) : null, T0 = (n, f) => { if (!PF) return f(); const t = performance.now(); try { return f(); } finally { PF[n] = (PF[n] || 0) + performance.now() - t; } };
     this.stepPlans();
     if (this.beforeRender) T0('before', () => this.beforeRender(this));
+    const MM = this.mapMode; if (MM) this.clampMap();   // v28x: карта — всегда в рамках экрана (после любых жестов, полётов и смены раскладки)
     const ctx = this.ctx, dpr = this.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
@@ -932,7 +1051,7 @@ export class Globe {
     const useF = !T && !this.flat && G.scheme.pass && this.decor && !G.scheme.pal && fields().ok && fields().ready;
     this._noPunch = useF;
     const covered = useF && Math.hypot(Math.max(cx, this.w - cx), Math.max(cy, this.h - cy)) < RE - 2;
-    if (this.decor && !covered && bgA > 0) {
+    if (this.decor && !covered && bgA > 0 && !MM) {   // v28x: у карты нет неба, звёзд и ореола — вокруг ночь страницы
       if (useF) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, this.w, this.h); ctx.arc(cx, cy, RE, 0, 7); ctx.clip('evenodd'); }
       if (bgA < 1) { if (!useF) ctx.save(); ctx.globalAlpha = bgA; }
       // pH: фон (небо, звёзды, ореол в 3 слоя) не зависит от поворота — рисуется один раз в offscreen и кладётся одним drawImage;
@@ -952,7 +1071,7 @@ export class Globe {
     }
     // океан (в режиме «схема»; в фото-режимах под нами Земля на WebGL)
     const lx = cx - R * 0.3, ly = cy - R * 0.35;
-    if (!T && !this.flat && !useF) {
+    if (!T && !this.flat && !useF && !MM) {
       const og = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.5);
       og.addColorStop(0, G.scheme.water0); if (G.scheme.pass) og.addColorStop(0.55, mix(G.scheme.water0, G.scheme.water1, 0.6)); og.addColorStop(1, G.scheme.water1);   // «Схема»: вода темнее суши #2E3D5E, как на плоской карте
       ctx.fillStyle = og;
@@ -967,7 +1086,8 @@ export class Globe {
       ctx.beginPath(); ctx.rect(0, top, this.w, bot - top); ctx.clip();
       if (!T) { ctx.fillStyle = G.scheme.water1; ctx.fillRect(0, top, this.w, bot - top); }
     } else {
-      ctx.beginPath(); ctx.arc(cx, cy, RE, 0, 7); ctx.clip();
+      const mr = MM ? this.mapRect() : null;   // v28x: клип карты — её прямоугольник
+      ctx.beginPath(); if (MM) ctx.rect(mr[0], mr[1], mr[2] - mr[0], mr[3] - mr[1]); else ctx.arc(cx, cy, RE, 0, 7); ctx.clip();
       // pJ (круг 7, по образцу Codex): «Паспорт» — весь шар одним проходом шейдера по «полям» (js/fields.js); заливки, рельеф,
       // контуры и тени canvas не рисуются — одна и та же картинка в жесте и в покое
       this._FG = false;
@@ -984,10 +1104,10 @@ export class Globe {
         fields().setLut(this, this.styles, this.selected, this.plans || 0, this.isoOf || (() => null), igI);
         this._fAgain = false; const _tf = performance.now(); this._FG = T0('gl', () => fields().draw(ctx, this)); this._msF = performance.now() - _tf;   // v241: время полей (bench)
         if (!this._FG && (fields().ok || fields().lost)) {   // поля ещё грузятся — тёмный шар, без векторной подмены
-          ctx.fillStyle = '#0A1022'; ctx.fillRect(cx - RE, cy - RE, 2 * RE, 2 * RE);
+          ctx.fillStyle = '#0A1022'; if (MM) ctx.fillRect(mr[0], mr[1], mr[2] - mr[0], mr[3] - mr[1]); else ctx.fillRect(cx - RE, cy - RE, 2 * RE, 2 * RE);
           // v271 (Роман: «глобус отрисовывается от дома, без чёрного экрана»): заставка полей больше не ждёт — пока их нет,
           // на тёмном шаре тонкие берега из грубых контуров (lo), чтобы круг проявления не открывал пустой диск; контур кэшируется по виду
-          if (this.lo) { const fb = this._fbc || (this._fbc = {}), key = [this.lon0, this.lat0, R, cx, cy, this.curv].join('|');
+          if (this.lo) { const fb = this._fbc || (this._fbc = {}), key = [this.lon0, this.lat0, R, cx, cy, this.curv, MM].join('|');
             if (fb.key !== key) { const P = new Path2D(); for (const [, rings] of this.lo) for (const r of rings) { const c = r.c, v = this.view(c[0], c[1], c[2]); if (v[2] < -r.sinRad || R * r.sinRad < 0.6) continue; this.ringPath(P, r, R, cx, cy); } fb.key = key; fb.P = P; }
             ctx.strokeStyle = rgba(G.frost, 0.18); ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(fb.P); }
           this._FG = true; }
@@ -1275,7 +1395,7 @@ export class Globe {
     ctx.restore();
 
     // ободок (Б3-2: при развороте тает вместе с фоном)
-    if (this.decor && !T && !FL && bgA > 0) {
+    if (this.decor && !T && !FL && bgA > 0 && !MM) {
       ctx.save(); ctx.globalAlpha = bgA;
       if (LIT && G.scheme.pass && G.scheme.rimC && (this._BA || 0) > 0) { ctx.strokeStyle = rgba('#C9BEFF', 0.7 * this._BA); ctx.lineWidth = 1; }   // pI: тонкая линия края 1 pt #C9BEFF · 0,7
       else if (LIT && G.scheme.pass && G.scheme.rimC) {   // r4/light: кромка светлее со стороны света (0,75) и гаснет в тени (0,12)
@@ -1303,7 +1423,7 @@ export class Globe {
     if (this._FG && this.focus && this.dim > 0.004 && !FL) T0('focus', () => {
       const src = this._srcCur || this.hi || this.lo, rings = src && src.get(this.focus);
       if (rings && rings.length) {
-        const fb = this._fob || (this._fob = {}), key = [this.focus, this.lon0, this.lat0, R, cx, cy, this.curv, rings.length, rings[0].n].join('|');
+        const fb = this._fob || (this._fob = {}), key = [this.focus, this.lon0, this.lat0, R, cx, cy, this.curv, rings.length, rings[0].n, MM].join('|');
         if (fb.key !== key) { const P = new Path2D(); for (const r of rings) { const v = this.view(r.c[0], r.c[1], r.c[2]); if (v[2] < -r.sinRad || R * r.sinRad < 0.35) continue; this.ringPath(P, r, R, cx, cy); } fb.key = key; fb.P = P; }
         ctx.save(); ctx.globalAlpha = this.dim; ctx.lineJoin = 'round';
         ctx.strokeStyle = 'rgba(4,5,8,0.85)'; ctx.lineWidth = 2.5; ctx.stroke(fb.P);

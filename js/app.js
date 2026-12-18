@@ -2,7 +2,7 @@ import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe,
 import { PASS, setPassOwn, applyPass, setOwnFill, fillStyle } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '293';
+const VERSION = '294';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -262,7 +262,8 @@ async function boot() {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
 
   { const c0 = introHub() || NO_HUB;
-    globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) }); }
+    globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) });
+    globe.mapMode = viewPref() === 'map'; }   // v28x (Роман 18.12: «Слои — Глобус или Карта»): вид — из localStorage world-view
   globe.lo = prepareRings(lo);
   applyPass();
   globe.detail = new Detail();
@@ -289,7 +290,7 @@ async function boot() {
 
   window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet };
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
-  try { localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет — только глобус (решение Романа)
+  try { const v = localStorage.getItem('world-view'); if (v !== 'map' && v !== 'globe') localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет; v28x: ключ снова — вид «Глобус» / «Карта» (старые значения v88 стираются)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   setupLoopSleep();
   requestAnimationFrame(loop);
@@ -316,11 +317,10 @@ async function boot() {
   $('#btn-add').onclick = addAction;
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
-  $('#btn-map').setAttribute('aria-label', 'Вид глобуса');
+  $('#btn-map').setAttribute('aria-label', 'Вид: глобус или карта');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
-  // v272 (Роман 17.12): один глобус «Паспорт» — выбирать нечего, «Слои» спрятаны (display:none — и из порядка фокуса)
-  // позже: «Слои» → Глобус / Карта (плоская карта)
-  if (!MAP_MODES_ON) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
+  // v272 (Роман 17.12): один глобус «Паспорт» — «Слои» были спрятаны. v28x (Роман 18.12: «нужно вернуть кнопку слои — добавить туда
+  // выбор карта или глобус»): «Слои» снова видны и открывают шторку «Вид» — две карточки «Глобус» / «Карта» (lookContent)
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
   // pO (V51): быстрые перелёты; полёт — тот же flyTo (плавный, k по пути — по кадру анимации, не по жесту)
   const quick = (fn) => () => { if (!globe || introRunning) return; ui.touched = true; spinA = 0; fn(); };
@@ -413,8 +413,9 @@ function introPlan(home, tA, tB) {
   });
 }
 function strokePts(ctx, pts) {
-  ctx.beginPath(); let pen = false;
-  for (const [x, y, v] of pts) { if (v) { pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false; }
+  ctx.beginPath(); let pen = false, lx = 0;
+  const seam = globe && globe.mapMode ? globe.R * Math.PI : Infinity;   // v28x: на карте шов (скачок больше полкарты) рвёт дугу — без «размазывания» через весь мир
+  for (const [x, y, v] of pts) { if (v) { if (pen && Math.abs(x - lx) > seam) pen = false; pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; lx = x; } else pen = false; }
   ctx.stroke();
 }
 // v57: заставка «Восход над горизонтом» (прототип big-2, выбор Романа), 4,5 с.
@@ -950,10 +951,45 @@ function shapeIcon(k) {
 // превью — готовые глобусы (img/prev-*.webp, 240 px): ортографическая проекция тех же текстур, Европа и Африка
 const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 'Спутник', 'img/prev-day.webp'], ['scheme', 'Паспорт', 'img/prev-scheme.webp']];
 // v125: в светлой теме — светлые шары «Голубого мрамора» (снято в лаборатории на 16:30 UTC; ночь на превью статичная)
+// v28x (Роман 18.12, дословно: «нужно вернуть кнопку слои — добавить туда выбор карта или глобус — нарисовать плоскую карту, все
+// особенности взять у нашего глобуса — ни в коем случае не выпрямлять наш глобус — просто нарисовать — и не нужно чтобы карта была
+// как-то обрывистой, карта должна быть всегда в рамках экрана»): вид 'globe' | 'map' — localStorage world-view (только этот телефон).
+// Карта — отдельный вид того же слоя (шейдер полей с проекцией карты, тот же 2D-слой), а не разворот шара: смена — перекрёстное
+// проявление (холсты гаснут 140 мс → вид меняется → проявляются 140 мс), «Уменьшить движение» — сразу
+const VIEWS = [['globe', 'Глобус', 'img/prev-globe.webp'], ['map', 'Карта', 'img/prev-map.webp']];
+function viewPref() { try { return localStorage.getItem('world-view') === 'map' ? 'map' : 'globe'; } catch { return 'globe'; } }
+function setView(v, { instant = false } = {}) {
+  v = v === 'map' ? 'map' : 'globe';
+  try { localStorage.setItem('world-view', v); } catch { }
+  if (!globe || globe.mapMode === (v === 'map')) return;
+  const swap = () => {
+    anim = null; inertia = null; spin = null; zin = null; spinA = 0;
+    CURV.c = null; globe.curv = 1;   // разворот страны (Б3-2) — только у шара
+    globe.mapMode = v === 'map'; applyGlobeLayout();
+    if (globe.mapMode) { const c = globe.invert(globe.cx, globe.cy) || [globe.lon0, globe.lat0]; void c; globe.k = globe.mapMinK(); globe.lon0 = MAP.L0; globe.lat0 = mapLat((mapY(MAP.N * Math.PI / 180) + mapY(MAP.S * Math.PI / 180)) / 2) * 180 / Math.PI; globe.clampMap(); }
+    else { globe.k = 1; globe.lat0 = clampLat(Math.max(-35, Math.min(45, globe.lat0))); }
+    globe.frame(); globe.dirty = true;
+    if (ui.selected && !ui.cityView) openCountrySheet(ui.selected);
+  };
+  if (instant || rm()) { swap(); return; }
+  const els = ['#fields', '#globe'].map(s => $(s)).filter(Boolean);
+  for (const e of els) { e.style.transition = 'opacity 140ms cubic-bezier(.22,.9,.3,1)'; e.style.opacity = '0'; }
+  setTimeout(() => { swap(); globe.render(); for (const e of els) e.style.opacity = '1'; setTimeout(() => { for (const e of els) e.style.transition = ''; }, 160); }, 150);
+}
 const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe() ? `img/prev-d${darkSky}-${k}.webp` : img;
 function lookContent() {
-  // v272: режимы выключены — карточек глобусов нет (сюда не попасть: openLook('map') ведёт в «Оформление», «Слои» спрятаны)
-  if (!MAP_MODES_ON) return [];
+  // v272: режимы снимков выключены. v28x (Роман 18.12: «Слои — Глобус или Карта»): две карточки — «Глобус» (шар «Паспорт»)
+  // и «Карта» (плоская карта мира, globe.mapMode); превью — снимки того же вида (img/prev-globe.webp, img/prev-map.webp — сняты с этих же видов)
+  if (!MAP_MODES_ON) {
+    const cur = viewPref();
+    return [h('div', { class: 'map-cards view-cards', role: 'radiogroup', 'aria-label': 'Вид' }, VIEWS.map(([k, t, img]) => {
+      const on = k === cur;
+      return h('button', { type: 'button', class: 'map-card view-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'view:' + k,
+        'aria-label': 'Вид: ' + t, onclick: () => { haptic(); if (k !== viewPref()) { setView(k); refreshLook(); } } },
+        h('span', { class: 'mc-globe mc-view ' + k, style: `background-image:url(${img})`, 'aria-hidden': 'true' }),
+        h('span', { class: 'mc-t' }, t));
+    }))];
+  }
   const curMap = earth ? earth.mode : 'scheme';
   // 1) Карта — три глобуса в ряд; выбранная карточка целиком залита акцентом
   const maps = h('div', { class: 'map-cards', role: 'radiogroup', 'aria-label': 'Карта' }, MAPS.map(([k, t, img]) => {
@@ -1058,8 +1094,8 @@ function setLookKind(kind) {
   if (!root) return;
   const prev = lookUI.kind;
   lookUI.kind = kind;
-  root.setAttribute('aria-label', kind === 'style' ? 'Оформление' : 'Вид глобуса');
-  lookUI.title.textContent = kind === 'style' ? 'Оформление' : 'Вид глобуса';
+  root.setAttribute('aria-label', kind === 'style' ? 'Оформление' : MAP_MODES_ON ? 'Вид глобуса' : 'Вид');
+  lookUI.title.textContent = kind === 'style' ? 'Оформление' : MAP_MODES_ON ? 'Вид глобуса' : 'Вид';   // v28x: «Глобус» / «Карта»
   lookUI.backB.hidden = kind !== 'style';
   lookUI.doneB.hidden = kind === 'style';
   root.classList.toggle('style', kind === 'style');
@@ -1082,7 +1118,7 @@ function fitStyleCam() {
 // kind: 'map' — кнопка слоёв («Вид глобуса»), 'style' — Настройки → «Оформление» (с любой вкладки — та же шторка над глобусом)
 function openLook(kind = 'map', { instant = false } = {}) {
   if (typeof kind !== 'string') kind = 'map';
-  if (!MAP_MODES_ON && kind === 'map') kind = 'style';   // v272: «Вида глобуса» нет — любой вход ведёт в «Оформление»
+  // v272: «Вида глобуса» не было — вход вёл в «Оформление»; v28x: «Вид» — выбор «Глобус» / «Карта» (lookContent)
   if (lookUI.root) { lookUI.close && lookUI.close(); return; }   // кнопка слоёв — открыть/закрыть
   if (!globe) return;
   const prevFocus = document.activeElement;
@@ -1352,7 +1388,7 @@ function wishArcSamples(a, b, e, view, N0) {
     // v215 (Роман: «дуги на „Планах“ кривые и плоские, прилипли к краю шара»): подъём — как у дуг «Стран»/«Пути», в мире, без
     // сплющивания у горизонта (v201 прижимала дугу к силуэту — отсюда изломы и обрыв на краю). Дуга — выпуклая, над шаром;
     // за шаром скрыто только то, что закрыто самой Землёй (поднятая точка внутри круга и позади)
-    const L = 1 + hmax * Math.sin(Math.PI * t);
+    const L = globe && globe.mapMode ? 1 : 1 + hmax * Math.sin(Math.PI * t);   // v28x: на карте — большой круг в проекции, без подъёма
     const x = q[0] * L, y = q[1] * L, z = q[2] * L;
     out.push([x, y, z, x * x + y * y < 1 && z < 0]);
     if (t >= e) break;
@@ -1417,6 +1453,7 @@ function flyToHome() {
   const hm = store.data.home;
   flyToHome.ok = !!hm && store.all.some(c => c.status === 'wish');
   if (!flyToHome.ok) return false;
+  if (globe.mapMode) { flyOverview(); return true; }   // v28x: на карте «Планы» — вся карта (дом и дуги видны целиком)
   const cam = wishCamera(hm, globe.wishMarks.length ? globe.wishMarks : []);
   flyTo(cam.lon, cam.lat, 1);
   return true;
@@ -1472,6 +1509,25 @@ function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 
     // pI (ревьюер п.3): 1 px, градиент вдоль дуги — у города белая 0,7, к дому #9B6BFF 0,25, последние 15 % у дома гаснут (без «паука»)
     const a0 = fr[0], a1 = fr[fr.length - 1];
     if (!a0 || !a1 || (Math.abs(a1[0] - a0[0]) + Math.abs(a1[1] - a0[1]) < 1)) return;
+    // v28x: на карте дуга через шов — два куска; градиент «дом → город» идёт по каждому куску своей частью (по длине пути), а не по хорде
+    // дом → город (хорда через весь мир гасила кусок у дома целиком)
+    if (globe.mapMode && fr.length > 2) {
+      const seam = globe.R * Math.PI, parts = [[]]; let L = 0, lx = null, ly = 0;
+      for (const p of fr) { if (!p[2]) { if (parts[parts.length - 1].length) parts.push([]); lx = null; continue; } if (lx != null && Math.abs(p[0] - lx) > seam) parts.push([]); else if (lx != null) L += Math.hypot(p[0] - lx, p[1] - ly); parts[parts.length - 1].push([p[0], p[1], L]); lx = p[0]; ly = p[1]; }
+      if (parts.filter(q => q.length > 1).length > 1 && L > 1) {
+        const S = [[0, [155, 107, 255, 0]], [0.15, [155, 107, 255, 0.25]], [0.6, [205, 185, 255, 0.45]], [1, [255, 255, 255, 0.7]]];
+        const at = (t) => { let i = 0; while (i < S.length - 2 && t > S[i + 1][0]) i++; const [t0, c0] = S[i], [t1, c1] = S[i + 1], f = Math.max(0, Math.min(1, (t - t0) / (t1 - t0))); return `rgba(${c0.slice(0, 3).map((v, j) => Math.round(v + (c1[j] - v) * f)).join(',')},${+(c0[3] + (c1[3] - c0[3]) * f).toFixed(3)})`; };
+        for (const q of parts) {
+          if (q.length < 2) continue;
+          const A = q[0], B = q[q.length - 1], ta = A[2] / L, tb = B[2] / L, g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
+          g.addColorStop(0, at(ta)); for (const [t] of S) if (t > ta && t < tb) g.addColorStop((t - ta) / (tb - ta), at(t)); g.addColorStop(1, at(tb));
+          const seg = q.map(v => [v[0], v[1], true]);
+          ctx.strokeStyle = g; ctx.globalAlpha = alpha * 0.22; ctx.lineWidth = 3; strokePts(ctx, seg);
+          ctx.globalAlpha = alpha; ctx.lineWidth = 1; strokePts(ctx, seg);
+        }
+        return;
+      }
+    }
     const lg = ctx.createLinearGradient(a0[0], a0[1], a1[0], a1[1]);
     lg.addColorStop(0, 'rgba(155,107,255,0)'); lg.addColorStop(0.15, 'rgba(155,107,255,0.25)'); lg.addColorStop(0.6, 'rgba(205,185,255,0.45)'); lg.addColorStop(1, 'rgba(255,255,255,0.7)');
     ctx.strokeStyle = lg;
@@ -1652,7 +1708,7 @@ function syncPathRoutes() {
 function freezePathRoutes() { const now = performance.now(); for (const r of pathRoutes.map.values()) if (r.t0 && r.tf == null && now - r.t0 < ROUTE_GROW + ROUTE_HOT) r.tf = now; pathRoutes.busy = 0; }
 // экранные точки дуги до доли e: [x, y, за шаром]; кэш по положению камеры и e
 function routeXY(r, e) {
-  const cam = `${globe.lon0},${globe.lat0},${globe.R},${globe.cx},${globe.cy},${e}`;
+  const cam = `${globe.lon0},${globe.lat0},${globe.R},${globe.cx},${globe.cy},${e},${globe.mapMode}`;
   if (r.cam === cam) return r.xy;
   const W = r.world, N = W.length - 1, f = e * N, n = Math.floor(f), R = globe.R, cx = globe.cx, cy = globe.cy;
   const pt = (x, y, z) => { const q = globe.view(x, y, z); return [cx + R * q[0], cy - R * q[1], q[0] * q[0] + q[1] * q[1] < 1 && q[2] < 0]; };
@@ -1978,7 +2034,7 @@ function spinFor(v) {   // v — скорость пальца вниз, px/мс
   return { total: -deg, dur };
 }
 function startSpin(v) {
-  if (rm() || ui.selected || anim || globe.k > 1.35) return;
+  if (rm() || ui.selected || anim || globe.k > 1.35 || globe.mapMode) return;
   const s = spinFor(v); if (!s) return;
   inertia = null;
   spin = { t0: performance.now(), from: globe.lon0, total: s.total, dur: s.dur };
@@ -2139,18 +2195,19 @@ function startIgnite() {
 // раньше крутилось до первого касания, в том числе под поднятой шторкой и окнами, 30 кадров в секунду
 let spinSince = performance.now();
 function autoSpin() {
-  if (ui.touched || ui.selected || introRunning || rm()) return false;
+  if (ui.touched || ui.selected || introRunning || rm() || (globe && globe.mapMode)) return false;   // v28x: карта не «крутится»
   if (performance.now() - spinSince > 30000) return false;
   return sheet.snap === 'peek' && !document.querySelector('#modals .modal');
 }
-const clampLat = (v) => Math.max(-80, Math.min(80, v));
+const clampLat = (v) => globe && globe.mapMode ? Math.max(MAP.S, Math.min(MAP.N, v)) : Math.max(-80, Math.min(80, v));   // v28x: карта — до обреза 84° с. / 60° ю.
 const norm180 = (v) => ((v % 360) + 540) % 360 - 180;   // v259: и для v < −540 (шар, прокрученный на несколько оборотов, летел «через весь мир»)
 
 function flyTo(lon, lat, k, dur, ease, soft) {
   // pM: soft — не ниже текущего k (конец щипка за пределом): остаток до предела места ведёт пружина, без скачка
   inertia = null; k = soft ? Math.min(k, Math.max(maxKAt(lon, lat), globe.k)) : Math.min(maxKAt(lon, lat), k);
-  const dlon = norm180(lon - globe.lon0);
-  const far = angularDistance(globe.lon0, globe.lat0, lon, lat);
+  // v28x: на карте — без перелёта через шов (долгота по карте, а не кратчайшим путём по шару)
+  const mw = (x) => norm180(x - MAP.L0), dlon = globe.mapMode ? mw(lon) - mw(globe.lon0) : norm180(lon - globe.lon0);
+  const far = globe.mapMode ? Math.hypot(dlon * Math.PI / 180, mapY(lat * Math.PI / 180) - mapY(globe.lat0 * Math.PI / 180)) / 2 : angularDistance(globe.lon0, globe.lat0, lon, lat);
   // «нырок»: в середине пути карта отдаляется так, чтобы обе точки были на экране (Япония → Португалия — целая Земля),
   // иначе приближенная карта «размазывается» на тысячи пикселей в секунду
   const kFit = Math.max(minK(), zoomForRadius(Math.max(0.01, far * 0.6), globe.baseR, availHalf()));
@@ -2261,6 +2318,7 @@ function flyToCountry(id, dur, ease) {
 }
 function flyToCity(x, dur, ease) { flyTo(x.lon, x.lat, zoomForRadius(0.045, globe.baseR, availHalf()), dur, ease); }
 function flyOverview() {
+  if (globe.mapMode) { const D = Math.PI / 180; flyTo(MAP.L0, mapLat((mapY(MAP.N * D) + mapY(MAP.S * D)) / 2) / D, globe.mapMinK()); return; }   // v28x: карта — целиком, по ширине
   const cs = store.countries;
   const c0 = store.data.home || cs.flatMap(c => c.cities)[0] || (store.all[0] && countryCenter(store.all[0].id)) || NO_HUB;
   let lon = c0.lon, lat = c0.lat;
@@ -2523,7 +2581,7 @@ function closePlaceCard() {
   document.body.classList.remove('pc-on'); pcDot();
 }
 window._pc = { open: openPlaceCard, close: closePlaceCard };
-const minK = () => 0.7;
+const minK = () => globe && globe.mapMode ? globe.mapMinK() : 0.7;   // v28x: карта — не мельче «по ширине экрана»
 // pD: шар «Паспорт» (вектор NE 1:10m) — предел приближения k = 40 (≈ z 7,4): ближе у атласа нет данных, был бы пустой лист
 function passMode() { return !!(TH.globe.scheme && TH.globe.scheme.pass) && (!earth || earth.mode === 'scheme'); }
 // pL (ревью pK, п.1): честный предел — k 90 там, где есть блоки ≈1 км (Европа, Ближний Восток), иначе k 30 (данные 3,3 км).
@@ -2533,6 +2591,7 @@ function maxKAt(lon, lat) { const f = window._fields; if (!f || !f.have2 || !Num
 function maxK() { const c = globe && globe.invert ? globe.invert(globe.cx, globe.cy) : null; return c ? maxKAt(c[0], c[1]) : 90; }   // pI (Роман: «почему не даёт приближать»): предел снова k 90, карточка места — по касанию города   // pG (п.9, путь 1 ревьюера): предел «Паспорта» k 18 — дальше карточка места
 function degPerPx() {
   const d = 180 / Math.PI / globe.R;
+  if (globe.mapMode) { const p = globe.lat0 * Math.PI / 180, p2 = p * p; return { x: d, y: d / (1.0148 + p2 * p2 * (1.15925 + p2 * (-1.01493 + 0.21654 * p2))) }; }   // v28x: карта — сдвиг ровно за пальцем (Паттерсон: dy/dφ)
   return { x: d / Math.max(0.25, Math.cos(globe.lat0 * Math.PI / 180)), y: d };
 }
 // pJ: повернуть шар так, чтобы точка ll [lon, lat] оказалась в (x, y) экрана — 3 шага Ньютона по численному якобиану
@@ -3085,6 +3144,8 @@ function openCountrySheet(id) {
   const wasFlat = globe.curv < 1;
   globe.focus = id;   // Б3-3: гашение соседей — вокруг этой страны (сила — globe.dim)
   if (!flyToBand(id, dur)) return;
+  // v28x: на карте разворота нет — дуги гаснут, соседи гаснут (Б3-3) вместе с подлётом
+  if (globe.mapMode) { CURV.tok = (CURV.tok || 0) + 1; tweenTo('arc', 0, 200); tweenTo('dim', 1, rm() ? 200 : 400, rm() ? 0 : 200); return; }
   // Б3-2 (v273, Роман 17.12: «страна уезжает плавно в просвет, и из страны глобуса красиво и плавно разворачивается в страну карты»):
   // разворот шар → карта стартует через 200 мс после начала подъёма (решение оркестратора: внахлёст), 520 мс кривой .22,.9,.3,1,
   // одновременно log k сферы → k плоскости; гашение соседей 0 → 1 за 400 мс (Б3-3); дуги гаснут за 200 мс до разворота.
@@ -3159,6 +3220,21 @@ function flyToBand(id, dur) {
   const rings = countryRings(id), pts = c && c.cities ? c.cities : [];
   const fit = globe.fitFor(rings, pts); if (!fit) return false;
   const l = globeLayout(sheet.snaps[sheet.snap === 'peek' ? 'mid' : sheet.snap]);
+  if (globe.mapMode) {
+    // v28x (Роман 18.12: «Слои — Глобус или Карта»): на карте — без разворота: подлёт, рамка главной части страны в единицах карты
+    // (globe.mapBox) — 82 % ширины или 80 % высоты просвета (v274), центр рамки — центр просвета; у края карты центр уступает
+    // правилу «в рамках экрана» (clampMap)
+    const b = globe.mapBox(rings, pts); if (!b) return false;
+    const W = innerWidth, av = l.avail, D = Math.PI / 180;
+    const lon = norm180((b.x0 + b.x1) / 2 / D + MAP.L0), lat = mapLat((b.y0 + b.y1) / 2) / D;
+    const kMin = W / (2 * Math.PI * l.baseR);
+    const k = Math.max(kMin, Math.min(Math.min(BAND_FILL[0] * W / Math.max(1e-6, b.x1 - b.x0), BAND_FILL[1] * av / Math.max(1e-6, b.y1 - b.y0)) / l.baseR, maxKAt(lon, lat), 150));
+    band = { id, lon, lat, k, kS: k, box: null, map: true };
+    flyTo(lon, lat, k, dur, eFly);
+    const px = Math.max(b.x1 - b.x0, b.y1 - b.y0) * l.baseR * k;
+    if (px < 16 && c && c.iso2 !== 'AQ') { const cd = countryDot(c); const ac = getComputedStyle(document.documentElement).getPropertyValue('--accent-ink').trim(); if (cd) MK.halo = { v: toVec(cd.lon, cd.lat), c: /^#[0-9a-f]{6}$/i.test(ac) ? ac : '#AB83FF', band: 1 }; }
+    return true;
+  }
   // Б3-2: цель — плоская карта (curv 0); на шаре летим к её центру тем k, что даёт ту же рамку на сфере (kS), разворот ведёт kS → k.
   // Антарктида остаётся шаром — рамка по сфере; уже на карте (тап по соседу) — сразу к плоской рамке
   const onBall = globe.curv >= 1, ant = id === '010';
@@ -3324,6 +3400,8 @@ function applyGlobeLayout() {
     else { const e = eUI(p); l = { cx: f.cx + (l.cx - f.cx) * e, cy: f.cy + (l.cy - f.cy) * e, baseR: f.baseR + (l.baseR - f.baseR) * e, avail: l.avail }; }
   }
   globe.resize(innerWidth, appH(), gOff && !introLayout ? gOff.cx : l.cx, gOff && !introLayout ? gOff.cy : l.cy, l.baseR);   // v219: шар под страницей страны — в кадре её карты
+  // v28x: карта держится «в рамках» просвета от верха экрана до шторки (или шторки «Вида»)
+  globe.mapBand = [0, introLayout ? appH() : lookUI.h ? appH() - lookUI.h : appH() - Math.max(sheet.barZone || 0, Math.min(sheet.y, sheet.snaps.mid || sheet.y))];
   if (earth) earth.resize(innerWidth, appH(), globe.dpr);
 }
 function syncCcMid() {
@@ -3422,7 +3500,7 @@ function updateChrome() {
   // (только прозрачность, без сдвига и масштаба — правило v52); вернулись к обзору — плавно возвращаются
   const hideTop = !aim && (globe.k > 1.6 || !!ui.selected);
   if (hideTop !== lastHideTop) { $('#topbar').classList.toggle('zoom-hide', hideTop); lastHideTop = hideTop; safeZones(); }
-  const showOv = !!ui.selected || globe.k > 1.2;
+  const showOv = !!ui.selected || globe.k > (globe.mapMode ? globe.mapMinK() * 1.2 : 1.2);   // v28x: на карте «весь мир» — масштаб «по ширине»
   if (showOv !== lastOverview) { $('#btn-overview').classList.toggle('off', !showOv); lastOverview = showOv; placeMapCtl(); }
   // pO (V51): быстрые перелёты — видны на «Странах» без выбранной страны при свёрнутой шторке; подпись кнопки — по месту и k
   { const pl = $('#places47');

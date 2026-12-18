@@ -20,7 +20,7 @@ uniform sampler2D uBase;uniform sampler2D uAt;uniform sampler2D uTab;uniform sam
 uniform float uSel;uniform vec4 uIgn;uniform float uIgA;
 uniform sampler2D uHL;uniform sampler2D uPK;uniform vec4 uPk;uniform float uPh;uniform float uHw;uniform float uNt;uniform float uBk;uniform float uBx;uniform float uBro;uniform float uCo;uniform float uDbg;
 uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
-uniform float uCv;uniform float uDim;uniform vec4 uSm;uniform float uOS;
+uniform float uCv;uniform float uDim;uniform vec4 uSm;uniform float uOS;uniform float uMap;uniform vec2 uMC;uniform vec2 uMY;uniform float uML;
 struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;};
 F zero(){return F(0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.);}
 // pL: канал A = биты своего: 1 — был/жил, 2 — «хочу», 4 — приглушённая (путь/транзит). Выбранная и «загорается» — uniform по id
@@ -87,16 +87,29 @@ void main(){
   // Б3-2 (v273): разворот шар → карта одной формулой с кривизной uCv (1 — шар, 0 — азимутальная равнопромежуточная):
   // ρ = |q0|, a = asin(min(c·ρ, 1))/c (c → 0: a = ρ), за краем — c·ρ ≥ 1 или a ≥ 3,1; вид-вектор P = (q0/ρ·sin a, cos a).
   // При c = 1 это ровно прежние q и z = sqrt(1 − ρ²). Свет считается по qₗ = q0·c, zₗ = sqrt(1 − |qₗ|²): на карте он ровный, лимба нет
-  float rho=length(q0); float a;
+  float rho=length(q0); float u, v, aaM=1.; vec2 ql; float zl;
+  if(uMap>.5){
+    // v28x (Роман 18.12: «Слои — Глобус или Карта»): плоская карта Паттерсона — пиксель → (x, y) карты (uMC — центр камеры, рад),
+    // φ — 4 шага Ньютона (ошибка < 1e-9°), λ = x + λ₀ (uML). За краем карты (|x| > π, выше 84° с. / ниже 60° ю., uMY) — пусто.
+    // Свет ровный: ql = 0, zl = 1 — без лимба, тени шара и атмосферы; остальное (поля, рельеф, лёд, огни, свои) — как у шара
+    float X=q0.x+uMC.x, Y=q0.y+uMC.y;
+    if(abs(X)>3.1415927||Y>uMY.x||Y<uMY.y) discard;
+    float p=Y; for(int i=0;i<4;i++){ float p2=p*p; p-=(p*(1.0148+p2*p2*(.23185+p2*(-.14499+.02406*p2)))-Y)/(1.0148+p2*p2*(1.15925+p2*(-1.01493+.21654*p2))); }
+    u=fract((X+uML)/6.2831853+.5); v=clamp(.5-p/3.1415927,0.,1.);
+    ql=vec2(0.); zl=1.;
+    aaM=clamp(min(min(3.1415927-abs(X),uMY.x-Y),Y-uMY.y)*uR*uS,0.,1.);
+  } else {
+  float a;
   if(uCv>1e-3){ float cr=uCv*rho; if(cr>=1.) discard; a=asin(cr)/uCv; } else a=rho;
   if(a>=3.1) discard;
   vec2 qd=rho>1e-7?q0/rho:vec2(0.);
   vec2 q=qd*sin(a); float z=cos(a);
-  vec2 ql=q0*uCv; float zl=sqrt(max(0.,1.-dot(ql,ql)));
+  ql=q0*uCv; zl=sqrt(max(0.,1.-dot(ql,ql)));
   float c0=uRot.x,s0=uRot.y,cp=uRot.z,sp=uRot.w;
   float Z=cp*q.y+sp*z, W=-sp*q.y+cp*z;
   float X=W*c0-q.x*s0, Y=W*s0+q.x*c0;
-  float u=fract(atan(Y,X)/6.2831853+0.5), v=clamp(0.5-asin(clamp(Z,-1.,1.))/3.1415927,0.,1.);
+  u=fract(atan(Y,X)/6.2831853+0.5); v=clamp(0.5-asin(clamp(Z,-1.,1.))/3.1415927,0.,1.);
+  }
   // уровень 2 (≈1 км): блок 20° — таблица 18×9 → слот атласа и проявление
   float dw2=0.; vec2 bt2=vec2(u*18.,v*9.); vec2 bi2=min(floor(bt2),vec2(17.,8.)); vec4 tb2=vec4(0.);
   if(uDw2>.001){ tb2=texture2D(uTab2,(bi2+.5)/vec2(18.,9.)); dw2=uDw2*tb2.g; }
@@ -291,7 +304,7 @@ void main(){
   col+=vec3(.55,.6,1.)*.22*limb*limb*(.28+sun*.27);
   if(uFr<.5) col=knee(col);
   if(uDbg>.5) col=uDbg<1.5?vec3(Lc):uDbg<2.5?vec3(hm/5000.):vec3(.5+bro*.5);
-  float aa=uCv>1e-3?clamp((1.-uCv*rho)*uR*uS*1.2/uCv,0.,1.):1.;   // Б3-2: сглаживание края по c·ρ; на карте края нет
+  float aa=uMap>.5?aaM:uCv>1e-3?clamp((1.-uCv*rho)*uR*uS*1.2/uCv,0.,1.):1.;   // Б3-2: сглаживание края по c·ρ; на карте края нет
   gl_FragColor=vec4(col*aa,aa);
 }`;
 // pL: запись маски «своё» в канал A куска текстуры (один раз при смене таблицы): RGB как есть, A = биты своего по id
@@ -320,7 +333,7 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
-const U = ['uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
+const U = ['uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
     this.ok = false; this.ready = false; this.readyP = new Promise(r => { this._readyRes = r; }) /* v265: заставка ждёт первый уровень */; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
@@ -774,8 +787,9 @@ export class Fields {
     if (!this.ready) { this.wait.add(g); return false; }
     this.stream(g);
     const RE = g.edgeR != null ? g.edgeR : g.R;   // Б3-2: при развороте край карты R·E (globe.curvFrame)
-    const x0 = Math.max(0, Math.floor(g.cx - RE)), y0 = Math.max(0, Math.floor(g.cy - RE));
-    const x1 = Math.min(g.w, Math.ceil(g.cx + RE)), y1 = Math.min(g.h, Math.ceil(g.cy + RE));
+    const MR = g.mapMode ? g.mapRect() : null;   // v28x: плоская карта мира — рамка её прямоугольника
+    const x0 = Math.max(0, Math.floor(MR ? MR[0] : g.cx - RE)), y0 = Math.max(0, Math.floor(MR ? MR[1] : g.cy - RE));
+    const x1 = Math.min(g.w, Math.ceil(MR ? MR[2] : g.cx + RE)), y1 = Math.min(g.h, Math.ceil(MR ? MR[3] : g.cy + RE));
     const main = this.isMain(g);
     if (x1 - x0 < 2 || y1 - y0 < 2) { if (main) this.clearDom(); return true; }
     const gl = this.gl, c = this.c, s = Math.min(2, g.dpr || 1, 2900 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса
@@ -848,6 +862,8 @@ export class Fields {
     gl.uniform2f(u.uC, g.cx, g.cy); gl.uniform1f(u.uR, g.R); gl.uniform4f(u.uRot, g.c0, g.s0, g.cp, g.sp);
     { const sw = ownSeam(g.k); gl.uniform4f(u.uSm, sw.wd, sw.ad, sw.wc, sw.ac); gl.uniform1f(u.uOS, g.hi && g.detail && g.detail.drawOwnSeams && !window._fnoOS ? 1 : 0); }   // v286: «шов» своих
     gl.uniform1f(u.uCv, g.curv == null ? 1 : g.curv); gl.uniform1f(u.uDim, g.dim || 0);
+    gl.uniform1f(u.uMap, MR ? 1 : 0);
+    if (MR) { g.frame(); gl.uniform2f(u.uMC, g._mx, g._my); gl.uniform2f(u.uMY, g.mapYN, g.mapYS); gl.uniform1f(u.uML, g.mapL0); }
     gl.uniform1f(u.uS, sx); gl.uniform1f(u.uK, g.k); gl.uniform1f(u.uFr, g._frost ? 1 : 0);
     gl.uniform1f(u.uDw, uDw); gl.uniform1f(u.uDw2, uDw2); gl.uniform1f(u.uBs, g.k > 20 ? 1 : 0); gl.uniform1f(u.uBs2, g.k > 45 ? 1 : 0);
     gl.uniform1f(u.uP, this.plans || 0); gl.uniform1f(u.uBv, uBv); gl.uniform1f(u.uBe, uBe);
@@ -868,7 +884,7 @@ export class Fields {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (main) {
       // v238: globe.render рисует фон кольцом вокруг диска (без заливки под шаром) — вырезать нечего; вырез остался для прочих вызовов
-      if (!g._noPunch) { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(g.cx, g.cy, RE, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
+      if (!g._noPunch && !MR) { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(g.cx, g.cy, RE, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
       return true;
     }
     const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);

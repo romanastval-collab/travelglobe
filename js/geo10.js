@@ -228,6 +228,17 @@ export class Detail {
     const { xyz, n } = r, c0 = g.c0, s0 = g.s0, cp = g.cp, sp = g.sp, TOL = 0.9 / R;
     const cv = g.curv < 1, hz = cv ? (g.curvFrame(), g._hz) : 0;   // Б3-2: разворот шар → карта (см. Globe.warpF)
     let pen = false, lx = 0, ly = 0;
+    if (g.mapMode) {   // v28x: плоская карта — шов (скачок больше полкарты) рвёт линию, а не тянет её через весь мир
+      g.frame();
+      for (let i = 0; i < n; i++) {
+        const q = g.mapXY(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
+        if (pen && Math.abs(q[0] - lx) > Math.PI) pen = false;
+        else if (pen && Math.abs(q[0] - lx) + Math.abs(q[1] - ly) < TOL && i < n - 1) continue;
+        if (pen) path.lineTo(cx + R * q[0], cy - R * q[1]); else path.moveTo(cx + R * q[0], cy - R * q[1]);
+        pen = true; lx = q[0]; ly = q[1];
+      }
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const X = xyz[3 * i], Y = xyz[3 * i + 1], Z = xyz[3 * i + 2], W = X * c0 + Y * s0;
       let qx = Y * c0 - X * s0, qy = cp * Z - sp * W; const qz = sp * Z + cp * W;
@@ -239,6 +250,7 @@ export class Detail {
     }
   }
   onScreen(g, r, R, cx, cy) {
+    if (g.mapMode) return g.mapOn(r) && R * r.sinRad >= 0.6;   // v28x: на карте — по рамке bbox (на севере масштаб больше, чем у шара)
     const v = g.view(r.c[0], r.c[1], r.c[2]);
     if (v[2] < -r.sinRad) return false;
     if (r.rad < 1.4 && v[2] > 0) {
@@ -351,6 +363,16 @@ export class Detail {
       pts = []; lx = 9; ly = 9;
     };
     const cv = g.curv < 1, hz = cv ? (g.curvFrame(), g._hz) : 0;   // Б3-2
+    if (g.mapMode) {   // v28x: плоская карта — шов рвёт линию
+      g.frame();
+      for (let i = i0; i <= i1; i++) {
+        const q = g.mapXY(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
+        if (pts.length && Math.abs(q[0] - lx) > Math.PI) flush();
+        else if (pts.length && Math.abs(q[0] - lx) + Math.abs(q[1] - ly) < TOL && i < i1) continue;
+        pts.push(cx + R * q[0], cy - R * q[1]); lx = q[0]; ly = q[1];
+      }
+      flush(); return;
+    }
     for (let i = i0; i <= i1; i++) {
       const X = xyz[3 * i], Y = xyz[3 * i + 1], Z = xyz[3 * i + 2], W = X * c0 + Y * s0;
       let qx = Y * c0 - X * s0, qy = cp * Z - sp * W; const qz = sp * Z + cp * W;

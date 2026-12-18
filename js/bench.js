@@ -29,6 +29,13 @@ const STEPS = [
   ['вид k9 карта', 'set', 0, { k: 9, curv: 0 }], ['сдвиг k9 c0', 'drag', 700, { dx: 120, dy: 30 }],
   ['вид k24 шар', 'set', 0, { k: 24, curv: 1 }], ['сдвиг k24 c1', 'drag', 700, { dx: 120, dy: 30 }],
   ['вид k24 карта', 'set', 0, { k: 24, curv: 0 }], ['сдвиг k24 c0', 'drag', 700, { dx: 120, dy: 30 }],
+  // v28x (Роман 18.12: «Слои — Глобус или Карта»): плоская карта мира (globe.mapMode) — тот же сдвиг на k 1,3 / 3 / 9 / 24 и щипок;
+  // порог: кадр p50 и js p50 карты не хуже шара того же k (+10 %)
+  ['вид k1.3 мир', 'set', 0, { k: 1.3, curv: 1, map: 1 }], ['сдвиг k1.3 мир', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k3 мир', 'set', 0, { k: 3, curv: 1, map: 1 }], ['сдвиг k3 мир', 'drag', 700, { dx: 120, dy: 30 }],
+  ['щипок мир 3→12', 'pinch', 900, { f: 4 }], ['покой мир k12', 'rest', 800],
+  ['вид k9 мир', 'set', 0, { k: 9, curv: 1, map: 1 }], ['сдвиг k9 мир', 'drag', 700, { dx: 120, dy: 30 }],
+  ['вид k24 мир', 'set', 0, { k: 24, curv: 1, map: 1 }], ['сдвиг k24 мир', 'drag', 700, { dx: 120, dy: 30 }],
   ['вид шар', 'set', 0, { k: 9, curv: 1 }],
   ['конец', 'rest', 500],
 ];
@@ -92,7 +99,7 @@ export function benchStart(api) {
   const run = async () => {
     // ждём поля и заставку, ставим камеру на Европу k1 без анимации
     for (let i = 0; i < 300 && !(window._fields && window._fields.ready && !document.body.classList.contains('intro')); i++) await wait(100);
-    F = window._fields; api.quiet(); flyTo(10, 45, 1, 1); await wait(900);
+    F = window._fields; api.quiet(); globe.mapMode = false; flyTo(10, 45, 1, 1); await wait(900);   // v28x: первые шаги — шар
     raf = requestAnimationFrame(tick); lastT = 0;
     for (const [name, kind, dur, o] of STEPS) {
       label = name; report(false);
@@ -101,7 +108,7 @@ export function benchStart(api) {
       else if (kind === 'fling') await drag(dur, o.dx, o.dy, true);
       else if (kind === 'pinch') await pinch(dur, o.f);
       else if (kind === 'hold') await hold(dur);
-      else if (kind === 'set') { api.quiet(); flyTo(10, 45, o.k, 1); await wait(300); globe.curv = o.curv; globe.dim = o.curv < 1 ? 1 : 0; globe.focus = o.curv < 1 ? '380' : null; globe.dirty = true; await wait(600); }   // Б3-4: камера Европа, кривизна и гашение (Италия — «открытая») без твинов
+      else if (kind === 'set') { api.quiet(); globe.mapMode = !!o.map; flyTo(10, 45, o.k, 1); await wait(300); globe.curv = o.curv; globe.dim = o.curv < 1 ? 1 : 0; globe.focus = o.curv < 1 ? '380' : null; globe.dirty = true; await wait(600); }   // Б3-4: камера Европа, кривизна и гашение (Италия — «открытая») без твинов
     }
     cancelAnimationFrame(raf); report(true);
   };
