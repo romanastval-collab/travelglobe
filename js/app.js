@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '316';
+const VERSION = '317';   // v317 (Роман: «Убрать личное из DESIGN.md»): личное в примерах комментариев — «[город]», «[год]», «[N]»
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -1819,7 +1819,7 @@ function pathRouteWant() {
     const c = dated[i];
     if (fi >= 0 && i > fi) break;
     // v82: переезды дугой не рисуем. v96 (решение Романа): все дуги — из нынешнего дома (и в год, когда жили в другом месте);
-    // страна бывшего дома — дуга к нему (Москва → Ашхабад); страна нынешнего дома — дом там же, дуги нет
+    // страна бывшего дома — дуга к нему ([дом] → [бывший дом]); страна нынешнего дома — дом там же, дуги нет
     const b = routeEnd(c, ps); if (!b) continue;
     const a = home || prev; prev = b;
     if (visibleStatus(c)) add(a, b, false, c.id);
@@ -2096,7 +2096,7 @@ let maskCanvas = null, maskKey = '', maskSrc = null, maskEarth = null, maskRaf =
 function syncHomes() {
   const home = store.data.home, ps = homePeriods();
   globe.oldHomes = []; globe.pathMode = !!pathState; globe.home = home;
-  // v129 (Роман: «Москва везде, а на „Планах“ нет — от неё идут маршруты»): страна дома — для пина дома на «Планах»
+  // v129 (Роман: «[город] везде, а на „Планах“ нет — от неё идут маршруты»): страна дома — для пина дома на «Планах»
   { const hp = home && homePeriods().find(p => samePlace(p.pt, home)); globe.homeIso = hp ? hp.c.iso2 : null; }
 
   // v106 (решение Романа): места рождения на глобусе нет — ни звёздочки, ни значка на маяке или капле, ни тапа «Родился здесь»;
@@ -2966,7 +2966,7 @@ function pathView() {
     return a;
   };
   const litCount = () => P.dated.filter(c => visibleStatus(c)).length;
-  // покой: «34 страны · 🇹🇲 1992 → 🇸🇨 2024»
+  // покой: «[N] стран · [флаг] [год] → [флаг] [год]»
   // v232 (S-004, В1 А): диапазон — годы ПОЕЗДОК (roadYears: первая → последняя поездка, с поездками по стране дома), а не год
   // первого дома → последняя новая страна. Поездок нет (только дома) — прежний диапазон «Пути»
   const restSub = () => { const a = P.dated[0], b = P.dated[P.dated.length - 1], n = `${total} ${plural(total, 'страна', 'страны', 'стран')}`, R = P.road;
@@ -3635,7 +3635,7 @@ function safeZones() {
   const hdr = st ? st.offsetTop + st.offsetHeight + 6 : sheet.sat + 60;
   const right = sheet.sat + 64;   // «+» справа вверху
   const mr = mc && !mc.classList.contains('hidden') ? mc.getBoundingClientRect() : null;   // v87: кнопки карты — внизу справа
-  // v55: точная рамка шапки «34 страны / 118 городов…» (+ запас) — под ней не рисуем метки «Хочу»
+  // v55: точная рамка шапки «[N] стран / [N] городов…» (+ запас) — под ней не рисуем метки «Хочу»
   if (st) {   // рамка #stats уже строки фактов — берём объединение всех её строк
     let l = Infinity, rr = -Infinity, b = 0;
     for (const el of [st, ...st.children]) { const r = el.getBoundingClientRect(); if (!r.width) continue; l = Math.min(l, r.left); rr = Math.max(rr, r.right); b = Math.max(b, r.bottom); }
@@ -3648,12 +3648,12 @@ function safeZones() {
 }
 let lastCompact = null, lastOverview = null, lastZoomed = null, lastHideTop = null;
 function updateChrome() {
-  // v52: шапка «34 страны / 118 городов…» никогда не меняет размер и место (раньше класс compact уменьшал её при поднятой
+  // v52: шапка «[N] стран / [N] городов…» никогда не меняет размер и место (раньше класс compact уменьшал её при поднятой
   // шторке, выбранной стране и приближении — отсюда «прыжки» при смене вкладок). Высокая шторка просто перекрывает её.
   // мягкое затемнение под шапкой — только когда карта приближена (светлая суша под текстом); на общем виде без тени
   const zoomed = globe.k > 1.25;
   if (zoomed !== lastZoomed) { $('#topbar').classList.toggle('zoomed', zoomed); lastZoomed = zoomed; }
-  // v56: карта приближена (k заметно больше обзорного) или выбрана страна/город — шапка «34 страны…», «+» и тень плавно уходят
+  // v56: карта приближена (k заметно больше обзорного) или выбрана страна/город — шапка «[N] стран…», «+» и тень плавно уходят
   // (только прозрачность, без сдвига и масштаба — правило v52); вернулись к обзору — плавно возвращаются
   const hideTop = !aim && (globe.k > 1.6 || !!ui.selected);
   if (hideTop !== lastHideTop) { $('#topbar').classList.toggle('zoom-hide', hideTop); lastHideTop = hideTop; safeZones(); }
@@ -3690,7 +3690,7 @@ function rollCount(el, num, n) {
     ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-0.45 * d}em)` }], { ...o, duration: 300, fill: 'forwards' }).onfinish = () => { ghost.remove(); big.classList.remove('rolling'); };
     cur.animate([{ opacity: 0, transform: `translateY(${0.45 * d}em)` }, { opacity: 1, transform: 'none' }], { ...o, delay: 60, fill: 'backwards' });
     const f = el.querySelector('.facts'); if (f) f.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 400, delay: 160, easing: A_OUT, fill: 'backwards' });
-    // подпись уже в новом падеже («стран» для 35): прячем её, пока уходит старое число, — иначе мелькает «34 стран»
+    // подпись уже в новом падеже («стран» для 25): прячем её, пока уходит старое число, — иначе мелькает «24 стран»
     const u = big.querySelector('.u'); if (u) u.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 220, easing: A_OUT, fill: 'backwards' });
   };
   const box = $('#modals');
@@ -3718,7 +3718,7 @@ function renderStats() {
   el.classList.remove('plan', 'path-sum');
   el.removeAttribute('aria-label');
   if (statsPath(el) || statsPlans(el)) return;
-  // v51: в «Пути» без проигрывания — обычная строка «118 городов, 16% мира…», а не «весь путь»
+  // v51: в «Пути» без проигрывания — обычная строка «[N] городов, [N]% мира…», а не «весь путь»
   if (pathState && !pathState.all && store.countries.length) {
     const vis = store.counted.filter(c => visibleStatus(c));   // v102: транзит — не в счёте
     const nw = pathState.all ? 0 : store.counted.filter(c => pathFirst(c) === pathState.year && visibleStatus(c)).length;   // v118: по мере ▶ — сколько уже загорелось
@@ -4031,7 +4031,7 @@ function wishKm(c) {
   return Math.min(...pts.map(x => distanceKm(x, hm)));
 }
 // v134: строка страны «Хочу»: города через запятую (многоточие — CSS); без городов — «+ Города · пока пин в стране» (открывает шаг «Города»)
-// v191 («Паспорт», d190): строка — посадочный талон: слева «Москва →», страна и города, справа за перфорацией — флаг и километры
+// v191 («Паспорт», d190): строка — посадочный талон: слева «[город] →», страна и города, справа за перфорацией — флаг и километры
 // v192: «хочу снова» (страна, где уже были): подпись «Были 3 раза · последний — 2019» (раз = разные годы поездок), страна дома — «Жили …»
 function againNote(c) {
   const hs = store.homesIn(c.id);
@@ -5381,7 +5381,7 @@ function pgMap(ent, c) {
     .sort((a, b) => b.home - a.home || b.w - a.w);
   // v212 (14A): город далеко от основной части страны (Гонолулу, Анкоридж у США) — у края карты стрелка с названием; касание — город
   const far = farArrows(all.filter(d => !pts.includes(d)), P, c);
-  // pF (ревью): города ближе 16 pt друг к другу на карте страницы — одна точка с подписью «Москва +4» (главный — дом или
+  // pF (ревью): города ближе 16 pt друг к другу на карте страницы — одна точка с подписью «[город] +4» (главный — дом или
   // самый посещаемый: pts уже так отсортированы); остальные — в списке ниже
   if (passMode()) for (let i = 0; i < pts.length; i++) {
     const d = pts[i]; if (d.grp) continue;
@@ -6114,7 +6114,7 @@ function yearRows(years, { label = 'Год' } = {}) {
   return { el: h('div', { class: 'yr-rows' }, list, more), get: () => uniq(rows.map(r => r.inp.get()).filter(Boolean).map(t => t.y)) };
 }
 
-// ——— v100: дом словами: «Жил здесь 1992–2009» / «Живу здесь с 2010» (по полу: «Жила»)
+// ——— v100: дом словами: «Жил здесь [год]–[год]» / «Живу здесь с [год]» (по полу: «Жила»)
 function homeLine(x) {
   const y = homeYears(x);
   return (homeIsNow(x) ? 'Живу здесь' : `${gw('Жили', 'Жил', 'Жила')} здесь`) + (y ? ' ' + y : '');
@@ -8212,7 +8212,7 @@ function tripData() {
 // v229 (Роман: «нигде нет цифры, сколько поездок в новые страны и в города новые и старые»): визиты в города.
 // Визит — поездка города (city.trips, как чипы на странице города); год, когда город был домом, — не визит (как годы жизни у стран).
 // Каждый город — один «новый» (первый визит; у города-дома первым считается жизнь в нём, если раньше поездок не было), остальные визиты — повторные.
-// Город без дат — один новый. Города — все города стран «Был» без транзитных стран (как «118 городов» в шапке)
+// Город без дат — один новый. Города — все города стран «Был» без транзитных стран (как «[N] городов» в шапке)
 function cityHomes(c, x) {
   const a = store.homesIn(c.id).filter(hm => Number.isFinite(hm.lat) && Number.isFinite(hm.lon) && distanceKm(hm, x) < 25);
   if (!a.length && store.isHome(x) && store.currentHome) a.push(store.currentHome);
@@ -8512,7 +8512,7 @@ function homesOrdered() {
   const k = (x) => homeIsNow(x) ? 1e5 : x.to != null ? x.to + (x.toM || 0) / 13 : x.from != null ? x.from + (x.fromM || 0) / 13 : -1;
   return [...store.homes].sort((a, b) => k(b) - k(a) || (b.from ?? -1) - (a.from ?? -1));
 }
-// v105: «с сент. 2010, сейчас», «сент. 1992 — июнь 2009», «≈2005»
+// v105: «с сент. [год], сейчас», «сент. [год] — июнь [год]», «≈2005»
 const homeRange = (x) => homeIsNow(x) ? (x.from ? `${homeYears(x)}, сейчас` : 'сейчас') : homeYears(x) || 'годы не\u00A0указаны';
 function addHomeCity() {
   openAdd({ mode: 'home', title: 'Новый город', note: `Город, где вы ${gw('жили', 'жили', 'жили')} или живёте сейчас.`, onHome: pt =>
