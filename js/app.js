@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '317';   // v317 (Роман: «Убрать личное из DESIGN.md»): личное в примерах комментариев — «[город]», «[год]», «[N]»
+const VERSION = '318';   // v318 (Роман: «Нет места — откатывать изменение»): не записалось — изменение отменяется и на экране (Store.commit)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -185,6 +185,7 @@ const ty = (s) => typeof s !== 'string' ? s : s.replace(/(^|[\s«(\u00A0])(в|в
 // msg — строка или узел; cls — вариант оформления (например, 'record')
 function toast(msg, ms = 2200, cls = '') {
   const t = $('#toast');
+  if (cls !== 'error' && Date.now() < (toast.holdTill || 0)) return;   // v318: идёт сообщение «не сохранилось»
   t.onclick = null;
   msg = ty(msg);
   t.className = cls;
@@ -299,8 +300,10 @@ async function boot() {
   setupFlagHold();
   renderSheet();
   store.onChange(() => { syncGlobe(); renderSheet(); });
-  restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой
-  addEventListener('world-error', (e) => toast(e.detail, 6000));
+  // v318 (Роман: «Нет места — откатывать изменение»): изменение не записалось и отменено (Store.commit) — сообщение об ошибке
+  // не перекрывается «успехом», который вызвавший код показывает сразу после сохранения («Годы сохранены», «Страна удалена»)
+  addEventListener('world-error', (e) => { toast(e.detail, 7000, 'error'); toast.holdTill = Date.now() + 1500; });
+  restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой (v318: после подписки на ошибку записи)
 
   window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet };
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
@@ -4935,14 +4938,18 @@ function openNoteEditor(c, x, n) {
   };
   const save = () => {
     const v = ta.value.trim();
-    shut(); haptic();
-    if (!n) { if (v) { store.addNote(cid, city, v); toast('Заметка добавлена'); } return; }
+    haptic();
+    // v318 (Роман: «Нет места — откатывать изменение»): сначала запись, потом закрытие. Не записалось — редактор остаётся
+    // открытым с текстом (и черновик не стирается), на экране — сообщение «не хватает места»; раньше редактор закрывался до записи
+    if (!n) { if (v && !store.addNote(cid, city, v) && store.city(cid, city)) return; shut(); if (v) toast('Заметка добавлена'); return; }
     if (!v) {   // пустой текст — заметка удаляется
+      shut();
       const was = store.deleteNote(cid, city, nid);
       if (was) toastAction('Заметка удалена', 'Отменить', () => { if (store.restoreNote(cid, city, was)) { haptic(); toast('Возвращено'); } }, 6000);
       return;
     }
-    if (v !== v0.trim()) { store.setNote(cid, city, nid, v); toast('Заметка сохранена'); }
+    if (v !== v0.trim()) { if (!store.setNote(cid, city, nid, v) && store.notes(cid, city).some(o => o.id === nid)) return; shut(); toast('Заметка сохранена'); }
+    else shut();
   };
   const soft = () => { if (ta.value.trim() !== v0.trim()) actionSheet('Не сохранять изменения?', [['Не сохранять', shut, 'danger discard']], { cancel: 'Продолжить' }); else shut(); };
   const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) { e.preventDefault(); e.stopImmediatePropagation(); soft(); } };
@@ -4953,10 +4960,12 @@ function openNoteEditor(c, x, n) {
 }
 // черновик от выгруженного редактора — сохранить заметкой (новая — добавить, старая — заменить текст)
 function restoreNoteDraft() {
-  let d = null; try { d = JSON.parse(localStorage.getItem(NOTE_DRAFT) || 'null'); localStorage.removeItem(NOTE_DRAFT); } catch { }
-  if (!d || typeof d.text !== 'string' || !d.text.trim() || !store.city(d.cid, d.city)) return;
-  if (d.nid && store.notes(d.cid, d.city).some(o => o.id === d.nid)) store.setNote(d.cid, d.city, d.nid, d.text);
-  else store.addNote(d.cid, d.city, d.text);
+  let d = null; try { d = JSON.parse(localStorage.getItem(NOTE_DRAFT) || 'null'); } catch { }
+  const drop = () => { try { localStorage.removeItem(NOTE_DRAFT); } catch { } };
+  if (!d || typeof d.text !== 'string' || !d.text.trim() || !store.city(d.cid, d.city)) { drop(); return; }
+  const ok = d.nid && store.notes(d.cid, d.city).some(o => o.id === d.nid) ? store.setNote(d.cid, d.city, d.nid, d.text) : !!store.addNote(d.cid, d.city, d.text);
+  if (!ok) return;   // v318: не записалось (нет места) — черновик остаётся до следующего запуска, сообщение уже на экране
+  drop();
   setTimeout(() => toast(`Заметка сохранена: ${d.city}`), 1500);
 }
 
@@ -5937,11 +5946,19 @@ function renameCity(c, x) {
     // v58: одна строка и не длиннее 80 символов, как у нового города (длинное имя при перезапуске обрезалось и фото «терялись»)
     v = v.replace(/\s+/g, ' ').trim().slice(0, 80); if (!v || v === x.name) return;
     if (c.cities.some(o => o !== x && o.name.toLowerCase() === v.toLowerCase())) { toast(`Город «${v}» уже есть в этой стране. Выберите другое название`, 4000); return; }
-    try { await photos.move(c.id, x.name, v); } catch (e) { console.warn(e); toast('Не удалось переименовать: фото не перенеслись. Попробуйте ещё раз', 5000); return; }
-    for (const p of c.places) if (p.city === x.name) p.city = v;
-    if (ui.focusCity === x.name) ui.focusCity = v;
-    if (ui.cityView === x.name) ui.cityView = v;
-    store.renameCity(c.id, x.name, v);
+    // v318 (Роман: «Нет места — откатывать изменение»): сначала данные, фото — только если данные записались. Раньше фото
+    // переносились первыми, и при нехватке места данные откатывались к старому имени, а фото оставались под новым — «пропадали»
+    const old = x.name, f0 = ui.focusCity, v0 = ui.cityView;
+    if (ui.focusCity === old) ui.focusCity = v;
+    if (ui.cityView === old) ui.cityView = v;
+    if (!store.renameCity(c.id, old, v)) { ui.focusCity = f0; ui.cityView = v0; syncGlobe(); renderSheet(); return; }   // откат: имя и фото прежние
+    try { await photos.move(c.id, old, v); }
+    catch (e) {   // фото не перенеслись — возвращаем городу прежнее имя, чтобы фото остались при нём
+      console.warn(e);
+      if (store.renameCity(c.id, v, old)) { if (ui.focusCity === v) ui.focusCity = f0; if (ui.cityView === v) ui.cityView = v0; }
+      toast('Не удалось переименовать: фото не перенеслись. Попробуйте ещё раз', 5000, 'error');
+    }
+    syncGlobe(); renderSheet();
   }, { single: true, max: 80 });
 }
 function askDeleteCity(c, x) {
@@ -7251,13 +7268,17 @@ function openPlaceEditor(c, place) {
 async function addPhotosTo(c, x, files) {
   if (!files || !files.length) return;
   toast('Сохраняем фото…', 10000);
-  let n = 0;
+  let n = 0, full = false;
   const ys = [];
   for (const f of files) {
-    try { const r = await processImage(f); await photos.add(c.id, x.name, r.blob, r.thumb, { lat: r.lat, lon: r.lon, year: r.year }); n++; ys.push(r.year); } catch (e) { console.warn(e); }
+    let r = null;
+    try { r = await processImage(f); await photos.add(c.id, x.name, r.blob, r.thumb, { lat: r.lat, lon: r.lon, year: r.year }); n++; ys.push(r.year); } catch (e) { console.warn(e); if (r) full = true; }
   }
   addPhotoYears(c, x, ys);
-  if (n) toast(`${x.name}: добавлено ${n}\u00A0фото` + (n < files.length ? `. Не\u00A0удалось открыть: ${files.length - n}` : ''), n < files.length ? 4000 : 2200);
+  // v318 (Роман: «Нет места — откатывать изменение»): фото открылось, но не записалось (обычно — нет места). В памяти такого фото
+  // и так нет (Photos.add кладёт его в список только после записи) — говорим честно, а не «не удалось открыть»
+  if (full) toast(`${n ? `${x.name}: добавлено ${n}\u00A0фото. ` : ''}Не\u00A0сохранилось фото: ${files.length - n}\u00A0— на\u00A0телефоне не\u00A0хватает места. Освободите место и\u00A0добавьте их снова`, 7000, 'error');
+  else if (n) toast(`${x.name}: добавлено ${n}\u00A0фото` + (n < files.length ? `. Не\u00A0удалось открыть: ${files.length - n}` : ''), n < files.length ? 4000 : 2200);
   else toast('Не удалось открыть фото. Попробуйте другие\u00A0— например, в\u00A0формате JPEG', 5000, 'error');
   syncGlobe(); renderSheet();
 }
@@ -7294,7 +7315,7 @@ function importPhotos() {
     const files = [...input.files]; if (!files.length) return;
     const cities = [];
     for (const c of store.countries) for (const x of c.cities) cities.push({ c, x });
-    let placed = 0, inCountry = 0, bad = 0; const noGps = [], nowhere = [];
+    let placed = 0, inCountry = 0, bad = 0, full = null; const noGps = [], nowhere = [];
     const added = [], fromWish = [], yearsBy = new Map();   // id → Set(годы из EXIF)
     const cityYearsBy = new Map();   // v60: «id\u0001город» → Set(годы из EXIF): год попадает и в город, куда легло фото
     toast(`Обработка фото: ${files.length}…`, 60000);
@@ -7313,11 +7334,19 @@ function importPhotos() {
         cid = countryOfPoint(r.lat, r.lon);
         if (!cid) { nowhere.push(r); continue; }
         const was = store.country(cid);
-        if (!was) { store.addCountries([store.byId.get(cid)], 'visited'); added.push(cid); }
-        else if (was.status === 'wish') { store.setStatus(cid, 'visited'); fromWish.push(cid); }
+        // v318 (Роман: «Нет места — откатывать изменение»): страна не записалась (нет места) — раскладку прерываем: фото не кладём
+        // под страну, которой нет в данных (после перезапуска оно бы «висело» ни при чём), годы тоже не пишем
+        if (!was) { if (!store.addCountries([store.byId.get(cid)], 'visited')) { full = cid; break; } added.push(cid); }
+        else if (was.status === 'wish') { if (!store.setStatus(cid, 'visited')) { full = cid; break; } fromWish.push(cid); }
         await photos.add(cid, null, r.blob, r.thumb, meta); inCountry++;
       }
       if (r.year) { if (!yearsBy.has(cid)) yearsBy.set(cid, new Set()); yearsBy.get(cid).add(r.year); }
+    }
+    if (full) {   // v318: сообщение «не хватает места» от записи уже было — уточняем, что с фото
+      const done = placed + inCountry;
+      syncGlobe(); renderSheet(); renderStats();
+      toast(`Не\u00A0хватает места: страна «${store.byId.get(full)?.name || full}» не\u00A0сохранилась, раскладка фото остановлена.${done ? ` Уже разложено: ${done}\u00A0фото.` : ''} Освободите место на\u00A0телефоне и\u00A0добавьте остальные фото снова`, 9000, 'error');
+      return;
     }
     // годы из EXIF — в годы страны (новые годы показываем в итоге)
     const newYears = [];

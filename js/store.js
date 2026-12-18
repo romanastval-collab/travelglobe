@@ -113,6 +113,10 @@ export class Store {
     for (const c of this.catalog) this.continentTotals[c.continent] = (this.continentTotals[c.continent] || 0) + 1;
     this.listeners = new Set();
     this.data = this.load();
+    // v318 (Роман: «Нет места — откатывать изменение»): saved — данные, которые точно будут после перезапуска (строка JSON).
+    // Запись не удалась — данные в памяти возвращаются к ним (Store.commit), экран перерисовывается.
+    // Перенос старых данных при запуске не записался — saved — то, что реально лежит в хранилище (сырой raw из load)
+    this.saved = this.rawSaved ?? JSON.stringify(this.data); delete this.rawSaved;
   }
 
   load() {
@@ -123,7 +127,8 @@ export class Store {
           const d = this.canon(normalize(JSON.parse(raw)));
           // v100: перенос «Жил» в историю домов — один раз; перед ним снимок прежних данных (world-pre-homes-backup)
           const mh = this.migrateHomes(d, raw), mn = migrateNotes(d);
-          if (mh || mn) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { console.warn(e); } }
+          // v318: перенос не записался (нет места) — «последнее записанное» (saved) — прежняя строка raw, она и прочитается при перезапуске
+          if (mh || mn) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { console.warn(e); this.rawSaved = raw; } }
           return d;
         }
         catch (e) {
@@ -213,11 +218,32 @@ export class Store {
     return this.byIso.has(iso) ? iso : '';
   }
   // v211: quiet — без оповещения (заметка по ходу набора: страница под пальцем не перестраивается)
+  // v318: возвращает true, если изменение записано; false — не записано, данные в памяти и на экране — как до изменения
   save(quiet = false) {
-    if (this.readOnly) { dispatchEvent(new CustomEvent('world-error', { detail: 'Изменение не сохранено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Настройках или освободите место и откройте World снова' })); this.emit(); return; }
+    if (this.readOnly) return this.commit(null, 'Изменение не сохранилось и отменено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Настройках или освободите место и откройте World снова');
     migrateNotes(this.data);   // v212: страна из «Хочу» стала «Был» — места её городов тоже становятся заметками
-    try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { console.warn(e); dispatchEvent(new CustomEvent('world-error', { detail: 'Не удалось сохранить изменения: на телефоне мало места. Освободите место и сохраните копию в Настройках' })); }
-    if (!quiet) this.emit();
+    const ok = this.commit(JSON.stringify(this.data));
+    if (ok && !quiet) this.emit();
+    return ok;
+  }
+  // v318 (Роман: «Нет места — откатывать изменение»): единственная запись данных после изменения. Не записалось (нет места,
+  // хранилище недоступно) — откат в памяти к последнему записанному (this.saved), перерисовка экрана и честное сообщение:
+  // раньше ошибка показывалась, а изменение оставалось на экране и пропадало после перезапуска. Формат данных тот же
+  commit(json, why) {
+    if (json != null) {
+      try { localStorage.setItem(KEY, json); this.saved = json; return true; }
+      catch (e) {
+        console.warn(e);
+        const full = e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(e.message || ''));
+        why = full ? 'Не сохранилось: на телефоне не хватает места, изменение отменено. Освободите место (лишние фото, видео, приложения) и повторите. Чтобы ничего не потерять, сохраните копию в Настройках'
+          : 'Не сохранилось: хранилище телефона сейчас недоступно, изменение отменено. Закройте World, откройте снова и повторите';
+      }
+    }
+    // в память — то же, что прочитает load() при перезапуске (saved может быть ещё не перенесённой строкой — см. load)
+    try { const d = this.canon(normalize(JSON.parse(this.saved))); this.migrateHomes(d); migrateNotes(d); this.data = d; } catch (e) { console.warn(e); }
+    dispatchEvent(new CustomEvent('world-error', { detail: why }));
+    this.emit();
+    return false;
   }
   onChange(f) { this.listeners.add(f); }
   emit() { for (const f of this.listeners) f(); }
@@ -237,9 +263,10 @@ export class Store {
     const prev = this.data, next = this.canon(normalize(data));
     this.migrateHomes(next);   // v100: старая копия со статусом «Жил» — тот же перенос в историю домов
     migrateNotes(next);        // v212: старая копия с заметкой и местами города — те же заметки-плитки
-    try { localStorage.setItem(KEY, JSON.stringify(next)); }
+    const json = JSON.stringify(next);
+    try { localStorage.setItem(KEY, json); }
     catch (e) { throw new Error('Не хватает места для данных. Освободите место на телефоне и повторите'); }
-    this.data = next; this.readOnly = false; this.emit();
+    this.data = next; this.saved = json; this.readOnly = false; this.emit();   // v318: next — новое «последнее записанное»
     return prev;
   }
 
@@ -256,14 +283,16 @@ export class Store {
   // ——— мутации
   addCountry(cat, status = 'visited', years = []) {
     let c = this.data.countries.find(x => x.id === cat.id);   // v260: не ghost
-    if (this.ghost && this.ghost.id === cat.id) this.ghost = null;
+    const g = this.ghost && this.ghost.id === cat.id ? this.ghost : null;
+    if (g) this.ghost = null;
     if (!c) {
       c = { id: cat.id, iso2: cat.iso2, name: cat.name, continent: cat.continent, region: cat.region, un: cat.un, status, years: [...years], cities: [], places: [] };
       this.data.countries.push(c);
     } else {
       c.years = uniq([...c.years, ...years]);
     }
-    this.save();
+    // v318: не записалось — страны снова нет (откат); чужая страна остаётся открытой, как до нажатия
+    if (!this.save()) { if (g) { this.ghost = g; this.emit(); } return null; }
     return c;
   }
   // много стран за раз (сетка флагов): статус «Были» (или «Хочу» из «Планов»), без годов; «Хочу» становится «Были»; одно сохранение
@@ -275,7 +304,7 @@ export class Store {
       else if (status !== 'wish' && c.status === 'wish') { c.status = status; n++; }
       else if (status === 'wish' && c.status !== 'wish' && !c.again) { c.again = true; n++; }   // v192: страна, где были, — «хочу снова»
     }
-    if (n) this.save();
+    if (n && !this.save()) return 0;   // v318: не записалось — стран нет (откат), 0
     return n;
   }
   addCity(countryId, city, status = 'visited') {
@@ -284,6 +313,7 @@ export class Store {
       const cat = this.byId.get(countryId);
       if (!cat) return null;
       c = this.addCountry(cat, status);
+      if (!c) return null;   // v318: страна не записалась — город не добавляем
     }
     // v72: тот же город — только тёзка ближе 20 км; дальний тёзка (второй Портленд) — отдельный город с уточнением
     const ex = this.sameCity(c, city.name, city);
@@ -308,7 +338,7 @@ export class Store {
     for (let i = 2; ; i++) { const n = `${name.slice(0, 74)} (${i})`; if (!has(n)) return n; }
   }
   // v100: страна, где был дом, всегда «Был» — в «Хочу» не переносится
-  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && (this.homesIn(id).length || this.bornIn(id)))) { c.status = status; if (status === 'wish') { delete c.transit; delete c.again; } this.save(); } }
+  setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && (this.homesIn(id).length || this.bornIn(id)))) { c.status = status; if (status === 'wish') { delete c.transit; delete c.again; } return this.save(); } return false; }   // v318: false — не записалось или нельзя
   // v192: «Хочу снова» — только у страны, где были (статус не меняется); снять — убрать из планов только отметку
   setAgain(id, on) { const c = this.country(id); if (!c || c.status === 'wish') return false; if (on) c.again = true; else delete c.again; this.save(); return true; }
   // v102: «Только транзит» — только у страны «Был» и не у страны дома (там жил — это не пересадка)
@@ -329,13 +359,13 @@ export class Store {
   addNote(id, name, text, quiet = false) {
     const x = this.city(id, name), t = String(text || '').trim().slice(0, NOTE_MAX); if (!x || !t) return null;
     const n = { id: uuid(), text: t, at: Date.now() };
-    (x.notes || (x.notes = [])).push(n); this.save(quiet); return n;
+    (x.notes || (x.notes = [])).push(n); return this.save(quiet) ? n : null;   // v318: не записалось — null (заметки нет)
   }
   setNote(id, name, nid, text, quiet = false) {
     const x = this.city(id, name), n = x && (x.notes || []).find(o => o.id === nid); if (!n) return false;
     const t = String(text || '').trim().slice(0, NOTE_MAX); if (!t) { this.deleteNote(id, name, nid); return false; }
     if (n.text === t) return true;
-    n.text = t; this.save(quiet); return true;
+    n.text = t; return this.save(quiet);   // v318: не записалось — false (текст прежний)
   }
   // удалить — вернуть { note, i } (для «Отменить»: restoreNote кладёт на прежнее место)
   deleteNote(id, name, nid) {
@@ -346,7 +376,13 @@ export class Store {
     const x = this.city(id, name); if (!x || !was || (x.notes || []).some(o => o.id === was.note.id)) return false;
     const a = x.notes || (x.notes = []); a.splice(Math.max(0, Math.min(was.i, a.length)), 0, was.note); this.save(); return true;
   }
-  renameCity(id, name, newName) { const x = this.city(id, name); if (x) { x.name = newName; this.save(); } }
+  // v318 (Роман: «Нет места — откатывать изменение»): места города переименовываются вместе с ним (одна запись);
+  // true — записано, false — не записалось (данные откатились к прежнему имени, Store.commit)
+  renameCity(id, name, newName) {
+    const c = this.country(id), x = this.city(id, name); if (!x) return false;
+    x.name = newName; for (const p of c.places || []) if (p.city === name) p.city = newName;
+    return this.save();
+  }
   // места удалённого города остаются в стране «без города» — без ссылки на несуществующий город
   deleteCity(id, name) { const c = this.country(id); if (c) { c.cities = c.cities.filter(x => x.name !== name); for (const p of c.places) if (p.city === name) p.city = undefined; this.save(); } }
   // v100: удаляется и её дом из «Где я жил» (иначе страна вернулась бы «Был»); возвращает удалённые дома — для «Отменить»
