@@ -46,6 +46,14 @@ import { ownSeam } from './pass.js';   // v286: «шов» своих стран
 const D2R = Math.PI / 180;
 const UIF = 'Manrope, -apple-system, system-ui, sans-serif';
 export const DETAIL_K = 4;                // «с уровня страны»
+// v289 (Роман 18.12: «название страны статично по середине, как города»): свои точки подписи там, где точка Natural Earth
+// неудачна для неподвижной подписи: Россия — у Урала, на Западно-Сибирской равнине (точка NE — у Кирова, в европейской части);
+// Индонезия — Калимантан (самый широкий остров; NE — Суматра); Египет — западнее Нила (полоса реки под подписью, бывш. pN);
+// Канада — южнее Гудзонова залива (по параллели NE середина уезжала к Большому Невольничьему озеру); Норвегия — 60,7° с. ш.,
+// самая широкая параллель юга (5,1–12,5° в. д.; у точки NE 61,4° отрезок обрезан фьордом). [lon, lat] — как есть;
+// с третьим элементом 1 — ещё и по середине отрезка суши: точка NE в море (Новая Зеландия, Экв. Гвинея, Тринидад, Шпицберген)
+const ANCHOR = { '643': [68, 61], '360': [113.6, -1], '818': [28.8, 26.6], '124': [-105, 57],
+  '578': [8.75, 60.7, 1], '554': [171, -43.5, 1], '226': [10.4, 1.6, 1], '780': [-61.25, 10.45, 1], '744': [17, 79.2, 1] };
 // pG (арт 2.2): гистерезис уровней — вверх на k 9 / 30, вниз на k < 8,2 / 27: на границе щипок не «мигает»
 let _lodLast = 1;
 const lodFor = (k) => { const L = _lodLast; const n = L >= 3 ? (k < 27 ? (k >= 9 ? 2 : 1) : 3) : L === 2 ? (k >= 30 ? 3 : k < 8.2 ? 1 : 2) : (k >= 30 ? 3 : k >= 9 ? 2 : 1); _lodLast = n; return n; };
@@ -92,7 +100,7 @@ export class Detail {
       // 14 территорий без контура в прежних данных и материк Антарктиды — с общего вида
       this.extra = new Map(Object.entries(j.extra || {}).map(([id, rs]) => [id, rs.map(a => { const r = prep(dec(a, 500)); r.id = id; return r; })]));
       // pN (ревью pM: «Египет» на Ниле при k < 3 — сдвиг был в градусах): сдвига точки нет; место подписи не пересекает полосу Нила
-      // в pt (fitCountry: полоса реки шириной долины + 3 pt с каждой стороны вычитается из мест подписи)
+      // в pt (fitCountry: полоса реки шириной долины + 3 pt с каждой стороны вычитается из мест подписи; v286 — точка ANCHOR западнее Нила)
       this.countries = (j.countries || []).map(([lon, lat, name, mz, id]) => ({ lon, lat, name, mz, id, v: toVec(lon, lat) }));
       this.nameById = new Map(this.countries.map(c => [c.id, c.name]));
       this.tiny = j.tiny.map(([id, lon, lat, km, area]) => ({ id, lon, lat, km, area, v: toVec(lon, lat) }));
@@ -706,214 +714,120 @@ export class Detail {
   // ——— подписи. pD: иерархия «Паспорта» — страна (как пишется, разреженно, тихо) → столица (точка в кольце, полужирно) → город
   // (точка, обычный). Все подписи обходят пины, подписи ваших мест и друг друга (с полями 3–4 pt); плотность — по уровню
   // приближения; моря и океаны — курсивом цветом воды; реки — только крупные. Новая подпись проявляется за 240 мс
-  // r4/type: места подписи внутри видимой суши страны. Растр 3 px на клетку, только эта страна (контуры кадра), отсечение по экрану
-  // (без полосы таб-бара). Возвращает {step:[кегль, трекинг], tw, offs:[[dx,dy]…] от точки NE, area} — до 48 мест, ближние первыми
-  fitCountry(ctx, g, c, ax, ay, steps, mine, vk, prev) {   // v251: prev — прежнее смещение подписи; если место ещё годится, оно идёт первым
-    const src = g._srcCur, rings = (src && src.get(c.id)) || (this.extra && this.extra.get(c.id));
-    const none = { vk, offs: [], step: steps[0], tw: 0, area: 0 };
-    if (!rings || !rings.length) return none;
-    const R = g.R, cx = g.cx, cy = g.cy, W = g.w, H = g.h - 96; let S = 3;
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const polys = [];
-    for (const r of rings) {
-      const vc = g.view(r.c[0], r.c[1], r.c[2]); if (vc[2] < -r.sinRad) continue;
-      const qx = cx + R * vc[0], qy = cy - R * vc[1], rr = R * r.sinRad + 2;
-      if (qx + rr < 0 || qx - rr > W || qy + rr < 0 || qy - rr > H) continue;
-      const step = Math.max(1, Math.floor(r.n / 900)), pts = [];
-      for (let i = 0; i < r.n; i += step) {
-        let v = g.view(r.xyz[3 * i], r.xyz[3 * i + 1], r.xyz[3 * i + 2]);
-        if (v[2] < 0) { const L = Math.hypot(v[0], v[1]) || 1; v = [v[0] / L, v[1] / L]; }
-        const px = cx + R * v[0], py = cy - R * v[1]; pts.push(px, py);
-        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+  // v289 (Роман 18.12: «название страны статично по середине, как города»): подпись страны стоит в одной точке страны, как подпись
+  // города у города, и не ищет места в кадре. Точка считается один раз на страну (кэш c._anc): точка подписи Natural Earth
+  // (LABEL_X/Y — визуальный центр главной части; острова и заморские земли не в счёт) или своя точка ANCHOR, по долготе — середина
+  // отрезка суши страны вдоль параллели этой точки. Там же — запас страны вокруг точки: до границы на запад/восток (по параллели)
+  // и на юг/север (по меридиану). Подписи нет, если точка за горизонтом, рамка за краем экрана, текст шире страны на экране
+  // (не помещается на этом k) или место занято более важной подписью — тогда она гаснет на месте за 200 мс; никогда не переезжает
+  anchorOf(g, c) {
+    const src = g.hi || g.lo;
+    if (c._anc !== undefined && c._ancS === src) return c._anc;   // пересчёт один раз, когда придут подробные контуры (hi после lo)
+    c._ancS = src; const rings = (src && src.get(c.id)) || (this.extra && this.extra.get(c.id));
+    if (!rings || !rings.length) return null;   // контуры ещё не пришли — в следующем кадре
+    const ov = ANCHOR[c.id]; let lon = ov ? ov[0] : c.lon, lat = ov ? ov[1] : c.lat;
+    if (c.id === '010') return (c._anc = { lon, lat, v: c.v, e: null });   // Антарктида: кольцо вокруг полюса — без запаса (подпись всегда помещается)
+    // ближайшие границы страны от точки (lon, lat) вдоль параллели (vert = false) или меридиана (vert = true): {lo, hi} в градусах
+    // (lo < 0 < hi); inside — точка внутри контура (чётность пересечений по лучу на запад/юг)
+    const cut = (vert) => {
+      let lo = -Infinity, hi = Infinity, inside = false;
+      for (const r of rings) {
+        const f = r.flat, n = f.length >> 1, LN = r.wrap && lon < 0 ? lon + 360 : lon;
+        const P = vert ? LN : lat, L = vert ? lat : LN, a0 = vert ? 0 : 1, u0 = vert ? 1 : 0; let par = 0;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const a = f[2 * i + a0], b = f[2 * j + a0]; if ((a > P) === (b > P)) continue;
+          const ua = f[2 * i + u0], ub = f[2 * j + u0], d = ua + (P - a) * (ub - ua) / (b - a) - L;
+          if (d < 0) { par++; if (d > lo) lo = d; } else if (d < hi) hi = d;
+        }
+        if (par & 1) inside = true;
       }
-      if (pts.length >= 6) polys.push(pts);
+      return { lo, hi, inside };
+    };
+    let h = cut(false), mid = !ov || ov[2];
+    if (!h.inside || !isFinite(h.lo) || !isFinite(h.hi)) {   // точка NE в море (мелкие острова) — середина самого широкого отрезка
+      let r0 = null; for (const r of rings) if (!r0 || r.area > r0.area) r0 = r;   // главного кольца по средней широте его рамки
+      const f = r0.flat, n = f.length >> 1, la = (r0.bbox[1] + r0.bbox[3]) / 2, xs = [];
+      for (let i = 0, j = n - 1; i < n; j = i++) { const a = f[2 * i + 1], b = f[2 * j + 1]; if ((a > la) !== (b > la)) xs.push(f[2 * i] + (la - a) * (f[2 * j] - f[2 * i]) / (b - a)); }
+      xs.sort((a, b) => a - b); let bw = 0;
+      for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > bw) { bw = xs[i + 1] - xs[i]; lon = (xs[i] + xs[i + 1]) / 2; lat = la; }
+      if (lon > 180) lon -= 360;
+      h = bw > 0 ? cut(false) : h; mid = true;
+      if (!h.inside || !isFinite(h.lo) || !isFinite(h.hi)) return (c._anc = { bad: true });   // точка не на суше страны — без подписи
     }
-    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
-    if (!polys.length || x1 - x0 < 12 || y1 - y0 < 8) return none;
-    // v245: шаг растра растёт с площадью (не больше ≈6000 клеток): страна на весь экран считалась 16–25 мс на iPhone (36 000 клеток
-    // × ступени кегля); места всё равно прореживаются до 10 px, так что шаг до 7 px точности не меняет
-    S = Math.max(3, Math.ceil(Math.sqrt((x1 - x0) * (y1 - y0) / 6000)));
-    const cw = Math.ceil((x1 - x0) / S) + 1, ch = Math.ceil((y1 - y0) / S) + 1;
-    const cv = this._fitCv || (this._fitCv = (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(8, 8) : document.createElement('canvas')));
-    if (cv.width < cw) cv.width = cw; if (cv.height < ch) cv.height = ch;
-    const m = this._fitCtx || (this._fitCtx = cv.getContext('2d', { willReadFrequently: true }));
-    m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, cw, ch);
-    m.setTransform(1 / S, 0, 0, 1 / S, -x0 / S, -y0 / S);
-    m.beginPath(); for (const p of polys) { m.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) m.lineTo(p[i], p[i + 1]); m.closePath(); }
-    m.fillStyle = '#000'; m.fill('nonzero');
-    // pN: полоса Нила (долина + 3 pt с каждой стороны) — красным поверх суши страны (source-atop): место подписи её не пересекает
-    let nile = false;
-    if (this.eu && g.k >= 1.02) {
-      const np = new Path2D(); let any = false;
-      for (const r of this.eu.N) { const b = r.bbox; if (b && (b[2] < 20 || b[0] > 40)) continue; if (this.onScreen(g, r, R, cx, cy)) { this.linePathR(g, np, r, R, cx, cy, 0, r.n - 1, false); any = true; } }
-      if (any) { m.save(); m.globalCompositeOperation = 'source-atop'; m.strokeStyle = '#F00'; m.lineCap = 'round'; m.lineJoin = 'round'; m.lineWidth = this.nileW(g).wV + 6; m.stroke(np); m.restore(); nile = true; }
-    }
-    const px = m.getImageData(0, 0, cw, ch).data;
-    // таблица сумм (суша = клетка залита больше чем наполовину)
-    const T = new Int32Array((cw + 1) * (ch + 1)); let area = 0;
-    const TN = nile ? new Int32Array((cw + 1) * (ch + 1)) : null;
-    for (let j = 0; j < ch; j++) { let row = 0, rn = 0; for (let i = 0; i < cw; i++) { const o = 4 * (j * cw + i), on = px[o + 3] > 160 ? 1 : 0; row += on; area += on; T[(j + 1) * (cw + 1) + i + 1] = T[j * (cw + 1) + i + 1] + row;
-      if (TN) { rn += px[o] > 60 ? 1 : 0; TN[(j + 1) * (cw + 1) + i + 1] = TN[j * (cw + 1) + i + 1] + rn; } } }
-    const sumT = (A, i0, j0, i1, j1) => A[j1 * (cw + 1) + i1] - A[j0 * (cw + 1) + i1] - A[j1 * (cw + 1) + i0] + A[j0 * (cw + 1) + i0];
-    const sum = (i0, j0, i1, j1) => sumT(T, i0, j0, i1, j1);
-    // якорь — точка NE, если она на видимой суше; иначе середина видимой суши
-    let tx = ax, ty = ay;
-    { const i = Math.floor((ax - x0) / S), j = Math.floor((ay - y0) / S);
-      if (!(i >= 0 && j >= 0 && i < cw && j < ch && px[4 * (j * cw + i) + 3] > 160)) {
-        let sx = 0, sy = 0, k = 0; for (let jj = 0; jj < ch; jj += 2) for (let ii = 0; ii < cw; ii += 2) if (px[4 * (jj * cw + ii) + 3] > 160) { sx += ii; sy += jj; k++; }
-        if (k) { tx = x0 + (sx / k + 0.5) * S; ty = y0 + (sy / k + 0.5) * S; } } }
-    const vars = [];   // все ступени кегля: крупная занята флагом — пробуем меньшую
-    for (const st of steps) {
-      ff(ctx, `${mine ? 700 : 500} ${st[0]}px ${UIF}`, st[1] + 'px');
-      const tw = textW(ctx, c.name);   // v244: ширина из кэша
-      const bw = Math.ceil((tw + 4) / S), bh = Math.ceil((st[0] * 0.9 + 2) / S);   // буквы (высота строчных с выносными ≈ 0,9 кегля) + 2 px до берега; ореол может касаться берега
-      if (bw > cw || bh > ch) continue;
-      // буквы целиком на своей суше; на общем виде (k < 4) — не меньше 85 % рамки и обе трети строки (середина и концы) на ней:
-      // крупная страна с флагом посередине получает имя, но «Греция» на Италии и «Нидерланды» в море невозможны
-      const full = bw * bh, need = g.k < 4 ? (mine ? 0.75 : 0.85) : 1, cands = [];
-      const cellOn = (i, j) => i >= 0 && j >= 0 && i < cw && j < ch && px[4 * (j * cw + i) + 3] > 160;
-      for (let j = 0; j + bh <= ch; j++) for (let i = 0; i + bw <= cw; i++) {
-        const sm = sum(i, j, i + bw, j + bh); if (sm < full * need) continue;
-        if (TN && sumT(TN, i, j, i + bw, j + bh) > 0) continue;   // pN: рамка подписи задевает полосу Нила
-        const jm = j + (bh >> 1);
-        if (sm < full && !(cellOn(i + (bw >> 1), jm) && cellOn(i + 1, jm) && cellOn(i + bw - 2, jm))) continue;
-        const X = x0 + (i + bw / 2) * S, Y = y0 + (j + bh / 2) * S;
-        cands.push([X - ax, Y - ay, (X - tx) ** 2 + ((Y - ty) * 1.6) ** 2 + (full - sm) * 400]);
-      }
-      if (!cands.length) continue;
-      cands.sort((a, b) => a[2] - b[2]);
-      if (prev) {   // v251: прежнее место — первым, если рамка целиком на суше (проверка по той же маске)
-        const i = Math.round((ax + prev.dx - x0) / S - bw / 2), j = Math.round((ay + prev.dy - y0) / S - bh / 2);
-        const i0 = Math.max(i, 0), j0 = Math.max(j, 0), i1 = Math.min(i + bw, cw), j1 = Math.min(j + bh, ch);   // v255: рамка у края растра — по видимой части
-        if (i1 > i0 && j1 > j0) { const sm = sum(i0, j0, i1, j1); if (sm >= full * Math.min(need, 0.35) && !(TN && sumT(TN, i0, j0, i1, j1) > 0)) cands.unshift([prev.dx, prev.dy, -1]); }
-      }
-      const offs = [];
-      for (const q of cands) { if (offs.every(o => Math.abs(o[0] - q[0]) + Math.abs(o[1] - q[1]) >= 10)) offs.push([q[0], q[1]]); if (offs.length >= 48) break; }
-      vars.push({ offs, step: st, tw });
-    }
-    ff(ctx, null, '0px');
-    return vars.length ? { vk, vars, offs: vars[0].offs, step: vars[0].step, tw: vars[0].tw, area } : { ...none, vars: [], area };
+    if (mid) { lon += (h.lo + h.hi) / 2; if (lon > 180) lon -= 360; h = { lo: (h.lo - h.hi) / 2, hi: (h.hi - h.lo) / 2 }; }
+    const v = cut(true);
+    if (!isFinite(v.lo) || !isFinite(v.hi)) return (c._anc = { bad: true });
+    return (c._anc = { lon, lat, v: toVec(lon, lat), e: [toVec(lon + h.lo, lat), toVec(lon + h.hi, lat), toVec(lon, lat + v.lo), toVec(lon, lat + v.hi)] });
   }
   drawCountries(ctx, g, G, boxes, avoid, taken) {
-    const idle = !(g.interacting || g.moving);
-    if (!this.countries || g.k < 1.4) { if (idle) g._labRest = new Map(); return; }
+    const now = performance.now(), dt = Math.min(100, Math.max(0, now - (this._cT || now))); this._cT = now;
+    const busy = g.interacting || g.moving, live = new Map(), A = this._cA || (this._cA = new Map());
+    const done = () => { this._lastC = live; if (!busy) g._labRest = live; };
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g), S = G.scheme;
-    if (z > 9.5) { if (idle) g._labRest = new Map(); return; }
+    if (!this.countries || g.k < 1.4 || z > 9.5) { A.clear(); return done(); }
     const a0 = Math.max(0, Math.min(1, (g.k - 1.4) / 0.6)) * (z > 8.6 ? Math.max(0, (9.5 - z) / 0.9) : 1);
     // v255: рамки с меткой own — места, зарезервированные за подписями стран (см. drawLabels); своя рамка стране не мешает
     const hit = (b, own) => boxes.some(o => o.own !== own && !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3])) || avoid.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
     // pH (ревьюер п.6): подпись своей страны может лечь поверх мелкой точки города (рамка < 150 px²), но не флага и не подписи
     // pI: рамка флага (≈26×26) для подписи своей страны ужата на 7 px с каждой стороны — имя может подойти к флагу вплотную
     const shr = (o) => { const ar = (o[2] - o[0]) * (o[3] - o[1]); return ar < 1100 && o[2] - o[0] < 40 ? [o[0] + 7, o[1] + 7, o[2] - 7, o[3] - 7] : o; };
-    // pL (ревью pK: «Прага» / «Чехия» наползают): от подписей (рамки шире флага) — поле 4 pt
-    // pN (ревью pM: «Прага» вплотную над «Чехия»): поле 6 pt
-    const padT = (o) => { const ar = (o[2] - o[0]) * (o[3] - o[1]); const w = o[2] - o[0], h = o[3] - o[1]; if (ar < 1100 && w < 40 && w < h * 1.4) return shr(o); const py = h <= 22 ? 6 : 4; return [o[0] - 4, o[1] - py, o[2] + 4, o[3] + py]; };   // флаг — квадратная рамка; подпись (широкая, выс. ≤ 22: «Прага» 37×16) — над/под ней 6 pt
+    // pL/pN (ревью pM: «Прага» вплотную над «Чехия»): от подписей (рамки шире флага) — поле 4 pt, над/под — 6 pt
+    const padT = (o) => { const ar = (o[2] - o[0]) * (o[3] - o[1]); const w = o[2] - o[0], h = o[3] - o[1]; if (ar < 1100 && w < 40 && w < h * 1.4) return shr(o); const py = h <= 22 ? 6 : 4; return [o[0] - 4, o[1] - py, o[2] + 4, o[3] + py]; };
     const hitM = (b, own) => boxes.some(o0 => { if (o0.own === own) return false; if ((o0[2] - o0[0]) * (o0[3] - o0[1]) < 150) return false; const o = padT(o0); return !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]); }) || avoid.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
     const skip = new Set((this._tinyLab || []).map(t => t.id));
-    const lid0 = (px, py) => { const ll = g.invert(px, py); return ll ? g.landAt(ll[0], ll[1]) : null; };
     ctx.save(); ctx.lineJoin = 'round'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
     const MAXC = z < 4 ? 16 : z < 6 ? 22 : 26;
+    // важность: свои страны, затем крупные (запас страны вокруг точки), затем по min_zoom Natural Earth; порядок — пока не сменились стили
+    if (this._cOrdS !== g.styles || !this._cOrd || this._cOrdN !== this.countries.length) {
+      const big = (c) => { const a = c._anc; return a && a.e ? Math.abs(a.e[0][0] - a.e[1][0]) + Math.abs(a.e[0][1] - a.e[1][1]) + Math.abs(a.e[2][2] - a.e[3][2]) : 0; };
+      const mineOf = (c) => { const s = g.styles.get(c.id); return s === 'visited' || s === 'lived'; };
+      this._cOrd = this.countries.slice().sort((a, b) => (mineOf(b) - mineOf(a)) || (a.mz - b.mz) || (big(b) - big(a)));
+      this._cOrdS = g.styles; this._cOrdN = this.countries.length;
+    }
+    const prevLive = this._lastC || new Map(), dA = g.focus ? 1 - (g.dim || 0) : 1;   // Б3-3: при открытой стране подписи стран гаснут
     let n = 0;
-    // r4/type: подпись страны — только внутри видимой части своей суши. Маска страны (растр 3 px) → таблица сумм → все места, где
-    // рамка подписи (+3 px поля) целиком лежит на суше; порядок — от точки подписи Natural Earth (LABEL_X/Y). Не влезла — кегль
-    // на ступень меньше; опять нет — подписи нет (своя страна узнаётся по флагу). Считается в покое раз на ступень приближения
-    // и шаг сдвига; во время жеста — прежние места (смещения от точки NE), новые подписи не появляются — без мигания
-    const vk = Math.round(Math.log2(g.k) * 4) + ':' + Math.round(g.lon0 * g.k / 12) + ':' + Math.round(g.lat0 * g.k / 12);
-    const busy = g.interacting || g.moving; let budget = g.interacting ? 0 : g.moving ? 2 : 99;
-    // v244: в покое расчёт мест (fitCountry — растр + getImageData на страну, 1–3 мс на iPhone) идёт в бюджете ≈3 мс на кадр, остальное —
-    // в следующих кадрах (подпись пока на прежнем месте или появится чуть позже; и так проявляется 240 мс). Раньше после каждого жеста
-    // все 15–30 стран считались в одном кадре — 20–45 мс
-    const tB = performance.now(), tMax = g.moving ? 1.5 : 3; let fitN = 0;
-    const mayFit = () => { if (budget <= 0) return false; if (fitN && performance.now() - tB > tMax) { this._fitMore = true; return false; } budget--; fitN++; return true; };   // v238: под пальцем новых расчётов нет (fitCountry читает маску getImageData), в инерции и полёте — не больше одного за кадр; подписи считаются в покое
-    const order = this._cOrd && this._cOrdK === vk ? this._cOrd : this.countries.slice().sort((a, b) => {
-      const sa = g.styles.get(a.id), sb = g.styles.get(b.id), ma = sa === 'visited' || sa === 'lived', mb = sb === 'visited' || sb === 'lived';
-      return (mb - ma) || ((b._lp && b._lp.area || 0) - (a._lp && a._lp.area || 0)) || (a.mz - b.mz);
-    });
-    if (!busy) { this._cOrd = order; this._cOrdK = vk; }
-    const live = new Map();
-    for (const c of order) {
-      if (n >= MAXC) break;
-      if (c.mz > z + 0.6 || taken.has(c.name) || skip.has(c.id) || (this._placed && this._placed.has(c.name))) continue;   // «Сан-Марино» — один раз
-      const v = g.view(c.v[0], c.v[1], c.v[2]); if (v[2] < 0.15) continue;
+    for (const c of this._cOrd) {
+      const a1 = A.get(c.id) || 0, prev = prevLive.get(c.id);
+      if (!a1 && !prev && (c.mz > z + 0.6 || n >= MAXC || (busy && g._labRest))) continue;   // v255: в жесте новые подписи не появляются
+      const an = this.anchorOf(g, c); if (!an || an.bad) continue;
+      const v = g.view(an.v[0], an.v[1], an.v[2]);
+      if (v[2] < 0.15) { A.delete(c.id); continue; }   // за горизонтом — без затухания (там её и так не видно)
       const x = cx + R * v[0], y = cy - R * v[1];
       const st = g.styles.get(c.id), mine = st === 'visited' || st === 'lived';
-      const ant = c.id === '010', big = c.mz <= 3 && z >= 4.2;
-      // r4/type: две ступени, видно с первого взгляда — своя страна 15/700 белым (ореол в тон заливки), чужая 11,5/500 #8A93A8
-      const steps = ant ? [[17, 3.4]] : mine ? [[15, 0.6], [13.5, 0.5], [12, 0.4], [11, 0.3], [10.5, 0.2]] : big ? [[12, 1.4], [11, 1]] : [[11, 1], [10.5, 0.6]];
-      let cc = c._lp;
-      if (!(cc && (cc.vk === vk || busy)) && mayFit()) { const _t = performance.now(); cc = c._lp = this.fitCountry(ctx, g, c, x, y, steps, mine, vk, g._labRest && g._labRest.get(c.id)); if (g._pf) g._pf['l.fit'] = (g._pf['l.fit'] || 0) + performance.now() - _t; }
-      if (!cc || !cc.vars || !cc.vars.length) continue;
-      let b = null, xx = x, yy = y, fs = 0, ls = 0;
-      // v250 (Роман: «при вращении названия начинают перемещаться»): подпись липнет к прежнему месту — если оно ещё внутри суши
-      // (есть среди мест расчёта, допуск 8 px) и свободно, берём его, а не «лучшее» по близости к точке NE
-      const L0p = g._labRest && g._labRest.get(c.id);
-      if (busy && !L0p) continue;   // v255: в жесте новые подписи не появляются и ничего не ищется — только прежние, на своих точках
-      // v250–v257: в жесте (и после одной перекладки за период покоя) подпись приколота к своей точке на глобусе (geo-якорь) — иначе
-      // у края шара она «плыла» по стране. v257 (Роман: «при зуме не менять размер и место»): и в покое после зума подпись держит
-      // место и кегль, пока масштаб в пределах ×2,5 от того, при котором она появилась (k0), и место свободно. Ушла за край — ждёт
-      if (L0p) {
-        let px = x + L0p.dx, py = y + L0p.dy, off = false;
-        if (L0p.gv) { const q = g.view(L0p.gv[0], L0p.gv[1], L0p.gv[2]); if (q[2] < 0.05) off = true; else { px = g.cx + q[0] * g.R; py = g.cy - q[1] * g.R; } }
-        const bb = [px + L0p.b[0] - L0p.dx, py + L0p.b[1] - L0p.dy, px + L0p.b[2] - L0p.dx, py + L0p.b[3] - L0p.dy];
-        if (bb[0] < -40 || bb[2] > g.w + 40 || bb[1] < -40 || bb[3] > g.h) off = true;
-        const zoomHold = !busy && L0p.k0 && g.k > L0p.k0 / 2.5 && g.k < L0p.k0 * 2.5 && !(mine ? hitM(bb, c.id) : hit(bb, c.id));
-        if (busy || c._mvRest === g._restId || zoomHold) { if (off) continue; xx = px; yy = py; b = bb; fs = -1; ls = L0p.ls; }
-      }
-      if (L0p && !busy) for (const V of cc.vars) {
-        if (b) break;
-        const o = V.offs.find(o => Math.abs(o[0] - L0p.dx) + Math.abs(o[1] - L0p.dy) <= 8); if (g._dbgLab) (g._dbgLab[c.name] = g._dbgLab[c.name] || []).push(['V', V.step[0], !!o, cc.vk === vk, V.offs.slice(0, 3).map(a => a.join('/')).join(' '), 'L0p', L0p.dx, L0p.dy]); if (!o) continue;
-        const tw = V.tw, q = [x + L0p.dx - tw / 2 - 3, y + L0p.dy - V.step[0] * 0.62, x + L0p.dx + tw / 2 + 3, y + L0p.dy + V.step[0] * 0.62];   // ровно прежнее место (o — лишь подтверждение, что оно на суше)
-        if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96 || (mine ? hitM(q, c.id) : hit(q, c.id))) { if (g._dbgLab) g._dbgLab[c.name].push(['q-fail', q.map(Math.round).join(','), 'hit', boxes.filter(o => o.own !== c.id && !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])).map(o => (o.own || o.tag || '?') + ':' + o.map(Math.round).join(',')).join(' | '), 'avoid', avoid.filter(o => !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])).length]); continue; }
-        b = q; xx = x + L0p.dx; yy = y + L0p.dy; [fs, ls] = V.step;
-      }
-      for (const V of cc.vars) {
-        if (b) break;
-        const tw = V.tw;
-        for (const [dx, dy] of V.offs) {
-          const q = [x + dx - tw / 2 - 3, y + dy - V.step[0] * 0.62, x + dx + tw / 2 + 3, y + dy + V.step[0] * 0.62];
-          if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96 || (mine ? hitM(q, c.id) : hit(q, c.id))) continue;
-          b = q; xx = x + dx; yy = y + dy; [fs, ls] = V.step; break;
+      let want = null;
+      if (n < MAXC && c.mz <= z + 0.6 && !taken.has(c.name) && !skip.has(c.id) && !(this._placed && this._placed.has(c.name)) && !(busy && g._labRest && !prev)) {
+        const P = (e) => { const q = g.view(e[0], e[1], e[2]); return Math.hypot(cx + R * q[0] - x, cy - R * q[1] - y); };
+        const hw = an.e ? Math.min(P(an.e[0]), P(an.e[1])) : 1e9, hh = an.e ? Math.min(P(an.e[2]), P(an.e[3])) : 1e9;
+        // r4/type: своя страна 15/700 белым (ореол в тон заливки), чужая 11,5/500 #8A93A8; не помещается — кегль на ступень меньше.
+        // Кегль липнет к прежнему, пока тот помещается; в жесте — только прежний (меньше не становится, не помещается — гаснет)
+        const ant = c.id === '010', bigC = c.mz <= 3 && z >= 4.2;
+        const steps = ant ? [[17, 3.4]] : mine ? [[15, 0.6], [13.5, 0.5], [12, 0.4], [11, 0.3], [10.5, 0.2]] : bigC ? [[12, 1.4], [11, 1]] : [[11, 1], [10.5, 0.6]];
+        const tryS = prev ? (busy ? [prev.st] : [prev.st, ...steps.filter(s => s[0] < prev.st[0])]) : steps;
+        for (const s of tryS) {
+          ff(ctx, `${mine ? 700 : 500} ${s[0]}px ${UIF}`, s[1] + 'px'); const tw = textW(ctx, c.name);
+          if (tw / 2 + 2 > hw * 1.08 || s[0] * 0.42 > hh) continue;   // шире или выше страны на экране — ступень меньше
+          const q = [x - tw / 2 - 3, y - s[0] * 0.62, x + tw / 2 + 3, y + s[0] * 0.62];
+          if (q[0] < 4 || q[2] > g.w - 4 || q[1] < 0 || q[3] > g.h - 96) break;   // за краем экрана (и под таб-баром) — гаснет на месте
+          if (!(busy && prev) && (mine ? hitM(q, c.id) : hit(q, c.id))) break;   // занято более важным — гаснет, не перекладывается
+          want = { st: s, q, font: ctx.font }; break;
         }
-        if (b) break;
       }
-      // pL (ревью pK, п.3): во время жеста подпись страны держится на прежнем месте (смещение от точки страны), даже если новый
-      // расчёт места не нашёл; перекладка — только в покое, с затуханием 200 мс (старая гаснет, новая проявляется)
-      // в жесте — только подписи последнего покоя (новые не появляются), каждая на прежнем месте, если новое не нашлось
-      const L0 = g._labRest && g._labRest.get(c.id);
-      if (busy && g._labRest && !L0) continue;
-      let font = fs === -1 && L0p ? L0p.font : null;
-      if (!b && busy && L0) { xx = x + L0.dx; yy = y + L0.dy; b = [x + L0.b[0], y + L0.b[1], x + L0.b[2], y + L0.b[3]]; font = L0.font; ls = L0.ls; if (b[0] < -40 || b[2] > g.w + 40) b = null; }
-      if (!b) continue;
-      ff(ctx, font || `${mine ? 700 : 500} ${fs}px ${UIF}`, ls + 'px');
-      boxes.push(b); n++;
-      if (!busy && L0 && (Math.abs(L0.dx - (xx - x)) + Math.abs(L0.dy - (yy - y)) > 3 || L0.font !== ctx.font)) { c._mvRest = g._restId;   // v255: одна перекладка за период покоя
-        const gh0 = this._ghost || (this._ghost = new Map()); gh0.set(c.id + '#m', { ...L0, t: performance.now() });
-        if (this._seen) this._seen.set('c' + c.id, performance.now() + 230);   // v255: сначала старая гаснет (200 мс), потом новая проявляется — движения нет
-      }
-      const al = a0 * Math.max(0, this.fadeA('c' + c.id)), dA = g.focus ? 1 - (g.dim || 0) : 1;   // Б3-3: при открытой стране подписи стран гаснут (все, и её собственная)
-      ctx.globalAlpha = al * dA;
-      if (al <= 0) { this._fading = true; { const ll = g.flat ? null : g.invert(xx, yy), gv = ll ? toVec(ll[0], ll[1]) : (L0p && L0p.gv) || null; live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw: 0, sk: '', fl: '', b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, sx: xx, sy: yy, k0: g.k, src: 'wait' }); } continue; }   // v255: место занято, рисовать ещё рано
+      let a = this._first ? (want ? 1 : 0) : want ? Math.min(1, a1 + dt / 200) : Math.max(0, a1 - dt / 200);   // проявление и затухание 200 мс
+      if (a <= 0) { A.delete(c.id); continue; } A.set(c.id, a); if (a < 1) this._fading = true;
       const FRc = S.frost && mine;
       const lw = FRc ? 3 : mine ? 3 : 2.2, sk = FRc ? '#EAF1FA' : mine ? 'rgba(52,22,128,0.55)' : 'rgba(4,5,8,0.62)', fl = FRc ? '#2A2F3D' : mine ? '#FFFFFF' : '#8A93A8';
-      if (dA > 0.004) haloText(ctx, c.name, xx, yy, lw, sk, fl);   // v244: из кэша картинок
-      { const ll = g.flat ? null : g.invert(xx, yy), gv = ll ? toVec(ll[0], ll[1]) : (L0p && L0p.gv) || null;   // v253: точка подписи на глобусе
-        live.set(c.id, { name: c.name, dx: xx - x, dy: yy - y, c, font: ctx.font, ls, lw, sk, fl, b: [b[0] - x, b[1] - y, b[2] - x, b[3] - y], gv, sx: xx, sy: yy, k0: fs === -1 && L0p && L0p.k0 ? L0p.k0 : g.k, src: fs === -1 ? 'L0' : L0p ? 'rest' : 'new' }); }
+      let font = want ? want.font : c._lfont, ls = want ? want.st[1] : c._lls;
+      if (!font) { A.delete(c.id); continue; }
+      if (want) {
+        const q = want.q; boxes.push(q); n++; c._lfont = font; c._lls = ls;
+        live.set(c.id, { name: c.name, dx: 0, dy: 0, c, st: want.st, font, ls, b: [q[0] - x, q[1] - y, q[2] - x, q[3] - y], gv: an.v, sx: x, sy: y, k0: g.k, src: 'static' });
+      }
+      ff(ctx, font, ls + 'px'); ctx.globalAlpha = a0 * a * a * (3 - 2 * a) * dA;
+      if (ctx.globalAlpha > 0.004) haloText(ctx, c.name, x, y, lw, sk, fl);   // v244: из кэша картинок
     }
-    // ушедшая подпись гаснет за 180 мс (ease-out) на своём месте, если её место не заняли — без «щелчка» при зуме
-    const now = performance.now(), gh = this._ghost || (this._ghost = new Map());
-    for (const [id, L] of this._lastC || []) if (!live.has(id) && !gh.has(id)) gh.set(id, { ...L, t: now });
-    for (const id of live.keys()) gh.delete(id);
-    for (const [id, L] of gh) {
-      const p = (now - L.t) / 200; if (p >= 1) { gh.delete(id); continue; }   // pL: исчезновение 200 мс (pG: 160)
-      const v = g.view(L.c.v[0], L.c.v[1], L.c.v[2]); if (v[2] < 0.15) { gh.delete(id); continue; }
-      const x = cx + R * v[0], y = cy - R * v[1], q = [x + L.b[0], y + L.b[1], x + L.b[2], y + L.b[3]];
-      if (!String(id).endsWith('#m') && hit(q)) { gh.delete(id); continue; }
-      ff(ctx, L.font, L.ls + 'px'); ctx.globalAlpha = a0 * (1 - p) * (1 - p) * (g.focus ? 1 - (g.dim || 0) : 1);
-      if (ctx.globalAlpha > 0.004) haloText(ctx, L.name, x + L.dx, y + L.dy, L.lw, L.sk, L.fl);   // v244: из кэша картинок
-      this._fading = true;
-    }
-    this._lastC = live; if (!busy) g._labRest = live;
     ff(ctx, null, '0px');
     ctx.restore();
+    done();
   }
   // подписи мелких стран у кольца-контура (pD): над кольцом, если места нет — под ним
   drawTinyLabels(ctx, g, boxes, avoid) {
@@ -924,8 +838,9 @@ export class Detail {
       if (this._placed && this._placed.has(t.name)) continue;
       ff(ctx, `${t.mine ? 600 : 500} 12px ${UIF}`);
       const tw = textW(ctx, t.name);
-      const ym = Math.max(70, Math.min(g.h - 170, (t.vy0 + t.vy1) / 2));
-      for (const [x, y] of [[t.x, t.top - 10], [t.x, t.bot + 10], [t.x, ym], [t.x0 - tw / 2 - 8, ym], [t.x1 + tw / 2 + 8, ym]]) {
+      // v289 (Роман 18.12: «название страны статично по середине, как города»): одно место — над кольцом, по его середине
+      // (было пять мест и середина видимой части — подпись перескакивала); занято или за краем — подписи нет
+      for (const [x, y] of [[(t.x0 + t.x1) / 2, t.top - 10]]) {
         const b = [x - tw / 2 - 3, y - 8, x + tw / 2 + 3, y + 8];
         if (b[0] < 4 || b[2] > g.w - 4 || b[1] < 0 || b[3] > g.h - 96 || hit(b)) continue;
         boxes.push(b);
@@ -946,13 +861,13 @@ export class Detail {
     LSB.spent = 0; LSB.more = false;   // v244: бюджет новых картинок подписей — на кадр
     const pc = !mode && G.scheme.pass;   // вариант В: подписи стран — с общего вида; вблизи — после городов (города важнее)
     this._placed = new Set(taken);
-    if (g.k < DETAIL_K - 0.5) { if (pc) this.drawTinyLabels(ctx, g, boxes, avoid); if (pc) this.drawCountries(ctx, g, G, boxes, avoid, taken); if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true; return; }
+    if (g.k < DETAIL_K - 0.5) { this._cityPrev = null; if (pc) this.drawTinyLabels(ctx, g, boxes, avoid); if (pc) this.drawCountries(ctx, g, G, boxes, avoid, taken); if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true; return; }
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g);
     const a0 = Math.max(0, Math.min(1, (g.k - (DETAIL_K - 0.5)) / 1.5));
     const sun = mode === 'night' ? sunNow() : null;
     const dayOk = (v) => !sun || v[0] * sun[0] + v[1] * sun[1] + v[2] * sun[2] > -0.03;   // «День и ночь»: только дневная сторона (и сумерки)
     const P = pc ? 4 : 0;   // поля вокруг подписи «Паспорта» — воздух между словами
-    const hit = (b) => { const q = P ? [b[0] - P, b[1] - P / 2, b[2] + P, b[3] + P / 2] : b; return boxes.some(o => !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])) || avoid.some(o => !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])); };
+    const hit = (b, own) => { const q = P ? [b[0] - P, b[1] - P / 2, b[2] + P, b[3] + P / 2] : b; return boxes.some(o => (own == null || o.own !== own) && !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])) || avoid.some(o => !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])); };
     const scheme = !mode, S = G.scheme;
     const ink = G.label, halo = pc ? 'rgba(4,6,12,0.72)' : G.labelHalo;
     const FA = (k) => pc ? this.fadeA(k) : 1;
@@ -964,10 +879,22 @@ export class Detail {
     const PF = window.__bprof ? (g._pf || (g._pf = {})) : null; let _tp = performance.now(); const lap = (n) => { if (!PF) return; const t = performance.now(); PF['l.' + n] = (PF['l.' + n] || 0) + t - _tp; _tp = t; };   // v244: разбор времени подписей для bench
     // v255 (Роман: «названия стран прыгают»): места подписей стран из последнего покоя резервируются заранее — иначе появившаяся
     // в покое подпись города занимала место, и подпись страны переезжала. Рамка помечена own = id страны (своя ей не мешает)
+    // v289 (Роман 18.12: «название страны статично»; «Прага» / «Стокгольм» меняли сторону после зума): места подписей городов
+    // прошлого кадра (точка и подпись, смещения от города) бронируются раньше стран и морей. Кто уже стоит — стоит: неподвижная
+    // подпись страны, попавшая на подпись города, гаснет (drawCountries), а не сгоняет город на другую сторону
+    const cityRes = [];
+    if (pc && this._cityPrev) for (const p of this._cityPrev) {
+      const v = g.view(p.v[0], p.v[1], p.v[2]); if (v[2] < 0.2) continue;
+      const x = cx + R * v[0], y = cy - R * v[1];
+      for (const rb of p._rb) { const r = [x + rb[0], y + rb[1], x + rb[2], y + rb[3]]; r.own = 'city:' + p.name; boxes.push(r); cityRes.push(r); }
+    }
+    const cityNow = [];
     if (pc && g._labRest) for (const [id, L] of g._labRest) {
       if (!L.gv) continue; const q = g.view(L.gv[0], L.gv[1], L.gv[2]); if (q[2] < 0.05) continue;
       const px = g.cx + q[0] * g.R, py = g.cy - q[1] * g.R, r = [px + L.b[0] - L.dx, py + L.b[1] - L.dy, px + L.b[2] - L.dx, py + L.b[3] - L.dy];
-      if (r[2] < 0 || r[0] > g.w || r[3] < 0 || r[1] > g.h) continue; r.own = id; boxes.push(r);
+      if (r[2] < 0 || r[0] > g.w || r[3] < 0 || r[1] > g.h) continue;
+      if (cityRes.some(o => !(r[2] < o[0] || r[0] > o[2] || r[3] < o[1] || r[1] > o[3]))) continue;   // v286: на брони города — страна уступает
+      r.own = id; boxes.push(r);
     }
     for (const s of this.seas) {
       if (s.mz > z + 0.2 || (s.cl === 'ocean' && z > 6)) continue;
@@ -997,7 +924,8 @@ export class Detail {
     // v281 (Роман: «города, в которых не был, смешиваются с Лионом»): на k ≥ 7 свои города — главные. Атлас (и столицы) в 40 px
     // от своего города — точки или флага-столицы (globe._drawnPins этого кадра) — не ставится (гаснет 6,5 → 7, место не бронируется);
     // атласные города на своей заливке — тише на 30 % (столицы — как были). Свои подписи ставятся раньше (drawPins) — приоритет у них
-    const own7 = pc ? Math.max(0, Math.min(1, (g.k - 6.5) / 0.5)) : 0;
+    // v289 (Роман 18.12): порог k 7 с проявлением по времени (globe.lk7) — общий со своими подписями; было по k 6,5 → 7 и 7 → 8
+    const own7 = pc ? (g.lk7 ? g.lk7() : Math.max(0, Math.min(1, (g.k - 6.5) / 0.5))) : 0;
     const ownPts = own7 > 0 ? (g._drawnPins || []).filter(d => d.pin && !d.pin.fan && !d.pin.edge && (d.pin.kind === 'drop' ? !!d.pin.label : !!d.pin.city)).map(d => [d.pin.sx ?? d.x, d.pin.sy ?? d.y]) : [];
     for (const p of order) {
       if (n >= MAX) break;
@@ -1016,11 +944,11 @@ export class Detail {
       const tw = textW(ctx, p.name), dr = pc ? (p.cap ? 3 : 2) : big ? 3 : 2.3, hgt = big ? 9 : 8;
       const dot = [x - dr - 1, y - dr - 1, x + dr + 1, y + dr + 1];
       // на месте города уже стоит ваш пин (капля страны в столице) — точку не рисуем, подпись ставим рядом с пином
-      const under = hit(dot); if (under && !big) continue;
+      const ctag = 'city:' + p.name, under = hit(dot, ctag); if (under && !big) continue;   // v286: своя бронь (ctag) не мешает
       const gx = under ? 15 + P : dr + 3;   // pD: поля P — иначе подпись у своей капли всегда «задевала» её
       const opts = [[x + gx, y - hgt, x + gx + 2 + tw, y + hgt, x + gx + 1, 'left'], [x - gx - 2 - tw, y - hgt, x - gx, y + hgt, x - gx - 1, 'right'], [x - tw / 2 - 1, y + dr + 1, x + tw / 2 + 1, y + dr + 2 * hgt + 1, x, 'center', y + dr + hgt + 1]];
       // v250: сторона подписи липнет к прежней (p._side), меняется только если прежнее место занято или вышло за край
-      const okO = (o) => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o);
+      const okO = (o) => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o, ctag);
       const busyP = g.interacting || g.moving;
       const hold = busyP || p._mvRest === g._restId;   // v251/v255: в жесте и после одной смены за период покоя сторона не меняется — подпись лучше погаснет, чем перескочит
       const o = (p._side != null && opts[p._side] && okO(opts[p._side])) ? opts[p._side] : (hold && p._side != null ? null : opts.find(okO)); if (!o) continue;
@@ -1041,13 +969,15 @@ export class Detail {
       }
       if (FRp && !underOwn) FRp = false;
       // pL (ревью pK, п.3): город атласа на своей заливке — только с k 8 (проявление 7 → 8 по k), до того Фиолет без «призраков»
-      const oF = pc && underOwn && !S.frost ? Math.max(0, Math.min(1, g.k - 7)) : 1;
+      // v289 (Роман 18.12: серые атласные «Тобольск», «Челябинск» на заливке): до k 7 — нет, с k 7 — проявление 200 мс (own7), не по k 7 → 8
+      const oF = pc && underOwn && !S.frost ? own7 : 1;
       if (oF <= 0) { boxes.length -= 2; n--; this._placed.delete(p.name); continue; }
       const dP = pc ? dimOf(g, p.cid) : 1;   // Б3-3: города соседей гаснут, города открытой страны остаются
       const quiet = pc && underOwn && !p.cap ? (1 - 0.3 * own7) * (1 - nearOwn) : 1 - nearOwn;   // v281: атлас на своей заливке тише на 30 % с k 7; у своего города гаснет
       const aP = Math.max(0, FA('p' + p.name + ':' + p._side)); ctx.globalAlpha = a0 * aP * oF * dP * quiet;   // v251/v255: смена стороны — с проявлением после затухания старой
       const skipTxt = aP <= 0 || dP <= 0.004; if (aP <= 0) this._fading = true;
       if (dP <= 0.004) { if (g._labLog) g._labLog.pop(); continue; }   // погашенная подпись места не занимает в журнале автотеста
+      if (pc) { p._rb = [[dot[0] - x, dot[1] - y, dot[2] - x, dot[3] - y], [o[0] - x, o[1] - y, o[2] - x, o[3] - y]]; cityNow.push(p); }   // v286: бронь на следующий кадр
       if (!under) {
         if (pc) {   // pE: город атласа — маленькая тёмная/серая точка без колец (белые 12 pt — только ваши города)
           const r0 = p.cap ? 3 : 2;
@@ -1104,6 +1034,7 @@ export class Detail {
     ctx.restore();
     lap('rivers');
     if (pc && !early) { this.drawTinyLabels(ctx, g, boxes, avoid); lap('tiny'); this.drawCountries(ctx, g, G, boxes, avoid, taken); lap('countries'); }
+    this._cityPrev = pc ? cityNow : null;
     if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true;
   }
 }
