@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '296';
+const VERSION = '297';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -319,6 +319,7 @@ async function boot() {
   $('#btn-map').innerHTML = uiSvg('layers');
   $('#btn-map').setAttribute('aria-label', 'Вид: глобус или карта');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
+  if (!MAP_VIEW_ON_()) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); try { localStorage.removeItem('world-view'); } catch { } }   // v297
   // v272 (Роман 17.12): один глобус «Паспорт» — «Слои» были спрятаны. v28x (Роман 18.12: «нужно вернуть кнопку слои — добавить туда
   // выбор карта или глобус»): «Слои» снова видны и открывают шторку «Вид» — две карточки «Глобус» / «Карта» (lookContent)
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
@@ -992,7 +993,9 @@ const MAPS = [['night', 'День и ночь', 'img/prev-night.webp'], ['day', 
 // Карта — отдельный вид того же слоя (шейдер полей с проекцией карты, тот же 2D-слой), а не разворот шара: смена — перекрёстное
 // проявление (холсты гаснут 140 мс → вид меняется → проявляются 140 мс), «Уменьшить движение» — сразу
 const VIEWS = [['globe', 'Глобус', 'img/prev-globe.webp'], ['map', 'Карта', 'img/prev-map.webp']];
-function viewPref() { try { return localStorage.getItem('world-view') === 'map' ? 'map' : 'globe'; } catch { return 'globe'; } }
+// v297 (Роман 18.12 08:39: «слои карту — удали совсем — нам сначала нужны доработки глобуса»): вид всегда «Глобус», кнопка «Слои» убрана; код карты оставлен
+function MAP_VIEW_ON_() { return false; }   // функция, не const: viewPref вызывается при старте раньше этой строки
+function viewPref() { if (!MAP_VIEW_ON_()) return 'globe'; try { return localStorage.getItem('world-view') === 'map' ? 'map' : 'globe'; } catch { return 'globe'; } }
 function setView(v, { instant = false } = {}) {
   v = v === 'map' ? 'map' : 'globe';
   try { localStorage.setItem('world-view', v); } catch { }

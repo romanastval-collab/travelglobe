@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v296';
+const VERSION = 'world-v297';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/fields-worker.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'js/bench.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -18,7 +18,7 @@ const MEDIA_SHELL = ['data/borders-lo.json', 'data/borders-hi.json', 'fonts/manr
   'icons/icon-192-11-globe-light.png', 'icons/icon-512-11-globe-light.png', 'icons/icon-512-maskable-11-globe-light.png'];
 // по требованию (нужны редко) — кладутся в тот же постоянный кэш при первом обращении. v27x: только дневной снимок для карточек
 // «Поделиться» (earthSnapshot в app.js: страна, город); маска воды и превью глобусов не нужны «Паспорту»
-const MEDIA_LAZY = ['img/earth-day.jpg', 'img/prev-globe.webp', 'img/prev-map.webp'];   // v294: превью «Вида»
+const MEDIA_LAZY = ['img/earth-day.jpg'];   // v297: карта убрана — превью «Вида» не кэшируем
 const isMedia = (p) => [...MEDIA_SHELL, ...MEDIA_LAZY].some(u => p.endsWith('/' + u));
 // v196: флаги шторок (img/flags/xx.webp, 250 шт., ~0,2 МБ) — свой постоянный кэш.
 // v197 (Роман: «загрузить сразу все флаги, чтобы не было эмодзи»): докачиваются все недостающие флаги — один раз
