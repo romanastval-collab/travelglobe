@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '308';
+const VERSION = '309';
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -450,7 +450,7 @@ const RV_FEATHER = 44;   // v271: перо круга проявления, px
 // Прототипы F «Сеть» и G «Рассвет» — вне репозитория (/tmp/team/intro2_proto)
 const IT_R = { END: 2000, M0: 1400, M1: 2000 }, IK_R = { off: 100, landBy: 1400 };   // v298 (цель Романа: от тапа до главного экрана ≤ 2,5–3 с): 2,3 → 2,0 с
 const RV_N = 144;
-const RV_WAIT = 2000;   // v298: сколько «Прорисовка» ждёт поля перед стартом (мс от начала заставки); дальше — без них, шар догонит
+const RV_WAIT = 1200;   // v309 (Роман: «не кажется ли тебе, что есть задержка в запуске заставки?»): 2000 → 1200 — дольше дом без шара не стоит   // v298: сколько «Прорисовка» ждёт поля перед стартом (мс от начала заставки); дальше — без них, шар догонит
 // v298: вариант проявления шара (консилиум 18.12, DESIGN.md «## v298»): ?rv=1|2|3 — для сравнения; по умолчанию — победитель
 // v308 (Роман 18.12: «начать отрисовку от моего дома — прям буквально шар начинает появляться от дома»): вариант 4 «От дома» —
 // до старта шара нет вовсе (только дом и «World»), поверхность появляется пятном вокруг дома и растёт по сфере до края, без силуэта и кромки
@@ -500,12 +500,12 @@ function makeReveal(home) {
   S.vis = (d, t) => {   // видимость поверхности (0…1) на угловом расстоянии d от дома в момент t (мс часов заставки)
     if (RV_KIND === 2) { const th = 0.7 + (Math.PI + 0.6 - 0.7) * eOut(seg01(t, 0, 1300), 1.6); return sm(0, 220, t) * (1 - sm(th - 0.3, th + 0.3, d)); }
     if (RV_KIND === 3) { const p = seg01(t, 0, 1100); return sm(0, 1, p * 1.5 - (d / Math.PI) * 0.5); }
-    if (RV_KIND === 4) { const th = (Math.PI + 0.45) * eOut(seg01(t, 0, 1700), 1.2); return 1 - sm(th - 0.4, th + 0.05, d); }   // фронт почти ровно: видимая половина — к ≈ 0,9 с, весь шар — к 1,7 с; мягкий край ≈ 25° внутрь
+    if (RV_KIND === 4) { const x = seg01(t, 0, 2000), r = 1.15 * x * x * (3 - 2 * x), th = r <= 1 ? Math.asin(r) : Math.PI / 2 + (r - 1) / 0.15 * Math.max(0.3, (S.dV || Math.PI / 2) - Math.PI / 2 + 0.3); return 1 - sm(th - 0.18, th + 0.04, d); }   // пятно на экране растёт ровно (asin: на шаре края сжаты), до края диска — к ≈ 1,8 с   // v309 (Роман: «чтобы было заметнее, как от дома начинает появляться шар»): 2,4 с, плавный разгон, край уже (≈ 15°)   // фронт почти ровно: видимая половина — к ≈ 0,9 с, весь шар — к 1,7 с; мягкий край ≈ 25° внутрь
     const th = -0.45 + (Math.PI + 1.35) * eOut(seg01(t, 150, 1500), 1.25), sil = 0.3 * sm(0, 300, t);   // волна — через 150 мс, когда силуэт уже виден
     return Math.max(sil, 1 - sm(th - 0.45, th + 0.45, d));
   };
-  S.halo = (t) => RV_KIND === 4 ? sm(600, 1300, t) : RV_KIND === 3 ? sm(0, 1100, t) : RV_KIND === 2 ? sm(300, 1300, t) : sm(150, 1200, t);   // «От дома»: ореол — когда фронт подходит к краю
-  S.doneAt = RV_KIND === 4 ? 1700 : RV_KIND === 3 ? 1100 : RV_KIND === 2 ? 1300 : 1500;
+  S.halo = (t) => RV_KIND === 4 ? sm(1350, 2000, t) : RV_KIND === 3 ? sm(0, 1100, t) : RV_KIND === 2 ? sm(300, 1300, t) : sm(150, 1200, t);   // «От дома»: ореол — когда фронт подходит к краю
+  S.doneAt = RV_KIND === 4 ? 2000 : RV_KIND === 3 ? 1100 : RV_KIND === 2 ? 1300 : 1500;
   S.hook = (ctx, g) => {
     if (g.mapMode) return mapHook(ctx, g);
     const t = S.t, R = g.R, cx = g.cx, cy = g.cy, night = cHex(TH.night.bg);
@@ -515,6 +515,7 @@ function makeReveal(home) {
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R + P - 0.5, 0, 7); ctx.clip();
     if (t < 0) { ctx.fillStyle = TH.night.bg; ctx.fillRect(cx - R - P, cy - R - P, 2 * (R + P), 2 * (R + P)); ctx.restore(); return; }   // поверхность не готова — шара нет
     const hv = g.view(hv0[0], hv0[1], hv0[2]);
+    S.dV = Math.PI / 2 + Math.acos(Math.max(-1, Math.min(1, hv[2])));   // v309: угол от дома до самой дальней видимой точки диска
     const n = RV_N, f = (R + P) / R;   // маска чуть шире диска (P px): ободок шара не выглядывает по краям
     for (let j = 0; j < n; j++) {
       const y0 = (1 - (j + 0.5) * 2 / n) * f;
@@ -851,10 +852,13 @@ async function runIntro() {
         if (!done) lastT = t;
         if (pathRoutes.intro) pathRoutes.intro.t = t;
         const p = Math.min(1, t / it.M1), e = short ? eOut(seg01(t, 0, 900)) : eInOut(seg01(t, it.M0, it.M1));
-        globe.lon0 = lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));
+        // v309 (Роман 18.12: «глобус не вырастает, просто приближаясь и увеличиваясь, а отрисовывается от дома»; 13:02 — «заметнее, как от дома
+        // начинает появляться шар»): «Прорисовка» — шар неподвижен в конечной раскладке и размере, растёт только поверхность от дома
+        const still = grow || !!REV;
+        globe.lon0 = still && REV ? endLon : lon0i + (endLon - lon0i) * (1 - Math.pow(1 - p, 2));
         // v271 «Из дома»: шар неподвижен в конечной раскладке — его проявляет круг от дома (paintCover ниже)
-        introLayout = grow ? L : { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
-        globe.lat0 = lat0i + (finalLat - lat0i) * e;
+        introLayout = still ? L : { cx: I.cx + (L.cx - I.cx) * e, cy: I.cy + (L.cy - I.cy) * e, baseR: I.baseR + (L.baseR - I.baseR) * e };
+        globe.lat0 = still && REV ? finalLat : lat0i + (finalLat - lat0i) * e;
         // свет катится по Земле с востока (справа сверху — оттуда, где встаёт солнце)
         // (ровно и неторопливо: линия рассвета проходит видимый край Земли за ~2 с, без рывка в середине)
         if (earth) earth.sunrise = sunOn && t < 2600 ? [0.75, 0.66, -1.1 + 2.1 * sunP(t)] : null;
@@ -3968,7 +3972,7 @@ function openTab(k) {
   // из Профиля — шторка там же, где была; между вкладками с глобусом свёрнутая шторка раскрывается до середины
   // v308 (Роман 18.12: «когда ты на вкладке Настройки и потом нажимаешь снова… хочется, чтобы сразу открывался наш глобус, а не шторка стран»):
   // из Настроек — шторка свёрнута, на экране глобус
-  if (fromProfile) { if (sheet.snap !== 'peek') snapTo('peek'); }
+  if (fromProfile) { if (sheet.snap !== 'peek') snapTo('peek', false); }   // v309 (Роман 18.12 13:02: «сначала появляются страны — так быть не должно»): без съезда шторки — сразу глобус
   else if (sheet.snap === 'peek') snapTo('mid');
 }
 

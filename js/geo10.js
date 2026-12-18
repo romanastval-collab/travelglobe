@@ -579,7 +579,9 @@ export class Detail {
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al; this.lightStroke(ctx, g, q); ctx.restore();   // v308: чужие — светлым
     const L = S.own; if (!L.length) return;
     for (const r of L) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, p, r, R, cx, cy);
-    ctx.save(); this.lakeClip(ctx, g, L); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al; this.seamStroke(ctx, g, p, !!g._frost); ctx.restore();
+    // v309 (Роман 18.12 13:02: «границы своих при сильном удалении очень заметны… должны появляться только при зуме, как у чужих»): тот же вход k 1,35 → 2,6
+    const f = Math.max(0, Math.min(1, (g.k - 1.35) / 1.25)), e = f * f * (3 - 2 * f); if (e <= 0) return;
+    ctx.save(); this.lakeClip(ctx, g, L); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al * e; this.seamStroke(ctx, g, p, !!g._frost); ctx.restore();
   }
   drawBorders(ctx, g) {
     const t = Math.max(0, Math.min(1, (g.k - 5.5) / 2.5)), a = t * t * (3 - 2 * t);
