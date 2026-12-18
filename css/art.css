@@ -88,7 +88,7 @@ html:not([data-theme]) .yr-row.moved .lv { color: var(--accent-ink); }
 
 /* ——— «Планы»: посадочные талоны */
 html:not([data-theme]) #wish-sec ~ .list { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
-/* v193 (Роман): талон — обычная карточка, без полукруглых вырезов и пунктира; ниже и компактнее; без «Москва →»; флаг — flc-m 36×26 */
+/* v193 (Роман): талон — обычная карточка, без полукруглых вырезов и пунктира; ниже и компактнее; без «[город] →»; флаг — flc-m 36×26 */
 html:not([data-theme]) .bp { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px 10px 16px; min-height: 60px; text-align: left;
   background: var(--pg-2); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--pg-edge); }
 html:not([data-theme]) .bp::before, html:not([data-theme]) .bp::after { content: none; display: none; }

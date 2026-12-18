@@ -58,8 +58,8 @@ export const homeFrom = (x) => x && x.from != null ? pdate(x.from, x.fromM, x.fr
 export const homeTo = (x) => x && x.to != null ? pdate(x.to, x.toM, x.toD, x.toA) : null;
 // поля точности дома из даты: { fromM, fromD, fromA } / { toM, toD, toA } — только заданные
 export const precFields = (p, pre) => { const o = {}; if (p && p.m) o[pre + 'M'] = p.m; if (p && p.m && p.d) o[pre + 'D'] = p.d; if (p && p.a) o[pre + 'A'] = true; return o; };
-// годы дома: «с 2010» (сейчас), «1992–2009», «2017», «до 2009», '' — не указаны.
-// v105: с месяцем или «примерно» — «сент. 1992 — июнь 2009», «с ≈2010»
+// годы дома: «с [год]» (сейчас), «[год]–[год]», «[год]», «до [год]», '' — не указаны.
+// v105: с месяцем или «примерно» — «сент. [год] — июнь [год]», «с ≈[год]»
 export function homeYears(x) {
   if (!x) return '';
   const f = homeFrom(x), t = homeTo(x);
@@ -135,7 +135,7 @@ export class Store {
         }
       }
     } catch (e) { console.warn(e); }
-    // новый пользователь: дома нет, пока сам не укажет (раньше подставлялась Москва)
+    // новый пользователь: дома нет, пока сам не укажет (раньше подставлялся город по умолчанию)
     return { home: null, homes: [], ownerName: null, countries: [] };
   }
   // v72: название, континент, регион и признак территории — всегда из каталога, а не из файла или старых данных
@@ -602,7 +602,7 @@ function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
   const h = d.home || {};
   const out = {
-    // дом сохраняется как есть; если его нет — null (не Москва): новый пользователь укажет сам
+    // дом сохраняется как есть; если его нет — null (не город по умолчанию): новый пользователь укажет сам
     home: coord(h.lat, h.lon) ? { name: str(h.name, 80) || 'Дом', ...coord(h.lat, h.lon) } : null,
     introAsked: d.introAsked === true || undefined,
     notesV: d.notesV === 1 ? 1 : undefined,   // v212: заметки-плитки (city.notes); места городов перенесены в заметки

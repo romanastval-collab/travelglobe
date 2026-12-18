@@ -747,7 +747,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 /* карточка Профиля (v93): шапка — фото, имя, «путешествую с …»; «Поделиться паспортом» */
 .score-card { padding: 14px 16px; border-radius: var(--r-card); background: var(--night-2); box-shadow: inset 0 0 0 1px var(--frame); }
 /* v85: счёт одной строкой — страны крупнее, рядом три числа; подписи под числами по общей линии */
-/* v92 (вариант C): шапка карточки — фото профиля 56 px, рядом имя антиквой и «путешествую с 1998»; линия под шапкой */
+/* v92 (вариант C): шапка карточки — фото профиля 56 px, рядом имя антиквой и «путешествую с [год]»; линия под шапкой */
 .score-card .sc-me { display: flex; align-items: center; gap: 12px; }
 .score-card .sc-me-t { min-width: 0; flex: 1; }
 .score-card .sc-me .nm { font-family: var(--display); font-weight: 500; font-size: 21px; line-height: 1.1; color: var(--lived); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; padding: 0; text-align: left; }
@@ -836,7 +836,7 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 /* ——— v100: «Где я жил» (история домов) вместо статуса «Жил» */
 .seg.two { grid-template-columns: repeat(2, 1fr); }
 .seg.two .thumb { width: calc((100% - 6px) / 2); }
-/* карточка страны: «Жил здесь 1992–2009» / «Живу здесь с 2010» — тихая строка под годами, тап — изменить дом */
+/* карточка страны: «Жил здесь [год]–[год]» / «Живу здесь с [год]» — тихая строка под годами, тап — изменить дом */
 .home-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 6px 16px; text-align: left; border-radius: var(--r-card); color: var(--ink-2); font-size: 15px; }
 .home-line:active { background: var(--night-3); }
 .home-line .hl-ico { display: inline-flex; color: var(--amber-ink); flex: none; }
@@ -1283,7 +1283,7 @@ button.row:active, .flag-grid button:active, .many-grid button:active, .seg butt
 html.reload #splash .wm { visibility: hidden; }
 html.reload-light #splash::before { background: linear-gradient(180deg, #C3D8F0 0%, #9DC5EF 34%, #BAD7F5 70%, #CFE6FA 100%); }
 html.reload #splash.hide { transition: opacity .2s var(--ease); }
-/* v163 (Роман): годы в ленте «Год за годом» не переносятся («1993–06» в одну строку) — колонка годов шире, линия правее */
+/* v163 (Роман): годы в ленте «Год за годом» не переносятся («[год]–[ГГ]» в одну строку) — колонка годов шире, линия правее */
 .yr-row { grid-template-columns: 74px 22px minmax(0, 1fr); }
 .yr-row .y { white-space: nowrap; }
 .ribbon .spine { left: 84px; }
@@ -1329,8 +1329,8 @@ html.reload #splash.hide { transition: opacity .2s var(--ease); }
 @media (max-height: 600px) { .yr-empty .yr-big { font-size: 80px; } }
 
 /* v175 (UI-разбор v174): текст помещается, без дробных кеглей, касание не меньше 44 px (рисунок прежний) */
-.yr-row .cn { white-space: normal; }                                 /* «Туркменистан · жил до 2009» не вылезает за карточку на 320 px */
-.yr-row .lv { display: inline-block; white-space: nowrap; margin-left: .25em; }   /* «· жил до 2009» переносится целиком */
+.yr-row .cn { white-space: normal; }                                 /* «[длинное название страны] · жил до [год]» не вылезает за карточку на 320 px */
+.yr-row .lv { display: inline-block; white-space: nowrap; margin-left: .25em; }   /* «· жил до [год]» переносится целиком */
 .row .s:not(:has(*)) { display: block; }                             /* у flex-строки многоточие не работает — подпись обрывалась на полуслове */
 .yr-row .lv, .yr-row .ci { font-size: 13px; }
 .flag-grid .nm, .many-grid .nm { font-size: 11px; }
@@ -1577,7 +1577,7 @@ html:not([data-theme=light]) body.on-profile #edge { background-color: var(--nig
 @media (prefers-reduced-motion: reduce) { .dv-tr .col, .dv-svg .bar { transition: none; } }
 .dv-my .dv-sts { margin-bottom: 2px; }
 /* v198 (Роман: «плюс — в нижнее меню, посередине»): круглый «+» в шапке скрыт — его действие у «+» в меню (js/tabbar.js, .tb-act).
-   Кнопка остаётся в разметке (скрытой) для совместимости; «34 страны» и шапка не двигаются — .acts стоит абсолютно */
+   Кнопка остаётся в разметке (скрытой) для совместимости; «[N] стран» и шапка не двигаются — .acts стоит абсолютно */
 #btn-add { display: none !important; }
 /* v198 (Роман, прототип liquid): карточка «Добавить» — стекло над меню, вырастает из «+» (низ по центру), плюс в меню — в крестик.
    Ширина и поля — как у меню; под ней — затемнение, меню (#tiles, z 20) остаётся над ним: «+»/крестик закрывает карточку */
@@ -1635,7 +1635,7 @@ html[data-theme=light] #addcard .ac-scrim { background: rgba(20,24,40,.22); }
 .tbx .ti-act .ic { transition: transform .26s cubic-bezier(.23, 1, .32, 1); }
 .tbx.ac-open .ti-act .ic { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .tbx .ti-act .ic { transition: none; } }
-/* v199 (шар +15 %): строка «118 городов…» ложится на светлую Арктику — чуть плотнее тень для читаемости */
+/* v199 (шар +15 %): строка «[N] городов…» ложится на светлую Арктику — чуть плотнее тень для читаемости */
 #stats .facts { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.55); }
 /* v200: город с годом и месяцем, окно «Новая поездка», «Год и месяц» */
 .rowwrap .main .tdates { color: var(--ink-2); }
@@ -2249,7 +2249,7 @@ body.pg-ret #topbar *, body.pg-ret2 #topbar *, body.pg-fly #topbar * { pointer-e
 #sheet-body .transit-sec.tr-none { margin-top: 18px; }
 
 /* ——— v221 (Роман): листок города-дома — сверху в той же полосе акцента домик вместо месяца, ниже две последние цифры года,
-   с которого жил или живёт («84» — Ашхабад с марта 1984, «10» — Москва с 2010) */
+   с которого жил или живёт («[ГГ]» — [город] с [месяц] [год], «[ГГ]» — [город] с [год]) */
 .tile-k2 .ct-date.hm .m { display: flex; align-items: center; justify-content: center; }
 .tile-k2 .ct-date.hm .m svg { width: 11px; height: 11px; display: block; }
 /* v221 (аудит бренда): фиолет шторки «Страны» — только через акцент темы (--accent, --accent-ink, --on-accent из js/theme.js),
