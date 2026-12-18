@@ -520,20 +520,31 @@ export class Detail {
   }
   // v287 (Роман 18.12: «на своих странах её не видно»): «шов» между своими странами на k < 8 — по контурам borders-hi (g.hi):
   // общие рёбра двух своих стран (тот же borderLinesGen, только по своим странам; сборка по шагам ≤ 3 мс, кэш по набору своих)
-  ownSeamLines(g) {
+  // v308 (Роман 18.12: «шов между не моими странами должен быть по такому же типу, как и между моими, только светлого цвета»):
+  // все границы до перехода на 1:10m — вектором по borders-hi (раньше чужие на k < 8 рисовал растр полей): одна сборка на весь мир
+  // по шагам ≤ 3 мс (кэш по набору своих), own2 — общие рёбра двух своих (тёмный шов), остальные — светлая линия той же толщины
+  seamLinesAll(g) {
     const hi = g.hi; if (!hi) return null;
-    const ids = []; for (const [id, st] of g.styles) if ((st === 'visited' || st === 'lived') && hi.has(id)) ids.push(id);
-    if (ids.length < 2) return null;
-    const key = ids.sort().join(',');
+    const own = new Set(); for (const [id, st] of g.styles) if ((st === 'visited' || st === 'lived') && hi.has(id)) own.add(id);
+    const key = [...own].sort().join(',');
     let S = this._osc;
-    if (S && S.key === key && S.hi === hi) return S.lines;
+    if (S && S.key === key && S.hi === hi) return S;
     let J = this._osJ;
-    if (!J || J.key !== key || J.hi !== hi) J = this._osJ = { key, hi, it: this.borderLinesGen([{ c: ids.map(id => [id, hi.get(id)]) }], null, () => true, false) };   // v306: borders-hi — одна топология, близость не нужна
+    if (!J || J.key !== key || J.hi !== hi) J = this._osJ = { key, hi, it: this.borderLinesGen([{ c: [...hi.keys()].map(id => [id, hi.get(id)]) }], null, (id) => own.has(id), false) };   // borders-hi — одна топология, близость не нужна
     const t0 = performance.now(); let r;
     do r = J.it.next(); while (!r.done && performance.now() - t0 < 3);
-    if (!r.done) { g._fAgain = true; return S && S.lines; }
-    this._osJ = null; S = this._osc = { key, hi, lines: r.value.filter(l => l.own2) };
-    return S.lines;
+    if (!r.done) { g._fAgain = true; return S && S.hi === hi ? S : null; }
+    this._osJ = null; const L = r.value; S = this._osc = { key, hi, own: L.filter(l => l.own2), other: L.filter(l => !l.own2) };
+    return S;
+  }
+  ownSeamLines(g) { const S = this.seamLinesAll(g); return S && S.own; }
+  // v308: светлая граница чужих — та же толщина по k, что у шва своих (pass.js ownSeam), светлым тоном с тонкой тёмной подложкой
+  lightStroke(ctx, g, p) {
+    const sw = ownSeam(g.k), fade = Math.max(0, Math.min(1, (g.k - 1.35) / 1.25)), e = fade * fade * (3 - 2 * fade); if (e <= 0) return;
+    const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * e;
+    ctx.strokeStyle = 'rgba(8,12,31,0.3)'; ctx.lineWidth = sw.wd + 0.8; ctx.stroke(p);
+    ctx.strokeStyle = g._frost ? 'rgba(61,77,115,0.55)' : 'rgba(236,238,250,0.62)'; ctx.lineWidth = sw.wd; ctx.stroke(p);
+    ctx.globalAlpha = a0;
   }
   seamStroke(ctx, g, p, frost) {
     const sw = ownSeam(g.k);
@@ -562,8 +573,11 @@ export class Detail {
     p.rect(-10, -10, g.w + 20, g.h + 20); ctx.clip(p, 'evenodd');
   }
   drawOwnSeams(ctx, g, al) {
-    const L = this.ownSeamLines(g); if (!L || !L.length || al <= 0) return;
-    const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D();
+    const S = this.seamLinesAll(g); g._vbAll = !!S; if (!S || al <= 0) return;
+    const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D(), q = new Path2D();
+    for (const r of S.other) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, q, r, R, cx, cy);
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al; this.lightStroke(ctx, g, q); ctx.restore();   // v308: чужие — светлым
+    const L = S.own; if (!L.length) return;
     for (const r of L) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, p, r, R, cx, cy);
     ctx.save(); this.lakeClip(ctx, g, L); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al; this.seamStroke(ctx, g, p, !!g._frost); ctx.restore();
   }
@@ -604,9 +618,8 @@ export class Detail {
     const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D(), p2 = new Path2D();
     for (const r of C.lines) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, r.own2 ? p2 : p, r, R, cx, cy);
     const frost = !!(g._frost);
-    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = a * 0.94;
-    ctx.strokeStyle = 'rgba(8,12,31,0.37)'; ctx.lineWidth = 1.18; ctx.stroke(p);
-    ctx.strokeStyle = 'rgba(245,245,255,0.92)'; ctx.lineWidth = Math.max(0.55, Math.min(0.75, (0.95 + 0.075 * Math.log2(g.k)) / 2)); ctx.stroke(p);   // v307: граница — главный штрих: ярче (.82 → .92) и на ступень толще (0,45–0,63 → 0,55–0,75 pt)
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = g._vbAll ? sA : a * 0.94;   // v308: чужие 1:10m — тем же переходом, что шов своих
+    this.lightStroke(ctx, g, p);   // v308 (Роман 18.12): та же толщина, что шов своих, светлым (было v307: 0,55–0,75 pt)   // v307: граница — главный штрих: ярче (.82 → .92) и на ступень толще (0,45–0,63 → 0,55–0,75 pt)
     // v269 (Роман, п. 10): граница двух своих стран — заметная: тёмная подложка 2 px и светлая линия 1 px (в «Инее» — тёмно-синяя линия)
     // v287 (Роман 18.12: «на своих странах её не видно»): шов своих — тем же штрихом, что borders-hi до k 8 (seamStroke): без скачка
     if (sA > 0) { ctx.globalAlpha = sA; this.lakeClip(ctx, g, C.own2 || (C.own2 = C.lines.filter(l => l.own2))); this.seamStroke(ctx, g, p2, frost); }   // v306: шов своих — без озёр (lakeClip)
