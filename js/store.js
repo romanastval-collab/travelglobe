@@ -33,7 +33,7 @@ const nowY = () => new Date().getFullYear();
 // ——— v105: даты с гибкой точностью — год обязателен, месяц и день по желанию, «примерно» (≈). Дата — { y, m?, d?, a? }.
 // В домах хранится плоско и обратно совместимо: from / to — по-прежнему год (число; везде, где нужны годы, — он),
 // рядом необязательные fromM, fromD, fromA / toM, toD, toA. Старые записи (только годы) читаются как есть, перенос не нужен.
-// Дата рождения — data.birth = { y, m?, d? }
+// v316 (Роман: «дата рождения не нужна»): data.birth больше нет; в старых данных и копиях поле игнорируется (normalize его не берёт)
 export const MON_N = ['янв.', 'февр.', 'март', 'апр.', 'май', 'июнь', 'июль', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
 export const MON_G = ['янв.', 'февр.', 'марта', 'апр.', 'мая', 'июня', 'июля', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
 export const MON_FULL = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
@@ -401,9 +401,9 @@ export class Store {
     this.saveHome(cur ? { ...cur, ...pt } : { ...pt, from: null, to: null });
   }
   setOwnerName(n) { this.data.ownerName = n || null; this.save(); }
-  // ——— v105: «Личная информация» — где родился (страна — «Был») и дата рождения. Только в локальных данных и копии
+  // ——— v105: «Личная информация» — где родился (страна — «Был»). Только в локальных данных и копии.
+  // v316 (Роман: «дата рождения не нужна»): даты рождения нет — ни store.birth, ни setBirth
   get born() { return this.data.born || null; }
-  get birth() { return this.data.birth || null; }
   bornIn(id) { const k = this.byId.get(id), b = this.data.born; return !!(k && b && b.iso2 === k.iso2); }
   setBorn(pt) {
     if (!pt) { this.data.born = null; this.save(); return null; }
@@ -413,7 +413,6 @@ export class Store {
     this.data.born = b; this.ensureHomeCountries(); this.save();
     return b;
   }
-  setBirth(p) { this.data.birth = p ? birthOf(p) : null; this.save(); return this.data.birth; }
   // первый запуск: вопрос «Где ваш дом? / я или мы» задаём один раз
   get needsIntro() { return !this.data.home && !this.data.introAsked; }
   setIntroAsked() { this.data.introAsked = true; this.save(); }
@@ -562,12 +561,6 @@ function placeOf(x) {
   if (!p || !city) return null;
   return { city, iso2: typeof x.iso2 === 'string' && /^[A-Za-z]{2}$/.test(x.iso2) ? x.iso2.toUpperCase() : '', ...p };
 }
-// дата рождения: год обязателен (не позже текущего), месяц и день — по желанию
-function birthOf(b) {
-  if (!b || typeof b !== 'object') return null;
-  const p = pdate(b.y, b.m, b.d);
-  return p && p.y <= nowY() ? p : null;
-}
 // ——— v212 (Роман): заметки города — плитками. Одна старая заметка (city.note) — первой плиткой; места города (в стране «Был») —
 // заметками этого города: «Название — заметка места» (и ссылка, если была). Места без города и места стран «Хочу» — как были.
 // Идемпотентно: перенесённое из старых полей удаляется; d.notesV = 1 — отметка, что перенос был. Возвращает true, если что-то поменялось
@@ -615,9 +608,9 @@ function normalize(d) {
     notesV: d.notesV === 1 ? 1 : undefined,   // v212: заметки-плитки (city.notes); места городов перенесены в заметки
     ownerName: str(d.ownerName, 60) || null,
     gender: d.gender === 'm' || d.gender === 'f' ? d.gender : null,
-    // v105: «Личная информация» — место и дата рождения; в старых данных и копиях полей нет — null
+    // v105: «Личная информация» — место рождения; в старых данных и копиях поля нет — null.
+    // v316 (Роман: «дата рождения не нужна»): поле birth из старых данных и копий не читается — при следующем сохранении его нет
     born: placeOf(d.born),
-    birth: birthOf(d.birth),
     homes: [],
     countries: [],
   };
@@ -973,10 +966,9 @@ function parseBackup(json, store) {
   if (tooBig(data)) throw new Error(TOO_BIG);
   const clean = store.canon(normalize(data));
   clean.countries = clean.countries.filter(c => store.byId.has(c.id));        // только настоящие страны из каталога
-  // v105: в копии до v105 полей «где родился» и «дата рождения» нет — остаются нынешние (как фото профиля, v92);
-  // поле есть (даже null) — берём из копии
+  // v105: в копии до v105 поля «где родился» нет — остаётся нынешнее (как фото профиля, v92); поле есть (даже null) — берём из копии.
+  // v316: поле birth (дата рождения) в копии игнорируется
   if (!Object.hasOwn(data, 'born') && store.data.born) clean.born = { ...store.data.born };
-  if (!Object.hasOwn(data, 'birth') && store.data.birth) clean.birth = { ...store.data.birth };
   store.migrateHomes(clean);   // v100: «Жил» из старой копии — в историю домов (окно и восстановление считают одинаково)
   const ids = new Set(clean.countries.map(c => c.id));
   const list = Array.isArray(json.photos) ? json.photos : [];
