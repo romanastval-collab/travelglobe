@@ -871,7 +871,7 @@ export class Globe {
       // v138: nightK (0…1) — переход заставки «ночь → день» в светлой теме: звёзды и тёмный ореол (nightAtm) гаснут, светлые проявляются
       // v140: starK — звёзды гаснут, пока светлеет небо (до смены темы); null — как обычно
       const nk = this.nightK == null ? null : this.nightK, sa = (TH.night.stars === false ? nk || 0 : 1) * (this.starK == null ? 1 : this.starK);
-      // v286 (Роман 18.12: «заставка — делать с нуля»): haloK (0…1) — заставка проявляет свечение у шара вместе с ним; null — как обычно
+      // v287 (Роман 18.12: «заставка — делать с нуля»): haloK (0…1) — заставка проявляет свечение у шара вместе с ним; null — как обычно
       const hk = this.haloK == null ? 1 : this.haloK;
       if (hk < 1) { ctx.save(); ctx.globalAlpha = hk; }
       if (LIT && !this.flat && !this.textured && G.scheme.pass && R < 3 * Math.max(this.w, this.h) && hk > 0) this.litBack(ctx, R, cx, cy);
@@ -1311,7 +1311,7 @@ export class Globe {
         ctx.restore();
       }
     });
-    if (this.introCover) this.introCover(ctx, this);   // v286 (Роман 18.12: «заставка — делать с нуля»): покров заставки — над поверхностью, под дугами и пинами
+    if (this.introCover) this.introCover(ctx, this);   // v287 (Роман 18.12: «заставка — делать с нуля»): покров заставки — над поверхностью, под дугами и пинами
     if (this.drawArcs) T0('arcs', () => this.drawArcs(ctx));   // v52: маршруты «Планов» — под пинами и каплями
     if (!(window.__bskip && window.__bskip.has('pins'))) T0('pins', () => this.drawPins(ctx));   // v243: опыт ?skip=pins
     if (this.drawOver) T0('over', () => this.drawOver(ctx));   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)

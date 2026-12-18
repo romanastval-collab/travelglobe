@@ -1,5 +1,6 @@
 // v236: огни городов выключены — лицензия файла огней (V51 lights16) не выяснена; огни — после выяснения лицензии у Codex.
 // img/hl2.webp: 2048×2048, сверху высоты ETOPO1, снизу крупный рельеф (полосы 1 и 2 из hl.webp pO, без полосы огней)
+import { ownSeam } from './pass.js';   // v286: толщина «шва» своих — одна с вектором geo10
 const LIGHTS = true;   // v246: огни городов из img/hl3.webp (канал B); показ — по uLt (см. lightsOn)
 // pJ (консилиум «Глобус», круг 7): шар «Паспорт» по образцу атласа Codex — весь шар одним проходом во фрагментном шейдере.
 // Данные — «поля» (img/fields/): R = id территории NE 10m «как у ООН» (0 — вода), G = отмывка суши (128 — ровно) или тон глубины
@@ -19,7 +20,7 @@ uniform sampler2D uBase;uniform sampler2D uAt;uniform sampler2D uTab;uniform sam
 uniform float uSel;uniform vec4 uIgn;uniform float uIgA;
 uniform sampler2D uHL;uniform sampler2D uPK;uniform vec4 uPk;uniform float uPh;uniform float uHw;uniform float uNt;uniform float uBk;uniform float uBx;uniform float uBro;uniform float uCo;uniform float uDbg;
 uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
-uniform float uCv;uniform float uDim;
+uniform float uCv;uniform float uDim;uniform vec4 uSm;uniform float uOS;
 struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;};
 F zero(){return F(0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.);}
 // pL: канал A = биты своего: 1 — был/жил, 2 — «хочу», 4 — приглушённая (путь/транзит). Выбранная и «загорается» — uniform по id
@@ -72,6 +73,8 @@ F mixF(F a,F b,float t){
   r.dif=mix(a.dif,b.dif,t); r.gl=mix(a.gl,b.gl,t); r.gw=mix(a.gw,b.gw,t); r.ln=mix(a.ln,b.ln,t); r.sd=mix(a.sd,b.sd,t); r.id=t>.5?b.id:a.id; return r;
 }
 float sat(float x){return clamp(x,0.,1.);}
+// v286: покрытие «шва» шириной w pt: вдали — по линии полей (f.ln), вблизи (тексель > пикселя) — по расстоянию до смены id в пикселях
+float seamCov(float w,float lnM,float dpx,float dif,float mag,float S){ return mix(sat(lnM*w/1.2),(1.-smoothstep(w*S*.5-.5,w*S*.5+.5,dpx))*step(.12,dif),mag); }
 float iso(float v,float fw){return smoothstep(.5-fw*.7,.5+fw*.7,v);}
 // pL (ревью pK: Фиолет пересыщен, B = 255): мягкое колено — ни один канал не упирается в 1
 vec3 knee(vec3 c){ float m=max(c.r,max(c.g,c.b)); if(m<=.86) return c; float t=.86+.1*(1.-exp(-(m-.86)/.1)); return c*(t/m); }
@@ -215,14 +218,21 @@ void main(){
   // pO (V51): границы стран на общем виде почти не видны и проявляются с приближением (uBk — только по k); берег — тише на шаре
   float in4=smoothstep(.955,.995,f.land+f.lake);
   float lC=mix(sat(f.ln*(1.-in4)*2.4*mix(kb,1.,om)),coast,mag)*uCo;
-  float lBd=mix(sat(f.ln*in4*2.4*mix(kb,1.,om)),bord*.8*in4,mag)*uBk*uBx;   // uBx: с k 5,5 → 8 границы рисует вектор (geo10), растр уходит
+  float lBd=mix(sat(f.ln*in4*2.4*mix(kb,1.,om)),bord*.8*in4,mag)*uBk*uBx*(1.-uOS*om*sat(1.-edgeOwn*2.));   // v286: внутри своих — шов вектором, светлой растровой линии нет   // uBx: с k 5,5 → 8 границы рисует вектор (geo10), растр уходит
   float lB=max(lC,lBd);
   vec3 lc=mix(vec3(.62,.66,.78),vec3(.93,.91,1.),om);   // pO (V51): берег своей страны — почти белая тонкая линия
   col=mix(col,lc,sat(lB*mix(.55,.82,om)*(.7+.3*sun)*mix(kb,1.,om)));
   // v269 (Роман, просмотр п. 10: «смотри на границу между своими странами»): граница двух своих стран — заметно светлее (.85, было .45);
   // в «Инее» (светлые страны) — тёмно-синяя линия вместо невидимой белой
-  vec3 ibc=uFr>.5?vec3(.30,.36,.52):vec3(.93,.90,1.);
-  col=mix(col,ibc,mix(sat(f.ln*2.4),bord,mag)*om*lm*sat(1.-edgeOwn*2.)*(uFr>.5?.75:.85)*uBk*uBx);
+  // v287 (Роман 18.12: «на своих странах её не видно»): «шов» своих — тёмная подложка + светлая середина (иней: светлая подложка +
+  // тёмно-синяя середина), толщина по k та же, что у вектора geo10 (pass.js ownSeam); виден с k 1,3 (не ждёт uBk), уходит в вектор по uBx
+  float oo=om*lm*sat(1.-edgeOwn*2.)*uBx*(1.-uOS);   // uOS = 1: шов рисует вектор (geo10.drawOwnSeams) — растр только запасной
+  if(oo>.001){
+    float lnM=sat(f.ln*2.4), dpx=(.5-f.dif)/fd;
+    float cD=seamCov(uSm.x,lnM,dpx,f.dif,mag,uS), cC=seamCov(uSm.z,lnM,dpx,f.dif,mag,uS);
+    col=mix(col,uFr>.5?vec3(1.):vec3(.031,.047,.122),cD*uSm.y*(uFr>.5?.6:1.)*oo);
+    col=mix(col,uFr>.5?vec3(.24,.30,.45):vec3(.98,.97,1.),cC*(uFr>.5?max(uSm.w,.9):uSm.w)*oo);
+  }
   col=mix(col,uFr>.5?vec3(1.):vec3(.86,.78,1.),edgeOwn*mag*.6*mix(.35,1.,uBk));
   // фаска-эмаль по внешнему краю своих (свет сверху-слева белым 0,34, тень снизу-справа #45257D 0,3, полоса 1,1 pt)
   vec2 go=vec2(dFdx(f.own),dFdy(f.own)); float gn=length(go);
@@ -307,7 +317,7 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 const BASE = 'img/fv/';   // pN: поля — файлы .bin (пары WebP), см. decode()
-const U = ['uCv', 'uDim', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
+const U = ['uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
     this.ok = false; this.ready = false; this.readyP = new Promise(r => { this._readyRes = r; }) /* v265: заставка ждёт первый уровень */; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
@@ -810,6 +820,7 @@ export class Fields {
       gl.uniform2f(u.uO, x0, y0); gl.uniform1f(u.uH, H);
     }
     gl.uniform2f(u.uC, g.cx, g.cy); gl.uniform1f(u.uR, g.R); gl.uniform4f(u.uRot, g.c0, g.s0, g.cp, g.sp);
+    { const sw = ownSeam(g.k); gl.uniform4f(u.uSm, sw.wd, sw.ad, sw.wc, sw.ac); gl.uniform1f(u.uOS, g.hi && g.detail && g.detail.drawOwnSeams && !window._fnoOS ? 1 : 0); }   // v286: «шов» своих
     gl.uniform1f(u.uCv, g.curv == null ? 1 : g.curv); gl.uniform1f(u.uDim, g.dim || 0);
     gl.uniform1f(u.uS, sx); gl.uniform1f(u.uK, g.k); gl.uniform1f(u.uFr, g._frost ? 1 : 0);
     gl.uniform1f(u.uDw, uDw); gl.uniform1f(u.uDw2, uDw2); gl.uniform1f(u.uBs, g.k > 20 ? 1 : 0); gl.uniform1f(u.uBs2, g.k > 45 ? 1 : 0);

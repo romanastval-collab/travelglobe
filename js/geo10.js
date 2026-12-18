@@ -42,6 +42,7 @@ export function haloText(ctx, name, x, y, lw, sk, fl) {
   return true;
 }
 import { sunNow } from './earth.js';
+import { ownSeam } from './pass.js';   // v286: «шов» своих стран
 const D2R = Math.PI / 180;
 const UIF = 'Manrope, -apple-system, system-ui, sans-serif';
 export const DETAIL_K = 4;                // «с уровня страны»
@@ -412,8 +413,40 @@ export class Detail {
     }
     return out;
   }
+  // v287 (Роман 18.12: «на своих странах её не видно»): «шов» между своими странами на k < 8 — по контурам borders-hi (g.hi):
+  // общие рёбра двух своих стран (тот же borderLinesGen, только по своим странам; сборка по шагам ≤ 3 мс, кэш по набору своих)
+  ownSeamLines(g) {
+    const hi = g.hi; if (!hi) return null;
+    const ids = []; for (const [id, st] of g.styles) if ((st === 'visited' || st === 'lived') && hi.has(id)) ids.push(id);
+    if (ids.length < 2) return null;
+    const key = ids.sort().join(',');
+    let S = this._osc;
+    if (S && S.key === key && S.hi === hi) return S.lines;
+    let J = this._osJ;
+    if (!J || J.key !== key || J.hi !== hi) J = this._osJ = { key, hi, it: this.borderLinesGen([{ c: ids.map(id => [id, hi.get(id)]) }], null, () => true) };
+    const t0 = performance.now(); let r;
+    do r = J.it.next(); while (!r.done && performance.now() - t0 < 3);
+    if (!r.done) { g._fAgain = true; return S && S.lines; }
+    this._osJ = null; S = this._osc = { key, hi, lines: r.value.filter(l => l.own2) };
+    return S.lines;
+  }
+  seamStroke(ctx, g, p, frost) {
+    const sw = ownSeam(g.k);
+    if (sw.wd > 0) { ctx.strokeStyle = frost ? `rgba(61,77,115,${Math.min(1, sw.ad * 1.45)})` : `rgba(8,12,31,${sw.ad})`; ctx.lineWidth = frost ? sw.wd * 0.85 : sw.wd; ctx.stroke(p); }
+    if (sw.wc > 0) { ctx.strokeStyle = frost ? `rgba(61,77,115,${Math.max(sw.ac, 0.9)})` : `rgba(250,247,255,${sw.ac})`; ctx.lineWidth = sw.wc; ctx.stroke(p); }
+  }
+  drawOwnSeams(ctx, g, al) {
+    const L = this.ownSeamLines(g); if (!L || !L.length || al <= 0) return;
+    const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D();
+    for (const r of L) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, p, r, R, cx, cy);
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al; this.seamStroke(ctx, g, p, !!g._frost); ctx.restore();
+  }
   drawBorders(ctx, g) {
-    const t = Math.max(0, Math.min(1, (g.k - 5.5) / 2.5)), a = t * t * (3 - 2 * t); if (a <= 0 || !this.idx) return;
+    const t = Math.max(0, Math.min(1, (g.k - 5.5) / 2.5)), a = t * t * (3 - 2 * t);
+    // v286: шов своих до k 8 — по borders-hi; с k 5,5 → 8 его сменяет шов 1:10m ниже (до готовности клеток — остаётся borders-hi)
+    const ready = this.idx && a > 0 && this._bdc && this._bdc.key.endsWith('|' + this.ownKey(g));
+    this.drawOwnSeams(ctx, g, ready ? 1 - a : 1);
+    if (a <= 0 || !this.idx) return;
     // клетки: уровень 2 с k 9 (уровень 3 в публикацию не идёт), пока грузится — уровень 1
     const at = (lod) => { if (!this.idx.lod[lod]) return null; const ids = this.visible(g, lod); ids.forEach(id => this.load(id)); return ids.length && ids.every(id => this.cells.has(id)) ? ids : null; };
     const ids = (g.k >= 9 && at(2)) || at(1); if (!ids) return;
@@ -421,8 +454,7 @@ export class Detail {
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const ll = g.invert(g.w * i / 4, g.h * j / 4); if (!ll) continue; any = true; x0 = Math.min(x0, ll[0]); x1 = Math.max(x1, ll[0]); y0 = Math.min(y0, ll[1]); y1 = Math.max(y1, ll[1]); }
     // v269: свои страны — в ключе кэша (добавил страну — линии между своими пересобираются)
     const isOwn = (id) => { const st = g.styles.get(id); return st === 'visited' || st === 'lived'; };
-    let nOwn = 0; for (const st of g.styles.values()) if (st === 'visited' || st === 'lived') nOwn++;
-    const view = any && x1 - x0 < 180 ? [x0, y0, x1, y1] : null, key = ids.join(',') + '|' + nOwn;
+    const view = any && x1 - x0 < 180 ? [x0, y0, x1, y1] : null, key = ids.join(',') + '|' + this.ownKey(g);   // v286: ключ — набор своих (было число)
     let C = this._bdc;
     const fits = C && C.key === key && (!C.box || (view && view[0] >= C.box[0] && view[2] <= C.box[2] && view[1] >= C.box[1] && view[3] <= C.box[3]));
     if (!fits) {
@@ -444,10 +476,11 @@ export class Detail {
     ctx.strokeStyle = 'rgba(8,12,31,0.37)'; ctx.lineWidth = 1.18; ctx.stroke(p);
     ctx.strokeStyle = 'rgba(245,245,255,0.82)'; ctx.lineWidth = Math.max(0.45, Math.min(0.63, (0.81 + 0.065 * Math.log2(g.k)) / 2)); ctx.stroke(p);
     // v269 (Роман, п. 10): граница двух своих стран — заметная: тёмная подложка 2 px и светлая линия 1 px (в «Инее» — тёмно-синяя линия)
-    ctx.strokeStyle = frost ? 'rgba(255,255,255,0.35)' : 'rgba(8,12,31,0.55)'; ctx.lineWidth = 2.1; ctx.stroke(p2);
-    ctx.strokeStyle = frost ? 'rgba(62,76,110,0.9)' : 'rgba(250,248,255,0.96)'; ctx.lineWidth = 1.05; ctx.stroke(p2);
+    // v287 (Роман 18.12: «на своих странах её не видно»): шов своих — тем же штрихом, что borders-hi до k 8 (seamStroke): без скачка
+    ctx.globalAlpha = a; this.seamStroke(ctx, g, p2, frost);
     ctx.restore();
   }
+  ownKey(g) { const o = []; for (const [id, st] of g.styles) if (st === 'visited' || st === 'lived') o.push(id); return o.sort().join(','); }
   drawRivers(ctx, g, G) {
     if (G && G.scheme && G.scheme.pass) this.drawBorders(ctx, g);   // v269: и в «Инее»
     const fc = this.frameCells(g) || this.bigCells(g); if (!fc) return;
