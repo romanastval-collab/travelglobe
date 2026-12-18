@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '294';
+const VERSION = '295';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -272,7 +272,7 @@ async function boot() {
   // v221: дуги, пины и флажки гаснут на время полёта «флаг → страница страны» и обратно (MK, marksStep): между 0 и 1 они рисуются
   // на отдельном слое и кладутся с прозрачностью (свои globalAlpha пинов не ломаются), при 0 — не рисуются вовсе
   const pins0 = globe.drawPins.bind(globe);
-  globe.drawArcs = (ctx) => { const c = marksBegin(ctx), aA = globe.arcA == null ? 1 : globe.arcA; if (c && aA > 0.004) { c.save(); c.globalAlpha = aA; drawWishArcs(c); drawPathRoutes(c); c.restore(); } };   // v65: + маршруты «Пути»; Б3-2: при открытой стране дуги гаснут (globe.arcA)
+  globe.drawArcs = (ctx) => { const c = marksBegin(ctx), aA = globe.arcA == null ? 1 : globe.arcA; if (c && aA > 0.004) { c.save(); c.globalAlpha = aA; if (globe.mapMode) { const r = globe.mapRect(); c.beginPath(); c.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); c.clip(); } drawWishArcs(c); drawPathRoutes(c); c.restore(); } };   // v295 (QA: заставка на карте): на карте дуги — в рамке карты (через полюс не вылезают выше 84° с.)   // v65: + маршруты «Пути»; Б3-2: при открытой стране дуги гаснут (globe.arcA)
   // pN: раскладка «вхолостую» (globe._dry, до рек и дуг) — тот же расчёт пинов в переданный пустой контекст; пины скрыты (MK.a ≈ 0) — пусто
   globe.drawPins = (ctx) => { if (globe._dry) { if (MK.a > 0.004) pins0(ctx); else globe._drawnPins = []; return; } if (MK.ctx) pins0(MK.ctx); else globe._drawnPins = []; };
   globe.drawOver = (ctx) => { if (MK.ctx) drawPathFlags(MK.ctx); marksEnd(ctx); drawPlaceCard(ctx); if (PC.open) pcDot(); };   // pD: + карточка места вблизи   // v118: флаги года «Пути» — поверх пинов
@@ -442,7 +442,39 @@ function makeReveal(home) {
   const oc = off.getContext('2d'), img = oc.createImageData(RV_N, RV_N), px = img.data;
   const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   const hv0 = toVec(home.lon, home.lat), W = 0.06, gW = 0.07;
+  // v295 (QA: заставка на карте): вид «Карта» — без шара. Маска — плоское расстояние от дома на карте (круг проявления по карте
+  // от дома, та же мягкая кромка и та же тонкая кромка цветом дома, ширины — те же углы × R), только в пределах прямоугольника
+  // карты на экране; ни диска, ни тени, ни кольца шара. Карта сама с первого кадра в конечной раскладке («не выпрямлять глобус»)
+  let mc = null, mi = null;
+  const mapHook = (ctx, g) => {
+    const t = S.t, R = g.R, night = cHex(TH.night.bg), gC = cHex(TH.globe.home) || [155, 107, 255];
+    if (g.haloK != null) { g.haloK = null; g.dirty = true; }   // у карты нет ореола
+    const mr = g.mapRect(), x0 = Math.max(0, mr[0]), y0 = Math.max(0, mr[1]), x1 = Math.min(g.w, mr[2]), y1 = Math.min(g.h, mr[3]);
+    if (x1 - x0 < 1 || y1 - y0 < 1) return;
+    const hp = g.project(home.lon, home.lat), hx = hp ? hp.x : g.cx, hy = hp ? hp.y : g.cy;
+    const Wp = W * R, gWp = gW * R;
+    const dMax = Math.max(Math.hypot(x0 - hx, y0 - hy), Math.hypot(x1 - hx, y0 - hy), Math.hypot(x0 - hx, y1 - hy), Math.hypot(x1 - hx, y1 - hy));
+    const rr = (dMax + Wp + gWp) * eOut(seg01(t, 0, 1450), 1.25);            // фронт — px от дома по карте (вся карта — к 1,45 с, как шар)
+    const gA = 0.55 * (1 - sm(dMax - 0.4 * R, dMax, rr));                      // кромка гаснет, уходя за край карты
+    if (rr - Wp > dMax + 1) return;
+    const nx = RV_N, ny = Math.max(8, Math.min(2 * RV_N, Math.round(RV_N * (y1 - y0) / (x1 - x0))));
+    if (!mc || mc.height !== ny) { mc = document.createElement('canvas'); mc.width = nx; mc.height = ny; mi = mc.getContext('2d').createImageData(nx, ny); }
+    const q8 = mi.data, sx = (x1 - x0) / nx, sy = (y1 - y0) / ny;
+    for (let j = 0; j < ny; j++) {
+      const y = y0 + (j + 0.5) * sy;
+      for (let i = 0; i < nx; i++) {
+        const d = Math.hypot(x0 + (i + 0.5) * sx - hx, y - hy);
+        const cov = sm(rr - Wp, rr + Wp, d), e0 = rr > 0.5 ? 1 - Math.min(1, Math.abs(d - rr) / gWp) : 0, e = gA * e0 * e0;
+        const al = Math.max(cov, e), k = al > 0 ? e / al : 0, q = (j * nx + i) * 4;
+        q8[q] = night[0] + (gC[0] - night[0]) * k; q8[q + 1] = night[1] + (gC[1] - night[1]) * k; q8[q + 2] = night[2] + (gC[2] - night[2]) * k; q8[q + 3] = 255 * al;
+      }
+    }
+    mc.getContext('2d').putImageData(mi, 0, 0);
+    ctx.save(); ctx.beginPath(); ctx.rect(mr[0], mr[1], mr[2] - mr[0], mr[3] - mr[1]); ctx.clip(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(mc, x0, y0, x1 - x0, y1 - y0); ctx.restore();
+  };
   S.hook = (ctx, g) => {
+    if (g.mapMode) return mapHook(ctx, g);
     const t = S.t, R = g.R, cx = g.cx, cy = g.cy, night = cHex(TH.night.bg), gC = cHex(TH.globe.home) || [155, 107, 255];
     const hv = g.view(hv0[0], hv0[1], hv0[2]);
     const th = (Math.PI + 0.25) * eOut(seg01(t, 0, 1450), 1.25);                 // фронт — угол от дома, рад (весь шар — к 1,45 с)
@@ -630,6 +662,9 @@ async function runIntro() {
   const ctx = cv.getContext('2d');
   const target = store.all.length ? 'peek' : 'mid';
   const L = globeLayout(sheet.snaps[target]);
+  // v295 (QA: заставка на карте — карта дёргалась 174 → 137 px после заставки): низ просвета карты на заставке — сразу конечный
+  // (край шторки на target), а не низ экрана: карта с первого кадра в конечной раскладке, шторка выезжает под неё без сдвига
+  L.mapB = appH() - Math.max(sheet.barZone || 0, Math.min(sheet.snaps[target], sheet.snaps.mid || sheet.snaps[target]));
   const home = introHub() || NO_HUB;
   // d177: дуги заставки и есть маршруты глобуса: собираем их сразу (на заставке они растут по её часам, после — остаются).
   // Пин в точке посадки начинает проявляться (500 мс), когда до него долетела дуга; пин у дома — с вылетом первой. «Уменьшение движения» — сразу
@@ -672,11 +707,11 @@ async function runIntro() {
     // v271 (Роман: «глобус не вырастает, приближаясь и увеличиваясь, — а отрисовывается от дома»): шар сразу в конечной раскладке
     // и размере, неподвижен; его проявляет круг с центром в точке дома (paintCover ниже), масштаба больше нет
     let hx = L.cx, hy = L.cy;
-    if (grow) { introLayout = L; applyGlobeLayout(); globe.k = 1; globe.lon0 = endLon; globe.lat0 = finalLat; const q = globe.project(home.lon, home.lat); if (q.visible) { hx = q.x; hy = q.y; } }
+    if (grow) { introLayout = L; applyGlobeLayout(); globe.k = 1; globe.lon0 = endLon; globe.lat0 = finalLat; if (globe.mapMode) globe.clampMap(); const q = globe.project(home.lon, home.lat); if (q.visible) { hx = q.x; hy = q.y; } }
     const I = grow ? L : short ? { cx: L.cx, cy: L.cy, baseR: L.baseR * 0.94 } : cfg.layout(W, H);   // «Коротко»: сразу на месте, лёгкий «вдох» 94 → 100 %
     introLayout = I; applyGlobeLayout();
     const lon0i = grow ? endLon : endLon + (short ? 12 : 16), lat0i = short || grow ? finalLat : Math.max(-40, home.lat - 40);
-    globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i;
+    globe.k = 1; globe.lon0 = lon0i; globe.lat0 = lat0i; if (globe.mapMode) globe.clampMap();   // v295: карта — сразу «в рамках» (без промежуточного кадра)
     // ночной снимок 2048 — только на время заставки (вторая 4096-текстура не нужна); дневной — как обычно
     // v271: «Из дома» — без восхода (свет по Земле спорил бы с кругом от дома; ночной снимок 2048 не грузится)
     const sunOn = !short && !grow && earth && earth.mode === 'day';   // восход — в обеих темах; «Коротко» — без восхода
@@ -759,7 +794,7 @@ async function runIntro() {
         if (earth) earth.sunrise = sunOn && t < 2600 ? [0.75, 0.66, -1.1 + 2.1 * sunP(t)] : null;
         // v104: пины идут по часам заставки; пропустили тапом — недопроявленные доходят за 350 мс (без скачка)
         if (globe.pinIntro) { if (!done) globe.pinIntro.t = t; else if (!globe.pinIntro.tail) globe.pinIntro.tail = { t0: performance.now(), dur: 350 }; }
-        applyGlobeLayout(); globe.frame(); globe.dirty = true;
+        applyGlobeLayout(); if (globe.mapMode) globe.clampMap(); globe.frame(); globe.dirty = true;   // v295: карта — «в рамках» до любого чтения кадра (lat0 заставки ≠ конечному)
         // d177: своих дуг у заставки нет — маршруты рисует глобус (растут, когда свет дошёл до дома, и остаются)
         // v271: круг проявления от дома — до края диска за 0…1600 часов (≈ 1,2 с, почти ровно: eOut 1,25, без торможения в конце),
         // дальше по небу до дальнего угла к M1 (там под холстом то же небо — меняется только хвост ореола); пропуск тапом (done) — круг сразу полный
@@ -801,7 +836,7 @@ async function runIntro() {
   if (pathRoutes.intro) { const n = performance.now(); Object.assign(pathRoutes.intro, { live: false, tEnd: n }); pathRoutes.busy = Math.max(pathRoutes.busy, n + ROUTE_HOT + 100); }
   revealPathRoutes();
   introLayout = L;                                      // глобус стоит на месте, пока выезжает шторка
-  globe.lon0 = endLon; globe.lat0 = finalLat;
+  globe.lon0 = endLon; globe.lat0 = finalLat; if (globe.mapMode) globe.clampMap();   // v295
   sp.style.pointerEvents = 'none';
   document.body.classList.remove('intro');
   globe.noPins = false; globe.homePulse = 0; globe.dirty = true;
@@ -1040,7 +1075,7 @@ function styleContent() {
     'aria-label': 'Заливать свои страны', 'data-k': 'own-fill',
     onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setOwnFill(on); syncGlobe(); globe.dirty = true; refreshLook(); } });
   const own = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-own' },
-    lkHead('Заливать свои страны', !PASS.fill ? 'Нет · на глобусе как остальные' : PASS.own === 'frost' ? 'Инеем «Был»' : 'Цветом акцента, как в паспорте', fillSw),
+    lkHead('Заливать свои страны', !PASS.fill ? 'Нет · как остальные страны' : PASS.own === 'frost' ? 'Инеем «Был»' : 'Цветом акцента, как в паспорте', fillSw),
     PASS.fill ? lkSeg('Свои страны', 'own', [['accent', 'Акцент'], ['frost', 'Иней']], PASS.own, (k) => { setPassOwn(k); globe.dirty = true; refreshLook(); }) : null) : null;
   // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
   const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
@@ -3401,7 +3436,7 @@ function applyGlobeLayout() {
   }
   globe.resize(innerWidth, appH(), gOff && !introLayout ? gOff.cx : l.cx, gOff && !introLayout ? gOff.cy : l.cy, l.baseR);   // v219: шар под страницей страны — в кадре её карты
   // v28x: карта держится «в рамках» просвета от верха экрана до шторки (или шторки «Вида»)
-  globe.mapBand = [0, introLayout ? appH() : lookUI.h ? appH() - lookUI.h : appH() - Math.max(sheet.barZone || 0, Math.min(sheet.y, sheet.snaps.mid || sheet.y))];
+  globe.mapBand = [0, introLayout ? (globe.mapMode && introLayout.mapB > 0 ? introLayout.mapB : appH()) : lookUI.h ? appH() - lookUI.h : appH() - Math.max(sheet.barZone || 0, Math.min(sheet.y, sheet.snaps.mid || sheet.y))];
   if (earth) earth.resize(innerWidth, appH(), globe.dpr);
 }
 function syncCcMid() {
