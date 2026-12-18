@@ -511,7 +511,7 @@ export class Detail {
       if (a > 0) for (const r of cell.dash) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, dash, r, R, cx, cy);
     }
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const FR = S.frost, cold = FR ? 'rgba(40,62,104,0.42)' : 'rgba(5,9,26,0.46)', ink = FR ? 'rgba(60,84,128,0.8)' : 'rgba(58,39,132,0.92)';   // #3A2784 — на своей заливке
+    const FR = S.frost, cold = FR ? 'rgba(40,62,104,0.42)' : 'rgba(44,112,148,0.75)', ink = FR ? 'rgba(60,84,128,0.8)' : 'rgba(58,39,132,0.92)';   // #3A2784 — на своей заливке   // v28x (план глобуса п. 2): реки на чужой суше — цветом воды (озёра, шельф), было почти чёрное rgba(5,9,26,.46)
     const wz = Math.max(0, Math.min(1, (z - 6) / 3));
     const wb = Math.min(1.2 + 0.5 * wz, 0.8 + 0.4 * Math.max(0, Math.min(1, (g.k - 1.6) / 3)));
     // Нил, дельта и Насер — до маски маркеров: дельта видна вокруг флага Каира (флаг рисуется поверх)
