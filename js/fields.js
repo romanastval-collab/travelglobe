@@ -331,9 +331,14 @@ export class Fields {
     { const m = /[?&]lt=([\d.,]+)/.exec(location.search); const v = m ? m[1].split(',').map(Number) : []; this.ltP = [v[0] || 1.0, v[1] || 1.4, v[2] ?? 0.45, v[3] ?? 0.7]; }   // v249: огни заметнее (Роман: «стали совсем незаметными»)   // v247: ?lt=степень,усиление,днём,сквозь-свои   // v246: огни городов — пока только по ?lights=1 (источник lights16 подтверждает Codex)
     this.jobs = []; this.step = 1;   // v238: очередь записи в GPU; ступень разрешения буфера (1 или 0,75), одна на сеанс
     try { const st = +sessionStorage.getItem('world-gstep'); if (st === 0.75) this.step = st; } catch { }
+    this.init();
+  }
+  // v28x (план глобуса п. 3): всё, что живёт в GPU (программы, текстуры, высоты hl6/ice6, основа), заводится здесь — и при первом заходе,
+  // и после webglcontextrestored (iOS отбирает контекст в фоне или при нехватке памяти). Файлы берутся из кэша sw/HTTP, без новой сети
+  init() {
     try {
       const dom = document.getElementById('fields');
-      const c = this.c = dom || document.createElement('canvas'); this.dom = !!dom;
+      const c = this.c = this.c || dom || document.createElement('canvas'); this.dom = !!dom;
       const gl = this.gl = c.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: false, antialias: false, alpha: true });   // v238: без preserveDrawingBuffer — буфер не копируется каждый кадр (холст никто не читает: снимки идут через кадровый буфер)
       if (!gl || !gl.getExtension('OES_standard_derivatives')) return;
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -411,8 +416,26 @@ export class Fields {
           }));
         }).catch((e) => { console.warn('fields base', e); this.ok = false; });
       }).catch(() => { this.ok = false; });
-      c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ok = false; });
+      if (!this._ctxL) {
+        this._ctxL = true;
+        // v28x (план глобуса п. 3): пока контекст потерян (lost), шар — тёмный с берегами (как при загрузке), не 2D-подмена;
+        // не вернулся за 4 с — lost снимается, globe рисует запасной 2D-стиль. restored — заново init(), блоки поднимаются как при первом заходе
+        c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ok = false; this.ready = false; this.lost = true; this.lostN = (this.lostN || 0) + 1;
+          clearTimeout(this._lostT); this._lostT = setTimeout(() => { this.lost = false; if (this.lastG) this.lastG.dirty = true; }, 4000); });
+        c.addEventListener('webglcontextrestored', () => { clearTimeout(this._lostT); this.restore(); });
+      }
     } catch (e) { console.warn('fields', e); this.ok = false; }
+  }
+  // v28x (план глобуса п. 3): после потери контекста все объекты GPU недействительны — сбрасываем их и заводим заново (init).
+  // Сжатые байты блоков (bins) и Worker остаются; блоки, что ещё раскодируются, по готовности лягут в новый атлас
+  restore() {
+    this.ok = false; this.ready = false; this.lost = false; this.restoredN = (this.restoredN || 0) + 1;
+    this.jobs = []; this.slots = [null, null, null, null]; this.slots2 = [null, null, null, null];
+    for (const m of [this.blocks, this.blocks2]) for (const [k, b] of m) if (!b.loading) m.delete(k); else b.slot = null;
+    this.at1 = this.at2 = false; this.tHL = null; this.tHs = this.tIs = this.tG = this.tPK = null; this.pkP = null; this.fb = null; this.iceOn = false;
+    this.lutKey = ''; this.lutPrev = null; this._st = null; this.baseGen = [0, 0]; this.obGen = 0; this.shown = false; this.gen++;
+    this.init();
+    for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
   }
   mk(unit, filt) {
     const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);

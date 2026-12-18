@@ -971,7 +971,7 @@ export class Globe {
       // pJ (круг 7, по образцу Codex): «Паспорт» — весь шар одним проходом шейдера по «полям» (js/fields.js); заливки, рельеф,
       // контуры и тени canvas не рисуются — одна и та же картинка в жесте и в покое
       this._FG = false;
-      if (!T && G.scheme.pass && this.decor && !G.scheme.pal && fields().ok) {
+      if (!T && G.scheme.pass && this.decor && !G.scheme.pal && (fields().ok || fields().lost)) {   // v28x (план глобуса п. 3): контекст потерян — тёмный шар, а не 2D-подмена
         this._frost = !!G.scheme.frost;
         // pK: вспышка «загорания» — в шейдере (контур и заливка инеем по маске id), как в pI: до 0,45 заливки нет, потом вспышка
         const ig0 = this.ignite, igP0 = ig0 ? Math.min(1, (performance.now() - ig0.t0) / ig0.dur) : 1;
@@ -983,7 +983,7 @@ export class Globe {
         }
         fields().setLut(this, this.styles, this.selected, this.plans || 0, this.isoOf || (() => null), igI);
         this._fAgain = false; const _tf = performance.now(); this._FG = T0('gl', () => fields().draw(ctx, this)); this._msF = performance.now() - _tf;   // v241: время полей (bench)
-        if (!this._FG && fields().ok) {   // поля ещё грузятся — тёмный шар, без векторной подмены
+        if (!this._FG && (fields().ok || fields().lost)) {   // поля ещё грузятся — тёмный шар, без векторной подмены
           ctx.fillStyle = '#0A1022'; ctx.fillRect(cx - RE, cy - RE, 2 * RE, 2 * RE);
           // v271 (Роман: «глобус отрисовывается от дома, без чёрного экрана»): заставка полей больше не ждёт — пока их нет,
           // на тёмном шаре тонкие берега из грубых контуров (lo), чтобы круг проявления не открывал пустой диск; контур кэшируется по виду
