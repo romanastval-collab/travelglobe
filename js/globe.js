@@ -871,7 +871,11 @@ export class Globe {
       // v138: nightK (0…1) — переход заставки «ночь → день» в светлой теме: звёзды и тёмный ореол (nightAtm) гаснут, светлые проявляются
       // v140: starK — звёзды гаснут, пока светлеет небо (до смены темы); null — как обычно
       const nk = this.nightK == null ? null : this.nightK, sa = (TH.night.stars === false ? nk || 0 : 1) * (this.starK == null ? 1 : this.starK);
-      if (LIT && !this.flat && !this.textured && G.scheme.pass && R < 3 * Math.max(this.w, this.h)) this.litBack(ctx, R, cx, cy);
+      // v286 (Роман 18.12: «заставка — делать с нуля»): haloK (0…1) — заставка проявляет свечение у шара вместе с ним; null — как обычно
+      const hk = this.haloK == null ? 1 : this.haloK;
+      if (hk < 1) { ctx.save(); ctx.globalAlpha = hk; }
+      if (LIT && !this.flat && !this.textured && G.scheme.pass && R < 3 * Math.max(this.w, this.h) && hk > 0) this.litBack(ctx, R, cx, cy);
+      if (hk < 1) ctx.restore();
       // звёзды
       const PSs = LIT && G.scheme.pass && !this.textured; let si = 0;
       for (const [x, y, r, a] of (this.flat || !sa ? [] : this.stars)) {   // v125: в светлой теме звёзд нет
@@ -894,7 +898,9 @@ export class Globe {
       // вариант В: ореол шара «Схемы» — цветом акцента, как «небо» над шаром паспорта (cards.js passHalo)
       const PS = !this.textured && G.scheme.pass && G.scheme.halo;
       const ATM = PS ? [[1.0, PS, 0.42], [1.02, PS, 0.24], [1.07, PS, 0.10], [1.18, PS, 0.03], [1.32, PS, 0]] : TH.night.atm;
-      if (LIT && PS && !this.flat && R < 3 * Math.max(this.w, this.h)) this.litHalo(ctx, R, cx, cy, mix(PS, '#7E8DFF', 0.4));   // pH: атмосфера сине-фиолетовая — Фиолет остаётся «моим»
+      if (hk < 1) { ctx.save(); ctx.globalAlpha = hk; }
+      if (hk <= 0) {}
+      else if (LIT && PS && !this.flat && R < 3 * Math.max(this.w, this.h)) this.litHalo(ctx, R, cx, cy, mix(PS, '#7E8DFF', 0.4));   // pH: атмосфера сине-фиолетовая — Фиолет остаётся «моим»
       else if (!this.flat && R < 3 * Math.max(this.w, this.h)) {
         for (const [st, k] of nk == null ? [[ATM, 1]] : [[TH.night.atm, 1 - nk], [this.nightAtm || TH.night.atm, nk]]) {
           if (k <= 0) continue;
@@ -903,6 +909,7 @@ export class Globe {
           ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * r1, 0, 7); ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd'); ctx.restore();
         }
       }
+      if (hk < 1) ctx.restore();
   }
 
   render() {
@@ -931,7 +938,7 @@ export class Globe {
       // pH: фон (небо, звёзды, ореол в 3 слоя) не зависит от поворота — рисуется один раз в offscreen и кладётся одним drawImage;
       // пересобирается при смене центра, радиуса, размера или темы (во время щипка — каждый кадр, как раньше)
       const ckey = [cx, cy, R, this.w, this.h, dpr, G.scheme.halo, G.scheme.pass, this.textured, this.flat, TH.night.atm, this.stars && this.stars.length].join('|');
-      const cacheOk = LIT && this.nightK == null && this.starK == null;
+      const cacheOk = LIT && this.nightK == null && this.starK == null && this.haloK == null;   // v286: + haloK заставки
       if (cacheOk) {
         const bc = this._bgc || (this._bgc = { cv: document.createElement('canvas'), key: '' });
         if (bc.key !== ckey) {
@@ -1304,6 +1311,7 @@ export class Globe {
         ctx.restore();
       }
     });
+    if (this.introCover) this.introCover(ctx, this);   // v286 (Роман 18.12: «заставка — делать с нуля»): покров заставки — над поверхностью, под дугами и пинами
     if (this.drawArcs) T0('arcs', () => this.drawArcs(ctx));   // v52: маршруты «Планов» — под пинами и каплями
     if (!(window.__bskip && window.__bskip.has('pins'))) T0('pins', () => this.drawPins(ctx));   // v243: опыт ?skip=pins
     if (this.drawOver) T0('over', () => this.drawOver(ctx));   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
