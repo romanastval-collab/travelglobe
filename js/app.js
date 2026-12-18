@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '309';
+const VERSION = '310';
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -205,10 +205,12 @@ function toastAction(msg, label, f, ms = 6000) {
 const A_OUT = 'cubic-bezier(.23, 1, .32, 1)';   // сильный ease-out навыка animate (--ease-out)
 const aReduce = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 // смена содержимого: въезд на dist px по направлению (1 — вперёд/вглубь, −1 — назад, 0 — только проявление)
-function swapIn(el, dir = 0, { dist = 12, dur = 200 } = {}) {
+function swapIn(el, dir = 0, { dist = 12, dur = 200, fade = false } = {}) {
   if (!el || document.hidden || !el.animate) return;
   const dx = aReduce() ? 0 : dist * Math.sign(dir);
-  el.animate([{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: aReduce() ? 150 : dur, easing: A_OUT });
+  // v310: fade — только прозрачность: у шторки своё положение в transform (translateY), кадры анимации с transform: 'none'
+  // на время проявления ставили её на весь экран — после «Настроек» мелькали флаги (видео Романа 18.12 15:30)
+  el.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: aReduce() ? 150 : dur, easing: A_OUT });
 }
 // готовая картинка (паспорт, «Мои 2026», карточка страны) — не «щёлкает» вместо «Готовим…», а проявляется
 function revealCard(el) {
@@ -3823,7 +3825,7 @@ function sheetMotion(depth, key) {
     const dir = Math.sign(ti(ui.tab) - ti(prev.tab));
     if (ui.tab === 'profile') { swapIn($('#profile'), dir, { dist: 16, dur: 240 }); return; }
     swapIn($('#sheet-body'), dir); swapIn($('#stats'), dir, { dist: 8 });
-    if (prev.tab === 'profile') for (const q of ['#earth', '#fields', '#globe', '#sheet', '#mapctl']) swapIn($(q), 0, { dur: 260 });
+    if (prev.tab === 'profile') for (const q of ['#earth', '#fields', '#globe', '#sheet', '#mapctl']) swapIn($(q), 0, { dur: 260, fade: true });
     return;
   }
   if (prev.key === key) return;
