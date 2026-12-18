@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '315';
+const VERSION = '316';
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -2100,7 +2100,7 @@ function syncHomes() {
   { const hp = home && homePeriods().find(p => samePlace(p.pt, home)); globe.homeIso = hp ? hp.c.iso2 : null; }
 
   // v106 (решение Романа): места рождения на глобусе нет — ни звёздочки, ни значка на маяке или капле, ни тапа «Родился здесь»;
-  // оно остаётся в «Личной информации», строкой в карточке страны и в «Рекордах»
+  // оно остаётся строкой в карточке страны (v316: в «Рекордах» его больше нет — там был только возраст)
   if (!pathState && globeTab() !== 'countries') return;
   const y = !pathState || pathState.all ? Infinity : pathState.year;
   const ends = pathState && pathState.sel ? pathRouteWant().map(w => w.b) : null;
@@ -4565,8 +4565,8 @@ function countryView(c) {
     for (const x of homesHere) { const r = homeSpan(x); head.append(h('button', { type: 'button', class: 'home-badge', onclick: () => openHomeEditor(x), 'aria-label': `${livedWord(x)} в ${cityIn(x.city) || x.city}, ${r.range}. Изменить` },
       ico('home', 15, 2.2), h('span', { class: 'hb-t' }, `${livedWord(x)} в ${cityIn(x.city) || x.city}`), h('span', { class: 'hb-d' }, r.range))); }
     if (store.bornIn(c.id)) head.append(h('button', { class: 'home-line born-line', onclick: openBornEditor },
-      h('span', { class: 'hl-ico' }, ico('star', 18)),
-      h('span', { class: 't' }, `${bornWord()} здесь` + (store.birth ? ` в ${store.birth.y}` : ''), h('span', { class: 'c' }, ' · ' + store.born.city)),
+      h('span', { class: 'hl-ico' }, ico('star', 18)),   // v316 (Роман: «дата рождения не нужна»): строка без года
+      h('span', { class: 't' }, `${bornWord()} здесь`, h('span', { class: 'c' }, ' · ' + store.born.city)),
       h('span', { class: 'go', html: svg.chev })));
   }
 
@@ -4992,7 +4992,8 @@ function addCityDated(c, p) {
 function datePick({ title = 'Когда вы здесь были?', sub, cur, pre, sg, only, dup, onSave, onDel, quick = false }) {
   // v211: месяц касанием выбирается, сохраняет — явная главная «Сохранить»; «Не помню месяц» — тихая вторичная; будущих месяцев нет;
   // выбранный год — светлой плашкой (не цветом главной кнопки)
-  const hi = nowYear(), nowM = new Date().getMonth() + 1, lo = Math.min(store.birth && store.birth.y ? store.birth.y : FIRST_YEAR, cur ? cur.y : hi, sg ? sg.t.y : hi);
+  // v316 (Роман: «дата рождения не нужна»): нижний год шкалы — FIRST_YEAR (или год уже записанной поездки), без года рождения
+  const hi = nowYear(), nowM = new Date().getMonth() + 1, lo = Math.min(FIRST_YEAR, cur ? cur.y : hi, sg ? sg.t.y : hi);
   // pre — уже выбранная дата новой поездки (окно «Новая поездка»): открыть на ней, но это не правка
   const p0 = cur || pre || null;
   let y = p0 ? p0.y : sg ? sg.t.y : hi, mo = p0 ? p0.m || null : null, m = null, done = false;
@@ -5607,7 +5608,7 @@ function pgNavFit(ent) {
 function pgSig(ent, c) {
   const cs = new Set(c.cities);
   const cj = JSON.stringify(c, ent.kind === 'country' ? function (k, v) { return (k === 'notes' || k === 'note') && cs.has(this) ? undefined : v; } : null);
-  return [ent.kind, cj, JSON.stringify([store.homes, store.data.born || null, store.birth || null, store.data.gender || null]), photos.forCountry(c.id).map(p => p.id + '/' + p.city).join(),
+  return [ent.kind, cj, JSON.stringify([store.homes, store.data.born || null, store.data.gender || null]), photos.forCountry(c.id).map(p => p.id + '/' + p.city).join(),
     ui.focusCity, tabName(), innerWidth, innerHeight, !!(globe && globe.hi)].join('#');
 }
 // v211: страница ушла — канвасы карты отпускаем сразу (WebKit держит их память до сборки мусора), ленту и большие фото — тоже;
@@ -6849,12 +6850,12 @@ function openCountryPicker(defaultStatus, onPick) {
 }
 
 // ——— v200 (Роман: «нельзя просто добавить страну — нужна связка страна и город и также указание года и месяца»).
-// «Когда»: год и месяц — два системных колеса iPhone (<select>, как даты в «Где я жил»). Год — от текущего вниз до года
-// рождения (иначе 1950); месяц — январь…декабрь и «Не помню» (null). req — месяц тоже надо выбрать (хотя бы «Не помню»).
+// «Когда»: год и месяц — два системных колеса iPhone (<select>, как даты в «Где я жил»). Год — от текущего вниз до FIRST_YEAR
+// (1950; v316: год рождения не учитывается); месяц — январь…декабрь и «Не помню» (null). req — месяц тоже надо выбрать (хотя бы «Не помню»).
 // Возвращает { el, get() → { y, m | null } | null — пока не выбрано, ok() }
 function ymInput({ value, req = true, label = 'Когда', onChange, month = true } = {}) {
   const v0 = value || {};
-  const lo = Math.min(store.birth ? store.birth.y : FIRST_YEAR, v0.y || 9999, FIRST_YEAR), hi = nowYear();
+  const lo = Math.min(FIRST_YEAR, v0.y || 9999), hi = nowYear();   // v316 (Роман: «дата рождения не нужна»)
   const sy = h('select', { class: 'dp-y', 'aria-label': `${label}: год` }), sm = h('select', { class: 'dp-m', 'aria-label': `${label}: месяц` });
   sy.append(h('option', { value: '' }, 'Год'), ...range(lo, Math.max(hi, v0.y || hi)).reverse().map(y => h('option', { value: y }, y)));
   sm.append(...(req ? [h('option', { value: '' }, 'Месяц')] : []), h('option', { value: '0' }, 'Не помню'), ...MON_FULL.map((t, i) => h('option', { value: i + 1 }, t)));
@@ -8054,10 +8055,8 @@ function myRecords() {
   const fy = [...first];
   const pickYear = (arr, y) => { const a = arr.filter(e => e[1] === y).map(e => e[0]).sort(byName); return { c: a[0], more: a.length - 1 }; };
   const moreTxt = (n) => n ? ` · ещё\u00A0${n}\u00A0${plural(n, 'страна', 'страны', 'стран')}` : '';
-  // v105: дата рождения указана — возраст: «1999, в 19 лет» (по годам: месяц поездки не известен)
-  const by = store.birth ? store.birth.y : null;
-  const ageTxt = (y) => { const a = y - by; return by == null || a < 0 ? '' : a === 0 ? ', до\u00A0года' : `, в\u00A0${a}\u00A0${plural(a, 'год', 'года', 'лет')}`; };
-  if (fy.length) { const y = Math.min(...fy.map(e => e[1])), { c, more } = pickYear(fy, y); time.push({ k: 'first', y, more, age: ageTxt(y).replace(/^, /, ''), t: 'Первая поездка', fl: c.iso2, v: c.name, vs: `${y}${ageTxt(y)}${moreTxt(more)}` }); }
+  // v316 (Роман: «дата рождения не нужна»): возраста нет — ни «в 19 лет» у первой поездки, ни строк «К 30 годам»
+  if (fy.length) { const y = Math.min(...fy.map(e => e[1])), { c, more } = pickYear(fy, y); time.push({ k: 'first', y, more, t: 'Первая поездка', fl: c.iso2, v: c.name, vs: `${y}${moreTxt(more)}` }); }
   if (nwm.size >= 2) { const y = Math.max(...nwm.values()), { c, more } = pickYear([...nwm], y); time.push({ k: 'last', y, more, t: 'Последняя новая страна', fl: c.iso2, v: c.name, vs: `${y}${moreTxt(more)}` }); }
   const byY = new Map(); for (const y of nwm.values()) byY.set(y, (byY.get(y) || 0) + 1);
   const ys = [...byY.keys()].sort((a, b) => a - b);
@@ -8066,23 +8065,13 @@ function myRecords() {
   let best = 0, bs = 0, run = 0, rs = 0, prev = null;
   for (const y of ys) { run = prev === y - 1 ? run + 1 : 1; if (run === 1) rs = y; if (run > best) { best = run; bs = rs; } prev = y; }
   if (best >= 2) time.push({ k: 'streak', n: best, y: bs, y2: bs + best - 1, t: 'Серия лет подряд', s: 'каждый год\u00A0— новая страна', v: `${best}\u00A0${plural(best, 'год', 'года', 'лет')}`, vs: `${bs}–${bs + best - 1}` });
-  // v105: «к 30 годам — 12 стран»: каждое круглое десятилетие, до которого дожили; страна считается с первого известного года —
-  // поездки, начала дома или рождения (страна рождения — с года рождения). Только при дате рождения и годах поездок
-  if (by != null && first.size) {
-    const bornC = store.born && store.born.iso2 && store.byIso.get(store.born.iso2);
-    const since = cs.map(c => { const a = [pathFirst(c), bornC && c.id === bornC.id ? by : null].filter(v => v != null); return a.length ? Math.min(...a) : null; }).filter(v => v != null);
-    const age = nowYear() - by, rows = [], ft = Math.min(...first.values());
-    let prevN = 0;
-    for (let n = 10; n <= age; n += 10) { const k = since.filter(y => y < by + n).length; if (k && k !== prevN && by + n > ft) rows.push({ k: 'age', age: n, n: k, t: `К\u00A0${n}\u00A0годам`, v: `${k}\u00A0${plural(k, 'страна', 'страны', 'стран')}`, vs: `до\u00A0${by + n}` }); prevN = k; }
-    time.push(...rows.slice(-4));
-  }
   if (time.length) groups.push(['Время', time]);
   return groups;
 }
 // ——— v166: «Рекорды» — «Табло» (выбор Романа; дизайн des163)
 // Сверху 2–3 крупные цифры-«героя», ниже — группы по смыслу: «География», «Страны и люди», «Время». Всё из myRecords()
 const NB = ' ';
-const recPick = (groups) => { const m = new Map(); for (const [, rows] of groups) for (const r of rows) { if (r.k === 'ext' || r.k === 'age') { const a = m.get(r.k) || []; a.push(r); m.set(r.k, a); } else m.set(r.k, r); } return m; };
+const recPick = (groups) => { const m = new Map(); for (const [, rows] of groups) for (const r of rows) { if (r.k === 'ext') { const a = m.get(r.k) || []; a.push(r); m.set(r.k, a); } else m.set(r.k, r); } return m; };
 const EXT_ORDER = ['Север', 'Юг', 'Запад', 'Восток'];
 const EXT_ARROW = { 'Север': '↑', 'Юг': '↓', 'Запад': '←', 'Восток': '→' };
 const recHead = () => h('div', { class: 'sub-head' }, backBtn(() => openProfPage(null)), h('h2', { class: 'tab-title' }, 'Рекорды'));
@@ -8188,14 +8177,6 @@ const dvExtTiles = (d) => h('div', { class: 'dv-sq', role: 'list' }, EXT_ORDER.m
 const flagName = (iso, name) => h('div', { class: 'fn' }, iso ? flagEl(iso, 'm') : null, h('span', { class: 'nm' }, name));
 const dvTile = (cap, main, sub) => h('div', { class: 'dv-tl', role: 'listitem' }, h('div', { class: 'c' }, cap), main, sub ? h('div', { class: 's' }, sub) : null);
 const dvTiles = (tiles) => h('div', { class: 'dv-tls', role: 'list' }, tiles);
-// «к 30 годам — 12 стран» столбиками (длина — доля от последнего)
-function dvAges(ages) {
-  const max = Math.max(...ages.map(a => a.n));
-  return h('div', { class: 'dv-ages', role: 'list', 'aria-label': 'Сколько стран к возрасту' }, ages.map(a => {
-    const f = h('i', { class: 'f' }); f.style.width = `${Math.max(6, Math.round(a.n / max * 100))}%`;
-    return h('div', { class: 'dv-age', role: 'listitem' }, h('span', { class: 'a' }, `к${NB}${a.age}`), h('span', { class: 'tr' }, f), h('span', { class: 'v' }, h('b', null, String(a.n)), `${NB}${plural(a.n, 'страна', 'страны', 'стран')}`));
-  }));
-}
 // v190: аналитика темпа — из годов первых поездок: в среднем за год (с первой поездки по сей год), за последние 5 лет, лет с новыми странами
 function dvPace(d) {
   const ys = [...d.byY.keys()]; if (ys.length < 2) return null;
@@ -8415,7 +8396,7 @@ function recordsDv() {
       meters.length ? h('div', { class: 'dv-ms', role: 'list' }, meters) : null),
     C ? [cap('Части света', `${C.vis.length} из${NB}${C.vis.length + C.rest.length}`),
       h('div', { class: 'dv-ms', role: 'list' }, C.vis.map((r, i) => dvMeter(CONTINENTS[r.k], r.n, r.of, `${r.n} из${NB}${r.of}`, i === 0)))] : null));
-  // 2. Мои годы: поездки (с повторными), график, первая и последняя поездка, возраст
+  // 2. Мои годы: поездки (с повторными), график, первая и последняя поездка (v316: возраста нет)
   if (T.years.length) {
     const y0 = T.years[0].y, newN = T.newN;
     const Y = dvTrips(T);
@@ -8423,9 +8404,8 @@ function recordsDv() {
     // v230: последняя поездка — самая поздняя в последнем году (по месяцу, без месяца — раньше), «ещё N» — другие поездки года
     const lastY = T.years[T.years.length - 1], lastC = [...lastY.nw, ...lastY.rp].sort((a, b) => (b.m || 0) - (a.m || 0) || byName(a.c, b.c)), lc = lastC[0]?.c;
     const tl = [];
-    if (f) tl.push(dvTile('Первая поездка', flagName(f.fl, f.v), [String(f.y), f.age].filter(Boolean).join(', ')));
+    if (f) tl.push(dvTile('Первая поездка', flagName(f.fl, f.v), String(f.y)));   // v316 (Роман: «дата рождения не нужна»): без возраста
     if (lc && T.years.length > 1) tl.push(dvTile('Последняя поездка', flagName(lc.iso2, lc.name), [String(lastY.y), lastC.length > 1 ? `ещё${NB}${lastC.length - 1}` : ''].filter(Boolean).join(', ')));
-    const ages = m.get('age');
     // v229: «Поездки» и «Города» — всего и разбивка «новые / снова» (цвета — как у столбиков графика ниже). Ячейки «поездки» и
     // «лет в дороге» ушли в «Итоги» наверху (без дублей); поездка — отдельный выезд (v230), как столбики; визит — поездка города
     const bk = (k, v, a, b, s) => { const fa = h('i', { class: 'nw' }), fb = h('i', { class: 'rp' }), t = a + b || 1;
@@ -8437,8 +8417,7 @@ function recordsDv() {
         bk('Поездки', `всего${NB}${T.trips}`, newN, rpT, `${newN}${NB}${newN === 1 ? 'в новую страну' : 'в новые страны'} · ${rpT}${NB}снова`),
         bk('Города', `${V.visits}${NB}${plural(V.visits, 'визит', 'визита', 'визитов')}`, V.cities, V.rp, `${V.cities}${NB}${plural(V.cities, 'новый', 'новых', 'новых')} · ${V.rp}${NB}${plural(V.rp, 'повторный', 'повторных', 'повторных')}`)),
       Y ? [cap('Страны по годам'), Y.svg, Y.rd, Y.key] : null,
-      tl.length ? h('div', { class: 'dv-gap' }, dvTiles(tl)) : null,
-      ages ? [cap('Сколько стран к возрасту'), dvAges(ages)] : null));
+      tl.length ? h('div', { class: 'dv-gap' }, dvTiles(tl)) : null));
   }
   // 3. Страны: чаще всего (повторные поездки), больше городов (кроме страны дома), большая / маленькая / населённая
   const hc = store.homeCountryId();
@@ -8557,7 +8536,7 @@ function homesContent(back = () => openProfPage(null)) {
   ];
 }
 // ——— v105: ввод даты с гибкой точностью. На iPhone <select> — системные колёса: год (обязателен), месяц (необязательно, «—»),
-// день (появляется, когда выбран месяц), переключатель «Примерно» (≈). Один компонент — «Где я жил» (с / по) и «Дата рождения».
+// день (появляется, когда выбран месяц), переключатель «Примерно» (≈). Один компонент — «Где я жил» (с / по) (v316: «Даты рождения» нет).
 // opts: { label, value: { y, m, d, a } | null, approx — показывать «Примерно», yearNone — подпись пустого года
 // («не помню»), minY, maxY, onChange }. Возвращает { el, get() → дата | null, setLabel(t) }
 function dateInput({ label, value, approx = true, yearNone = 'не помню', minY = 1930, maxY = nowYear(), onChange } = {}) {
@@ -8597,7 +8576,7 @@ function openHomeEditor(x0, isNew = false) {
   const x = { id: x0.id, city: x0.city, iso2: x0.iso2 || '', lat: x0.lat, lon: x0.lon };
   let now = homeIsNow(x0);
   const other = () => store.homes.find(o => homeIsNow(o) && o.id !== x0.id);
-  const lo = Math.min(1930, x0.from || 1930, x0.to || 1930, store.birth ? store.birth.y : 1930);
+  const lo = Math.min(1930, x0.from || 1930, x0.to || 1930);   // v316 (Роман: «дата рождения не нужна»): без года рождения
   const err = h('div', { class: 'note dp-err', role: 'alert' }); err.hidden = true;
   const bad = () => { const f = dFrom.get(), t = now ? null : dTo.get(); return !!(f && t && pdateCmp(t, f) < 0); };
   const check = () => { err.hidden = !bad(); err.textContent = err.hidden ? '' : 'Дата «по» раньше даты «с» — проверьте'; };
@@ -8650,17 +8629,7 @@ function openBornEditor() {
   if (!b) { haptic(); pick(); return; }
   actionSheet(`${bornWord()}: ${b.city}`, [['Изменить город', pick], ['Убрать', () => { store.setBorn(null); toast('Место рождения убрано. Страна осталась в «' + STATUS.visited.title + '»'); }, 'danger']]);
 }
-// дата рождения: год обязателен, месяц и день по желанию (тот же компонент, без «примерно»)
-function openBirthEditor() {
-  const b0 = store.birth;
-  const di = dateInput({ label: 'Дата рождения', value: b0, approx: false, yearNone: '—', minY: 1920 });
-  const k0 = JSON.stringify(b0 || null);
-  const m = modal({ title: 'Дата рождения', left: 'Отмена', right: 'Готово', isDirty: () => JSON.stringify(di.get()) !== k0,
-    onRight: (close) => { const p = di.get(); store.setBirth(p); close(); haptic(); if (JSON.stringify(p) !== k0) toast(p ? `Дата рождения: ${fmtPDate(p)}` : 'Дата рождения убрана'); },
-    content: [di.el,
-      h('div', { class: 'note' }, 'Год обязателен, месяц и день — по желанию. По ней в «Рекордах» появятся строки вроде «Первая поездка — в 19 лет».'),
-      b0 ? h('button', { class: 'btn secondary danger del-birth', onclick: () => { m.close(); store.setBirth(null); toast('Дата рождения убрана'); } }, 'Убрать дату') : null] });
-}
+// v316 (Роман: «дата рождения не нужна»): окна «Дата рождения» (openBirthEditor) больше нет — удалено вместе с возрастом в «Рекордах»
 // v91: вложенный экран «Данные» — «Назад» слева, заголовок по центру; сохранить копию, восстановить, удалить
 function dataContent() {
   const m = { close() { renderSheet(); } };
