@@ -79,7 +79,8 @@ float seamCov(float w,float lnM,float dpx,float dif,float mag,float S){ return m
 float iso(float v,float fw){return smoothstep(.5-fw*.7,.5+fw*.7,v);}
 // v28x (план глобуса п. 1): отмывка на зуме без «камуфляжа» — при k > 6 жёсткий clamp плавно сменяется мягким насыщением s/(1+|s|/предел),
 // а сила падает с k (1 до k 6, ≈ .54 на k 20, .43 с k 36); при k ≤ 6 — прежний clamp бит в бит. Для чужой суши и своих (vl) одинаково
-float rlf(float s,float lo,float hi){ float a=sat((log(uK)-1.792)/1.792); float q=s/(1.+1.3*a); float sf=q>0.?hi*q/(hi+q):-lo*q/(q-lo); return mix(clamp(s,-lo,hi),sf,a); }
+// v302 (разбор Команды дизайна 18.12: v290 снизил резкость рельефа на k 20–40 на 45–70 %; Роман: «качество — самый важный критерий»): ослабление отменено — прежний clamp v285
+float rlf(float s,float lo,float hi){ return clamp(s,-lo,hi); }
 // pL (ревью pK: Фиолет пересыщен, B = 255): мягкое колено — ни один канал не упирается в 1
 vec3 knee(vec3 c){ float m=max(c.r,max(c.g,c.b)); if(m<=.86) return c; float t=.86+.1*(1.-exp(-(m-.86)/.1)); return c*(t/m); }
 void main(){
