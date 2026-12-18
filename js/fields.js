@@ -346,7 +346,7 @@ export class Fields {
     this.lightsOn = !/[?&]lights=0\b/.test(location.search);   // v248: огни включены (Роман: «Ok» на v247); ?lights=0 — выключить
     { const m = /[?&]lt=([\d.,]+)/.exec(location.search); const v = m ? m[1].split(',').map(Number) : []; this.ltP = [v[0] || 1.0, v[1] || 1.4, v[2] ?? 0.45, v[3] ?? 0.7]; }   // v249: огни заметнее (Роман: «стали совсем незаметными»)   // v247: ?lt=степень,усиление,днём,сквозь-свои   // v246: огни городов — пока только по ?lights=1 (источник lights16 подтверждает Codex)
     this.jobs = []; this.step = 1;   // v238: очередь записи в GPU; ступень разрешения буфера (1 или 0,75), одна на сеанс
-    try { const st = +sessionStorage.getItem('world-gstep'); if (st === 0.75) this.step = st; } catch { }
+    try { const st = +sessionStorage.getItem('world-gstep'); if (st > 0.4 && st < 1) this.step = st; } catch { }
     this.init();
   }
   // v28x (план глобуса п. 3): всё, что живёт в GPU (программы, текстуры, высоты hl6/ice6, основа), заводится здесь — и при первом заходе,
@@ -813,7 +813,7 @@ export class Fields {
     const x1 = Math.min(g.w, Math.ceil(MR ? MR[2] : g.cx + RE)), y1 = Math.min(g.h, Math.ceil(MR ? MR[3] : g.cy + RE));
     const main = this.isMain(g);
     if (x1 - x0 < 2 || y1 - y0 < 2) { if (main) this.clearDom(); return true; }
-    const gl = this.gl, c = this.c, s = Math.min(2, g.dpr || 1, 2900 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса
+    const gl = this.gl, c = this.c, s = Math.min(3, g.dpr || 1, 3000 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса; v303: до ×3 (iPhone @3 — родная плотность экрана, раньше ×2 растягивалось → «мыло»)
     const uDw = Math.max(0, Math.min(1, (g.k - 1.42) / 1.12)), uDw2 = Math.max(0, Math.min(1, (g.k - 16) / 4)), uBv = Math.max(0, Math.min(1, 3 - g.k));
     const uBe = Math.max(0, Math.min(1, (g.k - 1.7) / 0.3));   // pM (ревью pL: скорость шара): фаски на шаре k < 1,7 нет, к k 2 проявляется
     // маска «своё»: куски, нужные кадру, допекаются рамками изменившихся стран. pM: бюджет текселей на кадр — устаревший кусок

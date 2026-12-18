@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '302';
+const VERSION = '303';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -262,7 +262,7 @@ async function boot() {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
 
   { const c0 = introHub() || NO_HUB;
-    globe = new Globe($('#globe'), { lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) });
+    globe = new Globe($('#globe'), { maxDpr: 3, lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) });
     globe.mapMode = viewPref() === 'map'; }   // v28x (Роман 18.12: «Слои — Глобус или Карта»): вид — из localStorage world-view
   globe.lo = prepareRings(lo);
   applyPass();
@@ -891,7 +891,7 @@ function recreateEarth() {
   try { earth = new Earth(cv); } catch { earth = null; }
   if (!earth || !earth.ok) { earth = null; globe.dirty = true; return; }
   earth.onchange = onEarthChange;
-  earth.resize(innerWidth, appH(), globe.dpr);
+  earth.resize(innerWidth, appH(), Math.min(2, globe.dpr));
   if (maskCanvas) earth.setMask(maskCanvas);
   setMapMode(mode, false);
 }
@@ -2198,14 +2198,21 @@ let limGlide = false, pinchLive = () => false;
 // Первые 60 кадров движения (заставка, жест, инерция, полёт), когда поля готовы и в кадре не писались полосы текстур:
 // среднее больше 20 мс → ступень 0,75 (буфер шейдера меньше; холст подписей и пинов тот же, картинка и стиль те же).
 // Ступень не меняется по жесту или паузе — картинка зависит только от k, мерцанию взяться неоткуда
+// v303 (разбор Команды дизайна 18.12, «мыло» на iPhone): буфер шара теперь до ×3, поэтому замер ступенчатый — после каждой
+// ступени ещё 60 кадров движения; медленно → следующая ступень (×3 → ×2,5 → ×2 → ×1,5). Быстрый телефон остаётся на родных ×3
+const GSTEPS = [1, 0.83, 0.67, 0.5];
 function stepProbe(t, moving) {
   if (stepProbe.done) return;
   const F = window._fields; if (!F || !F.ready) return;
-  if (F.step !== 1) { stepProbe.done = true; return; }
+  const i = GSTEPS.indexOf(F.step);
+  if (i < 0 || i === GSTEPS.length - 1) { stepProbe.done = true; return; }
   const dt = stepProbe.last ? t - stepProbe.last : 0; stepProbe.last = t;
   if (!moving || !dt || dt > 100 || F.pumped || F.jobs.length) return;
   stepProbe.n = (stepProbe.n || 0) + 1; stepProbe.sum = (stepProbe.sum || 0) + dt;
-  if (stepProbe.n >= 60) { stepProbe.done = true; stepProbe.avg = stepProbe.sum / stepProbe.n; if (stepProbe.avg > 20) F.setStep(0.75); }
+  if (stepProbe.n >= 60) {
+    stepProbe.avg = stepProbe.sum / stepProbe.n; stepProbe.n = stepProbe.sum = 0;
+    if (stepProbe.avg > 20) F.setStep(GSTEPS[i + 1]); else stepProbe.done = true;
+  }
 }
 window._stepProbe = stepProbe;
 let cvTap = null;
@@ -3446,7 +3453,7 @@ function applyGlobeLayout() {
   globe.resize(innerWidth, appH(), gOff && !introLayout ? gOff.cx : l.cx, gOff && !introLayout ? gOff.cy : l.cy, l.baseR);   // v219: шар под страницей страны — в кадре её карты
   // v28x: карта держится «в рамках» просвета от верха экрана до шторки (или шторки «Вида»)
   globe.mapBand = [0, introLayout ? (globe.mapMode && introLayout.mapB > 0 ? introLayout.mapB : appH()) : lookUI.h ? appH() - lookUI.h : appH() - Math.max(sheet.barZone || 0, Math.min(sheet.y, sheet.snaps.mid || sheet.y))];
-  if (earth) earth.resize(innerWidth, appH(), globe.dpr);
+  if (earth) earth.resize(innerWidth, appH(), Math.min(2, globe.dpr));
 }
 function syncCcMid() {
   const ccMid = !!ui.selected && !ui.cityView && sheet.snap !== 'peek' && !introRunning;
@@ -7330,7 +7337,7 @@ async function earthSnapshot() {
       } catch { return null; }
       finally { earth.mode = prevMode; earth.light = prevLight; earth.baked = prevBaked; earth.lastKey = null;
         if (prevMode === 'scheme' || prevBaked) earth.release('day');
-        earth.resize(innerWidth, appH(), globe.dpr); globe.dirty = true; }
+        earth.resize(innerWidth, appH(), Math.min(2, globe.dpr)); globe.dirty = true; }
     };
   } catch { return null; }
 }
