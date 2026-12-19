@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '334';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
+const VERSION = '335';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
 // v328 (Роман: «Реки и границы в щипке — без отставания»): подробные границы 1:10m собираются по шагам до конца (было: заново каждый кадр — не появлялись, шар перерисовывался без остановки на k ≥ 5,5), за рамкой сборки — borders-hi целиком, смена — за 200 мс (geo10.drawBorders)
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
@@ -434,7 +434,7 @@ function introPlan(home, tA, tB) {
   const n = items.length, W = Math.min(55 * Math.max(0, n - 1), (tB - tA) * 0.45);
   return items.map((o, i) => {
     const st = tA + (n > 1 ? i * W / (n - 1) : 0), dur = Math.max(300, (tB - st) * (0.62 + 0.38 * Math.min(1, o.d / 1.6)));
-    if (o.r) { o.r.it0 = st; o.r.idur = dur; }
+    if (o.r) { o.r.it0 = st; o.r.idur = dur; o.r.ef = null; o.r.orb = false; }   // v335: ход и вид Orbit не переносятся в «От дома»
     // v187: пин начинает расти, когда дуга визуально у цели (90 % её часов — 96 % пути при торможении 1,4, см. drawPathRoutes): пин проявляется навстречу дуге
     return { lon: o.lon, lat: o.lat, t: st + dur * 0.9, country: o.country };
   });
@@ -452,7 +452,7 @@ const obSm = (a, b, x) => { const k = seg01(x, a, b); return k * k * (3 - 2 * k)
 function orbitPlan(home) {
   const bear = (p) => { const f1 = home.lat * Math.PI / 180, f2 = p.lat * Math.PI / 180, dl = (p.lon - home.lon) * Math.PI / 180;
     return Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)); };
-  let items = [...pathRoutes.map.values()].filter(r => r.end && !r.move).map(r => ({ lon: r.end.lon, lat: r.end.lat, country: r.cid }));
+  let items = [...pathRoutes.map.values()].filter(r => r.end && !r.move).map(r => ({ r, lon: r.end.lon, lat: r.end.lat, country: r.cid }));
   const arcs = items.length > 0;   // маршруты выключены или нет дома — дуг нет, пины загораются по тем же часам
   if (!arcs && globe.dropMode) items = globe.pins.filter(p => !p.atHome && (p.capDrop || p.key) && p.lat != null).map(p => ({ lon: p.lon, lat: p.lat, country: p.country }));
   const A = toVec(home.lon, home.lat);
@@ -460,6 +460,11 @@ function orbitPlan(home) {
   items.sort((x, y) => x.br - y.br);
   items.forEach((o, i) => {
     o.st = 1340 + i * 40; o.dur = Math.max(235, (1820 - o.st) * (0.62 + 0.38 * Math.min(1, o.d / 1.6)));
+    // v335 (Роман 19.12: «дуги ну ужасно летят — должны изящно и плавно долетать и ровно как в „Шёлке“ в статике»): летят сами
+    // дуги «Шёлка» (drawPathRoutes, часы pathRoutes.intro) — та же линия, градиент и толщина, что останутся на главном экране;
+    // ход — «мягкий старт и мягкая посадка» (smootherstep 6p⁵ − 15p⁴ + 10p³): без рывка на вылете и без «доползания» в конце
+    if (o.r) { const st = o.st, dur = o.dur; o.r.it0 = st; o.r.idur = dur; o.r.orb = true;
+      o.r.ef = (T) => { const p = seg01(T, st, st + dur); return p * p * p * (p * (p * 6 - 15) + 10); }; }
     if (!arcs) return;
     const B = toVec(o.lon, o.lat), c = A[0] * B[0] + A[1] * B[1] + A[2] * B[2];
     let u = [B[0] - c * A[0], B[1] - c * A[1], B[2] - c * A[2]], n = Math.hypot(u[0], u[1], u[2]);
@@ -471,7 +476,7 @@ function orbitPlan(home) {
       P[j * 4 + 3] = 1 + 0.105 * o.d * Math.sin(p * Math.PI);
     }
   });
-  const trav = (p) => 1 - Math.pow(1 - p, 1.4);
+  const trav = (p) => p * p * p * (p * (p * 6 - 15) + 10);   // v335: тот же ход, что у дуг (o.r.ef)
   const total = items.reduce((s, o) => s + o.d, 0), last = items.reduce((m, o) => Math.max(m, o.st + o.dur), 1340);
   const rate = last > 1340 ? (last - 1340) / OB.SPAN : 1;
   const at = (x) => OB.LAUNCH + (x - 1340) / rate;
@@ -482,34 +487,8 @@ function orbitPlan(home) {
     half = at(hi);
   }
   const pdur = items.length ? items.reduce((s, o) => s + 0.09 * o.dur + 62, 0) / items.length : 100;
-  return { items, arcs, trav, half: Math.min(OB.FIN - 120, half == null ? 2500 : half), clock: (t) => 1340 + (t - OB.LAUNCH) * rate, pdur,
+  return { items, arcs, trav, rate, half: Math.min(OB.FIN - 120, half == null ? 2500 : half), clock: (t) => 1340 + (t - OB.LAUNCH) * rate, pdur,
     lands: items.map(o => ({ lon: o.lon, lat: o.lat, t: o.st + 0.91 * o.dur, country: o.country })) };
-}
-// дуги Orbit — штрих демо: #E2D6FFED 1,35 px, тень #9270FF 5 px, белый кончик r 2 гаснет с 83 % пути; за шаром не видны.
-// Вид — из матрицы глобуса (c0, s0, cp, sp) без выделения памяти в кадре. a — непрозрачность (в конце заставки уступает «Шёлку»)
-function drawOrbitArcs(ctx, O) {
-  const P0 = O.plan; if (!P0.arcs || O.k >= 0.996) return;
-  globe.frame();
-  const R = globe.R, cx = globe.cx, cy = globe.cy, c0 = globe.c0, s0 = globe.s0, cp = globe.cp, sp = globe.sp, T = O.clock, a = 1 - O.k;
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const o of P0.items) {
-    const p = seg01(T, o.st, o.st + o.dur); if (p <= 0) continue;
-    const lim = 100 * P0.trav(p), n = Math.ceil(lim), P = o.pts;
-    let pen = false, lx = 0, ly = 0;
-    ctx.beginPath();
-    for (let j = 0; j <= n; j++) {
-      const u = Math.min(j, lim), l = Math.floor(u), q = u - l, i0 = l * 4, i1 = Math.min(100, l + 1) * 4;
-      const X = P[i0] + (P[i1] - P[i0]) * q, Y = P[i0 + 1] + (P[i1 + 1] - P[i0 + 1]) * q, Z = P[i0 + 2] + (P[i1 + 2] - P[i0 + 2]) * q, r = P[i0 + 3] + (P[i1 + 3] - P[i0 + 3]) * q;
-      const W = X * c0 + Y * s0, vx = Y * c0 - X * s0, vy = cp * Z - sp * W, vz = sp * Z + cp * W;
-      if (vz < 0 && r * r * (1 - vz * vz) < 1) { pen = false; continue; }   // за шаром
-      lx = cx + R * vx * r; ly = cy - R * vy * r;
-      if (pen) ctx.lineTo(lx, ly); else ctx.moveTo(lx, ly);
-      pen = true;
-    }
-    ctx.globalAlpha = a; ctx.strokeStyle = '#E2D6FFED'; ctx.lineWidth = 1.35; ctx.shadowColor = '#9270FF'; ctx.shadowBlur = 5; ctx.stroke(); ctx.shadowBlur = 0;
-    if (pen && p < 1) { ctx.globalAlpha = a * (1 - obSm(0.83, 1, p)); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(lx, ly, 2, 0, 7); ctx.fill(); }
-  }
-  ctx.restore();
 }
 function strokePts(ctx, pts) {
   ctx.beginPath(); let pen = false, lx = 0;
@@ -794,7 +773,8 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
   let a = 0;
   const cover = (ctx, g) => { if (a >= 1 || g.mapMode) return;
     ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R + 1.5, 0, 7); ctx.fill(); ctx.restore(); };
-  pathRoutes.orbit = { plan, clock: plan.clock(0), k: 0 };
+  pathRoutes.orbit = { plan, clock: plan.clock(0), k: 1 };   // v335: штрих демо не рисуется (k = 1) — летит «Шёлк»
+  if (plan.arcs) pathRoutes.intro = { live: true, t: plan.clock(0), sp: plan.rate, last: Math.max(...plan.items.map(o => o.st + o.dur)) };
   // дом — 1240…1340 часов дуг (≈ 1975–2140 мс), города — с 91 % своего полёта
   globe.pinIntro = { t: plan.clock(0), lands: [...plan.lands, { lon: home.lon, lat: home.lat, t: 1240, hub: true }], dur: plan.pdur, R: L.baseR };
   introLayout = { cx: cx0, cy: cy0, baseR: R0 }; applyGlobeLayout();
@@ -828,7 +808,8 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
       if (na !== a) { a = na; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
       globe.haloK = a * obSm(650, 1240, t);
       globe.starK = 0.08 + 0.92 * obSm(0, 1050, Math.min(2000, t * 2 / 3));
-      const O = pathRoutes.orbit; O.clock = plan.clock(t); O.k = obSm(OB.FIN, OB.END, t);   // в конце дуги демо уступают «Шёлку» — дугам главного экрана
+      const O = pathRoutes.orbit; O.clock = plan.clock(t);
+      if (pathRoutes.intro && pathRoutes.intro.live) pathRoutes.intro.t = O.clock;   // v335: часы дуг «Шёлка»
       if (globe.pinIntro) globe.pinIntro.t = O.clock;
       applyGlobeLayout(); globe.frame(); globe.dirty = true;
       day.at(t, false);
@@ -847,6 +828,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
   if (isOver()) return true;
   if (earth) earth.hold(false);
   globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear();
+  if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
   day.done();
   sp.classList.add('hide');
   if (!shown) { statsShown = true; renderStats(); }
@@ -2044,15 +2026,11 @@ function drawPathRoutes(ctx) {
   // d177: часы заставки для дуг (PR.intro): live — t ставит runIntro; после заставки идут дальше, пока не догорят «горячие» концы
   const IP = PR.intro, T = IP ? (IP.live ? IP.t : IP.t + (now - IP.tEnd) * IP.sp) : null;
   if (IP && !IP.live && T > IP.last + ROUTE_HOT) PR.intro = null;
-  // v334: заставка Orbit — свои дуги (drawOrbitArcs); «Шёлк» под ними проявляется в её конце (PR.orbit.k 0 → 1)
-  const OK = PR.orbit ? PR.orbit.k : 1;
-  if (PR.orbit) drawOrbitArcs(ctx, PR.orbit);
-  if (OK <= 0.004) return;
   // pD: на шаре «Паспорт» дуги гаснут при приближении (k 2,2 → 7: 100 % → 10 %) — вблизи не перечёркивают карту
   // pE (ревью): k 1,6 → 3 — до 40 %, к k 10 — до нуля (вблизи дуги не перечёркивают карту вовсе)
   const kk = globe.k, zA = passMode() ? (kk <= 1.4 ? 1 : Math.max(0, 1 - (kk - 1.4) / 1.8) ** 1.5) : 1;   // pG (п.7): гаснут при приближении — к k 3,2 нет   // pF: к k 3 — 25 %
   if (zA <= 0.01) return;
-  let list = [...PR.map.values()], fadeA = zA * OK;
+  let list = [...PR.map.values()], fadeA = zA;
   if (!list.length && PR.fade) {
     fadeA = zA * (1 - (now - PR.fade.t0) / ROUTE_FADE);
     if (fadeA <= 0) { PR.fade = null; return; }
@@ -2083,7 +2061,7 @@ function drawPathRoutes(ctx) {
     strokeRoute(ctx, xy, fa, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot, paint: r.grad, ends: r.ends });
     if (iv) {
       // заставка: передний край чуть светлее цвета маршрутов (без белого и без точки) — дуга «летит», а не зажигает огонёк
-      if (g < 1) { const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.75) - 1));
+      if (g < 1 && !r.orb) { const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.75) - 1));
         ctx.globalAlpha = fadeA * 0.9; ctx.lineWidth = TH.silk.w + 0.5; ctx.strokeStyle = mixHex(TH.silk.route, '#FFFFFF', 0.3); strokePts(ctx, tail); }
     } else if (g < 1) {
       const front = xy.map(p => [p[0], p[1], !p[2]]), tail = front.slice(Math.max(0, Math.floor(front.length * 0.8) - 1));
