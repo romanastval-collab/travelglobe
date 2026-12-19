@@ -6,7 +6,7 @@
 # un: true — признак для «Столиц» должен браться из каталога), Катар — транзит, в «Хочу» — Бразилия и три территории (Гонконг, Макао,
 # Пуэрто-Рико). Ждём: 12 стран; 5% мира из 250 (без Гренландии было бы 4%, из 197 по v320–v322 — 6%); «Планы» +1% (территории
 # в «Хочу» прибавляют; без них было бы +0); «Столицы» 4 из 197 (Нуук — не в счёте, Куско — не столица).
-# Экраны: шапка «Стран», шапка «Планов», «Рекорды» (шапка, подпись для диктора, кольцо «Мир», «Столицы»), картинка паспорта,
+# Экраны: шапка «Стран», шапка «Планов», «Рекорды» (шапка, кольцо «Мир», «Столицы»), картинка паспорта,
 # «Итоги года» (там «% мира» нет). Дата в браузере — 14.12.2026, ждём готовности экрана.
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_world_denom.py  — или весь набор: sh tests/run.sh
 import asyncio, json, math, os, re, sys
@@ -76,7 +76,7 @@ async def tab(pg, i):
     await pg.evaluate(f"document.querySelectorAll('#tiles .tile')[{i}].click()")
 async def shot(pg, name):
     if OUT: await pg.screenshot(path=os.path.join(OUT, name))
-TXT = "document.body.innerText + ' ' + [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' ')"
+TXT = "document.body.innerText"   # v325 (Роман: «вырежем войсовер»): подписей для диктора (aria-label) больше нет — только видимый текст
 
 async def main():
     # данные: признак un каталога (нужен только «Столицам») — ровно 197 стран и совпадает с независимым списком; всего записей — 250
@@ -141,14 +141,12 @@ async def main():
         r = await pg.evaluate("""(() => { const q = (s, r = document) => r.querySelector(s), T = e => e ? e.textContent.replace(/\\u00A0/g, ' ').trim() : null, top = q('#profile .dv-top');
           const bar = q('.dv-hd-bar', top).getBoundingClientRect(), fill = q('.dv-hd-bar i', top).getBoundingClientRect();
           const caps = [...document.querySelectorAll('#profile .dv-m')].find(m => T(q('.k', m)) === 'Столицы');
-          return { sub: T(q('.dv-hd-sub', top)), lab: top.getAttribute('aria-label').replace(/\\u00A0/g, ' '), ring: q('#profile .dv-ring')?.getAttribute('aria-label'),
+          return { sub: T(q('.dv-hd-sub', top)), ringU: T(q('#profile .dv-ring .in .u')),
             ringN: T(q('#profile .dv-ring .in .n')), cap: T(q('#profile .dv-world .dv-cap')), caps: caps ? T(q('.v', caps)) : null, barW: bar.width, fillW: fill.width }; })()""")
         # v323: одна формулировка «из 250 — это N% мира», без «W из …» (крупное число и числитель совпадают)
         want_sub = f'из {OF} — это {PCT}% мира'
         chk(f'«Рекорды»: «{want_sub}» под «{N} стран»', r['sub'] == want_sub, r)
-        want_lab = f'Итоги: {N} {pl(N, "страна", "страны", "стран")} из {OF}, {PCT}% мира'
-        chk(f'«Рекорды», диктор: «{want_lab}»', r['lab'] == want_lab, r['lab'])
-        chk(f'«Рекорды», кольцо «Мир»: «{PCT}%», подпись «{N} из {OF} стран», диктор «{PCT}% мира»', r['ringN'] == f'{PCT}%' and r['cap'] == f'{N} из {OF} стран' and r['ring'] == f'{PCT}% мира', r)
+        chk(f'«Рекорды», кольцо «Мир»: «{PCT}%» и «мира» внутри, подпись «{N} из {OF} стран»', r['ringN'] == f'{PCT}%' and r['ringU'] == 'мира' and r['cap'] == f'{N} из {OF} стран', r)
         chk(f'«Рекорды»: «Столицы {len(CAPS)} из {CAP_OF}» ({", ".join(CAPS)}; Нуук, Куско и Доха — нет)', r['caps'] == f'{len(CAPS)} из {CAP_OF}', r['caps'])
         exp_w = r['barW'] * max(1.5, min(100, PCT)) / 100
         chk(f'«Рекорды»: полоса доли мира {r["fillW"]:.1f} px ≈ {PCT}% от {r["barW"]:.0f}', r['barW'] > 100 and abs(r['fillW'] - exp_w) < max(3, r['barW'] * 0.012), (r, exp_w))
@@ -184,7 +182,8 @@ async def main():
         bad197 = re.findall(r'.{0,20}(?:из\s*197\s*(?:—|стран|,)|\d+,\s*\d+\s*из\s*197).{0,20}', allt)
         chk('ни на одном экране «% мира» не считается из 197 («из 197 — это», «из 197 стран»)', not bad197, bad197[:3])
         n197 = len(re.findall(r'из\s*197', allt)); n250 = len(re.findall(r'из\s*250', allt))
-        chk(f'«из 197» — только у «Столиц» ({n197} раз), «из 250» — в «Рекордах» ({n250} раз)', n197 == len(re.findall(rf'{len(CAPS)}\s*из\s*197', allt)) and n250 >= 3, (n197, n250))
+        # v325: подписи для диктора («Итоги: … из 250») больше нет — на экране «из 250» дважды: шапка «Рекордов» и подпись кольца «Мир»
+        chk(f'«из 197» — только у «Столиц» ({n197} раз), «из 250» — в «Рекордах» ({n250} раз)', n197 == len(re.findall(rf'{len(CAPS)}\s*из\s*197', allt)) and n250 >= 2, (n197, n250))
         chk('ошибок в консоли нет', not errs, errs[:3])
         await b.close()
     ok = all(RES); print(('OK' if ok else 'FAIL') + f' ui_world_denom: {sum(RES)}/{len(RES)}'); sys.exit(0 if ok else 1)

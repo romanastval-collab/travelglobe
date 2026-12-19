@@ -295,7 +295,7 @@ export function hydrate(root) { qa(root, '[data-st]').forEach(e => { e.style.css
 let UID = 0;
 export function iconSVG(key, cls = '', vid = '') {
   const V = vid && VAR[vid], v = V && V.f ? V : ICONS[key], u = 'tb' + (++UID);
-  return `<svg class="ico ${cls}" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" data-k="${key}" data-v="${V ? vid : ''}" aria-hidden="true">` +
+  return `<svg class="ico ${cls}" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" data-k="${key}" data-v="${V ? vid : ''}">` +
     `<g class="fd" ${O}>${v.f(u + 'f')}</g></svg>`;
 }
 
@@ -361,7 +361,7 @@ export function mountTabbar(el, opts) {
   el.style.setProperty('--tb-n', N);
   const st = { sel: opts.sel || 0, photo: opts.photo || '', vars: Object.assign({}, DEF_VARS, opts.vars || {}) };
   el.classList.add('tbx');
-  el.innerHTML = `<div class="cap"></div><div class="lens"><i class="dk"></i><i class="gl"></i></div><div class="tbr base" aria-hidden="true"></div><div class="tbr acc" aria-hidden="true"></div><div class="hits"></div>`;
+  el.innerHTML = `<div class="cap"></div><div class="lens"><i class="dk"></i><i class="gl"></i></div><div class="tbr base"></div><div class="tbr acc"></div><div class="hits"></div>`;
   const cap = el.querySelector('.cap'), lensEl = el.querySelector('.lens'), dk = lensEl.querySelector('.dk'), gl = lensEl.querySelector('.gl');
   const rowB = el.querySelector('.tbr.base'), rowA = el.querySelector('.tbr.acc'), hits = el.querySelector('.hits');
   let G = { W: 0, pad: 10, slot: 0, pw: 0 };
@@ -373,7 +373,7 @@ export function mountTabbar(el, opts) {
   function icHTML(i, layer) {
     const k = tabs[i][0], sel = i === st.sel;   // невыбранное фото — без кольца (как у Telegram); кольцо только в слое акцента
     if (isPhoto(i)) return `<span class="ph" data-st="transform:scale(${sel ? .8 : 1})"><img src="${st.photo}" alt=""></span>` +
-      (st.vars.photo && VAR[st.vars.photo] && VAR[st.vars.photo].pf ? `<svg class="phx" viewBox="0 0 28 28" aria-hidden="true">${VAR[st.vars.photo].pf()}</svg>` : '') +
+      (st.vars.photo && VAR[st.vars.photo] && VAR[st.vars.photo].pf ? `<svg class="phx" viewBox="0 0 28 28">${VAR[st.vars.photo].pf()}</svg>` : '') +
       (layer === 'A' ? `<svg class="ring" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.5" pathLength="1" fill="none" stroke="currentColor" stroke-width="2" data-st="stroke-dasharray:1;stroke-dashoffset:${sel ? 0 : 1};transform:rotate(-90deg);transform-origin:14px 14px"/></svg>` : '');
     return iconSVG(k, '', st.vars[k]);
   }
@@ -385,7 +385,6 @@ export function mountTabbar(el, opts) {
   const kid = (row, i) => row.children[S(i)];
   tabs.forEach(([k, t], i) => {
     const b = document.createElement('button'); b.className = 'tile'; b.dataset.k = k; b.dataset.i = i; b.type = 'button';
-    b.setAttribute('aria-label', t); if (i === st.sel) b.setAttribute('aria-current', 'page');
     b.addEventListener('click', () => opts.onTap ? opts.onTap(k, i) : api.select(i));
     hits.append(b);
   });
@@ -394,8 +393,6 @@ export function mountTabbar(el, opts) {
   let actBtn = null, actIsOpen = false;
   if (A) {
     actBtn = document.createElement('button'); actBtn.className = 'tb-act'; actBtn.type = 'button'; actBtn.dataset.k = A.key;
-    actBtn.setAttribute('aria-label', A.aria || A.label);
-    actBtn.setAttribute('aria-expanded', 'false');
     actBtn.addEventListener('click', () => { if (A.onTap) A.onTap(); else api.actOpen(!actIsOpen); });
     hits.insertBefore(actBtn, hits.children[A.at] || null);
   }
@@ -429,8 +426,8 @@ export function mountTabbar(el, opts) {
     L.active = { from: L.cx, to: toCx, t0: now(), tab, tland, g0 };
     kick(); return { tland, tarr };
   }
-  // «+» закрывается вместе с выбором вкладки: aria и остановка движения значка (картинка — в исходный вид)
-  function actReset() { if (!actIsOpen) return false; actIsOpen = false; if (actBtn) actBtn.setAttribute('aria-expanded', 'false'); actIcs().forEach(s => stopOwner(s)); return true; }
+  // «+» закрывается вместе с выбором вкладки: остановка движения значка (картинка — в исходный вид)
+  function actReset() { if (!actIsOpen) return false; actIsOpen = false; actIcs().forEach(s => stopOwner(s)); return true; }
   const self = {
     lensFrame(t) {
       if (!G.W) return false;
@@ -488,7 +485,7 @@ export function mountTabbar(el, opts) {
     select(i, opt = {}) {
       const prev = st.sel; geom();
       const wasAct = actReset();   // v209: линза была на «+» — летит оттуда прямо на вкладку i
-      if (i !== prev) { st.sel = i; [...hits.querySelectorAll('.tile')].forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+      if (i !== prev) st.sel = i;
       if (opt.instant) {
         L.active = null; L.press = null;
         icsOf(prev).concat(icsOf(i)).forEach(s => stopOwner(s));
@@ -521,7 +518,7 @@ export function mountTabbar(el, opts) {
         opt.instant — сразу, без движения. Повторный вызов с тем же состоянием ничего не делает. */
     actOpen(on, opt = {}) {
       if (!actBtn) return; on = !!on; if (on === actIsOpen && !opt.instant) return;
-      geom(); actIsOpen = on; actBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      geom(); actIsOpen = on;
       const to = on ? actCx() : plateCx(st.sel);
       if (!on) actIcs().forEach(s => stopOwner(s));
       if (opt.instant || RM.matches || !G.W) {

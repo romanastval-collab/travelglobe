@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '324';   // v324 (Роман: «родился здесь … в плитке как жил»): «Родился здесь» в карточке страны — бейдж как «Жил», над ним
+const VERSION = '325';   // v325 (Роман 19.12: «давай вообще отключим и вырежем войсовер он нам не нужен вообще»): без aria-*, role, живых областей и скрытых текстов для диктора; вид прежний
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -55,8 +55,8 @@ const icon = (name) => h('span', { html: svg[name], style: 'display:inline-flex'
 const ico = (name, size = 18, w) => h('span', { style: 'display:inline-flex', html: lineSvg(name, size, w) });
 // v104: «назад» на вложенных экранах (Профиль: «Данные», «Где я жил», «Рекорды»; экран города) — одна стрелка-шеврон
 // в левом верхнем углу, без подложки и без слова: значок 30 px, зона касания 44×44, цвет заголовков (песок)
-// v206: hidden — стрелки не видно; кнопка остаётся для VoiceOver и жеста «назад» (edgeBack). Страна и город — страницы (v210)
-const backBtn = (onclick, hidden) => { edgeBack.init(); return h('button', { class: 'backlink' + (hidden ? ' sr-only' : ''), onclick, 'aria-label': 'Назад' }, ico('back', 30, 2.2)); };
+// v325 (Роман 19.12: «вырежем войсовер»): без скрытой кнопки для диктора (параметр hidden не использовался). Страна и город — страницы (v210)
+const backBtn = (onclick) => { edgeBack.init(); return h('button', { class: 'backlink', onclick }, ico('back', 30, 2.2)); };
 // v105 (просьба Романа): «смахнуть назад», как в iOS — на каждом экране со стрелкой «назад» (общий компонент backBtn).
 // Свайп вправо от левого края (старт в первых 24 px): экран едет за пальцем и темнеет; отпустили дальше 35 % ширины или быстрым
 // фликом — возврат (тот же клик по стрелке), иначе экран пружиной откатывается. Жест берётся, только если палец пошёл скорее вбок,
@@ -151,7 +151,7 @@ function flagEl(iso, size = 'm') {
   const k = iso && String(iso).toUpperCase();
   if (!k || !store.byIso.has(k)) return h('span', { class: 'fl' }, flag(iso));
   const img = h('img', { src: flagUrl(k, '4x3'), alt: '', decoding: 'async', draggable: 'false', width: 64, height: 48 });
-  const el = h('span', { class: `flg flg-${size}`, 'aria-hidden': 'true' }, img);
+  const el = h('span', { class: `flg flg-${size}` }, img);
   img.addEventListener('error', () => el.replaceWith(h('span', { class: 'fl' }, flag(iso))), { once: true });
   return el;
 }
@@ -190,7 +190,7 @@ function toast(msg, ms = 2200, cls = '') {
   msg = ty(msg);
   t.className = cls;
   // ошибка — со значком, чтобы не путать с «успехом»
-  if (cls === 'error') t.replaceChildren(h('span', { class: 'ti', 'aria-hidden': 'true', html: '<svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 5.8v5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.1" r="1.2" fill="currentColor"/></svg>' }), h('span', null, msg));
+  if (cls === 'error') t.replaceChildren(h('span', { class: 'ti', html: '<svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 5.8v5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.1" r="1.2" fill="currentColor"/></svg>' }), h('span', null, msg));
   else t.replaceChildren(msg);
   t.classList.add('show');
   clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('show'), ms);
@@ -334,9 +334,8 @@ async function boot() {
   $('#btn-add').onclick = addAction;
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
-  $('#btn-map').setAttribute('aria-label', 'Вид: глобус или карта');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
-  if (!MAP_VIEW_ON_()) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); try { localStorage.removeItem('world-view'); } catch { } }   // v297
+  if (!MAP_VIEW_ON_()) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; try { localStorage.removeItem('world-view'); } catch { } }   // v297
   // v272 (Роман 17.12): один глобус «Паспорт» — «Слои» были спрятаны. v28x (Роман 18.12: «нужно вернуть кнопку слои — добавить туда
   // выбор карта или глобус»): «Слои» снова видны и открывают шторку «Вид» — две карточки «Глобус» / «Карта» (lookContent)
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
@@ -642,7 +641,7 @@ function introDay(wm) {
   // «World» переходит из белого в тёмный (body.intro-sky .wm svg.day) всем словом в один кадр, когда небо за словом (≈ 17 % высоты,
   // середина ступеней 0 и 1) светлеет до яркости 0,2 — там обе краски ≈ 3,8 : 1 (совет intro2: по буквам выглядело как сбой)
   const paint = (us) => {
-    if (!sky) { sky = h('div', { class: 'intro-night', 'aria-hidden': 'true' }); document.body.prepend(sky); document.body.classList.add('intro-sky'); }
+    if (!sky) { sky = h('div', { class: 'intro-night' }); document.body.prepend(sky); document.body.classList.add('intro-sky'); }
     const cs = us.map((u, j) => skyStop(j, u));
     sky.style.background = `linear-gradient(180deg, ${cs.map((c, j) => `rgb(${c.join(',')}) ${[0, 34, 70, 100][j]}%`).join(', ')})`;
     document.documentElement.style.setProperty('--edge-top', `rgb(${cs[0].join(',')})`);   // v150: строка с часами — по небу
@@ -1052,23 +1051,23 @@ const swName = (k) => k === 'light' ? (isLight() ? 'тёмные' : 'светл�
 const shapeName = (k) => (SHAPES.find(s => s[0] === k) || SHAPES[0])[1];
 // кружок-образец: kind — color (один из 8) или light (светлые пины)
 function swatch(kind, key, on, onTap, { label, sub, dim, tone } = {}) {
-  const dot = h('span', { class: 'sw-dot', 'aria-hidden': 'true' });
+  const dot = h('span', { class: 'sw-dot' });
   dot.style.background = kind === 'light' ? pinStd() : tone === 'ln' ? SWATCH[key].ln : SWATCH[key].base;   // v148: акцент в светлой — та ступень, что будет на экране
-  return h('button', { type: 'button', class: 'sw' + (on ? ' on' : '') + (label ? ' lab' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false',
-    'aria-label': sub ? `${sub}: ${label || swName(key)}` : label || swName(key), 'data-k': (sub ? sub + ':' : '') + key, disabled: dim || null,
+  return h('button', { type: 'button', class: 'sw' + (on ? ' on' : '') + (label ? ' lab' : ''),
+    'data-k': (sub ? sub + ':' : '') + key, disabled: dim || null,
     onclick: () => { haptic(); onTap(); } }, dot, label ? h('span', { class: 'sw-l' }, label) : null);
 }
 // ряд из 8 цветов (+ «светлые» у пинов): field — поле look
 function swLine(field, sub, { light = false, dim = false } = {}) {
-  return h('div', { class: 'sw-line' + (light ? ' n9' : ''), role: 'radiogroup', 'aria-label': sub },
+  return h('div', { class: 'sw-line' + (light ? ' n9' : '') },
     light ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim }) : null,
     SWATCH_ORDER.map(k => swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim, tone: field === 'accent' && isLight() ? 'ln' : 'base' })));
 }
 // v121: сегмент шторки (вид дома, размер пинов): items — [ключ, подпись], выбранный — на подложке с кантом акцента
 function lkSeg(sub, key, items, cur, onPick, cls = '') {
-  return h('div', { class: 'lk-seg n' + items.length + (cls ? ' ' + cls : ''), role: 'radiogroup', 'aria-label': sub }, items.map(([k, t]) =>
-    h('button', { type: 'button', class: k === cur ? 'on' : null, role: 'radio', 'aria-checked': k === cur ? 'true' : 'false', 'data-k': key + ':' + k,
-      'aria-label': `${sub}: ${t}`, onclick: () => { haptic(); if (k !== cur) onPick(k); } }, t)));
+  return h('div', { class: 'lk-seg n' + items.length + (cls ? ' ' + cls : '') }, items.map(([k, t]) =>
+    h('button', { type: 'button', class: k === cur ? 'on' : null, 'data-k': key + ':' + k,
+      onclick: () => { haptic(); if (k !== cur) onPick(k); } }, t)));
 }
 // v122: шапка блока шторки — как у «Маршрутов»: название, под ним вторая строка (что выбрано), справа — управление
 const lkHead = (title, sub, right) => h('div', { class: 'lk-hd' },
@@ -1088,7 +1087,7 @@ function shapeIcon(k) {
   // v179 (Роман: значки форм разного размера): рисунок каждой формы (с кантом) вписан в одну рамку и стоит по центру плитки;
   // круг на глаз крупнее капли той же высоты, поэтому круги — 17 из 24, капли — 20 из 24 (один визуальный размер)
   const [cy, hh] = SHAPE_BOX[k] || [12, 19], sc = (k === 'flag' || k === 'circle' ? 17 : 20) / hh;
-  return `<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><g transform="translate(12 12) scale(${sc.toFixed(3)}) translate(-12 ${-cy})">${body}</g></svg>`;   // v129 (Роман: «пины в шторке совсем не видно»): 26 → 36
+  return `<svg viewBox="0 0 24 24" width="36" height="36"><g transform="translate(12 12) scale(${sc.toFixed(3)}) translate(-12 ${-cy})">${body}</g></svg>`;   // v129 (Роман: «пины в шторке совсем не видно»): 26 → 36
 }
 // v119 → v120 (Роман: «удали заголовок „Карта“, блоки подними»; «палитру и акцент из шторки убрать»; «дом, маршруты, пины —
 // цвета независимо»). Сверху вниз: три карточки-глобуса (выбранная залита акцентом) · Дом (8) · Маршруты (переключатель + 8) ·
@@ -1129,21 +1128,21 @@ function lookContent() {
   // и «Карта» (плоская карта мира, globe.mapMode); превью — снимки того же вида (img/prev-globe.webp, img/prev-map.webp — сняты с этих же видов)
   if (!MAP_MODES_ON) {
     const cur = viewPref();
-    return [h('div', { class: 'map-cards view-cards', role: 'radiogroup', 'aria-label': 'Вид' }, VIEWS.map(([k, t, img]) => {
+    return [h('div', { class: 'map-cards view-cards' }, VIEWS.map(([k, t, img]) => {
       const on = k === cur;
-      return h('button', { type: 'button', class: 'map-card view-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'view:' + k,
-        'aria-label': 'Вид: ' + t, onclick: () => { haptic(); if (k !== viewPref()) { setView(k); refreshLook(); } } },
-        h('span', { class: 'mc-globe mc-view ' + k, style: `background-image:url(${img})`, 'aria-hidden': 'true' }),
+      return h('button', { type: 'button', class: 'map-card view-card' + (on ? ' on' : ''), 'data-k': 'view:' + k,
+        onclick: () => { haptic(); if (k !== viewPref()) { setView(k); refreshLook(); } } },
+        h('span', { class: 'mc-globe mc-view ' + k, style: `background-image:url(${img})` }),
         h('span', { class: 'mc-t' }, t));
     }))];
   }
   const curMap = earth ? earth.mode : 'scheme';
   // 1) Карта — три глобуса в ряд; выбранная карточка целиком залита акцентом
-  const maps = h('div', { class: 'map-cards', role: 'radiogroup', 'aria-label': 'Карта' }, MAPS.map(([k, t, img]) => {
+  const maps = h('div', { class: 'map-cards' }, MAPS.map(([k, t, img]) => {
     const on = k === curMap, off = !earth && k !== 'scheme';
-    return h('button', { type: 'button', class: 'map-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'map:' + k,
-      'aria-label': 'Карта: ' + t, disabled: off || null, onclick: () => { haptic(); if (k !== (earth ? earth.mode : 'scheme')) { setMapMode(k, false); refreshLook(); } } },
-      h('span', { class: 'mc-globe ' + k, style: `background-image:url(${mapPrev(k, img)})`, 'aria-hidden': 'true' }),
+    return h('button', { type: 'button', class: 'map-card' + (on ? ' on' : ''), 'data-k': 'map:' + k,
+      disabled: off || null, onclick: () => { haptic(); if (k !== (earth ? earth.mode : 'scheme')) { setMapMode(k, false); refreshLook(); } } },
+      h('span', { class: 'mc-globe ' + k, style: `background-image:url(${mapPrev(k, img)})` }),
       h('span', { class: 'mc-t' }, t));
   }));
   // v266 (Роман, просмотр п. 11–12: «оставь только выбор глобуса — всё выбирается в оформлении»): переключатель «Маршруты»,
@@ -1152,9 +1151,8 @@ function lookContent() {
 }
 // v266: переключатель маршрутов — в шапке блока «Маршруты» «Оформления»
 function routesSwitch() {
-  return h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: pathRoutes.on, 'aria-checked': pathRoutes.on ? 'true' : 'false',
-    'aria-label': 'Маршруты: дуги из дома', 'data-k': 'routes',
-    onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setPathRoutes(on); refreshLook(); } });
+  return h('input', { type: 'checkbox', class: 'ios-switch', checked: pathRoutes.on, 'data-k': 'routes',
+    onchange: (e) => { const on = e.target.checked; haptic(); setPathRoutes(on); refreshLook(); } });
 }
 // v131 (совет, «гибрид А3»): «Оформление» — шторка поверх живого глобуса: тема, акцент, цвет маршрутов, пины (форма, размер, цвет),
 // «Сбросить». Блоки — те же, что были в «Виде глобуса» (v123–v129): между блоками 16, плитки через 10, строки через 12
@@ -1168,10 +1166,10 @@ function styleContent() {
   // v139: плитки с самими иконками (v187: три в ряд — «Земля», «Глобус», «Светлый глобус», theme.js ICONS). iOS берёт иконку
   // только в момент «На экран „Домой“», а у приложения на экране «Домой» своё хранилище, отдельное от Safari, — отсюда сноска
   const icon = h('div', { class: 'lk-blk lk-icon' }, lkHead('Иконка', `На экране «Домой» · ${(ICONS.find(x => x[0] === iconPref) || ICONS[0])[1]}`),
-    h('div', { class: 'map-cards icon-cards', role: 'radiogroup', 'aria-label': 'Иконка' }, ICONS.map(([k, t, src]) => {
+    h('div', { class: 'map-cards icon-cards' }, ICONS.map(([k, t, src]) => {
       const on = k === iconPref;
-      return h('button', { type: 'button', class: 'map-card icon-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-k': 'icon:' + k,
-        'aria-label': 'Иконка: ' + t, onclick: () => { haptic(); if (k !== iconPref) { setIcon(k); refreshLook(); toast(isStandalone() ? 'Иконка сменится, только если выбрать её в Safari и добавить World на экран «Домой» заново — см. ниже' : 'Иконка выбрана. Теперь в Safari: «Поделиться» → «На экран „Домой“»', 6000); } } },
+      return h('button', { type: 'button', class: 'map-card icon-card' + (on ? ' on' : ''), 'data-k': 'icon:' + k,
+        onclick: () => { haptic(); if (k !== iconPref) { setIcon(k); refreshLook(); toast(isStandalone() ? 'Иконка сменится, только если выбрать её в Safari и добавить World на экран «Домой» заново — см. ниже' : 'Иконка выбрана. Теперь в Safari: «Поделиться» → «На экран „Домой“»', 6000); } } },
         h('img', { class: 'ic-img', src, alt: '', width: 64, height: 64, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
     })),
     h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите World с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У World на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
@@ -1186,17 +1184,15 @@ function styleContent() {
   // v29x (Роман 18.12: «вместо блока Заливать свои страны сделал блок Заливка стран — там должен быть тогл заливать или не заливать…
   // и ещё 3 маленьких плитки — это яркость заливки — мягкая, средняя, сильная… прямо сейчас у нас сильная»): «Акцент / Иней» убраны —
   // цвет заливки всегда из палитры «Акцент» выше; под переключателем — сегмент яркости (как «Контраст»), при «нет» спрятан
-  const fillSw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: PASS.fill, 'aria-checked': PASS.fill ? 'true' : 'false',
-    'aria-label': 'Заливка стран', 'data-k': 'own-fill',
-    onchange: (e) => { const on = e.target.checked; e.target.setAttribute('aria-checked', on ? 'true' : 'false'); haptic(); setOwnFill(on); syncGlobe(); globe.dirty = true; refreshLook(); } });
+  const fillSw = h('input', { type: 'checkbox', class: 'ios-switch', checked: PASS.fill, 'data-k': 'own-fill',
+    onchange: (e) => { const on = e.target.checked; haptic(); setOwnFill(on); syncGlobe(); globe.dirty = true; refreshLook(); } });
   const lvName = (FILL_LEVELS.find(x => x[0] === PASS.lvl) || FILL_LEVELS[2])[1];
   const own = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-own' },
     lkHead('Заливка стран', !PASS.fill ? 'Нет · как остальные страны' : `${lvName} · цветом акцента`, fillSw),
     PASS.fill ? lkSeg('Яркость заливки', 'own-lv', FILL_LEVELS, PASS.lvl, (k) => { setOwnLevel(k); globe.dirty = true; refreshLook(); }) : null) : null;
   // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
-  const shapes = h('div', { class: 'shape-line', role: 'radiogroup', 'aria-label': 'Форма пинов' },
-    SHAPES.map(([k, t]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), role: 'radio', 'aria-checked': look.shape === k ? 'true' : 'false',
-      'aria-label': `Пины: ${t}`, 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
+  const shapes = h('div', { class: 'shape-line' },
+    SHAPES.map(([k]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
@@ -1245,7 +1241,6 @@ function setLookKind(kind) {
   if (!root) return;
   const prev = lookUI.kind;
   lookUI.kind = kind;
-  root.setAttribute('aria-label', kind === 'style' ? 'Оформление' : MAP_MODES_ON ? 'Вид глобуса' : 'Вид');
   lookUI.title.textContent = kind === 'style' ? 'Оформление' : MAP_MODES_ON ? 'Вид глобуса' : 'Вид';   // v28x: «Глобус» / «Карта»
   lookUI.backB.hidden = kind !== 'style';
   lookUI.doneB.hidden = kind === 'style';
@@ -1273,7 +1268,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
   if (lookUI.root) { lookUI.close && lookUI.close(); return; }   // кнопка слоёв — открыть/закрыть
   if (!globe) return;
   const prevFocus = document.activeElement;
-  const root = h('div', { class: 'modal look', role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Вид глобуса', tabindex: '-1' });
+  const root = h('div', { class: 'modal look', tabindex: '-1' });
   const body = h('div', { class: 'mb lk-body' });
   body.addEventListener('scroll', () => body.classList.toggle('scrolled', body.scrollTop > 2), { passive: true });
   const from = kind;   // откуда открыли: «назад» из «Оформления» ведёт туда же (в Настройки или в «Вид глобуса»)
@@ -1303,10 +1298,10 @@ function openLook(kind = 'map', { instant = false } = {}) {
   const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) back(); };
   addEventListener('keydown', onKey);
   const title = h('h2', null, 'Вид глобуса');
-  const backB = h('button', { class: 'x lk-back', 'aria-label': 'Назад', onclick: back }, ico('back', 26, 2.2));
+  const backB = h('button', { class: 'x lk-back', onclick: back }, ico('back', 26, 2.2));
   const doneB = h('button', { class: 'x r', onclick: close }, 'Готово');
   const panel = h('div', { class: 'panel' },
-    h('div', { class: 'grab', 'aria-hidden': 'true' }),
+    h('div', { class: 'grab' }),
     h('div', { class: 'mh' }, h('span', { class: 'lk-l' }, backB), title, h('span', { class: 'lk-r' }, doneB)),
     body);
   root.append(panel);
@@ -1369,7 +1364,7 @@ function themeFade(apply) {
       return;
     } catch { }
   }
-  const old = getComputedStyle(document.body).backgroundColor, f = h('div', { class: 'theme-fade', 'aria-hidden': 'true' });
+  const old = getComputedStyle(document.body).backgroundColor, f = h('div', { class: 'theme-fade' });
   f.style.backgroundColor = old;
   document.body.append(f);
   apply();
@@ -1484,7 +1479,7 @@ const samePlace = (a, b) => !!a && !!b && distanceKm(a, b) < 25;
 function syncPlans() {
   const on = !introRunning && ui.tab === 'plans' && !pathState;   // v74: вкладка выбрана всегда, и при свёрнутой шторке
   if (globe && (globe._plansTo === 1) !== on) {
-    globe.setPlans(on); globeLabel();
+    globe.setPlans(on);
     // v52: в «Планах» глобус встаёт домом в центр (k = 1 — видно все маршруты); без дома — к странам «Хочу», как в v49.
     // При уходе с «Планов» — обратно к своим
     // v91 (решение Романа): при входе в «Планы» глобус НЕ поворачивается — остаётся в том же положении, что на «Странах»;
@@ -2690,8 +2685,8 @@ function pcDot() {
 function pcEnsure() {
   if (PC.el) return;
   PC.dim = h('div', { class: 'plc-dim', onclick: () => { if (performance.now() - (PC.t0 || 0) > 450) closePlaceCard(); } });   // pI: «призрачный» клик того же касания, что открыло карточку, её не закрывает
-  PC.el = h('div', { class: 'plc-card', role: 'dialog', 'aria-label': 'Карточка места' });
-  PC.dot = h('div', { class: 'plc-dot', 'aria-hidden': 'true' });
+  PC.el = h('div', { class: 'plc-card' });
+  PC.dot = h('div', { class: 'plc-dot' });
   document.body.append(PC.dim, PC.dot, PC.el);
   let y0 = null, dy = 0;
   PC.el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; PC.el.style.transition = 'none'; });
@@ -2848,7 +2843,7 @@ let pathRun = 0, pathPlaying = false;
 // почерком меню (js/tabbar.js): сетка 28, силуэт залит, углы скруглены обводкой тем же цветом (как самолёт «Планов», FSw),
 // прямоугольники rx 1,5 (как столбики «Пути»); вырез между частями ≥ 2. Отцентрованы по центру тяжести: ▶ — центроид
 // треугольника на 14, ⏸ — пара столбиков симметрична, ⏮ — знак целиком (столбик + треугольник) по центру поля
-const PIC = (b) => `<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">${b}</svg>`;
+const PIC = (b) => `<svg width="26" height="26" viewBox="0 0 28 28">${b}</svg>`;
 const SOFT = 'fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
 const PLAY_SVG = PIC(`<path d="M10.3 7.6v12.8l10.9-6.4z" ${SOFT}/>`);
 const PAUSE_SVG = PIC('<rect x="7.5" y="6.5" width="5" height="15" rx="1.5" fill="currentColor"/><rect x="15.5" y="6.5" width="5" height="15" rx="1.5" fill="currentColor"/>');
@@ -2948,8 +2943,8 @@ function pathView() {
   const P = pathData();
   pathRedraw = null;
   const wrap = h('div', { class: 'path' });
-  const play = h('button', { class: 'p5-play', 'aria-label': 'Проиграть путь', html: PLAY_SVG });
-  const restart = h('button', { class: 'p5-re', 'aria-label': 'С начала', html: RESTART_SVG });
+  const play = h('button', { class: 'p5-play', html: PLAY_SVG });
+  const restart = h('button', { class: 'p5-re', html: RESTART_SVG });
   const total = Math.max(1, store.countryCount);
   // v190 (Роман: «сразу всё пролистывается вправо — до 20-с-чем-то лет было всего 3 страны»): шкала и ▶ — по ГОДАМ ПОЕЗДОК,
   // а не по календарю, равными шагами. v193 (Роман: «Путь — по НОВЫМ странам»): снова только годы, где появились новые страны
@@ -2979,7 +2974,7 @@ function pathView() {
   // ——— лента «Год за годом»
   const rows = [];
   let vHook = null;   // v188: перерисовка блока «Путь» при смене года и ▶/⏸
-  const markRibbon = (y, all) => { for (const r of rows) { const on = !all && y >= r.y0 && y <= r.y1; r.el.classList.toggle('cur', on); if (on) r.el.setAttribute('aria-current', 'true'); else r.el.removeAttribute('aria-current'); } };
+  const markRibbon = (y, all) => { for (const r of rows) { const on = !all && y >= r.y0 && y <= r.y1; r.el.classList.toggle('cur', on); } };
   // v118 (баг ▶ v112: шапка опережала бегунок): во время подлёта страна уже на своём году, но не горит (arriving) — шапка,
   // бегунок и счётчик показывают один год; загорается по прилёте
   const show = (year, focus = null, all = false, arriving = false) => {
@@ -2994,7 +2989,7 @@ function pathView() {
     if (focus && !was && visibleStatus(focus) && !matchMedia('(prefers-reduced-motion: reduce)').matches) { globe.ignite = { id: focus.id, t0: performance.now(), dur: 700 }; globe.dirty = true; }
   };
   // v190: ▶ — шторка опускается до шапки плеера (глобус целиком), пауза и конец — возвращается (pathSheetPlay)
-  const setPlaying = (v) => { pathPlaying = v; play.innerHTML = v ? PAUSE_SVG : PLAY_SVG; play.setAttribute('aria-label', v ? 'Пауза' : 'Проиграть путь'); pathSheetPlay(v); vHook?.(); };
+  const setPlaying = (v) => { pathPlaying = v; play.innerHTML = v ? PAUSE_SVG : PLAY_SVG; pathSheetPlay(v); vHook?.(); };
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   let yi = 0, ei = 0;   // v190: yi — номер года в YS
   // v158: темп «Пути»: первые 3 страны — спокойно, дальше ×0,7; страна уже в кадре — без перелёта (только загорается)
@@ -3060,23 +3055,23 @@ function pathView() {
   const tap = (y) => () => { haptic(); pick(y); flyToYear(); };
   // «впервые» — первый год страны в «Пути», кроме года, когда в ней начался дом без поездки (это переезд); транзит — не в счёте
   // v230: «впервые» — первая поездка в страну (countryTrips: nw), строка — одна поездка
-  const MOVE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5V13h-3.5V9.5h-4V13H2.5z"/></svg>';
+  const MOVE_SVG = '<svg viewBox="0 0 16 16"><path d="M2.5 7.5 8 3l5.5 4.5V13h-3.5V9.5h-4V13H2.5z"/></svg>';
   const list = h('div', { class: 'pv-list' });
   let visits = 0, tyN = 0;
   for (const g of TY) {
     visits += g.n; if (g.n) tyN++;
     const sum = tripYearSum(g);
-    const el = h('section', { class: 'pv-y', 'aria-label': String(g.y) },
-      h('button', { type: 'button', class: 'pv-yh', onclick: tap(g.y), 'aria-label': `${g.y}: ${sum}. Показать на глобусе` }, h('h3', null, String(g.y)), h('span', null, sum)),
+    const el = h('section', { class: 'pv-y' },
+      h('button', { type: 'button', class: 'pv-yh', onclick: tap(g.y) }, h('h3', null, String(g.y)), h('span', null, sum)),
       h('div', { class: 'pv-grp' }, g.items.map(({ c, cities, moves, nw }) => {
         const sub = [...(cities.length ? [cities.join(', ')] : []), ...(isTransit(c) ? ['транзит'] : [])].join(' · ');
         const mv = moves.map(x => `переезд: ${x.city}${x.fromM ? ', ' + MON_FULL[x.fromM - 1] : ''}`);
-        return h('button', { type: 'button', class: 'pv-row', onclick: () => { haptic(); select(c.id); }, 'aria-label': [g.y, c.name, nw ? 'впервые' : '', sub, ...mv].filter(Boolean).join(', ') },
+        return h('button', { type: 'button', class: 'pv-row', onclick: () => { haptic(); select(c.id); } },
           flagEl(c.iso2, 'm'),
           h('span', { class: 'main' }, h('span', { class: 't' }, h('span', { class: 'nm' }, c.name), nw ? h('span', { class: 'new' }, 'впервые') : null),
             sub ? h('span', { class: 's' }, sub) : null,
             ...mv.map(x => h('span', { class: 's mv' }, h('span', { class: 'hi', html: MOVE_SVG }), x))),
-          h('span', { class: 'chev', 'aria-hidden': 'true', html: svg.chev }));
+          h('span', { class: 'chev', html: svg.chev }));
       })));
     rows.push({ el, y0: g.y, y1: g.y }); list.append(el);
   }
@@ -3084,12 +3079,12 @@ function pathView() {
   // v181: дома нет — строка «+ Указать дом»; дома есть — строка «Где я жил» (экран переездов; в Настройках его нет)
   const hs = homesOrdered();
   const homesRow = !store.homes.length && !store.data.home
-    ? h('button', { type: 'button', class: 'pv-row pv-home add', onclick: () => openAdd({ mode: 'home' }), 'aria-label': 'Указать дом' },
+    ? h('button', { type: 'button', class: 'pv-row pv-home add', onclick: () => openAdd({ mode: 'home' }) },
       h('span', { class: 'lead' }, ico('plus', 18, 2.4)), h('span', { class: 'main' }, h('span', { class: 't' }, 'Указать дом')))
-    : h('button', { type: 'button', class: 'pv-row pv-home', onclick: openPathHomes, 'aria-label': homesTitle() },
+    : h('button', { type: 'button', class: 'pv-row pv-home', onclick: openPathHomes },
       h('span', { class: 'lead' }, ico('home', 18)),
       h('span', { class: 'main' }, h('span', { class: 't' }, homesTitle()), h('span', { class: 's' }, hs.length ? hs[0].city + (hs.length > 1 ? ` · ещё ${hs.length - 1}` : '') : store.data.home.name)),
-      h('span', { class: 'chev', 'aria-hidden': 'true', html: svg.chev }));
+      h('span', { class: 'chev', html: svg.chev }));
   // v121, v112: «Хочу» и подсказок в ленте нет
   wrap.append(pathBlock({ P, YS, yIdx, rows, play, restart, pick, flyToYear, total, litCount, yearList, restSub, again: (y) => (tripIds.get(y) || []).map(id => store.country(id)?.name).filter(Boolean), setHook: (f) => { vHook = f; } }),
     listHead, list, h('div', { class: 'pv-grp pv-homes' }, homesRow), ...(prompt ? [prompt] : []));
@@ -3105,10 +3100,10 @@ function pathBlock(o) {
   const N1 = Math.max(1, YS.length - 1);
   const ttl = h('div', { class: 'p5-ttl' }), sub = h('div', { class: 'p5-sub' });
   const fill = h('span', { class: 'p5-fill' }), kw = h('span', { class: 'p5-kw' }, h('span', { class: 'p5-knob' }));
-  const bar = h('div', { class: 'p5-bar', role: 'slider', tabindex: '0', 'aria-label': 'Год на глобусе', 'aria-valuemin': String(YS[0]), 'aria-valuemax': String(YS[YS.length - 1]) },
+  const bar = h('div', { class: 'p5-bar', tabindex: '0' },
     h('span', { class: 'p5-rail' }, ...YS.length > 2 && YS.length <= 60 ? YS.slice(1, -1).map((_, i) => { const t = h('i', { class: 'p5-tick' }); t.style.left = `${((i + 1) / N1 * 100).toFixed(3)}%`; return t; }) : [], fill, kw));
   // v190: подписи — первый и последний год поездок (шкала — по годам поездок, равными шагами)
-  const ends = h('div', { class: 'p5-ends', 'aria-hidden': 'true' }, h('span', null, String(YS[0])), YS.length > 1 ? h('span', null, String(YS[YS.length - 1])) : null);
+  const ends = h('div', { class: 'p5-ends' }, h('span', null, String(YS[0])), YS.length > 1 ? h('span', null, String(YS[YS.length - 1])) : null);
   // v196 (Роман): перфорации (дырочек) нет — липкая шапка плеера, под ней лента лет
   const head = h('div', { class: 'p5-head' }, h('div', { class: 'p5-row' }, h('div', { class: 'p5-meta' }, ttl, sub), restart, play), bar, ends);
   // v191 («Паспорт»): одна карточка-страница, как континент «Стран»: плеер и лента лет
@@ -3133,9 +3128,7 @@ function pathBlock(o) {
     else { const a = yearList(y); ttl.textContent = String(y);
       sub.replaceChildren(h('b', null, String(litCount())), ` из ${total}`, a.length ? ` · ${a.map(c => c.name).join(', ')}` : y < P.Y0 ? ' · до первой поездки' : again(y).length ? ` · снова: ${again(y).join(', ')}` : ' · новых стран нет'); }
     const k = all || YS.length < 2 ? 1 : Math.max(0, yIdx(y)) / N1;   // v190: доля — номер года поездок, не календарь
-    fill.style.transform = `scaleX(${k.toFixed(4)})`; kw.style.transform = `translateX(${(k * 100).toFixed(2)}%)`;
-    bar.setAttribute('aria-valuenow', String(y)); bar.setAttribute('aria-valuetext', all ? `весь путь, ${total}` : `${y}: ${litCount()} из ${total}`);
-    for (const r of rows) r.el.classList.toggle('fut', !all && r.y0 > y);
+    fill.style.transform = `scaleX(${k.toFixed(4)})`; kw.style.transform = `translateX(${(k * 100).toFixed(2)}%)`;    for (const r of rows) r.el.classList.toggle('fut', !all && r.y0 > y);
     // при ▶ лента подъезжает: текущий год — второй строкой под шапкой (видно, откуда пришли)
     // протяжка шкалы — подъезжает, только если год ушёл из виду (под шапку или под меню)
     // v193: шапка парит (▶) — лента скрыта, не листаем; вернётся в шторку — подъедет к году (lastY сброшен)
@@ -3173,13 +3166,13 @@ function pathCountryView(c) {
   wrap.append(h('div', { class: 'ch' },
     flagEl(c.iso2, 'l'),
     h('div', { class: 'main' }, h('h2', { class: c.name.length > 16 ? 'long' : null }, c.name), h('div', { class: 's' }, sub)),
-    h('div', { class: 'acts' }, h('button', { class: 'icon-btn', 'aria-label': 'Весь путь', onclick: () => pathSelect(null), html: svg.close }))));
+    h('div', { class: 'acts' }, h('button', { class: 'icon-btn', onclick: () => pathSelect(null), html: svg.close }))));
   wrap.append(h('button', { class: 'btn secondary pc-open', onclick: () => select(c.id) }, 'Открыть страну'));
   // годы: по городам с годами; города без года — к первому году страны
   const f0 = pathFirst(c), byY = new Map();
   for (const x of c.cities) for (const y of (x.years && x.years.length ? x.years : [f0])) { const k = y ?? 0; if (!byY.has(k)) byY.set(k, []); byY.get(k).push(x.name); }
   for (const y of c.years || []) if (!byY.has(y)) byY.set(y, []);
-  const cur = store.data.home, rib = h('div', { class: 'ribbon' }, h('div', { class: 'spine', 'aria-hidden': 'true' }));
+  const cur = store.data.home, rib = h('div', { class: 'ribbon' }, h('div', { class: 'spine' }));
   if (p) {
     const from = movedFrom(p, ps);
     rib.append(h('div', { class: 'yr-row' }, h('span', { class: 'y' }, String(p.from)), h('span', { class: 'node home' }),
@@ -3226,7 +3219,7 @@ function pathFloat(on) {
   let box = $('#pfloat');
   if (on) {
     if (!pfl || !pfl.blk.isConnected) return false;
-    if (!box) { box = h('div', { id: 'pfloat', role: 'group', 'aria-label': 'Путь по странам' }); document.body.append(box); }
+    if (!box) { box = h('div', { id: 'pfloat' }); document.body.append(box); }
     box.className = 'f-' + floatKind();
     box.replaceChildren(pfl.head);
     document.body.classList.add('pfloat');
@@ -3463,7 +3456,7 @@ function setupSheet() {
     drag = null; sheet.dragging = false;
   };
   const grab = $('#grab');
-  grab.setAttribute('role', 'button'); grab.setAttribute('tabindex', '0'); grab.setAttribute('aria-label', 'Развернуть или свернуть панель');
+  grab.setAttribute('tabindex', '0');
   grab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); grab.click(); } });
   // v273 (Роман: «зум заблокирован»): два касания — это щипок шара (setupGestures), а не жест шторки: начатый жест отменяется
   const two = (e) => { if (e.touches.length < 2) return false; drag = null; sheet.dragging = false; return true; };
@@ -3687,7 +3680,7 @@ function rollCount(el, num, n) {
   const play = () => {
     const cur = el.querySelector('.big .n'); if (!cur || !cur.animate || cur.textContent !== String(ROLL.n)) return;
     const d = ROLL.n > was ? 1 : -1, big = cur.parentElement;
-    const ghost = h('span', { class: 'n n-ghost', 'aria-hidden': 'true' }, String(was));
+    const ghost = h('span', { class: 'n n-ghost' }, String(was));
     big.classList.add('rolling'); big.prepend(ghost);
     const o = { duration: 460, easing: A_OUT };
     ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-0.45 * d}em)` }], { ...o, duration: 300, fill: 'forwards' }).onfinish = () => { ghost.remove(); big.classList.remove('rolling'); };
@@ -3702,24 +3695,11 @@ function rollCount(el, num, n) {
   if (!ROLL.mo) ROLL.mo = new MutationObserver(() => { if (!box.children.length && ROLL.pend) { const f = ROLL.pend; ROLL.pend = null; setTimeout(f, 120); } });
   ROLL.mo.observe(box, { childList: true });
 }
-// подпись глобуса для экранного диктора: обновляется при каждом изменении данных
-function globeLabel() {
-  const v = store.countryCount;   // v102: без транзитных
-  const g = $('#globe'); if (!g) return;
-  // «Глобус. Был в 5 странах» — предложный падеж, без «5 стран был»
-  const v2 = (n) => `${n}\u00A0${plural(n, 'стране', 'странах', 'странах')}`;
-  const parts = [v ? `${gw('Были', 'Был', 'Была')} в\u00A0${v2(v)}` : gw('Пока нигде не были', 'Пока нигде не был', 'Пока нигде не была')].filter(Boolean);   // «Хочу» на глобусе — только в «Планах» (v48)
-  const tn = store.transitCountries.length; if (tn) parts.push(`транзитом\u00A0— ${tn}`);   // v102: транзит на глобусе приглушён, не в счёте
-  const w = store.wishlist.length;   // v192: и «хочу снова»
-  g.setAttribute('aria-label', globe && globe._plansTo === 1 ? `Глобус, планы: ${w ? `${gw('хотим', 'хочу', 'хочу')} поехать в\u00A0${v2(w)}` : 'стран в планах пока нет'}` : 'Глобус. ' + parts.join(', '));
-}
 function renderStats() {
-  globeLabel();
   // v55: после смены текста шапки пересчитать её рамку для глобуса (раньше это делал класс compact, убранный в v52)
   if (globe) requestAnimationFrame(safeZones);
   const el = $('#stats');
   el.classList.remove('plan', 'path-sum');
-  el.removeAttribute('aria-label');
   if (statsPath(el) || statsPlans(el)) return;
   // v51: в «Пути» без проигрывания — обычная строка «[N] городов, [N]% мира…», а не «весь путь»
   if (pathState && !pathState.all && store.countries.length) {
@@ -3739,7 +3719,7 @@ function renderStats() {
   el.classList.toggle('is-empty', n === 0);
   if (n === 0) {
     el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Ваш мир')));
-    el.onclick = null; el.classList.remove('tap'); el.removeAttribute('aria-label');
+    el.onclick = null; el.classList.remove('tap');
     return;
   }
   el.replaceChildren(
@@ -3751,8 +3731,8 @@ function renderStats() {
   rollCount(el, num, n);
   // v72 (ux): касание по счётчику стран открывает паспорт
   el.onclick = () => { haptic(); openPassport(); }; el.classList.add('tap');
-  // v158 (design-review): число нажимается — для VoiceOver это кнопка «Открыть паспорт»
-  { const big = el.querySelector('.big'); if (big) { big.setAttribute('role', 'button'); big.tabIndex = 0; big.setAttribute('aria-label', `${n} ${plural(n, 'страна', 'страны', 'стран')}, ${cc} ${plural(cc, 'город', 'города', 'городов')}. Открыть паспорт`); big.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); haptic(); openPassport(); } }; } }
+  // v158 (design-review): число нажимается и с клавиатуры (Enter, пробел) — «Открыть паспорт»
+  { const big = el.querySelector('.big'); if (big) { big.tabIndex = 0; big.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); haptic(); openPassport(); } }; } }
   // один авторский момент: при первом показе число стран «набегает»
   if (!statsShown && n > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     statsShown = true;
@@ -3810,12 +3790,11 @@ function statsPlans(el) {
   el.classList.remove('is-empty', 'tap'); el.onclick = null; el.classList.add('plan');
   el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, String(all.length)), h('span', { class: 'u' }, plural(all.length, 'страна', 'страны', 'стран') + ' в\u00A0планах')),
     ...(facts.length ? [h('div', { class: 'facts' }, ...facts)] : []));   // v158: без «null» на экране, когда прибавок нет
-  el.setAttribute('aria-label', `${all.length} ${plural(all.length, 'страна', 'страны', 'стран')} в планах${newK.length ? `, новые континенты: ${newK.map(k => CONTINENTS[k] || k).join(', ')}` : ''}`);
   return true;
 }
 // слова по полу из Профиля: множественное (пара, «вы») / мужской / женский
 const gw = (pl, m, f) => store.data.gender === 'f' ? f : store.data.gender === 'm' ? m : askSkipped() ? pl : m;   // v164: пропустили вопрос — нейтрально   // v67: приложение личное — всегда «я»
-// статус страны словами (для экранного диктора и ярлыков)
+// статус страны словами (для ярлыков)
 const statusWord = (c) => c.status === 'wish' ? gw('хотим поехать', 'хочу поехать', 'хочу поехать') : gw('были', 'был', 'была');
 let sheetHold = 0;   // v138: смена темы на заставке — шторка (спрятана) перерисуется отдельной задачей, не в кадре перехода
 function renderSheet() {
@@ -3890,16 +3869,16 @@ function buildAddCard() {
   // действие — после закрытия карточки (окно «Добавить» открывается поверх уже закрывающейся карточки)
   const go = (fn) => () => { if (AC.drag) return; closeAddCard(true); fn(); };
   const item = (k, t, sub, fn) => h('button', { type: 'button', class: 'ac-a', onclick: go(fn) },
-    h('i', { 'aria-hidden': 'true', html: acIco(k) }), h('span', { class: 'ac-tx' }, h('b', null, t), h('span', null, sub)));
+    h('i', { html: acIco(k) }), h('span', { class: 'ac-tx' }, h('b', null, t), h('span', null, sub)));
   // поле: касание открывает поиск, фокус в поле ставится прямо в этом обработчике (иначе iPhone не покажет клавиатуру)
-  const card = h('div', { class: 'ac-card', role: 'dialog', 'aria-label': 'Добавить', 'aria-describedby': 'ac-q' },
-    h('h2', { class: 'ac-q', id: 'ac-q' }, 'Где вы\u00A0были или\u00A0куда хотите?'),
+  const card = h('div', { class: 'ac-card' },
+    h('h2', { class: 'ac-q' }, 'Где вы\u00A0были или\u00A0куда хотите?'),
     h('button', { type: 'button', class: 'ac-srch', onclick: go(() => openAdd({ plus: true })) },
-      h('span', { class: 'ac-sic', 'aria-hidden': 'true', html: lineSvg('search', 20) }), h('span', { class: 'ac-ph' }, 'Страна или город')),
+      h('span', { class: 'ac-sic', html: lineSvg('search', 20) }), h('span', { class: 'ac-ph' }, 'Страна или город')),
     h('div', { class: 'ac-list' },
       item('camera', 'Фото', 'разложить по\u00A0поездкам', importPhotos)));
   const root = h('div', { id: 'addcard' }, h('div', { class: 'ac-scrim', onclick: () => { haptic(); closeAddCard(); } }), card);
-  root.inert = true; root.setAttribute('aria-hidden', 'true');
+  root.inert = true;
   // свайп вниз: карточка идёт за пальцем, дальше 60 px — закрывается; иначе пружиной на место
   let y0 = null, dy = 0;
   card.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; AC.drag = false; });
@@ -3918,7 +3897,7 @@ const acKey = (e) => { if (e.key === 'Escape' && AC.open && !$('.modal')) { e.pr
 function openAddCard() {
   const el = AC.el || (AC.el = buildAddCard());
   AC.open = true; clearTimeout(AC.t);
-  el.inert = false; el.removeAttribute('aria-hidden'); el.classList.add('on');
+  el.inert = false; el.classList.add('on');
   void el.offsetWidth; el.classList.add('open');   // кадр в исходном виде, затем рост из «+»
   if (TB.bar) TB.bar.actOpen(true);
   acPlusX(true);
@@ -3930,14 +3909,13 @@ function acPlusX(on) {
   const t = $('#tiles'); if (!t) return;
   t.classList.toggle('ac-open', on);
   t.querySelectorAll('.ti-act .lb').forEach(l => { l.textContent = on ? 'Закрыть' : 'Добавить'; });
-  const a = TB.bar && TB.bar.action; if (a) a.setAttribute('aria-label', on ? 'Закрыть' : 'Добавить');
 }
 // viaAction — закрыта выбором пункта (фокус уходит в открывшееся окно, а не на «+»)
 function closeAddCard(viaAction) {
   const el = AC.el; if (!el || !AC.open) return;
   AC.open = false; removeEventListener('keydown', acKey);
   const back = el.contains(document.activeElement) && !viaAction;
-  el.classList.remove('open'); el.inert = true; el.setAttribute('aria-hidden', 'true');
+  el.classList.remove('open'); el.inert = true;
   AC.t = setTimeout(() => el.classList.remove('on'), rm() ? 0 : 320);
   if (TB.bar) TB.bar.actOpen(false);
   acPlusX(false);
@@ -4052,12 +4030,12 @@ function wishRow(c) {
   const n = c.cities.length, km = wishKm(c);
   const add = !again && !n ? h('span', { class: 'pick' }, 'Выбрать города') : null;
   const sub = again ? againNote(c) : n ? c.cities.map(x => x.name).join(', ') : null;
-  return h('button', { class: 'row wish-row ux-row' + (again ? ' again' : ''), 'aria-label': `${c.name}, ${again ? 'снова: ' + sub : n ? sub : 'пока без городов'}${km != null ? ', ' + kmText(km) + ' от дома' : ''}`,
+  return h('button', { class: 'row wish-row ux-row' + (again ? ' again' : ''),
     onclick: (e) => { if (add && add.contains(e.target)) { haptic(); openWishCities([c.id]); return; } select(c.id); } },
     h('span', { class: 'lead' }, flagEl(c.iso2, 'm')),
     h('div', { class: 'main' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, add || h('span', { class: 'cl' }, sub))),
     km != null ? h('span', { class: 'ux-km' }, kmText(km)) : null,
-    h('span', { class: 'ux-chev', 'aria-hidden': 'true', html: svg.chev }));   // «›» — открыть страну; км стоят в одном столбце с «Популярными»
+    h('span', { class: 'ux-chev', html: svg.chev }));   // «›» — открыть страну; км стоят в одном столбце с «Популярными»
 }
 const againRow = wishRow;
 
@@ -4143,21 +4121,21 @@ function ideaAdd(cat) {
   haptic(); store.addCountry(cat, 'wish');
   toastAction(`В планах: ${cat.name}`, 'Отменить', () => { const c = store.country(cat.id); if (c && c.status === 'wish' && !c.cities.length && !c.places.length) store.deleteCountry(cat.id); }, 6000);
 }
-const ideaPlus = (cat) => h('button', { type: 'button', class: 'idea-add', 'aria-label': `${cat.name}: добавить в планы`, onclick: (e) => { e.stopPropagation(); ideaAdd(cat); } }, ico('plus', 15, 2.3));   // v191: «+» как у «+ Страны» — мягкая плашка акцента
+const ideaPlus = (cat) => h('button', { type: 'button', class: 'idea-add', onclick: (e) => { e.stopPropagation(); ideaAdd(cat); } }, ico('plus', 15, 2.3));   // v191: «+» как у «+ Страны» — мягкая плашка акцента
 // v179 (d177, вариант A): ровный список, как «Хочу поехать»: флаг · название · причина · расстояние · «+».
 // v191 (Роман): «Куда ещё» — заголовок раздела и три отдельные карточки (Соседи / Новый континент / Популярное), по 5 стран, без «Ещё N»
 // d195 B (v196): «Популярные направления» — те же строки, метка слева — пунктир с кружками («можно и сюда»); касание всей строки добавляет в планы (с «Отменить»), справа — км и «+»
 function ideasBlock() {
   const gs = ideaGroupsV2(); if (!gs.length) return null;
   const g = gs[0];
-  return h('section', { class: 'ideas-a', 'aria-label': g.title },
-    h('div', { class: 'cont-block tab-blk ia-card', role: 'group', 'aria-label': g.title }, tabHead(g.title),
+  return h('section', { class: 'ideas-a' },
+    h('div', { class: 'cont-block tab-blk ia-card' }, tabHead(g.title),
       h('div', { class: 'list ux-list' }, g.cs.map(({ cat, key }) => { const f = ideaFacts(cat, key);
-        return h('button', { type: 'button', class: 'row ia-row ux-row', 'aria-label': `${cat.name}: добавить в планы`, onclick: () => ideaAdd(cat) },
+        return h('button', { type: 'button', class: 'row ia-row ux-row', onclick: () => ideaAdd(cat) },
           h('span', { class: 'lead' }, flagEl(cat.iso2, 'm')),
           h('div', { class: 'main' }, h('div', { class: 't' }, cat.name), h('div', { class: 's' }, h('span', { class: 'cl' }, f.why))),
           f.km != null ? h('span', { class: 'ux-km' }, kmText(f.km)) : null,
-          h('span', { class: 'ux-plus', 'aria-hidden': 'true' }, ico('plus', 15, 2.4))); }))));
+          h('span', { class: 'ux-plus' }, ico('plus', 15, 2.4))); }))));
 }
 
 // v134: шаг «Города» после «+ Страны» в «Планах» (и из строки «+ Города»): по экрану на страну — «1 из N».
@@ -4195,13 +4173,13 @@ async function openWishCities(ids) {
       h('button', { type: 'button', class: 'search wc-search', onclick: () => openAdd({ country: c, only: 'city', wish: true, onCity: (it) => { store.addCity(c.id, { name: it.name.slice(0, 80), lat: it.lat, lon: it.lon, years: [] }, 'wish'); draw(); } }) },
         h('span', { class: 'ico', html: svg.search }), h('span', { class: 'ph' }, `Найти город: ${c.name}`)),
       pop.length ? [h('div', { class: 'lk-sec' }, 'Популярные'),
-        h('div', { class: 'chips pop-chips' }, pop.map(x => { const on = !!has(x); return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', onclick: () => toggle(x) },
-          h('span', { class: 'pl', 'aria-hidden': 'true' }, ico(on ? 'check' : 'plus', 14, 2.6)), x.name, isCapital(c.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null); }))] : null,
+        h('div', { class: 'chips pop-chips' }, pop.map(x => { const on = !!has(x); return h('button', { type: 'button', class: on ? 'on' : '', onclick: () => toggle(x) },
+          h('span', { class: 'pl' }, ico(on ? 'check' : 'plus', 14, 2.6)), x.name, isCapital(c.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null); }))] : null,
       n ? [h('div', { class: 'lk-sec' }, `Выбрано · ${n}`),
         h('div', { class: 'list' }, c.cities.map(x => h('div', { class: 'row' },
           h('span', { class: 'lead' }, h('span', { class: 'kind plain' }, ico('pin', 17))),
           h('div', { class: 'main' }, h('div', { class: 't' }, x.name), hm ? h('div', { class: 's' }, `${kmText(distanceKm(x, hm))} от\u00A0дома`) : null),
-          h('button', { type: 'button', class: 'ibtn wc-del', 'aria-label': `Убрать ${x.name}`, onclick: () => { haptic(); store.deleteCity(c.id, x.name); draw(); } }, icon('close')))))] : null,
+          h('button', { type: 'button', class: 'ibtn wc-del', onclick: () => { haptic(); store.deleteCity(c.id, x.name); draw(); } }, icon('close')))))] : null,
       h('div', { class: 'note' }, n ? 'Пины и\u00A0маршруты от\u00A0дома встанут в\u00A0эти города. Добавить или убрать город можно потом в\u00A0карточке страны.'
         : 'Можно пропустить: тогда пин встанет в\u00A0стране, а\u00A0города добавите потом\u00A0— в\u00A0строке «Планов» или в\u00A0карточке страны.'),
       h('button', { type: 'button', class: 'btn' + (n ? '' : ' secondary') + ' wc-next', onclick: next }, n ? (last ? 'Готово' : 'Далее') : 'Пропустить'),
@@ -4265,15 +4243,15 @@ function summaryView() {
         if (!cs.length) { rest.push(t); continue; }
         // v216 (Роман, консилиум 215, вариант 4 «как в Настройках iOS»): крупный заголовок «Европа» и «22 из 58» — над карточкой,
         // в карточке только флаги 40×27 по 5 в ряд. Полосы-прогресса нет (v211 — убрана вместе с вариантом 4)
-        const blk = h('section', { class: 'cont-sec', 'aria-label': `${t}: ${un} из ${tot}` });
+        const blk = h('section', { class: 'cont-sec' });
         main.append(blk);
         // v219 (Роман, d219 вариант 2B «плитка — страница паспорта»): заголовок и «22 из 58» — внутри плитки, под ними тонкая линия, ниже флаги
         const head = h('div', { class: 'cont-head' + (cs.length ? '' : ' empty') },
-          h('div', { class: 'cont-top' }, h('h3', { class: 't' }, t), h('span', { class: 'val art-n', 'aria-label': `${un} из ${tot}` }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`))));
+          h('div', { class: 'cont-top' }, h('h3', { class: 't' }, t), h('span', { class: 'val art-n' }, h('b', null, String(un)), h('span', { class: 'of' }, `из\u00A0${tot}`))));
         // v208: счёт континента включает страны, чьи города лежат в этой части света (Россия, Турция в Азии) — показываем и их флаги, иначе «13 из 49» при 11 флагах
         const items = [...cs.map(c => ({ c, mine: true })), ...others.map(c => ({ c, mine: false }))].sort((x, y) => byName(x.c, y.c));
-        blk.append(h('div', { class: 'cont-card' }, head, h('div', { class: 'cont-sep', 'aria-hidden': 'true' }), h('div', { class: 'flag-grid' }, items.map(({ c, mine }) => { const nw = mine && newest && c.id === newest.id;
-          return h('button', { 'data-id': c.id, onclick: () => mine ? select(c.id) : openConfirmCountry(c), 'aria-label': mine ? `${c.name}, ${statusWord(c)}${flagYearsA(c)}${nw ? ', новая' : ''}` : `${c.name}, ${gw('ещё не были', 'ещё не был', 'ещё не была')}`, title: c.name, class: [mine ? (c.status === 'lived' ? 'lived' : '') : 'no', nw ? 'new' : ''].filter(Boolean).join(' ') }, flagEl(c.iso2, 'l')); }))));   // v193 (Роман): просто флаги — без рамки-штампа и года; v219: точка-акцент под самой свежей страной
+        blk.append(h('div', { class: 'cont-card' }, head, h('div', { class: 'cont-sep' }), h('div', { class: 'flag-grid' }, items.map(({ c, mine }) => { const nw = mine && newest && c.id === newest.id;
+          return h('button', { 'data-id': c.id, onclick: () => mine ? select(c.id) : openConfirmCountry(c), title: c.name, class: [mine ? (c.status === 'lived' ? 'lived' : '') : 'no', nw ? 'new' : ''].filter(Boolean).join(' ') }, flagEl(c.iso2, 'l')); }))));   // v193 (Роман): просто флаги — без рамки-штампа и года; v219: точка-акцент под самой свежей страной
       }
       // v206 (Роман): «Транзит» — свой блок после континентов: заголовок, флаги транзитных стран (под флагом мелко — город пересадки)
       // и «+ Транзит». Транзит не входит в счёт стран (store.counted). Пусто — заголовок, пояснение и кнопка
@@ -4307,18 +4285,18 @@ function transitBlock() {
   // с самолётом и значком «+» (accent218 вариант 5). Транзитов нет — одна тихая строка «+ Транзит» (11A)
   const tr = store.transitCountries;
   const add = () => { haptic(); openTransit(); };
-  if (!tr.length) return h('section', { class: 'cont-sec transit-sec tr-none', 'aria-label': 'Транзит' },
-    h('button', { type: 'button', class: 'tr-empty', onclick: add, 'aria-label': 'Добавить транзит' }, ico('plus', 16, 2.4), 'Транзит'));
-  return h('section', { class: 'cont-sec transit-sec', 'aria-label': `Транзит: ${tr.length} ${plural(tr.length, 'пересадка', 'пересадки', 'пересадок')}, в\u00A0счёт не входят` },
+  if (!tr.length) return h('section', { class: 'cont-sec transit-sec tr-none' },
+    h('button', { type: 'button', class: 'tr-empty', onclick: add }, ico('plus', 16, 2.4), 'Транзит'));
+  return h('section', { class: 'cont-sec transit-sec' },
     h('div', { class: 'cont-card tr-card' },
       h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'))),
-      h('div', { class: 'cont-sep', 'aria-hidden': 'true' }),
-      h('div', { class: 'flag-grid tr-grid' }, [...tr].sort(byName).map(c => { const via = c.cities[0]?.name || '';
-        return h('button', { 'data-id': c.id, onclick: () => select(c.id), 'aria-label': `${c.name}, транзит${via ? ', пересадка в ' + via : ''}${flagYearsA(c)}`, title: c.name }, flagEl(c.iso2, 'l')); }),
-        h('button', { type: 'button', class: 'tr-add', onclick: add, 'aria-label': 'Добавить транзит' }, h('span', { class: 'tr-plus', 'aria-hidden': 'true', html: TR_PLANE + '<span class="tr-bdg">' + TR_PLUS + '</span>' })))));
+      h('div', { class: 'cont-sep' }),
+      h('div', { class: 'flag-grid tr-grid' }, [...tr].sort(byName).map(c =>
+        h('button', { 'data-id': c.id, onclick: () => select(c.id), title: c.name }, flagEl(c.iso2, 'l'))),
+        h('button', { type: 'button', class: 'tr-add', onclick: add }, h('span', { class: 'tr-plus', html: TR_PLANE + '<span class="tr-bdg">' + TR_PLUS + '</span>' })))));
 }
-const TR_PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
-const TR_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const TR_PLANE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
+const TR_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 // v219: самая свежая страна — с самой поздней первой поездкой (год, затем месяц); под её флагом в «Странах» — точка-акцент
 function newestCountry() {
   let best = null, bk = -1;
@@ -4339,11 +4317,6 @@ function flagYears(c) {
   const y = !ys.length ? '' : ys.length <= 4 ? ys.join(', ') : `${ys[0]}–${ys[ys.length - 1]} · ${ys.length}\u00A0${plural(ys.length, 'год', 'года', 'лет')}`;
   return [tr, y].filter(Boolean).join(' · ') || (c.status === 'wish' ? 'в\u00A0планах' : 'без года');
 }
-// v221 (аудит доступности): годы — и в подписи флага для VoiceOver («Армения, был, 2022, 2025»), не только в подписи долгого нажатия
-function flagYearsA(c) {
-  const ys = allYears(c); if (!ys.length) return '';
-  return ', ' + (ys.length <= 4 ? ys.join(', ') : `${ys[0]}–${ys[ys.length - 1]}, ${ys.length} ${plural(ys.length, 'год', 'года', 'лет')}`);
-}
 function flagTipHide(now) {
   clearTimeout(FLP.hide); const t = FLP.tip; if (!t) return;
   FLP.tip = null; if (now || rm()) { t.remove(); return; }
@@ -4352,14 +4325,13 @@ function flagTipHide(now) {
 function flagTipShow(btn) {
   const c = store.country(btn.dataset.id); if (!c) return;
   flagTipHide(true); haptic();
-  const tip = h('div', { class: 'flag-tip', role: 'tooltip' }, h('b', null, c.name), h('span', null, flagYears(c)));
+  const tip = h('div', { class: 'flag-tip' }, h('b', null, c.name), h('span', null, flagYears(c)));
   document.body.append(tip); FLP.tip = tip;
   const r = btn.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
   const x = Math.max(8, Math.min(innerWidth - tw - 8, r.left + r.width / 2 - tw / 2)), up = r.top - th - 10 > 8;
   tip.style.left = x.toFixed(0) + 'px'; tip.style.top = (up ? r.top - th - 10 : r.bottom + 10).toFixed(0) + 'px';
   tip.style.setProperty('--ax', (r.left + r.width / 2 - x).toFixed(0) + 'px'); tip.classList.toggle('below', !up);
   requestAnimationFrame(() => tip.classList.add('show'));
-  try { btn.setAttribute('aria-describedby', 'flag-tip'); tip.id = 'flag-tip'; } catch { }
 }
 function setupFlagHold() {
   const body = $('#sheet-body'); if (!body) return;
@@ -4420,7 +4392,7 @@ function commitTransit(cat, city, t) {
 }
 
 // значок места в списках: одна янтарная «капля», как пин на глобусе (типы мест не показываем)
-const DROP_SVG = () => `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22.5s-7.5-6.9-7.5-12.6a7.5 7.5 0 0 1 15 0c0 5.7-7.5 12.6-7.5 12.6z" fill="${TH.globe.pin}" stroke="${TH.globe.pinEdge}" stroke-width="1.2"/><circle cx="12" cy="10" r="3" fill="${TH.globe.dropDot}" stroke="${TH.globe.pinEdge}" stroke-width=".8"/></svg>`;
+const DROP_SVG = () => `<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 22.5s-7.5-6.9-7.5-12.6a7.5 7.5 0 0 1 15 0c0 5.7-7.5 12.6-7.5 12.6z" fill="${TH.globe.pin}" stroke="${TH.globe.pinEdge}" stroke-width="1.2"/><circle cx="12" cy="10" r="3" fill="${TH.globe.dropDot}" stroke="${TH.globe.pinEdge}" stroke-width=".8"/></svg>`;
 const appleMapsUrl = (p) => `https://maps.apple.com/?q=${encodeURIComponent(p.name)}&ll=${(+p.lat).toFixed(5)},${(+p.lon).toFixed(5)}`;
 function placeDot() { return h('span', { class: 'kind place', html: DROP_SVG() }); }
 
@@ -4476,7 +4448,7 @@ const secN = (title, n, o) => { const s = sec(title, o); if (n) s.querySelector(
 // «Когда», кнопка «Добавить». Сохранение — commitVisit / addCountry('wish'): страна становится настоящей, страница перерисовывается на месте
 // v262: страна в шторке: строка «‹ Страны» (назад) и та же карточка, что была на странице (countryView / ghostView)
 function countrySheet(c) {
-  const back = h('button', { type: 'button', class: 'sc-back', onclick: () => { haptic(); closeCountry(); }, 'aria-label': `Назад: ${tabName()}` },
+  const back = h('button', { type: 'button', class: 'sc-back', onclick: () => { haptic(); closeCountry(); } },
     h('span', { class: 'ic', html: lineSvg('back', 20, 2.4) }), h('span', null, tabName()));
   return h('div', { class: 'sheet-cc' }, back, c.ghost ? ghostView(c) : countryView(c));
 }
@@ -4490,11 +4462,11 @@ function ghostView(c) {
   wrap.append(head);
   let status = 'visited', city = null, pc = null;
   const keys = Object.keys(STATUS), thumb = h('span', { class: 'thumb' });
-  const segBtns = keys.map(k => h('button', { type: 'button', class: k, role: 'radio', onclick: () => { if (status === k) return; haptic(); status = k; syncSeg(); draw(); } }, STATUS[k].title));
-  const syncSeg = () => { thumb.style.transform = `translateX(${Math.max(0, keys.indexOf(status)) * 100}%)`; segBtns.forEach((b, i) => { const on = keys[i] === status; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); };
-  const segBox = h('div', { class: 'seg two', role: 'radiogroup', 'aria-label': 'Статус' }, thumb, segBtns); syncSeg();
+  const segBtns = keys.map(k => h('button', { type: 'button', class: k, onclick: () => { if (status === k) return; haptic(); status = k; syncSeg(); draw(); } }, STATUS[k].title));
+  const syncSeg = () => { thumb.style.transform = `translateX(${Math.max(0, keys.indexOf(status)) * 100}%)`; segBtns.forEach((b, i) => { const on = keys[i] === status; b.classList.toggle('on', on); }); };
+  const segBox = h('div', { class: 'seg two' }, thumb, segBtns); syncSeg();
   const when = whenField({ sub: () => [city && city.name, cat.name].filter(Boolean).join(', '), onChange: () => { sync(); requestAnimationFrame(() => reveal(btn)); } });
-  const box = h('div', { class: 'trip-box' }), hint = h('div', { class: 'note trip-hint', 'aria-live': 'polite' });
+  const box = h('div', { class: 'trip-box' }), hint = h('div', { class: 'note trip-hint' });
   const btn = h('button', { type: 'button', class: 'btn been-here pg-new-go', onclick: () => go() }, 'Добавить');
   const fs = facts[cat.iso2] || [];
   loadPopCities().then(v => { pc = v; draw(); });
@@ -4511,8 +4483,8 @@ function ghostView(c) {
         h('div', { class: 'main' }, h('div', { class: 't' }, city.name), h('div', { class: 's' }, city.hint || cat.name)),
         h('button', { type: 'button', class: 'link', onclick: () => { haptic(); city = null; draw(); } }, 'Изменить'))
         : h('button', { type: 'button', class: 'search wc-search', onclick: search }, h('span', { class: 'ico', html: svg.search }), h('span', { class: 'ph' }, `Найти город: ${cat.name}`)),
-      !city && chips.length ? h('div', { class: 'chips pop-chips' }, chips.map(x => h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => pick(x) },
-        h('span', { class: 'pl', 'aria-hidden': 'true' }, ico('plus', 14, 2.6)), x.name, isCapital(cat.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null))) : null,
+      !city && chips.length ? h('div', { class: 'chips pop-chips' }, chips.map(x => h('button', { type: 'button', onclick: () => pick(x) },
+        h('span', { class: 'pl' }, ico('plus', 14, 2.6)), x.name, isCapital(cat.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null))) : null,
       sec('Когда'), when.el, hint,
     ].filter(Boolean));
     sync();
@@ -4561,16 +4533,16 @@ function countryView(c) {
       const city = c.cities.map(x => x.name).join(', ');
       head.append(...[h('div', { class: 'pc-yr' }, city ? `Транзит · пересадка в\u00A0${cityIn(city) || city}` : 'Транзит'), yt ? h('div', { class: 'pc-facts' }, yt) : null].filter(Boolean));   // v213: без «null» у транзита без дат
     } else {
-      if (yt) head.append(h('div', { class: 'pc-yr c-years', 'aria-label': `Поездки: ${countryTrips(c).map(fmtTrip).join(', ')}` }, yt));
+      if (yt) head.append(h('div', { class: 'pc-yr c-years' }, yt));
       if (items.length) head.append(h('div', { class: 'pc-facts meta-line' }, items.map((it, i) => [i ? ' · ' : '', it])));
     }
     // v324 (Роман: «родился здесь должно быть в акценте и выше над жил по хронологии и также в плитке как жил и тихом акценте»):
     // «Родился здесь · [город]» — тот же бейдж, что «Жил в …» (тихий акцент), и выше него; касание — изменить место рождения.
     // v316: без года
-    if (store.bornIn(c.id)) head.append(h('button', { type: 'button', class: 'home-badge born-badge', onclick: openBornEditor, 'aria-label': `${bornWord()} здесь, ${store.born.city}. Изменить` },
+    if (store.bornIn(c.id)) head.append(h('button', { type: 'button', class: 'home-badge born-badge', onclick: openBornEditor },
       ico('star', 15, 2.2), h('span', { class: 'hb-t' }, `${bornWord()} здесь`), h('span', { class: 'hb-d' }, store.born.city)));
     // v208 (H1): дом — бейдж «Жил в Ереване · февр. — июнь 2023», касание — изменить дом
-    for (const x of homesHere) { const r = homeSpan(x); head.append(h('button', { type: 'button', class: 'home-badge', onclick: () => openHomeEditor(x), 'aria-label': `${livedWord(x)} в ${cityIn(x.city) || x.city}, ${r.range}. Изменить` },
+    for (const x of homesHere) { const r = homeSpan(x); head.append(h('button', { type: 'button', class: 'home-badge', onclick: () => openHomeEditor(x) },
       ico('home', 15, 2.2), h('span', { class: 'hb-t' }, `${livedWord(x)} в ${cityIn(x.city) || x.city}`), h('span', { class: 'hb-d' }, r.range))); }
   }
 
@@ -4598,16 +4570,16 @@ function countryView(c) {
         const badge = c.status === 'wish' ? h('span', { class: 'ct-lead ct-ico', html: lineSvg('pin', 20) })
           // v221 (Роман: «домик и дата года, с какого живёшь — 84 или 95»): листок города-дома — сверху домик вместо месяца,
           // ниже две последние цифры года, с которого жил или живёт. Поездки в этот город остаются чипами на странице города
-          : home ? h('span', { class: 'ct-lead ct-date hm', 'aria-hidden': 'true' }, h('span', { class: 'm', html: lineSvg('home', 11, 2.6) }), h('b', null, hf ? String(hf.y).slice(2) : ''))
-          : t ? h('span', { class: 'ct-lead ct-date' + (t.m ? '' : ' yo'), 'aria-hidden': 'true' }, t.m ? h('span', { class: 'm' }, MON3[t.m - 1]) : null, h('b', null, t.m ? String(t.y).slice(2) : String(t.y)))
+          : home ? h('span', { class: 'ct-lead ct-date hm' }, h('span', { class: 'm', html: lineSvg('home', 11, 2.6) }), h('b', null, hf ? String(hf.y).slice(2) : ''))
+          : t ? h('span', { class: 'ct-lead ct-date' + (t.m ? '' : ' yo') }, t.m ? h('span', { class: 'm' }, MON3[t.m - 1]) : null, h('b', null, t.m ? String(t.y).slice(2) : String(t.y)))
           // v215 (Роман: «просто без года и без месяца — когда нет даты ещё»): тот же листок календаря 40×44, но пустой —
           // полоса сверху приглушённым акцентом без текста, внутри ничего. Касание листка — окно даты (cityTap: .need-date)
-          : h('span', { class: 'ct-lead ct-date blank need-date', 'aria-hidden': 'true' }, h('span', { class: 'm' }), h('b'));
+          : h('span', { class: 'ct-lead ct-date blank need-date' }, h('span', { class: 'm' }), h('b'));
         list.append(h('div', { class: 'rowwrap' + (x.name === ui.focusCity ? ' focus' : '') }, h('div', { class: 'row ct-row' },
-          h('button', { class: 'main', 'data-city': x.name, onclick: cityTap(c, x), 'aria-label': [x.name, home && c.status !== 'wish' ? `${livedWord(home).toLowerCase()} здесь${homeSpan(home).range ? ' ' + homeSpan(home).range.replace(/\u00A0/g, ' ') : ''}` : null, ts.length ? ts.map(fmtTrip).join(', ') : null, cp.length ? `${cp.length} фото` : null, km ? `${km} от дома` : null].filter(Boolean).join(', ') },
+          h('button', { class: 'main', 'data-city': x.name, onclick: cityTap(c, x) },
             badge,
             h('span', { class: 'ct-txt' }, h('span', { class: 't' }, x.name, home ? h('small', null, homeIsNow(home) ? 'дом' : gw('жили', 'жил', 'жила')) : null), sub ? h('span', { class: 's' }, sub) : (t || home || c.status === 'wish' || undated ? null : h('span', { class: 's need-date' }, '+ дата поездки')))),
-          h('button', { class: 'ibtn', 'aria-label': 'Ещё', onclick: () => cityMenu(c, x), html: svg.dots }))));
+          h('button', { class: 'ibtn', onclick: () => cityMenu(c, x), html: svg.dots }))));
       }
       wrap.append(list);
     } else {
@@ -4666,11 +4638,11 @@ function markBeen(c) {
 
 // Лента фото в карточке: сразу превью (420 px), большое фото — только для кадра на экране.
 // 12 полных фото по ~10 МБ в памяти каждое на iPhone выталкивали приложение.
-// v211: фото — кнопки «Фото 3 из 10» (VoiceOver, клавиатура); наблюдатель хранится у ленты (box._io) и отключается, когда ленту убирают
+// v211: фото нажимаются и с клавиатуры; наблюдатель хранится у ленты (box._io) и отключается, когда ленту убирают
 function heroCover(list) {
   const n = list.length;
   const imgs = list.slice(0, 12).map((p, i) => {
-    const im = h('img', { src: photos.thumbURL(p.id), alt: `Фото ${i + 1} из ${n}`, role: 'button', tabindex: '0', onclick: () => openViewer(list, i) });
+    const im = h('img', { src: photos.thumbURL(p.id), alt: '', tabindex: '0', onclick: () => openViewer(list, i) });
     im.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openViewer(list, i); } });
     return im;
   });
@@ -4695,20 +4667,20 @@ function cityView(c, x, ent) {
   const cp = photos.forCity(c.id, x.name);
   const ts = c.status === 'wish' ? [] : cityTrips(x);
   const head = h('div', { class: 'city-head py-head' },
-    h('button', { type: 'button', class: 'city-country', onclick: navBack, 'aria-label': `${c.name}: назад к стране` }, flagEl(c.iso2, 's'), h('span', null, c.name)),
-    h('h1', null, h('button', { type: 'button', class: 'py-rename', 'aria-label': `${x.name}. Переименовать`, onclick: () => { haptic(); renameCity(c, x); } }, x.name)));
+    h('button', { type: 'button', class: 'city-country', onclick: navBack }, flagEl(c.iso2, 's'), h('span', null, c.name)),
+    h('h1', null, h('button', { type: 'button', class: 'py-rename', onclick: () => { haptic(); renameCity(c, x); } }, x.name)));
   wrap.append(head);
   // v212 (Роман, п.5): порядок как у страны — сначала даты (чипы поездок), потом бейдж «Жил здесь …»
   const hm = isHomeCity(c, x);
   if (c.status !== 'wish') {
     if (ts.length) {
-      head.append(h('div', { class: 'py-dates', role: 'group', 'aria-label': 'Поездки' },
-        ts.map((t, i) => h('button', { type: 'button', class: 'dch', onclick: () => { haptic(); tripPicker(c, x, i); }, 'aria-label': `${fmtTrip(t)}. Изменить` }, tripShort(t))),
-        h('button', { type: 'button', class: 'dch add', onclick: () => { haptic(); tripPicker(c, x); }, 'aria-label': 'Добавить поездку', html: lineSvg('plus', 16, 2.4) })));
+      head.append(h('div', { class: 'py-dates' },
+        ts.map((t, i) => h('button', { type: 'button', class: 'dch', onclick: () => { haptic(); tripPicker(c, x, i); } }, tripShort(t))),
+        h('button', { type: 'button', class: 'dch add', onclick: () => { haptic(); tripPicker(c, x); }, html: lineSvg('plus', 16, 2.4) })));
     } else if (!hm) head.append(askDateCard(c, x));   // v212 (7A): одна карточка-вопрос: подсказка «Июнь 2012? как Рим — Да» и «Другая дата ›»
   }
   // v221 (Роман): у города-дома дата не обязательна — вопроса «Когда вы здесь были?» нет, годы жизни в бейдже и есть его дата
-  if (hm && hm.city) { const r = homeSpan(hm); head.append(h('button', { type: 'button', class: 'home-badge py-home', onclick: () => openHomeEditor(hm), 'aria-label': `${livedWord(hm)} здесь, ${r.range}. Изменить` },
+  if (hm && hm.city) { const r = homeSpan(hm); head.append(h('button', { type: 'button', class: 'home-badge py-home', onclick: () => openHomeEditor(hm) },
     ico('home', 15, 2.2), h('span', { class: 'hb-t' }, `${livedWord(hm)} здесь`), r.range ? h('span', { class: 'hb-d' }, r.range) : null)); }
   // v212 (Роман, п.11): «N км от дома» — у всех городов, кроме самого дома (у него бейдж); дом не задан — не пишем
   const km = homeKm(c, x);
@@ -4725,7 +4697,7 @@ function cityView(c, x, ent) {
     let lane = ent && ent.lane && ent.lane.key === key ? ent.lane.el : null;
     if (!lane) {
       if (ent && ent.lane) ent.lane.el.querySelector('.cover')?._io?.disconnect();
-      const box = heroCover(cp), cnt = h('span', { class: 'g-count', 'aria-hidden': 'true' }, `1 / ${cp.length}`);
+      const box = heroCover(cp), cnt = h('span', { class: 'g-count' }, `1 / ${cp.length}`);
       box.addEventListener('scroll', () => { const f = box.firstElementChild; const w = f ? f.getBoundingClientRect().width + 8 : 1; cnt.textContent = `${Math.min(cp.length, Math.round(box.scrollLeft / w) + 1)} / ${cp.length}`; }, { passive: true });
       lane = h('div', { class: 'g-lane' }, box, cnt);
       if (ent) ent.lane = { key, el: lane };
@@ -4740,7 +4712,7 @@ function cityView(c, x, ent) {
   // «+ Заметка» — пилюля в заголовке «Заметки N» (как «+ Фото»); касание плитки — полноэкранный редактор; смахивание влево — «Удалить»
   const ns = store.notes(c.id, x.name);
   wrap.append(secN('Заметки', ns.length, { act: 'Заметка', onAct: () => openNoteEditor(c, x, null) }));
-  if (ns.length) wrap.append(h('div', { class: 'nt-list', role: 'list', 'aria-label': 'Заметки' }, ns.map(n => noteTile(c, x, n))));
+  if (ns.length) wrap.append(h('div', { class: 'nt-list' }, ns.map(n => noteTile(c, x, n))));
   else wrap.append(h('button', { type: 'button', class: 'nt-empty', onclick: () => openNoteEditor(c, x, null) }, 'С кем были, где остановились, что запомнилось'));
   wrap.append(cityActs(c, x));
   return wrap;
@@ -4813,9 +4785,9 @@ function homeKm(c, x) {
 // v212 (7A): город без даты — одна карточка: «Когда вы здесь были?», подсказка «Июнь 2012 · как Рим и Флоренция — Да», «Другая дата ›»
 function askDateCard(c, x) {
   const sg = suggestTrip(c, x);
-  return h('div', { class: 'ask-date', role: 'group', 'aria-label': 'Когда вы здесь были?' },
+  return h('div', { class: 'ask-date' },
     h('div', { class: 'ad-h' }, ico('calendar', 18), h('span', null, 'Когда вы здесь были?')),
-    sg ? h('button', { type: 'button', class: 'ad-sg', onclick: () => { haptic(); store.setCityTrips(c.id, x.name, [sg.t]); toast(`Поездка добавлена: ${fmtTrip(sg.t)}`); }, 'aria-label': `${fmtTrip(sg.t)}${sg.n.length ? ', как ' + andList(sg.n.slice(0, 2)) : ''}. Да` },
+    sg ? h('button', { type: 'button', class: 'ad-sg', onclick: () => { haptic(); store.setCityTrips(c.id, x.name, [sg.t]); toast(`Поездка добавлена: ${fmtTrip(sg.t)}`); } },
       h('span', { class: 'tx' }, h('b', null, cap(fmtTrip(sg.t))), h('span', null, sg.n.length ? `как ${andList(sg.n.slice(0, 2))}` : 'год поездки в страну')), h('span', { class: 'ok' }, 'Да')) : null,
     h('button', { type: 'button', class: 'ad-other', onclick: () => { haptic(); tripPicker(c, x); } }, h('span', null, sg ? 'Другая дата' : 'Выбрать дату'), h('span', { class: 'chev', html: svg.chev })));
 }
@@ -4825,10 +4797,10 @@ function askDateCard(c, x) {
 const noteDate = (at) => { if (!at) return ''; const d = new Date(at); return `${d.getDate()} ${MON_G[d.getMonth()]} ${d.getFullYear()}`; };
 const NT = { open: null };
 function noteTile(c, x, n) {
-  const del = h('button', { type: 'button', class: 'nt-del', 'aria-label': 'Удалить заметку', tabindex: '-1' }, h('span', null, 'Удалить'));
-  const tile = h('div', { class: 'nt-tile', role: 'button', tabindex: '0', 'aria-label': `Заметка: ${n.text.slice(0, 120)}. Изменить` },
+  const del = h('button', { type: 'button', class: 'nt-del', tabindex: '-1' }, h('span', null, 'Удалить'));
+  const tile = h('div', { class: 'nt-tile', tabindex: '0' },
     h('div', { class: 'nt-t' }, n.text));   // v213 (Роман, п.1): без даты в плитке
-  const wrap = h('div', { class: 'nt-wrap', role: 'listitem', 'data-id': n.id }, del, tile);
+  const wrap = h('div', { class: 'nt-wrap', 'data-id': n.id }, del, tile);
   const OPEN = 88;
   let st = null, tx = 0;
   const setX = (v, anim) => {
@@ -4901,11 +4873,11 @@ let noteEdOpen = null;
 function openNoteEditor(c, x, n) {
   if (noteEdOpen) return;
   const cid = c.id, city = x.name, nid = n ? n.id : null, v0 = n ? n.text : '';
-  const ta = h('textarea', { class: 'ned-ta', maxlength: 4000, placeholder: 'С кем были, где остановились, что запомнилось…', 'aria-label': `Заметка: ${city}`, enterkeyhint: 'enter', autocapitalize: 'sentences' });
+  const ta = h('textarea', { class: 'ned-ta', maxlength: 4000, placeholder: 'С кем были, где остановились, что запомнилось…', enterkeyhint: 'enter', autocapitalize: 'sentences' });
   ta.value = v0;
   const done = h('button', { type: 'button', class: 'ned-done' }, 'Готово');
   const cancel = h('button', { type: 'button', class: 'ned-cancel' }, 'Отмена');
-  const root = h('div', { id: 'note-ed', class: 'ned', role: 'dialog', 'aria-modal': 'true', 'aria-label': n ? 'Изменить заметку' : 'Новая заметка' },
+  const root = h('div', { id: 'note-ed', class: 'ned' },
     h('div', { class: 'ned-bar' }, cancel, h('div', { class: 'ned-ttl' }, h('b', null, n ? 'Заметка' : 'Новая заметка'), h('span', null, [city, n && n.at ? noteDate(n.at) : null].filter(Boolean).join(' · '))), done),
     h('div', { class: 'ned-body' }, ta));
   document.body.append(root);
@@ -5015,17 +4987,17 @@ function datePick({ title = 'Когда вы здесь были?', sub, cur, pr
   const okBtn = h('button', { type: 'button', class: 'btn dp2-save', onclick: () => { if (mo || cur) save({ y, m: mo }); } }, 'Сохранить');
   const sync = () => {
     if (mo && y === hi && mo > nowM) mo = null;
-    [...mons.children].forEach((b, i) => { const off = y === hi && i + 1 > nowM; b.disabled = off; b.classList.toggle('on', mo === i + 1); b.setAttribute('aria-pressed', mo === i + 1 ? 'true' : 'false'); });
+    [...mons.children].forEach((b, i) => { const off = y === hi && i + 1 > nowM; b.disabled = off; b.classList.toggle('on', mo === i + 1); });
     okBtn.disabled = !(mo || cur);
   };
-  const yrs = h('div', { class: 'dp2-yrs', role: 'radiogroup', 'aria-label': 'Год' }, range(lo, hi).reverse().map(v =>
-    h('button', { type: 'button', role: 'radio', 'aria-checked': v === y ? 'true' : 'false', class: v === y ? 'on' : null, 'data-y': v, onclick: (e) => {
-      y = v; haptic(); for (const b of yrs.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  const yrs = h('div', { class: 'dp2-yrs' }, range(lo, hi).reverse().map(v =>
+    h('button', { type: 'button', class: v === y ? 'on' : null, 'data-y': v, onclick: (e) => {
+      y = v; haptic(); for (const b of yrs.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); }
       sync();
     } }, String(v))));
   // v212 (Роман, вопрос 15): месяцы полностью — «январь», «февраль»… (сетка 4×3)
-  const mons = h('div', { class: 'dp2-mons', role: 'group', 'aria-label': 'Месяц' }, MON_FULL.map((t, i) =>
-    h('button', { type: 'button', 'aria-label': MON_FULL[i], onclick: () => { if (quick) { mo = i + 1; sync(); save({ y, m: i + 1 }); return; } haptic(); mo = mo === i + 1 ? null : i + 1; sync(); } }, t)));
+  const mons = h('div', { class: 'dp2-mons' }, MON_FULL.map((t, i) =>
+    h('button', { type: 'button', onclick: () => { if (quick) { mo = i + 1; sync(); save({ y, m: i + 1 }); return; } haptic(); mo = mo === i + 1 ? null : i + 1; sync(); } }, t)));
   sync();
   const content = [
     sub ? h('div', { class: 'dp2-sub' }, sub) : null,
@@ -5380,7 +5352,7 @@ function pgMap(ent, c) {
   // v211 (ui п.5): карликовая страна (Ватикан, Монако, Макао): контур почти не виден (меньше 16 px) или его нет — светлое кольцо-ореол
   let halo = null;
   const hxy = pgHaloXY(c, P);
-  if (hxy) { halo = h('span', { class: 'pc-halo', 'aria-hidden': 'true' }); halo.style.left = hxy[0].toFixed(1) + 'px'; halo.style.top = hxy[1].toFixed(1) + 'px'; }
+  if (hxy) { halo = h('span', { class: 'pc-halo' }); halo.style.left = hxy[0].toFixed(1) + 'px'; halo.style.top = hxy[1].toFixed(1) + 'px'; }
   // точки-города: тап — страница города; дом — белая точка. v211: сначала все точки, потом подписи — подпись не ставится, если задевает
   // любую точку или подпись (раньше поздние точки ложились на готовые подписи: «…сква»); дом подписан всегда и первым
   const all = c.cities.filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon)).map(x => { const [px, py] = P.p(x.lon, x.lat); return { x, px, py, home: !!isHomeCity(c, x), w: cityTrips(x).length + photos.forCity(c.id, x.name).length }; });
@@ -5430,7 +5402,7 @@ function pgMap(ent, c) {
   { const kn = pts.filter(d => d.side && d.box).map(d => { const b = d.box.slice(), tw = labelW(lbName(d)); if (/^l/.test(d.side)) b[0] = b[2] - tw; else if (d.side === 't' || d.side === 'b') { b[0] = d.px - tw / 2; b[2] = d.px + tw / 2; } else b[2] = b[0] + tw; return b; }), kk = JSON.stringify(kn.map(b => b.map(Math.round)));
     if (P.knockKey !== kk) { P.knock = kn; P.knockKey = kk; const vc = M.el.querySelector('canvas.vc'); if (vc.width && !PG.defer) drawMapLines(vc, c, P, M.el.querySelector('canvas.vl')); } }
   const dots = pts.map((d0) => { const { x, px, py, home, side } = d0;
-    const b = h('button', { type: 'button', class: 'pc-dot' + (home ? ' home' : '') + (side ? ' lbd' : '') + (d0.fold ? ' fold' : '') + (d0.more && NOCNT ? ' stk' : '') + (x.name === ui.focusCity ? ' sel' : ''), 'aria-label': `${x.name}: открыть город`, 'data-city': x.name, onclick: (e) => openCity(c, nearDot(e, x)) },
+    const b = h('button', { type: 'button', class: 'pc-dot' + (home ? ' home' : '') + (side ? ' lbd' : '') + (d0.fold ? ' fold' : '') + (d0.more && NOCNT ? ' stk' : '') + (x.name === ui.focusCity ? ' sel' : ''), 'data-city': x.name, onclick: (e) => openCity(c, nearDot(e, x)) },
       side ? h('span', { class: 'lb' + (side === 'r' ? '' : ' ' + side) }, lbName(d0)) : null);
     b.style.left = px.toFixed(1) + 'px'; b.style.top = py.toFixed(1) + 'px';
     return b;
@@ -5493,7 +5465,7 @@ function farArrows(list, P, c) {
     if (side === 't' || side === 'b') ax = Math.max(L + tw / 2, Math.min(R - tw / 2, ax));   // v218: подпись сверху/снизу не уходит за край (Анкоридж у США)
     const ang = Math.atan2(dy, dx) * 180 / Math.PI;
     const arr = h('span', { class: 'ar', html: lineSvg('chev', 14, 2.6) }); arr.style.transform = `rotate(${ang.toFixed(0)}deg)`;
-    const el = h('button', { type: 'button', class: 'pc-far ' + side, 'data-city': d.x.name, 'aria-label': `${d.x.name}: за краем карты, открыть город`, onclick: () => openCity(c, d.x) },
+    const el = h('button', { type: 'button', class: 'pc-far ' + side, 'data-city': d.x.name, onclick: () => openCity(c, d.x) },
       side === 'r' ? [h('span', { class: 'nm' }, d.x.name), arr] : [arr, h('span', { class: 'nm' }, d.x.name)]);
     el.style.left = ax.toFixed(1) + 'px'; el.style.top = ay.toFixed(1) + 'px';
     const box = side === 'r' ? [ax - tw, ay - 15, ax, ay + 15] : side === 'l' ? [ax, ay - 15, ax + tw, ay + 15] : [ax - tw / 2, ay - 15, ax + tw / 2, ay + 15];
@@ -5572,7 +5544,7 @@ function pgSet(ent, x, dim, anim, dur = PG_DUR) {
   const d = el.querySelector('.pg-dim'); d.style.transition = a ? `opacity ${dur}ms ${PG_EASE}` : 'none'; d.style.opacity = String(dim || 0);
 }
 const pgUnder = (i, x, dim, anim, dur) => i < 0 ? pgBase(x, dim, anim, dur) : pgSet(PG.stack[i], x, dim, anim, dur);
-// страница закрыла всё — основу не рисуем (батарея) и прячем от VoiceOver; во время движения она снова видна
+// страница закрыла всё — основу не рисуем (батарея) и прячем; во время движения она снова видна
 function pgCover() {
   const on = PG.stack.length > 0 && !PG.anim && !PG.drag, open = PG.stack.length > 0, B = document.body.classList;
   if (B.contains('pg-on') !== on) { B.toggle('pg-on', on); if (!on && globe) globe.dirty = true; }
@@ -5584,7 +5556,7 @@ function pgCover() {
 function pgMake(w) {
   const sc = h('div', { class: 'pg-sc', id: w.kind === 'city' ? 'pg-city' : 'pg-country' });
   const nav = h('div', { class: 'pg-nav' });
-  const el = h('section', { class: 'pg pg-' + w.kind, role: 'region', 'aria-label': w.kind === 'city' ? w.city : (store.country(w.id) || {}).name || 'Страна' }, sc, nav, h('div', { class: 'pg-dim', 'aria-hidden': 'true' }));
+  const el = h('section', { class: 'pg pg-' + w.kind }, sc, nav, h('div', { class: 'pg-dim' }));
   const ent = { ...w, el, sc, nav, map: null };
   sc.addEventListener('scroll', () => pgNavSolid(ent), { passive: true });
   $('#pages').append(el);
@@ -5644,13 +5616,13 @@ function pgFill(ent) {
   pgFitTitle(ent.sc);
   const back = ent.kind === 'city' ? [flagEl(c.iso2, 's'), h('span', null, c.name)] : [h('span', null, tabName())];
   ent.nav.replaceChildren(
-    h('button', { type: 'button', class: 'pg-back', onclick: navBack, 'aria-label': `Назад: ${ent.kind === 'city' ? c.name : tabName()}` }, h('span', { class: 'ic', html: lineSvg('back', 22, 2.4) }), ...back),
-    h('span', { class: 'pg-ttl', 'aria-hidden': 'true' }, ent.kind === 'country' ? flagEl(c.iso2, 's') : null, h('span', null, ent.kind === 'city' ? x.name : c.name)));
+    h('button', { type: 'button', class: 'pg-back', onclick: navBack }, h('span', { class: 'ic', html: lineSvg('back', 22, 2.4) }), ...back),
+    h('span', { class: 'pg-ttl' }, ent.kind === 'country' ? flagEl(c.iso2, 's') : null, h('span', null, ent.kind === 'city' ? x.name : c.name)));
   // v211 (Роман): «⋯» вверху справа убран — удаление строкой внизу, переименование города — касанием по названию
   ent.th = ent.kind === 'country' ? (ent.map ? ent.map.el.offsetHeight - 110 : 200) : 60;
   ent.solid = null; pgNavSolid(ent);
 }
-// v211: VoiceOver — фокус на заголовок открытой страницы
+// v211: фокус (клавиатура) — на заголовок открытой страницы
 function pgFocus() {
   const top = PG.stack[PG.stack.length - 1]; if (!top) return;
   const t = top.el.querySelector('h1'); if (!t) return;
@@ -5734,7 +5706,7 @@ function renderPages() {
     // проявляется из самой страны. Глобус летит к кадру карты страницы (pageCam — контур на шаре там же и того же размера),
     // под конец полёта поверх него проявляется карта страницы (совпадает с шаром), за ней темнеет фон, снизу поднимается контент
     if (flyMap) {
-      // v221 (a11y): пока идёт полёт, шторку со списком не достать ни Tab, ни VoiceOver (pgSheetInert); флаг — для возврата фокуса
+      // v221 (a11y): пока идёт полёт, шторку со списком не достать ни касанием, ни Tab (pgSheetInert); флаг — для возврата фокуса
       const ae = document.activeElement; PG.from = ae && ae.matches && ae.matches('#sheet-body button[data-id]') ? ae : null;
       B.remove('pg-ret', 'pg-ret2'); B.add('pg-fly'); pgSheetInert();
       pgBase(0, 0, false); pgSet(top, 0, 0, false);
@@ -5920,11 +5892,11 @@ function actRow(icon, title, onclick, { cls = '', value = null } = {}) {
     h('div', { class: 'main' }, h('div', { class: 't' }, title)),
     value ? h('span', { class: 'val' }, value) : null);
 }
-const actIco = (k) => k === 'plane' ? `<svg viewBox="0 0 28 28" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV.plans.off}</svg>` : lineSvg(k, 22);
+const actIco = (k) => k === 'plane' ? `<svg viewBox="0 0 28 28" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round">${NAV.plans.off}</svg>` : lineSvg(k, 22);
 // v206 (Роман): внизу карточки страны — только «Удалить страну» (красным, с подтверждением); у транзитной — ещё «Убрать из транзита».
 // «Поделиться», «Хочу снова» и «Годы без города» убраны из интерфейса; флаг again и годы страны без города в данных остаются
 function countryActs(c) {
-  return h('div', { class: 'list prof-rows card-acts', role: 'group', 'aria-label': 'Действия со страной' },
+  return h('div', { class: 'list prof-rows card-acts' },
     isTransit(c) ? actRow(actIco('plane'), 'Убрать из транзита', () => { if (store.setTransit(c.id, false)) toast(`${c.name} снова в\u00A0счёте стран`); }, { cls: 'act-untransit' }) : null,
     actRow(actIco('trash'), 'Удалить страну', () => askDeleteCountry(c), { cls: 'danger act-del' }));
 }
@@ -5939,7 +5911,7 @@ function askDeleteCountry(c) {
 }
 // v206 (Роман): «Поделиться» и «Переименовать» внизу экрана города убраны; переименовать можно в «…» у города в карточке страны
 function cityActs(c, x) {
-  return h('div', { class: 'list prof-rows card-acts', role: 'group', 'aria-label': 'Действия с городом' },
+  return h('div', { class: 'list prof-rows card-acts' },
     actRow(actIco('trash'), 'Удалить город', () => askDeleteCity(c, x), { cls: 'danger act-del' }));
 }
 function renameCity(c, x) {
@@ -6013,8 +5985,8 @@ function fitToKeyboard(root) {
 // isDirty() — v58: в окне есть несохранённые изменения. Тогда свайп вниз, тап по фону и Esc не закрывают молча,
 // а спрашивают «Не сохранять изменения?» (как в iOS). Кнопка «Отмена» в шапке — явный выбор, закрывает сразу.
 // confirmClose(close) — v72: своё «точно закрыть?» для «Закрыть», свайпа, фона и Esc (импорт фото без места)
-function modal({ title, label, left = 'Закрыть', right, onRight, full, content, onClose, isDirty, confirmClose }) {
-  const root = h('div', { class: 'modal' + (full ? ' full' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title || 'Окно' });
+function modal({ title, left = 'Закрыть', right, onRight, full, content, onClose, isDirty, confirmClose }) {
+  const root = h('div', { class: 'modal' + (full ? ' full' : '') });
   const prevFocus = document.activeElement;
   const soft = () => { if (confirmClose) { confirmClose(close); return; } if (isDirty && isDirty()) actionSheet('Не сохранять изменения?', [['Не сохранять', close, 'danger discard']], { cancel: 'Продолжить' }); else close(); };
   const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) soft(); };
@@ -6024,11 +5996,11 @@ function modal({ title, label, left = 'Закрыть', right, onRight, full, co
   setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
   const rbtn = right ? h('button', { class: 'x r', onclick: () => onRight(close) }, right) : h('span', { class: 'x' });
   // v179 (Роман: «„Паспорт“ одним цветом, „Закрыть“ другим — режет глаз»): left: null — в шапке только заголовок по центру,
-  // сверху ручка; закрывают тап по затемнению, смахивание вниз и Esc; для VoiceOver — невидимая кнопка «Закрыть»
+  // сверху ручка; закрывают тап по затемнению, смахивание вниз и Esc
   const bare = left === null;
   const panel = h('div', { class: 'panel' },
-    bare ? h('div', { class: 'grab', 'aria-hidden': 'true' }) : null,
-    bare ? h('div', { class: 'mh bare' }, h('h2', null, title), h('button', { type: 'button', class: 'sr-only', onclick: soft }, 'Закрыть'))
+    bare ? h('div', { class: 'grab' }) : null,
+    bare ? h('div', { class: 'mh bare' }, h('h2', null, title))
       : h('div', { class: 'mh' }, h('button', { class: 'x', onclick: confirmClose ? () => confirmClose(close) : close }, left), h('h2', null, title), rbtn),
     h('div', { class: 'mb' }, content));
   const born = performance.now();
@@ -6081,7 +6053,7 @@ function swipeToClose(panel, close) {
 }
 function actionSheet(title, items, { cancel = 'Отмена', onCancel } = {}) {
   title = ty(title);
-  const root = h('div', { class: 'modal top', role: 'dialog', 'aria-modal': 'true', 'aria-label': title ? title.split('\n')[0] : 'Действия' });
+  const root = h('div', { class: 'modal top' });
   const prevFocus = document.activeElement;
   let picked = false;
   const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
@@ -6095,7 +6067,7 @@ function actionSheet(title, items, { cancel = 'Отмена', onCancel } = {}) {
   root.append(h('div', { class: 'scrim', onclick: () => { if (performance.now() - born > 450) close(); } }), panel);
   $('#modals').append(root);
   swipeToClose(panel, close);
-  // фокус — в окно (для VoiceOver и клавиатуры), после закрытия — обратно
+  // фокус — в окно (для клавиатуры), после закрытия — обратно
   setTimeout(() => { const b = panel.querySelector('.grp .title, .grp button'); if (b && !root.contains(document.activeElement)) b.focus({ preventScroll: true }); }, 60);
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('show')));
 }
@@ -6119,12 +6091,12 @@ function promptBox(title, value, placeholder, f, { single = false, max } = {}) {
 // компактным полем с колесом iPhone — тем же ymInput, что «Когда» в окне «Новая поездка» (у города — год и месяц, у страны — только год)
 const FIRST_YEAR = 1950;
 // строки «Год» (у страны месяца нет — в данных страны только годы): крестик у строки, «+ Ещё год»; get() — годы по порядку
-function yearRows(years, { label = 'Год' } = {}) {
+function yearRows(years) {
   const rows = [], list = h('div', { class: 'ym-list' });
   const add = (y) => {
-    const inp = ymInput({ value: y ? { y } : null, month: false, label });
+    const inp = ymInput({ value: y ? { y } : null, month: false });
     const r = { inp, el: null };
-    r.el = h('div', { class: 'ym-row' }, inp.el, h('button', { type: 'button', class: 'ibtn ym-del', 'aria-label': 'Убрать год', onclick: () => { haptic(); rows.splice(rows.indexOf(r), 1); r.el.remove(); if (!rows.length) add(null); } }, icon('close')));
+    r.el = h('div', { class: 'ym-row' }, inp.el, h('button', { type: 'button', class: 'ibtn ym-del', onclick: () => { haptic(); rows.splice(rows.indexOf(r), 1); r.el.remove(); if (!rows.length) add(null); } }, icon('close')));
     rows.push(r); list.append(r.el);
   };
   (years && years.length ? years : [null]).forEach(add);
@@ -6146,7 +6118,7 @@ function openQuickYears() {
   // v204: вместо ленты годов и сетки «Другой год…» — у каждой страны поле «Год» с колесом (и «+ Ещё год»)
   const eds = new Map();
   const rows = list.map(c => {
-    const ed = yearRows(c.years || [], { label: c.name }); eds.set(c.id, ed);
+    const ed = yearRows(c.years || []); eds.set(c.id, ed);
     return h('div', { class: 'qy-row' }, h('div', { class: 'qy-h' }, h('span', { class: 'lead' }, flagEl(c.iso2)), h('span', null, c.name)), ed.el);
   });
   const qkey = (a) => [...a].map(Number).sort().join();
@@ -6283,13 +6255,12 @@ function openAdd(opts = {}) {
   loadPopCities().then(v => { pc = v || {}; if (m.root.isConnected) { if (S.q && only !== 'place') S.cat = catalogCities(pc, S.q, catIso(), ctx?.iso2); render(); } });
   const catIso = () => only === 'city' && ctx && !isHome ? ctx.iso2 : undefined;
   const title = opts.title || (plus ? 'Где вы\u00A0были или\u00A0куда хотите?' : isHome ? 'Дом' : wishAdd ? (only === 'city' ? 'Хочу в город' : 'Хочу поехать') : only === 'city' ? 'Новый город' : only === 'place' ? 'Новое место' : 'Добавить');
-  const input = h('input', { type: 'search', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'add-results',
-    'aria-label': title + ': поиск', placeholder: tr || plus ? 'Страна или город' : isHome ? 'Город' : only === 'city' ? (ctx ? `Город · ${ctx.name}` : 'Город') : only === 'place' ? 'Место или адрес' : REV && ctx ? `Город или место · ${ctx.name}` : T.ph,
+  const input = h('input', { type: 'search',
+    placeholder: tr || plus ? 'Страна или город' : isHome ? 'Город' : only === 'city' ? (ctx ? `Город · ${ctx.name}` : 'Город') : only === 'place' ? 'Место или адрес' : REV && ctx ? `Город или место · ${ctx.name}` : T.ph,
     enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
-  const clear = h('button', { class: 'clear', type: 'button', 'aria-label': 'Стереть', hidden: true, onclick: () => { input.value = ''; onInput(); input.focus(); } }, icon('close'));
+  const clear = h('button', { class: 'clear', type: 'button', hidden: true, onclick: () => { input.value = ''; onInput(); input.focus(); } }, icon('close'));
   const findBtn = h('button', { class: 'find', type: 'button', hidden: true, onclick: () => find() }, 'Найти');
-  const results = h('div', { id: 'add-results', role: 'listbox', 'aria-label': 'Результаты поиска' });
-  const live = h('div', { class: 'sr-only', 'aria-live': 'polite' });
+  const results = h('div', { id: 'add-results' });
   // v43: только строка поиска — без плиток «Страны / Фото / Точка». Страны пачкой — «+ Страны» во вкладках «Страны» и «Планы»,
   // фото по геометкам — в Профиле, точка — долгое нажатие на карту или строка «Поставить точку на карте» (startAim)
   // v206 (Роман): «+ Город» и «+ Место» в карточке страны (и «+ Транзит») — компактная шторка снизу по высоте содержимого,
@@ -6298,7 +6269,7 @@ function openAdd(opts = {}) {
   let unKb = null;
   const cancel = plus ? h('button', { class: 'find add-cancel', type: 'button', onclick: () => m.close() }, 'Отмена') : null;
   const m = modal({ title, full: !compact, left: plus ? null : undefined, onClose: () => { S.seq++; S.ac?.abort(); clearTimeout(S.tm); removeEventListener('online', onOnline); unKb && unKb(); },
-    content: [h('div', { class: 'add-top' }, h('div', { class: 'searchrow', role: 'search' }, h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input, clear), plus ? cancel : findBtn)), results, live] });
+    content: [h('div', { class: 'add-top' }, h('div', { class: 'searchrow' }, h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input, clear), plus ? cancel : findBtn)), results] });
   m.root.classList.add('add'); if (plus) m.root.classList.add('add-plus');
   if (compact) { m.root.classList.add('compact'); unKb = fitToKeyboard(m.root); }
   // iOS открывает клавиатуру, только если фокус поставлен прямо в обработчике нажатия
@@ -6367,10 +6338,10 @@ function openAdd(opts = {}) {
   async function pickWorld(r, row) {
     if (S.picking) return;
     let item = r;
-    S.picking = true; row?.setAttribute('aria-busy', 'true');
+    S.picking = true; row?.setAttribute('data-busy', '');   // v325: был aria-busy — плашка «ищем» (css #add-results .row[data-busy])
     try { item = await geo.resolve(r, { signal: S.ac?.signal }); }
     catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); toast(T.down.join('. '), 4000); return; }
-    finally { S.picking = false; row?.removeAttribute('aria-busy'); }
+    finally { S.picking = false; row?.removeAttribute('data-busy'); }
     picked(item);
   }
   // v206: выбранная строка (из мира или из справочника городов) — дальше одинаково
@@ -6399,12 +6370,13 @@ function openAdd(opts = {}) {
   // ——— отрисовка
   let opts_ = [];
   const option = (onPick, lead, t, s, right) => {
-    const el = h('button', { type: 'button', class: 'row', role: 'option', id: 'opt-' + opts_.length, 'aria-selected': 'false', onclick: onPick },
+    const el = h('button', { type: 'button', class: 'row', onclick: onPick },
       h('span', { class: 'lead' }, lead), h('div', { class: 'main' }, h('div', { class: 't' }, t), s ? h('div', { class: 's' }, s) : null), right);
     opts_.push(el); return el;
   };
-  const group = (t, rows, aside) => rows.length ? h('div', { role: 'group', 'aria-label': t }, sec(t, { aside }), h('div', { class: 'list' }, rows)) : null;
-  const plusMark = () => h('span', { class: 'ibtn add-plus', 'aria-hidden': 'true' }, ico('plus', 18, 2.3));
+  // v325: data-g — название группы для порядка групп в окне «+» (раньше читалось из role/aria-label)
+  const group = (t, rows, aside) => rows.length ? h('div', { 'data-g': t }, sec(t, { aside }), h('div', { class: 'list' }, rows)) : null;
+  const plusMark = () => h('span', { class: 'ibtn add-plus' }, ico('plus', 18, 2.3));
   const haveMark = () => h('span', { class: 'have' }, ico('check', 15, 2.8), 'есть');
   const chev = () => h('span', { class: 'chev', html: svg.chev });
   const neutral = (k) => k === 'place' ? placeDot() : h('span', { class: 'kind plain' }, ico(k === 'address' ? 'home' : 'pin', 17));
@@ -6416,10 +6388,10 @@ function openAdd(opts = {}) {
       c.again ? h('span', { class: 'have' }, ico('check', 15, 2.8), 'в\u00A0планах') : h('span', { class: 'again-act' }, ico('plus', 15, 2.3), 'Хочу снова'));
     // v212 (Роман, 4A): строка своей страны или города — касание открывает страницу, справа маленькая пилюля «+ поездка»
     const withTrip = !wishAdd && !isHome && !opts.onCity && !tr && c.status !== 'wish';
-    const pair = (row, nm) => !withTrip ? row : h('div', { class: 'row-pair' }, row,
-      h('button', { type: 'button', class: 'trip-pill', 'aria-label': `${nm}: новая поездка`, onclick: () => { haptic(); m.close(); tripTo(c, it.type === 'city' ? it.x : null); } }, ico('plus', 13, 2.6), 'поездка'));
-    if (it.type === 'country') return pair(option(() => pickMine(it), flagEl(c.iso2), hl(c.name, q), `Страна · ${STATUS_WORD[c.status]?.() || ''}`, withTrip ? null : chev()), c.name);
-    if (it.type === 'city') return pair(option(() => pickMine(it), flagEl(c.iso2), hl(it.x.name, q), `Город · ${c.name}`, withTrip ? null : chev()), it.x.name);
+    const pair = (row) => !withTrip ? row : h('div', { class: 'row-pair' }, row,
+      h('button', { type: 'button', class: 'trip-pill', onclick: () => { haptic(); m.close(); tripTo(c, it.type === 'city' ? it.x : null); } }, ico('plus', 13, 2.6), 'поездка'));
+    if (it.type === 'country') return pair(option(() => pickMine(it), flagEl(c.iso2), hl(c.name, q), `Страна · ${STATUS_WORD[c.status]?.() || ''}`, withTrip ? null : chev()));
+    if (it.type === 'city') return pair(option(() => pickMine(it), flagEl(c.iso2), hl(it.x.name, q), `Город · ${c.name}`, withTrip ? null : chev()));
     return option(() => pickMine(it), placeDot(), hl(it.p.name, q), ['Место', [it.p.city, c.name].filter(Boolean).join(', ')].join(' · '), chev());
   };
   const worldRow = (r) => {
@@ -6430,16 +6402,15 @@ function openAdd(opts = {}) {
   };
   // ——— v231: строка окна «+»: флаг, название, подпись и справа две кнопки — «Был» (нейтральная) и «Хочу» (тихий акцент), только
   // текст, касание 44 pt. Уже в «Планах» — «Хочу» залита акцентом; уже были — «Был» отмечена. Своё — касание по названию открывает страницу
-  let nPr = 0;
   const WAS = () => gw('Был', 'Был', 'Была');
   const prRow = ({ lead, name, sub, was, wish, onWas, onWish, onOpen }) => {
     const st = [was && `уже ${gw('были', 'был', 'была')}`, wish && 'в планах'].filter(Boolean);
     const main = [h('span', { class: 'lead' }, lead), h('div', { class: 'main' }, h('div', { class: 't' }, hl(name, S.q)),
       h('div', { class: 's' }, st.length ? h('span', { class: 'pr-st' + (wish ? ' wish' : '') }, st.join(' · ')) : sub))];
-    return h('div', { class: 'row pr-row', role: 'group', 'aria-label': name },
-      onOpen ? h('button', { type: 'button', class: 'pr-main', 'aria-label': `${name}: открыть`, onclick: () => { haptic(); m.close(); onOpen(); } }, main) : h('div', { class: 'pr-main' }, main),
-      h('button', { type: 'button', class: 'pr-b pr-was' + (was ? ' on' : ''), 'aria-pressed': was ? 'true' : 'false', 'aria-label': `${WAS()}: ${name}`, onclick: (e) => { haptic(); onWas(e.currentTarget); } }, WAS()),
-      h('button', { type: 'button', class: 'pr-b pr-wish' + (wish ? ' on' : ''), 'aria-pressed': wish ? 'true' : 'false', 'aria-label': `Хочу: ${name}${wish ? ', уже в планах' : ''}`, onclick: (e) => { haptic(); onWish(e.currentTarget); } }, 'Хочу'));
+    return h('div', { class: 'row pr-row' },
+      onOpen ? h('button', { type: 'button', class: 'pr-main', onclick: () => { haptic(); m.close(); onOpen(); } }, main) : h('div', { class: 'pr-main' }, main),
+      h('button', { type: 'button', class: 'pr-b pr-was' + (was ? ' on' : ''), onclick: (e) => { haptic(); onWas(e.currentTarget); } }, WAS()),
+      h('button', { type: 'button', class: 'pr-b pr-wish' + (wish ? ' on' : ''), onclick: (e) => { haptic(); onWish(e.currentTarget); } }, 'Хочу'));
   };
   const catOf = (c) => store.byId.get(c.id) || store.byIso.get(c.iso2);
   const plusMine = (it) => {
@@ -6464,10 +6435,10 @@ function openAdd(opts = {}) {
   const hintOf = (it, cat) => { const s = String(it.sub || '').split(',')[0].trim(); return s && s !== it.name && s !== cat?.name ? s.slice(0, 40) : ''; };
   async function resolvePick(r, btn) {
     if (S.picking) return null;
-    S.picking = true; btn?.setAttribute('aria-busy', 'true');
+    S.picking = true; btn?.setAttribute('data-busy', '');   // v325: был aria-busy (css .add-plus .pr-b[data-busy])
     try { return await geo.resolve(r, { signal: S.ac?.signal }); }
     catch (e) { if (!(e && e.name === 'AbortError')) { console.warn(e); toast(T.down.join('. '), 4000); } return null; }
-    finally { S.picking = false; btn?.removeAttribute('aria-busy'); }
+    finally { S.picking = false; btn?.removeAttribute('data-busy'); }
   }
   // «Был»: город — сразу окно даты «год → месяц» (месяц или «Не помню месяц» сохраняет); страна без города — окно с выбором города
   function plusWas(cat, city) {
@@ -6482,12 +6453,10 @@ function openAdd(opts = {}) {
     m.close();
     plusWishSave(cat, city);
   }
-  const msg = ([t, s], retryBtn) => h('div', { class: 'search-msg', role: 'status' }, h('span', { class: 'ico' }, ico('globe', 20)),
+  const msg = ([t, s], retryBtn) => h('div', { class: 'search-msg' }, h('span', { class: 'ico' }, ico('globe', 20)),
     h('div', null, h('div', { class: 't' }, t), h('div', { class: 's' }, s), retryBtn ? h('button', { type: 'button', class: 'btn secondary', onclick: retry }, 'Повторить') : null));
-  const skeleton = () => h('div', { class: 'list skel', 'aria-hidden': 'true' }, [0, 1, 2].map(() => h('div', { class: 'row' }, h('span', { class: 'lead' }, h('i')), h('div', { class: 'main' }, h('i', { class: 'a' }), h('i', { class: 'b' })))));
-  // v314 (Роман: «VoiceOver: «Найдено: 2» при «Ничего не нашлось»»): строки-выходы («Искать латиницей», «Искать подробнее»,
-  // «Поставить точку») — не результаты: помечаем, чтобы диктор не считал их в «Найдено: N»
-  const exit = (ic, t, s, f) => { const el = option(f, h('span', { class: 'kind plain' }, ico(ic, 17)), t, s, chev()); el.dataset.exit = '1'; return el; };
+  const skeleton = () => h('div', { class: 'list skel' }, [0, 1, 2].map(() => h('div', { class: 'row' }, h('span', { class: 'lead' }, h('i')), h('div', { class: 'main' }, h('i', { class: 'a' }), h('i', { class: 'b' })))));
+  const exit = (ic, t, s, f) => option(f, h('span', { class: 'kind plain' }, ico(ic, 17)), t, s, chev());
 
   function render() {
     opts_ = [];
@@ -6502,10 +6471,10 @@ function openAdd(opts = {}) {
       if (only === 'city' && ctx && !isHome && !opts.onCity && pc) {
         const own = store.country(ctx.id)?.cities || [];
         const chips = popFor(pc, ctx.iso2).filter(p => !own.some(x => sameCityPt(x, p, 1e9))).slice(0, 10);
-        if (chips.length) out.push(h('div', { class: 'chips pop-chips add-chips', role: 'group', 'aria-label': 'Популярные города' }, chips.map(x => h('button', { type: 'button', onclick: () => { haptic(); picked({ kind: 'city', provider: 'catalog', name: x.name, lat: x.lat, lon: x.lon, iso2: ctx.iso2 }); } },
-          h('span', { class: 'pl', 'aria-hidden': 'true' }, ico('plus', 14, 2.6)), x.name, isCapital(ctx.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null))));
+        if (chips.length) out.push(h('div', { class: 'chips pop-chips add-chips', 'data-g': 'Популярные города' }, chips.map(x => h('button', { type: 'button', onclick: () => { haptic(); picked({ kind: 'city', provider: 'catalog', name: x.name, lat: x.lat, lon: x.lon, iso2: ctx.iso2 }); } },
+          h('span', { class: 'pl' }, ico('plus', 14, 2.6)), x.name, isCapital(ctx.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null))));
       }
-      if (only === 'place') out.push(h('div', { role: 'group', 'aria-label': 'Другие способы' }, h('div', { class: 'list' }, exit('pin', 'Поставить точку на карте', 'подвиньте карту\u00A0— точка встанет в\u00A0центр', manual))));
+      if (only === 'place') out.push(h('div', { 'data-g': 'Другие способы' }, h('div', { class: 'list' }, exit('pin', 'Поставить точку на карте', 'подвиньте карту\u00A0— точка встанет в\u00A0центр', manual))));
     } else {
       const { mine, countries } = S.local;
       if (S.status === 'offline') out.push(msg(T.offline, true));
@@ -6516,14 +6485,14 @@ function openAdd(opts = {}) {
       // справочные города, которые уже стоят в «У вас», второй раз не показываем
       const cr = (S.cat || []).filter(c => !mine.some(it => it.type === 'city' && it.c.iso2 === c.iso2 && sameCityPt(it.x, c, 1e9)));
       if (S.status === 'loading' && cr.length) out.push(group('Города', cr.map(plus ? plusWorld : worldRow)));
-      if (S.status === 'loading') out.push(h('div', { role: 'group', 'aria-label': T.loading }, sec(T.loading), skeleton()));
+      if (S.status === 'loading') out.push(h('div', { 'data-g': T.loading }, sec(T.loading), skeleton()));
       else {
         // v63: в «Новом месте» строка про города не нужна — первой идёт само место («Bernabéu · Стадион»)
         // v42: подсказки (Photon) не знают русских названий чужих городов («Рим», «Париж») — если ничего не начинается с набранного,
         // первой строкой предлагаем полный поиск (Nominatim, по-русски), а не прячем его под нерелевантными местами
         const ql = q.toLowerCase();
         if (S.status === 'done' && S.source === 'suggest' && fresh.length && hasCyrillic(q) && only !== 'place' && !cr.some(r => normRu(r.name).startsWith(normRu(q))) && !fresh.some(r => r.kind === 'city' && r.name.toLowerCase().startsWith(ql)))
-          out.push(h('div', { role: 'group', 'aria-label': 'Искать подробнее' }, h('div', { class: 'list' }, exit('search', `Найти «${q}» по всему миру`, 'русские названия городов\u00A0— OpenStreetMap', () => find()))));
+          out.push(h('div', { 'data-g': 'Искать подробнее' }, h('div', { class: 'list' }, exit('search', `Найти «${q}» по всему миру`, 'русские названия городов\u00A0— OpenStreetMap', () => find()))));
         // v42: города — первыми (раньше «Места» стояли выше, и «Казань · Место» перехватывала нажатие)
         // app-review №2: город, который уже стоит в «У вас», второй раз («✓ есть») не показываем; когда нашёлся
         // сам город, «Места» с тем же названием (сёла, станции) — не больше трёх, остальное — по «Найти»
@@ -6554,31 +6523,24 @@ function openAdd(opts = {}) {
         if (nothing && hasCyrillic(q) && !cr.length) exits.push(exit('search', 'Искать латиницей', `«${toLatin(q)}»`, searchLatin));
         if (nothing && S.source === 'suggest') exits.push(exit('search', 'Искать подробнее', 'по всему каталогу OpenStreetMap', () => find()));
         if (nothing && only === 'place') exits.push(exit('pin', 'Поставить точку на карте', 'подвиньте карту\u00A0— точка встанет в\u00A0центр', manual));
-        if (exits.length) out.push(h('div', { role: 'group', 'aria-label': 'Другие способы' }, h('div', { class: 'list' }, exits)));
+        if (exits.length) out.push(h('div', { 'data-g': 'Другие способы' }, h('div', { class: 'list' }, exits)));
       }
       if (S.status !== 'offline' && q.length >= 2) out.push(h('div', { class: 'attrib' }, geo.attribution));
     }
     // v231: в окне «+» страны — сразу под своими (выше городов мира)
-    if (plus) { const lab = (e) => e && e.getAttribute && e.getAttribute('aria-label'); const i = out.findIndex(e => lab(e) === 'Страны');
-      if (i > 0) { const [g] = out.splice(i, 1); const j = out.findIndex(e => lab(e) === 'У вас'); out.splice(j >= 0 ? j + 1 : Math.max(0, out.findIndex(e => e && e.getAttribute && e.getAttribute('role') === 'group')), 0, g); } }
+    if (plus) { const lab = (e) => e && e.getAttribute && e.getAttribute('data-g'); const i = out.findIndex(e => lab(e) === 'Страны');
+      if (i > 0) { const [g] = out.splice(i, 1); const j = out.findIndex(e => lab(e) === 'У вас'); out.splice(j >= 0 ? j + 1 : Math.max(0, out.findIndex(e => lab(e) != null)), 0, g); } }
     results.replaceChildren(...out.filter(Boolean));
-    if (plus) nPr = results.querySelectorAll('.pr-row').length;
-    input.setAttribute('aria-expanded', opts_.length ? 'true' : 'false');
-    input.removeAttribute('aria-activedescendant');
-    // v314 (Роман: «VoiceOver: «Найдено: 2» при «Ничего не нашлось»»): диктор говорит то же, что на экране — считаем только
-    // найденные строки (без выходов); на экране «Ничего не нашлось» — диктор говорит его же
-    const nFound = opts_.filter(e => !e.dataset.exit).length + nPr;
-    live.textContent = !q ? '' : S.status === 'loading' ? T.loading : S.status === 'offline' ? T.offline.join('. ') : S.status === 'error' ? T.down.join('. ')
-      : S.status === 'done' ? (nFound && !results.querySelector('.empty-note') ? `Найдено: ${nFound}` : T.empty) : '';
   }
   // стрелки — по строкам (выбранная — плашка #314462), Enter — выбрать строку или искать подробнее
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!opts_.length) return;
       e.preventDefault();
-      if (opts_[S.active]) opts_[S.active].setAttribute('aria-selected', 'false');
+      // v325: выбранная строка — data-active (был aria-selected; css #add-results .row[data-active])
+      if (opts_[S.active]) opts_[S.active].removeAttribute('data-active');
       S.active = (S.active + (e.key === 'ArrowDown' ? 1 : -1) + opts_.length) % opts_.length;
-      const el = opts_[S.active]; el.setAttribute('aria-selected', 'true'); input.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' });
+      const el = opts_[S.active]; el.setAttribute('data-active', ''); el.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (opts_[S.active]) opts_[S.active].click(); else { find(); input.blur(); }
@@ -6616,7 +6578,7 @@ function openConfirmPlace(item) {
     // свой город рядом (< 15 км) — это он же, даже если названия разные (Лиссабон / Lisboa)
     const offerNew = item.city && !own.some(o => o.x.name.toLowerCase() === item.city.toLowerCase() || o.d < 15);
     cityBox.replaceChildren(...(own.length || offerNew ? [sec('Город'),
-      own.length ? h('div', { class: 'chips' }, [...own.map(o => o.x.name), null].map(n => h('button', { type: 'button', class: !addCity && city === n ? 'on' : '', 'aria-pressed': !addCity && city === n ? 'true' : 'false', onclick: () => { city = n; addCity = false; drawCity(); } }, n || 'Без города'))) : null,
+      own.length ? h('div', { class: 'chips' }, [...own.map(o => o.x.name), null].map(n => h('button', { type: 'button', class: !addCity && city === n ? 'on' : '', onclick: () => { city = n; addCity = false; drawCity(); } }, n || 'Без города'))) : null,
       offerNew ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: addCity, onchange: (e) => { addCity = e.target.checked; if (addCity) city = null; drawCity(); } }), h('span', null, `И добавить город «${item.city}»`)) : null].filter(Boolean) : []));
   };
   const drawCountry = () => {
@@ -6654,7 +6616,7 @@ function openConfirmPlace(item) {
 // ——— «Точка на карте» (v43): настоящая точка. Окно и шторка уезжают, в центре карты — янтарная капля-прицел;
 // пользователь двигает и приближает карту как обычно, «Поставить здесь» берёт центр. Страна — по контуру под точкой (офлайн).
 let aim = null;
-const AIM_SVG = () => `<svg viewBox="0 0 40 52" width="40" height="52" aria-hidden="true"><path d="M20 50.5S3 35.2 3 20.2a17 17 0 0 1 34 0C37 35.2 20 50.5 20 50.5z" fill="${TH.globe.pin}" stroke="${TH.globe.pinEdge}" stroke-width="1.6"/><circle cx="20" cy="20" r="6.5" fill="${TH.globe.pinEdge}"/><circle cx="20" cy="20" r="5" fill="${TH.globe.dropDot}"/></svg>`;
+const AIM_SVG = () => `<svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 50.5S3 35.2 3 20.2a17 17 0 0 1 34 0C37 35.2 20 50.5 20 50.5z" fill="${TH.globe.pin}" stroke="${TH.globe.pinEdge}" stroke-width="1.6"/><circle cx="20" cy="20" r="6.5" fill="${TH.globe.pinEdge}"/><circle cx="20" cy="20" r="5" fill="${TH.globe.dropDot}"/></svg>`;
 function aimTarget(cid) {
   if (!cid) return null;
   const x = ui.focusCity && ui.selected === cid && store.city(cid, ui.focusCity);
@@ -6691,12 +6653,12 @@ function startAim(o = {}) {
   const reduce = rm();
   const tgt = o.at || aimTarget(o.country?.id || ui.selected) || { lon: globe.lon0, lat: globe.lat0 };
   const k = globe.k >= 40 ? Math.min(maxK(), globe.k) : 45;      // уровень города
-  const at = h('div', { class: 'aim-at', 'aria-hidden': 'true' }, h('span', { class: 'aim-shadow' }), h('span', { class: 'aim-drop', html: AIM_SVG() }));
+  const at = h('div', { class: 'aim-at' }, h('span', { class: 'aim-shadow' }), h('span', { class: 'aim-drop', html: AIM_SVG() }));
   const where = h('div', { class: 'aim-where' });
   const placeBtn = h('button', { type: 'button', class: 'btn', onclick: () => place() }, 'Поставить здесь');
   const bar = h('div', { class: 'aim-bar' }, h('button', { type: 'button', class: 'btn sec', onclick: () => end(true) }, 'Отмена'), placeBtn);
-  const root = h('div', { id: 'aim', role: 'dialog', 'aria-label': 'Точка на карте', 'aria-describedby': 'aim-hint' },
-    h('div', { class: 'aim-hint', id: 'aim-hint' }, 'Подвиньте карту — точка встанет в центр'), at, where, bar);
+  const root = h('div', { id: 'aim' },
+    h('div', { class: 'aim-hint' }, 'Подвиньте карту — точка встанет в центр'), at, where, bar);
   aim = { o, at, where, root, prevSnap: sheet.snap, key: '', t: 0, cam: { lon: globe.lon0, lat: globe.lat0, k: globe.k } };
   document.body.append(root);
   document.body.classList.add('aiming');
@@ -6871,10 +6833,10 @@ function openCountryPicker(defaultStatus, onPick) {
 // «Когда»: год и месяц — два системных колеса iPhone (<select>, как даты в «Где я жил»). Год — от текущего вниз до FIRST_YEAR
 // (1950; v316: год рождения не учитывается); месяц — январь…декабрь и «Не помню» (null). req — месяц тоже надо выбрать (хотя бы «Не помню»).
 // Возвращает { el, get() → { y, m | null } | null — пока не выбрано, ok() }
-function ymInput({ value, req = true, label = 'Когда', onChange, month = true } = {}) {
+function ymInput({ value, req = true, onChange, month = true } = {}) {
   const v0 = value || {};
   const lo = Math.min(FIRST_YEAR, v0.y || 9999), hi = nowYear();   // v316 (Роман: «дата рождения не нужна»)
-  const sy = h('select', { class: 'dp-y', 'aria-label': `${label}: год` }), sm = h('select', { class: 'dp-m', 'aria-label': `${label}: месяц` });
+  const sy = h('select', { class: 'dp-y' }), sm = h('select', { class: 'dp-m' });
   sy.append(h('option', { value: '' }, 'Год'), ...range(lo, Math.max(hi, v0.y || hi)).reverse().map(y => h('option', { value: y }, y)));
   sm.append(...(req ? [h('option', { value: '' }, 'Месяц')] : []), h('option', { value: '0' }, 'Не помню'), ...MON_FULL.map((t, i) => h('option', { value: i + 1 }, t)));
   sy.value = v0.y ? String(v0.y) : '';
@@ -6911,16 +6873,16 @@ function openConfirmCountry(cat, defaultStatus, preset = {}) {
   const keys = Object.keys(STATUS);
   const thumb = h('span', { class: 'thumb' });
   const place = () => { thumb.style.transform = `translateX(${Math.max(0, keys.indexOf(status)) * 100}%)`; };
-  const segBtns = keys.map(k => h('button', { type: 'button', class: k, role: 'radio', onclick: () => { if (status === k) return; haptic(); status = k; syncSeg(); draw(); } }, STATUS[k].title));
-  const syncSeg = () => { place(); segBtns.forEach((b, i) => { const on = keys[i] === status; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); };
-  const segBox = showSeg ? h('div', { class: 'seg two', role: 'radiogroup', 'aria-label': 'Статус' }, thumb, segBtns) : null;
+  const segBtns = keys.map(k => h('button', { type: 'button', class: k, onclick: () => { if (status === k) return; haptic(); status = k; syncSeg(); draw(); } }, STATUS[k].title));
+  const syncSeg = () => { place(); segBtns.forEach((b, i) => { const on = keys[i] === status; b.classList.toggle('on', on); }); };
+  const segBox = showSeg ? h('div', { class: 'seg two' }, thumb, segBtns) : null;
   if (segBox) syncSeg();
   const when = whenField({ sub: () => [city && city.name, cat.name].filter(Boolean).join(', '), quick, onChange: () => { sync(); quickGo(); } });
   // quick: город и дата есть — сохранить; город есть, даты нет — открыть окно даты
   const quickGo = () => { if (!quick || status === 'wish' || !city) return; if (when.get()) commitV(m.close); else setTimeout(() => when.open(), 120); };
   const fs = facts[cat.iso2] || [];
   const box = h('div', { class: 'trip-box' });
-  const hint = h('div', { class: 'note trip-hint', 'aria-live': 'polite' });
+  const hint = h('div', { class: 'note trip-hint' });
   let pc = null;
   loadPopCities().then(v => { pc = v; draw(); });
   const own = () => store.country(cat.id)?.cities || [];
@@ -6938,8 +6900,8 @@ function openConfirmCountry(cat, defaultStatus, preset = {}) {
         h('div', { class: 'main' }, h('div', { class: 't' }, city.name), h('div', { class: 's' }, ex1 ? (cityTrips(ex1).length ? 'уже есть · ' + cityTrips(ex1).map(fmtTrip).join(', ') : 'уже есть') : 'новый город')),
         h('button', { type: 'button', class: 'link', onclick: () => { haptic(); city = null; draw(); } }, 'Изменить'))
         : h('button', { type: 'button', class: 'search wc-search', onclick: search }, h('span', { class: 'ico', html: svg.search }), h('span', { class: 'ph' }, trn ? `Аэропорт или город: ${cat.name}` : `Найти город: ${cat.name}`)),
-      !city && chips.length ? h('div', { class: 'chips pop-chips' }, chips.map(x => h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => pick(x) },
-        h('span', { class: 'pl', 'aria-hidden': 'true' }, ico('plus', 14, 2.6)), x.name, x.mine ? h('span', { class: 'cap' }, 'был') : isCapital(cat.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null))) : null,
+      !city && chips.length ? h('div', { class: 'chips pop-chips' }, chips.map(x => h('button', { type: 'button', onclick: () => pick(x) },
+        h('span', { class: 'pl' }, ico('plus', 14, 2.6)), x.name, x.mine ? h('span', { class: 'cap' }, 'был') : isCapital(cat.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null))) : null,
       sec('Когда'), when.el, hint,
     ].filter(Boolean));
     sync();
@@ -6952,7 +6914,7 @@ function openConfirmCountry(cat, defaultStatus, preset = {}) {
     if (rb) { rb.disabled = need.length > 0; rb.textContent = status === 'wish' && ex ? 'Сохранить' : 'Добавить'; }
   }
   const m = modal({
-    title: '', label: trn ? `Транзит: ${cat.name}` : again ? `Новая поездка: ${cat.name}` : `Новая страна: ${cat.name}`, left: 'Отмена', right: 'Добавить',
+    title: '', left: 'Отмена', right: 'Добавить',
     isDirty: () => !!(city && !preset.city) || !!when.get(),
     onRight: (close) => {
       if (trn) { const t = when.get(); if (!city || !t) return; close(); commitTransit(cat, city, t); return; }
@@ -7025,7 +6987,7 @@ function plusWishSave(cat, city) {
 function whenField({ sub, onChange, quick = false }) {
   let v = null;
   const val = h('span', { class: 'wf-v' }), btn = h('button', { type: 'button', class: 'when-field' }, h('span', { class: 'wf-i', html: lineSvg('calendar', 18) }), val, h('span', { class: 'chev', html: svg.chev }));
-  const draw = () => { val.textContent = v ? cap(fmtTrip(v)) : 'Выбрать год и месяц'; btn.classList.toggle('empty', !v); btn.setAttribute('aria-label', 'Когда: ' + (v ? fmtTrip(v) : 'не выбрано')); };
+  const draw = () => { val.textContent = v ? cap(fmtTrip(v)) : 'Выбрать год и месяц'; btn.classList.toggle('empty', !v); };
   const now = { t: { y: nowYear(), m: new Date().getMonth() + 1 }, n: [], label: 'этот месяц' };
   const open = () => datePick({ sub: sub(), pre: v, sg: v ? null : now, quick, onSave: (t) => { v = t; draw(); onChange && onChange(); } });
   btn.addEventListener('click', () => { haptic(); open(); });
@@ -7045,9 +7007,9 @@ function openManyCountries(status = 'visited') {
   const picked = new Set();
   // в «Планах» по умолчанию прячем страны, где уже были
   let hideBeen = (() => { try { return localStorage.getItem('world-hide-been') !== '0'; } catch { return true; } })();
-  const input = h('input', { type: 'search', placeholder: 'Найти страну', 'aria-label': 'Найти страну', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
+  const input = h('input', { type: 'search', placeholder: 'Найти страну', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
   const grid = h('div');
-  const count = h('div', { class: 'many-count', 'aria-live': 'polite' });
+  const count = h('div', { class: 'many-count' });
   const addBtn = h('button', { class: 'btn', disabled: true });
   const word = (n) => plural(n, 'страну', 'страны', 'стран');
   const drawFoot = () => {
@@ -7061,11 +7023,11 @@ function openManyCountries(status = 'visited') {
     // «Хочу» можно отметить как «Были»; v192: в «Планах» страну, где уже были, — как «Хочу снова» (уже в планах — «есть»)
     const ex = store.country(c.id), been = wish && ex && ex.status !== 'wish' && !ex.again;
     const have = ex && !been && (wish || ex.status !== 'wish'), on = picked.has(c.id);
-    const b = h('button', { type: 'button', class: (have ? 'have' : '') + (on ? ' on' : '') + (been ? ' been' : ''), disabled: !!have, 'aria-pressed': have || on ? 'true' : 'false', 'aria-label': c.name + (have ? '\u00A0— уже есть' : been ? `, ${gw('были', 'был', 'была')}\u00A0— хочу снова` : ''),
-      onclick: () => { picked.has(c.id) ? picked.delete(c.id) : picked.add(c.id); haptic(); b.classList.toggle('on', picked.has(c.id)); b.setAttribute('aria-pressed', picked.has(c.id) ? 'true' : 'false'); drawFoot(); } },
+    const b = h('button', { type: 'button', class: (have ? 'have' : '') + (on ? ' on' : '') + (been ? ' been' : ''), disabled: !!have,
+      onclick: () => { picked.has(c.id) ? picked.delete(c.id) : picked.add(c.id); haptic(); b.classList.toggle('on', picked.has(c.id)); drawFoot(); } },
       flagEl(c.iso2, 'l'), h('span', { class: 'nm' }, c.name),
-      been ? h('span', { class: 'again-t', 'aria-hidden': 'true' }, 'снова') : null,
-      have ? h('span', { class: 'tick have-t' }, ico('check', 11, 3.5), 'есть') : h('span', { class: 'tick', 'aria-hidden': 'true' }, ico('check', 13, 3.5)));
+      been ? h('span', { class: 'again-t' }, 'снова') : null,
+      have ? h('span', { class: 'tick have-t' }, ico('check', 11, 3.5), 'есть') : h('span', { class: 'tick' }, ico('check', 13, 3.5)));
     return b;
   };
   const draw = () => {
@@ -7147,7 +7109,7 @@ function openFirstRun() {
   // v158: дом уже есть (восстановили копию, указали раньше) — показываем его, а не пустое поле
   const home0 = store.data.home || null;
   let home = home0, gender = store.data.gender || null, seq = 0, tm = 0, ac = null;
-  const input = h('input', { type: 'search', placeholder: 'Город', 'aria-label': 'Где ваш дом: город', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search' });
+  const input = h('input', { type: 'search', placeholder: 'Город', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search' });
   const box = h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input);
   const results = h('div', { class: 'fr-results' });
   const chosen = h('div');
@@ -7186,9 +7148,9 @@ function openFirstRun() {
     }, 300);
   };
   input.addEventListener('input', run);
-  const gseg = h('div', { class: 'seg two gender', role: 'radiogroup', 'aria-label': 'Как подписывать' });
+  const gseg = h('div', { class: 'seg two gender' });
   const drawG = () => gseg.replaceChildren(...[['m', 'Я\u00A0— был'], ['f', 'Я\u00A0— была']].map(([k, t]) =>
-    h('button', { type: 'button', role: 'radio', 'aria-checked': gender === k ? 'true' : 'false', class: gender === k ? 'on' : '', onclick: () => { gender = k; haptic(); drawG(); syncDone(); } }, gender === k ? ico('check', 16, 2.8) : null, t)));
+    h('button', { type: 'button', class: gender === k ? 'on' : '', onclick: () => { gender = k; haptic(); drawG(); syncDone(); } }, gender === k ? ico('check', 16, 2.8) : null, t)));
   let syncDone = () => {};
   drawG(); drawChosen();
   let saved = false;
@@ -7218,7 +7180,7 @@ function openFirstRun() {
   m.root.classList.add('first-run');
   // «Готово» неактивна, пока пол не выбран
   const done = m.root.querySelector('.mh .x.r');
-  syncDone = () => { if (done) { done.disabled = !gender; done.setAttribute('aria-disabled', gender ? 'false' : 'true'); } };
+  syncDone = () => { if (done) { done.disabled = !gender; } };
   syncDone();
 }
 
@@ -7236,10 +7198,10 @@ function openPlaceEditor(c, place) {
   const p = { ...place };
   const name = h('input', { value: p.name || '', placeholder: 'Например, Osteria Francescana', autocomplete: 'off' });
   const located = p.lat == null ? h('div', { class: 'note', style: 'padding-top:0' }, 'Это место без точки на\u00A0глобусе.') : null;
-  const cities = h('div', { class: 'chips', role: 'group', 'aria-label': 'Город' });
+  const cities = h('div', { class: 'chips' });
   // город, которого уже нет в стране (старые данные), показываем как «Без города»
   if (p.city && !c.cities.some(x => x.name === p.city)) p.city = undefined;
-  const drawCities = () => cities.replaceChildren(...[...c.cities.map(x => x.name), null].map(n => h('button', { type: 'button', class: (p.city || null) === n ? 'on' : '', 'aria-pressed': (p.city || null) === n ? 'true' : 'false', onclick: () => { p.city = n; drawCities(); } }, n || 'Без города')));
+  const drawCities = () => cities.replaceChildren(...[...c.cities.map(x => x.name), null].map(n => h('button', { type: 'button', class: (p.city || null) === n ? 'on' : '', onclick: () => { p.city = n; drawCities(); } }, n || 'Без города')));
   drawCities();
   const note = h('textarea', { rows: 3, placeholder: 'Что заказать, когда идти, кому советовать…' }); note.value = p.note || '';
   const url = h('input', { type: 'url', inputmode: 'url', autocomplete: 'off', placeholder: 'https://', value: p.url || '' });
@@ -7438,7 +7400,7 @@ function openViewer(list, index) {
   const upd = () => { const p = list[cur()]; label.textContent = p ? (p.city || store.byId.get(p.country)?.name || '') : ''; };
   // v58: закрыли просмотрщик — большие фото освобождаем (в памяти их держит не больше 12, см. Photos.fullURL)
   const close = () => { root.remove(); removeEventListener('keydown', onKey); photos.releaseFull(); };
-  const root = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Фото' }, strip, h('div', { class: 'bar2' },
+  const root = h('div', { class: 'viewer' }, strip, h('div', { class: 'bar2' },
     h('button', { class: 'pill', onclick: close }, 'Закрыть'), label,
     h('button', { class: 'pill', onclick: () => {
       const p = list[cur()]; if (!p) return;
@@ -7593,7 +7555,7 @@ function yrLastNew(Y) {
 function yrSeg(Y, cur, go, alt = null) {
   const ys = [...new Set([alt, Y - 1, Y])].filter(y => y != null && (y === Y || y === alt || yearStats(y, true).trips.length)).sort((a, b) => a - b);
   if (ys.length < 2) return null;
-  return h('div', { class: 'seg yr-seg ' + (ys.length === 2 ? 'two' : 'three'), role: 'radiogroup', 'aria-label': 'Год' }, ys.map(y => h('button', { type: 'button', role: 'radio', 'aria-checked': y === cur ? 'true' : 'false', class: y === cur ? 'on' : '', onclick: () => { if (y !== cur) { haptic(); go(y); } } }, String(y))));
+  return h('div', { class: 'seg yr-seg ' + (ys.length === 2 ? 'two' : 'three') }, ys.map(y => h('button', { type: 'button', class: y === cur ? 'on' : '', onclick: () => { if (y !== cur) { haptic(); go(y); } } }, String(y))));
 }
 // честный пустой год: без стыда, с понятным следующим шагом; «Поделиться» нет — делиться нулём незачем
 function yrEmpty(s, close) {
@@ -7659,9 +7621,9 @@ function openNameEditor() {
   const input = h('input', { value: store.data.ownerName || '', placeholder: 'Например, Роман', autocomplete: 'name', enterkeyhint: 'done', maxlength: 60 });
   let g = store.data.gender === 'm' || store.data.gender === 'f' ? store.data.gender : null;
   const g0 = g;
-  const seg = h('div', { class: 'seg two view-toggle name-g', role: 'radiogroup', 'aria-label': 'Как подписывать страны' });
+  const seg = h('div', { class: 'seg two view-toggle name-g' });
   const drawG = () => seg.replaceChildren(...[['m', 'Был'], ['f', 'Была']].map(([k, t]) =>
-    h('button', { type: 'button', role: 'radio', 'aria-checked': g === k ? 'true' : 'false', class: g === k ? 'on' : '', onclick: () => { if (g === k) return; g = k; haptic(); drawG(); } }, t)));
+    h('button', { type: 'button', class: g === k ? 'on' : '', onclick: () => { if (g === k) return; g = k; haptic(); drawG(); } }, t)));
   drawG();
   const save = (close) => {
     store.setOwnerName(input.value.trim());
@@ -7670,7 +7632,7 @@ function openNameEditor() {
   };
   const m = modal({ title: 'Имя', left: 'Отмена', right: 'Готово', onRight: save, isDirty: () => input.value.trim() !== (store.data.ownerName || '').trim() || g !== g0,
     content: [labeled('Ваше имя', input),
-      h('div', { class: 'name-gf' }, h('div', { class: 'name-gl', 'aria-hidden': 'true' }, 'Как подписывать страны'), seg),
+      h('div', { class: 'name-gf' }, h('div', { class: 'name-gl' }, 'Как подписывать страны'), seg),
       h('div', { class: 'note name-note' }, 'Всё необязательно. Хранится только на\u00A0этом телефоне и\u00A0в\u00A0вашей копии, никуда не\u00A0публикуется.')] });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(m.close); } });
   setTimeout(() => { try { input.focus({ preventScroll: true }); } catch { } }, 420);
@@ -7722,8 +7684,8 @@ function chooseRestoreFile() {
 let restoring = null;
 const busyNow = () => { if (!restoring) return false; toast('Идёт восстановление копии\u00A0— подождите', 3000); return true; };
 function openBusy(title) {
-  const line = h('div', { class: 'busy-line', 'aria-live': 'polite' }, 'Проверяем файл…'), fill = h('i', { style: 'width:0%' });
-  const root = h('div', { class: 'modal top busy', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title },
+  const line = h('div', { class: 'busy-line' }, 'Проверяем файл…'), fill = h('i', { style: 'width:0%' });
+  const root = h('div', { class: 'modal top busy' },
     h('div', { class: 'scrim' }),
     h('div', { class: 'panel', style: 'background:transparent' }, h('div', { class: 'sheet-actions' }, h('div', { class: 'grp busy-grp' },
       h('div', { class: 'busy-t' }, title), line, h('div', { class: 'bar' }, fill), h('div', { class: 'busy-note' }, 'Не закрывайте World до конца. Ваши данные не изменятся, пока копия не прочитана целиком.')))));
@@ -7818,13 +7780,13 @@ const PICO = {
   records: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.75H6.25a2 2 0 0 0 0 4h2.1M16 5.75h1.75a2 2 0 0 1 0 4h-2.1"/><path d="M12 13v4.25"/><path d="M8.75 20.25h6.5v-1.25a1.75 1.75 0 0 0-1.75-1.75h-3A1.75 1.75 0 0 0 8.75 19z"/>',
   addhome: '<path d="M8.5 2.75h7a1.75 1.75 0 0 1 1.75 1.75v15a1.75 1.75 0 0 1-1.75 1.75h-7a1.75 1.75 0 0 1-1.75-1.75v-15A1.75 1.75 0 0 1 8.5 2.75z"/><path d="M12 6.75v6.5M9.5 10.75L12 13.25l2.5-2.5"/><path d="M10.75 17.75h2.5"/>',
 };
-const profIco = (k) => PICO[k] ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICO[k]}</svg>`
+const profIco = (k) => PICO[k] ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${PICO[k]}</svg>`
   : uiSvg(k).replace('width="26" height="26"', 'width="22" height="22"');
 function profTile(k, title, value, onclick, { cls = '', dot = false, chev = true, valNode = null } = {}) {
-  return h('button', { class: 'row prof-row' + (cls ? ' ' + cls : ''), onclick, 'aria-label': (value ? `${title}: ${value}` : title) + (dot ? '. Пора сохранить копию' : '') },
+  return h('button', { class: 'row prof-row' + (cls ? ' ' + cls : ''), onclick },
     h('span', { class: 'lead chip', html: profIco(k) }),
     h('div', { class: 'main' }, h('div', { class: 't' }, title)),
-    dot ? h('i', { class: 'dot', 'aria-hidden': 'true' }) : null,
+    dot ? h('i', { class: 'dot' }) : null,
     value ? h('span', { class: 'val' }, valNode || value) : null,
     chev ? h('span', { class: 'chev', html: svg.chev }) : null);
 }
@@ -7884,10 +7846,10 @@ function pickAvatar() {
 // Касания — touch-события (iPhone Safari), мышь и колесо — для компьютера. Фото всегда закрывает круг целиком
 function avatarCrop(src, onDone, onClose) {
   const iw = src.width, ih = src.height;
-  const root = h('div', { class: 'av-crop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Кадрирование фото профиля' });
+  const root = h('div', { class: 'av-crop' });
   const stage = h('div', { class: 'avc-stage' });
   src.className = 'avc-img';
-  const hole = h('div', { class: 'avc-hole', 'aria-hidden': 'true' });
+  const hole = h('div', { class: 'avc-hole' });
   const hint = h('div', { class: 'avc-hint' }, 'Двигайте и масштабируйте');
   const bar = h('div', { class: 'avc-bar' },
     h('button', { class: 'avc-cancel', onclick: () => close() }, 'Отмена'),
@@ -7992,10 +7954,10 @@ function settingsHead() {
   const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
   const sub = n && y0 ? `путешествую с\u00A0${y0}` : hasAv ? null : 'Нажмите на кружок, чтобы добавить фото';
   return h('div', { class: 'set-head' },
-    h('button', { class: 'av-btn', onclick: avatarTap, 'aria-label': hasAv ? 'Фото профиля' : 'Добавить фото профиля' }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
+    h('button', { class: 'av-btn', onclick: avatarTap }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
     // v176: «+ Указать имя» — капсула-кнопка; v179: рядом с именем — карандаш (видно, что имя можно изменить)
-    h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor, 'aria-label': nm ? `Имя: ${nm}. Изменить` : 'Как вас зовут? Указать имя' },
-      nm ? [h('span', { class: 'nm-t' }, nm), h('span', { class: 'nm-ed', 'aria-hidden': 'true', html: lineSvg('pencil', 18, 2.2) })] : [ico('plus', 16, 2.4), 'Указать имя']),
+    h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor },
+      nm ? [h('span', { class: 'nm-t' }, nm), h('span', { class: 'nm-ed', html: lineSvg('pencil', 18, 2.2) })] : [ico('plus', 16, 2.4), 'Указать имя']),
     sub ? h('div', { class: 'sub' }, sub) : null);
 }
 function profileContent() {
@@ -8127,7 +8089,7 @@ function sv(tag, props, ...kids) {
   for (const kid of kids.flat(Infinity)) { if (kid == null || kid === false) continue; el.append(kid instanceof Node ? kid : document.createTextNode(String(kid))); }
   return el;
 }
-const dvCard = (cls, title, aside, ...kids) => h('section', { class: 'list rx-card dv-card ' + cls, 'aria-label': title },
+const dvCard = (cls, title, aside, ...kids) => h('section', { class: 'list rx-card dv-card ' + cls },
   h('div', { class: 'dv-hd' }, h('h3', { class: 'dv-t' }, title), aside ? h('div', { class: 'dv-as' }, aside) : null), ...kids);
 const nStr = (n, a, b, c) => `${n}${NB}${plural(n, a, b, c)}`;
 // общие данные для обоих вариантов (из myRecords + pathData — одни источники с «Табло» и «Путём»)
@@ -8146,8 +8108,8 @@ function dvData() {
 // кольцо-метр: одна доля против целого (трек — нейтраль, дуга — акцент)
 function dvRing(p, size, big, small) {
   const r = size / 2 - 6, c = 2 * Math.PI * r, s = size / 2;
-  return h('div', { class: 'dv-ring', role: 'img', 'aria-label': `${big} ${small}` },
-    sv('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, 'aria-hidden': 'true' },
+  return h('div', { class: 'dv-ring' },
+    sv('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size },
       sv('circle', { cx: s, cy: s, r, class: 'trk' }),
       sv('circle', { cx: s, cy: s, r, class: 'arc', 'stroke-dasharray': `${Math.max(2, c * p / 100).toFixed(1)} ${c.toFixed(1)}`, transform: `rotate(-90 ${s} ${s})` })),
     h('div', { class: 'in' }, h('div', { class: 'n' }, big), h('div', { class: 'u' }, small)));
@@ -8155,7 +8117,7 @@ function dvRing(p, size, big, small) {
 // строка-метр: подпись, полоса (своё целое), число
 function dvMeter(name, v, of, val, hot) {
   const fill = h('i', { class: 'f' + (hot ? ' hot' : '') }); fill.style.width = `${Math.max(3, Math.min(100, v / of * 100)).toFixed(1)}%`;
-  return h('div', { class: 'dv-m', role: 'listitem' }, h('span', { class: 'k' }, Array.isArray(name) ? [h('span', { class: 'lg' }, name[0]), h('span', { class: 'sm' }, name[1])] : name), h('span', { class: 'v' }, val), h('span', { class: 'tr' }, fill));
+  return h('div', { class: 'dv-m' }, h('span', { class: 'k' }, Array.isArray(name) ? [h('span', { class: 'lg' }, name[0]), h('span', { class: 'sm' }, name[1])] : name), h('span', { class: 'v' }, val), h('span', { class: 'tr' }, fill));
 }
 // части света: метр-список, только где были; лидер — акцентом, остальные — вторым тоном. Где не были — одной строкой
 function dvConts() {
@@ -8176,7 +8138,7 @@ function dvYears(d, W = 330, H = 120) {
   const mx = Math.max(...bins.map(b => b.k)), bi = bins.findIndex(b => b.k === mx);
   const top = 18, base = H - 20, ph = base - top, gap = bins.length > 24 ? 2 : 4, bw = (W - gap * (bins.length - 1)) / bins.length;
   const g = [sv('line', { x1: 0, x2: W, y1: base + 0.5, y2: base + 0.5, class: 'ax' })];
-  const rd = h('div', { class: 'dv-read', 'aria-live': 'polite' });
+  const rd = h('div', { class: 'dv-read' });
   let sel = bi;
   const say = (i) => {
     sel = i; const b = bins[i];
@@ -8195,7 +8157,7 @@ function dvYears(d, W = 330, H = 120) {
     if (i0 >= 0 && i1 > i0) g.push(sv('path', { d: `M${i0 * (bw + gap)} ${base + 4}V${base + 7}H${i1 * (bw + gap) + bw}V${base + 4}`, class: 'brk' })); }
   g.push(sv('text', { x: 0, y: H - 2, class: 'tk', 'text-anchor': 'start' }, String(ys[0])));
   if (ys.length > 1) g.push(sv('text', { x: W, y: H - 2, class: 'tk', 'text-anchor': 'end' }, String(ys[ys.length - 1])));
-  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dv-svg', role: 'img', 'aria-label': `Новые страны по годам поездок, ${ys[0]}–${ys[ys.length - 1]}; больше всего — ${ys[bi]}: ${mx}` }, g);
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dv-svg' }, g);
   // касание: ближайший столбик по x (без отдельных невидимых прямоугольников); прокрутка пальцем — не касание
   let t0 = null;
   svg.addEventListener('pointerdown', (e) => { t0 = [e.clientX, e.clientY]; });
@@ -8210,15 +8172,15 @@ function dvYears(d, W = 330, H = 120) {
 }
 // v190 (Роман: «крайние точки — лучше один блок, внутри 4 квадратные плитки»): север/юг/запад/восток — флаг, город, страна
 const EXT_CAP = { 'Север': 'Север', 'Юг': 'Юг', 'Запад': 'Запад', 'Восток': 'Восток' };
-const dvExtTiles = (d) => h('div', { class: 'dv-sq', role: 'list' }, EXT_ORDER.map(dir => d.ext.find(e => e.title === dir)).filter(Boolean).map(e =>
-  h('div', { class: 'dv-sqt', role: 'listitem', 'aria-label': `${EXT_CAP[e.title]}: ${e.city.name}, ${e.city.country.name}` },
-    h('div', { class: 'c' }, h('span', { class: 'ar', 'aria-hidden': 'true' }, EXT_ARROW[e.title]), EXT_CAP[e.title]),
+const dvExtTiles = (d) => h('div', { class: 'dv-sq' }, EXT_ORDER.map(dir => d.ext.find(e => e.title === dir)).filter(Boolean).map(e =>
+  h('div', { class: 'dv-sqt' },
+    h('div', { class: 'c' }, h('span', { class: 'ar' }, EXT_ARROW[e.title]), EXT_CAP[e.title]),
     h('div', { class: 'fn2' }, flagEl(e.city.country.iso2, 'm'), h('div', { class: 'nm' }, e.city.name)),   // v193: компактно — флаг и город одной строкой
     h('div', { class: 's' }, e.city.country.name))));
 // v190: записи прежнего «Табло» (v166–v187) — плитки 2 колонки внутри блока: заголовок, флаг + название, подстрочник
 const flagName = (iso, name) => h('div', { class: 'fn' }, iso ? flagEl(iso, 'm') : null, h('span', { class: 'nm' }, name));
-const dvTile = (cap, main, sub) => h('div', { class: 'dv-tl', role: 'listitem' }, h('div', { class: 'c' }, cap), main, sub ? h('div', { class: 's' }, sub) : null);
-const dvTiles = (tiles) => h('div', { class: 'dv-tls', role: 'list' }, tiles);
+const dvTile = (cap, main, sub) => h('div', { class: 'dv-tl' }, h('div', { class: 'c' }, cap), main, sub ? h('div', { class: 's' }, sub) : null);
+const dvTiles = (tiles) => h('div', { class: 'dv-tls' }, tiles);
 // v190: аналитика темпа — из годов первых поездок: в среднем за год (с первой поездки по сей год), за последние 5 лет, лет с новыми странами
 function dvPace(d) {
   const ys = [...d.byY.keys()]; if (ys.length < 2) return null;
@@ -8235,7 +8197,7 @@ function dvPace(d) {
         cell(String(last5), `${plural(last5, 'страна', 'страны', 'стран')} за${NB}последние 5${NB}лет`),
         cell(`${ys.length}`, `${plural(ys.length, 'год', 'года', 'лет')} с${NB}новыми странами из${NB}${span}`))),
     ds.length >= 2 ? dvCard('dv-dec', 'По десятилетиям', h('span', { class: 'dv-dim' }, `больше всего${NB}— ${ds[di][0]}-е`),
-      h('div', { class: 'dv-ms', role: 'list' }, ds.map(([D, k], i) => dvMeter(`${D}-е`, k, dm, nStr(k, 'страна', 'страны', 'стран'), i === di)))) : null,
+      h('div', { class: 'dv-ms' }, ds.map(([D, k], i) => dvMeter(`${D}-е`, k, dm, nStr(k, 'страна', 'страны', 'стран'), i === di)))) : null,
   ];
 }
 // Блоки: охват (кольцо + метры) → новые страны по годам → темп и десятилетия → страны и люди → время → части света → крайние точки
@@ -8296,8 +8258,8 @@ function homeAtYear(H, y) {
 // подпись под графиком — «2019 · 2 новые страны · 4 поездки» и флаги новых стран года (до 6, дальше «+N»; касание — страна).
 // По умолчанию — последний год с поездками (не рекордный); рекорд новых стран — тихий ▲ над своим столбиком.
 // Жест: touch-action pan-y — вертикаль отдаёт прокрутке экрана (pointercancel), вбок (|dx| > |dy|) — ведение по годам;
-// старт левее 24 px до графика не доходит (поля карточки) — со смахиванием «назад» от края не спорит. Клавиатура: ←/→, Home/End
-// (role=slider, aria-valuetext). v230: поездка — отдельный выезд (countryTrips), без лет жизни дома и транзита — как в «Пути»
+// старт левее 24 px до графика не доходит (поля карточки) — со смахиванием «назад» от края не спорит. Клавиатура: ←/→, Home/End.
+// v230: поездка — отдельный выезд (countryTrips), без лет жизни дома и транзита — как в «Пути»
 function dvTrips(T, W = 330, H0 = 128) {
   // v229: годы начала домов — пустые столбики оси (дом не поездка, но год виден); полоса «дом» под осью
   const HL = homeTimeline(), have = new Set(T.years.map(b => b.y));
@@ -8336,12 +8298,12 @@ function dvTrips(T, W = 330, H0 = 128) {
   g.push(mk);
   g.push(sv('text', { x: 0, y: H - 2, class: 'tk', 'text-anchor': 'start' }, String(bins[0].y)));
   if (bins.length > 1) g.push(sv('text', { x: W, y: H - 2, class: 'tk', 'text-anchor': 'end' }, String(bins[bins.length - 1].y)));
-  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dv-svg dv-tr', 'aria-hidden': 'true' }, g);
-  const plot = h('div', { class: 'dv-plot', role: 'slider', tabindex: '0', 'aria-label': 'Страны по годам поездок', 'aria-valuemin': String(bins[0].y), 'aria-valuemax': String(bins[bins.length - 1].y) }, svg);
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dv-svg dv-tr' }, g);
+  const plot = h('div', { class: 'dv-plot', tabindex: '0' }, svg);
   const head = h('div', { class: 'dv-read' }), flags = h('div', { class: 'dv-yfl' });
   const rd = h('div', { class: 'dv-yr' }, head, flags);
   let sel = -1;
-  const flagBtn = (c) => h('button', { type: 'button', class: 'yf', 'aria-label': c.name, onclick: () => { haptic(); select(c.id); } }, flagEl(c.iso2, 'm'));
+  const flagBtn = (c) => h('button', { type: 'button', class: 'yf', onclick: () => { haptic(); select(c.id); } }, flagEl(c.iso2, 'm'));
   const say = (i) => {
     sel = i; const b = bins[i], n = tot(b), k = b.nw.length, r = b.rp.length;
     cols.forEach((e, j) => e.classList.toggle('on', j === i));
@@ -8358,8 +8320,6 @@ function dvTrips(T, W = 330, H0 = 128) {
     const list = [...new Set((k ? b.nw : b.rp).map(t => t.c))].sort(byName);   // v228 (Роман): все флаги, без «+N» — переносом строки
     flags.replaceChildren(...[k || !r ? null : h('span', { class: 'ag' }, 'снова'), ...list.map(flagBtn),
       hcC ? h('span', { class: 'ag hm-ag' }, 'дом') : null, hcC ? flagBtn(hcC) : null].filter(Boolean));
-    plot.setAttribute('aria-valuenow', String(b.y));
-    plot.setAttribute('aria-valuetext', `${b.y}: ${trTxt}${i === ri ? ', больше всего новых стран' : ''}${hm ? ', ' + hm.txt : ''}`);
   };
   const go = (i) => { i = Math.max(0, Math.min(bins.length - 1, i)); if (i !== sel) { haptic(); say(i); } };
   const at = (clientX) => { const r = svg.getBoundingClientRect(), x = (clientX - r.left) / Math.max(1, r.width) * W; return Math.floor((x + gap / 2) / (bw + gap)); };
@@ -8389,10 +8349,10 @@ function dvTrips(T, W = 330, H0 = 128) {
   });
   say(di);
   const anyRp = bins.some(b => b.rp.length);
-  const key = h('div', { class: 'dv-foot dv-legend' }, h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw nw', 'aria-hidden': 'true' }), 'новая страна'),
-    anyRp ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw rp', 'aria-hidden': 'true' }), 'снова') : null,
-    ri >= 0 ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-tri', 'aria-hidden': 'true' }), `рекорд${NB}— ${bins[ri].y}`) : null,
-    hasHome ? h('span', { class: 'dv-key dv-key-hm' }, sv('svg', { viewBox: '0 0 18 10', width: 18, height: 10, class: 'dv-hmk', 'aria-hidden': 'true' },
+  const key = h('div', { class: 'dv-foot dv-legend' }, h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw nw' }), 'новая страна'),
+    anyRp ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-sw rp' }), 'снова') : null,
+    ri >= 0 ? h('span', { class: 'dv-key' }, h('span', { class: 'dv-tri' }), `рекорд${NB}— ${bins[ri].y}`) : null,
+    hasHome ? h('span', { class: 'dv-key dv-key-hm' }, sv('svg', { viewBox: '0 0 18 10', width: 18, height: 10, class: 'dv-hmk' },
       sv('path', { class: 'hm-i', d: 'M0 4L4 0L8 4V9H0Z' }), sv('path', { class: 'hm', d: 'M10 3H18V6H10Z' })), 'дом') : null);
   return { svg: plot, rd, key };
 }
@@ -8422,10 +8382,10 @@ function recordsDv() {
     // v232 (S-005): у шапки свой класс dv-top — .dv-hd занят заголовками карточек (display:flex сжимал полосу доли мира до 0)
     // v323 (Роман: «Гренландия считаем страной»): одна формулировка «из 250 — это N% мира» — крупное число и числитель совпадают
     // всегда (вариант v320 «35 из 197» под «36 стран» убран)
-    out.push(h('section', { class: 'dv-sum dv-top', 'aria-label': `Итоги: ${d.n} ${plural(d.n, 'страна', 'страны', 'стран')} из ${d.cat}, ${d.pct}% мира` },
+    out.push(h('section', { class: 'dv-sum dv-top' },
       h('div', { class: 'dv-hd-big' }, big, h('span', { class: 'u' }, plural(d.n, 'страна', 'страны', 'стран'))),
       h('div', { class: 'dv-hd-sub' }, `из${NB}${d.cat} — это `, h('b', null, `${d.pct}% мира`)),
-      h('div', { class: 'dv-hd-bar', 'aria-hidden': 'true' }, fill),
+      h('div', { class: 'dv-hd-bar' }, fill),
       h('div', { class: 'dv-hd-row' },
         sc(String(store.cityCount), plural(store.cityCount, 'город', 'города', 'городов')),
         sc(String(T.trips), plural(T.trips, 'поездка', 'поездки', 'поездок')),
@@ -8437,9 +8397,9 @@ function recordsDv() {
   }
   out.push(dvCard('dv-cover dv-world', 'Мир', null,
     h('div', { class: 'dv-cov' }, h('div', { class: 'dv-rw' }, dvRing(d.pct, 112, `${d.pct}%`, 'мира'), h('div', { class: 'dv-cap' }, `${d.n} из${NB}${d.cat} стран`)),   // v323: «N из 250 стран»
-      meters.length ? h('div', { class: 'dv-ms', role: 'list' }, meters) : null),
+      meters.length ? h('div', { class: 'dv-ms' }, meters) : null),
     C ? [cap('Части света', `${C.vis.length} из${NB}${C.vis.length + C.rest.length}`),
-      h('div', { class: 'dv-ms', role: 'list' }, C.vis.map((r, i) => dvMeter(CONTINENTS[r.k], r.n, r.of, `${r.n} из${NB}${r.of}`, i === 0)))] : null));
+      h('div', { class: 'dv-ms' }, C.vis.map((r, i) => dvMeter(CONTINENTS[r.k], r.n, r.of, `${r.n} из${NB}${r.of}`, i === 0)))] : null));
   // 2. Мои годы: поездки (с повторными), график, первая и последняя поездка (v316: возраста нет)
   if (T.years.length) {
     const y0 = T.years[0].y, newN = T.newN;
@@ -8454,10 +8414,10 @@ function recordsDv() {
     // «лет в дороге» ушли в «Итоги» наверху (без дублей); поездка — отдельный выезд (v230), как столбики; визит — поездка города
     const bk = (k, v, a, b, s) => { const fa = h('i', { class: 'nw' }), fb = h('i', { class: 'rp' }), t = a + b || 1;
       fa.style.width = `${(a / t * 100).toFixed(1)}%`; fb.style.width = `${(b / t * 100).toFixed(1)}%`;
-      return h('div', { class: 'dv-bkr', role: 'listitem' }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v), h('span', { class: 'tr', 'aria-hidden': 'true' }, a ? fa : null, b ? fb : null), h('span', { class: 's' }, s)); };
+      return h('div', { class: 'dv-bkr' }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v), h('span', { class: 'tr' }, a ? fa : null, b ? fb : null), h('span', { class: 's' }, s)); };
     const rpT = T.trips - newN;
     out.push(dvCard('dv-years dv-my', 'Мои годы', h('span', { class: 'dv-dim' }, `с${NB}${y0}`),
-      h('div', { class: 'dv-bk', role: 'list' },
+      h('div', { class: 'dv-bk' },
         bk('Поездки', `всего${NB}${T.trips}`, newN, rpT, `${newN}${NB}${newN === 1 ? 'в новую страну' : 'в новые страны'} · ${rpT}${NB}снова`),
         bk('Города', `${V.visits}${NB}${plural(V.visits, 'визит', 'визита', 'визитов')}`, V.cities, V.rp, `${V.cities}${NB}${plural(V.cities, 'новый', 'новых', 'новых')} · ${V.rp}${NB}${plural(V.rp, 'повторный', 'повторных', 'повторных')}`)),
       Y ? [cap('Страны по годам'), Y.svg, Y.rd, Y.key] : null,
@@ -8538,12 +8498,12 @@ function tripsContent() {
 // v212 (Роман, 1A): годы со строками поездок — в «Пути» («Все поездки») и в Настройках; строка нажимается и открывает страну
 function tripsSections(ys = tripsByYear()) {
   if (!ys.length) return [h('div', { class: 'note' }, 'Добавьте страны и годы поездок\u00A0— здесь появится список по годам.')];
-  return ys.map(g => h('section', { class: 'trips-y', 'aria-label': g.y != null ? String(g.y) : 'Без года' },
+  return ys.map(g => h('section', { class: 'trips-y' },
     h('div', { class: 'ty-h' }, h('h3', { class: 'ty-y' }, g.y != null ? String(g.y) : 'Без года'), h('span', { class: 'ty-n' }, tripYearSum(g))),
     h('div', { class: 'list prof-rows' }, g.items.map(({ c, cities, moves }) => {
       const mv = moves.map(x => `переезд: ${x.city}${x.fromM ? ', ' + MON_FULL[x.fromM - 1] : ''}`);
       const sub = [...(cities.length ? [cities.join(', ')] : []), ...(c.transit ? ['транзит'] : [])].join(' · ');
-      return h('button', { type: 'button', class: 'row trip-row', onclick: () => { haptic(); select(c.id); }, 'aria-label': [g.y, c.name, sub, ...mv].filter(Boolean).join(', ') },
+      return h('button', { type: 'button', class: 'row trip-row', onclick: () => { haptic(); select(c.id); } },
         h('span', { class: 'lead' }, flagEl(c.iso2, 'm')),
         h('div', { class: 'main' }, h('div', { class: 't' }, c.name),
           sub ? h('div', { class: 's' }, sub) : null, mv.length ? h('div', { class: 's mv' }, mv.join(' · ')) : null),
@@ -8565,7 +8525,7 @@ function addHomeCity() {
 function homesContent(back = () => openProfPage(null)) {
   const hs = homesOrdered();
   const row = (x) => { const k = x.iso2 && store.byIso.get(x.iso2);
-    return h('button', { class: 'row home-row', onclick: () => openHomeEditor(x), 'aria-label': `${x.city}, ${homeRange(x).replace(/\u00A0/g, ' ')}` },
+    return h('button', { class: 'row home-row', onclick: () => openHomeEditor(x) },
       h('span', { class: 'lead fl30' }, x.iso2 ? flagEl(x.iso2) : ico('home', 20)),
       h('div', { class: 'main' }, h('div', { class: 't' }, x.city), h('div', { class: 's' }, homeRange(x) + (k ? ` · ${k.name}` : ''))),
       h('span', { class: 'chev', html: svg.chev })); };
@@ -8587,13 +8547,13 @@ function dateInput({ label, value, approx = true, yearNone = 'не помню', 
   const v0 = value || {};
   const lo = Math.min(minY, v0.y || minY), hi = Math.max(maxY, v0.y || maxY);
   const cap = h('div', { class: 'dp-cap' }, label);
-  const sel = (cls, aria) => h('select', { class: cls, 'aria-label': aria });
-  const sy = sel('dp-y', `${label}: год`), sm = sel('dp-m', `${label}: месяц, необязательно`), sd = sel('dp-d', `${label}: день, необязательно`);
+  const sel = (cls) => h('select', { class: cls });
+  const sy = sel('dp-y'), sm = sel('dp-m'), sd = sel('dp-d');
   sy.append(h('option', { value: '' }, yearNone), ...range(lo, hi).reverse().map(y => h('option', { value: y }, y)));
   sm.append(h('option', { value: '' }, '—'), ...MON_FULL.map((t, i) => h('option', { value: i + 1 }, t)));
   const col = (t, s) => h('label', { class: 'dp-col' }, h('span', null, t), s);
   const cy = col('Год', sy), cm = col('Месяц', sm), cd = col('День', sd);
-  const sw = h('input', { type: 'checkbox', role: 'switch', class: 'ios-switch', checked: !!v0.a, 'aria-checked': v0.a ? 'true' : 'false', 'aria-label': `${label}: примерно` });
+  const sw = h('input', { type: 'checkbox', class: 'ios-switch', checked: !!v0.a });
   const ap = approx ? h('label', { class: 'switch-row dp-approx' }, h('span', { class: 'sw-tx' }, h('span', { class: 't' }, 'Примерно'), h('span', { class: 's' }, 'перед датой будет «≈»')), sw) : null;
   const grid = h('div', { class: 'dp-grid' }, cy, cm, cd);
   const days = () => { const y = +sy.value || 2000, m = +sm.value, cur = sd.value, n = m ? daysIn(y, m) : 31;
@@ -8606,7 +8566,7 @@ function dateInput({ label, value, approx = true, yearNone = 'не помню', 
   draw();
   const changed = () => { if (!sy.value) { sm.value = ''; sd.value = ''; } if (!sm.value) sd.value = ''; days(); draw(); onChange && onChange(); };
   sy.onchange = changed; sm.onchange = changed; sd.onchange = changed;
-  sw.onchange = () => { sw.setAttribute('aria-checked', sw.checked ? 'true' : 'false'); haptic(); onChange && onChange(); };
+  sw.onchange = () => { haptic(); onChange && onChange(); };
   return {
     el: h('div', { class: 'dp' }, cap, grid, ap),
     get: () => pdate(sy.value, sm.value, sd.value, approx && sw.checked && !!sy.value),
@@ -8621,7 +8581,7 @@ function openHomeEditor(x0, isNew = false) {
   let now = homeIsNow(x0);
   const other = () => store.homes.find(o => homeIsNow(o) && o.id !== x0.id);
   const lo = Math.min(1930, x0.from || 1930, x0.to || 1930);   // v316 (Роман: «дата рождения не нужна»): без года рождения
-  const err = h('div', { class: 'note dp-err', role: 'alert' }); err.hidden = true;
+  const err = h('div', { class: 'note dp-err' }); err.hidden = true;
   const bad = () => { const f = dFrom.get(), t = now ? null : dTo.get(); return !!(f && t && pdateCmp(t, f) < 0); };
   const check = () => { err.hidden = !bad(); err.textContent = err.hidden ? '' : 'Дата «по» раньше даты «с» — проверьте'; };
   const lived = gw('Жили', 'Жил', 'Жила');
@@ -8709,7 +8669,7 @@ function dataContent() {
     // отправка — отдельной кнопкой: iOS требует свежий жест пользователя
     const send = h('button', { class: 'btn send-backup' }, h('span', { html: svg.share, style: 'display:inline-flex' }), `Сохранить в «Файлы» · ${mb}`);
     // v58: большая копия — честно предупреждаем: на iPhone восстанавливается копия до 150 МБ
-    const warn = blob.size > BIG_BACKUP ? h('div', { class: 'note big-backup', role: 'status' }, ty(`Копия большая: ${mb}. iPhone может не восстановить копию больше 150\u00A0МБ\u00A0— не хватит памяти. Сохраните её всё равно: в ней все страны, города и фото. Чтобы следующая копия была меньше, удалите в World лишние фото.`)) : null;
+    const warn = blob.size > BIG_BACKUP ? h('div', { class: 'note big-backup' }, ty(`Копия большая: ${mb}. iPhone может не восстановить копию больше 150\u00A0МБ\u00A0— не хватит памяти. Сохраните её всё равно: в ней все страны, города и фото. Чтобы следующая копия была меньше, удалите в World лишние фото.`)) : null;
     const sendLite = lite ? h('button', { class: 'btn secondary send-lite' }, `Без фото (меньше файл) · ${fmtMB(lite.size)}`) : null;
     const liteNote = lite ? h('div', { class: 'note lite-note' }, ty('Без фото: страны, города, места и годы. Если восстановить такую копию на этом телефоне, фото останутся у стран из копии; фото городов, которых в копии нет, переедут в саму страну.')) : null;
     out.replaceChildren(...[send, sendLite, liteNote, warn].filter(Boolean));

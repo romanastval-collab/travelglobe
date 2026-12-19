@@ -71,7 +71,7 @@ export const UI = {
   restore: G('M5.5 14a8.5 8.5 0 1 0 2.5-6M5 4.5V9h4.5M14 9.5V14l3 2'),
   trash: G('M5 8h18M11 8V5.5h6V8M7.5 8l1 14a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-14M12 12.5v7M16 12.5v7'),
 };
-export const uiSvg = (k) => `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI[k]}</svg>`;
+export const uiSvg = (k) => `<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke-linecap="round" stroke-linejoin="round">${UI[k]}</svg>`;
 
 // v60: один набор иконок на всё приложение (ui.md п.3.1). Раньше было три: NAV/UI здесь (сетка 28), ICONS в store.js
 // (сетка 24, линия 1,6) и svg в app.js (сетка 24, линия 1,8–2,2, с размерами внутри). Теперь всё — сетка 28, линия 1,8,
@@ -113,5 +113,5 @@ export function lineSvg(name, size = 20, w) {
   // с маленькими значками до 1,16 px и рядом стоящие значки выглядели разной толщины
   const px = Math.max(WEIGHT[name] && !w ? 2 : 1.5, (w || WEIGHT[name] || 1.8) * size / 28);
   const body = name === 'dots' ? `<path d="${d}" fill="currentColor"/>` : `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${+px.toFixed(2)}" vector-effect="non-scaling-stroke"/>`;
-  return `<svg viewBox="0 0 28 28" width="${size}" height="${size}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  return `<svg viewBox="0 0 28 28" width="${size}" height="${size}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 }
