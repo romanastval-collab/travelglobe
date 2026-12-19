@@ -88,7 +88,8 @@ async def run(p, fx):
         await until(pg,"(() => { const i = document.querySelector('#profile .dv-top .dv-hd-bar i'); return i && i.getAnimations().every(a => a.playState === 'finished'); })()", timeout=5000)
         g2 = await pg.evaluate("(() => { const b = document.querySelector('#profile .dv-top .dv-hd-bar'), i = b.querySelector('i'); return { barW: b.getBoundingClientRect().width, fillW: i.getBoundingClientRect().width, fillH: i.getBoundingClientRect().height }; })()")
         n = E['countries']
-        chk(P + f'«Рекорды»: «{n} {pl(n, "страна", "страны", "стран")}», «из {E["cat"]} — это {E["pct"]} % мира»', NB(g['u']) == pl(n, 'страна', 'страны', 'стран') and NB(g['sub']) == f'из {E["cat"]} — это {E["pct"]} % мира', g)
+        # v319 (Роман: «Проценты везде одинаково: «29%»»): «N% мира» слитно
+        chk(P + f'«Рекорды»: «{n} {pl(n, "страна", "страны", "стран")}», «из {E["cat"]} — это {E["pct"]}% мира»', NB(g['u']) == pl(n, 'страна', 'страны', 'стран') and NB(g['sub']) == f'из {E["cat"]} — это {E["pct"]}% мира', g)
         exp_w = g2['barW'] * max(1.5, min(100, E['pct'])) / 100
         chk(P + f'«Рекорды»: полоса доли мира видна: {g2["fillW"]:.1f}×{g2["fillH"]:.0f} px из {g2["barW"]:.0f} (≈ доля мира)', g2['barW'] > 100 and g2['fillW'] > 0 and g2['fillH'] >= 6 and abs(g2['fillW'] - exp_w) < max(3, g2['barW'] * 0.012), (g2, exp_w))
         chk(P + f'«Рекорды»: города {E["cities"]} · поездки {E["trips"]}', g['c'][0][0] == str(E['cities']) and g['c'][1] == [str(E['trips']), pl(E['trips'], 'поездка', 'поездки', 'поездок')], g['c'])
