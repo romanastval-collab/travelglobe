@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '335';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
+const VERSION = '336';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
 // v328 (Роман: «Реки и границы в щипке — без отставания»): подробные границы 1:10m собираются по шагам до конца (было: заново каждый кадр — не появлялись, шар перерисовывался без остановки на k ≥ 5,5), за рамкой сборки — borders-hi целиком, смена — за 200 мс (geo10.drawBorders)
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
@@ -807,6 +807,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
       const na = obSm(510, 1320, t);
       if (na !== a) { a = na; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
       globe.haloK = a * obSm(650, 1240, t);
+      { const F = fields(), lit = obSm(800, 1460, t); if (F && F.lit !== (lit >= 1 ? null : lit)) F.lit = lit >= 1 ? null : lit; }   // v335: свет шара разгорается 26 % → 100 % (как у Codex)
       globe.starK = 0.08 + 0.92 * obSm(0, 1050, Math.min(2000, t * 2 / 3));
       const O = pathRoutes.orbit; O.clock = plan.clock(t);
       if (pathRoutes.intro && pathRoutes.intro.live) pathRoutes.intro.t = O.clock;   // v335: часы дуг «Шёлка»
@@ -827,7 +828,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
   });
   if (isOver()) return true;
   if (earth) earth.hold(false);
-  globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear();
+  globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear(); { const F = fields(); if (F) F.lit = null; }
   if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
   day.done();
   sp.classList.add('hide');
@@ -852,7 +853,7 @@ async function runIntro() {
     console.warn('intro', e);
     introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
-    pathRoutes.orbit = null; globe.starK = null; obClear();   // v334: Orbit — прозрачность шара, шапки и шторки
+    pathRoutes.orbit = null; globe.starK = null; obClear(); try { const F = fields(); if (F) F.lit = null; } catch { }   // v334: Orbit — прозрачность шара, шапки и шторки
     if (earth) { earth.sunrise = null; earth.hold(false); }
     sp.style.pointerEvents = 'none'; sp.classList.add('go', 'clear', 'hide');
     document.body.classList.remove('intro', 'intro-sky'); document.documentElement.style.removeProperty('--edge-top');
