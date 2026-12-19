@@ -591,32 +591,45 @@ export class Detail {
     // берётся, только когда собран для этого кадра (ключ клеток совпал), иначе — borders-hi целиком
     const ts = Math.max(0, Math.min(1, (g.k - 5.5) / 0.5)), as = ts * ts * (3 - 2 * ts);
     let sA = 0; const hiSeam = () => this.drawOwnSeams(ctx, g, 1 - sA);
-    if (a <= 0 || !this.idx) return hiSeam();
+    if (a <= 0 || !this.idx) { this._bdOn = false; return hiSeam(); }
     // клетки: уровень 2 с k 9 (уровень 3 в публикацию не идёт), пока грузится — уровень 1
     const at = (lod) => { if (!this.idx.lod[lod]) return null; const ids = this.visible(g, lod); ids.forEach(id => this.load(id)); return ids.length && ids.every(id => this.cells.has(id)) ? ids : null; };
-    const ids = (g.k >= 9 && at(2)) || at(1); if (!ids) return hiSeam();
+    const ids = (g.k >= 9 && at(2)) || at(1); if (!ids) { this._bdOn = false; return hiSeam(); }   // v328: _bdOn — 1:10m был в прошлом кадре (для проявления)
     let x0 = 999, x1 = -999, y0 = 999, y1 = -999, any = false;
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const ll = g.invert(g.w * i / 4, g.h * j / 4); if (!ll) continue; any = true; x0 = Math.min(x0, ll[0]); x1 = Math.max(x1, ll[0]); y0 = Math.min(y0, ll[1]); y1 = Math.max(y1, ll[1]); }
     // v269: свои страны — в ключе кэша (добавил страну — линии между своими пересобираются)
     const isOwn = (id) => { const st = g.styles.get(id); return st === 'visited' || st === 'lived'; };
     const view = any && x1 - x0 < 180 ? [x0, y0, x1, y1] : null, key = ids.join(',') + '|' + this.ownKey(g);   // v286: ключ — набор своих (было число)
     let C = this._bdc;
-    const fits = C && C.key === key && (!C.box || (view && view[0] >= C.box[0] && view[2] <= C.box[2] && view[1] >= C.box[1] && view[3] <= C.box[3]));
+    const inBox = (b) => !b || !!(view && view[0] >= b[0] && view[2] <= b[2] && view[1] >= b[1] && view[3] <= b[3]);
+    let fits = !!(C && C.key === key && inBox(C.box));
     if (!fits) {
       const m = view ? Math.max(0.5, (view[2] - view[0]) * 0.5, (view[3] - view[1]) * 0.5) : 0;
       const box = view ? [view[0] - m, view[1] - m, view[2] + m, view[3] + m] : null;
       // v238: новые линии собираются по шагам (≤ 3 мс за кадр; без старых линий — сразу целиком), старые рисуются до готовности
       let J = this._bdJ;
-      if (!J || J.key !== key || !C || !J.box || (view && !(view[0] >= J.box[0] && view[2] <= J.box[2] && view[1] >= J.box[1] && view[3] <= J.box[3]))) J = this._bdJ = { key, box, it: this.borderLinesGen(ids.map(id => this.cells.get(id)), box, isOwn), t0: performance.now() };
+      // v328 (Роман: «Реки и границы в щипке — без отставания»): сборка продолжается с того места, где остановилась в прошлом кадре.
+      // Было (с v306): условие «!C» (старых линий нет) начинало сборку заново в каждом кадре, а целиком она 20–45 мс при бюджете 3 мс —
+      // подробные границы 1:10m не появлялись никогда, и на k ≥ 5,5 шар перерисовывался без остановки (g._fAgain каждый кадр).
+      // То же «!J.box» на общем виде (рамки нет). Заново — только если сменились клетки/свои или кадр вышел из рамки сборки
+      if (!J || J.key !== key || !inBox(J.box)) J = this._bdJ = { key, box, it: this.borderLinesGen(ids.map(id => this.cells.get(id)), box, isOwn), t0: performance.now() };
       const t0 = performance.now(); let r;
       // v306: и первая сборка — по шагам (с поиском близких рёбер она 20–40 мс: целиком за кадр давала рывок жеста на k 5,5);
       // пока линий нет, шов своих рисует borders-hi, светлые границы проявляются по k и так
       do r = J.it.next(); while (!r.done && performance.now() - t0 < 3);
-      if (r.done) { C = this._bdc = { key, box: J.box, lines: r.value, ms: performance.now() - J.t0 }; this._bdJ = null; }
+      if (r.done) { C = this._bdc = { key, box: J.box, lines: r.value, ms: performance.now() - J.t0 }; this._bdJ = null; fits = true; }
       else g._fAgain = true;   // ещё кадр — досборка
-      if (!C) return hiSeam();
+      if (!C) { this._bdOn = false; return hiSeam(); }
     }
-    sA = C.key === key ? as : 0; hiSeam();
+    // v328: 1:10m рисуется, только пока его линии покрывают весь кадр (те же клетки и кадр внутри рамки сборки). Было: щипок наружу
+    // уводил кадр за рамку — старые линии оставались только в её пределах, а borders-hi уже погашен (1 − sA = 0): по краям кадра
+    // границ не было, пока новая сборка не догонит. Теперь в такие кадры — borders-hi целиком (он у шара в пределах 1–2 px на любом k),
+    // а готовый 1:10m сменяет его за 200 мс, а не скачком
+    if (!fits) this._bdOn = false; else if (!this._bdOn) { this._bdOn = true; this._bdT = performance.now(); }
+    const fa = fits ? Math.min(1, (performance.now() - this._bdT) / 200) : 0;
+    if (fits && fa < 1) g._fAgain = true;   // кадр проявления
+    sA = as * fa; hiSeam();
+    if (g._vbAll && sA <= 0) return;   // v328: 1:10m не виден — его путь в этом кадре не строим
     const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D(), p2 = new Path2D();
     for (const r of C.lines) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, r.own2 ? p2 : p, r, R, cx, cy);
     const frost = !!(g._frost);
