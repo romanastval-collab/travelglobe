@@ -526,7 +526,7 @@ export async function passportCard({ store, rings, format = 'story', avatar = nu
   const F = FORMATS[format] || FORMATS.story;
   const c = document.createElement('canvas'); c.width = F.w; c.height = F.h;
   const ctx = c.getContext('2d');
-  const cs = store.counted || store.countries, n = cs.length, cities = store.cityCount, cont = store.continentsVisited, pct = store.world().pct;   // v320 (Роман: «везде считать из 197»): % мира — store.world()
+  const cs = store.counted || store.countries, n = cs.length, cities = store.cityCount, cont = store.continentsVisited, pct = store.world().pct;   // % мира — store.world(); v323 (Роман: «Гренландия считаем страной»): из 250, территории входят
   // точка страны — столица (data/capitals.json); нет координат столицы — первый город, нет городов — центр контура
   const capOf = (co) => { const v = caps[co.iso2]; return Array.isArray(v) && v.length === 2 ? { lat: v[0], lon: v[1] } : co.cities[0] || contour(rings?.get?.(co.id) || []); };
   const ends = cs.map(capOf).filter(p => p && Number.isFinite(p.lon) && Number.isFinite(p.lat));

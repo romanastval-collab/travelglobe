@@ -111,9 +111,10 @@ export class Store {
     // v72: знаменатель — весь каталог (территории — тоже страны); v221: каждая страна — в одной части света (сумма = каталог)
     this.continentTotals = {};
     for (const c of this.catalog) this.continentTotals[c.continent] = (this.continentTotals[c.continent] || 0) + 1;
-    // v320 (Роман: «везде считать из 197 (193 ООН + Ватикан, Палестина, Косово, Тайвань)»): знаменатель «мира» — страны с признаком
-    // un в каталоге (data/catalog.json, 6-е поле): ровно 197. Территории (Гренландия, Гонконг, Пуэрто-Рико…) — un: false
-    this.worldTotal = this.catalog.filter(c => c.un === true).length;
+    // Только для «Столиц N из 197» («Рекорды»): страны с признаком un в каталоге (data/catalog.json, 6-е поле) — ровно 197
+    // (193 ООН + Ватикан, Палестина, Косово, Тайвань); у территорий (Гренландия, Гонконг, Пуэрто-Рико…) un: false.
+    // v323 (Роман: «Гренландия считаем страной»): к «% мира» это больше НЕ относится — у него свой знаменатель, весь каталог (world())
+    this.capitalsTotal = this.catalog.filter(c => c.un === true).length;
     this.listeners = new Set();
     this.data = this.load();
     // v318 (Роман: «Нет места — откатывать изменение»): saved — данные, которые точно будут после перезапуска (строка JSON).
@@ -459,24 +460,25 @@ export class Store {
 
   // ——— статистика
   // v72 (решение Романа): все отметки — страны; территории (Гонконг, Гренландия…) считаются так же. Шапка, паспорт, «Путь»,
-  // карточки и «X из N» берут одни и те же числа отсюда. v320: «% мира» и «из 197» — не из всего каталога, а из world() ниже.
+  // карточки, «% мира» и «X из N» берут одни и те же числа отсюда; «% мира» — только из world() ниже (знаменатель — весь каталог).
   // v102 (решение Романа): «Транзит» — страна «Был», где был только в аэропорту или проездом (флаг c.transit). Она на глобусе
   // и в «Пути», но НЕ в счёте: ни страна, ни её города, ни % мира, ни континенты. counted — страны «Был» без транзитных
   get counted() { return this.countries.filter(c => !isTransit(c)); }
   get transitCountries() { return this.countries.filter(c => isTransit(c)).sort(byName); }
   get countryCount() { return this.counted.length; }
-  // v320 (Роман: «везде считать из 197 (193 ООН + Ватикан, Палестина, Косово, Тайвань). Территории вроде Гренландии видны, но в процент
-  // не входят»): ОДНО определение «мира» для шапки «Стран» (% мира), прибавки «Планов», «Рекордов» («из 197 — это N% мира», кольцо «Мир»,
-  // «Столицы N из 197»), картинки паспорта и подписей для диктора. world(cs) → { n, of, pct }: n — сколько стран из cs входят в 197
-  // (isWorld: признак un по каталогу, не по данным), of — 197, pct — n / of до целого, не меньше 1 у первой страны.
-  // По умолчанию cs — counted (без транзита и «Хочу»). Число стран в шапке (countryCount) — по-прежнему все отметки «Был» (v72),
-  // территории в нём есть; в % мира и «из 197» — нет. Прежний worldPercent (из всего каталога, 250) удалён — не вызывать.
-  isWorld(c) { const k = c && this.byId.get(c.id); return !!(k && k.un === true); }
+  // v323 (Роман 19.12: «Гренландия считаем страной»; выбран вариант «Все территории — как страны»): ОДНО определение «мира» для
+  // шапки «Стран» (% мира), прибавки «Планов», «Рекордов» («из 250 — это N% мира», полоса, кольцо «Мир» «N из 250 стран», подпись
+  // для диктора) и картинки паспорта. world(cs) → { n, of, pct }: n — сколько разных стран в cs, территории тоже (как countryCount, v72),
+  // of — весь каталог (data/catalog.json, 250), pct — n / of до целого, не меньше 1 у первой страны (как прежний worldPercent до v320).
+  // По умолчанию cs — counted (без транзита и «Хочу»), поэтому world().n === countryCount всегда. Решение v320 «из 197» отменено;
+  // признак un нужен только «Столицам» (isUN, capitalsTotal). Прежний worldPercent не возвращать — только world().
   world(cs = this.counted) {
-    const ids = new Set(); for (const c of cs) if (this.isWorld(c)) ids.add(c.id);
-    const n = ids.size, of = this.worldTotal;
+    const ids = new Set(); for (const c of cs) if (c) ids.add(c.id);
+    const n = ids.size, of = this.catalog.length;
     return { n, of, pct: n && of ? Math.max(1, Math.round(n / of * 100)) : 0 };
   }
+  // «Столицы K из 197» («Рекорды»): своё определение, к «% мира» не относится — страна ООН + VA, PS, XK, TW по признаку un каталога
+  isUN(c) { const k = c && this.byId.get(c.id); return !!(k && k.un === true); }
   get cityCount() { return this.counted.reduce((s, c) => s + c.cities.length, 0); }
   get continentSet() { const s = new Set(); for (const c of this.counted) for (const k of countryContinents(c)) s.add(k); return s; }
   get continentsVisited() { return this.continentSet.size; }

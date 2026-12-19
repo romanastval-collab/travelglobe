@@ -26,6 +26,8 @@
         "cities": [{ "name": "Луксор", "lat": 25.69, "lon": 32.64, "years": [2016], "trips": [{ "y": 2016, "m": 1 }] }] },
       { "id": "484", "iso2": "MX", "name": "Мексика", "continent": "northAmerica", "region": "Центральная Америка", "un": true, "status": "visited", "years": [2018], "places": [],
         "cities": [{ "name": "Канкун", "lat": 21.16, "lon": -86.85, "years": [2018], "trips": [{ "y": 2018, "m": 12 }] }] },
+      { "id": "604", "iso2": "PE", "name": "Перу", "continent": "southAmerica", "region": "Южная Америка", "un": true, "status": "visited", "years": [2017], "places": [],
+        "cities": [{ "name": "Куско", "lat": -13.532, "lon": -71.967, "years": [2017], "trips": [{ "y": 2017, "m": 3 }] }] },
       { "id": "383", "iso2": "XK", "name": "Косово", "continent": "europe", "region": "Южная Европа", "un": true, "status": "visited", "years": [2021], "places": [],
         "cities": [{ "name": "Приштина", "lat": 42.663, "lon": 21.165, "years": [2021], "trips": [{ "y": 2021, "m": 7 }] }] },
       { "id": "158", "iso2": "TW", "name": "Тайвань", "continent": "asia", "region": "Восточная Азия", "un": true, "status": "visited", "years": [2026], "places": [],
