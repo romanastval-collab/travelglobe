@@ -839,13 +839,6 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 /* ——— v100: «Где я жил» (история домов) вместо статуса «Жил» */
 .seg.two { grid-template-columns: repeat(2, 1fr); }
 .seg.two .thumb { width: calc((100% - 6px) / 2); }
-/* карточка страны: «Жил здесь [год]–[год]» / «Живу здесь с [год]» — тихая строка под годами, тап — изменить дом */
-.home-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 6px 16px; text-align: left; border-radius: var(--r-card); color: var(--ink-2); font-size: 15px; }
-.home-line:active { background: var(--night-3); }
-.home-line .hl-ico { display: inline-flex; color: var(--amber-ink); flex: none; }
-.home-line .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-line .t .c { color: var(--ink-3); }
-.home-line .go { margin-left: auto; color: rgba(255,255,255,0.25); flex: none; display: inline-flex; }
 .prof-rows .home-row { min-height: 56px; gap: 12px; }
 .prof-rows .home-row .lead.fl30 { width: 32px; text-align: center; }
 .prof.prof-sub > .homes-list + .list { margin-top: 16px; }
@@ -1278,7 +1271,7 @@ html[data-theme=light] body.edge-dim #edge { background-color: #8897AB; }
 .modal.instant .panel, .modal.instant .scrim { transition: none !important; }
 /* нажатие: подсветка — сразу (быстрый тап 50–90 мс), гаснет за .15 с */
 button.row:active, .flag-grid button:active, .many-grid button:active, .seg button:active, .yeargrid button:active, .chips button:active,
-.qy-chips button:active, .prompt-row:active, .years-card:active, .home-line:active, button.yr-row:active, #tiles .tile:active, .sheet-actions .grp button:active { transition-duration: 0s; }
+.qy-chips button:active, .prompt-row:active, .years-card:active,button.yr-row:active, #tiles .tile:active, .sheet-actions .grp button:active { transition-duration: 0s; }
 /* нажатие: широкие кнопки — scale(.97) за 100 мс, отпускание 160 мс */
 .btn, .sec .act { transition: transform .16s var(--ease), opacity .16s var(--ease), background-color .15s; }
 .btn:active, .sec .act:active { transform: scale(.97); transition-duration: .1s; }
@@ -1867,7 +1860,9 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .pc-head .pc-facts b { color: var(--ink-2); font-weight: 650; }
 .pc-head .home-badge { margin: 14px 8px 0 0; height: 34px; }
 .pc-head .city-when { margin-top: 12px; gap: 7px; }
-.pc-head .born-line { margin-top: 12px; }
+/* v324 (Роман: «родился здесь … выше над жил по хронологии и также в плитке как жил»): бейдж рождения — тот же .home-badge,
+   но своей строкой над «Жил в …» (не встаёт с ним в ряд) */
+.pc-head .born-badge { display: flex; width: fit-content; }
 .pg-country .seg { margin-top: 16px; }
 .pg .sec h3 .cnt, .sheet-cc .sec h3 .cnt { margin-left: 8px; font-size: 15px; font-weight: 600; color: var(--ink-3); font-family: var(--ui); letter-spacing: 0; }
 .tile-k2 .ct-txt .t small { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
