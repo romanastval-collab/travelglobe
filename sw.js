@@ -2,17 +2,19 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v325';
+const VERSION = 'world-v329';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/fields-worker.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'js/bench.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
   'icons/apple-touch-icon-11.png', 'icons/apple-touch-icon-11-globe.png', 'icons/apple-touch-icon-11-globe-light.png'];
 // v158: тяжёлое (снимки Земли, границы, шрифт, превью, большие иконки) — в своём постоянном кэше, НЕ качается заново
 // с каждой версией (раньше каждое обновление тянуло ~5,7 МБ). Поменялся такой файл — поднять MEDIA (world-media-N)
-const MEDIA = 'world-media-1';   // v187: новые иконки -11 докачиваются установкой (только недостающие), без повторной загрузки 5,7 МБ
+const MEDIA = 'world-media-2';   // v187: новые иконки -11 докачиваются установкой (только недостающие), без повторной загрузки 5,7 МБ
+// v327 (Роман: «Спорные земли — одно правило везде»): data/borders-lo/hi поменялись (спорные земли «как у ООН») — MEDIA поднят до 2:
+// телефон один раз заново качает MEDIA_SHELL (≈2,4 МБ: границы, шрифт, иконки); старый world-media-1 удаляется при активации
 // v27x (Роман 17.12): «Спутник» и «День и ночь» убраны из приложения — снимки Земли (earth-day-marble 1,0 МБ, earth-night 0,5 МБ,
 // earth-night-2k 0,15 МБ) и превью трёх глобусов (prev-*) при установке больше не качаются; файлы в репозитории оставлены
-// («потом может быть вернёмся»). Уже лежащие в world-media-1 не трогаем (MEDIA не переименовывать — иначе перекачка границ и шрифта)
+// («потом может быть вернёмся»). MEDIA поднимать только при смене файлов MEDIA_SHELL — это перекачка ~2,4 МБ (границы, шрифт, иконки)
 const MEDIA_SHELL = ['data/borders-lo.json', 'data/borders-hi.json', 'fonts/manrope.woff2',
   'icons/icon-192-11.png', 'icons/icon-512-11.png', 'icons/icon-512-maskable-11.png', 'icons/icon-192-11-globe.png', 'icons/icon-512-11-globe.png', 'icons/icon-512-maskable-11-globe.png',
   'icons/icon-192-11-globe-light.png', 'icons/icon-512-11-globe-light.png', 'icons/icon-512-maskable-11-globe-light.png'];
@@ -27,7 +29,7 @@ const isMedia = (p) => [...MEDIA_SHELL, ...MEDIA_LAZY].some(u => p.endsWith('/' 
 // на медленной сети, а прерванная установка начинается заново): качаются сразу после активации и по сигналу приложения
 // 'flags' при каждом запуске (app.js) — что уже есть, не качается. Не скачался какой-то флаг — ничего не ломается:
 // он докачается при следующем запуске или при первом показе (fetch ниже)
-// MEDIA не переименовывать: иначе перекачка 5,7 МБ. Поменялись картинки флагов — поднять FLAGS (world-flags-N)
+// MEDIA поднимать только при смене файлов MEDIA_SHELL — это перекачка ~2,4 МБ. Поменялись картинки флагов — поднять FLAGS (world-flags-N)
 // v233: флаги — набор flag-icons как у Codex: img/flags-svg/4x3 (списки) и img/flags-svg/1x1 (пины), SVG, а 52 флага с гербами —
 // webp 192 px (FLAG_RASTER — тот же список, что в js/globe.js; сверяет tests/flags_check.mjs). Всего ~0,85 МБ (было ~0,62 МБ webp).
 // Новый кэш world-flags-2: старый (img/flags, img/flags-1x1) удаляется при активации; докачка — как раньше, после активации
@@ -35,8 +37,11 @@ const isMedia = (p) => [...MEDIA_SHELL, ...MEDIA_LAZY].some(u => p.endsWith('/' 
 const FLAGS = 'world-flags-2';
 // v236: данные нового глобуса (pO) — поля img/fv, рельеф мест img/pk, высоты img/hl2.webp, контуры data/geo — ~9 МБ.
 // При установке НЕ качаются: свой постоянный кэш, кладутся при первом обращении (по мере приближения). Поменялись — поднять GLOBE
-const GLOBE = 'world-globe-1';
-const isGlobe = (p) => /\/(img\/(fv2?|pk)\/[^/]+|img\/(hl[2-6]|ice6)\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
+// v327 (Роман: «Спорные земли — одно правило везде»): поля — img/fv3, в img/fields_ids.json добавлено Косово (XK) — GLOBE поднят до 2:
+// иначе телефон взял бы старый список номеров из кэша; старый world-globe-1 (≈ 16 МБ) удаляется при активации, данные глобуса
+// докачиваются заново по мере показа
+const GLOBE = 'world-globe-2';
+const isGlobe = (p) => /\/(img\/(fv[23]?|pk)\/[^/]+|img\/(hl[2-6]|ice6)\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
 const FLAG_RASTER = new Set('ad af as aw bm bn bo br bt bz dm do ec eg es fj fk gs gt hr ht im io ir je kh ky kz li lk md me mp mt mx ni om pn pt py rs sa sm sv sx tc tm va vg vi xk zw'.split(' '));
 const FLAG_CODES = 'ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' ');
 const FLAG_FILES = FLAG_CODES.flatMap(k => ['4x3', '1x1'].map(d => `img/flags-svg/${d}/${k}.${FLAG_RASTER.has(k) ? 'webp' : 'svg'}`));
@@ -79,7 +84,17 @@ self.addEventListener('install', e => {
   // код ставится целиком, одним набором файлов своей версии; тяжёлое докачивается в постоянный кэш, только если его там нет
   e.waitUntil(Promise.all([
     putShell(),
-    caches.open(MEDIA).then(async c => { const miss = []; for (const u of MEDIA_SHELL) if (!(await c.match(u, { ignoreSearch: true }))) miss.push(u); if (miss.length) await c.addAll(miss); }),
+    // v327: недостающие MEDIA_SHELL — как SHELL (v232): по адресу с ?v=NNN и cache: 'reload' (мимо кэша браузера и CDN, где мог лежать
+    // файл прошлой выкладки), в кэш — по чистому пути; ошибка любого файла — установка не удаётся (раньше addAll брал из HTTP-кэша)
+    caches.open(MEDIA).then(async c => {
+      const miss = []; for (const u of MEDIA_SHELL) if (!(await c.match(u, { ignoreSearch: true }))) miss.push(u);
+      const got = await Promise.all(miss.map(async u => {
+        const r = await fetch(new Request(`${u}?v=${V}`, { cache: 'reload' }));
+        if (!r.ok) throw new Error(`${u}: ${r.status}`);
+        return [u, r];
+      }));
+      await Promise.all(got.map(([u, r]) => c.put(u, r)));
+    }),
   ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {

@@ -722,6 +722,9 @@ export class Globe {
     return t && (!ids || ids.has(t)) ? t : null;
   }
   // страна по координатам — по контурам, без сети (v59: и для импорта фото по геометкам)
+  // v327 (Роман: «Спорные земли — одно правило везде», В10 А): borders-lo/hi «как у ООН», как и 1:10m (geo10) — Крым у Украины,
+  // Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали; Газа (lo), Сеута и Мелилья, Гибралтар — отдельные кольца поверх
+  // (у пересекающихся контуров побеждает меньший). Сверка — tests/ui_disputed.py
   countryAt(lon, lat, ids) {
     const src = this.hi || this.lo;
     if (!src) return null;
@@ -1608,9 +1611,12 @@ export class Globe {
     const now = performance.now(), tr = this._ctr, trE = tr ? Math.min(1, (now - tr.t0) / tr.dur) : 1;
     const ease = trE * trE * (3 - 2 * trE);
     const items = [];
+    // v326 (Роман: «отметки пропадают при вращении»): на «Паспорте» отметка у самого края шара (z < 0,12) не рисуется (pE, ниже) —
+    // и места больше не занимает: раньше невидимая точка у горизонта (Анкара) уводила в «мини» и прятала видимых соседей (Тбилиси, Ереван)
+    const PSz = G.scheme.pass && !this.textured ? 0.12 : 0.02;
     for (const g of groups) {
       const p = this.project(g.lon, g.lat);
-      if (!p.visible || p.z < 0.02) continue;
+      if (!p.visible || p.z < PSz) continue;
       let x = p.x, y = p.y;
       if (trE < 1 && g.from) {   // плавное слияние/распад ~150 мс: от прежнего места кружка к новому
         const q = this.project(g.from[0], g.from[1]);
@@ -1707,13 +1713,19 @@ export class Globe {
       const s = countryS(), placed = [];
       const drops = items.filter(it => it.drop).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0) || (a.pin.faint ? 1 : 0) - (b.pin.faint ? 1 : 0) || (b.pin.n || 0) - (a.pin.n || 0));   // v90 (v102: транзитная — уступает): капля открытой страны — всегда целиком
       const PSd = G.scheme.pass && !this.textured && !isAnchored(shp);
+      // v326 (Роман: «отметки городов пропадают при вращении (Сеул)… и другие страны и города иногда пропадают при движении»): на шаре
+      // k < 1,6 «Паспорт» рисует не флаги, а белые точки (pG, fA = 0), но наложения и стопка считались по рамке флага (24·s ≈ 17 pt,
+      // стопка — 30·s ≈ 15 pt): у края шара рамки флагов Сеула и Пекина/Токио сходились — Сеул уходил «в стопку» и не рисовался вовсе
+      // (а стопки с «+N» на точках нет), после поворота и остановки — пропадал. Теперь на уровне точек рамка — сама точка (passDot, r 3 + 1,9),
+      // стопки нет; прячется только точка, лежащая на другой (ближе 8 pt, v90). Память «мини» — своя для точек и для флагов (DL)
+      const DL = PSd && this.k < 1.6, DR = 4.9;
       for (const it of drops) {
-        const bx = PSd ? [it.x - 12 * s, it.y - 12 * s, it.x + 12 * s, it.y + 12 * s] : [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
+        const bx = DL ? [it.x - DR, it.y - DR, it.x + DR, it.y + DR] : PSd ? [it.x - 12 * s, it.y - 12 * s, it.x + 12 * s, it.y + 12 * s] : [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
         const ar = (bx[2] - bx[0]) * (bx[3] - bx[1]);
         // v260: флаг → мини-точка и обратно — с гистерезисом (вниз > 6 %, вверх < 1 % перекрытия) и не в жесте: флаги не мигают при зуме
         const ovl = placed.reduce((m, o) => { const ix = Math.min(bx[2], o[2]) - Math.max(bx[0], o[0]), iy = Math.min(bx[3], o[3]) - Math.max(bx[1], o[1]); return ix > 0 && iy > 0 ? Math.max(m, ix * iy / ar) : m; }, 0);
-        const was = it.pin._mini, busyM = this.interacting || this.moving;
-        it.mini = PSd ? (busyM && was != null ? was : (was ? ovl > 0.01 : ovl > 0.06)) : ovl > DROP_OVER; it.pin._mini = it.mini;
+        const was = it.pin._miniL === DL ? it.pin._mini : null, busyM = this.interacting || this.moving;
+        it.mini = PSd ? (busyM && was != null ? was : (was ? ovl > 0.01 : ovl > 0.06)) : ovl > DROP_OVER; it.pin._mini = it.mini; it.pin._miniL = DL;
         // (до v260: it.mini = перекрытие > 3 % без гистерезиса — флаги мигали при зуме; r4/type: флаги не касаются — касание уходит в стопку)
         if (!it.mini) placed.push(bx);
       }
@@ -1722,7 +1734,7 @@ export class Globe {
       const tips = drops.filter(it => !it.mini);
       for (const it of drops) if (it.mini && tips.some(t => Math.hypot(t.x - it.x, t.y - it.y) < 8)) it.hide = true;
       // r4/type: стопка флагов — мини-флаг, лежащий у полного флага (ближе 30 pt), не рисуется отдельно: у ведущего флага бейдж «+N»
-      if (PSd) { for (const t of tips) { t.stack = 0; t.stackPins = []; }
+      if (PSd && !DL) { for (const t of tips) { t.stack = 0; t.stackPins = []; }
         for (const it of drops) { if (!it.mini || it.hide) continue; let best = null, bd = 30 * s; for (const t of tips) { const d = Math.hypot(t.x - it.x, t.y - it.y); if (d < bd) { bd = d; best = t; } } if (best) { it.hide = true; best.stack++; best.stackPins.push(it.pin); } } }
     }
     items.sort((a, b) => (b.mini ? 1 : 0) - (a.mini ? 1 : 0) || a.y - b.y);
@@ -2124,7 +2136,8 @@ export class Globe {
         if (cnt.size) { best = [...cnt].sort((a, b) => b[1] - a[1])[0][0]; break; } }
     }
     else best = this.countryAt(lon, lat);
-    // спорные земли «как у ООН» (Крым) лежат поверх стран отдельной сушей без хозяина — точка на них не «своя»
+    // спорные земли «как у ООН» без хозяина лежат поверх стран отдельной сушей — точка на них не «своя»
+    // (v327: в data/geo это ледник Южное Патагонское поле и острова Спратли; Крым в 1:10m — Украина)
     const fc = fine && this.detail.frameCells(this);
     if (fc) for (const cell of fc.cells) for (const r of [...cell.land, ...cell.isl]) {
       const b = r.bbox; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;
