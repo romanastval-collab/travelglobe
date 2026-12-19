@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '342';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
+const VERSION = '343';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
 // v328 (Роман: «Реки и границы в щипке — без отставания»): подробные границы 1:10m собираются по шагам до конца (было: заново каждый кадр — не появлялись, шар перерисовывался без остановки на k ≥ 5,5), за рамкой сборки — borders-hi целиком, смена — за 200 мс (geo10.drawBorders)
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
@@ -337,7 +337,7 @@ async function boot() {
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
-  if (!MAP_VIEW_ON_()) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; try { localStorage.removeItem('world-view'); } catch { } }   // v297
+  if (!MAP_VIEW_ON_()) { try { localStorage.removeItem('world-view'); } catch { } }   // v297; v343: кнопка «Слои» снова видна — выбор глобуса (lookContent)
   // v272 (Роман 17.12): один глобус «Паспорт» — «Слои» были спрятаны. v28x (Роман 18.12: «нужно вернуть кнопку слои — добавить туда
   // выбор карта или глобус»): «Слои» снова видны и открывают шторку «Вид» — две карточки «Глобус» / «Карта» (lookContent)
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
@@ -387,9 +387,9 @@ const INTRO_V = INTRO_Q.get('intro') || INTRO_FORCE || (() => {
 // Ключ world-intro, по умолчанию Orbit; ?intro=O — Orbit принудительно, любой другой ?intro= (E, S…) — прежняя заставка (проверки).
 // Тот же выбор читает js/boot.js (точка дома на заставке — только у «От дома»)
 const INTRO_KEY = 'world-intro';
-const introPref = () => { try { return localStorage.getItem(INTRO_KEY) === 'home' ? 'home' : 'orbit'; } catch { return 'orbit'; } };
+// v343 (Роман 19.12: «одна заставка, никакого выбора — Orbit, и всё»): выбора нет, ключ world-intro стирается; ?intro= не O — прежняя (только проверки)
+const introPref = () => { try { localStorage.removeItem(INTRO_KEY); } catch { } return 'orbit'; };
 const INTRO_KIND = (() => { const q = INTRO_Q.get('intro') || INTRO_FORCE; return q ? (q === 'O' ? 'orbit' : 'home') : introPref(); })();
-function setIntroPref(k) { try { k === 'home' ? localStorage.setItem(INTRO_KEY, 'home') : localStorage.removeItem(INTRO_KEY); } catch { } }
 const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
 const INTRO_HOLD = INTRO_Q.has('hold');   // v142: стоп-кадр перед «go» — проверка картинок запуска (tests/launch_images.py)
 // v179: дуги заставки — сами маршруты глобуса (d177, вариант A): растут цветом маршрутов и остаются, ничего не гаснет
@@ -1280,6 +1280,17 @@ const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe(
 function lookContent() {
   // v272: режимы снимков выключены. v28x (Роман 18.12: «Слои — Глобус или Карта»): две карточки — «Глобус» (шар «Паспорт»)
   // и «Карта» (плоская карта мира, globe.mapMode); превью — снимки того же вида (img/prev-globe.webp, img/prev-map.webp — сняты с этих же видов)
+  // v343 (Роман 19.12: «из Оформления перенесём выбор глобуса на основной экран — кнопка Слои, там выбор 3 глобусов: Синий, Тёмный,
+  // Чёрный»): три карточки-глобуса (превью img/prev-skin-*.webp — сняты с самих шаров); выбранная — с кантом акцента
+  if (!MAP_MODES_ON && !MAP_VIEW_ON_()) {
+    return [h('div', { class: 'map-cards skin-cards' }, GLOBE_SKINS.map(([k, t]) => {
+      const on = k === PASS.skin;
+      return h('button', { type: 'button', class: 'map-card skin-card' + (on ? ' on' : ''), 'data-k': 'skin:' + k,
+        onclick: () => { haptic(); if (k !== PASS.skin) { setGlobeSkin(k); globe.dirty = true; refreshLook(); } } },
+        h('span', { class: 'mc-globe', style: `background-image:url(img/prev-skin-${k}.webp)` }),
+        h('span', { class: 'mc-t' }, t));
+    }))];
+  }
   if (!MAP_MODES_ON) {
     const cur = viewPref();
     return [h('div', { class: 'map-cards view-cards' }, VIEWS.map(([k, t, img]) => {
@@ -1311,7 +1322,6 @@ function routesSwitch() {
 // v131 (совет, «гибрид А3»): «Оформление» — шторка поверх живого глобуса: тема, акцент, цвет маршрутов, пины (форма, размер, цвет),
 // «Сбросить». Блоки — те же, что были в «Виде глобуса» (v123–v129): между блоками 16, плитки через 10, строки через 12
 const THEMES = [['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в системе']];
-const INTROS = [['orbit', 'Orbit'], ['home', 'От дома']];   // v334: заставка — Orbit (Codex) или «От дома» (наша)
 function styleContent() {
   const amberNight = earth && earth.mode === 'night' && [look.route, look.pin].includes('amber');
   const tName = (THEMES.find(x => x[0] === themePref) || THEMES[0])[1];
@@ -1349,17 +1359,11 @@ function styleContent() {
   const shapes = h('div', { class: 'shape-line' },
     SHAPES.map(([k]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
-  // v334 (Роман 19.12: «2 глобуса — синий и чёрный … свой глобус также оставить, чтобы я сравнил»): вид шара — «World» (наш), «Синий», «Чёрный»
-  const skinName = (GLOBE_SKINS.find(x => x[0] === PASS.skin) || GLOBE_SKINS[0])[1];
-  const skin = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-skin' }, lkHead('Глобус', PASS.skin === 'w' ? 'World · как был' : `${skinName} · свет и цвета Codex`),
-    lkSeg('Вид глобуса', 'skin', GLOBE_SKINS, PASS.skin, (k) => { setGlobeSkin(k); globe.dirty = true; refreshLook(); })) : null;
-  // v334 (Роман 19.12: «заставку … сделать также, как у Кодекса»; «свой … также оставить, чтобы я сравнил»): какая заставка при запуске
-  const ik = introPref();
-  const intro = h('div', { class: 'lk-blk lk-intro' }, lkHead('Заставка', ik === 'orbit' ? 'Orbit · как у Codex' : 'От дома · как была'),
-    lkSeg('Заставка', 'intro', INTROS, ik, (k) => { setIntroPref(k); refreshLook(); toast('Заставка сменится при следующем запуске'); }));
+  // v343: выбор глобуса — в «Слоях» на главном экране (lookContent), блока «Заставка» нет (одна заставка — Orbit)
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    ...(LIGHT_OFF ? [] : [theme]), skin, intro, acc, own, routes, pins,   // v301 (Роман 18.12: «удали из оформления блок по выбору иконки — не нужно нам»): блок «Иконка» убран
+    ...(LIGHT_OFF ? [] : [theme]), own, acc, routes, pins,   // v343 (Роман 19.12): Заливка стран, Акцент, Маршруты, Пины
+        // v301 (Роман 18.12: «удали из оформления блок по выбору иконки — не нужно нам»): блок «Иконка» убран
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
     h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
       onclick: () => { haptic(); resetLook(); toast('Маршруты и пины: стандартные'); } }, 'Сбросить маршруты и пины'),
@@ -1404,7 +1408,7 @@ function setLookKind(kind) {
   if (!root) return;
   const prev = lookUI.kind;
   lookUI.kind = kind;
-  lookUI.title.textContent = kind === 'style' ? 'Оформление' : MAP_MODES_ON ? 'Вид глобуса' : 'Вид';   // v28x: «Глобус» / «Карта»
+  lookUI.title.textContent = kind === 'style' ? 'Оформление' : MAP_MODES_ON || !MAP_VIEW_ON_() ? 'Глобус' : 'Вид';   // v343: «Слои» — выбор глобуса   // v28x: «Глобус» / «Карта»
   lookUI.backB.hidden = kind !== 'style';
   lookUI.doneB.hidden = kind === 'style';
   root.classList.toggle('style', kind === 'style');
@@ -3665,7 +3669,8 @@ function layout() {
   const H = appH();
   document.documentElement.style.setProperty('--app-h', H + 'px');
   sheet.fullMax = H - sheet.sat - 66;
-  sheet.midBase = Math.round(H * 0.5);
+  // v343 (Роман 19.12: «нажимаешь вкладку — шторка частично наезжает на глобус; шторку немного ниже»): середина шторки 50 → 47 % экрана
+  sheet.midBase = Math.round(H * 0.47);
   // v74: вкладки — капсула внизу экрана (#tiles), шторка над ней; свёрнутая шторка показывает ручку и заголовок вкладки
   const tb = $('#tiles').getBoundingClientRect();
   sheet.barZone = Math.round(tb.height ? H - tb.top : 82);
@@ -3692,7 +3697,8 @@ function globeLayout(v) {
   // pF (ревью): «Паспорт» — шар выше на ~35 pt (≈ 70 px @2) и на 6 % крупнее: меньше пустоты под шапкой
   // r4/art: эксперимент А — «шар-горизонт»: шар шире экрана (выходит за края на ~7 %), центр ниже — пустота под шаром уходит
   // pI (ревьюер): целый диск 0,88 W (≈346 pt), центр на 0,50 высоты экрана — атмосфера видна по всему кругу
-  if (passMode() && ARTX.lay) { const R0 = Math.min(W * 0.44, avail * 0.45); return { cx: W / 2, cy: Math.max(top + R0 + 34, Math.min(H * 0.5, top + avail - R0 - 30)), baseR: R0, avail }; }
+  // v343: шар (с ореолом) не заходит под шторку — между низом шара и шторкой не меньше 24 px
+  if (passMode() && ARTX.lay) { const R0 = Math.min(W * 0.44, avail * 0.45, (avail - 34 - 24) / 2); return { cx: W / 2, cy: Math.max(top + R0 + 34, Math.min(H * 0.5, top + avail - R0 - 30)), baseR: R0, avail }; }
   if (passMode()) return { cx: W / 2, cy: top + avail * 0.39, baseR: Math.min(W * 0.49, avail * 0.44), avail };
   return { cx: W / 2, cy: top + avail * 0.45, baseR: Math.min(W * 0.46, avail * 0.44), avail };
 }
@@ -4460,8 +4466,8 @@ function transitBlock() {
   // с самолётом и значком «+» (accent218 вариант 5). Транзитов нет — одна тихая строка «+ Транзит» (11A)
   const tr = store.transitCountries;
   const add = () => { haptic(); openTransit(); };
-  if (!tr.length) return h('section', { class: 'cont-sec transit-sec tr-none' },
-    h('button', { type: 'button', class: 'tr-empty', onclick: add }, ico('plus', 16, 2.4), 'Транзит'));
+  // v343 (Роман 19.12: «когда транзита нет — сразу плитка блока Транзит и в ней наш флажок с самолётиком, ровно размером с флаг»):
+  // пустой блок — та же плитка, в сетке только плашка «+»
   return h('section', { class: 'cont-sec transit-sec' },
     h('div', { class: 'cont-card tr-card' },
       h('div', { class: 'cont-head' }, h('div', { class: 'cont-top' }, h('h3', { class: 't' }, 'Транзит'))),

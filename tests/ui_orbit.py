@@ -6,7 +6,7 @@
 # 2) Стоп-кадры (?at=): на 300 мс шара нет (поля прозрачны), на 1500 — шар проявляется и растёт, на 4000 — конечная раскладка (v339: дуги медленнее, конец 3980).
 # 3) Расписание дуг (orbitPlan): антипод и тот же город — без NaN; без поездок — без дуг, «World» гаснет по умолчанию.
 # 4) Пропуск тапом, «Уменьшение движения», нет дома и маршрутов (trips_none) — заставка кончается без ошибок.
-# 5) «Оформление» → «Заставка» → «От дома»: world-intro = home, следующий запуск — прежняя заставка (data-v ≠ O).
+# 5) v343: выбора заставки нет — в «Оформлении» нет блока «Заставка», старый world-intro = home не действует (Orbit).
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_orbit.py  — или весь набор: sh tests/run.sh
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
@@ -92,22 +92,21 @@ async def main():
             await pg.mouse.click(196, 300)
             await after(pg, errs, 'Orbit, пропуск тапом')
             await pg.close()
-            # 5: выбор в «Оформлении»
+            # 5 (v343: «одна заставка, никакого выбора»): в «Оформлении» блока «Заставка» нет; старый выбор world-intro = home не действует
             pg, errs = await page(ctx, '?intro=O')
             await until(pg, GONE, 30000); await asyncio.sleep(0.3)
             await pg.evaluate("window._dbg.openLook('style', { instant: true })")
-            ok = await until(pg, "document.querySelector('[data-k=\"intro:home\"]')", 5000)
-            seg = await pg.evaluate("[...document.querySelectorAll('[data-k^=\"intro:\"]')].map(e => e.textContent + (e.classList.contains('on') ? '*' : ''))")
-            chk('«Оформление»: блок «Заставка» — Orbit* / От дома', ok and seg == ['Orbit*', 'От дома'], seg)
-            await pg.click('[data-k="intro:home"]')
-            chk('«От дома» выбрана: world-intro = home', await pg.evaluate("localStorage.getItem('world-intro')") == 'home')
+            await until(pg, "document.querySelector('[data-k^=\"accent:\"], .lk-acc')", 5000)
+            n = await pg.evaluate("document.querySelectorAll('[data-k^=\"intro:\"], .lk-intro, [data-k^=\"skin:\"]').length")
+            chk('«Оформление»: нет блоков «Заставка» и «Глобус»', n == 0, n)
+            await pg.evaluate("localStorage.setItem('world-intro', 'home')")
             chk('выбор: pageerror — 0', not errs, errs)
             await pg.close()
             pg, errs = await page(ctx, '')
             await until(pg, "document.getElementById('splash') && document.getElementById('splash').dataset.v", 20000)
             v = await pg.evaluate("document.getElementById('splash').dataset.v")
-            chk('следующий запуск — прежняя заставка «От дома»', v and v != 'O', v)
-            await after(pg, errs, '«От дома» по выбору')
+            chk('запуск при старом world-intro = home — всё равно Orbit', v == 'O', v)
+            await after(pg, errs, 'Orbit при старом выборе')
             await pg.close()
             await ctx.close()
             # 4б: «Уменьшение движения» при Orbit

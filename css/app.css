@@ -2498,3 +2498,10 @@ body.intro #pb-note { opacity: 0; }
 .map-cards.view-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mc-globe.mc-view.map { width: 112px; height: 68px; border-radius: 10px; }
 @media (max-width: 359px) { .mc-globe.mc-view.map { width: 80px; height: 48px; } }
+
+/* v343 (Роман 19.12: «у акцента плитки мягкие, обычные, высокие очень близко к цветам — такое же расстояние, как у пинов»): 12 px, как «Размер пинов» → цвета */
+.modal.look .lk-blk.lk-acc .lk-seg { margin-top: 12px; }
+/* v343: плашка «+» транзита — ровно размером с флаг (50×38, на узких 42×32) и с тем же скруглением */
+#sheet-body .cont-sec .cont-card .tr-add .tr-plus { width: 50px; height: 38px; border-radius: 9%; }
+#sheet-body .cont-sec .cont-card .tr-add .tr-plus > svg { width: 20px; height: 20px; }
+@media (max-width: 359px) { #sheet-body .cont-sec .cont-card .tr-add .tr-plus { width: 42px; height: 32px; } }
