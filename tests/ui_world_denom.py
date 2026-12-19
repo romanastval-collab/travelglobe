@@ -1,11 +1,13 @@
-# v320 (Роман: «везде считать из 197 (193 ООН + Ватикан, Палестина, Косово, Тайвань). Территории вроде Гренландии видны, но в процент
-# не входят»; свод 5.1 п. 12). Правило «Одно определение — одна функция»: одно и то же число «мира» на всех экранах сверяется
-# с независимым расчётом (tests/ref_trips.py: WORLD — 193 члена ООН + VA, PS, XK, TW, записаны заново, без каталога приложения).
-# Данные — синтетические tests/fixtures/world_denom.json: 8 стран ООН + Косово + Тайвань + Гренландия (территория; в данных нарочно
-# un: true — признак должен браться из каталога), Катар — транзит, в «Хочу» — Бразилия и три территории (Гонконг, Макао, Пуэрто-Рико).
-# Ждём: 11 стран; из 197 — 10; 5% мира (было бы 4% из 250); «Планы» +1% (было бы +2%); «Столицы» 4 из 197 (Нуук — не в счёте).
+# v323 (Роман 19.12: «Гренландия считаем страной»; на карточке выбран вариант «Все территории — как страны»: все 53 территории идут
+# в %, знаменатель 250, как было до 18.12; решение v320 «из 197» отменено). Правило «Одно определение — одна функция»: одно и то же
+# число «мира» на всех экранах сверяется с независимым расчётом (tests/ref_trips.py: world_pct — все засчитанные страны и территории /
+# CATALOG, 250, без кода приложения). «Столицы K из 197» — своё определение (WORLD — 193 ООН + VA, PS, XK, TW), оно остаётся.
+# Данные — синтетические tests/fixtures/world_denom.json: 9 стран ООН + Косово + Тайвань + Гренландия (территория; в данных нарочно
+# un: true — признак для «Столиц» должен браться из каталога), Катар — транзит, в «Хочу» — Бразилия и три территории (Гонконг, Макао,
+# Пуэрто-Рико). Ждём: 12 стран; 5% мира из 250 (без Гренландии было бы 4%, из 197 по v320–v322 — 6%); «Планы» +1% (территории
+# в «Хочу» прибавляют; без них было бы +0); «Столицы» 4 из 197 (Нуук — не в счёте, Куско — не столица).
 # Экраны: шапка «Стран», шапка «Планов», «Рекорды» (шапка, подпись для диктора, кольцо «Мир», «Столицы»), картинка паспорта,
-# «Итоги года» (там «% мира» нет — проверяем, что нет и «из 250»). Дата в браузере — 14.12.2026, ждём готовности экрана.
+# «Итоги года» (там «% мира» нет). Дата в браузере — 14.12.2026, ждём готовности экрана.
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_world_denom.py  — или весь набор: sh tests/run.sh
 import asyncio, json, math, os, re, sys
 sys.dont_write_bytecode = True
@@ -31,12 +33,17 @@ NB = lambda s: (s or '').replace('\u00a0', ' ').strip()
 transit = lambda c: c.get('transit') is True
 been = [c for c in data['countries'] if c['status'] == 'visited' and not transit(c)]
 N = len(been)                                                   # все отметки «Был» (территории тоже, v72)
-WN = len({c['iso2'] for c in been if c['iso2'] in ref.WORLD})   # из 197
+WN = len({c['iso2'] for c in been})                             # v323: числитель «% мира» — те же страны, что в N
 PCT = ref.world_pct(WN)
-OF = len(ref.WORLD)
+OF = ref.CATALOG                                                # 250 — весь каталог
 new_wish = [c for c in data['countries'] if c['status'] == 'wish']
-PLUS = ref.world_pct(len({c['iso2'] for c in been + new_wish if c['iso2'] in ref.WORLD})) - PCT
-OLD_PCT = max(1, round(N / 250 * 100))
+PLUS = ref.world_pct(len({c['iso2'] for c in been + new_wish})) - PCT
+# неверные варианты, которые фикстура обязана различать: без Гренландии (из 250) и прежний v320–v322 (из 197, только 197)
+W197 = len({c['iso2'] for c in been if c['iso2'] in ref.WORLD})
+NO_GL_PCT = ref.world_pct(len({c['iso2'] for c in been if c['iso2'] != 'GL'}))
+OLD_PCT = max(1, math.floor(W197 / len(ref.WORLD) * 100 + 0.5))
+OLD_PLUS = max(1, math.floor(len({c['iso2'] for c in been + new_wish if c['iso2'] in ref.WORLD}) / len(ref.WORLD) * 100 + 0.5)) - OLD_PCT
+NO_TERR_PLUS = ref.world_pct(len({c['iso2'] for c in been + new_wish if c['iso2'] in ref.WORLD or c in been})) - PCT
 caps_pt = json.load(open(os.path.join(ROOT, 'data/capitals.json'), encoding='utf8'))
 def km(a, b):
     p1, p2 = math.radians(a[0]), math.radians(b[0]); dl = math.radians(b[1] - a[1])
@@ -44,8 +51,10 @@ def km(a, b):
 # столица засчитана, если ваш город ближе 15 км к точке столицы (в фикстуре столичные города стоят ровно в точке, прочие — далеко)
 CAPS = sorted(c['iso2'] for c in been if c['iso2'] in ref.WORLD and isinstance(caps_pt.get(c['iso2']), list)
               and any(km((x['lat'], x['lon']), caps_pt[c['iso2']]) < 15 for x in c['cities']))
-assert (N, WN, PCT, OF, PLUS, len(CAPS)) == (11, 10, 5, 197, 1, 4), (N, WN, PCT, OF, PLUS, CAPS)   # сама фикстура: числа различают 197 и 250
-assert OLD_PCT != PCT
+CAP_OF = len(ref.WORLD)                                         # «Столицы K из 197» — без изменений
+# сама фикстура: числа различают «с Гренландией из 250», «без неё из 250» и прежнее «из 197»
+assert (N, WN, PCT, OF, PLUS, len(CAPS), CAP_OF) == (12, 12, 5, 250, 1, 4, 197), (N, WN, PCT, OF, PLUS, CAPS)
+assert len({PCT, NO_GL_PCT, OLD_PCT}) == 3 and PLUS not in (OLD_PLUS, NO_TERR_PLUS), (PCT, NO_GL_PCT, OLD_PCT, PLUS, OLD_PLUS, NO_TERR_PLUS)
 
 INIT = """(() => {
   const D = %s, start = Date.now(), Real = Date, off = new Real(D[0], D[1] - 1, D[2], 12).getTime() - start;
@@ -70,7 +79,7 @@ async def shot(pg, name):
 TXT = "document.body.innerText + ' ' + [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' ')"
 
 async def main():
-    # данные: признак un каталога — ровно 197 стран и совпадает с независимым списком
+    # данные: признак un каталога (нужен только «Столицам») — ровно 197 стран и совпадает с независимым списком; всего записей — 250
     cat = json.load(open(os.path.join(ROOT, 'data/catalog.json'), encoding='utf8'))['catalog']
     un = {x[0] for x in cat if x[5] is True}
     chk(f'каталог: признак un — {len(un)} стран, ровно 193 ООН + VA, PS, XK, TW', un == ref.WORLD, sorted(un ^ ref.WORLD))
@@ -96,10 +105,14 @@ async def main():
         ver = NB(await pg.evaluate("document.querySelector('#profile .set-foot .v')?.textContent || ''"))
         chk(f'версия на экране — {VERSION} (js/app.js)', ver == f'World, версия {VERSION}', ver)
 
-        # ——— одна функция: store.world(); прежней worldPercent нет
-        s = await pg.evaluate("(() => { const s = window._dbg.store, w = s.world(); return { w, total: s.worldTotal, old: typeof s.worldPercent, n: s.countryCount }; })()")
-        chk(f'store.world() = {{n: {WN}, of: {OF}, pct: {PCT}}}, countryCount = {N}', s['w'] == {'n': WN, 'of': OF, 'pct': PCT} and s['total'] == OF and s['n'] == N, s)
-        chk('прежней store.worldPercent (из 250) нет', s['old'] == 'undefined', s['old'])
+        # ——— одна функция: store.world(); прежней worldPercent и определений v320 (isWorld, worldTotal) нет; у «Столиц» — своё (isUN, capitalsTotal)
+        s = await pg.evaluate("""(() => { const s = window._dbg.store, w = s.world(); return { w, n: s.countryCount, caps: s.capitalsTotal,
+          old: [typeof s.worldPercent, typeof s.isWorld, typeof s.worldTotal], un: typeof s.isUN,
+          gl: typeof s.isUN === 'function' ? s.isUN(s.countries.find(c => c.iso2 === 'GL')) : null, plan: s.world([...s.counted, ...s.wishlist.filter(c => c.status === 'wish')]).pct }; })()""")
+        chk(f'store.world() = {{n: {WN}, of: {OF}, pct: {PCT}}}, countryCount = {N} (числитель = число стран)', s['w'] == {'n': WN, 'of': OF, 'pct': PCT} and s['n'] == N == s['w']['n'], s)
+        chk(f'store.world(Был + «Хочу»).pct = {PCT + PLUS}', s['plan'] == PCT + PLUS, s['plan'])
+        chk('нет store.worldPercent, store.isWorld, store.worldTotal', s['old'] == ['undefined'] * 3, s['old'])
+        chk(f'«Столицы» — своё определение: store.capitalsTotal = {CAP_OF}, store.isUN(Гренландия) = false', s['caps'] == CAP_OF and s['un'] == 'function' and s['gl'] is False, s)
 
         # ——— «Страны»: шапка «11 стран · … · 5% мира»
         await tab(pg, 0)
@@ -108,10 +121,10 @@ async def main():
         except TimeoutError: pass
         st = await pg.evaluate("(() => { const s = document.querySelector('#stats'); return { n: s.querySelector('.big .n')?.textContent, u: s.querySelector('.big .u')?.textContent, facts: [...s.querySelectorAll('.facts > span')].map(e => e.textContent.replace(/\\u00A0/g, ' ')) }; })()")
         chk(f'«Страны»: шапка «{N} {pl(N, "страна", "страны", "стран")}» (Гренландия — в числе стран)', st['n'] == str(N) and st['u'] == pl(N, 'страна', 'страны', 'стран'), st)
-        chk(f'«Страны»: «{PCT}% мира» (не «{OLD_PCT}%» из 250)', f'{PCT}%мира' in [x.replace(' ', '') for x in st['facts']], st)
+        chk(f'«Страны»: «{PCT}% мира» (не «{NO_GL_PCT}%» без Гренландии и не «{OLD_PCT}%» из 197)', f'{PCT}%мира' in [x.replace(' ', '') for x in st['facts']], st)
         texts.append(await pg.evaluate(TXT)); await shot(pg, 'wd-countries.png')
 
-        # ——— «Планы»: прибавка «+1% мира» (Гонконг, Макао, Пуэрто-Рико в «Хочу» — не прибавляют)
+        # ——— «Планы»: прибавка «+1% мира» (v323: Гонконг, Макао, Пуэрто-Рико в «Хочу» прибавляют, как страны)
         await tab(pg, 2)
         await until(pg, "document.querySelector('#stats')?.classList.contains('plan')", timeout=10000)
         plus = await pg.evaluate("[...document.querySelectorAll('#stats .facts > span')].map(e => e.textContent.replace(/\\u00A0/g, ' '))")
@@ -130,12 +143,13 @@ async def main():
           const caps = [...document.querySelectorAll('#profile .dv-m')].find(m => T(q('.k', m)) === 'Столицы');
           return { sub: T(q('.dv-hd-sub', top)), lab: top.getAttribute('aria-label').replace(/\\u00A0/g, ' '), ring: q('#profile .dv-ring')?.getAttribute('aria-label'),
             ringN: T(q('#profile .dv-ring .in .n')), cap: T(q('#profile .dv-world .dv-cap')), caps: caps ? T(q('.v', caps)) : null, barW: bar.width, fillW: fill.width }; })()""")
-        want_sub = f'{WN} из {OF} — это {PCT}% мира'
+        # v323: одна формулировка «из 250 — это N% мира», без «W из …» (крупное число и числитель совпадают)
+        want_sub = f'из {OF} — это {PCT}% мира'
         chk(f'«Рекорды»: «{want_sub}» под «{N} стран»', r['sub'] == want_sub, r)
-        want_lab = f'Итоги: {N} {pl(N, "страна", "страны", "стран")}, {WN} из {OF}, {PCT}% мира'
+        want_lab = f'Итоги: {N} {pl(N, "страна", "страны", "стран")} из {OF}, {PCT}% мира'
         chk(f'«Рекорды», диктор: «{want_lab}»', r['lab'] == want_lab, r['lab'])
-        chk(f'«Рекорды», кольцо «Мир»: «{PCT}%», подпись «{WN} из {OF} стран», диктор «{PCT}% мира»', r['ringN'] == f'{PCT}%' and r['cap'] == f'{WN} из {OF} стран' and r['ring'] == f'{PCT}% мира', r)
-        chk(f'«Рекорды»: «Столицы {len(CAPS)} из {OF}» ({", ".join(CAPS)}; Нуук и Доха — нет)', r['caps'] == f'{len(CAPS)} из {OF}', r['caps'])
+        chk(f'«Рекорды», кольцо «Мир»: «{PCT}%», подпись «{N} из {OF} стран», диктор «{PCT}% мира»', r['ringN'] == f'{PCT}%' and r['cap'] == f'{N} из {OF} стран' and r['ring'] == f'{PCT}% мира', r)
+        chk(f'«Рекорды»: «Столицы {len(CAPS)} из {CAP_OF}» ({", ".join(CAPS)}; Нуук, Куско и Доха — нет)', r['caps'] == f'{len(CAPS)} из {CAP_OF}', r['caps'])
         exp_w = r['barW'] * max(1.5, min(100, PCT)) / 100
         chk(f'«Рекорды»: полоса доли мира {r["fillW"]:.1f} px ≈ {PCT}% от {r["barW"]:.0f}', r['barW'] > 100 and abs(r['fillW'] - exp_w) < max(3, r['barW'] * 0.012), (r, exp_w))
         texts.append(await pg.evaluate(TXT)); await shot(pg, 'wd-records.png')
@@ -150,12 +164,12 @@ async def main():
         await until(pg, "!!document.querySelector('.pass .share-prev canvas')", timeout=20000)
         drawn = [x.strip() for x in await pg.evaluate("window.__ft")]
         await pg.evaluate("window.__ftOn = false")
-        chk(f'паспорт (картинка): «{PCT}%» мира', f'{PCT}%' in drawn and f'{OLD_PCT}%' not in drawn, [x for x in drawn if '%' in x])
+        chk(f'паспорт (картинка): «{PCT}%» мира', f'{PCT}%' in drawn and f'{OLD_PCT}%' not in drawn and f'{NO_GL_PCT}%' not in drawn, [x for x in drawn if '%' in x])
         texts.append(await pg.evaluate(TXT)); await shot(pg, 'wd-passport.png')
         await pg.keyboard.press('Escape')
         await until(pg, "!document.querySelector('.pass .share-prev canvas')", timeout=5000)
 
-        # ——— «Итоги года»: «% мира» там нет — и «из 250» тоже
+        # ——— «Итоги года»: «% мира» там нет (и «из 250» — тоже)
         await pg.wait_for_selector('#profile .prof-year', state='visible')
         await pg.evaluate("window.__ft = []; window.__ftOn = true")
         await pg.click('#profile .prof-year')
@@ -166,7 +180,11 @@ async def main():
         texts.append(await pg.evaluate(TXT)); await shot(pg, 'wd-year.png')
 
         allt = NB(' '.join(texts))
-        chk('ни на одном экране нет «из 250» и «250 стран»', not re.search(r'из\s*250|250\s*стран', allt), re.findall(r'.{20}250.{20}', allt)[:3])
+        # v323: «из 197» осталось только у «Столиц» («4 из 197»); «… из 197 — это», «из 197 стран» и «N, W из 197» — нигде
+        bad197 = re.findall(r'.{0,20}(?:из\s*197\s*(?:—|стран|,)|\d+,\s*\d+\s*из\s*197).{0,20}', allt)
+        chk('ни на одном экране «% мира» не считается из 197 («из 197 — это», «из 197 стран»)', not bad197, bad197[:3])
+        n197 = len(re.findall(r'из\s*197', allt)); n250 = len(re.findall(r'из\s*250', allt))
+        chk(f'«из 197» — только у «Столиц» ({n197} раз), «из 250» — в «Рекордах» ({n250} раз)', n197 == len(re.findall(rf'{len(CAPS)}\s*из\s*197', allt)) and n250 >= 3, (n197, n250))
         chk('ошибок в консоли нет', not errs, errs[:3])
         await b.close()
     ok = all(RES); print(('OK' if ok else 'FAIL') + f' ui_world_denom: {sum(RES)}/{len(RES)}'); sys.exit(0 if ok else 1)

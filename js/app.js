@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '322';   // v322 (Роман: «3 А»): строка «Домой» внизу «Пары вопросов» вместо отдельной плашки после неё (maybeInstallHint, openFirstRun)
+const VERSION = '323';   // v323 (Роман: «Гренландия считаем страной»): «% мира» — из всего каталога (250), территории входят (store.world)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -3746,7 +3746,7 @@ function renderStats() {
     h('div', { class: 'big' }, num, unit),
     h('div', { class: 'facts' },
       cc ? fact(cc, plural(cc, 'город', 'города', 'городов')) : null,   // v159: «0 городов» не показываем
-      fact(store.world().pct + '%', 'мира'),   // v320 (Роман: «везде считать из 197»): % мира — store.world(), территории не входят
+      fact(store.world().pct + '%', 'мира'),   // v323 (Роман: «Гренландия считаем страной»): % мира — store.world(), из 250, территории входят
       fact(store.continentsVisited, plural(store.continentsVisited, 'континент', 'континента', 'континентов'))));
   rollCount(el, num, n);
   // v72 (ux): касание по счётчику стран открывает паспорт
@@ -3800,7 +3800,7 @@ function statsPlans(el) {
   if (ui.tab !== 'plans' || ui.selected || introRunning) return false;
   const all = store.wishlist, ws = all.filter(c => c.status === 'wish');   // v192: в счёте планов — и «хочу снова», в прибавках — только новые
   if (!all.length) return false;
-  // v320 (Роман: «везде считать из 197»): прибавка % мира — та же store.world(): «Был» + новые «Хочу», только страны из 197
+  // прибавка % мира — та же store.world(): «Был» + новые «Хочу»; v323 (Роман: «Гренландия считаем страной»): «Хочу» в территории тоже прибавляет
   const p0 = store.world().pct, p1 = store.world([...store.counted, ...ws]).pct;
   const k0 = store.continentSet, k1 = new Set(k0); for (const w of ws) for (const k of countryContinents(w)) k1.add(k);
   const newK = [...k1].filter(k => !k0.has(k)), nc = ws.reduce((t, w) => t + w.cities.length, 0);
@@ -8057,10 +8057,11 @@ function myRecords() {
   }
   // столицы: знаменатель — страны ООН + Ватикан, Палестина, Косово, Тайвань (признак un в каталоге); засчитан ваш город
   // с названием столицы (не дальше 100 км) или ближе 15 км к точке столицы — то же правило, что у капли на «Странах».
-  // v320 (Роман: «везде считать из 197»): набор и знаменатель — те же, что у % мира (store.isWorld, store.worldTotal)
-  const unTotal = store.worldTotal;
+  // v323 (Роман: «Гренландия считаем страной»; столицы оставить из 197): своё определение — store.isUN, store.capitalsTotal;
+  // с «% мира» (store.world(), из 250) не связано
+  const unTotal = store.capitalsTotal;
   let caps = 0;
-  for (const c of cs) { if (!store.isWorld(c)) continue; const cp = capitalPoint(c); if (cp && capitalCity({ ...c, cities: cities(c) }, cp)) caps++; }
+  for (const c of cs) { if (!store.isUN(c)) continue; const cp = capitalPoint(c); if (cp && capitalCity({ ...c, cities: cities(c) }, cp)) caps++; }
   if (caps) cover.push({ k: 'caps', n: caps, of: unTotal, t: 'Столицы', v: `${caps} из\u00A0${unTotal}` });
   if (pts.length) { const tz = new Set(pts.map(p => Math.round(p.lon / 15))); cover.push({ k: 'tz', n: tz.size, t: 'Часовые пояса', s: 'по\u00A0долготе, приблизительно', v: `≈\u00A0${tz.size}` }); }
   if (cover.length) groups.push(['Охват', cover]);
@@ -8131,15 +8132,15 @@ const nStr = (n, a, b, c) => `${n}${NB}${plural(n, a, b, c)}`;
 // общие данные для обоих вариантов (из myRecords + pathData — одни источники с «Табло» и «Путём»)
 function dvData() {
   const m = recPick(myRecords());
-  // v320 (Роман: «везде считать из 197»): «из 197 — это N% мира» и кольцо «Мир» — store.world() (w — стран из 197, cat — 197)
-  const n = store.countryCount, W = store.world(), cat = W.of;
+  // «из 250 — это N% мира» и кольцо «Мир» — store.world(); v323 (Роман: «Гренландия считаем страной»): cat — весь каталог (250), w = n
+  const W = store.world(), n = W.n, cat = W.of;   // n — то же, что store.countryCount (world() считает counted целиком)
   // v232: год первой поездки страны — countryTrips (firstTripY); новые страны по годам — поездки «в новую страну» (newTripY)
   const first = new Map(); for (const c of store.counted) { const y = firstTripY(c); if (y != null) first.set(c, y); }
   const byY = new Map(); for (const c of store.counted) { const y = newTripY(c); if (y != null) byY.set(y, (byY.get(y) || 0) + 1); }
   const noTrip = store.counted.filter(c => !first.has(c));
   const hc = store.homeCountryId();
   const ext = store.extremes.length && m.get('ext') ? store.extremes : [];
-  return { m, n, w: W.n, cat, pct: W.pct, first, byY, noTrip, homeOnly: noTrip.length === 1 && noTrip[0].id === hc, ext };
+  return { m, n, cat, pct: W.pct, first, byY, noTrip, homeOnly: noTrip.length === 1 && noTrip[0].id === hc, ext };
 }
 // кольцо-метр: одна доля против целого (трек — нейтраль, дуга — акцент)
 function dvRing(p, size, big, small) {
@@ -8406,7 +8407,7 @@ function recordsDv() {
   const C = dvConts();
   const V = cityVisitData();
   // v231 (Роман: вариант 2 «Ответ сразу» прототипа hdr230, без первой и последней поездки — они ниже, в «Моих годах»): вместо строки
-  // из четырёх равных чисел v229 — ответ «сколько я видел?»: крупно «35 стран», ниже «из 197 — это 18% мира» (v320; было «из 250») и полоса доли мира;
+  // из четырёх равных чисел v229 — ответ «сколько я видел?»: крупно «35 стран», ниже «из 250 — это 14% мира» (v323; в v320–v322 было «из 197») и полоса доли мира;
   // под ней три числа ровной строкой — города · поездки (v230: countryTrips, как «Мои годы» и график) · части света; ниже тихо «N лет в пути».
   // Движение: число считает до своего значения (0,65 с), полоса растёт (0,8 с); «Уменьшить движение» — сразу
   if (T.years.length || d.n) {
@@ -8418,12 +8419,11 @@ function recordsDv() {
     const big = h('span', { class: 'n', 'data-n': d.n }, String(d.n));
     const fill = h('i'); fill.style.width = `${Math.max(1.5, Math.min(100, d.pct)).toFixed(1)}%`;
     // v232 (S-005): у шапки свой класс dv-top — .dv-hd занят заголовками карточек (display:flex сжимал полосу доли мира до 0)
-    // v320 (Роман: «везде считать из 197… Территории вроде Гренландии видны, но в процент не входят»): «из 197 — это N% мира»;
-    // если среди стран есть территории (крупное число больше, чем стран из 197), — явно «35 из 197», чтобы «36 … из 197» не читалось как 36/197
-    const wOf = (d.w === d.n ? '' : `${d.w}${NB}`) + `из${NB}${d.cat}`;
-    out.push(h('section', { class: 'dv-sum dv-top', 'aria-label': `Итоги: ${d.n} ${plural(d.n, 'страна', 'страны', 'стран')}${d.w === d.n ? '' : `, ${d.w}`} из ${d.cat}, ${d.pct}% мира` },
+    // v323 (Роман: «Гренландия считаем страной»): одна формулировка «из 250 — это N% мира» — крупное число и числитель совпадают
+    // всегда (вариант v320 «35 из 197» под «36 стран» убран)
+    out.push(h('section', { class: 'dv-sum dv-top', 'aria-label': `Итоги: ${d.n} ${plural(d.n, 'страна', 'страны', 'стран')} из ${d.cat}, ${d.pct}% мира` },
       h('div', { class: 'dv-hd-big' }, big, h('span', { class: 'u' }, plural(d.n, 'страна', 'страны', 'стран'))),
-      h('div', { class: 'dv-hd-sub' }, `${wOf} — это `, h('b', null, `${d.pct}% мира`)),
+      h('div', { class: 'dv-hd-sub' }, `из${NB}${d.cat} — это `, h('b', null, `${d.pct}% мира`)),
       h('div', { class: 'dv-hd-bar', 'aria-hidden': 'true' }, fill),
       h('div', { class: 'dv-hd-row' },
         sc(String(store.cityCount), plural(store.cityCount, 'город', 'города', 'городов')),
@@ -8435,7 +8435,7 @@ function recordsDv() {
       requestAnimationFrame(step); }
   }
   out.push(dvCard('dv-cover dv-world', 'Мир', null,
-    h('div', { class: 'dv-cov' }, h('div', { class: 'dv-rw' }, dvRing(d.pct, 112, `${d.pct}%`, 'мира'), h('div', { class: 'dv-cap' }, `${d.w} из${NB}${d.cat} стран`)),
+    h('div', { class: 'dv-cov' }, h('div', { class: 'dv-rw' }, dvRing(d.pct, 112, `${d.pct}%`, 'мира'), h('div', { class: 'dv-cap' }, `${d.n} из${NB}${d.cat} стран`)),   // v323: «N из 250 стран»
       meters.length ? h('div', { class: 'dv-ms', role: 'list' }, meters) : null),
     C ? [cap('Части света', `${C.vis.length} из${NB}${C.vis.length + C.rest.length}`),
       h('div', { class: 'dv-ms', role: 'list' }, C.vis.map((r, i) => dvMeter(CONTINENTS[r.k], r.n, r.of, `${r.n} из${NB}${r.of}`, i === 0)))] : null));

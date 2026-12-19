@@ -6,10 +6,11 @@
 # той же страны в эти годы — поездка. Транзит и «Хочу» — не в счёте. «Новая» (nw) — первая поездка в страну, если до неё там не жил.
 # «Лет в пути» (v232, Роман: В1 А) — годы, когда были поездки: «N лет в пути из M · с ГГГГ», M — с первой поездки по сей год.
 # Запуск: python3 tests/ref_trips.py tests/fixtures/trips_main.json [год]
-import json, math, sys, datetime
+import json, math, os, sys, datetime
 
-# v320 (Роман: «везде считать из 197 (193 ООН + Ватикан, Палестина, Косово, Тайвань). Территории вроде Гренландии видны, но в процент
-# не входят»): «мир» записан здесь заново, без каталога приложения — 193 члена ООН (ISO 3166-1 alpha-2) + VA, PS, XK, TW
+# 197 стран — 193 члена ООН (ISO 3166-1 alpha-2) + VA, PS, XK, TW, записаны заново, без каталога приложения.
+# v323 (Роман 19.12: «Гренландия считаем страной», вариант «Все территории — как страны»): это знаменатель только «Столиц N из 197»;
+# «% мира» — снова из всего каталога (CATALOG ниже), как до v320
 UN193 = set('''AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV
  CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP
  KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO
@@ -17,7 +18,12 @@ UN193 = set('''AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO
  TT TV TZ UA UG US UY UZ VC VE VN VU WS YE ZA ZM ZW'''.split())
 WORLD = UN193 | {'VA', 'PS', 'XK', 'TW'}
 assert len(UN193) == 193 and len(WORLD) == 197
-def world_pct(n): return max(1, round(n / len(WORLD) * 100)) if n else 0
+# v323: «% мира» = все засчитанные страны и территории (без транзита и «Хочу») / все записи каталога. Число записей — по data/catalog.json
+# (данные, не код приложения), и оно должно быть ровно 250 (страны + 53 территории, с Антарктидой) — иначе эталон надо пересмотреть.
+# Округление — как Math.round в JS (половина вверх), первая страна — не меньше 1%.
+CATALOG = len(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'catalog.json'), encoding='utf8'))['catalog'])
+assert CATALOG == 250 == len(WORLD) + 53, CATALOG
+def world_pct(n): return max(1, math.floor(n / CATALOG * 100 + 0.5)) if n else 0
 
 def km(a, b):
     p1, p2 = math.radians(a['lat']), math.radians(b['lat']); dl = math.radians(b['lon'] - a['lon'])
@@ -66,9 +72,11 @@ def trips(d):
 def expect(path, year=None, now_year=None):
     d = load(path); L, cs = trips(d)
     NOW = now_year or datetime.date.today().year
-    # v320: «% мира» и «из N» — из 197 (WORLD); территории — в числе стран (countries), но не в world и не в pct
-    n = len(cs); w = len({c['iso2'] for c in cs if c['iso2'] in WORLD})
-    E = {'countries': n, 'world': w, 'cities': sum(len(c['cities']) for c in cs), 'pct': world_pct(w), 'cat': len(WORLD),
+    # v323 (Роман: «Гренландия считаем страной»): «% мира» и «из N» — из всего каталога (CATALOG, 250); числитель — те же страны,
+    # что в числе «N стран», территории тоже (world == countries всегда); 'w197' — сколько из них в 197 (для «Столиц», не для %)
+    n = len({c['iso2'] for c in cs}); w = n
+    E = {'countries': len(cs), 'world': w, 'w197': len({c['iso2'] for c in cs if c['iso2'] in WORLD}),
+         'cities': sum(len(c['cities']) for c in cs), 'pct': world_pct(w), 'cat': CATALOG,
          'trips': len(L), 'new': sum(t['nw'] for t in L)}
     ys = sorted({t['y'] for t in L})
     E['road'] = None if not ys else {'k': len(ys), 'y0': ys[0], 'y1': ys[-1], 'span': max(NOW, ys[-1]) - ys[0] + 1}
