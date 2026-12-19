@@ -1,9 +1,9 @@
 # v334 (Роман 19.12: «заставку … сделать также, как у Кодекса»; «свой … также оставить, чтобы я сравнил»): заставка Orbit
 # (вариант Б «Плавный» демо Codex) и выбор «Заставка: Orbit / От дома» в «Оформлении» (localStorage world-intro, по умолчанию Orbit).
-# 1) По умолчанию — Orbit (#splash data-v=O): до «go» шар прозрачен; кончается за ≈ 2,9 с от «go» (3,38 с часов, 490 мс уже показанного
+# 1) По умолчанию — Orbit (#splash data-v=O): до «go» шар прозрачен; кончается за ≈ 3,5 с от «go» (3,38 с часов, 490 мс уже показанного
 #    «World»); после — #splash удалён, касание в центре шара — canvas#globe, прозрачности сняты (поля, шапка, шторка), покров/ореол/звёзды
 #    глобуса — обычные, ошибок нет. Точки дома js/boot.js у Orbit нет, даже если она сохранена «От дома».
-# 2) Стоп-кадры (?at=): на 300 мс шара нет (поля прозрачны), на 1500 — шар проявляется и растёт, на 3400 — конечная раскладка.
+# 2) Стоп-кадры (?at=): на 300 мс шара нет (поля прозрачны), на 1500 — шар проявляется и растёт, на 4000 — конечная раскладка (v339: дуги медленнее, конец 3980).
 # 3) Расписание дуг (orbitPlan): антипод и тот же город — без NaN; без поездок — без дуг, «World» гаснет по умолчанию.
 # 4) Пропуск тапом, «Уменьшение движения», нет дома и маршрутов (trips_none) — заставка кончается без ошибок.
 # 5) «Оформление» → «Заставка» → «От дома»: world-intro = home, следующий запуск — прежняя заставка (data-v ≠ O).
@@ -63,7 +63,7 @@ async def main():
             await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)
             await after(pg, errs, 'Orbit')
             d = await pg.evaluate(f"(() => {{ const m = {MARK}; return m('w-end') - m('w-go'); }})()")
-            chk(f'Orbit: от «go» до конца ≈ 2,9 с ({d:.0f} мс)', 2500 < d < 4200, d)
+            chk(f'Orbit: от «go» до конца ≈ 3,5 с ({d:.0f} мс)', 2500 < d < 4200, d)
             st = await pg.evaluate("""(() => { const g = window._dbg.globe, s = (q) => { const e = document.querySelector(q); return e ? e.style.opacity : ''; };
               return { f: s('#fields'), top: s('#topbar'), sheet: s('#sheet'), tiles: s('#tiles'), cover: !!g.introCover, halo: g.haloK, star: g.starK, pi: !!g.pinIntro,
                 tilesA: +getComputedStyle(document.getElementById('tiles')).opacity, intro: document.body.classList.contains('intro') }; })()""")
@@ -78,14 +78,14 @@ async def main():
             await pg.close()
             # 2: стоп-кадры
             fr = {}
-            for t in (300, 1500, 3400):
+            for t in (300, 1500, 4000):
                 pg, errs = await page(ctx, f'?intro=O&at={t}')
                 await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000); await asyncio.sleep(0.6)
                 fr[t] = await pg.evaluate("(() => { const g = window._dbg.globe; return { R: g.R, op: document.getElementById('fields').style.opacity, halo: g.haloK, wm: +getComputedStyle(document.querySelector('#splash .wm')).opacity }; })()")
                 await pg.close()
             chk('кадр 300 мс: шара нет (поля прозрачны, R ≈ 1,5)', fr[300]['op'] == '0' and fr[300]['R'] < 3 and fr[300]['wm'] > 0.99, fr[300])
-            chk('кадр 1500 мс: шар проявляется и растёт, «World» на месте', fr[1500]['op'] == '' and 20 < fr[1500]['R'] < fr[3400]['R'] and fr[1500]['wm'] > 0.99, fr[1500])
-            chk('кадр 3400 мс: конечный размер, ореол полный, «World» погас', fr[3400]['halo'] == 1 and fr[3400]['wm'] < 0.01, fr[3400])
+            chk('кадр 1500 мс: шар проявляется и растёт, «World» на месте', fr[1500]['op'] == '' and 20 < fr[1500]['R'] < fr[4000]['R'] and fr[1500]['wm'] > 0.99, fr[1500])
+            chk('кадр 4000 мс: конечный размер, ореол полный, «World» погас', fr[4000]['halo'] == 1 and fr[4000]['wm'] < 0.01, fr[4000])
             # 4а: пропуск тапом
             pg, errs = await page(ctx, '')
             await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)

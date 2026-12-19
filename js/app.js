@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '338';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
+const VERSION = '339';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
 // v328 (Роман: «Реки и границы в щипке — без отставания»): подробные границы 1:10m собираются по шагам до конца (было: заново каждый кадр — не появлялись, шар перерисовывался без остановки на k ≥ 5,5), за рамкой сборки — borders-hi целиком, смена — за 200 мс (geo10.drawBorders)
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
@@ -445,7 +445,9 @@ function introPlan(home, tA, tB) {
 // (нелинейный turn, fine); 510–1320 проявляется из темноты, ореол 650–1240; дом 1975–2140; дуги из дома с 2140 по очереди
 // (по углу вылета), пины — с 91 % полёта; «World» гаснет с половины общего пройденного угла до 2960; шапка 2890–3330 (сверху −10 px),
 // шторка 2970–3380 (снизу +30 px). Конечная камера — обычная камера главного экрана
-const OB = { END: 3380, FIN: 2960, LAUNCH: 2140, SPAN: 730 };
+// v339 (Роман 19.12: «дуги летят сильно быстро … как ракета»): все дуги летели за 730 мс — теперь за 1400 (каждая ≈ 0,7–1,4 с),
+// «World», шапка и шторка — на 600 мс позже (заставка ≈ 3,5 с от «go» вместо 2,9)
+const OB = { END: 3980, FIN: 3560, LAUNCH: 2140, SPAN: 1400, UI: 3490 };
 const obSm = (a, b, x) => { const k = seg01(x, a, b); return k * k * (3 - 2 * k); };
 // расписание дуг (часы «clock» демо: вылеты с 1340 через 40, длительность по длине дуги) и точки дуг: 101 точка по большому кругу,
 // подъём 1 + 0,105·d·sin(πp). Совпадающие точки и антиподы — без деления на sin(d): вторая ось — перпендикуляр к дому
@@ -819,9 +821,9 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
       // верх растущего шара подходит к низу надписи (за 78 px до него — 100 %, за 6 px — 0), чтобы шар его никогда не перекрыл
       if (wm) { const top = globe.cy - globe.R, cut = wmB == null ? 1 : Math.max(0, Math.min(1, (top - wmB - 6) / 72));
         wm.style.opacity = String(Math.min(1 - obSm(plan.half, OB.FIN, t), cut)); }
-      if (t >= 2890 && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; statsShown = true; renderStats(); }   // число — без набега, как в демо
+      if (t >= OB.UI && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; statsShown = true; renderStats(); }   // число — без набега, как в демо
       if (shown) {
-        const k1 = obSm(2890, 3330, t), k2 = obSm(2970, OB.END, t);
+        const k1 = obSm(OB.UI, OB.UI + 440, t), k2 = obSm(OB.FIN + 10, OB.END, t);
         if (top) { top.style.opacity = String(k1); top.style.transform = `translateY(${-10 * (1 - k1)}px)`; }
         if (sh) { sh.style.opacity = String(k2); sh.style.transform = `translateY(${appH() - sheet.snaps[target] + 30 * (1 - k2)}px)`; }
         if (tiles) { tiles.style.opacity = String(k2); tiles.style.transform = `translate(-50%, ${30 * (1 - k2)}px)`; }
