@@ -1,5 +1,5 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
-import { PASS, applyPass, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
+import { PASS, applyPass, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat } from './globe.js';
@@ -1196,9 +1196,13 @@ function styleContent() {
   const shapes = h('div', { class: 'shape-line' },
     SHAPES.map(([k]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
+  // v334 (Роман 19.12: «2 глобуса — синий и чёрный … свой глобус также оставить, чтобы я сравнил»): вид шара — «World» (наш), «Синий», «Чёрный»
+  const skinName = (GLOBE_SKINS.find(x => x[0] === PASS.skin) || GLOBE_SKINS[0])[1];
+  const skin = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-skin' }, lkHead('Глобус', PASS.skin === 'w' ? 'World · как был' : `${skinName} · свет и цвета Codex`),
+    lkSeg('Вид глобуса', 'skin', GLOBE_SKINS, PASS.skin, (k) => { setGlobeSkin(k); globe.dirty = true; refreshLook(); })) : null;
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    ...(LIGHT_OFF ? [] : [theme]), acc, own, routes, pins,   // v301 (Роман 18.12: «удали из оформления блок по выбору иконки — не нужно нам»): блок «Иконка» убран
+    ...(LIGHT_OFF ? [] : [theme]), skin, acc, own, routes, pins,   // v301 (Роман 18.12: «удали из оформления блок по выбору иконки — не нужно нам»): блок «Иконка» убран
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
     h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
       onclick: () => { haptic(); resetLook(); toast('Маршруты и пины: стандартные'); } }, 'Сбросить маршруты и пины'),
