@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '323';   // v323 (Роман: «Гренландия считаем страной»): «% мира» — из всего каталога (250), территории входят (store.world)
+const VERSION = '324';   // v324 (Роман: «родился здесь … в плитке как жил»): «Родился здесь» в карточке страны — бейдж как «Жил», над ним
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -4564,13 +4564,14 @@ function countryView(c) {
       if (yt) head.append(h('div', { class: 'pc-yr c-years', 'aria-label': `Поездки: ${countryTrips(c).map(fmtTrip).join(', ')}` }, yt));
       if (items.length) head.append(h('div', { class: 'pc-facts meta-line' }, items.map((it, i) => [i ? ' · ' : '', it])));
     }
+    // v324 (Роман: «родился здесь должно быть в акценте и выше над жил по хронологии и также в плитке как жил и тихом акценте»):
+    // «Родился здесь · [город]» — тот же бейдж, что «Жил в …» (тихий акцент), и выше него; касание — изменить место рождения.
+    // v316: без года
+    if (store.bornIn(c.id)) head.append(h('button', { type: 'button', class: 'home-badge born-badge', onclick: openBornEditor, 'aria-label': `${bornWord()} здесь, ${store.born.city}. Изменить` },
+      ico('star', 15, 2.2), h('span', { class: 'hb-t' }, `${bornWord()} здесь`), h('span', { class: 'hb-d' }, store.born.city)));
     // v208 (H1): дом — бейдж «Жил в Ереване · февр. — июнь 2023», касание — изменить дом
     for (const x of homesHere) { const r = homeSpan(x); head.append(h('button', { type: 'button', class: 'home-badge', onclick: () => openHomeEditor(x), 'aria-label': `${livedWord(x)} в ${cityIn(x.city) || x.city}, ${r.range}. Изменить` },
       ico('home', 15, 2.2), h('span', { class: 'hb-t' }, `${livedWord(x)} в ${cityIn(x.city) || x.city}`), h('span', { class: 'hb-d' }, r.range))); }
-    if (store.bornIn(c.id)) head.append(h('button', { class: 'home-line born-line', onclick: openBornEditor },
-      h('span', { class: 'hl-ico' }, ico('star', 18)),   // v316 (Роман: «дата рождения не нужна»): строка без года
-      h('span', { class: 't' }, `${bornWord()} здесь`, h('span', { class: 'c' }, ' · ' + store.born.city)),
-      h('span', { class: 'go', html: svg.chev })));
   }
 
   // города

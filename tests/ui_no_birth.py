@@ -3,7 +3,7 @@
 #  1) данные с полем birth загружаются без ошибок, в store поля нет (store.birth, store.data.birth — нет);
 #  2) Настройки и «Рекорды»: нет возраста («в N лет», «К N годам», «Сколько стран к возрасту»), года рождения и «Дата рождения»;
 #     «Первая поездка» — только год (1995);
-#  3) страна рождения: строка «Родился здесь · Порту» — без года; место рождения осталось;
+#  3) страна рождения: бейдж «Родился здесь · Порту» (v324 — как «Жил») — без года; место рождения осталось;
 #  4) шкалы годов без года рождения: окно «Когда вы здесь были?» — от 1950, «Где я жил» — от 1930 (раньше — от 1921);
 #  5) восстановление копии с полем birth (тот же файл) через «Настройки → Данные» — «Копия восстановлена», поля нет;
 #     новая копия («Сохранить копию») — без birth;
@@ -86,9 +86,10 @@ async def main():
 
         # ——— 3) страна рождения: «Родился здесь · Порту» без года
         await pg.evaluate("_dbg.select(_dbg.store.all.find(c => c.iso2 === 'PT').id)")
-        await until(pg, "!!document.querySelector('.born-line')", timeout=8000)
-        bl = NB(await pg.evaluate("document.querySelector('.born-line').innerText")).replace('\n', ' ')
-        chk('страна рождения: строка «Родился здесь · Порту» без года', re.sub(r'\s+', ' ', bl) == 'Родился здесь · Порту' and BY not in bl, bl)
+        # v324: строка стала бейджем как «Жил» (.home-badge.born-badge): «Родился здесь» и город — отдельными частями
+        await until(pg, "!!document.querySelector('.born-badge')", timeout=8000)
+        bl = NB(await pg.evaluate("document.querySelector('.born-badge').innerText")).replace('\n', ' ')
+        chk('страна рождения: бейдж «Родился здесь Порту» без года', re.sub(r'\s+', ' ', bl) == 'Родился здесь Порту' and BY not in bl, bl)
         card = await pg.evaluate("(document.querySelector('#sheet-body')?.innerText || '') + ' ' + (document.querySelector('#pages')?.innerText || '')")
         chk(f'страна рождения: в карточке нет года рождения ({BY}) и возраста', BY not in card and not AGE.search(NB(card)), card[:300])
 
