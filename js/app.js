@@ -307,7 +307,7 @@ async function boot() {
   addEventListener('world-error', (e) => { toast(e.detail, 7000, 'error'); toast.holdTill = Date.now() + 1500; });
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой (v318: после подписки на ошибку записи)
 
-  window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём)
+  window._dbg = { globe, store, orbitPlan, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём)
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
   try { const v = localStorage.getItem('world-view'); if (v !== 'map' && v !== 'globe') localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет; v28x: ключ снова — вид «Глобус» / «Карта» (старые значения v88 стираются)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
@@ -382,6 +382,14 @@ const INTRO_V = INTRO_Q.get('intro') || INTRO_FORCE || (() => {
   try { const d = new Date().toDateString(); if (localStorage.getItem(INTRO_DAY_KEY) === d) return 'S'; localStorage.setItem(INTRO_DAY_KEY, d); } catch { }
   return 'E';   // v286 (Роман 18.12: «заставка — делать с нуля»): «Прорисовка»; v261: полная заставка — «Из дома» (была «Горизонт» B: огромный шар тормозил в «Паспорте»)
 })();
+// v334 (Роман 19.12: «заставку … сделать также, как у Кодекса»; «свой … также оставить, чтобы я сравнил»): какая заставка —
+// 'orbit' (Orbit, вариант Б «Плавный» демо Codex: шар растёт из точки и доворачивается, дуги из дома) или 'home' («От дома», как была).
+// Ключ world-intro, по умолчанию Orbit; ?intro=O — Orbit принудительно, любой другой ?intro= (E, S…) — прежняя заставка (проверки).
+// Тот же выбор читает js/boot.js (точка дома на заставке — только у «От дома»)
+const INTRO_KEY = 'world-intro';
+const introPref = () => { try { return localStorage.getItem(INTRO_KEY) === 'home' ? 'home' : 'orbit'; } catch { return 'orbit'; } };
+const INTRO_KIND = (() => { const q = INTRO_Q.get('intro') || INTRO_FORCE; return q ? (q === 'O' ? 'orbit' : 'home') : introPref(); })();
+function setIntroPref(k) { try { k === 'home' ? localStorage.setItem(INTRO_KEY, 'home') : localStorage.removeItem(INTRO_KEY); } catch { } }
 const INTRO_AT = INTRO_Q.get('at') == null ? null : +INTRO_Q.get('at'); // des5: стоп-кадр на заданной миллисекунде
 const INTRO_HOLD = INTRO_Q.has('hold');   // v142: стоп-кадр перед «go» — проверка картинок запуска (tests/launch_images.py)
 // v179: дуги заставки — сами маршруты глобуса (d177, вариант A): растут цветом маршрутов и остаются, ничего не гаснет
@@ -430,6 +438,78 @@ function introPlan(home, tA, tB) {
     // v187: пин начинает расти, когда дуга визуально у цели (90 % её часов — 96 % пути при торможении 1,4, см. drawPathRoutes): пин проявляется навстречу дуге
     return { lon: o.lon, lat: o.lat, t: st + dur * 0.9, country: o.country };
   });
+}
+// v334 (Роман 19.12: «заставку … сделать также, как у Кодекса … и забрать это прям у него»): «Orbit» — вариант Б «Плавный» демо Codex
+// (orbit.mjs pose / schedule / timing / drawRoutes), на нашем шаре: часы t — мс от старта, всё по времени, а не по кадрам.
+// 0–510 шара нет; 490–2160 растёт из 3 px до своего размера и места главного экрана; 535–2300 доворот на 315° с наклоном −42°
+// (нелинейный turn, fine); 510–1320 проявляется из темноты, ореол 650–1240; дом 1975–2140; дуги из дома с 2140 по очереди
+// (по углу вылета), пины — с 91 % полёта; «World» гаснет с половины общего пройденного угла до 2960; шапка 2890–3330 (сверху −10 px),
+// шторка 2970–3380 (снизу +30 px). Конечная камера — обычная камера главного экрана
+const OB = { END: 3380, FIN: 2960, LAUNCH: 2140, SPAN: 730 };
+const obSm = (a, b, x) => { const k = seg01(x, a, b); return k * k * (3 - 2 * k); };
+// расписание дуг (часы «clock» демо: вылеты с 1340 через 40, длительность по длине дуги) и точки дуг: 101 точка по большому кругу,
+// подъём 1 + 0,105·d·sin(πp). Совпадающие точки и антиподы — без деления на sin(d): вторая ось — перпендикуляр к дому
+function orbitPlan(home) {
+  const bear = (p) => { const f1 = home.lat * Math.PI / 180, f2 = p.lat * Math.PI / 180, dl = (p.lon - home.lon) * Math.PI / 180;
+    return Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)); };
+  let items = [...pathRoutes.map.values()].filter(r => r.end && !r.move).map(r => ({ lon: r.end.lon, lat: r.end.lat, country: r.cid }));
+  const arcs = items.length > 0;   // маршруты выключены или нет дома — дуг нет, пины загораются по тем же часам
+  if (!arcs && globe.dropMode) items = globe.pins.filter(p => !p.atHome && (p.capDrop || p.key) && p.lat != null).map(p => ({ lon: p.lon, lat: p.lat, country: p.country }));
+  const A = toVec(home.lon, home.lat);
+  for (const o of items) { o.d = angularDistance(home.lon, home.lat, o.lon, o.lat); o.br = (bear(o) + 4.2) % (2 * Math.PI); }
+  items.sort((x, y) => x.br - y.br);
+  items.forEach((o, i) => {
+    o.st = 1340 + i * 40; o.dur = Math.max(235, (1820 - o.st) * (0.62 + 0.38 * Math.min(1, o.d / 1.6)));
+    if (!arcs) return;
+    const B = toVec(o.lon, o.lat), c = A[0] * B[0] + A[1] * B[1] + A[2] * B[2];
+    let u = [B[0] - c * A[0], B[1] - c * A[1], B[2] - c * A[2]], n = Math.hypot(u[0], u[1], u[2]);
+    if (n < 1e-6) { u = Math.abs(A[2]) < 0.9 ? [-A[1], A[0], 0] : [0, -A[2], A[1]]; n = Math.hypot(u[0], u[1], u[2]); }   // антипод (или тот же город)
+    const P = o.pts = new Float32Array(404);
+    for (let j = 0; j <= 100; j++) {
+      const p = j / 100, cs = Math.cos(p * o.d), sn = Math.sin(p * o.d);
+      for (let k = 0; k < 3; k++) P[j * 4 + k] = A[k] * cs + u[k] / n * sn;
+      P[j * 4 + 3] = 1 + 0.105 * o.d * Math.sin(p * Math.PI);
+    }
+  });
+  const trav = (p) => 1 - Math.pow(1 - p, 1.4);
+  const total = items.reduce((s, o) => s + o.d, 0), last = items.reduce((m, o) => Math.max(m, o.st + o.dur), 1340);
+  const rate = last > 1340 ? (last - 1340) / OB.SPAN : 1;
+  const at = (x) => OB.LAUNCH + (x - 1340) / rate;
+  let half = null;
+  if (arcs && total > 1e-6) {   // «World» гаснет с момента, когда пройдена половина общей угловой длины маршрутов (дуг нет или total = 0 — по демо, с 2500)
+    const prog = (m) => items.reduce((s, o) => s + o.d * trav(seg01(m, o.st, o.st + o.dur)), 0) / total;
+    let lo = 1340, hi = last; for (let i = 0; i < 32; i++) { const m = (lo + hi) / 2; if (prog(m) < 0.5) lo = m; else hi = m; }
+    half = at(hi);
+  }
+  const pdur = items.length ? items.reduce((s, o) => s + 0.09 * o.dur + 62, 0) / items.length : 100;
+  return { items, arcs, trav, half: Math.min(OB.FIN - 120, half == null ? 2500 : half), clock: (t) => 1340 + (t - OB.LAUNCH) * rate, pdur,
+    lands: items.map(o => ({ lon: o.lon, lat: o.lat, t: o.st + 0.91 * o.dur, country: o.country })) };
+}
+// дуги Orbit — штрих демо: #E2D6FFED 1,35 px, тень #9270FF 5 px, белый кончик r 2 гаснет с 83 % пути; за шаром не видны.
+// Вид — из матрицы глобуса (c0, s0, cp, sp) без выделения памяти в кадре. a — непрозрачность (в конце заставки уступает «Шёлку»)
+function drawOrbitArcs(ctx, O) {
+  const P0 = O.plan; if (!P0.arcs || O.k >= 0.996) return;
+  globe.frame();
+  const R = globe.R, cx = globe.cx, cy = globe.cy, c0 = globe.c0, s0 = globe.s0, cp = globe.cp, sp = globe.sp, T = O.clock, a = 1 - O.k;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const o of P0.items) {
+    const p = seg01(T, o.st, o.st + o.dur); if (p <= 0) continue;
+    const lim = 100 * P0.trav(p), n = Math.ceil(lim), P = o.pts;
+    let pen = false, lx = 0, ly = 0;
+    ctx.beginPath();
+    for (let j = 0; j <= n; j++) {
+      const u = Math.min(j, lim), l = Math.floor(u), q = u - l, i0 = l * 4, i1 = Math.min(100, l + 1) * 4;
+      const X = P[i0] + (P[i1] - P[i0]) * q, Y = P[i0 + 1] + (P[i1 + 1] - P[i0 + 1]) * q, Z = P[i0 + 2] + (P[i1 + 2] - P[i0 + 2]) * q, r = P[i0 + 3] + (P[i1 + 3] - P[i0 + 3]) * q;
+      const W = X * c0 + Y * s0, vx = Y * c0 - X * s0, vy = cp * Z - sp * W, vz = sp * Z + cp * W;
+      if (vz < 0 && r * r * (1 - vz * vz) < 1) { pen = false; continue; }   // за шаром
+      lx = cx + R * vx * r; ly = cy - R * vy * r;
+      if (pen) ctx.lineTo(lx, ly); else ctx.moveTo(lx, ly);
+      pen = true;
+    }
+    ctx.globalAlpha = a; ctx.strokeStyle = '#E2D6FFED'; ctx.lineWidth = 1.35; ctx.shadowColor = '#9270FF'; ctx.shadowBlur = 5; ctx.stroke(); ctx.shadowBlur = 0;
+    if (pen && p < 1) { ctx.globalAlpha = a * (1 - obSm(0.83, 1, p)); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(lx, ly, 2, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
 }
 function strokePts(ctx, pts) {
   ctx.beginPath(); let pen = false, lx = 0;
@@ -698,6 +778,80 @@ function saveSplashHome(x, y) {
     if (localStorage.getItem(SPLASH_HOME_KEY) !== js) localStorage.setItem(SPLASH_HOME_KEY, js);
   } catch (e) { console.warn('splash home', e); }
 }
+// v334: Orbit — прозрачность и сдвиги шапки, шторки и нижнего меню ставит сама заставка (как в демо, по её часам); снять — здесь
+function obClear() {
+  const f = $('#fields'); if (f) f.style.opacity = '';
+  for (const e of ['#topbar', '#sheet', '#tiles'].map(s => $(s)).filter(Boolean)) { e.style.opacity = ''; e.style.transition = ''; if (e.id !== 'sheet') e.style.transform = ''; }
+}
+// v334 (Роман 19.12: «заставку … сделать также, как у Кодекса … и забрать это прям у него»): заставка Orbit (см. OB, orbitPlan).
+// Шар — наш (поля «Паспорта», ореол, звёзды, пины), меняются только раскладка (introLayout: центр и радиус), камера (lon0, lat0)
+// и прозрачности: шар проявляется из темноты — холст полей прозрачностью, а на холсте глобуса диск стирается на ту же долю
+// (globe.introCover — над поверхностью, под дугами и пинами), ореол — globe.haloK, звёзды — globe.starK. Возвращает true, если
+// заставку уже снял сторож (fail)
+async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipped, isOver, target }) {
+  const plan = orbitPlan(home), W = innerWidth, H = appH(), m = Math.min(W, H), cx0 = W / 2, cy0 = H / 2 + 0.047 * m, R0 = 1.5;
+  const fcv = $('#fields'), top = $('#topbar'), sh = $('#sheet'), tiles = $('#tiles');
+  let a = 0;
+  const cover = (ctx, g) => { if (a >= 1 || g.mapMode) return;
+    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R + 1.5, 0, 7); ctx.fill(); ctx.restore(); };
+  pathRoutes.orbit = { plan, clock: plan.clock(0), k: 0 };
+  // дом — 1240…1340 часов дуг (≈ 1975–2140 мс), города — с 91 % своего полёта
+  globe.pinIntro = { t: plan.clock(0), lands: [...plan.lands, { lon: home.lon, lat: home.lat, t: 1240, hub: true }], dur: plan.pdur, R: L.baseR };
+  introLayout = { cx: cx0, cy: cy0, baseR: R0 }; applyGlobeLayout();
+  globe.k = 1; globe.lon0 = endLon - 315; globe.lat0 = Math.max(-85, finalLat - 42);
+  globe.introCover = cover; globe.haloK = 0; globe.starK = 0.08; if (fcv) fcv.style.opacity = '0'; globe.dirty = true;
+  warmFlags(look.shape === 'flag' || look.shape === 'dropflag' ? store.all.map(c => c.iso2) : []); drawMask();
+  // как «От дома»: шар не начинает расти, пока не готовы поля (до RV_WAIT) — на экране неподвижные небо и «World»
+  await Promise.race([surfP(RV_WAIT), skipped]);
+  MARK('surf');
+  if (isOver()) return true;
+  await Promise.race([new Promise(r => requestAnimationFrame(r)), skipped]);
+  if (INTRO_HOLD) await new Promise(() => { });
+  if (earth) earth.hold(true);
+  sp.classList.add('rv');
+  MARK('go');
+  sp.classList.add('go', 'clear');
+  let done = false, shown = false;
+  skipped.then(() => { done = true; });   // тап — сразу конечный кадр (заставка гаснет за 0,5 с)
+  // как в демо: часы учитывают до 490 мс уже показанного «World» (он на экране с первого кадра страницы)
+  const t0 = performance.now() - Math.min(490, performance.now());
+  for (const e of [top, sh, tiles]) if (e) e.style.transition = 'none';
+  await new Promise(res => {
+    const step = () => {
+      if (isOver()) { res(); return; }
+      const t = INTRO_AT != null ? INTRO_AT : done ? OB.END : Math.min(OB.END, performance.now() - t0);
+      // pose (fine): рост 490–2160, доворот 535–2300 — turn = smoothstep + 1,55·u³(1−u)² (чуть «перелетает» и мягко садится)
+      const gr = obSm(490, 2160, t), u = seg01(t, 535, 2300), q = 1 - (u * u * (3 - 2 * u) + 1.55 * u * u * u * (1 - u) * (1 - u));
+      introLayout = { cx: cx0 + (L.cx - cx0) * gr, cy: cy0 + (L.cy - cy0) * gr, baseR: R0 + (L.baseR - R0) * gr };
+      globe.lon0 = endLon - 315 * q; globe.lat0 = Math.max(-85, Math.min(85, finalLat - 42 * q));
+      const na = obSm(510, 1320, t);
+      if (na !== a) { a = na; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
+      globe.haloK = a * obSm(650, 1240, t);
+      globe.starK = 0.08 + 0.92 * obSm(0, 1050, Math.min(2000, t * 2 / 3));
+      const O = pathRoutes.orbit; O.clock = plan.clock(t); O.k = obSm(OB.FIN, OB.END, t);   // в конце дуги демо уступают «Шёлку» — дугам главного экрана
+      if (globe.pinIntro) globe.pinIntro.t = O.clock;
+      applyGlobeLayout(); globe.frame(); globe.dirty = true;
+      day.at(t, false);
+      if (wm) wm.style.opacity = String(1 - obSm(plan.half, OB.FIN, t));
+      if (t >= 2890 && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; statsShown = true; renderStats(); }   // число — без набега, как в демо
+      if (shown) {
+        const k1 = obSm(2890, 3330, t), k2 = obSm(2970, OB.END, t);
+        if (top) { top.style.opacity = String(k1); top.style.transform = `translateY(${-10 * (1 - k1)}px)`; }
+        if (sh) { sh.style.opacity = String(k2); sh.style.transform = `translateY(${appH() - sheet.snaps[target] + 30 * (1 - k2)}px)`; }
+        if (tiles) { tiles.style.opacity = String(k2); tiles.style.transform = `translate(-50%, ${30 * (1 - k2)}px)`; }
+      }
+      if (INTRO_AT != null || t < OB.END) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+  if (isOver()) return true;
+  if (earth) earth.hold(false);
+  globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear();
+  day.done();
+  sp.classList.add('hide');
+  if (!shown) { statsShown = true; renderStats(); }
+  return false;
+}
 async function runIntro() {
   MARK('intro');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -716,6 +870,7 @@ async function runIntro() {
     console.warn('intro', e);
     introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
+    pathRoutes.orbit = null; globe.starK = null; obClear();   // v334: Orbit — прозрачность шара, шапки и шторки
     if (earth) { earth.sunrise = null; earth.hold(false); }
     sp.style.pointerEvents = 'none'; sp.classList.add('go', 'clear', 'hide');
     document.body.classList.remove('intro', 'intro-sky'); document.documentElement.style.removeProperty('--edge-top');
@@ -745,8 +900,11 @@ async function runIntro() {
   // d177: дуги заставки и есть маршруты глобуса: собираем их сразу (на заставке они растут по её часам, после — остаются).
   // Пин в точке посадки начинает проявляться (500 мс), когда до него долетела дуга; пин у дома — с вылетом первой. «Уменьшение движения» — сразу
   introRunning = true; syncPathRoutes();
+  // v334: Orbit — не при «Уменьшении движения» (там прежний короткий показ) и не на виде «Карта» (у карты нет шара — прежняя «От дома»)
+  const orbit = INTRO_KIND === 'orbit' && !reduce && !globe.mapMode;
+  if (orbit) sp.dataset.v = 'O';
   const IKv = rev && IA === 'b' ? { off: 850, landBy: 1900 } : rev && IA === 'c' ? { off: 60, landBy: 1050 } : IK;   // v311: часы дуг вариантов
-  const lands = reduce ? [] : introPlan(home, IKv.off + 60, IKv.landBy);
+  const lands = reduce || orbit ? [] : introPlan(home, IKv.off + 60, IKv.landBy);
   const t1 = IK.off + 60;
   if (lands.length) pathRoutes.intro = { live: true, t: 0, sp: SP, last: Math.max(...lands.map(l => l.t)) };
   lands.push({ lon: home.lon, lat: home.lat, t: rev ? -1000 : t1, hub: true });   // v286: дом виден с первого кадра
@@ -754,7 +912,7 @@ async function runIntro() {
   // финальная долгота — между домом и своими городами (как считает приложение)
   let vx = 3 * Math.cos(home.lat * Math.PI / 180) * Math.cos(home.lon * Math.PI / 180), vy = 3 * Math.cos(home.lat * Math.PI / 180) * Math.sin(home.lon * Math.PI / 180);
   for (const l of lands) if (!l.hub) { const b = toVec(l.lon, l.lat); vx += b[0] * 0.5; vy += b[1] * 0.5; }
-  const endLon = rev ? home.lon : Math.atan2(vy, vx) * 180 / Math.PI;   // v286 (Роман: «сразу с нашим домом по центру»): дом — посередине экрана
+  const endLon = rev || orbit ? home.lon : Math.atan2(vy, vx) * 180 / Math.PI;   // v286 (Роман: «сразу с нашим домом по центру»): дом — посередине экрана
   // pG (арт 4.1, п.8): камера смотрит в центр поездок — широта = средняя по дому (×3) и городам, в пределах 25…42°
   let sLat = 3 * home.lat, sN = 3; for (const l of lands) if (!l.hub) { sLat += l.lat * 0.5; sN += 0.5; }
   const finalLat = passMode() ? 33 : Math.max(-35, Math.min(45, home.lat - 10));   // pI (ревьюер): ≈35° с. ш. — Европа, Африка, Индия; Россия уходит за верхний край
@@ -783,6 +941,8 @@ async function runIntro() {
       requestAnimationFrame(st); });
     day.done();
     sp.classList.add('hide');
+  } else if (orbit) {
+    if (await orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipped, isOver: () => over, target })) return;
   } else {
     const grow = !!cfg.grow;
     // v261 «Из дома»: точка дома — там, где она будет на готовом экране
@@ -955,7 +1115,9 @@ async function runIntro() {
   // pinIntro.tail доводит недопроявленные и сам снимается
   if (globe.pinIntro && !globe.pinIntro.tail) globe.pinIntro = null;
   if (reduce) { statsShown = true; renderStats(); }
-  if (THEME_RELOAD) {   // v158: перезапуск после смены темы — тот же экран сразу, под гаснущей заставкой; ничего не выезжает
+  if (orbit && !THEME_RELOAD) {   // v334: Orbit — шторка уже на месте (проявилась на заставке), без выезда
+    snapTo(target, false); introLayout = null; applyGlobeLayout(); globe.dirty = true;
+  } else if (THEME_RELOAD) {   // v158: перезапуск после смены темы — тот же экран сразу, под гаснущей заставкой; ничего не выезжает
     snapTo(target, false); introLayout = null;
     if (THEME_RELOAD === 'look') openLook('style', { instant: true });
     applyGlobeLayout(); globe.dirty = true;
@@ -1159,6 +1321,7 @@ function routesSwitch() {
 // v131 (совет, «гибрид А3»): «Оформление» — шторка поверх живого глобуса: тема, акцент, цвет маршрутов, пины (форма, размер, цвет),
 // «Сбросить». Блоки — те же, что были в «Виде глобуса» (v123–v129): между блоками 16, плитки через 10, строки через 12
 const THEMES = [['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в системе']];
+const INTROS = [['orbit', 'Orbit'], ['home', 'От дома']];   // v334: заставка — Orbit (Codex) или «От дома» (наша)
 function styleContent() {
   const amberNight = earth && earth.mode === 'night' && [look.route, look.pin].includes('amber');
   const tName = (THEMES.find(x => x[0] === themePref) || THEMES[0])[1];
@@ -1200,9 +1363,13 @@ function styleContent() {
   const skinName = (GLOBE_SKINS.find(x => x[0] === PASS.skin) || GLOBE_SKINS[0])[1];
   const skin = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-skin' }, lkHead('Глобус', PASS.skin === 'w' ? 'World · как был' : `${skinName} · свет и цвета Codex`),
     lkSeg('Вид глобуса', 'skin', GLOBE_SKINS, PASS.skin, (k) => { setGlobeSkin(k); globe.dirty = true; refreshLook(); })) : null;
+  // v334 (Роман 19.12: «заставку … сделать также, как у Кодекса»; «свой … также оставить, чтобы я сравнил»): какая заставка при запуске
+  const ik = introPref();
+  const intro = h('div', { class: 'lk-blk lk-intro' }, lkHead('Заставка', ik === 'orbit' ? 'Orbit · как у Codex' : 'От дома · как была'),
+    lkSeg('Заставка', 'intro', INTROS, ik, (k) => { setIntroPref(k); refreshLook(); toast('Заставка сменится при следующем запуске'); }));
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    ...(LIGHT_OFF ? [] : [theme]), skin, acc, own, routes, pins,   // v301 (Роман 18.12: «удали из оформления блок по выбору иконки — не нужно нам»): блок «Иконка» убран
+    ...(LIGHT_OFF ? [] : [theme]), skin, intro, acc, own, routes, pins,   // v301 (Роман 18.12: «удали из оформления блок по выбору иконки — не нужно нам»): блок «Иконка» убран
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
     h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
       onclick: () => { haptic(); resetLook(); toast('Маршруты и пины: стандартные'); } }, 'Сбросить маршруты и пины'),
@@ -1756,7 +1923,7 @@ function drawWishArcs(ctx) {
 // на кадр — только поворот к камере, и только если камера сдвинулась или дуга растёт.
 const ROUTE_GROW = 700, ROUTE_HOT = 600, ROUTE_FADE = 350;
 // v76: маршруты включены по умолчанию; выключили галочкой — запоминается ('0'; '' — так выключали до v76)
-const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0, wish: null, intro: null };
+const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0, wish: null, intro: null, orbit: null };   // v334: orbit — дуги заставки Orbit { plan, clock, k }
 pathRoutes.wish = { from: pathRoutes.on ? 1 : 0, to: pathRoutes.on ? 1 : 0, t0: 0 };
 const ID_VIEW = (X, Y, Z) => [X, Y, Z];
 function routeTarget(c) {
@@ -1877,11 +2044,15 @@ function drawPathRoutes(ctx) {
   // d177: часы заставки для дуг (PR.intro): live — t ставит runIntro; после заставки идут дальше, пока не догорят «горячие» концы
   const IP = PR.intro, T = IP ? (IP.live ? IP.t : IP.t + (now - IP.tEnd) * IP.sp) : null;
   if (IP && !IP.live && T > IP.last + ROUTE_HOT) PR.intro = null;
+  // v334: заставка Orbit — свои дуги (drawOrbitArcs); «Шёлк» под ними проявляется в её конце (PR.orbit.k 0 → 1)
+  const OK = PR.orbit ? PR.orbit.k : 1;
+  if (PR.orbit) drawOrbitArcs(ctx, PR.orbit);
+  if (OK <= 0.004) return;
   // pD: на шаре «Паспорт» дуги гаснут при приближении (k 2,2 → 7: 100 % → 10 %) — вблизи не перечёркивают карту
   // pE (ревью): k 1,6 → 3 — до 40 %, к k 10 — до нуля (вблизи дуги не перечёркивают карту вовсе)
   const kk = globe.k, zA = passMode() ? (kk <= 1.4 ? 1 : Math.max(0, 1 - (kk - 1.4) / 1.8) ** 1.5) : 1;   // pG (п.7): гаснут при приближении — к k 3,2 нет   // pF: к k 3 — 25 %
   if (zA <= 0.01) return;
-  let list = [...PR.map.values()], fadeA = zA;
+  let list = [...PR.map.values()], fadeA = zA * OK;
   if (!list.length && PR.fade) {
     fadeA = zA * (1 - (now - PR.fade.t0) / ROUTE_FADE);
     if (fadeA <= 0) { PR.fade = null; return; }
@@ -7980,7 +8151,7 @@ function profileContent() {
         return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })()) : null,
     // v213 (Роман, п.5): строки «Все поездки» в Настройках больше нет — они в «Пути» (переключатель «Первые / Все поездки»)
     h('div', { class: 'list prof-rows' }, lookTile(),
-      profTile('intro', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', 'E'); } catch { } location.reload(); })),   // v286: «Прорисовка»; v270: «Из дома» (D), а не старый «Горизонт» (B)
+      profTile('intro', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', introPref() === 'orbit' ? 'O' : 'E'); } catch { } location.reload(); })),   // v334: та заставка, что выбрана в «Оформлении»   // v286: «Прорисовка»; v270: «Из дома» (D), а не старый «Горизонт» (B)
     h('div', { class: 'list prof-rows' },
       (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);
         return profTile('data', 'Данные', ago, () => openProfPage('data'), { cls: 'prof-data', dot: backupOverdue(), valNode: m ? [h('span', { class: 'kw' }, 'копия '), m[1]] : null }); })()),
