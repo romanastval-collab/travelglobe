@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '337';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
+const VERSION = '338';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
 // v328 (Роман: «Реки и границы в щипке — без отставания»): подробные границы 1:10m собираются по шагам до конца (было: заново каждый кадр — не появлялись, шар перерисовывался без остановки на k ≥ 5,5), за рамкой сборки — borders-hi целиком, смена — за 200 мс (geo10.drawBorders)
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
@@ -2078,11 +2078,15 @@ function drawPathRoutes(ctx) {
   const hm = store.data.home;
   if (passMode() && hm && Number.isFinite(hm.lat) && fadeA > 0.05) {
     const q = globe.project(hm.lon, hm.lat);
-    if (q.visible && q.z > 0.1) {
+    // v338 (Роман 19.12: «не нравится самое начало заставки — там круг, наш дом»): в Orbit кольцо дома не висит в пустоте над
+    // шаром в 3 px, а проявляется вместе с вылетом первой дуги (часы дуг 1180–1340, шар уже почти вырос) и чуть «вырастает» 60 → 100 %
+    const O = pathRoutes.orbit, hk = O ? obSm(1180, 1340, O.clock) : 1;
+    if (q.visible && q.z > 0.1 && hk > 0.01) {
       // v262 (Роман: «дом огромный — посмотри, какой круг»): кольцо-хаб вдвое меньше (17 → 8,5), обводки тоньше
-      ctx.globalAlpha = fadeA; ctx.beginPath(); ctx.arc(q.x, q.y, 8.5, 0, 7); ctx.fillStyle = 'rgba(6,10,24,0.55)'; ctx.fill();
+      const rs = 0.6 + 0.4 * hk;
+      ctx.globalAlpha = fadeA * hk; ctx.beginPath(); ctx.arc(q.x, q.y, 8.5 * rs, 0, 7); ctx.fillStyle = 'rgba(6,10,24,0.55)'; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = TH.pathRoute.color; ctx.stroke();
-      ctx.beginPath(); ctx.arc(q.x, q.y, 7.3, 0, 7); ctx.lineWidth = 1; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(q.x, q.y, 7.3 * rs, 0, 7); ctx.lineWidth = 1; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
     }
   }
   for (const [x, y, k] of heads) {
