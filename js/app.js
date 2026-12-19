@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '335';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
+const VERSION = '337';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
 // v328 (Роман: «Реки и границы в щипке — без отставания»): подробные границы 1:10m собираются по шагам до конца (было: заново каждый кадр — не появлялись, шар перерисовывался без остановки на k ≥ 5,5), за рамкой сборки — borders-hi целиком, смена — за 200 мс (geo10.drawBorders)
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
@@ -795,6 +795,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
   skipped.then(() => { done = true; });   // тап — сразу конечный кадр (заставка гаснет за 0,5 с)
   // как в демо: часы учитывают до 490 мс уже показанного «World» (он на экране с первого кадра страницы)
   const t0 = performance.now() - Math.min(490, performance.now());
+  let wmB = null; if (wm) { const r = wm.getBoundingClientRect(); if (r.height) wmB = r.bottom; }   // v337: низ «World»
   for (const e of [top, sh, tiles]) if (e) e.style.transition = 'none';
   await new Promise(res => {
     const step = () => {
@@ -807,13 +808,17 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
       const na = obSm(510, 1320, t);
       if (na !== a) { a = na; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
       globe.haloK = a * obSm(650, 1240, t);
+      { const F = fields(), lit = obSm(800, 1460, t); if (F && F.lit !== (lit >= 1 ? null : lit)) F.lit = lit >= 1 ? null : lit; }   // v335: свет шара разгорается 26 % → 100 % (как у Codex)
       globe.starK = 0.08 + 0.92 * obSm(0, 1050, Math.min(2000, t * 2 / 3));
       const O = pathRoutes.orbit; O.clock = plan.clock(t);
       if (pathRoutes.intro && pathRoutes.intro.live) pathRoutes.intro.t = O.clock;   // v335: часы дуг «Шёлка»
       if (globe.pinIntro) globe.pinIntro.t = O.clock;
       applyGlobeLayout(); globe.frame(); globe.dirty = true;
       day.at(t, false);
-      if (wm) wm.style.opacity = String(1 - obSm(plan.half, OB.FIN, t));
+      // v337 (Роман 19.12: «при запуске чистого приложения глобус прям налезает на World»): «World» гаснет и раньше — по мере того как
+      // верх растущего шара подходит к низу надписи (за 78 px до него — 100 %, за 6 px — 0), чтобы шар его никогда не перекрыл
+      if (wm) { const top = globe.cy - globe.R, cut = wmB == null ? 1 : Math.max(0, Math.min(1, (top - wmB - 6) / 72));
+        wm.style.opacity = String(Math.min(1 - obSm(plan.half, OB.FIN, t), cut)); }
       if (t >= 2890 && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; statsShown = true; renderStats(); }   // число — без набега, как в демо
       if (shown) {
         const k1 = obSm(2890, 3330, t), k2 = obSm(2970, OB.END, t);
@@ -827,7 +832,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
   });
   if (isOver()) return true;
   if (earth) earth.hold(false);
-  globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear();
+  globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear(); { const F = fields(); if (F) F.lit = null; }
   if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
   day.done();
   sp.classList.add('hide');
@@ -852,7 +857,7 @@ async function runIntro() {
     console.warn('intro', e);
     introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
-    pathRoutes.orbit = null; globe.starK = null; obClear();   // v334: Orbit — прозрачность шара, шапки и шторки
+    pathRoutes.orbit = null; globe.starK = null; obClear(); try { const F = fields(); if (F) F.lit = null; } catch { }   // v334: Orbit — прозрачность шара, шапки и шторки
     if (earth) { earth.sunrise = null; earth.hold(false); }
     sp.style.pointerEvents = 'none'; sp.classList.add('go', 'clear', 'hide');
     document.body.classList.remove('intro', 'intro-sky'); document.documentElement.style.removeProperty('--edge-top');
@@ -1903,7 +1908,7 @@ function drawWishArcs(ctx) {
 // Прошлые дуги остаются — к концу веер всех маршрутов. Вне проигрывания — все дуги до выбранного года, статично.
 // Подъём и «за шаром» — как у маршрутов «Планов» (wishArcSamples); точки дуги в мире считаются один раз на маршрут,
 // на кадр — только поворот к камере, и только если камера сдвинулась или дуга растёт.
-const ROUTE_GROW = 700, ROUTE_HOT = 600, ROUTE_FADE = 350;
+const ROUTE_GROW = 1300, ROUTE_HOT = 600, ROUTE_FADE = 350;   // v337 (Роман 19.12: «когда ставишь дуги, сильно быстро летят — плавнее запускать»): рост 700 → 1300 мс
 // v76: маршруты включены по умолчанию; выключили галочкой — запоминается ('0'; '' — так выключали до v76)
 const pathRoutes = { on: (() => { try { const v = localStorage.getItem('world-path-routes'); return v == null || v === '1'; } catch { return true; } })(), map: new Map(), fade: null, busy: 0, wish: null, intro: null, orbit: null };   // v334: orbit — дуги заставки Orbit { plan, clock, k }
 pathRoutes.wish = { from: pathRoutes.on ? 1 : 0, to: pathRoutes.on ? 1 : 0, t0: 0 };
@@ -2045,7 +2050,7 @@ function drawPathRoutes(ctx) {
     const g = iv ? Math.max(0, Math.min(1, (T - r.it0) / r.idur)) : r.t0 ? Math.max(0, Math.min(1, (t - r.t0) / ROUTE_GROW)) : 1;
     if (g <= 0) continue;   // d177: дуга заставки ещё не вылетела
     // v187: дуга заставки тормозит мягче (1,4 вместо 2,4) — иначе она «доползала» последние проценты дольше, чем растёт пин
-    const e = iv && r.ef ? Math.max(0.001, r.ef(T)) : Math.max(0.001, 1 - Math.pow(1 - g, iv ? 1.4 : 2.4));   // v311 a: конец дуги — ровно на краю пятна
+    const e = iv && r.ef ? Math.max(0.001, r.ef(T)) : Math.max(0.001, iv ? 1 - Math.pow(1 - g, 1.4) : g * g * g * (g * (g * 6 - 15) + 10));   // v337: новая дуга — мягкий старт и мягкая посадка (как Orbit)   // v311 a: конец дуги — ровно на краю пятна
     // v187 (Роман: «на концах загораются белые точки — плохо; должны органично появляться наши пины»): у дуг заставки (iv) нет
     // ни белой головы, ни белёсого «горячего» конца — дуга растёт своим цветом, а в точке посадки вырастает пин страны (globe.pinIntro)
     const hot = iv ? 0 : r.t0 ? (g < 1 ? 1 : Math.max(0, 1 - (t - r.t0 - ROUTE_GROW) / ROUTE_HOT)) : 0;   // только что прилетела — ещё горит
@@ -3732,7 +3737,15 @@ function fitFull() {
   let f = sheet.fullMax;
   const body = $('#sheet-body');
   // v52: середина шторки одна для всех вкладок (раньше «Путь» поднимался выше под график)
-  const mid = sheet.midBase || sheet.snaps.mid;
+  let mid = sheet.midBase || sheet.snaps.mid;
+  // v337 (Роман 19.12: «в чистом приложении во всех шторках просто огромное количество места»): пустой экран вкладки (.empty — «Где вы
+  // уже были?», «Куда хотите поехать?», «Здесь появится ваш путь») — середина шторки по высоте содержимого (+ меню вкладок и 24 px),
+  // не выше обычной половины экрана; глобус получает освободившееся место
+  const emp = !ui.selected && body && body.querySelector('#summary-main > .empty, .empty:only-child');
+  if (emp && emp.offsetHeight) {
+    const sh = $('#sheet'), need = Math.ceil(emp.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + body.scrollTop + (sheet.barZone || 82) + 24);
+    if (need > 120) mid = Math.min(mid, need);
+  }
   sheet.snaps.mid = mid;
   // v223 (Роман: «вкладки в одном положении начинаются?»): поднятая шторка — до одного верха на всех вкладках; раньше «Планы» и «Путь»
   // с короткой страницей поднимались только до конца содержимого и начинались ниже «Стран»
