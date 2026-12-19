@@ -1,7 +1,7 @@
 # v319 (Роман: «Проценты везде одинаково: «29%»»; решение 18.12, свод 5.1 п. 28): число и знак процента — слитно, без пробела
 # любого вида (обычный, неразрывный U+00A0, узкий U+202F, тонкий U+2009). На 390×844 и 320×568 открывает шапку «Стран»,
 # «Планы» (прибавка «+N% мира»), Настройки → «Рекорды» и «Поделиться паспортом» (картинка canvas — текст из fillText) и проверяет:
-# во всём видимом тексте (document.body.innerText), в aria-label и на картинке нет «цифра + пробел + %»; «N%» есть, где ждём;
+# во всём видимом тексте (document.body.innerText) и на картинке нет «цифра + пробел + %»; «N%» есть, где ждём;
 # каждое «N%» на экране стоит в одной строке и не обрезано (рамка внутри окна и родителя без прокрутки по ширине).
 # Данные — синтетические tests/fixtures/trips_main.json (+ 5 стран в «Хочу», чтобы у «Планов» была прибавка % мира).
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_percent.py  — или весь набор: sh tests/run.sh
@@ -34,9 +34,8 @@ INIT = """(() => {
   window.__ft = []; const ft = CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { if (window.__ftOn) window.__ft.push(String(s)); return ft.call(this, s, ...a); };
 })();""" % json.dumps(json.dumps(data, ensure_ascii=False))
-# видимый текст и подписи для диктора; у каждого «N%» в видимом тексте — строки (top его рамок) и обрезка
+# видимый текст; у каждого «N%» в видимом тексте — строки (top его рамок) и обрезка (v325: подписей для диктора больше нет)
 SCAN = """(() => {
-  const labels = [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label'));
   const pcts = [], tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = tw.nextNode());) {
     const el = n.parentElement; if (!el || !el.getClientRects().length) continue;
@@ -52,7 +51,7 @@ SCAN = """(() => {
         clip: clip || box.left < -1 || box.right > innerWidth + 1, ell: cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1 });
     }
   }
-  return { text: document.body.innerText, labels, pcts };
+  return { text: document.body.innerText, pcts };
 })()"""
 
 async def until(pg, expr, timeout=10000, step=100):
@@ -67,8 +66,8 @@ async def shot(pg, name):
     if OUT: await pg.screenshot(path=os.path.join(OUT, name))
 
 def scan_ok(P, where, s, want=(), lines=True):
-    bad = BAD.findall(s['text']) + [x for l in s['labels'] if l for x in BAD.findall(l)]
-    chk(P + f'{where}: в тексте и aria-label нет «цифра + пробел + %»', not bad, bad[:5])
+    bad = BAD.findall(s['text'])
+    chk(P + f'{where}: в тексте нет «цифра + пробел + %»', not bad, bad[:5])
     for w in want:
         chk(P + f'{where}: на экране есть «{w}»', w in s['text'].replace('\u00a0', ' '), s['text'][:300])
     if not lines: return
@@ -113,7 +112,7 @@ async def run(p, W, H):
     scan_ok(P, '«Планы»', await pg.evaluate(SCAN))
     await shot(pg, f'pct-{W}-plans.png')
 
-    # ——— Настройки → «Рекорды»: «из 250 — это N% мира» (v323), кольцо «N%», «Население мира N%», подпись шапки для диктора
+    # ——— Настройки → «Рекорды»: «из 250 — это N% мира» (v323), кольцо «N%», «Население мира N%»
     await tab(pg, 3)
     await pg.wait_for_selector('#profile .set-head', state='visible')
     await pg.click('#profile .prof-records')
@@ -121,8 +120,9 @@ async def run(p, W, H):
     await until(pg, "(() => { const i = document.querySelector('#profile .dv-top .dv-hd-bar i'); return i && i.getAnimations().every(a => a.playState === 'finished'); })()", timeout=5000)
     s = await pg.evaluate(SCAN)
     scan_ok(P, '«Рекорды»', s, [f'{pct}% мира'])
-    lab = await pg.evaluate("[document.querySelector('#profile .dv-top')?.getAttribute('aria-label'), document.querySelector('#profile .dv-ring')?.getAttribute('aria-label')]")
-    chk(P + f'«Рекорды»: диктор — «… {pct}% мира» в шапке и «{pct}% мира» у кольца', lab[0] and lab[0].endswith(f'{pct}% мира') and lab[1] == f'{pct}% мира', lab)
+    # v325 (Роман: «вырежем войсовер»): подписей для диктора нет — кольцо проверяется по видимому числу
+    ring = await pg.evaluate("document.querySelector('#profile .dv-ring .in .n')?.textContent")
+    chk(P + f'«Рекорды»: в кольце «{pct}%» слитно', ring == f'{pct}%', ring)
     pop = await pg.evaluate("[...document.querySelectorAll('#profile .dv-m')].map(m => m.querySelector('.v')?.textContent).filter(v => /%/.test(v || ''))")
     chk(P + '«Рекорды»: «Население мира» — «N%» слитно', pop and all(re.fullmatch(r'\d+%', v) for v in pop), pop)
     await shot(pg, f'pct-{W}-records.png')

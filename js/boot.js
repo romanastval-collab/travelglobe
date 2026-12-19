@@ -54,12 +54,11 @@ try {
     if (box || window.worldStarted) return;
     if (!document.body) { tm = setTimeout(show, 500); return; }
     box = el('div', 'wd');
-    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-labelledby', 'wd-t');
-    const t = el('div', 'wd-t', 'World не запустился'); t.id = 'wd-t';
+    const t = el('div', 'wd-t', 'World не запустился');
     const s = el('div', 'wd-s', 'Ваши страны и города на месте. Сначала сохраните их файлом, потом сбросьте кэш — данные он не удаляет.');
     const b1 = el('button', 'wd-b wd-save', 'Сохранить данные'), b2 = el('button', 'wd-b wd-reset', 'Сбросить кэш и перезапустить');
     b1.type = b2.type = 'button'; b1.addEventListener('click', save); b2.addEventListener('click', reset);
-    note = el('div', 'wd-n'); note.setAttribute('aria-live', 'polite');
+    note = el('div', 'wd-n');
     box.append(t, s, b1, b2, note);
     document.body.append(box);
   };
