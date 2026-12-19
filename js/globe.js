@@ -722,6 +722,9 @@ export class Globe {
     return t && (!ids || ids.has(t)) ? t : null;
   }
   // страна по координатам — по контурам, без сети (v59: и для импорта фото по геометкам)
+  // v327 (Роман: «Спорные земли — одно правило везде», В10 А): borders-lo/hi «как у ООН», как и 1:10m (geo10) — Крым у Украины,
+  // Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали; Газа (lo), Сеута и Мелилья, Гибралтар — отдельные кольца поверх
+  // (у пересекающихся контуров побеждает меньший). Сверка — tests/ui_disputed.py
   countryAt(lon, lat, ids) {
     const src = this.hi || this.lo;
     if (!src) return null;
@@ -2133,7 +2136,8 @@ export class Globe {
         if (cnt.size) { best = [...cnt].sort((a, b) => b[1] - a[1])[0][0]; break; } }
     }
     else best = this.countryAt(lon, lat);
-    // спорные земли «как у ООН» (Крым) лежат поверх стран отдельной сушей без хозяина — точка на них не «своя»
+    // спорные земли «как у ООН» без хозяина лежат поверх стран отдельной сушей — точка на них не «своя»
+    // (v327: в data/geo это ледник Южное Патагонское поле и острова Спратли; Крым в 1:10m — Украина)
     const fc = fine && this.detail.frameCells(this);
     if (fc) for (const cell of fc.cells) for (const r of [...cell.land, ...cell.isl]) {
       const b = r.bbox; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;
