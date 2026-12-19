@@ -11,10 +11,10 @@ try {
 // только CSS-переменные (CSSOM, CSP не мешает) и класс html.sh-home. Экран другого размера или другой дом — точки нет (её поставит
 // сама заставка). Вид — css/app.css (#splash .hm)
 // v334 (Роман 19.12: «заставку … сделать также, как у Кодекса»): у Orbit дома на первом кадре нет (шар растёт из точки, дом — с 2 с) —
-// точка только у «От дома»: world-intro = 'home' или ?intro= не O (выбор — как INTRO_KIND в js/app.js)
+// точка только у «От дома» (с v343 — только ?intro= не O, для проверок; выбора заставки нет)
 try {
   const q = new URLSearchParams(location.search).get('intro') || sessionStorage.getItem('world-intro-force');
-  const s = (q ? q !== 'O' : localStorage.getItem('world-intro') === 'home') ? JSON.parse(localStorage.getItem('world-splash-home') || 'null') : null;
+  const s = (q ? q !== 'O' : false) ? JSON.parse(localStorage.getItem('world-splash-home') || 'null') : null;
   if (s && s.v === 1 && Number.isFinite(s.x) && Number.isFinite(s.y) && Math.abs(s.w - innerWidth) < 1 && Math.abs(s.h - innerHeight) < 2 && typeof s.img === 'string' && s.img.startsWith('data:image/png;base64,')) {
     const r = document.documentElement.style;
     r.setProperty('--sh-x', s.x + 'px'); r.setProperty('--sh-y', s.y + 'px'); r.setProperty('--sh-img', 'url("' + s.img + '")');

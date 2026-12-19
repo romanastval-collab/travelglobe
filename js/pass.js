@@ -26,7 +26,7 @@ export function setOwnLevel(v) { PASS.lvl = FILL_A[v] ? v : 'h'; try { PASS.lvl 
 export const fillAmount = () => FILL_A[PASS.lvl] || 1;
 // v334 (Роман 19.12: «2 глобуса — синий и чёрный … свой глобус также оставить, чтобы я сравнил»): вид шара — 'w' «World» (наш, как был),
 // 'b' «Синий», 'g' «Чёрный» (по образцу Codex). Шейдер — fields.js fsSrc(true), ореол — globe.js HALO. Ключ world-globe-skin, по умолчанию 'w'
-export const GLOBE_SKINS = [['w', 'World'], ['b', 'Синий'], ['g', 'Чёрный']];
+export const GLOBE_SKINS = [['b', 'Синий'], ['w', 'Тёмный'], ['g', 'Чёрный']];   // v343 (Роман 19.12): «World» → «Тёмный», порядок Синий, Тёмный, Чёрный
 // дымка атмосферы у края в шейдере (uGlow): Синий #1A5790, Чёрный #535863
 export const SKIN_GLOW = { b: [0.102, 0.34, 0.56525], g: [0.3, 0.31, 0.35] };
 PASS.skin = (() => { try { const v = localStorage.getItem('world-globe-skin'); return v === 'b' || v === 'g' ? v : 'w'; } catch { return 'w'; } })();
