@@ -226,14 +226,20 @@ ${SK ? `  float graphite=uOcean, azure=1.-uOcean;   // SK: 0 — «Синий»,
   ${SK ? `if(uHw>.001){ float dp=lm<.5&&km<.5?max(-hm,0.):0.;` : `if(uHw>.001){ float dp=max(-hm,0.);`} float td=1.-.2*sat(dp/200.)-.45*sat((dp-200.)/2300.)-.25*sat((dp-2500.)/2500.)-.1*sat((dp-5000.)/2000.); ${SK ? `t=mix(t,td,uHw*(1.-.92*smoothstep(5.,19.,uK))); }` : `t=mix(t,td,uHw*(1.-.85*smoothstep(9.,24.,uK))); }`}   // v28x (план глобуса п. 4): на k 9 → 24 доля глубин hl6 (≈ 10 км) падает до 15 %, цвет держит чёткое поле f.gw — без размытого ореола у островов
 ${SK ? `  // SK: океан пятью ступенями от глубин к шельфу. Синий #03102B → #06204A → #092F54 → #104563 → #196578, Чёрный #0D1016 → … → #353F4B;
   // ступени шире и плавнее, чем у «World», — без резких колец глубин
-  vec3 wa=mix(vec3(3.,16.,43.),vec3(13.,16.,22.),uOcean)/255.;
-  wa=mix(wa,mix(vec3(6.,32.,74.),vec3(20.,24.,32.),uOcean)/255.,smoothstep(.01,.27,t));
-  wa=mix(wa,mix(vec3(9.,47.,84.),vec3(28.,33.,42.),uOcean)/255.,smoothstep(.21,.56,t));
-  wa=mix(wa,mix(vec3(16.,69.,99.),vec3(39.,46.,55.),uOcean)/255.,smoothstep(.5,.82,t));
-  wa=mix(wa,mix(vec3(25.,101.,120.),vec3(53.,63.,75.),uOcean)/255.,smoothstep(.79,.99,t)*(1.-.25*smoothstep(12.,24.,uK)));
-  float deep=1.-smoothstep(.15,.83,t), shelf=smoothstep(.45,.98,t);` : `  vec3 wa=vec3(.005,.018,.052);
-  wa=mix(wa,vec3(.009,.031,.082),smoothstep(.10,.20,t));
-  wa=mix(wa,vec3(.014,.048,.112),smoothstep(.34,.42,t));
+  // v337 (Роман 19.12, палитры): Синий — мелководье на общем виде (до k 5, к k 12 — как у Codex) синее и не бирюзовое, чтобы заливка
+  // своих не спорила с водой (#104563 → #103E6C, #196578 → #185884); Чёрный «графит и серебро» — вода глубже и чернее (#080A0E … #2E3742)
+  float ovw=1.-smoothstep(5.,12.,uK);
+  vec3 sh1=mix(vec3(16.,69.,99.),vec3(16.,62.,108.),ovw), sh2=mix(vec3(25.,101.,120.),vec3(24.,88.,132.),ovw);
+  vec3 wa=mix(vec3(3.,16.,43.),vec3(8.,10.,14.),uOcean)/255.;
+  wa=mix(wa,mix(vec3(6.,32.,74.),vec3(13.,16.,22.),uOcean)/255.,smoothstep(.01,.27,t));
+  wa=mix(wa,mix(vec3(9.,47.,84.),vec3(19.,23.,30.),uOcean)/255.,smoothstep(.21,.56,t));
+  wa=mix(wa,mix(sh1,vec3(30.,36.,45.),uOcean)/255.,smoothstep(.5,.82,t));
+  wa=mix(wa,mix(sh2,vec3(46.,55.,66.),uOcean)/255.,smoothstep(.79,.99,t)*(1.-.25*smoothstep(12.,24.,uK)));
+  float deep=1.-smoothstep(.15,.83,t), shelf=smoothstep(.45,.98,t);` : `  // v337 (Роман 19.12, палитры): океан World на полтона синее в глубинах (было .005,.018,.052 / .009,.031,.082 / .014,.048,.112) —
+  // у берегов Африки и в открытом океане не «почти чёрный», а тёмно-синий
+  vec3 wa=vec3(.007,.025,.074);
+  wa=mix(wa,vec3(.011,.040,.108),smoothstep(.10,.20,t));
+  wa=mix(wa,vec3(.016,.057,.136),smoothstep(.34,.42,t));
   wa=mix(wa,vec3(.024,.080,.158),smoothstep(.54,.62,t));
   wa=mix(wa,vec3(.040,.175,.262),smoothstep(.765,.83,t));
   { float zS=smoothstep(12.,20.,uK); wa=mix(wa,vec3(.070,.270,.350),smoothstep(mix(.90,.945,zS),.985,t)*.85*(1.-.45*zS)); }`}   // v304 (разбор п. 8): на k 12 → 20 светлая кайма у берегов уже и на 45 % тише — не читается как свечение
@@ -254,8 +260,8 @@ ${SK ? `  // SK: суша тремя тонами по высоте — низи
   // отмывка «мягким коленом» (rock): светлые склоны не выгорают, тени глубже
   float overview=1.-smoothstep(1.1,3.8,uK); float sl=slope*(1.-.24*overview)*.00374+.034*crest;
   float rock=1.48*sl/(1.+4.4*abs(sl)-1.75*sl);
-  vec3 ground=mix(mix(vec3(55.,79.,86.),vec3(80.,82.,90.),uOcean),mix(vec3(83.,95.,97.),vec3(100.,100.,105.),uOcean),smoothstep(0.,.54,high))/255.;
-  ground=mix(ground,mix(vec3(131.,125.,113.),vec3(139.,133.,127.),uOcean)/255.,smoothstep(.42,1.,high));
+  vec3 ground=mix(mix(vec3(55.,79.,86.),vec3(96.,94.,94.),uOcean),mix(vec3(83.,95.,97.),vec3(116.,113.,110.),uOcean),smoothstep(0.,.54,high))/255.;   // v337: Чёрный — суша светлее и теплее (#605E5E → #74716E → #968E84)
+  ground=mix(ground,mix(vec3(131.,125.,113.),vec3(150.,142.,132.),uOcean)/255.,smoothstep(.42,1.,high));
   float foothill=smoothstep(.14,.86,high);
   ground+=azure*mix(vec3(.021,.004,-.042),vec3(.015,.006,-.012),foothill);
   ground+=graphite*(mix(vec3(-.028,-.014,.002),vec3(.018,.012,-.003),foothill)+(smoothstep(.16,.88,sun)-.5)*vec3(.023,.014,.003));   // Чёрный: тёплые освещённые склоны
@@ -312,7 +318,7 @@ ${SK ? `  vec3 col=lm>=1.?ground:mix(water,ground,lm);` : `  vec3 col=mix(water,
   float lC=mix(sat(f.ln*(1.-in4)*2.4*mix(kb,1.,om)),coast,mag)*uCo;
   float lBd=mix(sat(f.ln*in4*2.4*mix(kb,1.,om)),bord*.8*in4,mag)*uBk*uBx*(1.-uOS*om*sat(1.-edgeOwn*2.));   // v286: внутри своих — шов вектором, светлой растровой линии нет   // uBx: с k 5,5 → 8 границы рисует вектор (geo10), растр уходит
 ${SK ? `  lC*=1.-.28*smoothstep(8.,32.,uK)*(1.-om); float lB=max(lC,lBd);   // SK: берег вблизи тише
-  vec3 lc=mix(mix(vec3(155.,187.,203.),vec3(184.,190.,201.),uOcean)/255.,vec3(.93,.91,1.),om);   // берег: Синий #9BBBCB, Чёрный #B8BEC9` : `  float lB=max(lC,lBd);
+  vec3 lc=mix(mix(vec3(155.,187.,203.),vec3(214.,219.,228.),uOcean)/255.,vec3(.93,.91,1.),om); lB*=1.+.45*graphite*(1.-om);   // берег: Синий #9BBBCB, Чёрный — серебро #D6DBE4 и на 45 % заметнее (v337)` : `  float lB=max(lC,lBd);
   vec3 lc=mix(vec3(.62,.66,.78),vec3(.93,.91,1.),om);`}   // pO (V51): берег своей страны — почти белая тонкая линия
   col=mix(col,lc,sat(lB*mix(.55,.82,om)*(.7+.3*sun)*mix(kb,1.,om)));
   // v269 (Роман, просмотр п. 10: «смотри на границу между своими странами»): граница двух своих стран — заметно светлее (.85, было .45);
