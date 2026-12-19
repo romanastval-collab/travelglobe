@@ -1,10 +1,12 @@
 // Ночной глобус: ортографическая проекция на canvas с отсечением по горизонту.
 import { T as THEME, BRAND, rgba } from './theme.js';
-import { mix, fillAmount } from './pass.js';
+import { mix, fillAmount, PASS } from './pass.js';
 import { relief, OLD as OLDR } from './relief.js';
 import { fields } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
 import { textW } from './geo10.js';   // v238: кэш ширин подписей
 const D2R = Math.PI / 180;
+// v334: цвет ореола шара по виду глобуса (pass.js PASS.skin); «World» — #7A6BFF (v308)
+const HALO = { b: '#308EDF', g: '#95A3B5' };
 // v28x (Роман 18.12: «Слои — Глобус или Карта»; «нарисовать плоскую карту, все особенности взять у нашего глобуса — ни в коем случае
 // не выпрямлять наш глобус — просто нарисовать… карта должна быть всегда в рамках экрана»): плоская карта мира — отдельный вид
 // (globe.mapMode), а не разворот шара. Проекция — цилиндрическая Паттерсона (Т. Паттерсон, 2014; семейство Natural Earth):
@@ -982,7 +984,7 @@ export class Globe {
     // (90°) — 0,55, 135° — 0,41, ночь — 0,35; ширина свечения 30 → 28 → 26 pt. Цвет тот же (#7A6BFF). Плюс тонкая светлая кромка
     // лимба (линия 1,2 pt, #7A6BFF + 40 % белого) — по тому же закону (конусный градиент; нет его на iOS < 16,1 — кромки нет)
     // v301 (Роман 18.12: «ореол — тоже в цвет палитры конечно же»): цвет ореола — от акцента; для Фиолета прежний #7A6BFF
-    const HC = '#7A6BFF';   // v308 (Роман 18.12: «плохо в цвет акцента ореол красить — верни как было, и он по умолчанию для всех»): отмена v301
+    const HC = HALO[PASS.skin] || '#7A6BFF';   // v334: «Синий» #308EDF, «Чёрный» #95A3B5 (как у Codex); «World» — прежний. v308 (Роман 18.12: «плохо в цвет акцента ореол красить — верни как было, и он по умолчанию для всех»): отмена v301
     const lx = -0.69 / 0.9967, ly = -0.72 / 0.9967, s0 = 7, e0 = 2, RO = R + 28;
     const g = ctx.createRadialGradient(cx + lx * s0, cy + ly * s0, Math.max(0, R - s0), cx + lx * e0, cy + ly * e0, RO);
     for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba(HC, al));   // v304 (разбор Команды дизайна п. 5): свечение ×1,0 вместо ×1,2 — без «неона»
@@ -1125,7 +1127,7 @@ export class Globe {
       if (bgA < 1) { if (!useF) ctx.save(); ctx.globalAlpha = bgA; }
       // pH: фон (небо, звёзды, ореол в 3 слоя) не зависит от поворота — рисуется один раз в offscreen и кладётся одним drawImage;
       // пересобирается при смене центра, радиуса, размера или темы (во время щипка — каждый кадр, как раньше)
-      const ckey = [cx, cy, R, this.w, this.h, dpr, G.scheme.halo, G.scheme.pass, this.textured, this.flat, TH.night.atm, this.stars && this.stars.length].join('|');
+      const ckey = [cx, cy, R, this.w, this.h, dpr, G.scheme.halo, G.scheme.pass, this.textured, this.flat, TH.night.atm, this.stars && this.stars.length, PASS.skin].join('|');
       const cacheOk = LIT && this.nightK == null && this.starK == null && this.haloK == null;   // v286: + haloK заставки
       if (cacheOk) {
         const bc = this._bgc || (this._bgc = { cv: document.createElement('canvas'), key: '' });

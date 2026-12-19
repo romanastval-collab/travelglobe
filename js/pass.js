@@ -24,6 +24,13 @@ const FILL_A = { s: 0.45, m: 0.7, h: 1 };
 PASS.lvl = (() => { try { const v = localStorage.getItem('world-own-fill-level'); return FILL_A[v] ? v : 'h'; } catch { return 'h'; } })();
 export function setOwnLevel(v) { PASS.lvl = FILL_A[v] ? v : 'h'; try { PASS.lvl === 'h' ? localStorage.removeItem('world-own-fill-level') : localStorage.setItem('world-own-fill-level', PASS.lvl); } catch { } }
 export const fillAmount = () => FILL_A[PASS.lvl] || 1;
+// v334 (Роман 19.12: «2 глобуса — синий и чёрный … свой глобус также оставить, чтобы я сравнил»): вид шара — 'w' «World» (наш, как был),
+// 'b' «Синий», 'g' «Чёрный» (по образцу Codex). Шейдер — fields.js fsSrc(true), ореол — globe.js HALO. Ключ world-globe-skin, по умолчанию 'w'
+export const GLOBE_SKINS = [['w', 'World'], ['b', 'Синий'], ['g', 'Чёрный']];
+// дымка атмосферы у края в шейдере (uGlow): Синий #1A5790, Чёрный #535863
+export const SKIN_GLOW = { b: [0.102, 0.34, 0.56525], g: [0.326, 0.347, 0.388] };
+PASS.skin = (() => { try { const v = localStorage.getItem('world-globe-skin'); return v === 'b' || v === 'g' ? v : 'w'; } catch { return 'w'; } })();
+export function setGlobeSkin(v) { PASS.skin = v === 'b' || v === 'g' ? v : 'w'; try { PASS.skin === 'w' ? localStorage.removeItem('world-globe-skin') : localStorage.setItem('world-globe-skin', PASS.skin); } catch { } }
 // v29x: цвета заливки своих для шейдера — от акцента. Фиолет — ровно прежние константы шейдера (вид «Сильная» не меняется);
 // другие цвета — те же ступени от своего base: глубже вблизи (×0,74), озеро внутри своей (×0,4), светлая кромка (к белому 60 %), тень фаски (×0,42)
 const lin = (h) => hx(h).map(v => v / 255);
