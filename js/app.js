@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '325';   // v325 (Роман 19.12: «давай вообще отключим и вырежем войсовер он нам не нужен вообще»): без aria-*, role, живых областей и скрытых текстов для диктора; вид прежний
+const VERSION = '326';   // v326 (Роман 19.12: «Отметки городов пропадают при вращении (Сеул)»): на общем виде шара точки стран не уходят в стопку флагов, у горизонта невидимая точка не прячет соседей (globe.js drawPins)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
