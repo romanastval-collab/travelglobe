@@ -7,6 +7,8 @@
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_percent.py  — или весь набор: sh tests/run.sh
 import asyncio, json, os, re, sys
 sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ref_trips as ref   # v320: «мир» — 197 стран (ref.WORLD), независимо от каталога приложения
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -93,9 +95,10 @@ async def run(p, W, H):
     ver = await pg.evaluate("(document.querySelector('#profile .set-foot .v')?.textContent || '').replace(/\\u00A0/g, ' ').trim()")
     chk(P + f'версия на экране — {VERSION} (js/app.js)', ver == f'World, версия {VERSION}', ver)
     await tab(pg, 0)
-    pct = await pg.evaluate('window._dbg.store.worldPercent')
-    n_vis = len(VIS); exp = max(1, round(n_vis / 250 * 100))
-    chk(P + f'% мира = {exp} (store.worldPercent)', pct == exp, pct)
+    # v320 (Роман: «везде считать из 197»): % мира — store.world(), эталон — tests/ref_trips.py (WORLD, 197 стран)
+    pct = await pg.evaluate('window._dbg.store.world().pct')
+    n_vis = len([c for c in VIS if c['iso2'] in ref.WORLD]); exp = ref.world_pct(n_vis)
+    chk(P + f'% мира = {exp} ({n_vis} из 197; store.world)', pct == exp, pct)
 
     # ——— «Страны»: шапка «N стран · N городов · N% мира · N континентов»
     await until(pg, f"/{pct}%/.test(document.querySelector('#stats')?.textContent || '')", timeout=10000)
@@ -110,7 +113,7 @@ async def run(p, W, H):
     scan_ok(P, '«Планы»', await pg.evaluate(SCAN))
     await shot(pg, f'pct-{W}-plans.png')
 
-    # ——— Настройки → «Рекорды»: «из 250 — это N% мира», кольцо «N%», «Население мира N%», подпись шапки для диктора
+    # ——— Настройки → «Рекорды»: «из 197 — это N% мира» (v320), кольцо «N%», «Население мира N%», подпись шапки для диктора
     await tab(pg, 3)
     await pg.wait_for_selector('#profile .set-head', state='visible')
     await pg.click('#profile .prof-records')
