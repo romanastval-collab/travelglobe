@@ -28,7 +28,7 @@ export const fillAmount = () => FILL_A[PASS.lvl] || 1;
 // 'b' «Синий», 'g' «Чёрный» (по образцу Codex). Шейдер — fields.js fsSrc(true), ореол — globe.js HALO. Ключ world-globe-skin, по умолчанию 'w'
 export const GLOBE_SKINS = [['b', 'Синий'], ['w', 'Тёмный'], ['g', 'Чёрный']];   // v343 (Роман 19.12): «World» → «Тёмный», порядок Синий, Тёмный, Чёрный
 // дымка атмосферы у края в шейдере (uGlow): Синий #1A5790, Чёрный #535863
-export const SKIN_GLOW = { b: [0.102, 0.34, 0.56525], g: [0.3, 0.31, 0.35] };
+export const SKIN_GLOW = { w: [0.055, 0.15, 0.33], b: [0.102, 0.34, 0.56525], g: [0.3, 0.31, 0.35] };
 PASS.skin = (() => { try { const v = localStorage.getItem('world-globe-skin'); return v === 'b' || v === 'g' ? v : 'w'; } catch { return 'w'; } })();
 export function setGlobeSkin(v) { PASS.skin = v === 'b' || v === 'g' ? v : 'w'; try { PASS.skin === 'w' ? localStorage.removeItem('world-globe-skin') : localStorage.setItem('world-globe-skin', PASS.skin); } catch { } }
 // v29x: цвета заливки своих для шейдера — от акцента. Фиолет — ровно прежние константы шейдера (вид «Сильная» не меняется);
