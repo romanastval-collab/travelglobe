@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '321';   // v321 (Роман: «Контраст «% мира» над белыми льдами… поднять до 4,5:1 лёгкой тенью»): одна тень на всю шапку «Стран» (css #stats)
+const VERSION = '322';   // v322 (Роман: «3 А»): строка «Домой» внизу «Пары вопросов» вместо отдельной плашки после неё (maybeInstallHint, openFirstRun)
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -305,7 +305,7 @@ async function boot() {
   addEventListener('world-error', (e) => { toast(e.detail, 7000, 'error'); toast.holdTill = Date.now() + 1500; });
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой (v318: после подписки на ошибку записи)
 
-  window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet };
+  window._dbg = { globe, store, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём)
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
   try { const v = localStorage.getItem('world-view'); if (v !== 'map' && v !== 'globe') localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет; v28x: ключ снова — вид «Глобус» / «Карта» (старые значения v88 стираются)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
@@ -7120,17 +7120,23 @@ function maybeFirstRun() {
 // подсказываем, как установить, и зачем: Safari стирает данные сайта, который долго не открывали (до 7 дней), а у иконки
 // на экране «Домой» этого правила нет. Подсказка одноразовая: отметка ставится при показе.
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// v322 (Роман: «3 А»): одно окно вместо двух — в браузере «Пара вопросов» сама показывает короткую строку «Домой» (installLine)
+// и ставит ту же отметку 'world-install-hint', что и плашка; плашка после окна тогда не нужна. Текст — одно определение на оба места.
+const INSTALL_KEY = 'world-install-hint';
+const installDue = () => { if (isStandalone() || !store.all.length) return false; try { return !localStorage.getItem(INSTALL_KEY); } catch { return false; } };
+const installSeen = () => { try { localStorage.setItem(INSTALL_KEY, String(Date.now())); } catch { } };
+const installHow = () => IOS ? h('span', null, 'Нажмите ', h('span', { class: 'ic', html: lineSvg('share', 15) }), '\u00A0«Поделиться» → «На\u00A0экран „Домой“».')
+  : h('span', null, 'Меню браузера → «Установить» или «На\u00A0главный экран».');
+const installWhy = () => ty(`Иначе ${IOS ? 'Safari' : 'браузер'} может стереть ваши отметки, если долго не открывать сайт.`);
 function maybeInstallHint() {
-  if (isStandalone() || !store.all.length) return;
-  try { if (localStorage.getItem('world-install-hint')) return; } catch { return; }
+  if (!installDue()) return;
   clearTimeout(maybeInstallHint.tm);
   maybeInstallHint.tm = setTimeout(() => {
+    if (!installDue()) return;   // v322: строку уже показала «Пара вопросов»
     if ($('#modals .modal') || aim) { maybeInstallHint(); return; }   // окно открыто — подождём, пока закроют
-    try { localStorage.setItem('world-install-hint', String(Date.now())); } catch { }
-    const how = IOS ? h('span', null, 'Нажмите ', h('span', { class: 'ic', html: lineSvg('share', 15) }), '\u00A0«Поделиться» → «На\u00A0экран „Домой“».')
-      : h('span', null, 'Меню браузера → «Установить» или «На\u00A0главный экран».');
-    toast(h('div', null, h('b', null, 'Добавьте World на\u00A0экран «Домой»'), h('div', { class: 's' }, how, ' ',
-      ty(`Иначе ${IOS ? 'Safari' : 'браузер'} может стереть ваши отметки, если долго не открывать сайт.`)), h('div', { class: 'x' }, 'Понятно')), 12000, 'install');
+    installSeen();
+    toast(h('div', null, h('b', null, 'Добавьте World на\u00A0экран «Домой»'), h('div', { class: 's' }, installHow(), ' ',
+      installWhy()), h('div', { class: 'x' }, 'Понятно')), 12000, 'install');
     $('#toast').onclick = () => { clearTimeout(toast.tm); $('#toast').classList.remove('show'); };
   }, 2600);
 }
@@ -7188,6 +7194,9 @@ function openFirstRun() {
   // v58: окно показываем один раз — отметка ставится при показе, а не только при закрытии
   // (раньше оно возвращалось после следующего добавления, если не успело закрыться «правильно»)
   store.data.introAsked = true; store.save();
+  // v322 (Роман: «3 А»): в браузере — тихая строка «Домой» внизу окна; показана — отметка та же, что у плашки (плашки после окна не будет)
+  const installLine = installDue() ? h('div', { class: 'note fr-install' }, installHow(), ' ', installWhy()) : null;
+  if (installLine) installSeen();
   const finish = () => {
     if (saved) return; saved = true; clearTimeout(tm); ac?.abort();
     if (home && home !== home0) store.setHome(home);   // v100: дом — запись «сейчас» в истории домов (data.home — её копия)
@@ -7204,7 +7213,7 @@ function openFirstRun() {
       box, results, chosen,
       sec('Как подписывать?'),
       h('div', { class: 'note', style: 'padding-top:0' }, 'Так будут подписаны страны: «Был» или\u00A0«Была». Можно поменять в\u00A0Настройках.'),
-      gseg] });
+      gseg, installLine] });
   m.root.classList.add('first-run');
   // «Готово» неактивна, пока пол не выбран
   const done = m.root.querySelector('.mh .x.r');

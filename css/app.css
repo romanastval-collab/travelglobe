@@ -610,6 +610,9 @@ html.reload #splash .hm { display: none; }
 .first-run .fr-results .list { margin-top: 8px; }
 .first-run .row.on { background: var(--night-4); }
 .first-run .seg.gender button { font-size: 14px; }
+/* v322 (Роман: «3 А»): тихая строка «Домой» внизу окна (только во вкладке браузера) — вместо отдельной плашки после окна */
+.first-run .note.fr-install { margin-top: 12px; padding: 10px 4px 0; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.4; }
+.first-run .fr-install .ic { display: inline-flex; vertical-align: -2px; color: var(--ink-2); }
 
 /* ——— «+»: в стиле кнопок карты (#mapctl) — скруглённый квадрат 44px, тот же фон, рамка, тень, светлая иконка; и у нового пользователя тоже */
 #btn-add { width: 44px; height: 44px; border-radius: 14px; background: var(--btn-glass); color: var(--ink);
