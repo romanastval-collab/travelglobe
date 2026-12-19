@@ -1888,6 +1888,24 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .dch.add::after { inset: -5px; }
 .home-badge, .city-country { position: relative; }
 .city-country::after { inset: -7px -4px; }
+/* v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after
+   до 44 pt там, где замер (390, 393, 375, 440) показал меньше. Соседи ближе — зона до середины промежутка, без наложения:
+   «Япония» над названием города — −16 сверху (у «‹ Япония» вверху зона остаётся 45) и 0 снизу, поверх (z-index) нависающего
+   сверху на 2–3 px текста названия: раньше −7 снизу заходило в само название и съедало его зону до 31–36;
+   название города (переименовать) — ещё −7 снизу, до зоны дат «.dch» (у неё −5);
+   «‹ Страны» в карточке страны (36) — по 4 сверху и снизу (до ручки шторки 10 px промежутка, ниже — заголовок страны, не кнопка;
+   z-index — поверх верхних 2–3 px его текста, которые иначе ловили касание);
+   имя в Настройках — его низ закрывала подпись .sub (margin −8 px), зона поднята над ней z-index (см. ниже, почему не шире). */
+.py-head .city-country::after { inset: -16px -4px 0; z-index: 1; }
+.py-rename { position: relative; }
+.py-rename::after { content: ''; position: absolute; inset: 0 0 -7px; }
+.sheet-cc .sc-back { position: relative; }
+.sheet-cc .sc-back::after { content: ''; position: absolute; inset: -4px 0; z-index: 4; }   /* выше .pc-head (z-index 3) */
+.set-head .nm, .set-head .sub { position: relative; }   /* .sub тоже — чтобы, как раньше, рисовалась поверх фона нажатого имени */
+.set-head .nm::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+/* Наружу зона не выходит: у имени overflow: hidden обрезает ::after по рамке кнопки, а без overflow на @1x и @3x меняется сглаживание
+   карандаша (и текста «Указать имя») на 1–4 уровня — вид уже не попиксельно тот же. Поэтому зона = вся видимая рамка: 43,6 у имени
+   (было 39,8 — низ закрывала .sub), 40 у «Указать имя» (было 40). */
 .dch:active { transform: scale(.95); }
 .dch.add { width: 34px; padding: 0; justify-content: center; color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
 .py-head .dch.ask { height: 38px; margin: 0; padding: 0 14px 0 12px; border-radius: 19px; background: var(--accent-soft); color: var(--accent-ink); font-size: 15px; box-shadow: none; }
