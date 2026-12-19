@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '318';   // v318 (Роман: «Нет места — откатывать изменение»): не записалось — изменение отменяется и на экране (Store.commit)
+const VERSION = '319';   // v319 (Роман: «Проценты везде одинаково: «29%»»): число и % слитно во всех текстах
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -8037,7 +8037,7 @@ function myRecords() {
   const cover = [];
   const allPop = store.catalog.reduce((s, k) => s + (+popul[k.iso2] || 0), 0);
   const myPop = cs.reduce((s, c) => s + (+popul[c.iso2] || 0), 0);
-  if (allPop && myPop) cover.push({ k: 'pop', n: Math.max(1, Math.round(myPop / allPop * 100)), t: 'Доля человечества', s: 'столько людей живёт в\u00A0ваших странах', v: `${Math.max(1, Math.round(myPop / allPop * 100))}\u00A0%` });
+  if (allPop && myPop) cover.push({ k: 'pop', n: Math.max(1, Math.round(myPop / allPop * 100)), t: 'Доля человечества', s: 'столько людей живёт в\u00A0ваших странах', v: `${Math.max(1, Math.round(myPop / allPop * 100))}%` });   // v319: % слитно
   // точки: города; у страны без городов — её столица (data/capitals.json)
   const pts = [];
   for (const c of cs) { const xs = cities(c); if (xs.length) pts.push(...xs); else { const cp = capitalPoint(c); if (cp) pts.push(cp); } }
@@ -8388,7 +8388,7 @@ function recordsDv() {
   const cap = (t, aside) => h('div', { class: 'dv-sub' }, h('span', null, t), aside ? h('span', { class: 'dv-dim' }, aside) : null);
   // 1. Мир: доля мира + охват + части света — одна карточка про карту
   const meters = [];
-  const pop = m.get('pop'); if (pop) meters.push(dvMeter(['Население мира', 'Население'], pop.n, 100, `${pop.n}${NB}%`));
+  const pop = m.get('pop'); if (pop) meters.push(dvMeter(['Население мира', 'Население'], pop.n, 100, `${pop.n}%`));   // v319 (Роман: «Проценты везде одинаково: «29%»»): число и % слитно, без пробела
   const cp = m.get('caps'); if (cp) meters.push(dvMeter('Столицы', cp.n, cp.of, `${cp.n} из${NB}${cp.of}`));
   const tz = m.get('tz'); if (tz) meters.push(dvMeter(['Часовые пояса', 'Пояса'], tz.n, 24, `≈${NB}${tz.n} из${NB}24`));
   const hm = m.get('hemi'); if (hm) meters.push(dvMeter('Полушария', hm.n, 4, `${hm.n} из${NB}4`));
@@ -8407,9 +8407,9 @@ function recordsDv() {
     const big = h('span', { class: 'n', 'data-n': d.n }, String(d.n));
     const fill = h('i'); fill.style.width = `${Math.max(1.5, Math.min(100, d.pct)).toFixed(1)}%`;
     // v232 (S-005): у шапки свой класс dv-top — .dv-hd занят заголовками карточек (display:flex сжимал полосу доли мира до 0)
-    out.push(h('section', { class: 'dv-sum dv-top', 'aria-label': `Итоги: ${d.n} ${plural(d.n, 'страна', 'страны', 'стран')} из ${d.cat}, ${d.pct} % мира` },
+    out.push(h('section', { class: 'dv-sum dv-top', 'aria-label': `Итоги: ${d.n} ${plural(d.n, 'страна', 'страны', 'стран')} из ${d.cat}, ${d.pct}% мира` },
       h('div', { class: 'dv-hd-big' }, big, h('span', { class: 'u' }, plural(d.n, 'страна', 'страны', 'стран'))),
-      h('div', { class: 'dv-hd-sub' }, `из${NB}${d.cat} — это `, h('b', null, `${d.pct}${NB}% мира`)),
+      h('div', { class: 'dv-hd-sub' }, `из${NB}${d.cat} — это `, h('b', null, `${d.pct}% мира`)),
       h('div', { class: 'dv-hd-bar', 'aria-hidden': 'true' }, fill),
       h('div', { class: 'dv-hd-row' },
         sc(String(store.cityCount), plural(store.cityCount, 'город', 'города', 'городов')),
@@ -8421,7 +8421,7 @@ function recordsDv() {
       requestAnimationFrame(step); }
   }
   out.push(dvCard('dv-cover dv-world', 'Мир', null,
-    h('div', { class: 'dv-cov' }, h('div', { class: 'dv-rw' }, dvRing(d.pct, 112, `${d.pct}${NB}%`, 'мира'), h('div', { class: 'dv-cap' }, `${d.n} из${NB}${d.cat} стран`)),
+    h('div', { class: 'dv-cov' }, h('div', { class: 'dv-rw' }, dvRing(d.pct, 112, `${d.pct}%`, 'мира'), h('div', { class: 'dv-cap' }, `${d.n} из${NB}${d.cat} стран`)),
       meters.length ? h('div', { class: 'dv-ms', role: 'list' }, meters) : null),
     C ? [cap('Части света', `${C.vis.length} из${NB}${C.vis.length + C.rest.length}`),
       h('div', { class: 'dv-ms', role: 'list' }, C.vis.map((r, i) => dvMeter(CONTINENTS[r.k], r.n, r.of, `${r.n} из${NB}${r.of}`, i === 0)))] : null));
