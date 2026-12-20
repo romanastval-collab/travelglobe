@@ -863,7 +863,7 @@ const lkHead = (title, sub, right) => h('div', { class: 'lk-hd' },
   h('span', { class: 'tx' }, h('span', { class: 't' }, title), h('span', { class: 's' }, sub)), right || null);
 // значок формы — тем же цветом, что пины на глобусе
 // рамка рисунка формы с кантом (центр по y, высота) в единицах viewBox 24
-const SHAPE_BOX = { drop: [13.1, 18.1], pin: [12.85, 19.5], flag: [12, 14.8], circle: [12, 12.8] };
+const SHAPE_BOX = { drop: [13.1, 18.1], pin: [14.2, 16.6], flag: [12, 14.8], circle: [12, 12.8] };
 function shapeIcon(k) {
   const f = look.pin === 'light' ? pinStd() : SWATCH[look.pin].base, e = isLight() ? '#22304D' : '#05070C', ring = look.pin === 'light' ? '' : ` stroke="#FFFFFF" stroke-width="1.4"`;
   const body = {
@@ -871,9 +871,10 @@ function shapeIcon(k) {
     // v354 (Роман 20.12: «круг с точкой. Точка пожирнее»): кольцо цветом пинов и жирная ночная точка ≈ 45 % радиуса, как на глобусе
     circle: `<circle cx="12" cy="12" r="6.4" fill="${e}"/><circle cx="12" cy="12" r="5.2" fill="${f}"${ring}/><circle cx="12" cy="12" r="2.4" fill="${e}"/>`,
     flag: `<defs><clipPath id="lk-fc"><circle cx="12" cy="12" r="6.2"/></clipPath></defs><circle cx="12" cy="12" r="7.4" fill="${e}"/><circle cx="12" cy="12" r="6.6" fill="#FFFFFF"/><g clip-path="url(#lk-fc)"><rect x="5" y="5" width="4.6" height="14" fill="#2E9E57"/><rect x="9.6" y="5" width="4.8" height="14" fill="#F4F6FA"/><rect x="14.4" y="5" width="4.8" height="14" fill="#D9453F"/></g>`,   // v354: «Круг со страной» — флаг целиком, без ядра (Роман: «не в круге со страной»)
-    // v354 (Роман 20.12: «Третье — булавка»; «капля с флагом вообще не нужна»): головка-шарик цветом акцента (цветной пин — его цвет)
-    // в тёмном канте и белом кольце, блик, светлая игла в тёмном канте — как pushPin на глобусе
-    pin: `<path d="M12 21.4V12" stroke="${e}" stroke-width="2.4" stroke-linecap="round"/><path d="M12 21.4V12" stroke="#DCE2EC" stroke-width="1" stroke-linecap="round"/><circle cx="12" cy="9" r="5.9" fill="${e}"/><circle cx="12" cy="9" r="5.2" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.4" fill="${look.pin === 'light' ? TH.accent.base : f}"/><circle cx="10.4" cy="7.4" r="1.3" fill="#FFFFFF" fill-opacity=".7"/>`,
+    // v354 (Роман 20.12: «Третье — булавка»; «капля с флагом вообще не нужна»): головка-шарик цветом акцента (цветной пин — его цвет),
+    // светлая игла в тёмном канте — как pushPin на глобусе. v355 (Роман 20.12: «Булавка вариант C. Только мне не нужен белый блик
+    // внутри удали его»): маленький однотонный шар в тонком тёмном канте — без белого кольца и без блика; пропорции как на глобусе (5 : 16)
+    pin: `<path d="M12 21.4V10.2" stroke="${e}" stroke-width="2.1" stroke-linecap="round"/><path d="M12 21.4V10.2" stroke="#DCE2EC" stroke-width=".9" stroke-linecap="round"/><circle cx="12" cy="10.2" r="4.3" fill="${e}"/><circle cx="12" cy="10.2" r="3.5" fill="${look.pin === 'light' ? TH.accent.base : f}"/>`,
   }[k];
   // v179 (Роман: значки форм разного размера): рисунок каждой формы (с кантом) вписан в одну рамку и стоит по центру плитки;
   // круг на глаз крупнее капли той же высоты, поэтому круги — 17 из 24, капли — 20 из 24 (один визуальный размер)
