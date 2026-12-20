@@ -7,11 +7,16 @@
 #     сверху — до строки заголовка, снизу — до последнего ряда (плитки, кружки цветов без кольца выбора, тумблер, подпись),
 #     слева и справа — до крайних плиток / кружков / текста / тумблера; и одно значение во всех карточках (±1 px);
 #  4) промежутки между карточками одинаковы (±1 px);
-#  5) ошибок страницы нет.
+#  5) ошибок страницы нет;
+#  6) W-194 (Роман 20.12: «не должно ничего выступать за рамки плиток внутри блока»): по ПИКСЕЛЯМ снимка каждой карточки (а не по CSS)
+#     крайние непохожие на фон карточки пиксели слева, справа и снизу — не ближе к краю карточки, чем отступ плиток (12 px, −1 на
+#     сглаживание); в двух проходах — выбран ПЕРВЫЙ кружок в каждом ряду цветов и выбран ПОСЛЕДНИЙ (кольцо выбора у края);
+#     в рядах кружков крайние пиксели (кружок и кольцо выбора) ровно на линии плиток (±1 px).
 # Снимки (если задана SHOTS=<папка>): look-<ширина>x<высота>.png.
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_look_sheet.py  — или весь набор: sh tests/run.sh
-import asyncio, json, os, re, sys
+import asyncio, io, json, os, re, sys
 sys.dont_write_bytecode = True
+from PIL import Image
 from playwright.async_api import async_playwright
 from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
@@ -54,6 +59,63 @@ ORDER = """(() => { const b = document.querySelector('.modal.look .lk-acc'); if 
   return { seg: seg && seg.getBoundingClientRect().top, segB: seg && seg.getBoundingClientRect().bottom, dot: dot && dot.getBoundingClientRect().top,
     segs: [...b.querySelectorAll('.lk-seg button')].map(e => e.textContent) }; })()"""
 
+# W-194: карточки и ряды кружков (y-диапазоны рядов — относительно карточки)
+CARDS = """(() => [...document.querySelectorAll('.modal.look .lk-body > .lk-blk')].map((b, i) => {
+  const t = b.querySelector('.lk-hd .t'), c = b.getBoundingClientRect();
+  const tops = [...b.querySelectorAll('.sw-dot')].map(d => Math.round(d.getBoundingClientRect().top - c.top)), n = {};
+  for (const y of tops) n[y] = (n[y] || 0) + 1;
+  const most = Math.max(0, ...Object.values(n));
+  // [верх ряда, полный ли ряд]: у неполного ряда справа пусто — проверяется только левый край
+  const rows = Object.keys(n).map(y => [+y, n[y] === most]);
+  const d = b.querySelector('.sw-dot');
+  return { i, name: t ? t.textContent : b.className, rows, d: d ? d.getBoundingClientRect().height : 0 };
+}))()"""
+# выбрать первый или последний кружок в каждом ряду цветов (клик — как палец)
+PICK = """(which) => { for (const L of document.querySelectorAll('.modal.look .lk-blk .sw-line')) {
+  const s = L.querySelectorAll('.sw'); (which === 'first' ? s[0] : s[s.length - 1]).click(); } }"""
+
+async def shot(pg, el):
+    # снимок карточки целиком: на 320×568 шторка «Оформления» ниже карточки «Пины» (282 < 290 px) — две части, прокрутка к верху
+    # карточки и к низу, склеены по месту в карточке
+    parts = []
+    for blk in ('start', 'end'):
+        await el.evaluate(f"e => e.scrollIntoView({{ block: '{blk}' }})"); await asyncio.sleep(0.25)
+        bb = await el.bounding_box()
+        s = await pg.evaluate("(() => { const r = document.querySelector('.modal.look .lk-body').getBoundingClientRect(); return [r.top, r.bottom]; })()")
+        y0, y1 = max(bb['y'], s[0]), min(bb['y'] + bb['height'], s[1])
+        png = await pg.screenshot(clip={'x': bb['x'], 'y': y0, 'width': bb['width'], 'height': y1 - y0})
+        parts.append((Image.open(io.BytesIO(png)).convert('RGB'), round(y0 - bb['y'])))
+        H = round(bb['height']); W = parts[-1][0].size[0]
+    im = Image.new('RGB', (W, H))
+    for p, off in parts: im.paste(p, (0, off))
+    return im
+
+def ink(im, rows, d):
+    # крайние пиксели, отличные от фона карточки (фон — середина верхней кромки, 3 px вниз); края карточки (2 px кант) не в счёт
+    W, H = im.size; px = im.load(); bg = px[W // 2, 3]
+    far = lambda p: sum(abs(a - b) for a, b in zip(p, bg)) > 30
+    xs = [x for y in range(16, H - 16) for x in range(2, W - 2) if far(px[x, y])]
+    ys = [y for x in range(16, W - 16) for y in range(2, H - 2) if far(px[x, y])]
+    out = {'l': min(xs), 'r': W - 1 - max(xs), 'b': H - 1 - max(ys)} if xs else None
+    rl = []
+    for y0, full in rows:   # ряд кружков: только его полоса (от верха кружка до низа)
+        rx = [x for y in range(max(0, y0), min(H, y0 + int(d))) for x in range(2, W - 2) if far(px[x, y])]
+        if rx: rl.append((min(rx), W - 1 - max(rx) if full else None))
+    return out, rl
+
+async def edges(pg, w, h, which):
+    await pg.evaluate(PICK, which); await asyncio.sleep(0.6)
+    bad, lines = [], []
+    for c in await pg.evaluate(CARDS):
+        el = pg.locator('.modal.look .lk-body > .lk-blk').nth(c['i'])
+        o, rl = ink(await shot(pg, el), c['rows'], c['d'])
+        lines.append(f"{c['name']} {o['l']}/{o['r']}/{o['b']}" + (' ряды ' + ','.join(f'{a}/{"–" if b is None else b}' for a, b in rl) if rl else ''))
+        if min(o['l'], o['r'], o['b']) < 11: bad.append((c['name'], o))
+        for a, b in rl:
+            if not (11 <= a <= 13 and (b is None or 11 <= b <= 13)): bad.append((c['name'], 'ряд кружков', a, b))
+    print(f'  {w}×{h} [{which}]: ' + '; '.join(lines), flush=True)
+    return bad
+
 async def run(p):
     b = await launch(p, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     try:
@@ -86,6 +148,10 @@ async def run(p):
             chk(f'{w}×{h}: промежутки между карточками равны (±1 px)', gaps and max(gaps) - min(gaps) <= 1, gaps)
             if OUT:
                 await pg.screenshot(path=os.path.join(OUT, f'look-{w}x{h}.png'))
+            for which in ('first', 'last'):
+                bad = await edges(pg, w, h, which)
+                chk(f'{w}×{h}: выбран {"первый" if which == "first" else "последний"} кружок — по пикселям ничего (кружок, кольцо выбора, '
+                    'рамка плитки) не выходит за линию плиток 12 px, ряды кружков ровно на ней', not bad, bad)
             chk(f'{w}×{h}: ошибок страницы нет', not errs, errs)
             await ctx.close()
     finally:
