@@ -39,8 +39,8 @@ uniform sampler2D uHL;uniform sampler2D uPK;uniform vec4 uPk;uniform float uPh;u
 uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
 uniform vec3 uAc;uniform vec3 uAcD;uniform vec3 uAcL;uniform vec3 uAcE;uniform vec3 uAcS;uniform float uFl;
 uniform float uCv;uniform float uDim;uniform vec4 uSm;uniform float uOS;uniform float uMap;uniform vec2 uMC;uniform vec2 uMY;uniform float uML;
-struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;};
-F zero(){return F(0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.);}
+struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;float tc;};
+F zero(){return F(0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.);}
 // pL: канал A = биты своего: 1 — был/жил, 2 — «хочу», 4 — приглушённая (путь/транзит). Выбранная и «загорается» — uniform по id
 // (выбор страны маску не перезаписывает)
 vec3 unA(vec4 c){ float v=floor(c.a*255.+.5), id=floor(c.r*255.+.5); float vis=mod(v,2.), wi=mod(floor(v/2.),2.), dm=mod(floor(v/4.),2.);
@@ -50,7 +50,7 @@ vec2 unB(float b,float dt,float L){ if(dt<.5) return vec2(b,L*2.-1.); float v=fl
 void acc(vec4 c,float w,float idn,float dt,inout F f,inout vec4 s){
   float T=step(.5/255.,c.r), K=T*step(254.5/255.,c.g), L=T-K;
   vec3 o=unA(c); vec2 bb=unB(c.b,dt,L);
-  f.land+=w*L; f.lake+=w*K; f.own+=w*o.x; f.sel+=w*o.y; f.ign+=w*o.z; f.dif+=w*step(.5/255.,abs(c.r-idn)); f.ln+=w*bb.x; f.sd+=w*bb.y;
+  f.land+=w*L; f.lake+=w*K; f.own+=w*o.x; f.sel+=w*o.y; f.ign+=w*o.z; f.dif+=w*step(.5/255.,abs(c.r-idn)); f.ln+=w*bb.x; f.sd+=w*bb.y; f.tc+=w*T;
   s.x+=w*L; s.y+=w*L*c.g; s.z+=w*(1.-L); s.w+=w*(1.-L)*mix(c.g,1.,K);
 }
 F fin(F f,vec4 s,float idn,float dt){f.gl=s.x>.001?s.y/s.x:.5; f.gw=s.z>.001?s.w/s.z:1.; ${SK ? `f.id=idn; if(dt>.5&&f.land>.0001&&f.land<.9999) f.land=clamp(.5+.5*f.sd,0.,1.); return f;}` : `f.id=idn; if(dt>.5) f.land=clamp(.5+.5*f.sd,0.,1.); return f;}`}
@@ -66,7 +66,7 @@ F quad(sampler2D T,vec2 px,vec2 lo,vec2 hi,vec2 org,vec2 asz,float dt){
     vec4 G=vec4(c00.g,c10.g,c01.g,c11.g); vec3 o=unA(c00);
     float T=step(.5/255.,c00.r); vec4 K=T*step(254.5/255.,G); float lk=dot(w,K);
     vec2 b0=unB(c00.b,dt,T-K.x),b1=unB(c10.b,dt,T-K.y),b2=unB(c01.b,dt,T-K.z),b3=unB(c11.b,dt,T-K.w);
-    r.land=T-lk; r.lake=lk; r.own=o.x; r.sel=o.y; r.ign=o.z; r.dif=0.; r.ln=dot(w,vec4(b0.x,b1.x,b2.x,b3.x)); r.sd=dot(w,vec4(b0.y,b1.y,b2.y,b3.y));
+    r.land=T-lk; r.lake=lk; r.own=o.x; r.sel=o.y; r.ign=o.z; r.dif=0.; r.ln=dot(w,vec4(b0.x,b1.x,b2.x,b3.x)); r.sd=dot(w,vec4(b0.y,b1.y,b2.y,b3.y)); r.tc=T;
     float sl=dot(w,T-K); r.gl=sl>.001?dot(w*(T-K),G)/sl:.5;
     float wo=dot(w,1.-T+K); r.gw=wo>.001?dot(w*(1.-T+K),mix(G,vec4(1.),K))/wo:1.; ${SK ? `r.id=idn; if(dt>.5&&r.land>.0001&&r.land<.9999) r.land=clamp(.5+.5*r.sd,0.,1.); return r;` : `r.id=idn; if(dt>.5) r.land=clamp(.5+.5*r.sd,0.,1.); return r;`}
   }
@@ -89,7 +89,7 @@ ${SK ? `  vec2 bq=max(.25-abs(f),vec2(0.)); bq*=bq; vec2 l=max(-f,vec2(0.))+bq, 
 }
 F mixF(F a,F b,float t){
   F r; r.land=mix(a.land,b.land,t); r.lake=mix(a.lake,b.lake,t); r.own=mix(a.own,b.own,t); r.sel=mix(a.sel,b.sel,t); r.ign=mix(a.ign,b.ign,t);
-  r.dif=mix(a.dif,b.dif,t); r.gl=mix(a.gl,b.gl,t); r.gw=mix(a.gw,b.gw,t); r.ln=mix(a.ln,b.ln,t); r.sd=mix(a.sd,b.sd,t); r.id=t>.5?b.id:a.id; return r;
+  r.dif=mix(a.dif,b.dif,t); r.gl=mix(a.gl,b.gl,t); r.gw=mix(a.gw,b.gw,t); r.ln=mix(a.ln,b.ln,t); r.sd=mix(a.sd,b.sd,t); r.tc=mix(a.tc,b.tc,t); r.id=t>.5?b.id:a.id; return r;
 }
 float sat(float x){return clamp(x,0.,1.);}
 // v286: покрытие «шва» шириной w pt: вдали — по линии полей (f.ln), вблизи (тексель > пикселя) — по расстоянию до смены id в пикселях
@@ -325,7 +325,10 @@ ${SK ? `  vec3 col=lm>=1.?ground:mix(water,ground,lm);` : `  vec3 col=mix(water,
   // линии: берег светлый, границы тише, край своих — светлый. pL (ревью pK, Codex k1): на шаре (k < 3) линии на 40 % ярче
   float kb=1.+.4*sat((3.-uK)/1.5);
   // pO (V51): границы стран на общем виде почти не видны и проявляются с приближением (uBk — только по k); берег — тише на шаре
-  float in4=smoothstep(.955,.995,f.land+f.lake);
+  // W-190 (Роман 20.12: «Финляндия по-моему мерцает»): у озёр f.land (SK — по sd) и f.lake (билинейно) в сумме ≠ 1 случайными пикселями
+  // вдоль берега — там in4 падал и линия берега рисовалась белыми точками, которые при повороте перескакивали по сетке пикселей.
+  // Если вся выборка — территория (f.tc = 1: суша или озеро, океана нет), in4 = 1; у моря — как было
+  float in4=f.tc>.9999?1.:smoothstep(.955,.995,f.land+f.lake);
   float lC=mix(sat(f.ln*(1.-in4)*2.4*mix(kb,1.,om)),coast,mag)*uCo;
   float lBd=mix(sat(f.ln*in4*2.4*mix(kb,1.,om)),bord*.8*in4,mag)*uBk*uBx*(1.-uOS*om*sat(1.-edgeOwn*2.));   // v286: внутри своих — шов вектором, светлой растровой линии нет   // uBx: с k 5,5 → 8 границы рисует вектор (geo10), растр уходит
 ${SK ? `  lC*=1.-.28*smoothstep(8.,32.,uK)*(1.-om); float lB=max(lC,lBd);   // SK: берег вблизи тише
