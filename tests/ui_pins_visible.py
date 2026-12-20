@@ -31,6 +31,7 @@ def chk(name, ok, info=''):
 INIT = """(() => {
   if (!sessionStorage.getItem('t-loaded')) { sessionStorage.setItem('t-loaded', '1'); localStorage.clear(); localStorage.setItem('moy-globus-data-v1', %s); }
   for (const [k, v] of [['world-install-hint', '1'], ['world-theme', 'dark'], ['world-ask-skip', '1']]) localStorage.setItem(k, v);
+  localStorage.setItem('world-pin-group', '0');   // v344: группировка по умолчанию включена — здесь проверяется раскладка v326 без групп (как выключил сам); с группами — tests/ui_pins_style.py
 })();""" % json.dumps(json.dumps(DATA, ensure_ascii=False))
 
 # отметки стран: капля страны стоит в её столице (data/capitals.json, v90); дом — обычная отметка своего города (v124)
