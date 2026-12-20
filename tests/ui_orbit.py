@@ -97,8 +97,11 @@ async def main():
             await until(pg, GONE, 30000); await asyncio.sleep(0.3)
             await pg.evaluate("window._dbg.openLook('style', { instant: true })")
             await until(pg, "document.querySelector('[data-k^=\"accent:\"], .lk-acc')", 5000)
-            n = await pg.evaluate("document.querySelectorAll('[data-k^=\"intro:\"], .lk-intro, [data-k^=\"skin:\"]').length")
-            chk('«Оформление»: нет блоков «Заставка» и «Глобус»', n == 0, n)
+            n = await pg.evaluate("document.querySelectorAll('[data-k^=\"intro:\"], .lk-intro').length")
+            chk('«Оформление»: нет блока «Заставка»', n == 0, n)
+            # v353 (Роман 20.12): «Выбор глобуса» — первый блок «Оформления», два глобуса; «Слоёв» на главном экране нет
+            sk = await pg.evaluate("(() => { const f = document.querySelector('.modal.look .lk-blk'); return { first: !!(f && f.classList.contains('lk-skin')), n: document.querySelectorAll('.lk-skin [data-k^=\"skin:\"]').length, map: !!document.getElementById('btn-map')?.hidden }; })()")
+            chk('«Оформление»: сверху «Выбор глобуса» — Синий и Чёрный; кнопка «Слои» скрыта', sk == {'first': True, 'n': 2, 'map': True}, sk)
             await pg.evaluate("localStorage.setItem('world-intro', 'home')")
             chk('выбор: pageerror — 0', not errs, errs)
             await pg.close()

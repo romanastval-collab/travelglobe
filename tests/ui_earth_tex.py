@@ -98,16 +98,18 @@ async def version(pg, tag):
 
 SKINS = [('b', 'Синий', 'blue'), ('g', 'Чёрный', 'black')]
 async def skins(pg, errs, tag):
-    # v346: все три глобуса «Слоёв» читают одну текстуру высот uHL (js/fields.js fsSrc(false/true)) — проверяем каждый на шаре
+    # v346: оба глобуса (v353: выбор в «Оформлении») читают одну текстуру высот uHL (js/fields.js fsSrc(false/true)) — проверяем каждый на шаре
     got = {}
     for k, name, fn in SKINS:
-        await pg.click('#btn-map')
+        await pg.click('button.tile[data-k=profile]')   # v353: выбор глобуса — Профиль → Оформление (кнопки «Слои» нет)
+        await pg.click('#profile .prof-look')
         await pg.wait_for_selector(f'[data-k="skin:{k}"]', state='visible')
         if not await pg.evaluate(f"!!document.querySelector('[data-k=\"skin:{k}\"]').classList.contains('on')"):
             await pg.click(f'[data-k="skin:{k}"]')
         on = await pg.evaluate(f"document.querySelector('[data-k=\"skin:{k}\"]').classList.contains('on')")
         await pg.keyboard.press('Escape')
         await until(pg, "!document.querySelector('.modal.look')", 5000); await asyncio.sleep(0.5)
+        await pg.click('button.tile[data-k=countries]'); await asyncio.sleep(1.0)
         await settle(pg, 1.0, 20, 25)
         st = await pg.evaluate("(() => { const F = window._fields; return { skin: F.skinNow, sz: window.__texSz.get(F.tHL) || null, c: (() => { const g = window._dbg.globe; return [g.cx, g.cy, g.R]; })() }; })()")
         a = await shot(pg, f'globes-{fn}')
