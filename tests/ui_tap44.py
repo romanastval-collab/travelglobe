@@ -1,15 +1,19 @@
 # v329 (Роман: «Зоны нажатия меньше 44 pt — замерить все кнопки на 4 размерах экрана и расширить зону нажатия до 44 pt. Вид кнопок не
-# менять: растёт только невидимая область вокруг»; ок 18.12, свод 5.1 п. 18). На 390×844 и 375×667 с синтетикой tests/fixtures/trips_main.json
-# открывает Настройки (имя и «Указать имя» — зона во всю видимую рамку, наружу не расширены, см. DESIGN.md v329), карточку страны («‹ Страны», «Живу в …»), страницу города («‹ Япония»,
+# менять: растёт только невидимая область вокруг»; ок 18.12, свод 5.1 п. 18). v345 (было v331 в ветке; Роман: «44 делаем и если нужно
+# переделываем чтобы было все правильно там отступ больше»): имя и «Указать имя» в «Профиле» (до v342 — «Настройки»), ручка шторки #grab
+# и название города на 320 — теперь сами ≥ 44 (вид меняется намеренно, для них попиксельного сравнения нет). На 390×844, 375×667 и 320×568
+# с синтетикой tests/fixtures/trips_main.json открывает «Профиль» (имя, «Указать имя»), карточку страны (ручка шторки, «‹ Страны»,
+# «Живу в …»; ручка 36×5 на 9,5 px от верха шторки, «‹ Страны» — ниже ручки, на 50 от верха шторки), страницу города («‹ Япония»,
 # «Япония», название-переименование, даты «.dch», «+») и для каждой ключевой кнопки проверяет по elementFromPoint:
 #  1) зона нажатия ≥ 44 × 44: по горизонтали и вертикали через центр касание попадает в саму кнопку на протяжении ≥ 44 px,
 #     и все углы и середины сторон квадрата 44 × 44, вписанного в эту зону вокруг центра, — тоже в кнопку;
 #  2) зоны не перехватывают касания у соседей: точки внутри видимой рамки кнопки (в 1 px от краёв) попадают в неё саму,
 #     а точки в промежутке между соседними кнопками — в одну из двух этих кнопок или в пустое место (не в третью);
-#  3) вид не изменился: снимок области кнопок с правилами v329 и с ними же, временно удалёнными из таблицы стилей (CSSOM), совпадает
+#  3) вид не изменился (карточка страны и страница города; «Профиль» — нет, там v345 меняет вид): снимок области кнопок с правилами v329 и с ними же, временно удалёнными из таблицы стилей (CSSOM), совпадает
 #     попиксельно (то есть ::after прозрачны и position: relative ничего не сдвинул); глобус-холсты скрыты, анимации остановлены;
 #  4) ошибок страницы и консоли нет.
-# На v327 падают проверки 1 («‹ Страны» 36, имя в Настройках 39,8 из 43,6, название города 36).
+# На v327 падают проверки 1 («‹ Страны» 36, имя в Настройках 39,8 из 43,6, название города 36); на v329 — имя 43,6, «Указать имя» 40,
+# ручка шторки 24, название города на 320 — 42; на v344 ещё и «‹ Страны» на 34 от верха шторки (ручка 24).
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_tap44.py  — или весь набор: sh tests/run.sh
 import asyncio, copy, io, json, os, re, sys
 sys.dont_write_bytecode = True
@@ -77,8 +81,7 @@ GAP = """(([a, ta, b, tb]) => {
 # правила v329 — удаляются из таблицы стилей и возвращаются на место (CSSOM разрешён CSP); на v327 их нет — ничего не делается
 V329 = {'.py-head .city-country::after { inset: -16px -4px 0px; z-index: 1; }', '.py-rename { position: relative; }',
         '.py-rename::after { content: ""; position: absolute; inset: 0px 0px -7px; }', '.sheet-cc .sc-back { position: relative; }',
-        '.sheet-cc .sc-back::after { content: ""; position: absolute; inset: -4px 0px; z-index: 4; }', '.set-head .nm, .set-head .sub { position: relative; }',
-        '.set-head .nm::after { content: ""; position: absolute; inset: 0px; z-index: 1; }'}
+        '.sheet-cc .sc-back::after { content: ""; position: absolute; inset: -4px 0px; z-index: 4; }'}   # v345 (было v331 в ветке): правила имени в «Профиле» сняты
 TOGGLE = """((on) => { window.__v329 = window.__v329 || [];
   if (!on) { for (const s of document.styleSheets) { let rules; try { rules = s.cssRules; } catch (e) { continue; }
       for (let i = rules.length - 1; i >= 0; i--) if (%s.includes(rules[i].cssText)) { window.__v329.push([s, i, rules[i].cssText]); s.deleteRule(i); } }
@@ -136,19 +139,15 @@ async def run(b, W, H, data, case):
     await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")
     tab = lambda i: pg.evaluate(f"document.querySelectorAll('#tiles .tile')[{i}].click()")
 
-    # Настройки: имя (или «Указать имя»)
+    # «Профиль» (до v342 — «Настройки»): имя (или «Указать имя»)
     await tab(3); await pg.wait_for_selector('#profile .set-head', state='visible')
     v = await pg.evaluate("(document.querySelector('#profile .set-foot .v') || {}).textContent || ''")
     chk(f'{tag}: версия на экране — {VERSION}', NB(v) == f'World, версия {VERSION}', v)
     await settle(pg)
-    # имя: наружу зона не выходит (overflow: hidden у кнопки, а без него меняется сглаживание карандаша — DESIGN.md v329);
-    # проверяется, что вся видимая рамка ловит касание — подпись .sub под ней больше не перехватывает низ (на v327 зона 39,8 из 43,6)
-    z = await pg.evaluate(f"{ZONE}({json.dumps(['#profile .set-head .nm', ''])})")
-    nm = 'имя' if not case else '«Указать имя»'
-    chk(f'{tag} Настройки: {nm} (вид {z and z["w"]}×{z and z["h"]}) — касание ловит вся видимая рамка (зона {z and z["zh"]} по высоте)',
-        z and z['zh'] >= z['h'] - 0.5 and z['zw'] >= min(z['w'] - 0.5, 119.5) and not z['inner'], z)   # по горизонтали замер — до 60 px в сторону
-    r = await pg.evaluate("(() => { const r = document.querySelector('#profile .set-head').getBoundingClientRect(); return { x: 0, y: Math.max(0, r.top), width: innerWidth, height: Math.min(r.height + 20, innerHeight) }; })()")
-    await look(pg, f'{tag} Настройки', r)
+    # v345 (было v331 в ветке): имя и «Указать имя» — сама кнопка 44 (было 43,6 и 40), подпись .sub под ней не перехватывает низ
+    await zones(pg, f'{tag} Профиль', [('#profile .set-head .nm', '', 'имя' if not case else '«Указать имя»')])
+    h = await pg.evaluate("document.querySelector('#profile .set-head .nm').getBoundingClientRect().height")
+    chk(f'{tag} Профиль: кнопка имени сама не ниже 44 (сейчас {h})', h >= 44, h)
     if case:
         chk(f'{tag}: нет ошибок страницы и консоли', not errs, errs[:3]); await ctx.close(); return
     await tab(0); await asyncio.sleep(0.4)
@@ -157,8 +156,24 @@ async def run(b, W, H, data, case):
     await pg.evaluate("window._dbg.select(_dbg.store.all.find(c => c.iso2 === 'CA').id)")
     await until(pg, "[...document.querySelectorAll('.pc-head h1')].some(h => h.getBoundingClientRect().height > 0)", 10000)
     await settle(pg)
-    await zones(pg, f'{tag} карточка страны', [('.sheet-cc .sc-back', '', '«‹ Страны»'), ('.pc-head .home-badge', 'Живу', '«Живу в Оттаве»')])
+    await zones(pg, f'{tag} карточка страны', [('#grab', '', 'ручка шторки'), ('.sheet-cc .sc-back', '', '«‹ Страны»')])
     await gaps(pg, f'{tag} карточка страны', [('#grab', '', '.sheet-cc .sc-back', '', 'ручка шторки — «‹ Страны»')])
+    # v345: по отрисовке — видимая ручка 36×5 на прежних 9,5 px от верха шторки, зона ручки 44 в высоту, «‹ Страны» под ней
+    # (50 px от верха шторки: 44 ручка + 4 отступ #sheet-body + 2 до текста; в v344 было 34)
+    g = await pg.evaluate("""(() => { const s = document.getElementById('sheet').getBoundingClientRect(), gr = document.getElementById('grab').getBoundingClientRect(),
+      hd = document.querySelector('#grab .handle').getBoundingClientRect(), bk = [...document.querySelectorAll('.sheet-cc .sc-back')].find(e => e.getBoundingClientRect().height > 0).getBoundingClientRect();
+      return { hy: +(hd.top - s.top).toFixed(2), hw: +hd.width.toFixed(1), hh: +hd.height.toFixed(1), gh: +gr.height.toFixed(1), gb: +(gr.bottom - s.top).toFixed(1), by: +(bk.top - s.top).toFixed(1) }; })()""")
+    chk(f'{tag} карточка страны: ручка {g["hw"]}×{g["hh"]} на {g["hy"]} px от верха шторки (36×5 на 9,5), зона ручки {g["gh"]} (44)',
+        abs(g['hw'] - 36) < 0.6 and abs(g['hh'] - 5) < 0.6 and abs(g['hy'] - 9.5) < 0.6 and g['gh'] >= 44, g)
+    chk(f'{tag} карточка страны: «‹ Страны» ниже ручки — на {g["by"]} px от верха шторки (≈ 50; ручка кончается на {g["gb"]})',
+        g['by'] >= g['gb'] and abs(g['by'] - 50) <= 1, g)
+    # «Живу в …»: на 320×568 (с v345 — и на 375×667) при шторке на середине бейдж под меню или ближе 16 px к нему — сначала шторка листается, чтобы он был над меню (потом обратно)
+    sc = await pg.evaluate("""(() => { const b = [...document.querySelectorAll('.pc-head .home-badge')].find(e => e.getBoundingClientRect().height > 0),
+      sb = document.getElementById('sheet-body'), lim = document.getElementById('tiles').getBoundingClientRect().top - 16, d = b.getBoundingClientRect().bottom - lim;
+      if (d > 0) sb.scrollTop += d; return d > 0 ? d : 0; })()""")
+    if sc: await settle(pg)
+    await zones(pg, f'{tag} карточка страны', [('.pc-head .home-badge', 'Живу', '«Живу в Оттаве»' + (' (шторка пролистана)' if sc else ''))])
+    if sc: await pg.evaluate("document.getElementById('sheet-body').scrollTop = 0"); await settle(pg)
     r = await pg.evaluate("(() => { const a = document.querySelector('#grab').getBoundingClientRect(); return { x: 0, y: a.top, width: innerWidth, height: Math.min(200, innerHeight - a.top) }; })()")
     await look(pg, f'{tag} карточка страны', r)
 
@@ -180,7 +195,7 @@ async def main():
     async with async_playwright() as p:
         exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
         b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        for W, H in ((390, 844), (375, 667)):
+        for W, H in ((390, 844), (375, 667), (320, 568)):   # v345 (было v331 в ветке): и 320 — название города там теперь тоже ≥ 44
             await run(b, W, H, DATA, '')
             await run(b, W, H, noname, ' без имени')
         await b.close()
