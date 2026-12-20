@@ -1021,7 +1021,7 @@ export class Detail {
     LSB.spent = 0; LSB.more = false;   // v244: бюджет новых картинок подписей — на кадр
     const pc = !mode && G.scheme.pass;   // вариант В: подписи стран — с общего вида; вблизи — после городов (города важнее)
     this._placed = new Set(taken);
-    if (g.k < DETAIL_K - 0.5) { this._cityPrev = null; if (pc) this.drawTinyLabels(ctx, g, boxes, avoid); if (pc) this.drawCountries(ctx, g, G, boxes, avoid, taken); if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true; return; }
+    if (g.k < DETAIL_K - 0.5) { this._cityPrev = null; this._atlShown = null; if (pc) this.drawTinyLabels(ctx, g, boxes, avoid); if (pc) this.drawCountries(ctx, g, G, boxes, avoid, taken); if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true; return; }
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g);
     const a0 = Math.max(0, Math.min(1, (g.k - (DETAIL_K - 0.5)) / 1.5));
     const sun = mode === 'night' ? sunNow() : null;
@@ -1077,7 +1077,7 @@ export class Detail {
     if (early) { this.drawTinyLabels(ctx, g, boxes, avoid); lap('tiny'); this.drawCountries(ctx, g, G, boxes, avoid, taken); lap('countries'); for (const L of (this._lastC || new Map()).values()) this._placed.add(L.name); }
     // города: столицы раньше, дальше — по min_zoom Natural Earth и населению. pD: крупные столицы раньше крошечных
     // (Рим раньше Ватикана — иначе подпись Ватикана занимала место у Рима)
-    const placedCaps = [];
+    const placedCaps = [], atlNow = new Map();   // W-197: atlNow — подписи городов атласа этого кадра (см. гашение на месте после цикла)
     if (g._card && g.hideLabel) { const q = g.project(g._card.x.lon, g._card.x.lat); if (q.visible) placedCaps.push([q.x, q.y]); }   // pE: у города карточки не ставим Ватикан
     lap('pre');
     const order = pc ? (this._pOrd || (this._pOrd = this.places.slice().sort((a, b) => (b.cap - a.cap) || ((a.pop < 2e4) - (b.pop < 2e4))))) : this.places;
@@ -1087,7 +1087,13 @@ export class Detail {
     // v289 (Роман 18.12): порог k 7 с проявлением по времени (globe.lk7) — общий со своими подписями; было по k 6,5 → 7 и 7 → 8
     const own7 = pc ? (g.lk7 ? g.lk7() : Math.max(0, Math.min(1, (g.k - 6.5) / 0.5))) : 0;
     const ownPts = own7 > 0 ? (g._drawnPins || []).filter(d => d.pin && !d.pin.fan && !d.pin.edge && (d.pin.kind === 'drop' ? !!d.pin.label : !!d.pin.city)).map(d => [d.pin.sx ?? d.x, d.pin.sy ?? d.y]) : [];
-    for (const p of order) {
+    // W-197: подписи, стоявшие в прошлом кадре, ставятся первыми (в прежнем порядке): лимит MAX больше не перетасовывает набор
+    // при повороте — раньше на k 4,5 «Прага» (12-я) пропадала и появлялась, когда у края мелькали «Копенгаген» / «Дублин»
+    if (!order._oi) { order._oi = true; order.forEach((p, i) => { p._oi = i; }); }
+    const was = this._atlShown;
+    const first = was ? [...was.values()].filter(e => !e.out && e.p._oi != null).map(e => e.p).sort((a, b) => a._oi - b._oi) : [], firstS = new Set(first), firstD = new Set();
+    for (const p of first.length ? first.concat(order) : order) {
+      if (firstS.has(p)) { if (firstD.has(p)) continue; firstD.add(p); }   // второй раз (в общем порядке) — уже был в начале
       if (n >= MAX) break;
       const show = p.cap ? z >= 4 : p.mz <= z - 0.6;
       if (!show || taken.has(p.name) || p.name === g.hideLabel) continue;
@@ -1104,14 +1110,19 @@ export class Detail {
       const tw = textW(ctx, p.name), dr = pc ? (p.cap ? 3 : 2) : big ? 3 : 2.3, hgt = big ? 9 : 8;
       const dot = [x - dr - 1, y - dr - 1, x + dr + 1, y + dr + 1];
       // на месте города уже стоит ваш пин (капля страны в столице) — точку не рисуем, подпись ставим рядом с пином
-      const ctag = 'city:' + p.name, under = hit(dot, ctag); if (under && !big) continue;   // v286: своя бронь (ctag) не мешает
+      const ctag = 'city:' + p.name, hitDot = hit(dot, ctag); if (hitDot && !big) continue;   // v286: своя бронь (ctag) не мешает
+      // W-197: «под городом пин» — только если там действительно отметка (drawnPins), а не чужая подпись: раньше подпись страны,
+      // задевшая точку столицы, отодвигала подпись города на 13 px (Варшава, Вадуц на зуме) и возвращала обратно
+      const under = hitDot && (g._drawnPins || []).some(d => d.pin && Math.hypot((d.pin.sx ?? d.x) - x, (d.pin.sy ?? d.y) - y) < 12);
       const gx = under ? 15 + P : dr + 3;   // pD: поля P — иначе подпись у своей капли всегда «задевала» её
       const opts = [[x + gx, y - hgt, x + gx + 2 + tw, y + hgt, x + gx + 1, 'left'], [x - gx - 2 - tw, y - hgt, x - gx, y + hgt, x - gx - 1, 'right'], [x - tw / 2 - 1, y + dr + 1, x + tw / 2 + 1, y + dr + 2 * hgt + 1, x, 'center', y + dr + hgt + 1]];
-      // v250: сторона подписи липнет к прежней (p._side), меняется только если прежнее место занято или вышло за край
+      // v250: сторона подписи липнет к прежней (p._side); W-197: и больше не меняется (okO — только для первого выбора)
       const okO = (o) => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o, ctag);
-      const busyP = g.interacting || g.moving;
-      const hold = busyP || p._mvRest === g._restId;   // v251/v255: в жесте и после одной смены за период покоя сторона не меняется — подпись лучше погаснет, чем перескочит
-      const o = (p._side != null && opts[p._side] && okO(opts[p._side])) ? opts[p._side] : (hold && p._side != null ? null : opts.find(okO)); if (!o) continue;
+      // W-197 (Роман 20.12: «чтобы название городов у нас не прыгали… всегда были статичны и были на своем месте»): сторона
+      // выбирается один раз и больше не меняется — и в покое (v255 разрешал одну смену за покой: «Кофу» на зуме переезжал на 37 px).
+      // У края экрана прежняя сторона держится (подпись уезжает за край вместе с городом); занята — гаснет на месте (atlOut ниже)
+      const okKeep = (o) => o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o, ctag);
+      const o = p._side != null && opts[p._side] ? (okKeep(opts[p._side]) ? opts[p._side] : null) : opts.find(okO); if (!o) continue;
       const side = opts.indexOf(o);
       if (p._side != null && side !== p._side) { p._mvRest = g._restId; p._flipT = performance.now(); p._old = opts[p._side]; if (this._seen) this._seen.set('p' + p.name + ':' + side, p._flipT + 220); }   // v255: смена стороны — старая гаснет 200 мс, новая проявляется после
       p._side = side; o.tag = 'city:' + p.name; if (g._labLog) g._labLog.push([p.name, (o[0] + o[2]) / 2, (o[1] + o[3]) / 2]);   // v255: журнал для автотестатеста
@@ -1154,11 +1165,23 @@ export class Detail {
       ctx.textAlign = o[5]; const ty = o[6] ?? y;
       const FRu = pc && S.frost && underOwn;
       // pL (ревью pK, п.3: серые «призраки» на Фиолете): на своей заливке город атласа — белый 0,95 с тёмно-фиолетовой обводкой 3 pt
-      if (!skipTxt) haloText(ctx, p.name, o[4], ty, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
-        pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)'));
+      const lwP = pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, skP = pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
+        flP = pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)');
+      if (!skipTxt) { haloText(ctx, p.name, o[4], ty, lwP, skP, flP); atlNow.set(p.name, { p, dx: o[4] - x, dy: ty - y, f, al: o[5], lw: lwP, sk: skP, fl: flP, a: ctx.globalAlpha }); }   // W-197: что нарисовано — для гашения на месте
       if (p._old && performance.now() - p._flipT < 200) { const q = p._old, t = (performance.now() - p._flipT) / 200; ctx.globalAlpha = a0 * oF * quiet * (1 - t) * (1 - t); ctx.textAlign = q[5]; haloText(ctx, p.name, q[4], q[6] ?? y, pc ? (FRu ? 3 : underOwn ? 3 : 2.2) : 3.2, pc ? (FRu ? '#EAF1FA' : underOwn ? 'rgba(26,10,72,0.78)' : 'rgba(4,5,8,0.7)') : halo,
         pc ? (FRu ? '#2A2F3D' : underOwn ? 'rgba(255,255,255,0.95)' : (p.cap ? '#8A93A8' : '#6F7891')) : big ? ink : (scheme ? '#DCE3EE' : 'rgba(244,246,250,0.92)')); this._fading = true; }   // v255: старая сторона гаснет   // v244: из кэша картинок
     }
+    // W-197: подпись города атласа, которой в этом кадре нет (место занято, вышла из лимита MAX, уступила своему городу), не
+    // исчезает рывком — гаснет за 150 мс на своём месте у города (то же смещение от точки), места не занимает
+    { const now = performance.now(), prevA = this._atlShown;   // прошлый нарисованный кадр (и после паузы — на экране всё ещё он)
+      if (prevA) for (const [name, e] of prevA) {
+        if (atlNow.has(name)) continue;
+        const v = g.view(e.p.v[0], e.p.v[1], e.p.v[2]); if (v[2] < 0.2) continue;
+        e.out = e.out || now; const t = (now - e.out) / 150; if (t >= 1) continue;
+        ff(ctx, e.f); ctx.textAlign = e.al; ctx.globalAlpha = e.a * (1 - t);
+        haloText(ctx, name, cx + R * v[0] + e.dx, cy - R * v[1] + e.dy, e.lw, e.sk, e.fl); atlNow.set(name, e); this._fading = true;
+      }
+      this._atlShown = atlNow; }
     // реки по имени (свой словарь) — одна подпись на реку, у середины видимого куска; «Паспорт» — только крупные (NE min_zoom ≤ 4)
     const fc = this.frameCells(g);
     if (fc && z >= 5.5) {
