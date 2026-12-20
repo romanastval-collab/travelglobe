@@ -2,7 +2,7 @@ import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe,
 import { PASS, applyPass, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat, PIN_GROUP, setPinGroup } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat, PIN_GROUP, setPinGroup, markBody, markShape } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '360';   // v360 (W-165): смена вкладки со страницы страны или города закрывает её как «‹» — шар, без гашения и контура над шапкой
+const VERSION = '361';   // v361 (W-189; Роман 20.12: «при увеличении Пины не попадают в круг - пины нельзя уменьшать»): кольцо выбора — вокруг тела пина
+// VERSION = '360';   // v360 (W-165): смена вкладки со страницы страны или города закрывает её как «‹» — шар, без гашения и контура над шапкой
 // VERSION = '359';   // v359 (W-164, находка роли 15): защита от двойного нажатия — шторка и окна срабатывают один раз, «Отменить» возвращает страну целиком
 // VERSION = '358';   // v358 (W-188; Роман 20.12: «мне кажется качество пинов не очень прям»): флаги 1:1 на пикселях, мини-отметки своей формы, белый ободок стопки
 // VERSION = '357';   // v357 (W-166; Роман 20.12: «не выпускать при красных автотестах»): tests/run.sh — один замок, предел 300 с, сводка; ui_contrast_ice — новые точки льда; tests/_browser.py
@@ -4623,8 +4624,10 @@ function cityView(c, x, ent) {
 // pK (ревью pJ: подсказка вспыхивала посреди щипка): решение «показать / спрятать» — только когда пальцев на шаре нет,
 // с гистерезисом (появляется с k 25, уходит ниже k 23); пока пальцы на шаре — держится решение последнего покоя; проявление — 200 мс по времени
 const PCH = { card: null, on: false, t: 0 };
+// W-189: зазор от тела пина до середины белого кольца выбора — как был у «Круга со страной» Среднего (кольцо 16, флаг 10,1)
+const RING_GAP = 5.9;
 function pickPlaceCard() {
-  globe._card = null; globe.hideLabel = null; globe._cardBox = null;
+  globe._card = null; globe.hideLabel = null; globe._cardBox = null; globe._ring = null;
   if (!passMode() || globe.noPins || globe.pinIntro || pathState || PC.open) { PCH.on = false; PCH.card = null; return; }
   if (globe.interacting) { if (PCH.on && PCH.card) { globe._card = PCH.card; globe.hideLabel = PCH.card.x.name; } return; }
   if (globe.k < (PCH.on ? 23 : 25)) { PCH.on = false; PCH.card = null; return; }
@@ -4652,13 +4655,20 @@ function drawPlaceCard(ctx) {
   const F = 'Manrope, -apple-system, system-ui, sans-serif', ACC = TH.globe.scheme.ownA || '#9B6BFF';
   ctx.save(); ctx.globalAlpha = a;
   // точка карточки подсвечена кольцом акцента
-  ctx.beginPath(); ctx.arc(q.x, q.y, 16, 0, 7); ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(4,5,8,0.55)'; ctx.stroke(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  // W-189 (Роман 20.12: «Кажется при увеличении Пины не попадают в круг - пины нельзя уменьшать»): если в точке карточки стоит пин
+  // страны (город — столица), кольцо охватывает видимое тело пина (markBody): центр — центр тела (у капли и булавки он выше острия),
+  // радиус — тело + тот же зазор, что у «Круга со страной» Среднего (было: кольцо 16 вокруг острия — капля торчала вверх, булавке велико).
+  // Пин не меняется. Обычная точка города — кольцо 16, как было
+  const pin = (globe._drawnPins || []).find(d => d.tip && Math.abs(d.tip[0] - q.x) < 1.5 && Math.abs(d.tip[1] - q.y) < 1.5);
+  const [rdy, rb] = pin ? markBody(markShape(), pin.tip[2]) : [0, 16 - RING_GAP], rx = q.x, ry = q.y - rdy, rr = rb + RING_GAP;
+  ctx.beginPath(); ctx.arc(rx, ry, rr, 0, 7); ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(4,5,8,0.55)'; ctx.stroke(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  globe._ring = [rx, ry, rr];   // W-189: для tests/ui_pin_ring.py (сверка с отрисовкой)
   ctx.font = `700 16px ${F}`; const w1 = ctx.measureText(x.name).width;
   ctx.font = `500 12px ${F}`; const w2 = ctx.measureText(sub).width;
   const W = Math.min(globe.w - 32, Math.max(w1, w2) + 70), H = 58, T = 10;
-  let bx = Math.max(16, Math.min(globe.w - 16 - W, q.x - W / 2)), by = q.y - 24 - T - H, up = true;
+  let bx = Math.max(16, Math.min(globe.w - 16 - W, q.x - W / 2)), by = ry - rr - 8 - T - H, up = true;   // W-189: хвостик — в 8 px над кольцом (было q.y − 24 при кольце 16)
   const av = globe.avoid || [];
-  if (by < 60 || av.some(b => !(bx + W < b[0] || bx > b[2] || by + H < b[1] || by > b[3]))) { by = q.y + 24 + T; up = false; }   // сверху тесно — под точкой
+  if (by < 60 || av.some(b => !(bx + W < b[0] || bx > b[2] || by + H < b[1] || by > b[3]))) { by = ry + rr + 8 + T; up = false; }   // сверху тесно — под точкой
   // карточка с хвостиком-треугольником к точке (одна фигура)
   const tx = Math.max(bx + 22, Math.min(bx + W - 22, q.x)), r = 16, p = new Path2D();
   p.moveTo(bx + r, by); 
