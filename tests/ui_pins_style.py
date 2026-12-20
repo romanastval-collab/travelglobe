@@ -231,24 +231,42 @@ async def run(p):
     await until(pg, "_dbg.globe.dropMode && !_dbg.anim", timeout=10000)
     await pg.evaluate("_dbg.openLook('style', { instant: true })")
     await until(pg, "!!document.querySelector('.modal.look input[data-k=\"pin-group\"]')", timeout=10000); await asyncio.sleep(0.6)
-    await pg.evaluate("document.querySelector('.modal.look .lk-group').scrollIntoView({ block: 'end' })"); await asyncio.sleep(0.4)
-    GSTAT = """(() => { const i = document.querySelector('.modal.look input[data-k="pin-group"]'), blk = i.closest('.lk-blk'), r = i.getBoundingClientRect(), rr = blk.getBoundingClientRect();
-      const prev = blk.previousElementSibling, sh = [...document.querySelectorAll('.modal.look .shp')].map(b => b.dataset.k);
-      return { on: i.checked, text: blk.textContent.replace(/\\u00A0/g, ' '), ls: localStorage.getItem('world-pin-group'), inBlk: r.right <= rr.right + 0.5 && r.left >= rr.left && r.top >= rr.top && r.bottom <= rr.bottom, blkH: rr.height,
-        prevPins: !!(prev && prev.classList.contains('lk-pins') && prev.contains(document.querySelector('.modal.look .shp'))), vis: rr.width > 0 && r.width > 0, shapes: sh }; })()"""
+    await pg.evaluate("document.querySelector('.modal.look .lk-pins').scrollIntoView({ block: 'center' })"); await asyncio.sleep(0.4)
+    # W-191 (Роман 20.12, вариант B): переключатель — строкой «Группировать близкие» внутри карточки «Пины», под заголовком и над плитками
+    # форм; отдельной карточки нет. Всё — по отрисовке: прямоугольники видимых частей и что лежит под точкой касания (elementFromPoint)
+    GSTAT = """(() => { const sws = [...document.querySelectorAll('.modal.look input[data-k="pin-group"]')], i = sws[0];
+      const pins = document.querySelector('.modal.look .lk-pins'), hd = pins && pins.querySelector('.lk-hd'), shp = pins && pins.querySelector('.shape-line');
+      const row = i && i.closest('label'), blk = i && i.closest('.lk-blk');
+      const R = e => e ? e.getBoundingClientRect() : null, ri = R(i), rr = R(row), rp = R(pins), rh = R(hd), rs = R(shp);
+      const lbl = row && row.querySelector('.t'), rl = R(lbl);
+      const hit = (x, y) => { const e = document.elementFromPoint(x, y); return !!(e && row && (e === row || row.contains(e))); };
+      // точки касания: середина подписи, середина тумблера, верх и низ строки (на 1 px внутрь) по середине ширины
+      const hits = rr ? [hit(rl.left + rl.width / 2, rl.top + rl.height / 2), hit(ri.left + ri.width / 2, ri.top + ri.height / 2), hit(rr.left + rr.width / 2, rr.top + 1), hit(rr.left + rr.width / 2, rr.bottom - 1)] : [];
+      const cards = [...document.querySelectorAll('.modal.look .lk-body > .lk-blk')].map(b => (b.querySelector('.lk-hd .t') || {}).textContent || b.className);
+      const sh = [...document.querySelectorAll('.modal.look .shp')].map(b => b.dataset.k);
+      return { n: sws.length, on: i && i.checked, ls: localStorage.getItem('world-pin-group'), inPins: !!(blk && blk === pins), label: lbl ? lbl.textContent.replace(/\\u00A0/g, ' ') : null,
+        rowIn: !!(rr && rr.left >= rp.left + 11.5 && rr.right <= rp.right - 11.5 && rr.top >= rp.top && rr.bottom <= rp.bottom),
+        swIn: !!(ri && Math.abs(rp.right - ri.right - 12) <= 1 && ri.top >= rp.top && ri.bottom <= rp.bottom),
+        below: !!(rr && rh && rr.top >= rh.bottom - 0.5 && ri.top - rh.bottom >= 11), above: !!(rr && rs && rr.bottom <= rs.top + 0.5 && rs.top - ri.bottom >= 11),
+        gapTop: rh && ri ? +(ri.top - rh.bottom).toFixed(1) : null, gapBot: rs && ri ? +(rs.top - ri.bottom).toFixed(1) : null,
+        rowH: rr ? +rr.height.toFixed(1) : 0, rowW: rr ? +rr.width.toFixed(1) : 0, hits, cards, shapes: sh }; })()"""
     st = await pg.evaluate(GSTAT)
     if OUT: await pg.screenshot(path=os.path.join(OUT, 'style.png'))
-    chk('«Оформление»: блок «Группировать отметки» с подписью сразу под «Пинами», переключатель внутри блока, высота ≥ 44 pt', 'Группировать отметки' in st['text'] and 'одним кружком' in st['text'] and st['inBlk'] and st['blkH'] >= 44 and st['vis'] and st['prevPins'], st)
+    chk('«Оформление» → «Пины»: один переключатель группировки, он внутри карточки «Пины» в строке «Группировать близкие»', st['n'] == 1 and st['inPins'] and st['label'] == 'Группировать близкие', st)
+    chk('«Оформление»: отдельной карточки «Группировать отметки» нет', not any('Группировать' in c for c in st['cards']), st['cards'])
+    chk(f'«Пины»: строка ниже заголовка и выше плиток форм, тумблер справа на отступе 12 (до шапки {st["gapTop"]}, до плиток {st["gapBot"]})', st['rowIn'] and st['swIn'] and st['below'] and st['above'], st)
+    chk(f'«Пины»: вся строка — зона касания ≥ 44 pt (высота {st["rowH"]}, ширина {st["rowW"]}), касание по подписи, тумблеру, верху и низу строки попадает в неё', st['rowH'] >= 44 and st['rowW'] >= 200 and st['hits'] == [True] * 4, st)
     chk('«Оформление»: на чистом профиле группировка включена (v344, Роман 19.12), в localStorage ничего не записано', st['on'] is True and st['ls'] is None, st)
     chk('«Оформление» → «Пины»: ровно 4 вида — круг с точкой, капля, булавка, круг со страной (v354)', st['shapes'] == ['shape:circle', 'shape:drop', 'shape:pin', 'shape:flag'], st['shapes'])
     clip = []   # ничего не обрезано на узких экранах
     for vw, vh in ((320, 568), (375, 667), (390, 844)):
         await pg.set_viewport_size({'width': vw, 'height': vh}); await asyncio.sleep(0.4)
-        c = await pg.evaluate("""(() => { const blk = document.querySelector('.modal.look .lk-group'), rr = blk.getBoundingClientRect(), w = blk.querySelector('input').getBoundingClientRect();
-          return [...blk.querySelectorAll('.t, .s')].filter(e => e.scrollWidth > e.clientWidth + 0.5 || e.getBoundingClientRect().bottom > rr.bottom).map(e => e.textContent).concat(w.right > rr.right + 0.5 ? ['переключатель'] : []); })()""")
+        c = await pg.evaluate("""(() => { const blk = document.querySelector('.modal.look .lk-pins'), rr = blk.getBoundingClientRect(), row = blk.querySelector('.lk-grp-row');
+          if (!row) return ['строки нет']; const w = row.querySelector('input').getBoundingClientRect(), t = row.querySelector('.t'), rt = t.getBoundingClientRect();
+          return (t.scrollWidth > t.clientWidth + 0.5 || rt.height > 21 || rt.right > w.left ? [t.textContent] : []).concat(w.right > rr.right - 11.5 ? ['переключатель'] : []); })()""")
         if c: clip.append(f'{vw}×{vh}: {c}')
     await pg.set_viewport_size({'width': W, 'height': H}); await asyncio.sleep(0.3)
-    chk('«Оформление»: на 320×568, 375×667, 390×844 заголовок и подпись «Группировать отметки» не обрезаны', not clip, clip)
+    chk('«Пины»: на 320×568, 375×667, 390×844 подпись «Группировать близкие» в одну строку, не обрезана, тумблер на месте', not clip, clip)
     await pg.evaluate("_dbg.openLook('style')")   # повторный вызов закрывает шторку
     await until(pg, "!document.querySelector('.modal.look')", timeout=5000)
     await until(pg, "_dbg.globe.dropMode && !_dbg.anim", timeout=10000)
@@ -333,18 +351,19 @@ async def run(p):
         await until(pg, "!document.querySelector('.modal.look')", timeout=5000)
         await until(pg, "_dbg.globe.dropMode && !_dbg.anim", timeout=10000)
         await pg.evaluate(SETTLE)
-    async def toggle():
+    async def toggle(where='switch'):
         await open_style()
-        sw = pg.locator('.modal.look input[data-k="pin-group"]')
+        # W-191: 'label' — касание по подписи «Группировать близкие» слева (нажимается вся строка), 'switch' — по самому тумблеру
+        sw = pg.locator('.modal.look input[data-k="pin-group"]' if where == 'switch' else '.modal.look .lk-pins .lk-grp-row .t')
         await sw.scroll_into_view_if_needed(); await asyncio.sleep(0.3)
         bb = await sw.bounding_box()
-        await pg.touchscreen.tap(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)   # касание пальцем по самому переключателю
+        await pg.touchscreen.tap(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)   # касание пальцем
         await asyncio.sleep(0.3)
-        st = await pg.evaluate("(() => { const i = document.querySelector('.modal.look input[data-k=\"pin-group\"]'); return [i.checked, localStorage.getItem('world-pin-group'), i.closest('.lk-blk').textContent.replace(/\\u00A0/g, ' ')]; })()")
+        st = await pg.evaluate("(() => { const i = document.querySelector('.modal.look input[data-k=\"pin-group\"]'); return [i.checked, localStorage.getItem('world-pin-group'), i.closest('.lk-blk').className]; })()")
         await close_style()
         return st
-    st = await toggle()
-    chk('«Оформление»: переключатель выключает группировку, запоминает выбор (\'0\'), подпись — «Каждая страна — своей отметкой»', st[:2] == [False, '0'] and 'своей отметкой' in st[2], st)
+    st = await toggle('label')
+    chk('«Пины»: касание по подписи «Группировать близкие» выключает группировку и запоминает выбор (\'0\')', st[:2] == [False, '0'] and 'lk-pins' in st[2], st)
     f = await pg.evaluate(FRAME, [20, 45, 1, False])
     chk('выключено: на общем виде групп нет — каждая страна своей отметкой (как v76/v326)', not f['groups'] and len(f['drops']) >= 10, [f['groups'], len(f['drops'])])
 

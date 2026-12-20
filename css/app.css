@@ -1084,7 +1084,6 @@ body.look-open #mapctl, body.look-open #topbar { opacity: 0; visibility: hidden;
 .lk-hd .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lk-hd .t { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--ink); }
 .lk-hd .s { font-size: 13px; line-height: 17px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lk-group .lk-hd .t, .lk-group .lk-hd .s { white-space: normal; overflow: visible; }   /* v354 «Группировать отметки» в «Оформлении»: на 320 подпись переносится, а не обрезается */
 .lk-seg.mini { flex: none; display: inline-grid; grid-template-columns: auto auto; gap: 2px; margin: 0; padding: 3px; border-radius: 10px; }
 .lk-seg.mini button { position: relative; overflow: visible; min-height: 32px; min-width: 58px; padding: 0 12px; border-radius: 8px; font-size: 14px; }
 .lk-seg.mini button::after { content: ''; position: absolute; inset: -6px 0; }
@@ -2544,3 +2543,9 @@ body.intro #pb-note { opacity: 0; }
 .modal.look .lk-blk .sw-line .sw .sw-dot { width: var(--d); height: var(--d); }
 .modal.look .lk-blk > :last-child:not(.sw-line), .modal.look .lk-blk .lk-hd:last-child { margin-bottom: 0; }
 @media (max-width: 359px) { .modal.look .lk-blk .sw-line { --d: 24px; } .modal.look .lk-blk .sw-line.n9 { --d: 22px; } }
+/* W-191 (Роман 20.12, вариант B): строка «Группировать близкие» под заголовком «Пины», тумблер справа (как в шапке «Маршрутов»).
+   Нажимается вся строка (label); высота строки 44 — зона касания, а видимые промежутки от тумблера до шапки и до плиток форм — те же
+   12 px W-192: поля -6.5 / 5.5 съедают (44 − 31) / 2 сверху и снизу */
+.modal.look .lk-blk .lk-grp-row { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: -6.5px 0 5.5px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.modal.look .lk-grp-row .tx { flex: 1; min-width: 0; }
+.modal.look .lk-grp-row .t { display: block; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--ink-2); }
