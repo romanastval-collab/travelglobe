@@ -61,7 +61,18 @@ export const T = {
   // тёмная подложка 3,75 px #050813 63 %, цветная линия 1,95 px с градиентом вдоль дуги (дом — base цвета маршрутов, 54 % — route,
   // конец — белый), светлая середина 0,96 px белым 88 %. Ширины — px при шаре 400 px, как у нас (у V51 1,7/4,2 = наши 1,7 и 1,7 + 2,5).
   // from / route перекрашивает paint() по цвету «Маршрутов» (SWATCH[look.route].base / .rt)
-  silk: { w: 1.95, under: 3.75, core: 0.96, underC: 'rgba(5,8,19,0.63)', coreA: 0.88, mid: 0.54, from: ACCENT, route: '#C9AFFF' },
+  // v355 (Роман 20.12: «Шелк как на слайде»): так же и на шаре «Паспорт»; fade — у дома первые 15 % хорды цветная линия проявляется
+  // из прозрачного, подложка и белая середина начинаются с 15 % (pI «без паука»: у дома не сходятся белые нити)
+  silk: { w: 1.95, under: 3.75, core: 0.96, underC: 'rgba(5,8,19,0.63)', coreA: 0.88, mid: 0.54, fade: 0.15, from: ACCENT, route: '#C9AFFF', style: 'silk' },
+  // v355 (Роман, бэклог d-routes: «Типы маршрутов: Шёлк, Нить, Сияние, Пунктир. 4 стиля дуг из прототипа Codex World-Colors»): три стиля
+  // к «Шёлку» по слайду Романа (плитки «Маршруты» прототипа: Шёлк, Нить, Сияние, Пунктир; кода прототипа в материалах нет — числа
+  // подобраны по слайду, px при шаре 400 px, как у T.silk). Цвет — цвет «Маршрутов» (T.silk.from / route). Без shadowBlur:
+  // «Сияние» — несколько штрихов base, шире и прозрачнее → уже и плотнее (как glowStroke v107)
+  routeStyle: {
+    thread: { w: 1.1, under: 2.4, underC: 'rgba(5,8,19,0.5)' },                         // Нить: тонкая чёткая линия цветом route, без светлой середины
+    glow: { halo: [[10, 0.12], [6, 0.2], [3.4, 0.38]], w: 1.7, core: 0.9, coreA: 0.95 },   // Сияние: мягкий ореол base, линия, белая середина
+    dash: { w: 2, under: 3.6, dash: [3, 6], none: [], underC: 'rgba(5,8,19,0.55)' },             // Пунктир: штрих 3 + круглые концы ≈ 5 px, просвет ≈ 4 px
+  },
   globe: {
     frost: FROST, frostFill: 0.20, frostLived: 0.30, frostStroke: 0.85, frostUnder: 0.55,
     border: 'rgba(255,255,255,0.18)', borderNight: 'rgba(190,205,230,0.13)',
@@ -147,9 +158,11 @@ export const PIN_SIZES = [['s', 'Маленький', 0.8], ['m', 'Средни�
 export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Пин']];
 // v122: размер дома — большой (как было, по умолчанию) или маленький (×0,8); и у маяка, и у дома-пина
 export const HOME_SIZES = [['s', 'Маленький', 0.4], ['l', 'Большой', 0.5]];   // v260 (Роман: «дом огромный — уменьшить в 2 раза»): весь рисунок маяка вдвое меньше
+// v355 (Роман, бэклог d-routes: «Типы маршрутов: Шёлк, Нить, Сияние, Пунктир … выбор стиля … по умолчанию „Шёлк“»): стиль дуг, look.routeStyle
+export const ROUTE_STYLES = [['silk', 'Шёлк'], ['thread', 'Нить'], ['glow', 'Сияние'], ['dash', 'Пунктир']];
 export const PIN_LIGHT = '#F4F6FA';
 export const LOOK_KEY = 'world-look';   // только этот телефон: в резервную копию не входит (store.js копирует свои ключи)
-const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'flag', pinSize: 'm', homeStyle: 'beacon', homeSize: 'l', contrast: 'n' };
+const LOOK0 = { accent: 'violet', home: 'violet', route: 'violet', pin: 'light', shape: 'flag', pinSize: 'm', homeStyle: 'beacon', homeSize: 'l', contrast: 'n', routeStyle: 'silk' };
 export const look = { ...LOOK0 };
 // приводит к допустимому. Миграция v117–v119: акцента не было — он брал цвет дома (у людей ничего не меняется);
 // маршрут «как дом» ('home') становится самим цветом дома
@@ -166,10 +179,11 @@ function normLook(l) {
   if (l && HOME_STYLES.some(s => s[0] === l.homeStyle)) o.homeStyle = l.homeStyle;
   if (l && HOME_SIZES.some(s => s[0] === l.homeSize)) o.homeSize = l.homeSize;
   if (l && CONTRASTS.some(s => s[0] === l.contrast)) o.contrast = l.contrast;   // v235
+  if (l && ROUTE_STYLES.some(s => s[0] === l.routeStyle)) o.routeStyle = l.routeStyle;   // v355
   return o;
 }
 // «стандартный вид глобуса» — дом, маршруты, пины и форма (акцент не в счёт: он живёт в Настройках)
-export const isDefaultGlobe = (l = look) => ['home', 'route', 'pin', 'shape', 'pinSize', 'homeStyle', 'homeSize'].every(k => l[k] === LOOK0[k]);
+export const isDefaultGlobe = (l = look) => ['home', 'route', 'routeStyle', 'pin', 'shape', 'pinSize', 'homeStyle', 'homeSize'].every(k => l[k] === LOOK0[k]);
 export const isDefaultLook = (l = look) => isDefaultGlobe(l) && l.accent === LOOK0.accent && l.contrast === LOOK0.contrast;
 export const routeKey = (l = look) => l.route;
 const lookFns = new Set();
@@ -331,6 +345,7 @@ function paint() {
   T.progress.fill = A.ink;
   T.wish = R.ink; T.pathRoute.color = R.ink;
   T.silk.from = R.base; T.silk.route = R.rt || mix(R.base, '#FFFFFF', 0.46);   // v234: «Шёлк» — в тон цвету маршрутов, обе темы
+  T.silk.style = look.routeStyle;   // v355: стиль дуг (Шёлк / Нить / Сияние / Пунктир) — js/app.js silkPts
   // v125: светлая тема — текст, прогресс, меню и маршруты тёмной ступенью lt (светлая ступень на светлом тонет)
   T.accent.line = A.ink; T.globe.routeUnder = BRAND.globe.routeUnder;
   if (L) {

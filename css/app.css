@@ -2514,3 +2514,15 @@ body.intro #pb-note { opacity: 0; }
 #sheet-body .cont-sec .cont-card .tr-add .tr-plus { width: 50px; height: 38px; border-radius: 9%; }
 #sheet-body .cont-sec .cont-card .tr-add .tr-plus > svg { width: 20px; height: 20px; }
 @media (max-width: 359px) { #sheet-body .cont-sec .cont-card .tr-add .tr-plus { width: 42px; height: 32px; } }
+/* v355 (Роман, бэклог d-routes: «Типы маршрутов: Шёлк, Нить, Сияние, Пунктир»): 4 плитки стиля дуг в блоке «Маршруты» «Оформления» —
+   превью дуги и подпись, как на слайде Романа; выбранная — плашка и кольцо 2 px акцентом, без заливки (решение v176) */
+.rst-line { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
+.rst { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; padding: 8px 2px 7px; border-radius: 12px; background: var(--night-3); color: var(--ink-2); }
+.rst-i { display: block; width: 64px; height: 32px; max-width: 100%; }
+.rst-i svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rst-t { font-size: 13px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+.rst.on { background: var(--night-4); box-shadow: inset 0 0 0 2px var(--accent-ink); color: var(--ink); }
+.rst.on .rst-t { font-weight: 600; }
+.rst:active { opacity: .6; }
+.rst:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
+@media (max-width: 359px) { .rst-line { gap: 6px; } .rst { min-height: 64px; } .rst-i { width: 54px; height: 27px; } .rst-t { font-size: 12px; } }

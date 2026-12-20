@@ -1,0 +1,166 @@
+{
+"app": "moy-globus",
+"version": 1,
+"created": "2026-12-20T12:00:00.000Z",
+"data": {
+"introAsked": true,
+"ownerName": "Тест",
+"gender": "m",
+"born": null,
+"birth": null,
+"home": {
+"name": "Осло",
+"lat": 59.91,
+"lon": 10.75
+},
+"homes": [
+{
+"id": "t1",
+"city": "Осло",
+"iso2": "NO",
+"lat": 59.91,
+"lon": 10.75,
+"from": 2015,
+"to": null
+}
+],
+"countries": [
+{
+"id": "578",
+"iso2": "NO",
+"name": "Норвегия",
+"continent": "europe",
+"region": "Северная Европа",
+"un": true,
+"status": "visited",
+"years": [],
+"cities": [
+{
+"name": "Осло",
+"lat": 59.91,
+"lon": 10.75,
+"years": [],
+"trips": []
+}
+],
+"places": []
+},
+{
+"id": "724",
+"iso2": "ES",
+"name": "Испания",
+"continent": "europe",
+"region": "Южная Европа",
+"un": true,
+"status": "visited",
+"years": [
+2019
+],
+"cities": [
+{
+"name": "Мадрид",
+"lat": 40.42,
+"lon": -3.7,
+"years": [
+2019
+],
+"trips": [
+{
+"y": 2019,
+"m": 6
+}
+]
+}
+],
+"places": []
+},
+{
+"id": "380",
+"iso2": "IT",
+"name": "Италия",
+"continent": "europe",
+"region": "Южная Европа",
+"un": true,
+"status": "visited",
+"years": [
+2021
+],
+"cities": [
+{
+"name": "Рим",
+"lat": 41.9,
+"lon": 12.5,
+"years": [
+2021
+],
+"trips": [
+{
+"y": 2021,
+"m": 6
+}
+]
+}
+],
+"places": []
+},
+{
+"id": "300",
+"iso2": "GR",
+"name": "Греция",
+"continent": "europe",
+"region": "Южная Европа",
+"un": true,
+"status": "visited",
+"years": [
+2022
+],
+"cities": [
+{
+"name": "Афины",
+"lat": 37.98,
+"lon": 23.73,
+"years": [
+2022
+],
+"trips": [
+{
+"y": 2022,
+"m": 6
+}
+]
+}
+],
+"places": []
+},
+{
+"id": "818",
+"iso2": "EG",
+"name": "Египет",
+"continent": "africa",
+"region": "Северная Африка",
+"un": true,
+"status": "visited",
+"years": [
+2024
+],
+"cities": [
+{
+"name": "Каир",
+"lat": 30.04,
+"lon": 31.24,
+"years": [
+2024
+],
+"trips": [
+{
+"y": 2024,
+"m": 6
+}
+]
+}
+],
+"places": []
+}
+]
+}
+}
