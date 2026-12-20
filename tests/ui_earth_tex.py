@@ -10,12 +10,13 @@
 #      ≤ 3 из 255 и не больше трети того, что даёт весь рельеф высот (тот же кадр эталона с выключенными высотами, window._fnohl);
 #   5) огни городов (канал B, v249 — Роман: «огни стали совсем незаметными»): в hl6-2048 B — среднее 2×2 огней hl6.webp; на шаре
 #      вклад огней (кадр − кадр без огней) у 300 самых ярких точек — как у ?hl=4096 ±10 % на k 1 (Индия), 1,5 (Индия, Европа), 2 (Европа);
-#      ближе k 1 это даёт поправка LTG в js/fields.js;
+#      ближе k 1 это даёт поправка LTG в js/fields.js; v354: меряем на глобусе по умолчанию («Чёрный», skin g), эталон должен
+#      светить не меньше LT_MIN (k 1 и 1,5 — 100, k 2 — 50: на «Чёрном»/«Синем» огни к k 2 гаснут как uNt², см. LT_MIN);
 #   6) обновление со старой версии (в кэше глобуса только прежний hl6.webp) → новый sw.js кладёт hl6-2048 в кэш при установке →
 #      без сети рельеф высот есть;
-#   7) v346: каждый глобус из «Слоёв» (v343: «Синий», «Тёмный», «Чёрный» — выбор кнопкой слоёв, как человек) на общем виде (k 1):
+#   7) v346: каждый глобус из «Слоёв» (с v348 — «Синий» и «Чёрный»; «Тёмный» снят — выбор кнопкой слоёв, как человек) на общем виде (k 1):
 #      шейдер переключился (F.skinNow), текстура высот та же (F.tHL 2048×1024), шар отрисован — в круге шара разброс яркости и
-#      цветные пиксели, три шара попарно различаются (выбор действительно меняет вид), ошибок нет. Снимки — globes-<вид>.png.
+#      цветные пиксели, шары попарно различаются (выбор действительно меняет вид), ошибок нет. Снимки — globes-<вид>.png.
 # Снимки: SHOTS=<папка>. Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_earth_tex.py — или sh tests/run.sh
 import asyncio, io, json, os, re, sys
 sys.dont_write_bytecode = True
@@ -31,6 +32,11 @@ DATA = json.load(open(os.path.join(ROOT, 'tests/fixtures/trips_main.json'), enco
 VIEWS = [('k1', 1.0, 20, 25), ('k2', 2.0, 10, 45), ('k3', 3.0, 75, 33), ('k6', 6.0, 86, 29)]   # Африка/Европа, Европа, Азия, Гималаи
 LVIEWS = [('india_k1', 1.0, 80, 22), ('india_k1.5', 1.5, 80, 22), ('europe_k1.5', 1.5, 10, 48), ('europe_k2', 2.0, 10, 48)]   # огни видны до k ≈ 2,4
 LT_TOL = 0.10       # огни: яркие точки как у 4096 ±10 % (замер в ветке v333: −6…+7 %; без поправки LTG было −17 % на k 1,5 и −40 % на k 2)
+# v354: эталон 4096 должен заметно светить, иначе ±10 % — не проверка. Порог — по виду: огни гаснут с k (uNt = 1 − sm(1,55; 2,4; k),
+# js/fields.js), а в программе SK («Синий» и «Чёрный», единственная с v348) ночь сама умножена на uNt — огонь ∝ uNt², на k 2 (uNt ≈ 0,46)
+# это ≈ 0,3 от k 1,5. Замер (390×844 @2, Европа k 2, эталон 4096): «Чёрный» и «Синий» — 76 (одинаково, суша огни не глушит),
+# прежний «Тёмный» (skin w, своя программа, огонь ∝ uNt; снят в v348) — 151. Порог 100 был подобран под «Тёмный»; на k 2 — 50.
+LT_MIN = {1.0: 100, 1.5: 100, 2.0: 50}
 MEAN_MAX = 3.0      # средняя разница с эталоном 4096, из 255
 SHARE_MAX = 1 / 3   # и не больше трети вклада всего рельефа высот
 RES = []
@@ -130,9 +136,13 @@ async def skins(pg, errs, tag):
             d = np.abs(got[a[0]][:n] - got[b[0]][:n]).mean()
             chk(f'{tag}: «{a[1]}» и «{b[1]}» различаются на шаре (средняя разница {d:.1f} ≥ 4)', d >= 4)
     chk(f'{tag}: глобусы «Слоёв» — ошибок на странице нет', not errs, errs[:3])
-    await pg.click('#btn-map'); await pg.wait_for_selector('[data-k="skin:w"]', state='visible')
-    await pg.click('[data-k="skin:w"]'); await pg.keyboard.press('Escape')   # вернуть «Тёмный» (по умолчанию)
+    # вернуть «Чёрный» (по умолчанию с v348; было «Тёмный» skin:w — снят в v348, тест ждал его 30 с). v354: кнопки «Слои» нет (v353) —
+    # как и выше, через Профиль → Оформление
+    await pg.click('button.tile[data-k=profile]'); await pg.click('#profile .prof-look')
+    await pg.wait_for_selector('[data-k="skin:g"]', state='visible')
+    await pg.click('[data-k="skin:g"]'); await pg.keyboard.press('Escape')
     await until(pg, "!document.querySelector('.modal.look')", 5000)
+    await pg.click('button.tile[data-k=countries]'); await asyncio.sleep(1.0)
 
 # v347: имя кэша глобуса — из sw.js (в v347 GLOBE поднят до world-globe-3: новые поля img/fv4 и data/geo)
 GLOBE = re.search(r"^const GLOBE = '([^']+)';", open(os.path.join(ROOT, 'sw.js'), encoding='utf8').read(), re.M).group(1)
@@ -173,7 +183,7 @@ async def main():
     rng = np.random.default_rng(333)
     PTS = [[int(x), int(y)] for x, y in zip(rng.integers(0, 2048, 4096), rng.integers(0, 1024, 4096))]
     FILE = {u: np.asarray(Image.open(os.path.join(ROOT, u)).convert('RGB')) for u in ('img/hl6-2048.webp', 'img/hl6.webp')}
-    shots, lights = {}, {}
+    shots, lights, lskin = {}, {}, {}
     # файл: R/G — уменьшенные высоты; B (огни) — ровно среднее 2×2 огней hl6.webp (= мип-уровень 1 прежней текстуры 4096)
     S, N2 = FILE['img/hl6.webp'][..., 2].astype(np.float64), FILE['img/hl6-2048.webp'][..., 2].astype(np.int16)
     MB = np.floor(S.reshape(1024, 2, 2048, 2).mean(axis=(1, 3)) + .5).astype(np.int16)
@@ -201,6 +211,7 @@ async def main():
                         await until(pg, '!window._dbg.globe.dirty', 10000); await asyncio.sleep(0.8)
                         shots[('0', name)] = await shot(pg, f'earth_nohl_{name}')
                         await pg.evaluate("() => { window._fnohl = 0; window._dbg.globe.dirty = true; }")
+                lskin[tag[:1]] = await pg.evaluate('window._fields.skinNow')   # v354: огни меряем на глобусе по умолчанию — «Чёрный» (g)
                 for name, k, lon, lat in LVIEWS:   # огни: кадр с огнями − тот же кадр без огней (F.lightsOn)
                     await settle(pg, k, lon, lat)
                     on = await shot(pg, f'lights_{"new" if q == "" else "ref"}_{name}')
@@ -227,7 +238,7 @@ async def main():
             d <= MEAN_MAX and d <= SHARE_MAX * r)
     for name, k, lon, lat in LVIEWS:
         a, r = lights[('v', name)], lights[('э', name)]
-        chk(f'огни {name} (k {k:g}): яркие огни (300 самых ярких точек вклада) {a:.0f} против {r:.0f} у 4096 — {(a / max(r, 1e-6) - 1) * 100:+.1f}% (не больше ±{LT_TOL * 100:.0f}%)',
-            r >= 100 and abs(a / r - 1) <= LT_TOL)
+        chk(f'огни {name} (k {k:g}, глобус {lskin.get("v")}/{lskin.get("э")}): яркие огни (300 самых ярких точек вклада) {a:.0f} против {r:.0f} у 4096 (эталон ≥ {LT_MIN[k]}) — {(a / max(r, 1e-6) - 1) * 100:+.1f}% (не больше ±{LT_TOL * 100:.0f}%)',
+            lskin.get('v') == lskin.get('э') == 'g' and r >= LT_MIN[k] and abs(a / r - 1) <= LT_TOL)
     ok = all(RES); print(('OK' if ok else 'FAIL') + f' ui_earth_tex: {sum(RES)}/{len(RES)}'); sys.exit(0 if ok else 1)
 asyncio.run(main())

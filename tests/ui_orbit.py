@@ -1,12 +1,12 @@
-# v334 (Роман 19.12: «заставку … сделать также, как у Кодекса»; «свой … также оставить, чтобы я сравнил»): заставка Orbit
-# (вариант Б «Плавный» демо Codex) и выбор «Заставка: Orbit / От дома» в «Оформлении» (localStorage world-intro, по умолчанию Orbit).
+# v334 (Роман 19.12: «заставку … сделать также, как у Кодекса»): заставка Orbit (вариант Б «Плавный» демо Codex). v343: выбора нет;
+# v354 (Роман 20.12: «удалить старую заставку и удалить блок заставки из оформления»): «От дома» удалена, Orbit — единственная.
 # 1) По умолчанию — Orbit (#splash data-v=O): до «go» шар прозрачен; кончается за ≈ 3,5 с от «go» (3,38 с часов, 490 мс уже показанного
 #    «Travel Lights»); после — #splash удалён, касание в центре шара — canvas#globe, прозрачности сняты (поля, шапка, шторка), покров/ореол/звёзды
-#    глобуса — обычные, ошибок нет. Точки дома js/boot.js у Orbit нет, даже если она сохранена «От дома».
+#    глобуса — обычные, ошибок нет. Точки дома js/boot.js нет, старая запись world-splash-home стёрта.
 # 2) Стоп-кадры (?at=): на 300 мс шара нет (поля прозрачны), на 1500 — шар проявляется и растёт, на 4000 — конечная раскладка (v339: дуги медленнее, конец 3980).
 # 3) Расписание дуг (orbitPlan): антипод и тот же город — без NaN; без поездок — без дуг, «Travel Lights» гаснет по умолчанию.
-# 4) Пропуск тапом, «Уменьшение движения», нет дома и маршрутов (trips_none) — заставка кончается без ошибок.
-# 5) v343: выбора заставки нет — в «Оформлении» нет блока «Заставка», старый world-intro = home не действует (Orbit).
+# 4) Пропуск тапом, «Уменьшение движения» (простой показ, data-v=P), нет дома и маршрутов (trips_none) — заставка кончается без ошибок.
+# 5) Выбора заставки нет — в «Оформлении» нет блока «Заставка»; сохранённый world-intro = 'home' тихо считается Orbit и стирается.
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_orbit.py  — или весь набор: sh tests/run.sh
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000')); BASE = f'http://localhost:{PORT}/'
 LAUNCH = {'args': ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist']}
 if os.environ.get('CHROME'): LAUNCH['executable_path'] = os.environ['CHROME']
+VERSION = __import__('re').search(r"^const VERSION = '(\d+)'", open(os.path.join(ROOT, 'js/app.js'), encoding='utf8').read(), __import__('re').M).group(1)
 def fx(n): return json.load(open(os.path.join(ROOT, 'tests/fixtures', n), encoding='utf8'))['data']
 RES = []
 def chk(name, ok, info=''):
@@ -59,7 +60,8 @@ async def main():
             pg, errs = await page(ctx, '')
             await until(pg, "document.getElementById('splash') && document.getElementById('splash').dataset.v", 20000)
             r = await pg.evaluate("({ v: document.getElementById('splash').dataset.v, sh: document.documentElement.classList.contains('sh-home'), pref: localStorage.getItem('world-intro') })")
-            chk('по умолчанию — Orbit (data-v=O), точки дома js/boot.js нет', r['v'] == 'O' and not r['sh'] and r['pref'] is None, r)
+            r['old'] = await pg.evaluate("localStorage.getItem('world-splash-home')")
+            chk('по умолчанию — Orbit (data-v=O), точки дома js/boot.js нет, world-splash-home стёрт', r['v'] == 'O' and not r['sh'] and r['pref'] is None and r['old'] is None, r)
             await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)
             await after(pg, errs, 'Orbit')
             d = await pg.evaluate(f"(() => {{ const m = {MARK}; return m('w-end') - m('w-go'); }})()")
@@ -69,6 +71,8 @@ async def main():
                 tilesA: +getComputedStyle(document.getElementById('tiles')).opacity, intro: document.body.classList.contains('intro') }; })()""")
             chk('Orbit: после заставки прозрачности сняты, покров/ореол/звёзды и пины — обычные, нижнее меню видно',
                 st['f'] == '' and st['top'] == '' and st['sheet'] == '' and st['tiles'] == '' and not st['cover'] and st['halo'] is None and st['star'] is None and not st['pi'] and not st['intro'] and st['tilesA'] > 0.99, st)
+            sw = await pg.evaluate("fetch('sw.js').then(r => r.text()).then(t => (t.match(/world-v(\\d+)/) || [])[1])")
+            chk(f'версия: js/app.js {VERSION} = sw.js {sw}', sw == VERSION, [VERSION, sw])
             # 3: расписание — антипод и тот же город без NaN; пустой список
             pl = await pg.evaluate("""(() => { const P = window._dbg.orbitPlan, a = P({ lon: 0, lat: 0 }), o = a.items[0];
               const fin = (pl) => pl.items.every(i => !i.pts || [...i.pts].every(Number.isFinite)) && Number.isFinite(pl.half) && Number.isFinite(pl.clock(3000));
@@ -92,7 +96,7 @@ async def main():
             await pg.mouse.click(196, 300)
             await after(pg, errs, 'Orbit, пропуск тапом')
             await pg.close()
-            # 5 (v343: «одна заставка, никакого выбора»): в «Оформлении» блока «Заставка» нет; старый выбор world-intro = home не действует
+            # 5 (v343: «одна заставка, никакого выбора»; v354: «От дома» удалена): в «Оформлении» блока «Заставка» нет; старое world-intro = 'home' → Orbit
             pg, errs = await page(ctx, '?intro=O')
             await until(pg, GONE, 30000); await asyncio.sleep(0.3)
             await pg.evaluate("window._dbg.openLook('style', { instant: true })")
@@ -107,15 +111,18 @@ async def main():
             await pg.close()
             pg, errs = await page(ctx, '')
             await until(pg, "document.getElementById('splash') && document.getElementById('splash').dataset.v", 20000)
-            v = await pg.evaluate("document.getElementById('splash').dataset.v")
-            chk('запуск при старом world-intro = home — всё равно Orbit', v == 'O', v)
+            v = await pg.evaluate("[document.getElementById('splash').dataset.v, localStorage.getItem('world-intro')]")
+            chk("запуск при сохранённом world-intro = 'home' — Orbit, ключ стёрт", v[0] == 'O' and v[1] is None, v)
             await after(pg, errs, 'Orbit при старом выборе')
             await pg.close()
             await ctx.close()
             # 4б: «Уменьшение движения» при Orbit
             ctx = await mk(fx('trips_main.json'), reduced_motion='reduce')
             pg, errs = await page(ctx, '')
-            await after(pg, errs, 'Orbit, уменьшение движения')
+            await until(pg, "document.getElementById('splash') && document.getElementById('splash').dataset.v", 20000)
+            v = await pg.evaluate("document.getElementById('splash').dataset.v")
+            chk('«Уменьшение движения»: не Orbit, а простой показ (data-v=P)', v == 'P', v)
+            await after(pg, errs, 'уменьшение движения')
             await ctx.close()
             # 4в: нет дома и маршрутов — без дуг
             ctx = await mk(fx('trips_none.json'))
