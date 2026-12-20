@@ -1948,7 +1948,7 @@ export class Globe {
     // (OWN_K, проявление 7 → 8), подпись 13/700 белая #FFFFFF с ореолом ночи 2 px; атлас уступает (geo10: 40 px вокруг своего
     // города пусто, атласные города на своей заливке тише на 30 %)
     const OWN_K = 1 + 0.35 * LK;
-    const pre = new Map(), outs = [], PRE = PSL && R >= 500 && LK > 0 && this.showLabels && !this.pinIntro && !this.pinsWave && this.plans < 0.5;
+    const pre = new Map(), outs = [], edgeK = new Set(), PRE = PSL && R >= 500 && LK > 0 && this.showLabels && !this.pinIntro && !this.pinsWave && this.plans < 0.5;
     // v284 (QA: Киото и Осака сливались в один маркер): на k ≥ 7 (где действует v281) стопка своих городов считается: NOCNT не действует —
     // подпись «Киото +1», у пина бейдж «+N» (stackBadge); до k 7 — стопка без числа, как была (pG/pH). CNT7 — только «Паспорт» без снимка
     const CNT7 = PSL && LK > 0, noCnt = NOCNT && !CNT7, rOwn = ownR(size * pinK() * 0.72);
@@ -1977,22 +1977,28 @@ export class Globe {
       // W-197 (Роман 20.12: «чтобы название городов у нас не прыгали и чтобы они всегда были статичны и были на своем месте»):
       // сторона выбирается один раз (первое появление подписи) и больше не меняется — ни в жесте, ни в покое (v260 в покое искал
       // новую: Саппоро на k 14 у края — справа → слева, Токио на k 21 — справа → слева). Прежняя сторона держится и у края
-      // экрана (подпись уезжает за край вместе с точкой, а не перескакивает); занята другой подписью, пином, шапкой или ушла под
+      // экрана (не перескакивает; W-197б: за краем больше 30 % текста — гаснет, см. inScr); занята другой подписью, пином, шапкой или ушла под
       // меню — гаснет на месте за 150 мс (outs) и проявляется там же, когда место освободится
       const LS = this._labSide || (this._labSide = new Map()), LA = this._labA || (this._labA = new Map());
-      const okKeep = (o) => o[3] <= BOT && !ph(o) && !blocked(o);
+      // W-197б (приёмка W-197, п. 1: у края в покое «Сап», «Токи», «ото» от Киото): подпись, у которой на своей стороне за краем экрана
+      // больше 30 % ширины, не показывается огрызком — гаснет на месте за 150 мс (outs), сторона не меняется; вернулась — проявляется там же
+      // (доля — по самому тексту: начало o[4], ширина tw)
+      const inScr = (o, tw) => (Math.min(o[4] + tw, this.w) - Math.max(o[4], 0)) >= 0.7 * tw;
+      const okKeep = (o, tw) => o[3] <= BOT && inScr(o, tw) && !ph(o) && !blocked(o);
       for (const c of cands) {
         if (this.hideLabel && (c.text === this.hideLabel || c.base === this.hideLabel)) { pre.set(c.it, null); continue; }   // v284: и «Киото +1» при открытом Киото
         if (dropPts.some(q => q.c !== c.it.pin.country && Math.abs(q.x - c.it.x) + Math.abs(q.y - c.it.y) < 16)) continue;
         const tw = textW(ctx, c.text), opts = labOpts(c.it, tw, c.g), okL = (o) => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o);
         const lead = c.it.n > 1 ? (c.it.members.find(m => m.key) || c.it.members[0]) : c.it.pin, key = `${c.it.n > 1 ? '+' : ''}${lead.country}|${lead.city || lead.label || ''}`, prev = LS.get(key);   // W-197: у стопки «Киото +1» свой ключ — распавшись, Киото выбирает сторону заново, а не берёт сторону стопки (она упиралась в Осаку)
-        const o = prev != null && opts[prev] ? (okKeep(opts[prev]) ? opts[prev] : null) : opts.find(okL);
+        const o = prev != null && opts[prev] ? (okKeep(opts[prev], tw) ? opts[prev] : null) : opts.find(okL);
         if (o) { LS.set(key, opts.indexOf(o)); if (!LA.has(key)) LA.set(key, 1); pb.push(o); pre.set(c.it, { o, key, text: c.text, base: c.base || c.text, k: c.it.n - 1, fold: [] }); }
         else if (prev != null && opts[prev] && LA.get(key) > 0) outs.push({ o: opts[prev], key, text: c.text });   // W-197: гаснет на своём месте
+        // W-197б: подпись скрыта только краем экрана — точка остаётся своей (полный размер и кольцо, не «второй план») и не уходит в «+N» соседа
+        if (!o && prev != null && opts[prev] && !inScr(opts[prev], tw)) edgeK.add(c.it);
       }
       // r4/type: своя точка без места для имени — в «+N» ближайшей подписанной (до 40 px), а не немой кружок
       for (const c of cands) {
-        if (pre.has(c.it) || c.it.drop) continue;
+        if (pre.has(c.it) || c.it.drop || edgeK.has(c.it)) continue;
         let best = null, bd = 80;   // pH: немых точек нет — к соседу до 80 px
         for (const [it, v] of pre) { if (!v || it.drop) continue; const d = Math.hypot(it.x - c.it.x, it.y - c.it.y); if (d < bd) { bd = d; best = [it, v]; } }
         if (!best) continue;
@@ -2110,9 +2116,10 @@ export class Globe {
           if (it.open && it.pin.label) lab.push({ x: it.x, y: it.y, pin: { label: it.pin.label, prio: 2 } });
         }
       } else {
-        const own7 = PSm && PRE && pre.has(it);   // v281: свой город с подписью на k ≥ 7 — точка ×1,35 (OWN_K) и белое кольцо
-        const f = pinFade(it.pin), sz = size * pinK() * (0.4 + 0.6 * f) * (PRE && !pre.has(it) ? 0.4 : 1) * (PSm ? 0.72 : 1) * (own7 ? OWN_K : 1);   // pG: точки «Паспорта» меньше   // r4/type: своя точка без имени — второй план ≈4 px (имя — в «+N» соседа или в списке)
-        ctx.globalAlpha = a * f * (PRE && !pre.has(it) ? 0.55 : 1);
+        const hasL = pre.has(it) || edgeK.has(it);   // W-197б: подпись за краем экрана — точка как у подписанного
+        const own7 = PSm && PRE && hasL;   // v281: свой город с подписью на k ≥ 7 — точка ×1,35 (OWN_K) и белое кольцо
+        const f = pinFade(it.pin), sz = size * pinK() * (0.4 + 0.6 * f) * (PRE && !hasL ? 0.4 : 1) * (PSm ? 0.72 : 1) * (own7 ? OWN_K : 1);   // pG: точки «Паспорта» меньше   // r4/type: своя точка без имени — второй план ≈4 px (имя — в «+N» соседа или в списке)
+        ctx.globalAlpha = a * f * (PRE && !hasL ? 0.55 : 1);
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
         // город — кремовая точка с ночным кантом 1.5 px; есть фото — второе кремовое кольцо в канте (янтарь занят статусом «Были»)
         if (pdHit([it.pin])) ripples.push(it);

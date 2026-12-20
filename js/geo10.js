@@ -979,7 +979,8 @@ export class Detail {
       let font = want ? want.font : c._lfont, ls = want ? want.st[1] : c._lls;
       if (!font) { A.delete(c.id); continue; }
       if (want) {
-        const q = want.q; boxes.push(q); n++; c._lfont = font; c._lls = ls;
+        const q = want.q; q.ctry = c.id; boxes.push(q); n++;   // W-197б: ctry — рамка подписи страны (столица в покое бронирует место поверх неё)
+        c._lfont = font; c._lls = ls;
         live.set(c.id, { name: c.name, dx: 0, dy: 0, c, st: want.st, font, ls, b: [q[0] - x, q[1] - y, q[2] - x, q[3] - y], gv: an.v, sx: x, sy: y, k0: g.k, src: 'static' });
       }
       ff(ctx, font, ls + 'px'); ctx.globalAlpha = a0 * a * a * (3 - 2 * a) * dA;
@@ -1054,7 +1055,7 @@ export class Detail {
       const px = g.cx + q[0] * g.R, py = g.cy - q[1] * g.R, r = [px + L.b[0] - L.dx, py + L.b[1] - L.dy, px + L.b[2] - L.dx, py + L.b[3] - L.dy];
       if (r[2] < 0 || r[0] > g.w || r[3] < 0 || r[1] > g.h) continue;
       if (cityRes.some(o => !(r[2] < o[0] || r[0] > o[2] || r[3] < o[1] || r[1] > o[3]))) continue;   // v286: на брони города — страна уступает
-      r.own = id; boxes.push(r);
+      r.own = id; r.ctry = id; boxes.push(r);
     }
     for (const s of this.seas) {
       if (s.mz > z + 0.2 || (s.cl === 'ocean' && z > 6)) continue;
@@ -1090,7 +1091,10 @@ export class Detail {
     // W-197: подписи, стоявшие в прошлом кадре, ставятся первыми (в прежнем порядке): лимит MAX больше не перетасовывает набор
     // при повороте — раньше на k 4,5 «Прага» (12-я) пропадала и появлялась, когда у края мелькали «Копенгаген» / «Дублин»
     if (!order._oi) { order._oi = true; order.forEach((p, i) => { p._oi = i; }); }
-    const was = this._atlShown;
+    // W-197б (приёмка W-197, п. 2: на Европе k 5 → 8 «Прага» в центре так и не получала места, «Валлетта» у края держалась):
+    // прежние — первыми только в жесте и движении (иначе набор перетасовывался бы каждый кадр); в покое — обычный порядок важности
+    // (столицы первыми), выпавшая подпись гаснет на месте 150 мс (atlShown), новая проявляется (fadeA), сторона у всех своя прежняя
+    const busyA = g.interacting || g.moving, was = busyA ? this._atlShown : null;
     const first = was ? [...was.values()].filter(e => !e.out && e.p._oi != null).map(e => e.p).sort((a, b) => a._oi - b._oi) : [], firstS = new Set(first), firstD = new Set();
     for (const p of first.length ? first.concat(order) : order) {
       if (firstS.has(p)) { if (firstD.has(p)) continue; firstD.add(p); }   // второй раз (в общем порядке) — уже был в начале
@@ -1120,9 +1124,22 @@ export class Detail {
       const okO = (o) => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o, ctag);
       // W-197 (Роман 20.12: «чтобы название городов у нас не прыгали… всегда были статичны и были на своем месте»): сторона
       // выбирается один раз и больше не меняется — и в покое (v255 разрешал одну смену за покой: «Кофу» на зуме переезжал на 37 px).
-      // У края экрана прежняя сторона держится (подпись уезжает за край вместе с городом); занята — гаснет на месте (atlOut ниже)
-      const okKeep = (o) => o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o, ctag);
-      const o = p._side != null && opts[p._side] ? (okKeep(opts[p._side]) ? opts[p._side] : null) : opts.find(okO); if (!o) continue;
+      // У края экрана прежняя сторона держится (W-197б: за краем больше 30 % текста — гаснет, inS); занята — гаснет на месте (atlShown ниже)
+      // W-197б (приёмка W-197, п. 1: «Варша», «Белг» у края): за краем экрана больше 30 % ширины — не огрызок, а гашение на месте
+      // за 150 мс (atlShown ниже); сторона не меняется, вернулась на экран — проявляется там же
+      const inS = (o) => (Math.min(o[2] - 1, g.w) - Math.max(o[0] + 1, 0)) >= 0.7 * tw;   // текст — рамка без 1 px с каждой стороны
+      const okKeep = (o, h = hit) => o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && inS(o) && !h(o, ctag);
+      const o = p._side != null && opts[p._side] ? (okKeep(opts[p._side]) ? opts[p._side] : null) : opts.find(okO);
+      if (!o) {
+        // W-197б (приёмка W-197, п. 2: «Прага» в центре на k 5 → 8 без подписи): до z 6,5 подписи стран ставятся раньше городов
+        // (pN), и «Чехия», вставшая на точку Праги, оставляла столицу без подписи, если зум начинался не с k 4 (тогда Прага стояла
+        // раньше и страна уступала её брони). В покое столица, которой мешают только подписи стран, бронирует своё место на
+        // следующий кадр: подпись страны уступает брони (гаснет 200 мс), столица проявляется на своей стороне. В жесте — как было
+        const hitNC = (b, own) => { const q = P ? [b[0] - P, b[1] - P / 2, b[2] + P, b[3] + P / 2] : b; return boxes.some(o0 => !o0.ctry && (own == null || o0.own !== own) && !(q[2] < o0[0] || q[0] > o0[2] || q[3] < o0[1] || q[1] > o0[3])) || avoid.some(o0 => !(q[2] < o0[0] || q[0] > o0[2] || q[3] < o0[1] || q[1] > o0[3])); };
+        const oc = pc && p.cap && !busyA && !hitNC(dot, ctag) ? (p._side != null ? (opts[p._side] && okKeep(opts[p._side], hitNC) ? opts[p._side] : null) : opts.find(q => q[0] >= 4 && q[2] <= g.w - 4 && okKeep(q, hitNC))) : null;
+        if (oc) { p._side = opts.indexOf(oc); oc.tag = ctag; p._rb = [[dot[0] - x, dot[1] - y, dot[2] - x, dot[3] - y], [oc[0] - x, oc[1] - y, oc[2] - x, oc[3] - y]]; cityNow.push(p); boxes.push(dot, oc); n++; this._fading = true; }
+        continue;
+      }
       const side = opts.indexOf(o);
       if (p._side != null && side !== p._side) { p._mvRest = g._restId; p._flipT = performance.now(); p._old = opts[p._side]; if (this._seen) this._seen.set('p' + p.name + ':' + side, p._flipT + 220); }   // v255: смена стороны — старая гаснет 200 мс, новая проявляется после
       p._side = side; o.tag = 'city:' + p.name; if (g._labLog) g._labLog.push([p.name, (o[0] + o[2]) / 2, (o[1] + o[3]) / 2]);   // v255: журнал для автотестатеста
