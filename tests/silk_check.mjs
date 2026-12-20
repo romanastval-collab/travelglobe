@@ -1,5 +1,5 @@
 // v234: маршруты «Шёлк» (прототип Codex World-Colors, MODEL.routes silk + drawing.silk). Без браузера, <1 с. v355: и 4 стиля дуг (Шёлк, Нить, Сияние, Пунктир).
-// v355 (Роман 20.12: «Шелк как на слайде»): «Шёлк» на шаре «Паспорт» и в плитке — T.silk с затуханием у дома, без паспортной дуги.
+// v356: «Шёлк» на шаре «Паспорт» и в плитке — снова паспортная дуга v236 («Шёлк как на слайде» отменён).
 // Сверяет токены T.silk (ширины 1,95 / 3,75 / 0,96, подложка #050813 63 %, середина 88 %, стоп 54 %), цвет rt у всех 8 цветов
 // (= palette[«Обычный»].route прототипа), что paint() перекрашивает «Шёлк» по цвету «Маршрутов» в обеих темах,
 // и что в js/app.js штрих дуг идёт через silkPts/silkGrad без shadowBlur. Запуск: node tests/silk_check.mjs [корень]
@@ -14,7 +14,7 @@ globalThis.document = { querySelector: () => null, documentElement: el, head: el
 globalThis.window = globalThis;
 const th = await import(pathToFileURL(path.join(root, 'js/theme.js')).href);
 const S = th.T.silk;
-const want = { w: 1.95, under: 3.75, core: 0.96, underC: 'rgba(5,8,19,0.63)', coreA: 0.88, mid: 0.54, fade: 0.15 };   // v355: fade — затухание у дома (доля хорды)
+const want = { w: 1.95, under: 3.75, core: 0.96, underC: 'rgba(5,8,19,0.63)', coreA: 0.88, mid: 0.54 };
 for (const [k, v] of Object.entries(want)) if (S?.[k] !== v) fail(`T.silk.${k} = ${S?.[k]}, нужно ${v}`);
 // v235: rt — из палитры Codex (12 цветов, уровень «Обычный» по умолчанию)
 const RT = Object.fromEntries(Object.entries(th.PALETTE).map(([k, p]) => [k, p[2][1][2]]));
@@ -34,23 +34,23 @@ th.setLook({ routeStyle: 'neon' }, { save: false }); if (th.look.routeStyle !== 
 th.resetLook(); if (th.look.routeStyle !== 'silk') fail('«Сбросить» не возвращает «Шёлк»');
 const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
 const body = (name) => { const i = app.indexOf(`function ${name}(`); return i < 0 ? '' : app.slice(i, app.indexOf('\n}\n', i)); };
-if (!/stylePts\(ctx, fr, color, alpha, w - S\.w, S\.style\)/.test(body('silkPts'))) fail('silkPts не передаёт Нить/Сияние/Пунктир в stylePts');
+if (!/stylePts\(ctx, fr, color, alpha, d, S\.style\)/.test(body('silkPts'))) fail('silkPts не передаёт Нить/Сияние/Пунктир в stylePts');
 for (const f of ['silkPts', 'stylePts', 'silkGrad', 'strokeArc', 'strokeRoute', 'drawWishArcs', 'drawPathRoutes']) {
   const b = body(f); if (!b) { fail('нет функции', f); continue; }
   if (/shadowBlur/.test(b)) fail(`${f}: shadowBlur в кадре`);
 }
-if (!/silkPts\(ctx, fr, color, alpha, w, ends\)/.test(body('strokeArc'))) fail('strokeArc рисует не через silkPts');
-// v355 (Роман 20.12: «Шелк как на слайде»): на шаре «Паспорт» «Шёлк» — тот же T.silk, что на слайде и в плитке: в strokeArc и в превью
-// плитки нет ветки passMode (паспортной дуги 1 px с v236), градиент «Шёлка» гаснет у дома (стоп T.silk.fade), подложка и белая
-// середина начинаются с точки i0 (silkI0) — у дома не сходятся белые нити (pI «без паука»)
-if (/passMode\(\)/.test(body('strokeArc'))) fail('strokeArc: осталась отдельная дуга «Паспорта» (passMode)');
-if (/passMode\(\)|applyPass\(\)/.test(body('routeIcon'))) fail('routeIcon: превью «Шёлк» зависит от «Паспорта»');
-if (!/addColorStop\(S\.fade, from\)/.test(body('silkGrad'))) fail('silkGrad: нет затухания у дома (стоп T.silk.fade)');
-const L = body('silkLayers');
-if ((L.match(/strokePts\(ctx, fr, i0\)/g) || []).length !== 2 || !/strokeStyle = color; strokePts\(ctx, fr\);/.test(L)) fail('silkLayers: подложка и середина не с i0 или линия не целиком');
-if (!/silkLayers\(ctx, fr, color, alpha, w, typeof color === 'string' \? 0 : silkI0\(fr, ends\)\)/.test(body('silkPts'))) fail('silkPts: «Шёлк» не через silkLayers/silkI0');
-if (!/strokeRoute\([^)]*ends: r\.ends/.test(body('drawPathRoutes')) || !/ends \}\);/.test(body('strokeRoute'))) fail('концы дуги (ends) не доходят до strokeArc');
-if (!/TH\.silk\.style/.test((body('drawPathRoutes').match(/const gk = [^;]*;/) || [''])[0])) fail('drawPathRoutes: ключ кэша градиента без стиля (у «Шёлка» и «Сияния» разные градиенты)');
+if (!/silkPts\(ctx, fr, color, alpha, w\)/.test(body('strokeArc'))) fail('strokeArc рисует не через silkPts');
 if (!/r\.gk !== gk/.test(body('drawPathRoutes'))) fail('drawPathRoutes: градиент дуги не кэшируется (r.gk)');
+if (!/TH\.silk\.style/.test((body('drawPathRoutes').match(/const gk = [^;]*;/) || [''])[0])) fail('drawPathRoutes: ключ кэша градиента без стиля');
+// v356 (Роман 20.12: «Я хочу как раньше плиз»): «Шёлк» на шаре «Паспорт» — паспортная дуга v236 (pE/pI), как до v355:
+// в strokeArc ветка passMode() для «Шёлка» со стопами 0 / 0,15 / 0,6 / 1 (прозрачный Фиолет → белый 0,7), 1 px и ореол 3 px 22 %;
+// превью плитки — та же дуга, routeIcon ставит схему «Паспорта» (applyPass) до passMode(); затухания T.silk.fade («как на слайде») нет
+const SA = body('strokeArc');
+if (!/if \(!dash && passMode\(\) && TH\.silk\.style === 'silk'\)/.test(SA)) fail('strokeArc: нет паспортной дуги «Шёлка» (passMode)');
+if (!/addColorStop\(0, 'rgba\(155,107,255,0\)'\); lg\.addColorStop\(0\.15, 'rgba\(155,107,255,0\.25\)'\); lg\.addColorStop\(0\.6, 'rgba\(205,185,255,0\.45\)'\); lg\.addColorStop\(1, 'rgba\(255,255,255,0\.7\)'\)/.test(SA)) fail('strokeArc: стопы паспортной дуги не как в v236');
+if (!/ctx\.globalAlpha = alpha \* 0\.22; ctx\.lineWidth = 3;[^\n]*\n\s*ctx\.globalAlpha = alpha; ctx\.lineWidth = 1;/.test(SA)) fail('strokeArc: паспортная дуга не 1 px с ореолом 3 px 22 %');
+const RI = body('routeIcon'), iA = RI.indexOf('  applyPass();'), iP = RI.indexOf('silk: passMode() ?');
+if (iA < 0 || iP < 0 || iA > iP) fail('routeIcon: превью «Шёлк» без applyPass() перед passMode()');
+if ('fade' in S || /silkI0|silkSeam|S\.fade/.test(app)) fail('остатки «Шёлка как на слайде» (fade / silkI0 / silkSeam)');
 console.log(bad ? `FAIL silk ${bad}` : 'ok silk');
 process.exit(bad ? 1 : 0);

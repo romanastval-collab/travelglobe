@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '355';   // v355 (Роман, бэклог d-routes: «Типы маршрутов: Шёлк, Нить, Сияние, Пунктир»): стиль дуг в «Оформлении» → «Маршруты» (look.routeStyle, по умолчанию «Шёлк»)
+const VERSION = '356';   // v356 (Роман 20.12: «Я хочу как раньше плиз»): «Шёлк» на шаре — снова паспортная дуга v236 (pE/pI), как до v355; «Шёлк как на слайде» отменён
+// VERSION = '355';   // v355 (Роман, бэклог d-routes: «Типы маршрутов: Шёлк, Нить, Сияние, Пунктир»): стиль дуг в «Оформлении» → «Маршруты» (look.routeStyle, по умолчанию «Шёлк»)
 // VERSION = '354';   // v354 (было v349 в ветке; Роман 20.12: «удалить старую заставку и удалить блок заставки из оформления»): единственная заставка — Orbit, код «От дома» удалён; при «Уменьшении движения», на «Карте» и при ?intro= не O — «простой показ» (runIntro)
 // v354: четыре пина (круг с точкой, капля, булавка, круг со страной), «Группировать отметки» — в «Оформлении»
 // VERSION = '353';   // v353 (Роман 20.12: «выбор глобуса перенесем в профиль, в оформление на самый верх … кнопку Слои удалим с главного экрана»): блок «Выбор глобуса» (skinCards) — первый в «Оформлении», #btn-map скрыта
@@ -459,11 +460,10 @@ function orbitPlan(home) {
   return { items, arcs, trav, rate, half: Math.min(OB.FIN - 120, half == null ? 2500 : half), clock: (t) => 1340 + (t - OB.LAUNCH) * rate, pdur,
     lands: items.map(o => ({ lon: o.lon, lat: o.lat, t: o.st + 0.91 * o.dur, country: o.country })) };
 }
-// i0 — с какой точки рисовать (v355 «Шёлк»: подложка и белая середина — с 15 % хорды от дома, без копии массива)
-function strokePts(ctx, pts, i0 = 0) {
+function strokePts(ctx, pts) {
   ctx.beginPath(); let pen = false, lx = 0;
   const seam = globe && globe.mapMode ? globe.R * Math.PI : Infinity;   // v28x: на карте шов (скачок больше полкарты) рвёт дугу — без «размазывания» через весь мир
-  for (let i = i0; i < pts.length; i++) { const p = pts[i], x = p[0], y = p[1]; if (p[2]) { if (pen && Math.abs(x - lx) > seam) pen = false; pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; lx = x; } else pen = false; }
+  for (const [x, y, v] of pts) { if (v) { if (pen && Math.abs(x - lx) > seam) pen = false; pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; lx = x; } else pen = false; }
   ctx.stroke();
 }
 // v298/v309: сколько заставка ждёт поля «Паспорта» перед стартом (мс от её начала); дальше — без них (Orbit — как и «простой показ»)
@@ -960,18 +960,17 @@ function lookContent() {
 // v355 (Роман, бэклог d-routes: «… добавить „Нить“, „Сияние“, „Пунктир“ и выбор стиля»): превью стиля дуги для плитки «Маршрутов»,
 // как на слайде Романа — дуга из кольца дома в точку, цветом «Маршрутов»; ширины — T.silk / T.routeStyle ×1,5 (плитка меньше шара)
 function routeIcon(k) {
-  // v355 (Роман 20.12: «Шелк как на слайде»): «Шёлк» в плитке — то же, что на шаре (silkGrad + silkLayers): цветная линия с затуханием
-  // у дома (первые T.silk.fade хорды), подложка и белая середина — с той же точки (кусок кривой Безье от t = fade; хорда плитки
-  // горизонтальна и x(t) линеен, поэтому доля хорды = t). Паспортной дуги (applyPass/passMode здесь) больше нет
-  const S = TH.silk, R = TH.routeStyle, z = 1.5, D = 'M9 25 Q32 1 55 25', id = 'rsg-' + k, f = S.fade;
-  const bz = (a, b, c) => ((1 - f) ** 2 * a + 2 * f * (1 - f) * b + f * f * c).toFixed(2);
-  const DF = `M${bz(9, 32, 55)} ${bz(25, 1, 25)} Q${((1 - f) * 32 + f * 55).toFixed(2)} ${((1 - f) * 1 + f * 25).toFixed(2)} 55 25`;
-  const ln = (w, c, a = 1, extra = '', d = D) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${(w * z).toFixed(2)}" stroke-opacity="${a}" stroke-linecap="round"${extra}/>`;
-  const grad = `<defs><linearGradient id="${id}" x1="9" y1="0" x2="55" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${S.from}"/><stop offset="${S.mid}" stop-color="${S.route}"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>`
-    + `<linearGradient id="${id}f" x1="9" y1="0" x2="55" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${S.from}" stop-opacity="0"/><stop offset="${f}" stop-color="${S.from}"/><stop offset="${S.mid}" stop-color="${S.route}"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient></defs>`;
+  // v355 (приёмка п.1): setLook → paint() пересобирает TH.globe.scheme без .pass, а плитки перерисовываются до кадра (applyPass в
+  // beforeRender) — passMode() был бы false и «Шёлк» в плитке не совпал бы с шаром. Схему «Паспорта» ставим здесь же, как кадр
+  applyPass();
+  const S = TH.silk, R = TH.routeStyle, z = 1.5, D = 'M9 25 Q32 1 55 25', id = 'rsg-' + k;
+  const ln = (w, c, a = 1, extra = '') => `<path d="${D}" fill="none" stroke="${c}" stroke-width="${(w * z).toFixed(2)}" stroke-opacity="${a}" stroke-linecap="round"${extra}/>`;
+  const grad = `<defs><linearGradient id="${id}" x1="9" y1="0" x2="55" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${S.from}"/><stop offset="${S.mid}" stop-color="${S.route}"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient></defs>`;
   const g = `url(#${id})`;
   const body = {
-    silk: ln(S.under, '#050813', 0.63, '', DF) + ln(S.w, `url(#${id}f)`) + ln(S.core, '#FFFFFF', S.coreA, '', DF),
+    // «Шёлк» на шаре «Паспорт» — та дуга, что рисует strokeArc (pE/pI: 1 px, от дома прозрачный Фиолет → белый 0,7, ореол 3 px 22 %)
+    silk: passMode() ? `<defs><linearGradient id="${id}p" x1="9" y1="0" x2="55" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9B6BFF" stop-opacity="0"/><stop offset=".15" stop-color="#9B6BFF" stop-opacity=".25"/><stop offset=".6" stop-color="#CDB9FF" stop-opacity=".45"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".7"/></linearGradient></defs>` + ln(3, `url(#${id}p)`, 0.22) + ln(1, `url(#${id}p)`)
+      : ln(S.under, '#050813', 0.63) + ln(S.w, g) + ln(S.core, '#FFFFFF', S.coreA),
     thread: ln(R.thread.under, '#050813', 0.5) + ln(R.thread.w, S.route),
     glow: R.glow.halo.map(([w, a]) => ln(w, S.from, a)).join('') + ln(R.glow.w, g) + ln(R.glow.core, '#FFFFFF', R.glow.coreA),
     dash: ln(R.dash.under, '#050813', 0.55, ` stroke-dasharray="${R.dash.dash.map(v => v * z).join(' ')}"`) + ln(R.dash.w, S.route, 1, ` stroke-dasharray="${R.dash.dash.map(v => v * z).join(' ')}"`),   // как на слайде — одним цветом
@@ -1473,7 +1472,7 @@ function strokeRoute(ctx, xy, alpha, { endDot = false, dash = false, hot = 0, pa
   }
   // v234: «Шёлк» — paint: градиент дуги (silkGrad, кэш на маршруте); только что прилетевшая — свой, светлее, пока горит
   const P = TH.pathRoute, g = hot > 0 && ends ? silkGrad(ctx, ends, hot) : paint || TH.silk.route;
-  strokeArc(ctx, xy, g, alpha, { endDot, w: TH.silk.w + P.hotW * hot, ends });
+  strokeArc(ctx, xy, g, alpha, { endDot, w: TH.silk.w + P.hotW * hot });
 }
 // v234 «Шёлк» (прототип Codex World-Colors, MODEL.drawing.silk): линейный градиент по хорде дуги — от дома (0) к концу (1):
 // base цвета маршрутов → route (54 %) → белый. ends — [x0, y0, x1, y1] экранные начало и конец всей дуги. hot — светлее к белому
@@ -1482,10 +1481,7 @@ function silkGrad(ctx, ends, hot = 0) {
   const from = k ? mixHex(S.from, '#FFFFFF', k) : S.from, mid = k ? mixHex(S.route, '#FFFFFF', k) : S.route;
   if (Math.abs(x1 - x0) + Math.abs(y1 - y0) < 1) return mid;   // нулевая хорда — градиент не рисуется, берём цвет маршрута
   const g = ctx.createLinearGradient(x0, y0, x1, y1);
-  // v355 (Роман 20.12: «Шелк как на слайде»): у «Шёлка» первые T.silk.fade хорды от дома цвет проявляется из прозрачного (pI «без паука»);
-  // «Сияние» берёт тот же градиент без затухания
-  if (S.style === 'silk') { g.addColorStop(0, rgba(from, 0)); g.addColorStop(S.fade, from); } else g.addColorStop(0, from);
-  g.addColorStop(S.mid, mid); g.addColorStop(1, '#FFFFFF');
+  g.addColorStop(0, from); g.addColorStop(S.mid, mid); g.addColorStop(1, '#FFFFFF');
   return g;
 }
 // концы всей дуги на экране (дом и цель): a, b — точки на шаре (toVec)
@@ -1497,56 +1493,54 @@ const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice
 // 8 дек.: dash — массив штриха (маршруты «Планов» — пунктир без свечения, см. T.wishRoute), w — толщина линии
 // v234 «Шёлк»: подложка T.silk.under (#050813 63 %), цветная линия w (color — градиент silkGrad или цвет), светлая середина
 // T.silk.core белым 88 %; подложка и середина растут вместе с w (горячая дуга). Без shadowBlur
-function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2, ends = null } = {}) {
-  // v355 (Роман 20.12: «Шелк как на слайде»): паспортной дуги (pE/pI: 1 px, прозрачный Фиолет → белый 0,7) больше нет —
-  // на шаре «Паспорт» «Шёлк» тот же, что на слайде и в плитке: T.silk, цвет «Маршрутов», белая середина (silkPts)
+function strokeArc(ctx, xy, color, alpha, { endDot = false, dash = false, w = 2 } = {}) {
+  // v355: на шаре «Паспорт» «Шёлк» (по умолчанию) — та дуга, что на экране сейчас (pE/pI ниже); Нить, Сияние, Пунктир — stylePts (через silkPts)
+  // v356 (Роман 20.12: «Я хочу как раньше плиз»): «Шёлк как на слайде» отменён — паспортная дуга возвращена дословно как в v353
+  if (!dash && passMode() && TH.silk.style === 'silk') {   // pE: «Паспорт» — дуга как в карточке: тёмная подложка, ореол акцента, яркая линия, светлое ядро
+    const fr = xy.map(p => [p[0], p[1], !p[2]]);
+    // pI (ревьюер п.3): 1 px, градиент вдоль дуги — у города белая 0,7, к дому #9B6BFF 0,25, последние 15 % у дома гаснут (без «паука»)
+    const a0 = fr[0], a1 = fr[fr.length - 1];
+    if (!a0 || !a1 || (Math.abs(a1[0] - a0[0]) + Math.abs(a1[1] - a0[1]) < 1)) return;
+    // v28x: на карте дуга через шов — два куска; градиент «дом → город» идёт по каждому куску своей частью (по длине пути), а не по хорде
+    // дом → город (хорда через весь мир гасила кусок у дома целиком)
+    if (globe.mapMode && fr.length > 2) {
+      const seam = globe.R * Math.PI, parts = [[]]; let L = 0, lx = null, ly = 0;
+      for (const p of fr) { if (!p[2]) { if (parts[parts.length - 1].length) parts.push([]); lx = null; continue; } if (lx != null && Math.abs(p[0] - lx) > seam) parts.push([]); else if (lx != null) L += Math.hypot(p[0] - lx, p[1] - ly); parts[parts.length - 1].push([p[0], p[1], L]); lx = p[0]; ly = p[1]; }
+      if (parts.filter(q => q.length > 1).length > 1 && L > 1) {
+        const S = [[0, [155, 107, 255, 0]], [0.15, [155, 107, 255, 0.25]], [0.6, [205, 185, 255, 0.45]], [1, [255, 255, 255, 0.7]]];
+        const at = (t) => { let i = 0; while (i < S.length - 2 && t > S[i + 1][0]) i++; const [t0, c0] = S[i], [t1, c1] = S[i + 1], f = Math.max(0, Math.min(1, (t - t0) / (t1 - t0))); return `rgba(${c0.slice(0, 3).map((v, j) => Math.round(v + (c1[j] - v) * f)).join(',')},${+(c0[3] + (c1[3] - c0[3]) * f).toFixed(3)})`; };
+        for (const q of parts) {
+          if (q.length < 2) continue;
+          const A = q[0], B = q[q.length - 1], ta = A[2] / L, tb = B[2] / L, g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
+          g.addColorStop(0, at(ta)); for (const [t] of S) if (t > ta && t < tb) g.addColorStop((t - ta) / (tb - ta), at(t)); g.addColorStop(1, at(tb));
+          const seg = q.map(v => [v[0], v[1], true]);
+          ctx.strokeStyle = g; ctx.globalAlpha = alpha * 0.22; ctx.lineWidth = 3; strokePts(ctx, seg);
+          ctx.globalAlpha = alpha; ctx.lineWidth = 1; strokePts(ctx, seg);
+        }
+        return;
+      }
+    }
+    const lg = ctx.createLinearGradient(a0[0], a0[1], a1[0], a1[1]);
+    lg.addColorStop(0, 'rgba(155,107,255,0)'); lg.addColorStop(0.15, 'rgba(155,107,255,0.25)'); lg.addColorStop(0.6, 'rgba(205,185,255,0.45)'); lg.addColorStop(1, 'rgba(255,255,255,0.7)');
+    ctx.strokeStyle = lg;
+    ctx.globalAlpha = alpha * 0.22; ctx.lineWidth = 3; strokePts(ctx, fr);
+    ctx.globalAlpha = alpha; ctx.lineWidth = 1; strokePts(ctx, fr);
+    return;
+  }
   if (dash) ctx.setLineDash(Array.isArray(dash) ? dash : [6, 5]);   // v79: переезд между домами — пунктир
   // v127 (Роман: «ужасно отображаются маршруты»): часть дуги за шаром и точка конца за шаром больше не рисуются —
   // сквозь глобус просвечивал веер дуг на обратной стороне. Видно только то, что над видимой стороной шара
   ctx.globalAlpha = alpha;
   const fr = xy.map(p => [p[0], p[1], !p[2]]);
-  if (!(!dash && TH.silk.style === 'silk' && globe.mapMode && fr.length > 2 && silkSeam(ctx, fr, alpha, w))) silkPts(ctx, fr, color, alpha, w, ends);
+  silkPts(ctx, fr, color, alpha, w);
   if (dash) ctx.setLineDash([]);
 }
-// v28x → v355: на карте дуга «Шёлка» через шов — два куска; градиент «дом → город» идёт по каждому куску своей частью (по длине пути),
-// а не по хорде (хорда через весь мир гасила кусок у дома целиком). Только такие дуги и только на карте — градиент на кадр.
-// false — шва нет, рисует обычный silkPts
-function silkSeam(ctx, fr, alpha, w) {
-  const seam = globe.R * Math.PI, parts = [[]]; let L = 0, lx = null, ly = 0;
-  for (const p of fr) { if (!p[2]) { if (parts[parts.length - 1].length) parts.push([]); lx = null; continue; } if (lx != null && Math.abs(p[0] - lx) > seam) parts.push([]); else if (lx != null) L += Math.hypot(p[0] - lx, p[1] - ly); parts[parts.length - 1].push([p[0], p[1], L]); lx = p[0]; ly = p[1]; }
-  if (parts.filter(q => q.length > 1).length < 2 || L <= 1) return false;
-  const S = TH.silk, c = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), F = c(S.from);
-  const ST = [[0, [...F, 0]], [S.fade, [...F, 1]], [S.mid, [...c(S.route), 1]], [1, [255, 255, 255, 1]]];
-  const at = (t) => { let i = 0; while (i < ST.length - 2 && t > ST[i + 1][0]) i++; const [t0, c0] = ST[i], [t1, c1] = ST[i + 1], f = Math.max(0, Math.min(1, (t - t0) / (t1 - t0))); return `rgba(${c0.slice(0, 3).map((v, j) => Math.round(v + (c1[j] - v) * f)).join(',')},${+(c0[3] + (c1[3] - c0[3]) * f).toFixed(3)})`; };
-  for (const q of parts) {
-    if (q.length < 2) continue;
-    const A = q[0], B = q[q.length - 1], ta = A[2] / L, tb = B[2] / L, g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
-    g.addColorStop(0, at(ta)); for (const [t] of ST) if (t > ta && t < tb) g.addColorStop((t - ta) / (tb - ta), at(t)); g.addColorStop(1, at(tb));
-    const seg = q.map(v => [v[0], v[1], true]); let i0 = 0; while (i0 < q.length && q[i0][2] / L < S.fade) i0++;
-    silkLayers(ctx, seg, g, alpha, w, i0);
-  }
-  return true;
-}
-// v355 «Шёлк как на слайде»: с какой точки дуги рисовать подложку и белую середину — первая, чья проекция на хорду дом → цель
-// (ends — экранные концы всей дуги) не меньше T.silk.fade. Без хорды — с начала
-function silkI0(fr, ends) {
-  if (!ends) return 0;
-  const [x0, y0, x1, y1] = ends, dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy, F = TH.silk.fade;
-  if (L2 < 1) return 0;
-  let i = 0; while (i < fr.length && ((fr[i][0] - x0) * dx + (fr[i][1] - y0) * dy) / L2 < F) i++;
-  return i;
-}
-function silkPts(ctx, fr, color, alpha, w, ends = null) {
-  const S = TH.silk;
-  if (S.style !== 'silk' && TH.routeStyle[S.style]) { stylePts(ctx, fr, color, alpha, w - S.w, S.style); return; }   // v355: Нить / Сияние / Пунктир
-  // у дома цветная линия проявляется из прозрачного (стопы silkGrad), подложка и середина — с 15 % хорды; цвет-строка (без градиента) — целиком
-  silkLayers(ctx, fr, color, alpha, w, typeof color === 'string' ? 0 : silkI0(fr, ends));
-}
-function silkLayers(ctx, fr, color, alpha, w, i0) {
+function silkPts(ctx, fr, color, alpha, w) {
   const S = TH.silk, d = w - S.w;
-  ctx.globalAlpha = alpha; ctx.lineWidth = S.under + d; ctx.strokeStyle = S.underC; strokePts(ctx, fr, i0);   // тёмная подложка (обе темы): читается на снимке и на снегу
+  if (S.style !== 'silk' && TH.routeStyle[S.style]) { stylePts(ctx, fr, color, alpha, d, S.style); return; }   // v355: Нить / Сияние / Пунктир
+  ctx.globalAlpha = alpha; ctx.lineWidth = S.under + d; ctx.strokeStyle = S.underC; strokePts(ctx, fr);   // тёмная подложка (обе темы): читается на снимке и на снегу
   ctx.lineWidth = w; ctx.strokeStyle = color; strokePts(ctx, fr);
-  ctx.globalAlpha = alpha * S.coreA; ctx.lineWidth = S.core + d * 0.5; ctx.strokeStyle = '#FFFFFF'; strokePts(ctx, fr, i0);
+  ctx.globalAlpha = alpha * S.coreA; ctx.lineWidth = S.core + d * 0.5; ctx.strokeStyle = '#FFFFFF'; strokePts(ctx, fr);
   ctx.globalAlpha = alpha;
 }
 // v355 (Роман, бэклог d-routes: «Типы маршрутов: Шёлк, Нить, Сияние, Пунктир … по умолчанию „Шёлк“»): три стиля к «Шёлку» —
@@ -1606,20 +1600,20 @@ function drawWishArcs(ctx) {
     // на краю и без узкой петли над домом, когда дуга уходит через полюс на обратную сторону
     const xy = sm.map(p => [cx + R * p[0], cy - R * p[1], p[3]]), fa = sm.map(p => p[3] ? 0 : p[2] >= 0 ? 1 : Math.max(0, 1 + p[2] / 0.2));
     // v234: «Шёлк», как на «Странах» и «Пути» (градиент по хорде дом → цель; дуг «Планов» мало — градиент на кадр)
-    const ge = arcEnds(a, b), gr = silkGrad(ctx, ge);
+    const gr = silkGrad(ctx, arcEnds(a, b));
     // v355 (приёмка п.2): «Пунктир» — фаза штриха по длине дуги от дома (sL), чтобы куски у горизонта (по 2 точки) и основная дуга
     // шли одним рисунком, а не начинали штрих заново
     const dsh = TH.silk.style === 'dash', sL = dsh ? [0] : null;
     if (dsh) for (let i = 1; i < xy.length; i++) sL.push(sL[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
     const vis = xy.map((p, i) => [p[0], p[1], p[2] || fa[i] < 1]);
     if (dsh) { const j = vis.findIndex(p => !p[2]); ctx.lineDashOffset = j > 0 ? sL[j] : 0; }
-    strokeArc(ctx, vis, gr, m, { endDot: e >= 1 && end[2] <= 0.05, w: TH.silk.w, ends: ge });
+    strokeArc(ctx, vis, gr, m, { endDot: e >= 1 && end[2] <= 0.05, w: TH.silk.w });
     for (let i = 1; i < xy.length; i++) {
       const f = Math.min(fa[i - 1], fa[i]), g = Math.max(fa[i - 1], fa[i]);
       if (g <= 0 || (f >= 1)) continue;
       const seg = [[xy[i - 1][0], xy[i - 1][1], true], [xy[i][0], xy[i][1], true]];
       if (dsh) ctx.lineDashOffset = sL[i - 1];
-      silkPts(ctx, seg, gr, m * (f + g) / 2, TH.silk.w, ge);
+      silkPts(ctx, seg, gr, m * (f + g) / 2, TH.silk.w);
     }
     if (dsh) ctx.lineDashOffset = 0;
   }
@@ -1783,7 +1777,7 @@ function drawPathRoutes(ctx) {
     // v118: при ▶ / выбранном годе дуги прошлых лет приглушены до 30 %, дуги текущего года яркие
     const fa = fadeA * (r.fi ? Math.min(1, (now - r.fi) / ROUTE_FADE) : 1) * (pathFlagsOn() && r.cid && pathFirst(store.country(r.cid) || {}) !== pathState.year ? 0.3 : 1);
     // v234 «Шёлк»: градиент по хорде дуги кэшируется на маршруте — новый, только когда сдвинулась камера (r.cam), сменился цвет или слой
-    const gk = r.cam + TH.silk.from + TH.silk.route + TH.silk.style;   // v355: у «Шёлка» в градиенте затухание у дома, у «Сияния» нет
+    const gk = r.cam + TH.silk.from + TH.silk.route + TH.silk.style;   // v355: ключ со стилем — при смене стиля градиент пересобирается (v356: оставлен)
     if (r.gk !== gk || r.gx !== ctx) { r.ends = arcEnds(r.a, r.b); r.grad = silkGrad(ctx, r.ends); r.gk = gk; r.gx = ctx; }
     strokeRoute(ctx, xy, fa, { endDot: g >= 1 && xy[xy.length - 1][2], dash: r.move, hot, paint: r.grad, ends: r.ends });
     if (iv) {
