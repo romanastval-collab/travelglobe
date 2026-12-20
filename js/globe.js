@@ -325,9 +325,9 @@ export const markShape = () => G.shape || 'drop';
 // v121: формы «остриём в точку» — капля и (v354) булавка (круг с точкой и круг со страной — по центру)
 export const isAnchored = (sh) => sh === 'drop' || sh === 'pin';
 // v354: булавка — головка-шарик радиусом PUSH_R·s, её центр на PUSH_Y·s выше острия иглы (капля: головка 10s на 18s)
-const PUSH_R = 8.5, PUSH_Y = 18.5;
+const PUSH_R = 5, PUSH_Y = 16;
 // видимая головка anchored-формы (px экрана): [радиус с каймой, высота центра над острием] — для группировки по видимому краю
-export const headOf = (sh, s) => sh === 'pin' ? [PUSH_R * s + Math.max(1.4, 2.1 * s), PUSH_Y * s] : [10 * s + Math.max(1.4, 2.1 * s), 18 * s];
+export const headOf = (sh, s) => sh === 'pin' ? [PUSH_R * s + Math.max(0.8, 1.1 * s), PUSH_Y * s] : [10 * s + Math.max(1.4, 2.1 * s), 18 * s];
 // v121: размер пинов из «Вида глобуса» (S 0,8 · M 1 · L 1,25); кластеры с числом и зоны тапа не меняются
 export const pinK = () => G.pinK || 1;
 const dropPath = (x, y, s) => {
@@ -337,9 +337,10 @@ const dropPath = (x, y, s) => {
 };
 // v121–v344: «Капля с флагом» (dropFlag: капля, в головке круглый флаг; v344 — тело акцентом, «Фиолет и флаг») — v354 убрана
 // (Роман 20.12: «И капля с флагом вообще не нужна. Мы вместо нее говорили, нужна булавка»).
-// v354: «Булавка» — канцелярская булавка: головка-шарик (8,5s) на тонкой игле, остриё иглы — в столице. Головка цветом акцента
-// (цветные пины — их цвет), кайма как у всех пинов: тёмный кант + белое кольцо (на фиолетовой суше своих стран головку отделяет
-// белое кольцо, на льду — тёмный кант) — это из v344 «Фиолет и флаг»; блик слева сверху — «шарик». Игла светлая в тёмном канте.
+// v354: «Булавка» — канцелярская булавка: головка-шарик на тонкой игле, остриё иглы — в столице. Головка цветом акцента
+// (цветные пины — их цвет). Игла светлая в тёмном канте.
+// v355 (Роман 20.12: «булавки шар меньше должен быть»; «Булавка вариант C. Только мне не нужен белый блик внутри удали его»):
+// вариант C без блика — маленький однотонный шар 5s (было 8,5s) без белого кольца, только тонкий тёмный кант 1,1s; игла 16s.
 // Флага нет: страну показывает только «Круг со страной». Под остриём — плоское пятно тени (без размытия), как у v344
 function groundSpot(ctx, x, y, s) {
   ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, 3.4 * s, 1.3 * s, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fill(); ctx.restore();
@@ -348,13 +349,11 @@ export function pushPin(ctx, x, y, s) {
   const body = G.pinColored ? G.pin : TH.accent.base, hr = PUSH_R * s, cy = y - PUSH_Y * s;
   groundSpot(ctx, x, y, s);
   ctx.save(); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, cy); ctx.lineWidth = Math.max(2.4, 3.2 * s); ctx.strokeStyle = G.pinEdge; ctx.stroke();
-  ctx.lineWidth = Math.max(1, 1.4 * s); ctx.strokeStyle = '#DCE2EC'; ctx.stroke(); ctx.restore();
-  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s);
-  ctx.beginPath(); ctx.arc(x, cy, hr + Math.max(1.4, 2.1 * s), 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.arc(x, cy, hr + Math.max(0.9, 1.3 * s), 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-  ctx.beginPath(); ctx.arc(x, cy, hr, 0, 7); ctx.fillStyle = body; ctx.fill();
-  ctx.beginPath(); ctx.arc(x - 0.36 * hr, cy - 0.36 * hr, 0.3 * hr, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, cy); ctx.lineWidth = Math.max(2.2, 3 * s); ctx.strokeStyle = G.pinEdge; ctx.stroke();
+  ctx.lineWidth = Math.max(1, 1.3 * s); ctx.strokeStyle = '#DCE2EC'; ctx.stroke(); ctx.restore();
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 4 * s, 1.2 * s);
+  ctx.beginPath(); ctx.arc(x, cy, hr + Math.max(0.8, 1.1 * s), 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x, cy, hr, 0, 7); ctx.fillStyle = body; ctx.fill();   // однотонный шар — без белого блика
 }
 const PIN_LIGHT0 = '#F4F6FA';
 // v121 (Роман: «дом — как у маршрутов: как сейчас или как обычный пин»): дом-пин. Форма — из оформления (капля и булавка, v354 —
