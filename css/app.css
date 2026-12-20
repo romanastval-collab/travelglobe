@@ -667,6 +667,8 @@ body.aiming #topbar * { pointer-events: none !important; }
 .prof-row { min-height: 52px; gap: 12px; }
 .prof-row .main { padding: 0; flex: 1 0 auto; max-width: 100%; }
 .prof-row .val { flex: 0 1 auto; min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-group .main { flex: 1 1 auto; min-width: 0; padding: 7px 0; }   /* v344 «Группировать отметки»: переключатель не уезжает за край */
+.prof-group .main .t, .prof-group .main .s { white-space: normal; overflow: visible; }   /* v344 (приёмка): на 375 подпись (на 320 и заголовок) не обрезается — переносится */
 .prof-row .lead.chip { width: 32px; height: 32px; border-radius: 10px; background: var(--night-4); color: var(--amber-ink); }   /* (решение Романа, вариант Б): плашка как у выбранной вкладки меню var(--night-4), рисунок янтарный var(--amber-ink) */
 .prof-row .lead.chip svg { width: 22px; height: 22px; }
 /* квадратик — ровно как активная иконка «Профиль» в меню (NAV.profile.on: фигура залита currentColor = var(--amber-ink),
