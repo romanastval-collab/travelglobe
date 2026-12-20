@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '359';   // v359 (W-164, находка роли 15): защита от двойного нажатия — шторка и окна срабатывают один раз, «Отменить» возвращает страну целиком
+const VERSION = '360';   // v360 (W-165): смена вкладки со страницы страны или города закрывает её как «‹» — шар, без гашения и контура над шапкой
+// VERSION = '359';   // v359 (W-164, находка роли 15): защита от двойного нажатия — шторка и окна срабатывают один раз, «Отменить» возвращает страну целиком
 // VERSION = '358';   // v358 (W-188; Роман 20.12: «мне кажется качество пинов не очень прям»): флаги 1:1 на пикселях, мини-отметки своей формы, белый ободок стопки
 // VERSION = '357';   // v357 (W-166; Роман 20.12: «не выпускать при красных автотестах»): tests/run.sh — один замок, предел 300 с, сводка; ui_contrast_ice — новые точки льда; tests/_browser.py
 // VERSION = '356';   // v356 (Роман 20.12: «Я хочу как раньше плиз»): «Шёлк» на шаре — снова паспортная дуга v236 (pE/pI), как до v355; «Шёлк как на слайде» отменён
@@ -3863,7 +3864,10 @@ function openTab(k) {
   ui.tab = k;
   if (globe && globe.dropMode !== (k === 'countries' && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
   else if (globe) { syncHomes(); globe.dirty = true; }   // v96: бывшие дома — на «Странах», в «Планах» — нет
-  if (ui.selected) { ui.selected = null; ui.focusCity = null; ui.cityView = null; syncGlobe(); flyOverview(); }
+  // W-165: страна или город открыты — закрываем, как «назад» (Б3-2: «вкладка — всё через select(null)»): карта сворачивается в шар,
+  // гашение соседей и контур фокуса уходят, дуги возвращаются (curvBack); раскладка «страна открыта» (просвет без шапки) — плавно
+  // назад к виду вкладки. Раньше здесь сбрасывался только ui.selected: шар оставался плоской картой страны, затемнённым, с контуром над шапкой
+  if (ui.selected) { curvBack(); ui.selected = null; ui.focusCity = null; ui.cityView = null; ui.pathBack = null; syncGlobe(); flyOverview(); tweenLayout(380); }
   if (k === 'years' && !pathState && store.countries.length) { pathState = { year: nowYear(), focus: null, all: true }; syncGlobe(); }
   renderSheet();
   if (fromPage) return;
