@@ -1,7 +1,7 @@
-// v236: огни городов выключены — лицензия файла огней (V51 lights16) не выяснена; огни — после выяснения лицензии у Codex.
+// v236: огни городов выключены — лицензия файла огней (V51 lights16) не выяснена; огни — после выяснения лицензии у Codex (с v246 включены, см. LIGHTS).
 // img/hl2.webp: 2048×2048, сверху высоты ETOPO1, снизу крупный рельеф (полосы 1 и 2 из hl.webp pO, без полосы огней)
 import { ownSeam, ownGL, fillAmount, PASS, SKIN_GLOW } from './pass.js';   // v286: толщина «шва» своих — одна с вектором geo10
-const LIGHTS = true;   // v246: огни городов из img/hl3.webp (канал B); показ — по uLt (см. lightsOn)
+const LIGHTS = true;   // v246: огни городов из img/hl3.webp (канал B; сейчас — img/hl6-2048.webp, см. HLW ниже); показ — по uLt (см. lightsOn)
 // pJ (консилиум «Глобус», круг 7): шар «Паспорт» по образцу атласа Codex — весь шар одним проходом во фрагментном шейдере.
 // Данные — «поля» (img/fields/): R = id территории NE 10m «как у ООН» (0 — вода), G = отмывка суши (128 — ровно) или тон глубины
 // воды (0 — 6 км … 254 — берег), B = покрытие линии берега/границы. base.webp 4096×2048 — весь мир; t_X_Y.webp — блоки 2048²
@@ -12,6 +12,18 @@ const LIGHTS = true;   // v246: огни городов из img/hl3.webp (ка�
 // (2) маска «своё» больше не читается из таблицы в каждом пикселе: при смене таблицы она один раз записывается в канал A текстур
 // (проход в кадровый буфер + copyTexSubImage2D), и только для тех кусков, что нужны кадру; (3) размытое поле «своё» 2048×1024
 // для фаски на шаре (k < 3) — ширина фаски по полю расстояния, а не по 1 px маски.
+// v346 (было v333 в ветке; Роман: «4 ок» — снимок Земли 2048 с мип-уровнями, на 32 МБ меньше памяти телефона): высоты hl6 — 2048×1024 с мипами
+// (img/hl6-2048.webp: R/G — img/hl6.webp, уменьшенный LANCZOS; B — огни, среднее 2×2 = мип-уровень 1 прежней 4096; lossless 1,7 МБ):
+// в GPU ≈ 11 МБ вместо ≈ 43 МБ, загрузка −3,2 МБ. ?hl=4096 — прежняя 4096×2048 (только для сравнения, tests/ui_earth_tex.py)
+const HLW = typeof location !== 'undefined' && /[?&]hl=4096\b/.test(location.search) ? 4096 : 2048, HLH = HLW / 2, HLURL = HLW === 4096 ? 'img/hl6.webp' : 'img/hl6-2048.webp';
+// v346: огни не тусклее, чем в 4096 (v249, Роман: «огни стали совсем незаметными» → огни в 4096). Пока 4096 уменьшалась мипами
+// (уровень λ ≥ 1 по 4096, k ≲ 1,2), 2048 даёт то же самое; ближе у 4096 был уровень 0 (точка города — 1 тексель, вчетверо ярче
+// среднего 2×2), у 2048 его нет — огонь берёт усиление 1 + (LTG − 1)·(1 − λ); λ — уровень мипа 4096 по fwidth (среднее
+// геометрическое по u и v; от размера экрана в точках не зависит). LTG подобран по снимкам k 1,5 и 2 (Индия, Европа): яркие огни
+// как у 4096 −6…+7 %, на k 1 — 0 % (DESIGN.md v346; проверка — tests/ui_earth_tex.py)
+// (?ltg=1 — без поправки, только для сравнения)
+const LTG = (typeof location !== 'undefined' && +(/[?&]ltg=([\d.]+)/.exec(location.search) || [])[1]) || 2.0;
+const LTFIX = HLW === 2048 ? `Lc*=1.+${(LTG - 1).toFixed(3)}*(1.-clamp(log2(max(sqrt(fwidth(us)*4096.*fwidth(v)*2048.),1e-6)),0.,1.));` : '';
 const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // v334 (Роман 19.12: «в кодексе сделали … 2 глобуса — синий и черный … попытаться изучить и сделать также, чтобы мы не теряли качество и
 // скорость»; «свой глобус также оставить, чтобы я сравнил»): шейдер собирается в двух видах. SK = false — наш «World», текст тот же бит в бит.
@@ -158,7 +170,7 @@ void main(){
     else d2=quad(uAt2,lp2,vec2(0.),vec2(2047.),org2,vec2(4096.),1.);
     if(dw2<.999) f=mixF(f,d2,dw2); else f=d2;
   }
-  // pO (V51): высоты (R, кодировка V51: 128 — уровень моря, квадратично; с рельефа 2c — ETOPO 2022, img/hl6.webp), крупная отмывка (G), огни городов (B).
+  // pO (V51): высоты (R, кодировка V51: 128 — уровень моря, квадратично; с рельефа 2c — ETOPO 2022, img/hl6.webp; с v346 — img/hl6-2048.webp), крупная отмывка (G), огни городов (B).
   // Шов по долготе: у 180° координата выборки — u−1 (непрерывна в четвёрке пикселей, иначе мип у шва берёт весь ряд)
   float lat=90.-v*180., lon=u*360.-180.;
   float u2=fract(u+.5)-.5; float us=fwidth(u)>fwidth(u2)+.01?u2:u;   // запас .01: вдали от шва всегда u (выбор одинаков в четвёрке)
@@ -172,7 +184,7 @@ ${SK ? `  float hm=0., bro=0., Lc=0., icm=0., high=0., ridges=0.;` : `  float hm
 ${SK ? `    high=sat(n0*.014)*uHw*(.48+.52*uBro); ridges=(hx.g*255.-128.)/127.*uHw;   // SK: 0…1 от уровня моря до ≈2,5 км — тон суши; G без затухания — детали снега
 ` : `    ridges=(hx.g*255.-128.)/127.*uHw;   // v335: G без затухания — фактура снега вблизи (как у «Синего»)
 `}    icm=hx.a;   // рельеф 4: маска ледников и шельфовых льдов (Natural Earth), 1 = лёд, край мягкий (усреднение 8192 → 2048)
-    ${LIGHTS ? 'Lc=hx.b*uHw*uLt;' : ''}
+    ${LIGHTS ? 'Lc=hx.b*uHw*uLt;' + LTFIX : ''}
   }
   // pO: подробный рельеф места (Альпы, Гималаи, Анды; 1,28° ≈ 125 м): отмывка заменяет G полей, высота — для снега. Вес — только по k
   float pw=0., hp=0., snowSlope=0., crest=0., iceSlope=0.;
@@ -417,8 +429,9 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/uOut; vec3 s=vec3(0.); float W=0
   gl_FragColor=vec4(s/W,1.); }`;
 // v238: высоты hl2.webp (серый 2048², сверху высоты, снизу крупный рельеф) раскладываются по каналам R/G проходом на GPU —
 // без getImageData и цикла по 8 МБ на главном потоке (в v237 это стоило 0,1–0,3 с в начале сеанса)
+// v346: размер текстуры высот HLW×HLH — см. начало файла (HLW нужен и шейдеру FS: поправка огней)
 const FS_H = `precision highp float;uniform sampler2D uSrc;uniform sampler2D uIs;uniform float uIo;
-void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(4096.,2048.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,uIo>.5?texture2D(uIs,p).r:0.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; рельеф 4: A — маска льда из img/ice6.webp (2048×1024, билинейно), без неё 0
+void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(${HLW}.,${HLH}.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,uIo>.5?texture2D(uIs,p).r:0.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; рельеф 4: A — маска льда из img/ice6.webp (2048×1024, билинейно), без неё 0
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): номера стран (R) перекрашены по контурам data/geo 1:10m
@@ -476,12 +489,13 @@ export class Fields {
       this.fbScr = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbScr); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tScr, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       this.ok = true;
-      // pO (V51): высоты + огни городов — один серый WebP 2048² (сверху огни, снизу высоты), мипмапы — огни не мерцают при вращении
+      // текстура высот tHL (TEXTURE3): RGBA HLW×HLH — R высоты, G крупный рельеф, B огни городов, A маска льда; в шейдере одна выборка.
+      // Мипмапы, трилинейно — огни не мерцают при вращении
       this.tHL = null; this.hlT0 = 0; this.vecBorders = true;   // pO: вблизи границы — вектор (geo10.drawBorders)
-      // pO (V51): огни, высоты и крупный рельеф — один серый WebP 2048×3072 (три полосы), сливаются в RGBA 2048×1024
-      // (R — высоты, G — рельеф, B — огни): в шейдере одна выборка. Мипмапы, трилинейно — огни не мерцают при вращении
-      // v238: серый файл грузится полосами в черновик LUMINANCE 2048², затем один проход (FS_H) раскладывает полосы в R/G текстуры
-      // 2048×1024 и строит мипмапы; главный поток не трогает пиксели (без огней: LIGHTS = false, третьей полосы нет)
+      // История: pO (V51) — один серый WebP 2048×3072 (три полосы), v238 — раскладка полос проходом FS_H, с v249 — цветной
+      // hl4…hl6 4096×2048 (R/G/B сразу), v346 — img/hl6-2048.webp 2048×1024 (?hl=4096 — прежний). Файл грузится полосами
+      // в черновик tHs (RGBA HLW×HLH), затем один проход (FS_H) записывает его с маской льда в tHL и строит мипмапы;
+      // главный поток не трогает пиксели
       // рельеф 4 (В8): маска ледников и шельфовых льдов (Natural Earth 10m) — серый img/ice6.webp 2048×1024, грузится рядом с высотами
       // и при запекании (FS_H) ложится в A текстуры высот; не загрузилась — A = 0 и лёд Гренландии/Антарктиды по id (uIce), как раньше
       // v298 (Роман 18.12: «бесит контурный шар»): высоты (4,9 МБ) и лёд качаются и раскодируются ПОСЛЕ раскодирования основы —
@@ -489,10 +503,10 @@ export class Fields {
       // её ждёт. Рельеф высот потом проявляется за 400 мс (hlT0), как и раньше
       const hlGo = () => {
       const iceP = fetch('img/ice6.webp').then(r => { if (!r.ok) throw new Error('ice'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 2048, h: 1024 }])).then(([parts]) => parts).catch(e => { console.warn('ice6', e && e.message); return null; });
-      fetch('img/hl6.webp').then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 4096, h: 2048 }])).then(([parts]) => Promise.all([parts, iceP])).then(([parts, ice]) => {   // v240: раскодирование — в Worker
+      fetch(HLURL).then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: HLW, h: HLH }])).then(([parts]) => Promise.all([parts, iceP])).then(([parts, ice]) => {   // v240: раскодирование — в Worker
         if (ice) this.addJob({ type: 'ice', parts: ice, i: 0, y: 0 });   // очередь по порядку: маска записана раньше запекания высот
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
-          const W = 4096, H = 2048, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (≈10 км); рельеф 2c: из ETOPO 2022 (hl6)
+          const W = HLW, H = HLH, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (≈10 км); рельеф 2c: из ETOPO 2022 (hl6); v346: 2048×1024 (≈20 км) с мипами
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -689,7 +703,7 @@ export class Fields {
       this.gUse = performance.now();
       this.bakeA(j.tex, j.unit, j.ox, j.oy, j.tw, j.th, [0, y, 2048, y + h], true);
     } else if (j.type === 'hl') {
-      if (!this.tHs) { this.tHs = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tHs); }   // v246: RGBA — в B огни городов (черновик живёт до запекания)
+      if (!this.tHs) { this.tHs = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, HLW, HLH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tHs); }   // v246: RGBA — в B огни городов (черновик живёт до запекания)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, p);
     } else if (j.type === 'ice') {   // рельеф 4: маска льда — серый черновик 2048×1024 (2 МБ, живёт до запекания высот), билинейно
       if (!this.tIs) { this.tIs = this.mk(4, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 2048, 1024, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tIs); }

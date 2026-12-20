@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v345';
+const VERSION = 'world-v346';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/fields-worker.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'js/bench.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -41,7 +41,12 @@ const FLAGS = 'world-flags-2';
 // иначе телефон взял бы старый список номеров из кэша; старый world-globe-1 (≈ 16 МБ) удаляется при активации, данные глобуса
 // докачиваются заново по мере показа
 const GLOBE = 'world-globe-2';
-const isGlobe = (p) => /\/(img\/(fv[23]?|pk)\/[^/]+|img\/(hl[2-6]|ice6)\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
+// v346 (было v333 в ветке; Роман: «4 ок» — снимок Земли 2048 с мип-уровнями): высоты — новый файл img/hl6-2048.webp (1,8 МБ) в том же кэше GLOBE.
+// GLOBE не поднят: имя новое, старого в кэше нет — телефон докачает только его (≈16 МБ полей заново не качаются);
+// прежний img/hl6.webp (4,9 МБ) из кэша глобуса убирается при активации (ниже) — только когда новый уже лежит в кэше;
+// новый кладётся в кэш ещё при установке (install), чтобы после обновления рельеф был и без сети
+const HL = 'img/hl6-2048.webp';
+const isGlobe = (p) => /\/(img\/(fv[23]?|pk)\/[^/]+|img\/(hl[2-6]|hl6-2048|ice6)\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
 const FLAG_RASTER = new Set('ad af as aw bm bn bo br bt bz dm do ec eg es fj fk gs gt hr ht im io ir je kh ky kz li lk md me mp mt mx ni om pn pt py rs sa sm sv sx tc tm va vg vi xk zw'.split(' '));
 const FLAG_CODES = 'ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' ');
 const FLAG_FILES = FLAG_CODES.flatMap(k => ['4x3', '1x1'].map(d => `img/flags-svg/${d}/${k}.${FLAG_RASTER.has(k) ? 'webp' : 'svg'}`));
@@ -95,12 +100,22 @@ self.addEventListener('install', e => {
       }));
       await Promise.all(got.map(([u, r]) => c.put(u, r)));
     }),
+    // v346 (было v333 в ветке; Роман: «4 ок»): высоты img/hl6-2048.webp — в кэш глобуса при установке, если их там нет (как MEDIA: ?v=NNN, cache: 'reload'):
+    // при активации прежний img/hl6.webp из этого кэша удаляется, и без этого следующий запуск без сети остался бы без рельефа
+    caches.open(GLOBE).then(async c => {
+      if (await c.match(HL, { ignoreSearch: true })) return;
+      const r = await fetch(new Request(`${HL}?v=${V}`, { cache: 'reload' }));
+      if (!r.ok) throw new Error(`${HL}: ${r.status}`);
+      await c.put(HL, r);
+    }),
   ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== MEDIA && k !== FLAGS && k !== GLOBE).map(k => caches.delete(k))))
     // v313: поля переехали в img/fv2 (перепечка рельефа) — старые img/fv из кэша глобуса убираем (≈ 14 МБ места на телефоне)
-    .then(() => caches.open(GLOBE)).then(c => c.keys().then(rs => Promise.all(rs.filter(r => /\/img\/fv\//.test(r.url)).map(r => c.delete(r))))).catch(() => { })
+    // v346: и прежние высоты img/hl6.webp 4096×2048 (≈ 4,9 МБ; теперь грузится img/hl6-2048.webp; ?hl=4096 для сравнения скачает его заново)
+    // (hl6.webp — только если hl6-2048.webp уже в кэше, его кладёт install выше)
+    .then(() => caches.open(GLOBE)).then(c => c.match(HL, { ignoreSearch: true }).then(hl => c.keys().then(rs => Promise.all(rs.filter(r => /\/img\/fv\//.test(r.url) || (hl && /\/img\/hl6\.webp/.test(r.url))).map(r => c.delete(r)))))).catch(() => { })
     .then(() => self.clients.claim()));
   cacheFlags();   // v197: не ждём — активация не задерживается; гарантию даёт сигнал 'flags' от приложения
 });
