@@ -2526,3 +2526,21 @@ body.intro #pb-note { opacity: 0; }
 .rst:active { opacity: .6; }
 .rst:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
 @media (max-width: 359px) { .rst-line { gap: 6px; } .rst { min-height: 64px; } .rst-i { width: 54px; height: 27px; } .rst-t { font-size: 12px; } }
+/* W-192 (Роман 20.12: «важно везде должно быть одинаковое отступление снизу сверху справа и слева»): у каждой карточки «Оформления»
+   один отступ 12 px со всех сторон (12 — то, что уже было слева и справа у плиток) — от края карточки до строки заголовка, до крайних
+   плиток, кружков цветов и тумблера и до последнего ряда; на всех ширинах, включая 320. Шапка без своих полей (заголовок — на одной
+   линии с плитками), между шапкой и плитками и между рядами — те же 12. Кружки цветов: крайние касаются линии 12 px (сетка шире
+   на полкнопки с каждой стороны, --sw-m), лишний верх и низ кнопки кружка (до высоты 40 — зона касания) срезается полем -(40-d)/2.
+   Проверка — tests/ui_look_sheet.py (по отрисовке) */
+.modal.look .lk-blk { padding: 12px; }
+.modal.look .lk-blk .lk-hd { min-height: 0; margin: 0 0 12px; padding: 0; gap: 12px; }
+.modal.look .lk-skin .skin-cards, .modal.look .lk-blk.lk-acc .lk-seg { margin-top: 0; }
+.modal.look .lk-blk .shape-line, .modal.look .lk-blk .rst-line, .modal.look .lk-blk .lk-seg:not(.mini) { margin: 0 0 12px; }
+.modal.look .lk-blk .sw-line { --d: 28px; --n: 8; --sw-v: calc((40px - var(--d)) / 2); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0;
+  margin: calc(-1 * var(--sw-v)) calc(((100% - var(--d)) / (var(--n) - 1) - var(--d)) / -2); }
+.modal.look .lk-blk .sw-line.n9 { --n: 9; }
+.modal.look .lk-blk.lk-acc .sw-line { margin-bottom: calc(-1 * var(--sw-v)); }   /* перебивает v343 «margin-bottom: 0» у «Акцента» */
+.modal.look .lk-blk .sw-line .sw { min-height: 40px; padding: var(--sw-v) 0; }
+.modal.look .lk-blk .sw-line .sw .sw-dot { width: var(--d); height: var(--d); }
+.modal.look .lk-blk > :last-child:not(.sw-line), .modal.look .lk-blk .lk-hd:last-child { margin-bottom: 0; }
+@media (max-width: 359px) { .modal.look .lk-blk .sw-line { --d: 24px; } .modal.look .lk-blk .sw-line.n9 { --d: 22px; } }
