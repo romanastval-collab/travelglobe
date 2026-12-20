@@ -253,6 +253,8 @@ export function flagCircle(ctx, iso, x, y, r) {
   return true;
 }
 const flagCache = new Map();
+// W-188: масштаб «приземления» пина (posed в render), который сейчас наложен на холст; 1 — в покое
+let POSE_S = 1;
 // v233 (как пины-круги Codex: круглый флаг, тонкое светлое кольцо 1 px и мягкая тень): пин-флаг целиком — один готовый растр
 // в пикселях экрана (флаг, кольцо и тень рисуются в него один раз; кэш по стране, размеру и теме). В кадре — один drawImage,
 // без shadowBlur и кругов по кадру. Флаг — до r + 1,6s (там, где раньше кончалось белое кольцо), кольцо — 1 px снаружи:
@@ -307,8 +309,17 @@ export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pi
   const s = Math.max(0.6, r / 7);
   let dot = shape !== 'flag';
   if (shape === 'flag') {
-    const fp = flagPin(iso, r, s, ctx.getTransform ? Math.abs(ctx.getTransform().a) || 1 : 1, G.pinEdge === '#FFFFFF');
-    if (fp) { ctx.drawImage(fp, x - fp.P, y - fp.P, 2 * fp.P, 2 * fp.P); return; }
+    // W-188 (Роман 20.12: «качество пинов не очень прям»): растр — в масштабе холста БЕЗ «приземления» заставки (POSE_S): на
+    // заставке масштаб позы меняется каждый кадр, раньше это давало новый ключ кэша и новый холст с shadowBlur на каждый кадр;
+    // теперь растр один, поза его только масштабирует. В покое (поза 1) левый верхний угол растра ставится на целый пиксель
+    // устройства: на дробной позиции телефон размазывал флаг (до −22 % резкости) и флаг «дышал» при вращении
+    const T = ctx.getTransform ? ctx.getTransform() : null, k = T ? Math.abs(T.a) || 1 : 1;
+    const fp = flagPin(iso, r, s, k / POSE_S, G.pinEdge === '#FFFFFF');
+    if (fp) {
+      let x0 = x - fp.P, y0 = y - fp.P;
+      if (T && POSE_S === 1 && !T.b && !T.c && T.a > 0 && T.d > 0) { x0 = (Math.round(T.a * x0 + T.e) - T.e) / T.a; y0 = (Math.round(T.d * y0 + T.f) - T.f) / T.d; }
+      ctx.drawImage(fp, x0, y0, 2 * fp.P, 2 * fp.P); return;
+    }
     shape = 'circle'; fill = '#F4F6FA'; colored = false;
   }
   // круг с точкой (и капля/булавка в мелком масштабе)
@@ -354,6 +365,28 @@ export function pushPin(ctx, x, y, s) {
   ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 4 * s, 1.2 * s);
   ctx.beginPath(); ctx.arc(x, cy, hr + Math.max(0.8, 1.1 * s), 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
   ctx.beginPath(); ctx.arc(x, cy, hr, 0, 7); ctx.fillStyle = body; ctx.fill();   // однотонный шар — без белого блика
+}
+// W-188 (Роман 20.12: флаг — только у «Круга со страной»): мини-отметка страны, почти закрытой соседом (it.mini в render), — своей
+// формы. Раньше на «Паспорте» у любой формы рисовался мини-флаг (кружок с флагом Словакии среди булавок). Теперь: «Круг со
+// страной» — мини-флаг (как было); «Булавка» — одна головка без иглы (цвет и кант головки); «Капля» — маленькая головка капли
+// (светлая, точка цветом точки капли); «Круг с точкой» — маленький круг с точкой. s — countryS()
+export function miniMark(ctx, x, y, shape, iso, s) {
+  if (shape === 'flag') return shapeMark(ctx, x, y, 5.2, { shape: 'flag', iso });
+  if (shape === 'pin') {
+    const hr = PUSH_R * s;
+    ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 3 * s, 1 * s);
+    ctx.beginPath(); ctx.arc(x, y, hr + Math.max(0.8, 1.1 * s), 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(x, y, hr, 0, 7); ctx.fillStyle = G.pinColored ? G.pin : TH.accent.base; ctx.fill();
+    return;
+  }
+  if (shape === 'drop') {
+    const r = Math.max(3, 4.6 * s);
+    cityDot(ctx, x, y, r, 1.4);
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1.6, r * 0.5), 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1.1, r * 0.36), 0, 7); ctx.fillStyle = G.dropDot; ctx.fill();
+    return;
+  }
+  return shapeMark(ctx, x, y, 4.2, { shape: 'circle' });
 }
 const PIN_LIGHT0 = '#F4F6FA';
 // v121 (Роман: «дом — как у маршрутов: как сейчас или как обычный пин»): дом-пин. Форма — из оформления (капля и булавка, v354 —
@@ -1641,7 +1674,11 @@ export class Globe {
     const ripples = [];
     const posed = (x, y, pose, drop, fn) => {
       if (!pose) return fn();
-      ctx.save(); ctx.translate(x, y + (drop ? pose.dy : 0)); ctx.scale(pose.s, pose.s); ctx.translate(-x, -y); fn(); ctx.restore();
+      // W-188: POSE_S — масштаб, который поза реально наложила на холст (флаг-растр не пересобирается на каждый кадр позы). Берём
+      // по самой матрице: у «холостого» контекста раскладки (dryCtx) scale пустой, и там поза холст не масштабирует — POSE_S = 1
+      const a0 = ctx.getTransform().a;
+      ctx.save(); ctx.translate(x, y + (drop ? pose.dy : 0)); ctx.scale(pose.s, pose.s); ctx.translate(-x, -y);
+      POSE_S = a0 ? ctx.getTransform().a / a0 : 1; try { fn(); } finally { POSE_S = 1; ctx.restore(); }
     };
     const size = Math.max(3, Math.min(5.5, 2 + R / 300));
     // v76: «Страны» — одна капля на страну (без кружков с числами); выбранная или крупно приближенная страна — все её города
@@ -2002,7 +2039,7 @@ export class Globe {
         const f = pinFade(it.pin);
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
-        posed(it.x, it.y, pinPose([it.pin]), false, () => G.scheme.pass && !this.textured && this.k < 1.6 ? passDot(ctx, it.x, it.y, 2.2) : G.scheme.pass && !this.textured && it.pin.iso ? shapeMark(ctx, it.x, it.y, 5.2, { shape: 'flag', iso: it.pin.iso }) : cityDot(ctx, it.x, it.y, size * 0.7 * pinK(), 1.4));   // pF: «Паспорт» — мини-флаг вместо точки   // мини-точка страны: тот же крем с кантом, что у капли
+        posed(it.x, it.y, pinPose([it.pin]), false, () => G.scheme.pass && !this.textured && this.k < 1.6 ? passDot(ctx, it.x, it.y, 2.2) : G.scheme.pass && !this.textured && it.pin.iso ? miniMark(ctx, it.x, it.y, shp, it.pin.iso, countryS()) : cityDot(ctx, it.x, it.y, size * 0.7 * pinK(), 1.4));   // pF: «Паспорт» — мини-отметка вместо точки (W-188: своей формы, флаг — только у «Круга со страной»)   // мини-точка страны: тот же крем с кантом, что у капли
         if (live) drawn.push({ x: it.x, y: it.y, rr: 7.5, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label } });
       } else if (it.drop) {
         // v76: капля страны — тот же рисунок, что у «Хочу» в «Планах», v78 — кремовая; на общем виде меньше (Европа не сливается);
@@ -2026,7 +2063,7 @@ export class Globe {
             const ox = it.x + 6 * (1 - fp), oy = it.y - 6 * (1 - fp);
             ctx.globalAlpha = a1 * (1 - fp);
             ctx.beginPath(); ctx.arc(ox, oy, mr + 1.5, 0, 7); ctx.fillStyle = '#040508'; ctx.fill();
-            ctx.beginPath(); ctx.arc(ox, oy, mr - 0.25, 0, 7); ctx.fillStyle = '#1A1530'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#9B6BFF'; ctx.stroke();
+            ctx.beginPath(); ctx.arc(ox, oy, mr - 0.25, 0, 7); ctx.fillStyle = '#1A1530'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();   // W-188: ободок светлый, как кольцо флагов (#9B6BFF пропадал на фиолетовой суше — оставался чёрный серп); диск v233 — прежний
             // край стопки — своя зона касания (веер): серп за флагом, до ≈ 25 pt от центра флага
             if (live && fp < 0.5) { const e6 = 0.71 * (mr + 6); drawn.push({ x: it.x + e6, y: it.y - e6, rr: mr + 2, pin: { kind: 'drop', country: it.pin.country, label: it.pin.label, stack: it.stack, edge: true, sx: it.x, sy: it.y, mr } }); }
           }
