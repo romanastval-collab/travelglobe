@@ -14,3 +14,24 @@ jobs:
         run: for f in data/*.json manifest.webmanifest; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || { echo "::error file=$f::битый JSON"; exit 1; }; done
       - name: Нет личных файлов (фото, копии, списки)
         run: sh check.sh
+      - name: Номер версии выше, чем в main (только PR)
+        # Правило команды от 20.12.2026: номер ставит тот, кто вливает, после «выпускай» Романа.
+        # Без нового номера sw.js не меняется, и телефоны остаются на старой версии из кэша.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          git fetch --depth=1 "$REPO_URL" "refs/heads/$BASE_REF"
+          ver() { sed -n "s/^const VERSION = '\([0-9][0-9]*\)'.*/\1/p"; }
+          # правки только в проверках и документах на сайт не влияют — номер не нужен
+          app=$(git diff --name-only FETCH_HEAD HEAD | grep -vE '^(\.github/|tests/|tools/|check\.sh$|README\.md$|DESIGN\.md$)' || true)
+          if [ -z "$app" ]; then echo "ok: приложение не меняется, номер не нужен"; exit 0; fi
+          base=$(git show FETCH_HEAD:js/app.js | ver)
+          head=$(ver < js/app.js)
+          [ -n "$base" ] && [ -n "$head" ] || { echo "::error::не нашёл VERSION в js/app.js"; exit 1; }
+          if [ "$head" -le "$base" ]; then
+            echo "::error file=js/app.js::VERSION $head не больше, чем в main ($base). Перед влитием поднимите номер в js/app.js и sw.js (world-vNNN)."
+            exit 1
+          fi
+          echo "ok: v$base → v$head"
