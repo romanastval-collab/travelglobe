@@ -18,6 +18,7 @@
 import asyncio, copy, io, json, os, re, sys
 sys.dont_write_bytecode = True
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000')); URL = f'http://localhost:{PORT}/'
@@ -194,7 +195,7 @@ async def main():
     noname = copy.deepcopy(DATA); noname['ownerName'] = ''
     async with async_playwright() as p:
         exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-        b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        b = await launch(p, executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         for W, H in ((390, 844), (375, 667), (320, 568)):   # v345 (было v331 в ветке): и 320 — название города там теперь тоже ≥ 44
             await run(b, W, H, DATA, '')
             await run(b, W, H, noname, ' без имени')

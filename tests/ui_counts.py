@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True   # без tests/__pycache__ (check.sh пуска
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ref_trips as ref
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000'))
@@ -47,7 +48,7 @@ async def run(p, fx):
     E = ref.expect(os.path.join(ROOT, 'tests/fixtures', fx), NOW[0], NOW[0]); R = E['road']; P = fx.replace('.json', '') + ': '
     data = json.load(open(os.path.join(ROOT, 'tests/fixtures', fx), encoding='utf8'))['data']
     exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-    b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader'])
+    b = await launch(p, executable_path=exe, args=['--use-gl=swiftshader'])
     ctx = await b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, is_mobile=True)
     await ctx.route(lambda u: not u.startswith(f'http://localhost:{PORT}'), lambda r: r.abort())
     await ctx.add_init_script(INIT % (json.dumps(NOW), json.dumps(json.dumps(data, ensure_ascii=False))))

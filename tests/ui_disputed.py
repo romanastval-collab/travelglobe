@@ -31,6 +31,7 @@ import asyncio, json, os, re, sys
 sys.dont_write_bytecode = True
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000')); URL = f'http://localhost:{PORT}/'
@@ -275,7 +276,7 @@ async def save_city(pg, q, pick):
 async def main():
     async with async_playwright() as p:
         exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-        b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        b = await launch(p, executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         ctx, pg, errs = await open_app(b)
         await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
         await pg.wait_for_selector('#profile .set-foot .v', state='attached')

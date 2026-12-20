@@ -8,6 +8,7 @@
 import asyncio, json, os, sys
 sys.dont_write_bytecode = True
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000'))
 OUT = os.environ.get('SHOTS')
@@ -32,7 +33,7 @@ async def settled(pg, want_curv, timeout=4000):
         await asyncio.sleep(0.1)
     return s
 async def boot(p, rmot=False):
-    br = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    br = await launch(p, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     ctx = await br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True, reduced_motion='reduce' if rmot else 'no-preference')
     await ctx.add_init_script(INIT)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

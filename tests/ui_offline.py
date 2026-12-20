@@ -10,6 +10,7 @@
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_offline.py  — или весь набор: sh tests/run.sh
 import asyncio, json, os, re, sys
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000')); BASE = f'http://localhost:{PORT}/'
@@ -190,7 +191,7 @@ OUT = os.environ.get('SHOTS')
 async def main():
     async with async_playwright() as p:
         exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-        b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader'])
+        b = await launch(p, executable_path=exe, args=['--use-gl=swiftshader'])
         for part in (sw_part, update_part, mixed_part, watchdog_part, bootfail_part, calm_part):
             await part(b)
         await b.close()

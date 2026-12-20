@@ -19,6 +19,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000'))
@@ -29,7 +30,11 @@ data = json.load(open(os.path.join(ROOT, 'tests/fixtures/trips_main.json'), enco
 K = 1.58          # шапка видна до k 1,6 (app.js updateChrome: hideTop = k > 1.6); затемнение под шапкой — с k 1,25
 NEED = 4.5
 # точки льда Гренландии под «% мира»: у края шара самая северная видимая широта зависит от экрана (на 430×932 с вырезом — ≈ 70,7°)
-ICE = {430: [(-42, 70), (-38, 67)], 390: [(-42, 72), (-40, 77)]}
+# W-166: с v348 шар по умолчанию — «Чёрный» (программа SK, свет сверху слева), и лёд у прежних точек 430×932 (−42°, 70°) и (−38°, 67°)
+# стал тёмным (голый фон L 0,088 и 0,042) — сцена перестала быть «светлым льдом». Перебор Гренландии на 430×932 (60–72° с.ш., −60…−18°):
+# самый светлый лёд, который вообще ложится под «% мира», — (−48°, 69°) L ≈ 0,23 и (−42°, 69°) L ≈ 0,21; их и берём (у «Синего» там же
+# L ≈ 0,22 / 0,21). Порог 4,5:1 и проверка «сцена — светлый лёд» прежние.
+ICE = {430: [(-48, 69), (-42, 69)], 390: [(-42, 72), (-40, 77)]}
 RES = []
 def chk(name, ok, info=''):
     RES.append(bool(ok)); print(('OK   ' if ok else 'FAIL ') + name + ('' if info == '' else f'  [{str(info)[:400]}]'), flush=True)
@@ -122,7 +127,7 @@ async def scene(pg, name, lon, lat, dpr):
 async def run(p, W, H, sat):
     P = f'{W}×{H}' + (f', вырез {sat}' if sat else '') + ': '
     exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-    b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+    b = await launch(p, executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     dpr = 2
     ctx = await b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=dpr, has_touch=True, is_mobile=True, reduced_motion='reduce')
     await ctx.route(lambda u: not u.startswith(f'http://localhost:{PORT}'), lambda r: r.abort())
@@ -156,7 +161,7 @@ async def run(p, W, H, sat):
     sh = {w['sh'] for w in await pg.evaluate(WORDS)}
     chk(P + 'тень у всех слов шапки одна', len(sh) == 1 and 'none' not in sh, sh)
     ice_l = []
-    for name, lon, lat, ice in (*[(f'greenland-{la}', lo, la, True) for lo, la in ICE[W]], ('ocean', -35, 5, False)):
+    for name, lon, lat, ice in (*[(f'greenland{lo}-{la}', lo, la, True) for lo, la in ICE[W]], ('ocean', -35, 5, False)):
         nm = f'{W}x{H}-{name}'
         got, words, m = await scene(pg, nm, lon, lat, dpr)
         chk(P + f'{name}: под «% мира» — точка ({lon}°, {lat}°)', got and abs(((got[0] - lon) % 360 + 540) % 360 - 180) < 1.5 and abs(got[1] - lat) < 1.5, got and [round(v, 2) for v in got])

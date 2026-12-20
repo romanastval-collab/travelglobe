@@ -36,6 +36,7 @@
 import asyncio, io, json, math, os, re, sys
 sys.dont_write_bytecode = True
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -174,7 +175,7 @@ def coverage(f, tag, bad, margin=40):
 
 async def run(p):
     exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-    b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+    b = await launch(p, executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     ctx, pg, errs = await page(b, 'flag')
     v = await pg.evaluate("fetch('js/app.js').then(r => r.text()).then(t => (t.match(/^const VERSION = '(\\d+)';/m) || [])[1])")
     chk(f'версия страницы — {VERSION} (js/app.js)', v == VERSION, v)
