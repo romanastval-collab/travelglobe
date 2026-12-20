@@ -2543,6 +2543,15 @@ body.intro #pb-note { opacity: 0; }
 .modal.look .lk-blk .sw-line .sw .sw-dot { width: var(--d); height: var(--d); }
 .modal.look .lk-blk > :last-child:not(.sw-line), .modal.look .lk-blk .lk-hd:last-child { margin-bottom: 0; }
 @media (max-width: 359px) { .modal.look .lk-blk .sw-line { --d: 24px; } .modal.look .lk-blk .sw-line.n9 { --d: 22px; } }
+/* W-194 (Роман 20.12: «не должно ничего выступать за рамки плиток внутри блока»): кольцо выбранного кружка — ВНУТРИ кружка
+   (белое кольцо 2 px по краю, щель 2,5 px цветом карточки, внутри цвет), а не снаружи (было 0 0 0 4.5px — выходило на 4,5 px за линию
+   12 px слева, справа и снизу). Кружок того же размера (28, на 320 — 24/22), крайние касаются линии 12 px и выбранными, и нет.
+   Рамка фокуса с клавиатуры — тоже внутрь (outline-offset -2px), чтобы и она не выходила за плитку. Проверка — tests/ui_look_sheet.py
+   (крайние непрозрачные пиксели снимка карточки) */
+.modal.look .lk-blk .sw.on .sw-dot { box-shadow: inset 0 0 0 2px #FFFFFF, inset 0 0 0 4.5px var(--pg, #161A24); }
+html[data-theme=light] .modal.look .lk-blk .sw.on .sw-dot { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4.5px var(--pg, #FFFFFF); }
+.modal.look .lk-blk .sw:focus-visible, .modal.look .lk-blk .shp:focus-visible, .modal.look .lk-blk .rst:focus-visible,
+.modal.look .lk-blk .map-card:focus-visible, .modal.look .lk-blk .lk-seg button:focus-visible { outline-offset: -2px; }
 /* W-191 (Роман 20.12, вариант B): строка «Группировать близкие» под заголовком «Пины», тумблер справа (как в шапке «Маршрутов»).
    Нажимается вся строка (label); высота строки 44 — зона касания, а видимые промежутки от тумблера до шапки и до плиток форм — те же
    12 px W-192: поля -6.5 / 5.5 съедают (44 − 31) / 2 сверху и снизу */
