@@ -2,7 +2,7 @@
 import { T as THEME, BRAND, rgba } from './theme.js';
 import { mix, fillAmount, PASS } from './pass.js';
 import { relief, OLD as OLDR } from './relief.js';
-import { fields } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
+import { fields, DISPUTED_AS } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
 import { textW } from './geo10.js';   // v238: кэш ширин подписей
 const D2R = Math.PI / 180;
 // v334: цвет ореола шара по виду глобуса (pass.js PASS.skin); «World» — #7A6BFF (v308)
@@ -256,12 +256,36 @@ const flagCache = new Map();
 // в пикселях экрана (флаг, кольцо и тень рисуются в него один раз; кэш по стране, размеру и теме). В кадре — один drawImage,
 // без shadowBlur и кругов по кадру. Флаг — до r + 1,6s (там, где раньше кончалось белое кольцо), кольцо — 1 px снаружи:
 // пин того же размера, что прежний флаг с кантом (r + 2,6s), зоны тапа прежние
+// v344 (Роман 19.12: «4 ок» — вид отметок «Наклейка» для кружка): круг-флаг — «наклейка»: белое кольцо 2 px экрана (было 1 px,
+// 55 % на тёмной теме) и в центре ночное ядро в белом кольце (мишень): ядро ≈ 20 % радиуса флага, не меньше 1,6 px экрана
+function stickerDot(x, P, rd, k, light) {
+  const ring = Math.max(1, k), d = Math.max(1.6 * k, rd * 0.2);
+  x.beginPath(); x.arc(P, P, d + 1.6 * ring, 0, 7); x.fillStyle = '#FFFFFF'; x.fill();
+  x.beginPath(); x.arc(P, P, d, 0, 7); x.fillStyle = light ? G.pin : G.pinEdge; x.fill();   // светлая тема: кант белый — ядро цветом пина
+}
+// v344 (было v332 в ветке; Роман 19.12: «4 ок» — группировка отметок в значок с числом, «Наклейка»; отказ 57 «кластеры на „Странах“» (v76) снят):
+// настройка «Группировать отметки» (Профиль, строка под «Оформлением»), localStorage 'world-pin-group'.
+// v344 (Роман 19.12: «группировка отметок по умолчанию включена для всех, переключатель остаётся»): нет записи → включено;
+// '0' — человек сам выключил переключателем (уважаем); '1' — включил. В ветке v332 было «по умолчанию выкл.» (запись '1' или ничего)
+export const PIN_GROUP = { on: (() => { try { return localStorage.getItem('world-pin-group') !== '0'; } catch { return true; } })() };
+export function setPinGroup(on) { PIN_GROUP.on = !!on; try { localStorage.setItem('world-pin-group', on ? '1' : '0'); } catch { } }
+// радиус значка группы (px экрана): у флага-круга 10s; группа чуть крупнее, двузначное число — ещё на 1,5s; число не мельче 11 px
+export const grpR = (n, s) => n >= 10 ? Math.max(11.5, 14 * s) : Math.max(10, 12.5 * s);
+// значок группы «наклейка»: толстое белое кольцо с тенью, внутри ночь, число белым. x, y — центр, n — число стран
+export function groupMark(ctx, x, y, n, s) {
+  const r = grpR(n, s);
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s);
+  ctx.beginPath(); ctx.arc(x, y, r + 2.4 * s, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#161A24'; ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.font = `800 ${Math.max(11, (n >= 10 ? 12.5 : 13.5) * s).toFixed(1)}px ${UIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(n), x, y + 0.6 * s);
+}
 function flagPin(iso, r, s, k, light) {
   const rd = Math.max(4, Math.round((r + 1.6 * s) * k)), key = `${iso}${rd}${light ? 'l' : 'd'}`;
   let c = flagCache.get(key);
   if (c) return c;
   const f = flagSrc(iso); if (!f) return null;
-  const ring = Math.max(1, k), blur = Math.round(4 * s * k), oy = Math.round(1.5 * s * k), P = rd + ring + blur + oy + 2;
+  const ring = 2 * Math.max(1, k), blur = Math.round(4 * s * k), oy = Math.round(1.5 * s * k), P = rd + ring + blur + oy + 2;
   c = document.createElement('canvas'); c.width = c.height = 2 * P;
   const x = c.getContext('2d');
   // тень — от непрозрачного круга (флаг закроет его целиком), затем флаг «с обрезкой» по кругу и кольцо
@@ -270,7 +294,8 @@ function flagPin(iso, r, s, k, light) {
   x.save(); x.beginPath(); x.arc(P, P, rd, 0, 7); x.clip();
   drawFlagCover(x, f, P - rd, P - rd, 2 * rd, 2 * rd); x.restore();
   x.beginPath(); x.arc(P, P, rd + ring / 2, 0, 7); x.lineWidth = ring;
-  x.strokeStyle = light ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)'; x.stroke();
+  x.strokeStyle = 'rgba(255,255,255,0.95)'; x.stroke();   // v344: наклейка — плотное белое кольцо и на тёмной теме
+  stickerDot(x, P, rd, k, light);
   if (flagCache.size > 400) flagCache.clear();
   c.P = P / k;   // половина стороны растра в единицах холста глобуса
   flagCache.set(key, c);
@@ -306,23 +331,22 @@ const dropPath = (x, y, s) => {
 };
 // v121 (лаборатория pins-lab, ветка dropflag): капля с флагом — силуэт капли, в головке круглый флаг страны. Цвет пинов не нужен
 // (у флагов свои цвета): капля светлая с тёмным кантом, флаг в тонкой тёмной обводке. Нет флага (нет iso) — обычная капля
+// v344 (Роман 19.12: «4 ок» — вид отметок «Фиолет и флаг» для булавки; до v344 — v123 «флаг полностью по капле»): булавка —
+// тело цветом акцента (цветной пин — его цвет), кайма как у всех пинов: тёмный кант + белое кольцо (видимая часть ≈ 1,5 px —
+// на фиолетовой суше своих стран булавку отделяет белое кольцо, на льду — тёмный кант); в головке круглый флаг в белом кольце.
+// Тень — shadeOn у силуэта и плоское пятно под остриём (без размытия): булавка «воткнута» в точку. Нет флага — тёмная точка
+function groundSpot(ctx, x, y, s) {
+  ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, 3.4 * s, 1.3 * s, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fill(); ctx.restore();
+}
 export function dropFlag(ctx, x, y, s, iso) {
-  // v123 (Роман: «флаг полностью по капле»): флаг заливает всю каплю; кайма — тёмный кант и белое кольцо, как у флага-круга
-  const f = flagSrc(iso);
-  if (!f) return placeDrop(ctx, x, y, s);
-  const p = dropPath(x, y, s), r = 10 * s;
-  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.fillStyle = G.pinEdge; ctx.fill(p); ctx.restore();
-  // v197: головка — квадратный флаг «с обрезкой» по кругу внутри канта (кант его не закрывает, герб — в центре головки, как
-  // у флага-круга); хвост — нижний ряд флага, вытянутый к острию (полосы просто продолжаются)
-  const cy = y - 18 * s, ri = r - Math.max(2.6, 2.8 * s) / 2;
-  const cw = f.sw > f.sh ? f.sh : f.sw, sx = f.sx + (f.sw - cw) / 2, sy = f.sy + (f.sh - cw) / 2;
-  ctx.save(); ctx.clip(p);
-  ctx.drawImage(f.c, sx, sy, cw, cw, x - ri, cy - ri, 2 * ri, 2 * ri);
-  ctx.drawImage(f.c, sx, sy + cw - Math.max(1, cw / 64), cw, Math.max(1, cw / 64), x - ri, cy + ri - 0.5, 2 * ri, y - cy - ri + 1);
-  ctx.restore();
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(2.6, 2.8 * s); ctx.strokeStyle = rgba(G.pinEdge, 0.95); ctx.stroke(p);
-  ctx.lineWidth = Math.max(1.1, 1.3 * s); ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p);
+  const body = G.pinColored ? G.pin : TH.accent.base, p = dropPath(x, y, s), cy = y - 18 * s, r = 10 * s;
+  groundSpot(ctx, x, y, s);
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.8, 4.2 * s); ctx.strokeStyle = G.pinEdge; ctx.stroke(p); ctx.restore();
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.2, 3 * s); ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p);
+  ctx.fillStyle = body; ctx.fill(p);
+  const fr = r - 3.2 * s;
+  ctx.beginPath(); ctx.arc(x, cy, fr + 1.1 * s, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  if (!flagCircle(ctx, iso, x, cy, fr)) { ctx.beginPath(); ctx.arc(x, cy, 3.6 * s, 0, 7); ctx.fillStyle = TH.accent.deep; ctx.fill(); }
 }
 const PIN_LIGHT0 = '#F4F6FA';
 // v121 (Роман: «дом — как у маршрутов: как сейчас или как обычный пин»): дом-пин. Форма — из оформления (капля и капля с флагом —
@@ -416,11 +440,15 @@ export function angularDistance(aLon, aLat, bLon, bLat) {
 }
 
 // Готовим контуры: xyz-векторы, центр и угловой радиус, bbox для попадания пальцем.
+// v347 (было v330 в ветке; Роман 19.12: «Северный Кипр тоже не считать Кипр»): кольцо спорной земли под своим ключом (NCY) — к стране из DISPUTED_AS
+// (js/fields.js); null — кольца нет: земля без страны, тап там ничего не открывает (как до v327)
 export function prepareRings(raw) {
   const byId = new Map();
-  for (const id in raw) {
-    const rings = [];
-    for (let flat of raw[id]) {
+  for (const key in raw) {
+    const id = key in DISPUTED_AS ? DISPUTED_AS[key] : key;
+    if (!id) continue;
+    const rings = byId.get(id) || [];
+    for (let flat of raw[key]) {
       const n = flat.length / 2;
       // контур через антимеридиан (Россия, Фиджи): разворачиваем долготы, чтобы «точка в полигоне» работала на плоскости
       let wrap = false;
@@ -727,6 +755,9 @@ export class Globe {
   // v327 (Роман: «Спорные земли — одно правило везде», В10 А): borders-lo/hi «как у ООН», как и 1:10m (geo10) — Крым у Украины,
   // Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали; Газа (lo), Сеута и Мелилья, Гибралтар — отдельные кольца поверх
   // (у пересекающихся контуров побеждает меньший). Сверка — tests/ui_disputed.py
+  // v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр тоже не считать Кипр», «Сахара ок»): изменено — Крым у России,
+  // Северный Кипр — кольцо NCY, своя территория каталога XC (Роман: «Отдельная территория»; DISPUTED_AS в js/fields.js), вся Западная
+  // Сахара (и западнее «стены») — EH, не Марокко
   countryAt(lon, lat, ids) {
     const src = this.hi || this.lo;
     if (!src) return null;
@@ -1519,7 +1550,7 @@ export class Globe {
     const fanA = this._fanAnim; this._fanAnim = false;
     // pN: поля проявляют блок (280 мс) или допекают маску — кадр нужен и дальше (раньше g.dirty из fields.draw стирался здесь,
     // и проявление «замерзало» до следующего касания — касание без движения меняло картинку)
-    this.dirty = fanA || !!this._fAgain || !!this.ignite || !!this._ctr || !!this._plansAnim || !!this.pinsWave || !!this.pinIntro || !!(this.detail && this.detail._again && this.showLabels);   // pD: + проявление подписей; пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
+    this.dirty = fanA || !!this._fAgain || !!this.ignite || !!this._ctr || !!(this._grpFrom && this._grpFrom.size) || !!(this._grpBorn && this._grpBorn.size) || !!this._plansAnim || !!this.pinsWave || !!this.pinIntro || !!(this.detail && this.detail._again && this.showLabels);   // pD: + проявление подписей; пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
   }
 
   // pM: реки рисуются после пинов этого кадра, с вырезом под маркерами (радиус — по размеру маркера) и карточкой места.
@@ -1616,18 +1647,30 @@ export class Globe {
     // v326 (Роман: «отметки пропадают при вращении»): на «Паспорте» отметка у самого края шара (z < 0,12) не рисуется (pE, ниже) —
     // и места больше не занимает: раньше невидимая точка у горизонта (Анкара) уводила в «мини» и прятала видимых соседей (Тбилиси, Ереван)
     const PSz = G.scheme.pass && !this.textured ? 0.12 : 0.02;
+    // v344 (приёмка, п. 1: «в щипке группа „3“ у края экрана становилась „2“»): с группировкой отметки стран не отсекаются по краю
+    // экрана до группировки — в группы идут все страны видимой стороны (gAll, порядок прежний), в слой — только те, что на экране;
+    // в жесте (busy и есть _grpMem) участник запомненной группы остаётся в ней, даже если ушёл за горизонт (его точка проецируется).
+    // Отсекание по краю — после группировки: одиночная далёкая отметка не рисуется, группа рисуется, если в ней есть отметка на экране
+    const GRPF = dropMode && PIN_GROUP.on && !this.pinIntro && !this.pinsWave, busyF = this.interacting || this.moving, gAll = GRPF ? [] : null;
     for (const g of groups) {
-      const p = this.project(g.lon, g.lat);
-      if (!p.visible || p.z < PSz) continue;
+      // v344: страна, «открытая» приближением или выбором (видны её города), в группы не входит — как до v344 (40abf1d, v332):
+      // иначе Италия и Ватикан оставались группой «2» на любом приближении (тупик). Сосед открытой страны может уйти под неё
+      // стопкой — известное ограничение, ждёт решения Романа (DESIGN.md, v344)
+      const p = this.project(g.lon, g.lat), gq = GRPF && g.drop && !g.open;
+      const back = !p.visible || p.z < PSz;
+      if (back && !(gq && busyF && this._grpMem && this._grpMem.has(g.pin.country))) continue;
       let x = p.x, y = p.y;
       if (trE < 1 && g.from) {   // плавное слияние/распад ~150 мс: от прежнего места кружка к новому
         const q = this.project(g.from[0], g.from[1]);
         if (q.visible) { x = q.x + (x - q.x) * ease; y = q.y + (y - q.y) * ease; }
       }
-      if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 40) continue;
+      const off = x < -40 || y < -40 || x > this.w + 40 || y > this.h + 40;
+      if (off && !gq) continue;
       const n = g.members.length;
       const r = n > 1 ? (n >= 50 ? 13 : n >= 10 ? 11 : 9) + CL_RING_W : size * pinK() + (g.pin.photo ? 4.7 : 1.5);
-      items.push({ x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin, drop: !!g.drop, open: !!g.open });
+      const it = { x, y, ax: x, ay: y, z: p.z, n, r, members: g.members, pin: g.pin, drop: !!g.drop, open: !!g.open };
+      if (back || off) it.far = true; else items.push(it);
+      if (gq) gAll.push(it);
     }
     if (trE < 1) this.dirty = true;
     else this._ctr = null;
@@ -1711,6 +1754,96 @@ export class Globe {
     }
     // v76: капли, которые почти целиком лежат на другой капле (Европа на общем виде), рисуются маленькой точкой под каплями;
     // капля достаётся стране с бо́льшим числом городов. Точка тоже открывает страну.
+    // v344 (Роман 19.12: «4 ок» — группировка отметок; отказ 57 снят): при включённой настройке «Группировать отметки» отметки стран,
+    // которые на экране налезают друг на друга, собираются в значок-«наклейку» с числом; группы сливаются, пока не перестанут
+    // касаться по видимому краю (зазор 2 pt, см. ниже). Состав — только в покое (как v260: «пины статичны при зуме»): в щипке и полёте группа едет с географией,
+    // а распадается после отпускания — флаги разлетаются из центра группы за 220 мс (eOutQ), новая группа проявляется 0,85 → 1 за то же
+    // время; «Уменьшить движение» — сразу. Открытая страна (выбрана или открыта приближением) в группу не входит. Тап по группе — приблизить, пока не разойдутся
+    if (GRPF) {
+      // v344 (приёмка, п. 2: «группа собиралась, только если центры ближе 16,8 pt, а видимый флаг — 10,5 pt: Нидерланды и Бельгия
+      // налезали»): касание считается по видимому краю отметки, как она нарисована: флаг-круг shapeMark(mr) → flagPin — флаг до
+      // mr + 1,6·sA и белое кольцо 2 px (sA = max(0,6; mr/7)); круг — mr + 1,4·sA; булавка/капля — головка 10s и кайма max(1,4; 2,1s);
+      // значок группы — grpR и белое кольцо 2,4s. Зазор между видимыми краями — 2 pt (тень не считаем). Было: mr, grpR и зазор 4s
+      const s = countryS(), mr = 10 * s, GAP = 2, cand = gAll, busyG = busyF, sA = Math.max(0.6, mr / 7);
+      const vr1 = isAnchored(shp) ? 10 * s + Math.max(1.4, 2.1 * s) : shp === 'circle' ? mr + 1.4 * sA : mr + 1.6 * sA + 2;
+      const ck = (it) => it.pin.country, rad = (c) => c.list.length > 1 ? grpR(c.list.length, s) + 2.4 * s : vr1;
+      const oyG = isAnchored(shp) ? 18 * s : 0;   // булавка/капля: считаем по головке (на 18s выше острия), группа встаёт туда же
+      // v344 (приёмка: «в покое группировка считается заново в каждом кадре, время ~n³»): у группы — сумма координат (sx, sy)
+      // и число членов, центр за O(1) (до: reduce по членам в каждом сравнении пары)
+      const mk = (list) => { let sx = 0, sy = 0; for (const i of list) { sx += i.x; sy += i.y; } return { list, sx, sy }; };
+      const cen = (c) => [c.sx / c.list.length, c.sy / c.list.length - oyG];
+      // в покое состав пересчитывается, только если сдвинулась камера или сменился набор стран: ключ — страны и их точки на экране
+      // (они зависят от lon0, lat0, k, R, размера экрана) и масштаб отметок s; совпал — берём прошлый состав (_grpKey.parts) как есть
+      const pk = this._grpKey, same = !!(this._grpMem && pk && pk.s === s && pk.oy === oyG && pk.ids.length === cand.length && cand.every((it, i) => pk.ids[i] === ck(it) && pk.xs[i] === it.x && pk.ys[i] === it.y));
+      let cls;
+      if (same) cls = pk.parts.map(p => mk(p.map(i => cand[i])));
+      else if (busyG && this._grpMem) {   // в жесте — прежний состав групп
+        const by = new Map(), ls = [];
+        for (const it of cand) { const gi = this._grpMem.get(ck(it)); let l = gi == null ? null : by.get(gi); if (!l) { l = []; if (gi != null) by.set(gi, l); ls.push(l); } l.push(it); }
+        cls = ls.map(mk);
+      } else {
+        // v344 (приёмка, п. 3): и в жесте без _grpMem (щипок начался во время волны pinIntro/pinsWave) — считаем здесь один раз:
+        // _grpMem запоминается ниже, следующие кадры жеста идут веткой выше
+        // ближайшая пара, которая касается, — сливается; пока такие есть. Тот же порядок слияний, что и полным перебором пар
+        // (меньший d, при равных — меньшие i, затем j), но за O(n²) на пересчёт: у каждой группы i помним лучшую пару j > i (bj, bv);
+        // после слияния a ← b пересматриваем только строку a, строки, смотревшие на a или b, и сравнение каждой строки k < a с новой a
+        // v344 (Роман: «ещё ускорить группировку при 100+ странах», из d-pin-cluster): центр и радиус группы лежат в типизированных
+        // массивах (X, Y, RR — пересчёт только у слившейся группы), пары, далёкие по x или y больше суммы радиусов с зазором,
+        // отбрасываются без корня и без выделения памяти; формула d и порядок слияний — прежние (состав групп тот же)
+        const m = cand.length, C = cand.map((it, i) => ({ list: [it], sx: it.x, sy: it.y, ix: [i] })), alive = new Uint8Array(m).fill(1);
+        const bj = new Int32Array(m).fill(-1), bv = new Float64Array(m).fill(Infinity), X = new Float64Array(m), Y = new Float64Array(m), RR = new Float64Array(m);
+        const upd = (i) => { const c = C[i], p = cen(c); X[i] = p[0]; Y[i] = p[1]; RR[i] = rad(c); };
+        for (let i = 0; i < m; i++) upd(i);
+        const dd = (a, b) => { const dx = X[a] - X[b], dy = Y[a] - Y[b], lim = RR[a] + RR[b] + GAP + 1e-6;
+          if (dx > lim || dx < -lim || dy > lim || dy < -lim) return Infinity;
+          return Math.hypot(dx, dy) - RR[a] - RR[b] - GAP; };
+        const scan = (i) => { let v = Infinity, b = -1; for (let j = i + 1; j < m; j++) if (alive[j]) { const d = dd(i, j); if (d < 0 && d < v) { v = d; b = j; } } bj[i] = b; bv[i] = v; };
+        for (let i = 0; i < m; i++) scan(i);
+        for (let guard = 0; guard < m; guard++) {   // слияний не больше m − 1
+          let a = -1, bd = Infinity;
+          for (let i = 0; i < m; i++) if (alive[i] && bv[i] < bd) { bd = bv[i]; a = i; }
+          if (a < 0) break;
+          const b = bj[a], A = C[a], B = C[b];
+          A.list.push(...B.list); A.ix.push(...B.ix); A.sx += B.sx; A.sy += B.sy; alive[b] = 0; upd(a);
+          for (let k = 0; k < a; k++) if (alive[k]) {
+            if (bj[k] === a || bj[k] === b) scan(k);
+            else { const d = dd(k, a); if (d < 0 && (d < bv[k] || (d === bv[k] && a < bj[k]))) { bv[k] = d; bj[k] = a; } }
+          }
+          for (let k = a + 1; k < b; k++) if (alive[k] && bj[k] === b) scan(k);
+          scan(a);
+        }
+        cls = C.filter((c, i) => alive[i]);
+        this._grpKey = { s, oy: oyG, ids: cand.map(ck), xs: cand.map(it => it.x), ys: cand.map(it => it.y), parts: cls.map(c => c.ix) };
+        const sig = (c) => c.list.map(ck).sort().join(','), prev = this._grpSig || new Map(), t0 = now0(), rm = reducedMotion();
+        const from = this._grpFrom || (this._grpFrom = new Map()), born = this._grpBorn || (this._grpBorn = new Map()), nextSig = new Map();
+        const byId = new Map(); for (const i of cand) if (!byId.has(ck(i))) byId.set(ck(i), i);   // как прежний cand.find — первая
+        const geoC = (ids) => { const ps = ids.map(id => byId.get(id)).filter(Boolean); return [ps.reduce((a, i) => a + i.pin.lon, 0) / ps.length, ps.reduce((a, i) => a + i.pin.lat, 0) / ps.length]; };
+        for (const c of cls) {
+          const g = sig(c); for (const it of c.list) nextSig.set(ck(it), g);
+          if (rm || !this._grpSig) continue;
+          if (c.list.length > 1 && !born.has(g) && c.list.some(it => prev.get(ck(it)) !== g)) { const old = prev.get(ck(c.list[0])); born.set(g, { t0, ll: old && old.includes(',') && old !== g ? geoC(old.split(',')) : null }); }   // часть бывшей группы — тоже едет из её центра
+          if (c.list.length === 1) { const old = prev.get(ck(c.list[0])), ll = old && old.includes(',') ? geoC(old.split(',')) : null; if (ll && !isNaN(ll[0])) from.set(ck(c.list[0]), { ll, t0 }); }
+        }
+        this._grpSig = nextSig;
+        this._grpMem = new Map(); cls.forEach((c, gi) => c.list.forEach(it => this._grpMem.set(ck(it), gi)));
+      }
+      const DUR = 220, tn = now0(), inGrp = new Set();
+      for (const c of cls) {
+        if (c.list.length === 1) {   // распад: флаг едет из центра бывшей группы
+          const it = c.list[0], f = this._grpFrom && this._grpFrom.get(ck(it));
+          if (f) { const p = Math.min(1, (tn - f.t0) / DUR); if (p >= 1) this._grpFrom.delete(ck(it)); else { const q = this.project(f.ll[0], f.ll[1]); if (q.visible) { const e = eOutQ(p); it.x = q.x + (it.x - q.x) * e; it.y = q.y + (it.y - q.y) * e; } this.dirty = true; } }
+          continue;
+        }
+        c.list.sort((a, b) => (b.pin.n || 0) - (a.pin.n || 0));
+        const [x, y] = cen(c), g = c.list.map(ck).sort().join(','), b0 = this._grpBorn && this._grpBorn.get(g);
+        let gp = 1, gx = x, gy = y; if (b0 != null) { gp = Math.min(1, (tn - b0.t0) / DUR); if (gp >= 1) this._grpBorn.delete(g); else if (b0.ll && !isNaN(b0.ll[0])) { const q = this.project(b0.ll[0], b0.ll[1]); if (q.visible) { const e = eOutQ(gp); gx = q.x + (x - q.x) * e; gy = q.y + (y - q.y) * e; } } }
+        c.list.forEach(it => inGrp.add(it));
+        const onS = c.list.filter(i => !i.far);   // v344 (п. 1): группа целиком за краем экрана или за горизонтом — не рисуется
+        if (!onS.length) continue;
+        items.push({ grp: true, gp: b0 && b0.ll ? 1 : gp, x: gx, y: gy, ax: gx, ay: gy, z: Math.max(...onS.map(i => i.z)), n: c.list.length, r: grpR(c.list.length, s), members: c.list.map(i => i.pin), pin: c.list[0].pin, drop: false, open: false });
+      }
+      if (inGrp.size) { const keep = items.filter(it => !inGrp.has(it)); items.length = 0; items.push(...keep); }
+    } else if (this._grpMem) { this._grpMem = this._grpSig = this._grpKey = null; }   // настройку выключили — при включении группы строятся заново, без анимации
     if (dropMode) {
       const s = countryS(), placed = [];
       const drops = items.filter(it => it.drop).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0) || (a.pin.faint ? 1 : 0) - (b.pin.faint ? 1 : 0) || (b.pin.n || 0) - (a.pin.n || 0));   // v90 (v102: транзитная — уступает): капля открытой страны — всегда целиком
@@ -1771,9 +1904,9 @@ export class Globe {
       const notMe = (i) => { const j = vis.indexOf(i); return pb.filter((b, m) => m !== j); };   // v284: рамки всех, кроме самого пина (его рамка задевает любой угол бейджа)
       const BS = this._badgeSide || (this._badgeSide = new Map()), busyB = this.interacting || this.moving, bkey = (i) => { const m = i.n > 1 ? (i.members.find(m => m.key) || i.members[0]) : i.pin; return `${m.country}|${m.city || m.label || ''}`; };
       const badge = (i, n, avoid) => { const b = badgeRect(ctx, i.x, i.y, rOwn, n, avoid, BS.get(bkey(i)), busyB); BS.set(bkey(i), b[5]); return b; };
-      if (CNT7) for (const i of vis) if (i.n > 1 && !i.drop) pb.push(i._badge = badge(i, i.n - 1, notMe(i)));   // v284: угол бейджа «+N» стопки — мимо соседних пинов (угол липнет к прежнему); подписи его обходят
+      if (CNT7) for (const i of vis) if (i.n > 1 && !i.drop && !i.grp) pb.push(i._badge = badge(i, i.n - 1, notMe(i)));   // v284: угол бейджа «+N» стопки — мимо соседних пинов (угол липнет к прежнему); подписи его обходят
       const ph = (b) => pb.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
-      const cands = items.filter(i => !i.hide && !i.mini && (i.n > 1 || (!i.drop && i.pin.label) || (i.drop && i.open && i.pin.label))).map(i => {
+      const cands = items.filter(i => !i.hide && !i.mini && !i.grp && (i.n > 1 || (!i.drop && i.pin.label) || (i.drop && i.open && i.pin.label))).map(i => {
         const lead = i.n > 1 ? (i.members.find(m => m.key) || i.members.find(m => m.prio) || i.members[0]) : i.pin;
         // v276 (причина «нет подписи у флага/точки у края»): зазор подписи был 15 у флага и 9 у точки — ровно по рамке пина
         // (±13 / ±7,5), а проверка ph считает касание рамок пересечением; из 8 мест годились только «справа» и «слева», и у шапки
@@ -1821,6 +1954,14 @@ export class Globe {
       if (PSm && it.z < 0.12) continue;
       const a = (it.z < 0.25 && !PSm ? 0.45 : 1) * aMine * fa, live = aMine >= 0.5;
       ctx.globalAlpha = a;
+      if (it.grp) {   // v344: группа стран с числом; касание — приблизить, пока не разойдутся (как кластер)
+        const s = countryS(), gf = Math.max(...it.members.map(pinFade)), e = eOutQ(it.gp);
+        ctx.globalAlpha = a * gf * (0.4 + 0.6 * e);
+        if (ctx.globalAlpha <= 0.004) { ctx.globalAlpha = 1; continue; }
+        posed(it.x, it.y, it.gp < 1 ? { s: 0.85 + 0.15 * e, dy: 0 } : null, false, () => groupMark(ctx, it.x, it.y, it.n, s));
+        if (live) { boxes.push([it.x - it.r - 3, it.y - it.r - 3, it.x + it.r + 3, it.y + it.r + 3]); drawn.push({ x: it.x, y: it.y, rr: it.r + 4, pin: { kind: 'cluster', members: it.members } }); }
+        ctx.globalAlpha = 1; continue;
+      }
       if (it.n > 1) {
         // v98: кант → янтарное кольцо → крем → ночная цифра; внешний край = it.r (как раньше). На «Схеме» (без снимка) кант 1.5 px:
         // там заливка «Были» — сплошной янтарь, и кольцо без канта сливается с ней
@@ -1866,7 +2007,7 @@ export class Globe {
         const isDrop = isAnchored(shp), mr = 10 * s;   // v178: круг — того же размера, что флаг (и головка капли)
         if (pdHit([it.pin])) ripples.push(it);
         // pG (арт 4.2): на шаре k < 1,6 — белые точки вместо флагов (дуги главные, Европа не слипается); флаги проявляются к k 1,85
-        const PSf = G.scheme.pass && !this.textured && !isDrop, fA = PSf ? Math.max(0, Math.min(1, (this.k - 1.6) / 0.25)) : 1;
+        const PSf = G.scheme.pass && !this.textured && !isDrop, fA = PSf && !PIN_GROUP.on ? Math.max(0, Math.min(1, (this.k - 1.6) / 0.25)) : 1;   // v344: с группами флаги и на общем виде (Европа не слипается — она в группах)
         if (PSf && fA < 1) { const a1 = ctx.globalAlpha; ctx.globalAlpha = a1 * (1 - fA); passDot(ctx, it.x, it.y, 3); ctx.globalAlpha = a1 * fA; }
         if (PSf && fA > 0 && it.stack > 0 && NOCNT) {
           // v233 (Роман: «Б» — стопка флагов: тёмный диск + веер). Под ведущим флагом — один и тот же для всех стопок тёмный диск
@@ -2139,7 +2280,8 @@ export class Globe {
     }
     else best = this.countryAt(lon, lat);
     // спорные земли «как у ООН» без хозяина лежат поверх стран отдельной сушей — точка на них не «своя»
-    // (v327: в data/geo это ледник Южное Патагонское поле и острова Спратли; Крым в 1:10m — Украина)
+    // (v327: в data/geo это ледник Южное Патагонское поле и острова Спратли; Крым в 1:10m — Украина; v347: Крым — Россия; Северный
+    // Кипр был бы такой сушей при DISPUTED_AS.NCY = null, по решению Романа он — своя территория XC, см. geo10 load)
     const fc = fine && this.detail.frameCells(this);
     if (fc) for (const cell of fc.cells) for (const r of [...cell.land, ...cell.isl]) {
       const b = r.bbox; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;

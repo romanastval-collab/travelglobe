@@ -8,7 +8,7 @@
 import asyncio, json, os, re, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ref_trips as ref   # v323: «% мира» — из всего каталога (ref.CATALOG, 250), эталон не берёт код приложения
+import ref_trips as ref   # v323: «% мира» — из всего каталога (ref.CATALOG, 250; с v347 — 251), эталон не берёт код приложения
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -112,7 +112,7 @@ async def run(p, W, H):
     scan_ok(P, '«Планы»', await pg.evaluate(SCAN))
     await shot(pg, f'pct-{W}-plans.png')
 
-    # ——— Настройки → «Рекорды»: «из 250 — это N% мира» (v323), кольцо «N%», «Население мира N%»
+    # ——— Настройки → «Рекорды»: «из 250 — это N% мира» (v323; с v347 — из 251, ref.CATALOG), кольцо «N%», «Население мира N%»
     await tab(pg, 3)
     await pg.wait_for_selector('#profile .set-head', state='visible')
     await pg.click('#profile .prof-records')

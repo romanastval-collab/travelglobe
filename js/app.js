@@ -2,7 +2,7 @@ import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe,
 import { PASS, applyPass, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat, PIN_GROUP, setPinGroup } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -22,9 +22,13 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '345';   // v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
+const VERSION = '348';   // v348 (ветка PR 13, было v344+v345): Чёрный — суша «Тауп»; «Тёмный» построен по тому же принципу, что Синий и Чёрный (js/fields.js)
+// v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр … Отдельная территория», «Сахара ок», «2 да»; меняет v327 «как у ООН» для Крыма и Северного Кипра): контуры data/borders-lo/hi и data/geo, поля img/fv4 и страна города из поиска (js/geo.js) — Крым у России, вся Западная Сахара — своя территория; Северный Кипр — запись каталога XC '901' (DISPUTED_AS в js/fields.js), «% мира» — из всего каталога (251); сверка — tests/ui_disputed.py
+// v346 (было v333 в ветке; Роман: «4 ок» — снимок Земли 2048 с мип-уровнями): высоты img/hl6-2048.webp 2048×1024 вместо hl6.webp 4096×2048 (js/fields.js) — у всех трёх глобусов «Слоёв» («World», «Синий», «Чёрный» — одна текстура uHL), −32 МБ видеопамяти; огни не тусклее 4096 (B — среднее 2×2 + поправка LTG); sw.js кладёт hl6-2048 в кэш глобуса при установке; tests/ui_earth_tex.py
+// v345 (было v331 в ветке; Роман: «44 делаем и если нужно переделываем чтобы было все правильно там отступ больше»): имя и «Указать имя» в «Профиле», ручка шторки и название города на 320 — сами ≥ 44 (css/app.css, блок v345); замер — tests/ui_tap44.py.
+// v344 (было v332 в ветке; Роман 19.12: «4 ок»; 19.12: группировка по умолчанию включена для всех): вид отметок — «Наклейка» у кружка, «Фиолет и флаг» у булавки; «Группировать отметки» в «Профиле» — значок с числом (отказ 57 снят), по умолчанию вкл.; проверка — tests/ui_pins_style.py. v329 (Роман: «Зоны нажатия меньше 44 pt … Вид кнопок не менять: растёт только невидимая область вокруг»): прозрачные ::after в css/app.css — «‹ Страны», имя в Настройках, «Япония» и название на странице города; замер — tests/ui_tap44.py
 // v328 (Роман: «Реки и границы в щипке — без отставания»): подробные границы 1:10m собираются по шагам до конца (было: заново каждый кадр — не появлялись, шар перерисовывался без остановки на k ≥ 5,5), за рамкой сборки — borders-hi целиком, смена — за 200 мс (geo10.drawBorders)
-// v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo)
+// v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo); изменено в v347: Крым — Россия, Северный Кипр — своя территория, поля — img/fv4
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -1234,9 +1238,10 @@ function shapeIcon(k) {
   const body = {
     drop: `<path d="M12 21.5s-6.2-5.8-6.2-10.6a6.2 6.2 0 0 1 12.4 0c0 4.8-6.2 10.6-6.2 10.6z" fill="${f}" stroke="${e}" stroke-width="1.3"/><circle cx="12" cy="10.8" r="2.3" fill="${TH.globe.dropDot}" stroke="${e}" stroke-width=".8"/>`,
     circle: `<circle cx="12" cy="12" r="6.4" fill="${e}"/><circle cx="12" cy="12" r="5.2" fill="${f}"${ring}/>`,
-    flag: `<defs><clipPath id="lk-fc"><circle cx="12" cy="12" r="6.2"/></clipPath></defs><circle cx="12" cy="12" r="7.4" fill="${e}"/><circle cx="12" cy="12" r="6.6" fill="#FFFFFF"/><g clip-path="url(#lk-fc)"><rect x="5" y="5" width="4.6" height="14" fill="#2E9E57"/><rect x="9.6" y="5" width="4.8" height="14" fill="#F4F6FA"/><rect x="14.4" y="5" width="4.8" height="14" fill="#D9453F"/></g>`,
-    // v123: капля с флагом — флаг заливает всю каплю (полосы — условный флаг), тёмный кант и белое кольцо
-    dropflag: `<defs><clipPath id="lk-dfc"><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z"/></clipPath></defs><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="${e}" stroke="${e}" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#lk-dfc)"><rect x="5" y="3" width="4.7" height="20" fill="#2E9E57"/><rect x="9.7" y="3" width="4.6" height="20" fill="#F4F6FA"/><rect x="14.3" y="3" width="4.7" height="20" fill="#D9453F"/></g><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linejoin="round"/>`,
+    flag: `<defs><clipPath id="lk-fc"><circle cx="12" cy="12" r="6.2"/></clipPath></defs><circle cx="12" cy="12" r="7.4" fill="${e}"/><circle cx="12" cy="12" r="6.6" fill="#FFFFFF"/><g clip-path="url(#lk-fc)"><rect x="5" y="5" width="4.6" height="14" fill="#2E9E57"/><rect x="9.6" y="5" width="4.8" height="14" fill="#F4F6FA"/><rect x="14.4" y="5" width="4.8" height="14" fill="#D9453F"/></g><circle cx="12" cy="12" r="2.1" fill="#FFFFFF"/><circle cx="12" cy="12" r="1.3" fill="${e}"/>`,   // v344: «Наклейка» — ядро в белом кольце, как на глобусе
+    // v344 (Роман 19.12: «4 ок», «Фиолет и флаг»; до v344 — v123: флаг заливает всю каплю): булавка цветом акцента (цветной пин — его цвет),
+    // тёмный кант и белое кольцо, в головке круглый флаг в белом кольце (полосы — условный флаг)
+    dropflag: `<defs><clipPath id="lk-dfc"><circle cx="12" cy="10.7" r="3.7"/></clipPath></defs><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="${look.pin === 'light' ? TH.accent.base : f}" stroke="${e}" stroke-width="2.6" stroke-linejoin="round"/><path d="M12 21.8s-6.6-6-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11.1-6.6 11.1z" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="10.7" r="4.4" fill="#FFFFFF"/><g clip-path="url(#lk-dfc)"><rect x="8.3" y="7" width="2.5" height="7.4" fill="#2E9E57"/><rect x="10.8" y="7" width="2.4" height="7.4" fill="#F4F6FA"/><rect x="13.2" y="7" width="2.5" height="7.4" fill="#D9453F"/></g>`,
   }[k];
   // v179 (Роман: значки форм разного размера): рисунок каждой формы (с кантом) вписан в одну рамку и стоит по центру плитки;
   // круг на глаз крупнее капли той же высоты, поэтому круги — 17 из 24, капли — 20 из 24 (один визуальный размер)
@@ -3907,7 +3912,7 @@ function renderStats() {
     h('div', { class: 'big' }, num, unit),
     h('div', { class: 'facts' },
       cc ? fact(cc, plural(cc, 'город', 'города', 'городов')) : null,   // v159: «0 городов» не показываем
-      fact(store.world().pct + '%', 'мира'),   // v323 (Роман: «Гренландия считаем страной»): % мира — store.world(), из 250, территории входят
+      fact(store.world().pct + '%', 'мира'),   // v323 (Роман: «Гренландия считаем страной»): % мира — store.world(), из всего каталога (v347 — 251), территории входят
       fact(store.continentsVisited, plural(store.continentsVisited, 'континент', 'континента', 'континентов'))));
   rollCount(el, num, n);
   // v72 (ux): касание по счётчику стран открывает паспорт
@@ -7959,10 +7964,21 @@ const PICO = {
   share: '<path d="M12 13.75V3.75M8.25 7.5L12 3.75l3.75 3.75"/><path d="M8.5 10.5H7a1.75 1.75 0 0 0-1.75 1.75v6.5A1.75 1.75 0 0 0 7 20.5h10a1.75 1.75 0 0 0 1.75-1.75v-6.5A1.75 1.75 0 0 0 17 10.5h-1.5"/>',
   year: '<path d="M4.75 5.5h14.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4.75a1.5 1.5 0 0 1-1.5-1.5V7a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M14.75 8.5h2.75v3.25h-2.75z"/><path d="M6.25 10h4.5M6.25 13.25h4.5M6.25 16h2.5"/>',
   records: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.75H6.25a2 2 0 0 0 0 4h2.1M16 5.75h1.75a2 2 0 0 1 0 4h-2.1"/><path d="M12 13v4.25"/><path d="M8.75 20.25h6.5v-1.25a1.75 1.75 0 0 0-1.75-1.75h-3A1.75 1.75 0 0 0 8.75 19z"/>',
+  group: '<circle cx="9" cy="14.5" r="5"/><circle cx="16.5" cy="8.5" r="3.5"/><circle cx="17.5" cy="17" r="2.5"/>',   // v344: «Группировать отметки»
   addhome: '<path d="M8.5 2.75h7a1.75 1.75 0 0 1 1.75 1.75v15a1.75 1.75 0 0 1-1.75 1.75h-7a1.75 1.75 0 0 1-1.75-1.75v-15A1.75 1.75 0 0 1 8.5 2.75z"/><path d="M12 6.75v6.5M9.5 10.75L12 13.25l2.5-2.5"/><path d="M10.75 17.75h2.5"/>',
 };
 const profIco = (k) => PICO[k] ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${PICO[k]}</svg>`
   : uiSvg(k).replace('width="26" height="26"', 'width="22" height="22"');
+// v344 (было v332 в ветке; Роман 19.12: «4 ок» — группировка отметок в значок с числом; отказ 57 снят): строка «Группировать отметки»
+// с переключателем в «Профиле»; по умолчанию включено (Роман 19.12: «по умолчанию включена для всех»), выключил сам — '0' (globe.js PIN_GROUP); подпись — что делает
+function groupTile() {
+  const sw = h('input', { type: 'checkbox', class: 'ios-switch', checked: PIN_GROUP.on, 'data-k': 'pin-group',   // v325: без aria-*
+    onchange: (e) => { haptic(); setPinGroup(e.target.checked); globe.dirty = true; } });
+  return h('label', { class: 'row prof-row prof-group' },
+    h('span', { class: 'lead chip', html: profIco('group') }),
+    h('div', { class: 'main' }, h('div', { class: 't' }, 'Группировать отметки'), h('div', { class: 's' }, 'Близкие страны\u00A0— одним\u00A0кружком')),   // v344 (приёмка): на узком экране переносится целиком «одним кружком» (css .prof-group)
+    sw);
+}
 function profTile(k, title, value, onclick, { cls = '', dot = false, chev = true, valNode = null } = {}) {
   return h('button', { class: 'row prof-row' + (cls ? ' ' + cls : ''), onclick },
     h('span', { class: 'lead chip', html: profIco(k) }),
@@ -8154,7 +8170,7 @@ function profileContent() {
       (() => { const k = myRecords().reduce((s, g) => s + g[1].filter(r => !r.pair).length, 0);
         return profTile('records', 'Рекорды', k ? String(k) : null, () => openProfPage('records'), { cls: 'prof-records' }); })()) : null,
     // v213 (Роман, п.5): строки «Все поездки» в Настройках больше нет — они в «Пути» (переключатель «Первые / Все поездки»)
-    h('div', { class: 'list prof-rows' }, lookTile(),
+    h('div', { class: 'list prof-rows' }, lookTile(), groupTile(),   // v344 (было v332 в ветке): «Группировать отметки» — сразу под «Оформлением»
       profTile('intro', 'Показать заставку', '', () => { haptic(); try { sessionStorage.setItem('world-intro-force', introPref() === 'orbit' ? 'O' : 'E'); } catch { } location.reload(); })),   // v334: та заставка, что выбрана в «Оформлении»   // v286: «Прорисовка»; v270: «Из дома» (D), а не старый «Горизонт» (B)
     h('div', { class: 'list prof-rows' },
       (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);
@@ -8202,7 +8218,7 @@ function myRecords() {
   // столицы: знаменатель — страны ООН + Ватикан, Палестина, Косово, Тайвань (признак un в каталоге); засчитан ваш город
   // с названием столицы (не дальше 100 км) или ближе 15 км к точке столицы — то же правило, что у капли на «Странах».
   // v323 (Роман: «Гренландия считаем страной»; столицы оставить из 197): своё определение — store.isUN, store.capitalsTotal;
-  // с «% мира» (store.world(), из 250) не связано
+  // с «% мира» (store.world(), из всего каталога; v347 — 251) не связано
   const unTotal = store.capitalsTotal;
   let caps = 0;
   for (const c of cs) { if (!store.isUN(c)) continue; const cp = capitalPoint(c); if (cp && capitalCity({ ...c, cities: cities(c) }, cp)) caps++; }
@@ -8276,7 +8292,7 @@ const nStr = (n, a, b, c) => `${n}${NB}${plural(n, a, b, c)}`;
 // общие данные для обоих вариантов (из myRecords + pathData — одни источники с «Табло» и «Путём»)
 function dvData() {
   const m = recPick(myRecords());
-  // «из 250 — это N% мира» и кольцо «Мир» — store.world(); v323 (Роман: «Гренландия считаем страной»): cat — весь каталог (250), w = n
+  // «из 251 — это N% мира» и кольцо «Мир» — store.world(); v323 (Роман: «Гренландия считаем страной»): cat — весь каталог (v347 — 251), w = n
   const W = store.world(), n = W.n, cat = W.of;   // n — то же, что store.countryCount (world() считает counted целиком)
   // v232: год первой поездки страны — countryTrips (firstTripY); новые страны по годам — поездки «в новую страну» (newTripY)
   const first = new Map(); for (const c of store.counted) { const y = firstTripY(c); if (y != null) first.set(c, y); }
@@ -8549,7 +8565,7 @@ function recordsDv() {
   const C = dvConts();
   const V = cityVisitData();
   // v231 (Роман: вариант 2 «Ответ сразу» прототипа hdr230, без первой и последней поездки — они ниже, в «Моих годах»): вместо строки
-  // из четырёх равных чисел v229 — ответ «сколько я видел?»: крупно «35 стран», ниже «из 250 — это 14% мира» (v323; в v320–v322 было «из 197») и полоса доли мира;
+  // из четырёх равных чисел v229 — ответ «сколько я видел?»: крупно «35 стран», ниже «из 251 — это 14% мира» (v323, число — длина каталога; в v320–v322 было «из 197») и полоса доли мира;
   // под ней три числа ровной строкой — города · поездки (v230: countryTrips, как «Мои годы» и график) · части света; ниже тихо «N лет в пути».
   // Движение: число считает до своего значения (0,65 с), полоса растёт (0,8 с); «Уменьшить движение» — сразу
   if (T.years.length || d.n) {
@@ -8561,7 +8577,7 @@ function recordsDv() {
     const big = h('span', { class: 'n', 'data-n': d.n }, String(d.n));
     const fill = h('i'); fill.style.width = `${Math.max(1.5, Math.min(100, d.pct)).toFixed(1)}%`;
     // v232 (S-005): у шапки свой класс dv-top — .dv-hd занят заголовками карточек (display:flex сжимал полосу доли мира до 0)
-    // v323 (Роман: «Гренландия считаем страной»): одна формулировка «из 250 — это N% мира» — крупное число и числитель совпадают
+    // v323 (Роман: «Гренландия считаем страной»): одна формулировка «из 251 — это N% мира» (число — длина каталога) — крупное число и числитель совпадают
     // всегда (вариант v320 «35 из 197» под «36 стран» убран)
     out.push(h('section', { class: 'dv-sum dv-top' },
       h('div', { class: 'dv-hd-big' }, big, h('span', { class: 'u' }, plural(d.n, 'страна', 'страны', 'стран'))),
@@ -8577,7 +8593,7 @@ function recordsDv() {
       requestAnimationFrame(step); }
   }
   out.push(dvCard('dv-cover dv-world', 'Мир', null,
-    h('div', { class: 'dv-cov' }, h('div', { class: 'dv-rw' }, dvRing(d.pct, 112, `${d.pct}%`, 'мира'), h('div', { class: 'dv-cap' }, `${d.n} из${NB}${d.cat} стран`)),   // v323: «N из 250 стран»
+    h('div', { class: 'dv-cov' }, h('div', { class: 'dv-rw' }, dvRing(d.pct, 112, `${d.pct}%`, 'мира'), h('div', { class: 'dv-cap' }, `${d.n} из${NB}${d.cat} стран`)),   // v323: «N из 251 стран» (из всего каталога)
       meters.length ? h('div', { class: 'dv-ms' }, meters) : null),
     C ? [cap('Части света', `${C.vis.length} из${NB}${C.vis.length + C.rest.length}`),
       h('div', { class: 'dv-ms' }, C.vis.map((r, i) => dvMeter(CONTINENTS[r.k], r.n, r.of, `${r.n} из${NB}${r.of}`, i === 0)))] : null));

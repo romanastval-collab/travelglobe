@@ -23,6 +23,12 @@ NB = lambda s: (s or '').replace('\u00a0', ' ').strip()
 
 # на телефоне до восстановления уже есть данные (страны без фото) — восстановление идёт через «копию того, что сейчас»;
 # «Поделиться» выключено — копия отдаётся загрузкой (так её ловит сценарий)
+# v347 (редкий таймаут, разбор роли 10): в данных без дома и без introAsked приложение через 4 с после заставки открывает
+# «Пару вопросов» (maybeFirstRun, js/app.js), если в этот миг не открыто ни одно окно. Сценарий убирал окна один раз в начале;
+# на медленной машине таймер срабатывал в паузе между окнами копии, окно «first-run» оставалось поверх «Профиля», и нажатие
+# «Восстановить из копии» ждало 30 с (Page.click: scrim из #modals перехватывает касание). Воспроизведено с замедлением CPU ×8
+# (CDP Emulation.setCPUThrottlingRate) — 3 из 3. Исправление: телефон, где «Пара вопросов» уже пройдена (introAsked: true в
+# исходных данных), и перед каждым нажатием — ждём, что чужих окон нет (иначе — понятная ошибка, а не 30 с таймаута)
 INIT = """(() => {
   if (!sessionStorage.getItem('t-loaded')) { sessionStorage.setItem('t-loaded', '1'); localStorage.clear(); localStorage.setItem('moy-globus-data-v1', %s); }
   for (const [k, v] of [['world-install-hint', '1'], ['world-theme', 'dark'], ['world-ask-skip', '1']]) localStorage.setItem(k, v);
@@ -34,7 +40,8 @@ IDB = """new Promise((res, rej) => { const r = indexedDB.open('moy-globus'); r.o
     q.onsuccess = () => { res(q.result.filter(p => p.kind !== 'avatar').map(p => ({ country: p.country, city: p.city, lat: p.lat ?? null, lon: p.lon ?? null, added: p.added })).sort((a, b) => a.added - b.added)); db.close(); };
     q.onerror = () => rej(q.error); }; })"""
 PINS = "window._dbg.globe.pins.filter(p => p.photo).map(p => [p.country, p.city, p.lon, p.lat]).sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]))"
-CITY_OF = "window._dbg.photos.cache.map(p => { const c = window._dbg.store.country(p.country), x = c && c.cities.find(x => x.name === p.city); return [p.added, p.country, p.city, x ? [x.lat, x.lon] : null]; }).sort((a, b) => a[0] - b[0])"
+NO_MODAL = "!document.querySelector('#modals .modal.show')"
+CITY_OF ="window._dbg.photos.cache.map(p => { const c = window._dbg.store.country(p.country), x = c && c.cities.find(x => x.name === p.city); return [p.added, p.country, p.city, x ? [x.lat, x.lon] : null]; }).sort((a, b) => a[0] - b[0])"
 
 async def until(pg, expr, timeout=15000, step=100):
     # CSP приложения запрещает eval — wait_for_function не годится
@@ -54,6 +61,7 @@ async def open_data(pg):
 async def restore(pg, path, tmp, tag):
     # «Восстановить из копии» → «Заменить» → копия того, что сейчас (загрузка) → «Да, восстановить» → тост
     await pg.evaluate("document.querySelectorAll('#toast').forEach(t => t.textContent = '')")
+    await until(pg, NO_MODAL, 5000)   # v347: поверх «Профиля» нет открытых окон (см. выше про «Пару вопросов»)
     async with pg.expect_file_chooser() as fc:
         await pg.click('#profile .restore-backup')
     await (await fc.value).set_files(path)
@@ -66,7 +74,7 @@ async def restore(pg, path, tmp, tag):
 
 async def main():
     fx = json.load(open(FX, encoding='utf8'))
-    seed = {'countries': fx['data']['countries']}
+    seed = {'countries': fx['data']['countries'], 'introAsked': True}   # v347: «Пара вопросов» уже пройдена (см. INIT)
     tmp = tempfile.mkdtemp(prefix='world-backup-geo-')
     async with async_playwright() as p:
         exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
@@ -98,6 +106,7 @@ async def main():
 
         # ——— 2) «Сохранить копию»
         if not await pg.evaluate("!!document.querySelector('#profile .save-backup')"): await open_data(pg)
+        await until(pg, NO_MODAL, 5000)   # v347: поверх «Профиля» нет открытых окон
         await pg.click('#profile .save-backup')
         await pg.wait_for_selector('#profile .send-backup', state='visible')
         async with pg.expect_download() as dl:

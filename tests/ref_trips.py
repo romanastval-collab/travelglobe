@@ -19,10 +19,12 @@ UN193 = set('''AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO
 WORLD = UN193 | {'VA', 'PS', 'XK', 'TW'}
 assert len(UN193) == 193 and len(WORLD) == 197
 # v323: «% мира» = все засчитанные страны и территории (без транзита и «Хочу») / все записи каталога. Число записей — по data/catalog.json
-# (данные, не код приложения), и оно должно быть ровно 250 (страны + 53 территории, с Антарктидой) — иначе эталон надо пересмотреть.
+# (данные, не код приложения), и оно должно быть ровно 251 (страны + 54 территории, с Антарктидой) — иначе эталон надо пересмотреть.
+# v347 (было v330 в ветке; Роман: на вопрос «Чем показывать Северный Кипр, если не Кипром?» — «Отдельная территория»): +1 территория — Северный Кипр (XC),
+# было 250 и 53. Сторож нарочно записан числом: сменилось число записей каталога — эталон смотрит человек; сценарии берут CATALOG.
 # Округление — как Math.round в JS (половина вверх), первая страна — не меньше 1%.
 CATALOG = len(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'catalog.json'), encoding='utf8'))['catalog'])
-assert CATALOG == 250 == len(WORLD) + 53, CATALOG
+assert CATALOG == 251 == len(WORLD) + 54, CATALOG
 def world_pct(n): return max(1, math.floor(n / CATALOG * 100 + 0.5)) if n else 0
 
 def km(a, b):
@@ -72,7 +74,7 @@ def trips(d):
 def expect(path, year=None, now_year=None):
     d = load(path); L, cs = trips(d)
     NOW = now_year or datetime.date.today().year
-    # v323 (Роман: «Гренландия считаем страной»): «% мира» и «из N» — из всего каталога (CATALOG, 250); числитель — те же страны,
+    # v323 (Роман: «Гренландия считаем страной»): «% мира» и «из N» — из всего каталога (CATALOG, 250; с v347 — 251); числитель — те же страны,
     # что в числе «N стран», территории тоже (world == countries всегда); 'w197' — сколько из них в 197 (для «Столиц», не для %)
     n = len({c['iso2'] for c in cs}); w = n
     E = {'countries': len(cs), 'world': w, 'w197': len({c['iso2'] for c in cs if c['iso2'] in WORLD}),

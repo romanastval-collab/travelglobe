@@ -89,9 +89,10 @@ async def run(p, fx):
         g2 = await pg.evaluate("(() => { const b = document.querySelector('#profile .dv-top .dv-hd-bar'), i = b.querySelector('i'); return { barW: b.getBoundingClientRect().width, fillW: i.getBoundingClientRect().width, fillH: i.getBoundingClientRect().height }; })()")
         n = E['countries']
         # v319 (Роман: «Проценты везде одинаково: «29%»»): «N% мира» слитно
-        # v323 (Роман: «Гренландия считаем страной»): знаменатель — весь каталог (ref_trips.CATALOG, 250), одна формулировка без «W из …»
+        # v323 (Роман: «Гренландия считаем страной»): знаменатель — весь каталог (ref_trips.CATALOG, 250; с v347 — 251), одна формулировка без «W из …»
+        # v347: число — длина data/catalog.json (ref_trips.CATALOG), не вписано в сценарий
         sub = f'из {E["cat"]} — это {E["pct"]}% мира'
-        chk(P + f'«Рекорды»: «{n} {pl(n, "страна", "страны", "стран")}», «{sub}»', E['cat'] == 250 and E['world'] == n and NB(g['u']) == pl(n, 'страна', 'страны', 'стран') and NB(g['sub']) == sub, g)
+        chk(P + f'«Рекорды»: «{n} {pl(n, "страна", "страны", "стран")}», «{sub}»', E['cat'] == ref.CATALOG and E['world'] == n and NB(g['u']) == pl(n, 'страна', 'страны', 'стран') and NB(g['sub']) == sub, g)
         exp_w = g2['barW'] * max(1.5, min(100, E['pct'])) / 100
         chk(P + f'«Рекорды»: полоса доли мира видна: {g2["fillW"]:.1f}×{g2["fillH"]:.0f} px из {g2["barW"]:.0f} (≈ доля мира)', g2['barW'] > 100 and g2['fillW'] > 0 and g2['fillH'] >= 6 and abs(g2['fillW'] - exp_w) < max(3, g2['barW'] * 0.012), (g2, exp_w))
         chk(P + f'«Рекорды»: города {E["cities"]} · поездки {E["trips"]}', g['c'][0][0] == str(E['cities']) and g['c'][1] == [str(E['trips']), pl(E['trips'], 'поездка', 'поездки', 'поездок')], g['c'])

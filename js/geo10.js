@@ -5,6 +5,7 @@ import { OLD as OLDR } from './relief.js';
 // Каждый режим красит слой по-своему: «Спутник» — тонкие светлые линии и подписи; «День и ночь» — подписи только на дневной
 // стороне; «Схема» — атлас: суша, вода, реки, озёра, моря и подписи (цвета «Схемы»). Мелкие страны — кружок в любом режиме.
 import { toVec } from './globe.js';
+import { DISPUTED_AS } from './fields.js';   // v347: чья спорная земля под своим ключом (NCY)
 // v238: ширины подписей — кэш по шрифту и тексту: measureText не зовётся в каждом кадре жеста (десятки раз на кадр)
 const TWC = new Map();
 export const textW = (ctx, s) => { const k = ctx.font + '|' + (ctx.letterSpacing || '') + '|' + s; let v = TWC.get(k); if (v == null) { v = ctx.measureText(s).width; if (TWC.size > 6000) TWC.clear(); TWC.set(k, v); } return v; };
@@ -167,7 +168,10 @@ export class Detail {
       // потоке в середине щипка); клетка появляется, когда готова целиком
       const cell = { lod: +lod, c: new Map(), land: [], isl: [], lake: [], riv: [], dash: [] };
       const work = [];
-      for (const [cid, a] of j.c || []) work.push(() => { const r = prep(dec(a, q)); r.id = cid; if (!cell.c.has(cid)) cell.c.set(cid, []); cell.c.get(cid).push(r); });
+      // v347 (было v330 в ветке; Роман 19.12: «Северный Кипр тоже не считать Кипр»): кольцо спорной земли под своим ключом (NCY) — к стране из DISPUTED_AS
+      // (js/fields.js); null — суша без хозяина (как ледник Южное Патагонское поле): не своя ни у кого, тап — ничего
+      for (const [c0, a] of j.c || []) work.push(() => { const r = prep(dec(a, q)), cid = c0 in DISPUTED_AS ? DISPUTED_AS[c0] : c0;
+        if (!cid) { cell.land.push(r); return; } r.id = cid; if (!cell.c.has(cid)) cell.c.set(cid, []); cell.c.get(cid).push(r); });
       for (const a of j.land || []) work.push(() => cell.land.push(prep(dec(a, q))));
       for (const a of j.isl || []) work.push(() => cell.isl.push(prep(dec(a, q))));
       for (const [mz, a] of j.lake || []) work.push(() => { const r = prep(dec(a, q)); r.mz = mz; cell.lake.push(r); });
