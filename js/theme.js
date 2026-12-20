@@ -137,7 +137,12 @@ applyContrast('n');
 // убраны: сохранённые ring | diamond | star мягко становятся кругом (normLook). pinSize — размер пинов S/M/L (M — как было),
 // homeStyle — дом маяком (как был) или пином текущей формы цветом дома
 // v178 (Роман): по умолчанию — круглый флаг страны (LOOK0.shape); сохранённый выбор формы не меняется
-export const SHAPES = [['drop', 'Капля'], ['dropflag', 'Капля с флагом'], ['flag', 'Флаг страны'], ['circle', 'Круг']];
+// v354 (Роман 20.12: «Мне нужно, чтобы у меня было 4 пина. Первый пин — это круг с точкой. Точка пожирнее, как у тебя было раньше.
+// Второе — капля. Третье — булавка. Четвертое — круг со страной»; «капля с флагом вообще не нужна»): ровно 4 вида в этом порядке.
+// Ключи 'circle', 'drop', 'flag' прежние (у кого выбран — тот и останется); 'pin' — новая булавка (головка-шарик на игле).
+// Сохранённая «Капля с флагом» ('dropflag') тихо становится булавкой (normLook): то же место (остриём в столицу) и то же тело
+// цветом акцента, что у v344 «Фиолет и флаг», — ближайший из четырёх видов
+export const SHAPES = [['circle', 'Круг с точкой'], ['drop', 'Капля'], ['pin', 'Булавка'], ['flag', 'Круг со страной']];
 export const PIN_SIZES = [['s', 'Маленький', 0.8], ['m', 'Средний', 1], ['l', 'Большой', 1.25]];
 export const HOME_STYLES = [['beacon', 'Маяк'], ['pin', 'Пин']];
 // v122: размер дома — большой (как было, по умолчанию) или маленький (×0,8); и у маяка, и у дома-пина
@@ -156,6 +161,7 @@ function normLook(l) {
   if (l && (l.pin === 'light' || SWATCH[l.pin])) o.pin = l.pin;
   if (l && SHAPES.some(s => s[0] === l.shape)) o.shape = l.shape;
   else if (l && ['ring', 'diamond', 'star'].includes(l.shape)) o.shape = 'circle';   // v121: убранные формы → круг
+  else if (l && l.shape === 'dropflag') o.shape = 'pin';   // v354: «капля с флагом» убрана → булавка
   if (l && PIN_SIZES.some(s => s[0] === l.pinSize)) o.pinSize = l.pinSize;
   if (l && HOME_STYLES.some(s => s[0] === l.homeStyle)) o.homeStyle = l.homeStyle;
   if (l && HOME_SIZES.some(s => s[0] === l.homeSize)) o.homeSize = l.homeSize;

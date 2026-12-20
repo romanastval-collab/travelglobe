@@ -1,14 +1,20 @@
 # v344 (было v332 в ветке; Роман 19.12: «4 ок» — вид отметок «Наклейка» для кружка и «Фиолет и флаг» для булавки; группировка отметок в значок
 # с числом, отказ 57 снят). Данные — синтетические tests/fixtures/pins_seoul.json (27 стран с городом в столице: Европа, Ближний
 # Восток, Азия; дом — Ташкент). Вкладка «Страны», 393×852, @2x. Видимое проверяется по пикселям снимка:
-#  1) «Кружок» (форма «Флаг страны», по умолчанию): у флага Германии (без белого в цветах) в центре ночное ядро, вокруг него белое
-#     кольцо во всех 8 направлениях — «наклейка» (до v344 в центре была красная полоса флага);
-#  2) «Булавка» (форма «Капля с флагом»): по бокам головки — тело цветом акцента (Фиолет #9B6BFF), в центре головки — флаг
-#     (красная полоса Германии), под остриём — тень; до v344 капля была залита флагом целиком;
-#  3) «Группировать отметки» — строка в «Профиле» (под «Оформлением»). v344 (Роман 19.12: «группировка отметок по умолчанию
-#     включена для всех; переключатель остаётся»): на чистом профиле (localStorage пуст) переключатель включён и на «Странах»
-#     по отрисовке есть значки групп; выключается переключателем — групп нет (как v76/v326), запись '0' переживает перезагрузку
-#     (явный выбор человека уважаем); включается снова — '1';
+# v354 (Роман 20.12: «группировка должна быть полностью в оформлении»; «Мне нужно, чтобы у меня было 4 пина. Первый пин — это круг
+# с точкой. Точка пожирнее, как у тебя было раньше. Второе — капля. Третье — булавка. Четвертое — круг со страной»; «капля с флагом
+# вообще не нужна»): пункты 1–3 переписаны под четыре вида и переключатель в «Оформлении».
+#  1) «Круг со страной» (форма 'flag', по умолчанию): у флага Германии в центре — сам флаг (красная полоса), тёмной точки нет
+#     (v344 «наклейка» рисовала там ночное ядро в белом кольце — Роман: «не в круге со страной»); вокруг флага белое кольцо;
+#  2) по отрисовке Германии, k 2,4, группировка выключена: «Круг с точкой» ('circle') — светлое кольцо во всех 8 направлениях и жирная
+#     тёмная точка (тёмное и в центре, и в 2 pt от него); «Капля» ('drop') — светлая головка на 18s выше острия; «Булавка» ('pin') —
+#     головка цветом акцента в белом кольце, под ней светлая игла к острию, по бокам иглы — не тело капли; сохранённая «Капля
+#     с флагом» ('dropflag') открывается булавкой (выбрана плитка «Булавка», на глобусе — булавка); в «Оформлении» ровно 4 плитки
+#     в порядке круг с точкой · капля · булавка · круг со страной;
+#  3) «Группировать отметки» — блок шторки «Оформление» сразу под «Пинами», переключатель внутри блока; в «Профиле» строки нет.
+#     v344 (Роман 19.12: «группировка отметок по умолчанию включена для всех; переключатель остаётся»): на чистом профиле
+#     (localStorage пуст) переключатель включён и на «Странах» по отрисовке есть значки групп; выключается переключателем — групп нет
+#     (как v76/v326), запись '0' переживает перезагрузку (явный выбор человека уважаем); включается снова — '1';
 #  4) с группировкой на общем виде близкие страны Европы слились в значок с числом: число стран в группах + одиночные = все страны
 #     на видимой стороне (ни одна не потерялась); значок — белое кольцо, внутри ночь и белые цифры (по пикселям);
 #  5) щипок двумя пальцами (PointerEvent, как tests/ui_pinch_lines.py) k 1 → 5 над Европой: в жесте состав групп не меняется
@@ -23,7 +29,7 @@
 #     «снимок с отметками минус без них», видимый радиус — медиана по 8 направлениям), стопок нет, никто не спрятан. Исключение —
 #     известное ограничение, ждёт решения Романа: сосед страны, открытой приближением (ближе 30 pt), может уйти под неё стопкой;
 #     на k 8 над Италией флаг Италии виден отдельно, не в группе (повторная приёмка: была группа «2» с Ватиканом на любом приближении).
-# Снимки (если задана SHOTS=<папка>): sticker.png, pin.png, groups.png, pinch-*.png, many-k*.png.
+# Снимки (если задана SHOTS=<папка>): flag.png, shape-circle.png, shape-drop.png, shape-pin.png, style.png, groups.png, pinch-*.png, many-k*.png.
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_pins_style.py  — или весь набор: sh tests/run.sh
 import asyncio, io, json, math, os, re, sys
 sys.dont_write_bytecode = True
@@ -171,24 +177,37 @@ async def run(p):
     v = await pg.evaluate("fetch('js/app.js').then(r => r.text()).then(t => (t.match(/^const VERSION = '(\\d+)';/m) || [])[1])")
     chk(f'версия страницы — {VERSION} (js/app.js)', v == VERSION, v)
 
-    # ——— 3) настройка «Группировать отметки»: строка в «Профиле»; v344 — на чистом профиле включена (записи в localStorage нет)
+    # ——— 3) v354: «Группировать отметки» — блок шторки «Оформление» под «Пинами»; в «Профиле» строки нет. v344 — на чистом
+    # профиле включено (записи в localStorage нет)
     await pg.evaluate("_dbg.openTab('profile')")
-    await until(pg, "!!document.querySelector('input[data-k=\"pin-group\"]')", timeout=10000)
-    st = await pg.evaluate("""(() => { const i = document.querySelector('input[data-k="pin-group"]'), row = i.closest('.row'), r = i.getBoundingClientRect(), rr = row.getBoundingClientRect();
-      const prev = row.previousElementSibling;
-      return { on: i.checked, text: row.textContent.replace(/\\u00A0/g, ' '), ls: localStorage.getItem('world-pin-group'), inRow: r.right <= rr.right + 0.5 && r.left >= rr.left, rowH: rr.height,
-        prev: prev ? prev.textContent.replace(/\\u00A0/g, ' ').slice(0, 40) : null, vis: rr.width > 0 && rr.height > 0 }; })()""")
-    chk('Профиль: строка «Группировать отметки» с подписью сразу под «Оформлением», переключатель внутри строки, высота ≥ 44 pt', 'Группировать отметки' in st['text'] and 'одним кружком' in st['text'] and st['inRow'] and st['rowH'] >= 44 and st['vis'] and 'Оформление' in (st['prev'] or ''), st)
-    chk('Профиль: на чистом профиле группировка включена (v344, Роман 19.12), в localStorage ничего не записано', st['on'] is True and st['ls'] is None, st)
-    clip = []   # v332 в ветке (приёмка): на 375×667 подпись обрезалась многоточием — теперь переносится; на узких экранах ничего не обрезано
+    await until(pg, "!!document.querySelector('.prof-rows')", timeout=10000); await asyncio.sleep(0.4)
+    pr = await pg.evaluate("""(() => ({ sw: document.querySelectorAll('input[data-k="pin-group"]').length,
+      text: [...document.querySelectorAll('.prof-rows')].map(e => e.textContent).join(' | ').replace(/\\u00A0/g, ' ') }))()""")
+    chk('Профиль: строки и переключателя «Группировать отметки» нет (v354: только в «Оформлении»)', pr['sw'] == 0 and 'Группировать' not in pr['text'] and 'Оформление' in pr['text'], pr)
+    await pg.evaluate("_dbg.openTab('countries')")
+    await until(pg, "_dbg.globe.dropMode && !_dbg.anim", timeout=10000)
+    await pg.evaluate("_dbg.openLook('style', { instant: true })")
+    await until(pg, "!!document.querySelector('.modal.look input[data-k=\"pin-group\"]')", timeout=10000); await asyncio.sleep(0.6)
+    await pg.evaluate("document.querySelector('.modal.look .lk-group').scrollIntoView({ block: 'end' })"); await asyncio.sleep(0.4)
+    GSTAT = """(() => { const i = document.querySelector('.modal.look input[data-k="pin-group"]'), blk = i.closest('.lk-blk'), r = i.getBoundingClientRect(), rr = blk.getBoundingClientRect();
+      const prev = blk.previousElementSibling, sh = [...document.querySelectorAll('.modal.look .shp')].map(b => b.dataset.k);
+      return { on: i.checked, text: blk.textContent.replace(/\\u00A0/g, ' '), ls: localStorage.getItem('world-pin-group'), inBlk: r.right <= rr.right + 0.5 && r.left >= rr.left && r.top >= rr.top && r.bottom <= rr.bottom, blkH: rr.height,
+        prevPins: !!(prev && prev.classList.contains('lk-pins') && prev.contains(document.querySelector('.modal.look .shp'))), vis: rr.width > 0 && r.width > 0, shapes: sh }; })()"""
+    st = await pg.evaluate(GSTAT)
+    if OUT: await pg.screenshot(path=os.path.join(OUT, 'style.png'))
+    chk('«Оформление»: блок «Группировать отметки» с подписью сразу под «Пинами», переключатель внутри блока, высота ≥ 44 pt', 'Группировать отметки' in st['text'] and 'одним кружком' in st['text'] and st['inBlk'] and st['blkH'] >= 44 and st['vis'] and st['prevPins'], st)
+    chk('«Оформление»: на чистом профиле группировка включена (v344, Роман 19.12), в localStorage ничего не записано', st['on'] is True and st['ls'] is None, st)
+    chk('«Оформление» → «Пины»: ровно 4 вида — круг с точкой, капля, булавка, круг со страной (v354)', st['shapes'] == ['shape:circle', 'shape:drop', 'shape:pin', 'shape:flag'], st['shapes'])
+    clip = []   # ничего не обрезано на узких экранах
     for vw, vh in ((320, 568), (375, 667), (390, 844)):
-        await pg.set_viewport_size({'width': vw, 'height': vh}); await asyncio.sleep(0.3)
-        c = await pg.evaluate("""(() => { const row = document.querySelector('.prof-group'), rr = row.getBoundingClientRect(), w = row.querySelector('input').getBoundingClientRect();
-          return [...row.querySelectorAll('.t, .s')].filter(e => e.scrollWidth > e.clientWidth + 0.5 || e.getBoundingClientRect().bottom > rr.bottom).map(e => e.textContent).concat(w.right > rr.right + 0.5 ? ['переключатель'] : []); })()""")
+        await pg.set_viewport_size({'width': vw, 'height': vh}); await asyncio.sleep(0.4)
+        c = await pg.evaluate("""(() => { const blk = document.querySelector('.modal.look .lk-group'), rr = blk.getBoundingClientRect(), w = blk.querySelector('input').getBoundingClientRect();
+          return [...blk.querySelectorAll('.t, .s')].filter(e => e.scrollWidth > e.clientWidth + 0.5 || e.getBoundingClientRect().bottom > rr.bottom).map(e => e.textContent).concat(w.right > rr.right + 0.5 ? ['переключатель'] : []); })()""")
         if c: clip.append(f'{vw}×{vh}: {c}')
     await pg.set_viewport_size({'width': W, 'height': H}); await asyncio.sleep(0.3)
-    chk('Профиль: на 320×568, 375×667, 390×844 заголовок и подпись «Группировать отметки» не обрезаны', not clip, clip)
-    await pg.evaluate("_dbg.openTab('countries')")
+    chk('«Оформление»: на 320×568, 375×667, 390×844 заголовок и подпись «Группировать отметки» не обрезаны', not clip, clip)
+    await pg.evaluate("_dbg.openLook('style')")   # повторный вызов закрывает шторку
+    await until(pg, "!document.querySelector('.modal.look')", timeout=5000)
     await until(pg, "_dbg.globe.dropMode && !_dbg.anim", timeout=10000)
     await pg.evaluate(SETTLE)
 
@@ -262,66 +281,99 @@ async def run(p):
             coverage(f, f'lon {lon} {"жест" if busy else "покой"}', bad)
     chk(f'с группами полный оборот ({frames} кадров): каждая страна на видимой стороне — флагом или в группе', not bad, f'{len(bad)}: ' + '; '.join(bad[:10]))
 
-    # ——— 3б) переключатель остаётся: выключаем в «Профиле» — групп нет (как v76/v326), '0' переживает перезагрузку; включаем снова
-    async def toggle():
-        await pg.evaluate("_dbg.openTab('profile')")
-        await until(pg, "!!document.querySelector('input[data-k=\"pin-group\"]')", timeout=10000)
-        await pg.locator('input[data-k="pin-group"]').scroll_into_view_if_needed()
-        await pg.locator('input[data-k="pin-group"]').evaluate("i => i.closest('label').click()")
-        st = await pg.evaluate("[document.querySelector('input[data-k=\"pin-group\"]').checked, localStorage.getItem('world-pin-group')]")
-        await pg.evaluate("_dbg.openTab('countries')")
+    # ——— 3б) переключатель остаётся (v354 — в «Оформлении»): выключаем — групп нет (как v76/v326), '0' переживает перезагрузку; включаем снова
+    async def open_style():
+        await pg.evaluate("_dbg.openLook('style', { instant: true })")
+        await until(pg, "!!document.querySelector('.modal.look input[data-k=\"pin-group\"]')", timeout=10000); await asyncio.sleep(0.4)
+    async def close_style():
+        await pg.evaluate("_dbg.openLook('style')")
+        await until(pg, "!document.querySelector('.modal.look')", timeout=5000)
         await until(pg, "_dbg.globe.dropMode && !_dbg.anim", timeout=10000)
         await pg.evaluate(SETTLE)
+    async def toggle():
+        await open_style()
+        sw = pg.locator('.modal.look input[data-k="pin-group"]')
+        await sw.scroll_into_view_if_needed(); await asyncio.sleep(0.3)
+        bb = await sw.bounding_box()
+        await pg.touchscreen.tap(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)   # касание пальцем по самому переключателю
+        await asyncio.sleep(0.3)
+        st = await pg.evaluate("(() => { const i = document.querySelector('.modal.look input[data-k=\"pin-group\"]'); return [i.checked, localStorage.getItem('world-pin-group'), i.closest('.lk-blk').textContent.replace(/\\u00A0/g, ' ')]; })()")
+        await close_style()
         return st
     st = await toggle()
-    chk('Профиль: переключатель выключает группировку и запоминает выбор (\'0\')', st == [False, '0'], st)
+    chk('«Оформление»: переключатель выключает группировку, запоминает выбор (\'0\'), подпись — «Каждая страна — своей отметкой»', st[:2] == [False, '0'] and 'своей отметкой' in st[2], st)
     f = await pg.evaluate(FRAME, [20, 45, 1, False])
     chk('выключено: на общем виде групп нет — каждая страна своей отметкой (как v76/v326)', not f['groups'] and len(f['drops']) >= 10, [f['groups'], len(f['drops'])])
 
-    # ——— 1) «Кружок» — наклейка: флаг Германии, Европа k 2,4, группировка выключена
+    # ——— 1) «Круг со страной» (v354): флаг Германии целиком, без тёмной точки в центре; Европа k 2,4, группировка выключена
     f = await pg.evaluate(FRAME, [15, 50, 2.4, False])
     de = next((d for d in f['drops'] if d[0] == cid('DE')), None)
     chk('флаг Германии нарисован', de is not None, f['drops'])
     if de:
         shot = await pg.screenshot()
-        if OUT: open(os.path.join(OUT, 'sticker.png'), 'wb').write(shot)
-        im = img_of(shot); c0 = px(im, de[1], de[2])
-        chk(f'наклейка: в центре флага ночное ядро (цвет {tuple(round(q) for q in c0)}; до v344 — красная полоса)', dark(c0), c0)
-        miss = ring_white(im, de[1], de[2], 1.2, 4.2)
-        chk('наклейка: вокруг ядра белое кольцо во всех 8 направлениях', not miss, miss)
+        if OUT: open(os.path.join(OUT, 'flag.png'), 'wb').write(shot)
+        im = img_of(shot)
+        cs = [px(im, de[1] + dx, de[2] + dy) for dx, dy in ((0, 0), (-1.5, 0), (1.5, 0), (0, -0.8), (0, 0.8))]
+        chk(f'круг со страной: в центре флага красная полоса Германии, тёмной точки нет ({[tuple(round(q) for q in c) for c in cs]}; v344 — ночное ядро)',
+            all(c[0] >= 150 and c[1] <= 90 and c[2] <= 90 for c in cs) and not any(dark(c) or white(c) for c in cs), cs)
+        miss = ring_white(im, de[1], de[2], 7.2, 10.5)
+        chk('круг со страной: вокруг флага белое кольцо во всех 8 направлениях', not miss, miss)
 
     await pg.reload(); await ready(pg)
     f = await pg.evaluate(FRAME, [20, 45, 1, False])
-    await pg.evaluate("_dbg.openTab('profile')")
-    await until(pg, "!!document.querySelector('input[data-k=\"pin-group\"]')", timeout=10000)
-    on = await pg.evaluate("document.querySelector('input[data-k=\"pin-group\"]').checked")
+    await open_style()
+    on = await pg.evaluate("document.querySelector('.modal.look input[data-k=\"pin-group\"]').checked")
+    await close_style()
     chk('после перезагрузки выбор «выкл.» сохранён: переключатель выключен, групп нет', on is False and not f['groups'], [on, f['groups']])
-    await pg.evaluate("_dbg.openTab('countries')"); await until(pg, "_dbg.globe.dropMode && !_dbg.anim", timeout=10000); await pg.evaluate(SETTLE)
     st = await toggle()
     f = await pg.evaluate(FRAME, [20, 45, 1, False])
-    chk('Профиль: включили снова — \'1\', группы на общем виде вернулись', st == [True, '1'] and len(f['groups']) > 0, [st, f['groups']])
+    chk('«Оформление»: включили снова — \'1\', группы на общем виде вернулись', st[:2] == [True, '1'] and len(f['groups']) > 0, [st, f['groups']])
     e1 = list(errs)
     await ctx.close()
 
-    # ——— 2) «Булавка» — «Фиолет и флаг»: форма «Капля с флагом», Германия, Европа k 2,4 (группировка выключена — смотрим саму булавку)
-    ctx, pg, errs = await page(b, 'dropflag', grp=False)
-    await pg.evaluate(FRAME, [15, 50, 2.4, False]); await pg.evaluate(SETTLE)
-    f = await pg.evaluate(FRAME, [None, None, None, False])
-    _, _, lon, lat = capital('DE'); x, y, z = proj(f, lon, lat)
-    chk('булавка Германии нарисована', cid('DE') in {d[0] for d in f['drops']}, f['drops'])
-    shot = await pg.screenshot()
-    if OUT: open(os.path.join(OUT, 'pin.png'), 'wb').write(shot)
-    im = img_of(shot); cy = y - 18 * S
-    sides = [px(im, x + dx * 6.1, cy) for dx in (-1, 1)] + [px(im, x, cy - 6.2)]
-    chk(f'булавка: тело цветом акцента — слева, справа и сверху головки ({[tuple(round(q) for q in c) for c in sides]})', all(near(c, ACCENT, 45) for c in sides), sides)
-    body = px(im, x, y - 4.0)
-    chk(f'булавка: ножка к острию тоже акцентом ({tuple(round(q) for q in body)})', near(body, ACCENT, 45), body)
-    c0 = px(im, x, cy)
-    chk(f'булавка: в головке флаг (центр — красная полоса Германии {tuple(round(q) for q in c0)})', c0[0] >= 150 and c0[1] <= 90 and c0[2] <= 90, c0)
-    miss = ring_white(im, x, cy, 4.3, 5.9, 0.1, one=True)
-    chk('булавка: флаг в белом кольце (8 направлений)', not miss, miss)
-    e1 += errs
-    await ctx.close()
+    # ——— 2) v354: «Круг с точкой», «Капля», «Булавка» и сохранённая «Капля с флагом» (→ булавка) — по отрисовке Германии,
+    # Европа k 2,4, группировка выключена (смотрим саму отметку). Размеры — js/globe.js: круг mr = 10·S, точка 0,45·mr; капля —
+    # головка 10·S на 18·S выше острия; булавка — головка 8,5·S на 18,5·S выше острия, белое кольцо 1,3·S, игла к острию
+    for shape in ('circle', 'drop', 'pin', 'dropflag'):
+        ctx, pg, errs = await page(b, shape, grp=False)
+        await pg.evaluate(FRAME, [15, 50, 2.4, False]); await pg.evaluate(SETTLE)
+        f = await pg.evaluate(FRAME, [None, None, None, False])
+        _, _, lon, lat = capital('DE'); x, y, z = proj(f, lon, lat)
+        chk(f'{shape}: отметка Германии нарисована', cid('DE') in {d[0] for d in f['drops']}, f['drops'])
+        shot = await pg.screenshot()
+        if OUT: open(os.path.join(OUT, f'shape-{shape}.png'), 'wb').write(shot)
+        im = img_of(shot); T = lambda c: tuple(round(q) for q in c)
+        if shape == 'circle':
+            mr = 10 * S
+            core = [px(im, x, y)] + [px(im, x + dx * 1.8, y + dy * 1.8) for dx, dy in DIRS]
+            chk(f'круг с точкой: жирная тёмная точка — тёмное в центре и в 1,8 pt от него во всех 8 направлениях ({[T(c) for c in core[:3]]})', all(dark(c) for c in core), core)
+            miss = ring_white(im, x, y, 0.6 * mr, 0.95 * mr)
+            chk('круг с точкой: вокруг точки светлое кольцо во всех 8 направлениях', not miss, miss)
+        elif shape == 'drop':
+            cy = y - 18 * S
+            sides = [px(im, x + dx * 5.2, cy) for dx in (-1, 1)] + [px(im, x, cy - 5.2)]
+            chk(f'капля: светлая головка слева, справа и сверху на 18s над остриём ({[T(c) for c in sides]})', all(white(c) for c in sides), sides)
+            c0 = px(im, x, cy)
+            chk(f'капля: в головке — точка, а не флаг и не светлое ({T(c0)})', not white(c0) and not (c0[0] >= 150 and c0[1] <= 90 and c0[2] <= 90), c0)
+        else:   # булавка и бывшая «капля с флагом»
+            hr, cy = 8.5 * S, y - 18.5 * S
+            if shape == 'dropflag':
+                await pg.evaluate("_dbg.openLook('style', { instant: true })")
+                await until(pg, "!!document.querySelector('.modal.look .shp')", timeout=10000)
+                on = await pg.evaluate("[...document.querySelectorAll('.modal.look .shp.on')].map(b => b.dataset.k)")
+                chk(f'сохранённая «Капля с флагом» → в «Оформлении» выбрана «Булавка» ({on})', on == ['shape:pin'], on)
+                await pg.evaluate("_dbg.openLook('style')"); await until(pg, "!document.querySelector('.modal.look')", timeout=5000)
+            tag = 'капля с флагом → булавка' if shape == 'dropflag' else 'булавка'
+            body = [px(im, x + 0.55 * hr, cy), px(im, x, cy + 0.55 * hr), px(im, x, cy)]
+            chk(f'{tag}: головка цветом акцента — центр, справа и снизу, флага в ней нет ({[T(c) for c in body]})', all(near(c, ACCENT, 45) for c in body), body)
+            miss = ring_white(im, x, cy, hr - 0.2, hr + 1.3 * S + 0.3, 0.1, one=True)
+            chk(f'{tag}: головка в белом кольце (8 направлений)', not miss, miss)
+            needle = [max((px1(im, x + d, y - t) for d in (-0.5, 0, 0.5)), key=min) for t in (2.0, 3.0)]
+            chk(f'{tag}: под головкой светлая игла к острию ({[T(c) for c in needle]})', all(min(c) >= 170 for c in needle), needle)
+            wide = [px(im, x + dx * 3.2, y - 2.5) for dx in (-1, 1)]
+            chk(f'{tag}: у иглы нет тела капли — в 3 pt по бокам не светлое и не белая кайма ({[T(c) for c in wide]})', not any(white(c) for c in wide), wide)
+        e1 += errs
+        await ctx.close()
 
     # ——— 8) скорость: 248 стран, с группами кадр в покое и кадры распада — не дольше 3× того же без групп (до правки: покой 87 мс против 3)
     pf = {}

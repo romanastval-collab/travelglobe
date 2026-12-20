@@ -138,7 +138,8 @@ export function cityDot(ctx, x, y, r, edge = 1.5, fill) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill();
 }
 // ——— v117: формы пина (консилиум customize.md). v121 (pins-council.md): капля (стандарт), капля с флагом, флаг страны, круг;
-// кольцо, ромб и звёздочка убраны (theme.js normLook переводит их в круг).
+// кольцо, ромб и звёздочка убраны (theme.js normLook переводит их в круг). v354 (Роман 20.12): ровно 4 вида — круг с точкой,
+// капля, булавка, круг со страной; капли с флагом нет (сохранённая → булавка).
 // Кайма всегда: тёмный кант снаружи + белое кольцо (у светлых пинов белым кольцом служит сама заливка) — видимость держит она,
 // а не цвет (на песке Сахары любой цвет 1,0–1,8 : 1). Кучки с числом всегда круглые. Флаг — свои цвета, цвет пинов не нужен.
 // v125: светлая «Схема»-атлас — в какой набор контуров (по краске pi) попадает кольцо страны: свои (pm), «Хочу» (pw, видны в «Планах»), чужие (po).
@@ -257,12 +258,10 @@ const flagCache = new Map();
 // без shadowBlur и кругов по кадру. Флаг — до r + 1,6s (там, где раньше кончалось белое кольцо), кольцо — 1 px снаружи:
 // пин того же размера, что прежний флаг с кантом (r + 2,6s), зоны тапа прежние
 // v344 (Роман 19.12: «4 ок» — вид отметок «Наклейка» для кружка): круг-флаг — «наклейка»: белое кольцо 2 px экрана (было 1 px,
-// 55 % на тёмной теме) и в центре ночное ядро в белом кольце (мишень): ядро ≈ 20 % радиуса флага, не меньше 1,6 px экрана
-function stickerDot(x, P, rd, k, light) {
-  const ring = Math.max(1, k), d = Math.max(1.6 * k, rd * 0.2);
-  x.beginPath(); x.arc(P, P, d + 1.6 * ring, 0, 7); x.fillStyle = '#FFFFFF'; x.fill();
-  x.beginPath(); x.arc(P, P, d, 0, 7); x.fillStyle = light ? G.pin : G.pinEdge; x.fill();   // светлая тема: кант белый — ядро цветом пина
-}
+// 55 % на тёмной теме) и в центре ночное ядро в белом кольце (мишень)
+// v354 (Роман 20.12: «Ты зачем нарисовал точки в странах с флагами? Точки должны быть нарисованы… в простом круге, в кольце, не
+// в круге со страной»): ядра на флаге больше нет (stickerDot удалён) — флаг целиком; белое кольцо 2 px наклейки осталось.
+// Жирная точка теперь у «Круга с точкой» (shapeMark, форма 'circle')
 // v344 (было v332 в ветке; Роман 19.12: «4 ок» — группировка отметок в значок с числом, «Наклейка»; отказ 57 «кластеры на „Странах“» (v76) снят):
 // настройка «Группировать отметки» (Профиль, строка под «Оформлением»), localStorage 'world-pin-group'.
 // v344 (Роман 19.12: «группировка отметок по умолчанию включена для всех, переключатель остаётся»): нет записи → включено;
@@ -294,34 +293,41 @@ function flagPin(iso, r, s, k, light) {
   x.save(); x.beginPath(); x.arc(P, P, rd, 0, 7); x.clip();
   drawFlagCover(x, f, P - rd, P - rd, 2 * rd, 2 * rd); x.restore();
   x.beginPath(); x.arc(P, P, rd + ring / 2, 0, 7); x.lineWidth = ring;
-  x.strokeStyle = 'rgba(255,255,255,0.95)'; x.stroke();   // v344: наклейка — плотное белое кольцо и на тёмной теме
-  stickerDot(x, P, rd, k, light);
+  x.strokeStyle = 'rgba(255,255,255,0.95)'; x.stroke();   // v344: наклейка — плотное белое кольцо и на тёмной теме (v354: без ядра в центре)
   if (flagCache.size > 400) flagCache.clear();
   c.P = P / k;   // половина стороны растра в единицах холста глобуса
   flagCache.set(key, c);
   return c;
 }
-// метка по центру (x, y) радиусом r (px): форма из оформления (капля здесь — круг, капля с флагом — круглый флаг). iso — для флага
+// метка по центру (x, y) радиусом r (px): форма из оформления (капля и булавка здесь — круг с точкой, флаг — круг со страной). iso — для флага
+// v354 (Роман 20.12: «Первый пин — это круг с точкой. Точка пожирнее, как у тебя было раньше»): «Круг с точкой» — светлое кольцо
+// (цвет пинов) в тёмном канте и жирная ночная точка в центре, ≈ 45 % радиуса (у бывшего ядра «наклейки» v344 было 20 %).
+// Без флага у «Круга со страной» (флаг ещё не загрузился) — тот же круг, но без точки (точка — знак «Круга с точкой», не флага)
 export function shapeMark(ctx, x, y, r, { shape = G.shape || 'drop', fill = G.pin, colored = G.pinColored, iso = null } = {}) {
   const s = Math.max(0.6, r / 7);
-  if (shape === 'dropflag') shape = 'flag';
+  let dot = shape !== 'flag';
   if (shape === 'flag') {
     const fp = flagPin(iso, r, s, ctx.getTransform ? Math.abs(ctx.getTransform().a) || 1 : 1, G.pinEdge === '#FFFFFF');
     if (fp) { ctx.drawImage(fp, x - fp.P, y - fp.P, 2 * fp.P, 2 * fp.P); return; }
     shape = 'circle'; fill = '#F4F6FA'; colored = false;
   }
-  // круг (и капля в мелком масштабе)
+  // круг с точкой (и капля/булавка в мелком масштабе)
   ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.45)', 4 * s, 1 * s);
   ctx.beginPath(); ctx.arc(x, y, r + 1.4 * s, 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
   if (colored) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill(); }
   ctx.beginPath(); ctx.arc(x, y, colored ? r - 1.3 * s : r, 0, 7); ctx.fillStyle = fill; ctx.fill();
+  if (dot) { ctx.beginPath(); ctx.arc(x, y, Math.max(1.8, r * 0.45), 0, 7); ctx.fillStyle = G.pinEdge === '#FFFFFF' ? G.dropDot : G.pinEdge; ctx.fill(); }   // светлая тема: кант белый — точка цветом точки капли
 }
 // город на «Пути» и в открытой стране — v122 (Роман: «города — это всегда маленькие круги»): всегда круг-точка, цветом пинов;
 // форма из «Вида глобуса» (капля, флаг…) — только у пинов стран (капля в столице на «Странах», «Хочу» в «Планах»)
 export function cityMark(ctx, x, y, r, edge) { return cityDot(ctx, x, y, r, edge); }
 export const markShape = () => G.shape || 'drop';
-// v121: формы «остриём в точку» — капля и капля с флагом (остальные — по центру)
-export const isAnchored = (sh) => sh === 'drop' || sh === 'dropflag';
+// v121: формы «остриём в точку» — капля и (v354) булавка (круг с точкой и круг со страной — по центру)
+export const isAnchored = (sh) => sh === 'drop' || sh === 'pin';
+// v354: булавка — головка-шарик радиусом PUSH_R·s, её центр на PUSH_Y·s выше острия иглы (капля: головка 10s на 18s)
+const PUSH_R = 8.5, PUSH_Y = 18.5;
+// видимая головка anchored-формы (px экрана): [радиус с каймой, высота центра над острием] — для группировки по видимому краю
+export const headOf = (sh, s) => sh === 'pin' ? [PUSH_R * s + Math.max(1.4, 2.1 * s), PUSH_Y * s] : [10 * s + Math.max(1.4, 2.1 * s), 18 * s];
 // v121: размер пинов из «Вида глобуса» (S 0,8 · M 1 · L 1,25); кластеры с числом и зоны тапа не меняются
 export const pinK = () => G.pinK || 1;
 const dropPath = (x, y, s) => {
@@ -329,27 +335,29 @@ const dropPath = (x, y, s) => {
   p.moveTo(x, y); p.bezierCurveTo(x - 2.5 * s, y - 5 * s, x - r, cy + 6.5 * s, x - r, cy); p.arc(x, cy, r, Math.PI, 0); p.bezierCurveTo(x + r, cy + 6.5 * s, x + 2.5 * s, y - 5 * s, x, y); p.closePath();
   return p;
 };
-// v121 (лаборатория pins-lab, ветка dropflag): капля с флагом — силуэт капли, в головке круглый флаг страны. Цвет пинов не нужен
-// (у флагов свои цвета): капля светлая с тёмным кантом, флаг в тонкой тёмной обводке. Нет флага (нет iso) — обычная капля
-// v344 (Роман 19.12: «4 ок» — вид отметок «Фиолет и флаг» для булавки; до v344 — v123 «флаг полностью по капле»): булавка —
-// тело цветом акцента (цветной пин — его цвет), кайма как у всех пинов: тёмный кант + белое кольцо (видимая часть ≈ 1,5 px —
-// на фиолетовой суше своих стран булавку отделяет белое кольцо, на льду — тёмный кант); в головке круглый флаг в белом кольце.
-// Тень — shadeOn у силуэта и плоское пятно под остриём (без размытия): булавка «воткнута» в точку. Нет флага — тёмная точка
+// v121–v344: «Капля с флагом» (dropFlag: капля, в головке круглый флаг; v344 — тело акцентом, «Фиолет и флаг») — v354 убрана
+// (Роман 20.12: «И капля с флагом вообще не нужна. Мы вместо нее говорили, нужна булавка»).
+// v354: «Булавка» — канцелярская булавка: головка-шарик (8,5s) на тонкой игле, остриё иглы — в столице. Головка цветом акцента
+// (цветные пины — их цвет), кайма как у всех пинов: тёмный кант + белое кольцо (на фиолетовой суше своих стран головку отделяет
+// белое кольцо, на льду — тёмный кант) — это из v344 «Фиолет и флаг»; блик слева сверху — «шарик». Игла светлая в тёмном канте.
+// Флага нет: страну показывает только «Круг со страной». Под остриём — плоское пятно тени (без размытия), как у v344
 function groundSpot(ctx, x, y, s) {
   ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, 3.4 * s, 1.3 * s, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fill(); ctx.restore();
 }
-export function dropFlag(ctx, x, y, s, iso) {
-  const body = G.pinColored ? G.pin : TH.accent.base, p = dropPath(x, y, s), cy = y - 18 * s, r = 10 * s;
+export function pushPin(ctx, x, y, s) {
+  const body = G.pinColored ? G.pin : TH.accent.base, hr = PUSH_R * s, cy = y - PUSH_Y * s;
   groundSpot(ctx, x, y, s);
-  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.8, 4.2 * s); ctx.strokeStyle = G.pinEdge; ctx.stroke(p); ctx.restore();
-  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.2, 3 * s); ctx.strokeStyle = '#FFFFFF'; ctx.stroke(p);
-  ctx.fillStyle = body; ctx.fill(p);
-  const fr = r - 3.2 * s;
-  ctx.beginPath(); ctx.arc(x, cy, fr + 1.1 * s, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-  if (!flagCircle(ctx, iso, x, cy, fr)) { ctx.beginPath(); ctx.arc(x, cy, 3.6 * s, 0, 7); ctx.fillStyle = TH.accent.deep; ctx.fill(); }
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, cy); ctx.lineWidth = Math.max(2.4, 3.2 * s); ctx.strokeStyle = G.pinEdge; ctx.stroke();
+  ctx.lineWidth = Math.max(1, 1.4 * s); ctx.strokeStyle = '#DCE2EC'; ctx.stroke(); ctx.restore();
+  ctx.save(); shadeOn(ctx, 'rgba(0,0,0,0.5)', 5 * s, 1.5 * s);
+  ctx.beginPath(); ctx.arc(x, cy, hr + Math.max(1.4, 2.1 * s), 0, 7); ctx.fillStyle = G.pinEdge; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x, cy, hr + Math.max(0.9, 1.3 * s), 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, cy, hr, 0, 7); ctx.fillStyle = body; ctx.fill();
+  ctx.beginPath(); ctx.arc(x - 0.36 * hr, cy - 0.36 * hr, 0.3 * hr, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
 }
 const PIN_LIGHT0 = '#F4F6FA';
-// v121 (Роман: «дом — как у маршрутов: как сейчас или как обычный пин»): дом-пин. Форма — из оформления (капля и капля с флагом —
+// v121 (Роман: «дом — как у маршрутов: как сейчас или как обычный пин»): дом-пин. Форма — из оформления (капля и булавка, v354 —
 // капля, флаг и круг — круг), цвет дома в кайме (тёмный кант + белое кольцо), вместо точки или флага — домик цветом homeGlyph,
 // на 20 % крупнее пина. Свечения маяка нет: дом находят по цвету, размеру и домику
 function homePin(ctx, x, y, s, shape) {
@@ -368,8 +376,8 @@ function homePin(ctx, x, y, s, shape) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = G.home; ctx.fill();
   houseGlyph(ctx, x, y + 0.3 * s, 1.15 * s, G.homeGlyph);
 }
-// пин остриём в точку: капля или капля с флагом
-export function anchoredMark(ctx, x, y, s, shape, iso) { return shape === 'dropflag' ? dropFlag(ctx, x, y, s, iso) : placeDrop(ctx, x, y, s); }
+// пин остриём в точку: капля или (v354) булавка
+export function anchoredMark(ctx, x, y, s, shape) { return shape === 'pin' ? pushPin(ctx, x, y, s) : placeDrop(ctx, x, y, s); }
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // v29x (план глобуса п. 9): ореол по свету. Направление света — как в шейдере полей (sun: ql.y·.72 − ql.x·.69, вверх-влево),
 // в координатах холста (y вниз) — угол atan2(−.72, −.69). Сам ореол — двухцентровой радиальный градиент (Globe.litHalo); закон m(θ)
@@ -1765,9 +1773,9 @@ export class Globe {
       // mr + 1,6·sA и белое кольцо 2 px (sA = max(0,6; mr/7)); круг — mr + 1,4·sA; булавка/капля — головка 10s и кайма max(1,4; 2,1s);
       // значок группы — grpR и белое кольцо 2,4s. Зазор между видимыми краями — 2 pt (тень не считаем). Было: mr, grpR и зазор 4s
       const s = countryS(), mr = 10 * s, GAP = 2, cand = gAll, busyG = busyF, sA = Math.max(0.6, mr / 7);
-      const vr1 = isAnchored(shp) ? 10 * s + Math.max(1.4, 2.1 * s) : shp === 'circle' ? mr + 1.4 * sA : mr + 1.6 * sA + 2;
+      const vr1 = isAnchored(shp) ? headOf(shp, s)[0] : shp === 'circle' ? mr + 1.4 * sA : mr + 1.6 * sA + 2;
       const ck = (it) => it.pin.country, rad = (c) => c.list.length > 1 ? grpR(c.list.length, s) + 2.4 * s : vr1;
-      const oyG = isAnchored(shp) ? 18 * s : 0;   // булавка/капля: считаем по головке (на 18s выше острия), группа встаёт туда же
+      const oyG = isAnchored(shp) ? headOf(shp, s)[1] : 0;   // булавка/капля: считаем по головке (капля — на 18s, v354 булавка — на 18,5s выше острия), группа встаёт туда же
       // v344 (приёмка: «в покое группировка считается заново в каждом кадре, время ~n³»): у группы — сумма координат (sx, sy)
       // и число членов, центр за O(1) (до: reduce по членам в каждом сравнении пары)
       const mk = (list) => { let sx = 0, sy = 0; for (const i of list) { sx += i.x; sy += i.y; } return { list, sx, sy }; };
@@ -2003,7 +2011,7 @@ export class Globe {
         const f = pinFade(it.pin), s = countryS();   // v178: один размер всегда (и на заставке — без ступенек на переезде)
         ctx.globalAlpha = a * f;
         if (a * f <= 0.004) { ctx.globalAlpha = 1; continue; }
-        // v117: форма из «Оформления»: капля — остриём в столицу; круг и флаг — по центру столицы. v121: капля с флагом — остриём
+        // v117: форма из «Оформления»: капля — остриём в столицу; круг и флаг — по центру столицы. v354: булавка — остриём
         const isDrop = isAnchored(shp), mr = 10 * s;   // v178: круг — того же размера, что флаг (и головка капли)
         if (pdHit([it.pin])) ripples.push(it);
         // pG (арт 4.2): на шаре k < 1,6 — белые точки вместо флагов (дуги главные, Европа не слипается); флаги проявляются к k 1,85
