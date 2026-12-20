@@ -128,7 +128,7 @@ async def main():
         await tab(3)
         await pg.wait_for_selector('#profile .set-foot .v', state='attached')
         ver = await pg.evaluate("(document.querySelector('#profile .set-foot .v')?.textContent || '').replace(/\\u00A0/g, ' ').trim()")
-        chk(f'версия на экране — {VERSION}', ver == f'World, версия {VERSION}', ver)
+        chk(f'версия на экране — {VERSION}', ver == f'Travel Lights, версия {VERSION}', ver)
 
         await tab(0); await until(pg, "(document.querySelector('#stats')?.textContent || '').length > 0", 10000)
         await screen(pg, 'countries', errs)

@@ -280,7 +280,7 @@ async def main():
         await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
         await pg.wait_for_selector('#profile .set-foot .v', state='attached')
         ver = NB(await pg.evaluate("document.querySelector('#profile .set-foot .v')?.textContent"))
-        chk(f'версия на экране — {VERSION} (js/app.js)', ver == f'World, версия {VERSION}', ver)
+        chk(f'версия на экране — {VERSION} (js/app.js)', ver == f'Travel Lights, версия {VERSION}', ver)
         await pg.evaluate("document.querySelectorAll('#tiles .tile')[0].click()")
         await until(pg, "window._dbg.globe.hi && window._dbg.globe.hi.size > 200", 30000)   # подробные контуры (borders-hi) загружены
 

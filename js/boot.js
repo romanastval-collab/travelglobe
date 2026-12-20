@@ -34,9 +34,9 @@ try {
   const save = async () => {
     let raw = null;
     try { raw = localStorage.getItem(DATA_KEY); } catch (e) { }
-    if (!raw) { say('В памяти телефона нет данных World'); return; }
+    if (!raw) { say('В памяти телефона нет данных Travel Lights'); return; }
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
-    const fn = `world-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-spasenie.json`;
+    const fn = `travel-lights-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-spasenie.json`;
     const blob = new Blob([raw], { type: 'application/json' });
     try {
       const f = new File([blob], fn, { type: 'application/json' });
@@ -57,7 +57,7 @@ try {
     if (box || window.worldStarted) return;
     if (!document.body) { tm = setTimeout(show, 500); return; }
     box = el('div', 'wd');
-    const t = el('div', 'wd-t', 'World не запустился');
+    const t = el('div', 'wd-t', 'Travel Lights не запустилось');
     const s = el('div', 'wd-s', 'Ваши страны и города на месте. Сначала сохраните их файлом, потом сбросьте кэш — данные он не удаляет.');
     const b1 = el('button', 'wd-b wd-save', 'Сохранить данные'), b2 = el('button', 'wd-b wd-reset', 'Сбросить кэш и перезапустить');
     b1.type = b2.type = 'button'; b1.addEventListener('click', save); b2.addEventListener('click', reset);

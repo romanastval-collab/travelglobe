@@ -53,7 +53,7 @@ export function benchStart(api) {
     const by = new Map(); for (const f of frames) { if (!by.has(f.s)) by.set(f.s, []); by.get(f.s).push(f); }
     const all = frames.map(f => f.dt), lines = [];
     const F2 = window._fields, W = F2 && F2.c ? F2.c.width + '×' + F2.c.height + ' ×' + F2.step : '—';
-    lines.push(`World v${api.version} · bench · ${innerWidth}×${innerHeight} @${devicePixelRatio} · буфер ${W}${window.__bskip ? ' · без ' + [...window.__bskip].join(',') : ''}`);   // v243: опыты ?skip=
+    lines.push(`Travel Lights v${api.version} · bench · ${innerWidth}×${innerHeight} @${devicePixelRatio} · буфер ${W}${window.__bskip ? ' · без ' + [...window.__bskip].join(',') : ''}`);   // v243: опыты ?skip=
     if (F2) {   // v243: состояние полей — есть ли Worker, сколько блоков в атласах / грузится / с ошибкой, последняя ошибка
       const st = (m) => { let a = 0, l = 0, b = 0; for (const x of m.values()) { if (x.slot != null) a++; else if (x.loading) l++; else if (x.bad) b++; } return `${a}/${l}/${b}`; };
       lines.push(`поля: worker ${F2.wk ? 'да' : F2.wk === null ? 'нет' : '—'} · блоки L1 ${st(F2.blocks || new Map())} L2 ${st(F2.blocks2 || new Map())} (в атласе/грузятся/ошибка) · k ${globe.k.toFixed(1)}${F2.lastErr ? ' · ошибка: ' + F2.lastErr : ''}`);

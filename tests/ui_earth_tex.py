@@ -94,7 +94,7 @@ async def version(pg, tag):
     await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
     await pg.wait_for_selector('#profile .set-foot .v', state='attached')
     ver = await pg.evaluate("(document.querySelector('#profile .set-foot .v')?.textContent || '').replace(/\\u00A0/g, ' ').trim()")
-    chk(f'{tag}: версия на экране — {VERSION} (js/app.js)', ver == f'World, версия {VERSION}', ver)
+    chk(f'{tag}: версия на экране — {VERSION} (js/app.js)', ver == f'Travel Lights, версия {VERSION}', ver)
 
 SKINS = [('b', 'Синий', 'blue'), ('g', 'Чёрный', 'black')]
 async def skins(pg, errs, tag):

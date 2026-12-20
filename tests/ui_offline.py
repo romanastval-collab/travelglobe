@@ -2,7 +2,7 @@
 # 1) Офлайн: sw.js ставит набор своей версии (адреса ?v=NNN, в кэше — чистые пути, js/app.js этой версии); без сети приложение
 #    открывается из кэша. 2) Навигация из кэша — только ./ и index.html: другой адрес сайта (README.md) не подменяется на index.html.
 # 3) Смесь версий: если сервер отдаёт js/app.js другой версии, новый набор не ставится (телефон остаётся на прежнем).
-# 4) «Сторож» заставки: модуль не связался — через 10 с «World не запустился», «Сохранить данные» скачивает данные из localStorage,
+# 4) «Сторож» заставки: модуль не связался — через 10 с «Travel Lights не запустилось», «Сохранить данные» скачивает данные из localStorage,
 #    «Сбросить кэш и перезапустить» удаляет кэш и service worker, данные остаются, World запускается.
 # 5) v347 (приёмка): обновление со старой версии (свой GLOBE) → первый запуск новой без сети — поля шара загружаются (GLOBE_SHELL).
 # Приложение регистрирует sw.js только на https; здесь (http://localhost — тоже «безопасный» адрес) сценарий регистрирует его сам.
@@ -42,7 +42,7 @@ async def sw_part(b):
     seen = []
     ctx.on('request', lambda r: seen.append(r.url))
     await pg.goto(BASE + '?intro=S')
-    chk('онлайн: World запустился', await until(pg, READY, 30000))
+    chk('онлайн: Travel Lights запустилось', await until(pg, READY, 30000))
     reg = await pg.evaluate("navigator.serviceWorker.register('sw.js').then(r => navigator.serviceWorker.ready).then(r => r.active ? r.active.state : null).catch(e => 'ERR ' + e)")
     chk('sw.js установился и активен', reg in ('activated', 'activating'), reg)
     await pg.reload(); await until(pg, READY, 30000)
@@ -149,7 +149,7 @@ async def watchdog_part(b):
     dt = asyncio.get_event_loop().time() - t0
     w = await pg.evaluate("""(() => { const w = document.querySelector('.wd'); if (!w) return null; const bs = [...w.querySelectorAll('button')].map(b => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.height), Math.round(r.width)]; });
       const r = w.getBoundingClientRect(); return { t: w.querySelector('.wd-t').textContent, bs, top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight }; })()""")
-    chk(f'сторож: модуль не связался — через ~10 с «World не запустился» ({dt:.1f} с)', shown and 9 <= dt <= 16 and w['t'] == 'World не запустился', w)
+    chk(f'сторож: модуль не связался — через ~10 с «Travel Lights не запустилось» ({dt:.1f} с)', shown and 9 <= dt <= 16 and w['t'] == 'Travel Lights не запустилось', w)
     chk('сторож: кнопки «Сохранить данные» и «Сбросить кэш и перезапустить», высота ≥ 44, внутри экрана', w and [x[0] for x in w['bs']] == ['Сохранить данные', 'Сбросить кэш и перезапустить'] and all(x[1] >= 44 for x in w['bs']) and w['bottom'] <= w['vh'], w)
     if OUT: await pg.screenshot(path=os.path.join(OUT, 'watchdog.png'))
     async with pg.expect_download(timeout=10000) as dl:
@@ -173,7 +173,7 @@ async def bootfail_part(b):
     t0 = asyncio.get_event_loop().time()
     shown = await until(pg, "document.querySelector('.wd') && document.querySelector('.wd').getBoundingClientRect().height > 0", 15000)
     dt = asyncio.get_event_loop().time() - t0
-    s = await pg.evaluate("({ wd: document.querySelectorAll('.wd').length, old: document.body.innerText.includes('Не удалось открыть World') })")
+    s = await pg.evaluate("({ wd: document.querySelectorAll('.wd').length, old: document.body.innerText.includes('Не удалось открыть Travel Lights') })")
     chk(f'boot упал: сразу одно окно сторожа ({dt:.1f} с), старой надписи нет', shown and dt < 8 and s['wd'] == 1 and not s['old'], s)
     if OUT: await pg.screenshot(path=os.path.join(OUT, 'bootfail.png'))
     await ctx.close()

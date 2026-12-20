@@ -1,5 +1,5 @@
 # v322 (Роман 19.12: «3 А» — одно окно вместо двух): после первого города новичок во вкладке браузера видит тост «Добавлено»
-# и окно «Пара вопросов» со строкой «Домой» внизу; отдельной плашки «Добавьте World на экран «Домой»» после окна больше нет.
+# и окно «Пара вопросов» со строкой «Домой» внизу; отдельной плашки «Добавьте Travel Lights на экран «Домой»» после окна больше нет.
 # Чистый старт (пустые localStorage и IndexedDB), iPhone (Safari во вкладке, не с экрана «Домой»), 375×667:
 #  1) первый город — штатное сохранение поездки (commitVisit: тост «Добавлено», затем maybeFirstRun) — окно «Пара вопросов»
 #     открывается само (через ~4 с);
@@ -64,7 +64,7 @@ async def main():
             pg = await ctx.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
             await pg.goto(BASE + '?intro=S')
-            chk('World запустился с чистого листа', await until(pg, READY, 40000))
+            chk('Travel Lights запустилось с чистого листа', await until(pg, READY, 40000))
             app = await pg.evaluate("fetch('js/app.js', { cache: 'no-store' }).then(r => r.text()).then(t => (t.match(/const VERSION = '(\\d+)'/) || [])[1])")
             chk(f'страница версии {VERSION}', app == VERSION, app)
             st = await pg.evaluate("({ n: window._dbg.store.all.length, ls: Object.keys(localStorage).filter(k => /install|ask-skip/.test(k)), sa: matchMedia('(display-mode: standalone)').matches })")
@@ -94,7 +94,7 @@ async def main():
             await pg.evaluate(f"(() => {{ const m = {FR}; m.querySelector('.mh button.x:not(.r)').click(); }})()")
             chk('«Пропустить» закрыл окно', await until(pg, "!document.querySelector('#modals .modal.first-run')", 5000))
             plate = await until(pg, "document.querySelector('#toast.install.show') || /экран «Домой»/.test((document.querySelector('#toast.show') || {}).textContent || '')", 15000, 200)
-            chk('за 15 с после окна плашка «Добавьте World на экран «Домой»» не появилась', not plate)
+            chk('за 15 с после окна плашка «Добавьте Travel Lights на экран «Домой»» не появилась', not plate)
 
             # 4) итог
             msgs = await pg.evaluate("window.__msgs.map(m => ({ k: m.k, cls: m.cls, t: m.t }))")

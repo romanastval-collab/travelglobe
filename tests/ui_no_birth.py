@@ -70,7 +70,7 @@ async def main():
         await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
         await pg.wait_for_selector('#profile .set-head', state='visible')
         v = await pg.evaluate("document.querySelector('#profile .set-foot .v')?.textContent")
-        chk(f'версия на экране — {VERSION} (js/app.js)', NB(v) == f'World, версия {VERSION}', v)
+        chk(f'версия на экране — {VERSION} (js/app.js)', NB(v) == f'Travel Lights, версия {VERSION}', v)
         prof = await pg.evaluate(TXT % '#profile')
         chk('Настройки: нет «Дата рождения», возраста и года рождения', 'рождения' not in prof and not AGE.search(prof) and BY not in prof, prof[:300])
         await pg.click('#profile .prof-records')

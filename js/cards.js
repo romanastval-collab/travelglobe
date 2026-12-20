@@ -54,10 +54,13 @@ function factLine(ctx, items, x, y, size = 38) {
 function footer(ctx, right, { perfLine = false } = {}) {
   if (perfLine) perf(ctx, FOOT);
   else { ctx.fillStyle = 'rgba(242, 244, 248,0.14)'; ctx.fillRect(X0 - 4, FOOT, W - 2 * (X0 - 4), 1.5); }
-  text(ctx, 'World', X0 - 2, H - 50, { font: `600 72px ${SERIF}`, color: C.amber });
+  text(ctx, 'Travel Lights', X0 - 2, H - 50, { font: `600 72px ${SERIF}`, color: C.amber });
   if (right) {
     ctx.save(); ctx.fontVariantNumeric = 'tabular-nums';
-    text(ctx, right, W - X0, H - 64, { font: `500 28px ${SANS}`, color: C.ink2, align: 'right' });
+    // v350: «Travel Lights» шире прежнего «World» — длинная подпись справа уменьшается, чтобы не наехать на название
+    ctx.font = `600 72px ${SERIF}`; const room = W - X0 - (X0 - 2 + ctx.measureText('Travel Lights').width + 32);
+    let fs = 28; while (fs > 18) { ctx.font = `500 ${fs}px ${SANS}`; if (ctx.measureText(right).width <= room) break; fs--; }
+    text(ctx, right, W - X0, H - 64, { font: `500 ${fs}px ${SANS}`, color: C.ink2, align: 'right' });
     ctx.restore();
   }
 }
@@ -309,7 +312,7 @@ function heroText(ctx, s, x, y, size, acc, align = 'left') {
 // подвал: линия, «World» акцентом слева, «карта путешествий» справа
 function cardFoot(ctx, acc, y = PH - 58) {
   ctx.fillStyle = 'rgba(242,244,248,0.10)'; ctx.fillRect(X0, y - 62, PW - 2 * X0, 2);
-  pt(ctx, 'World', X0, y, `600 52px ${SANS}`, acc.ink);
+  pt(ctx, 'Travel Lights', X0, y, `600 52px ${SANS}`, acc.ink);
   pt(ctx, 'карта путешествий', PW - X0, y - 6, `500 26px ${SANS}`, PC.ink3, 'right');
 }
 // кромка карточки: тонкая фактура, края чуть темнее, скруглённый край пластика внутри холста
@@ -446,7 +449,7 @@ function passRoutes(ctx, d, gx, gy, gR) {
 }
 // фото профиля в неоновом круге (v173: рамка цветом дуг со свечением); нет фото — «World». v96: имени на картинке нет
 function passAvatar(ctx, d, ACX, ACY, AR, acc) {
-  if (!d.avatar) { pt(ctx, 'World', ACX - AR - 2, ACY + 28, `600 88px ${SERIF}`, acc.ink); return; }
+  if (!d.avatar) { pt(ctx, 'Travel Lights', ACX - AR - 2, ACY + 28, `600 88px ${SERIF}`, acc.ink); return; }
   const im = d.avatar, k = Math.max(2 * AR / im.width, 2 * AR / im.height);
   ctx.save(); ctx.beginPath(); ctx.arc(ACX, ACY, AR, 0, 7); ctx.clip();
   ctx.fillStyle = T.surface.raised; ctx.fillRect(ACX - AR, ACY - AR, 2 * AR, 2 * AR);

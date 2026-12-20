@@ -95,7 +95,7 @@ async def main():
         await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
         await pg.wait_for_selector('#profile .set-head', state='visible')
         v = await pg.evaluate("document.querySelector('#profile .set-foot .v')?.textContent")
-        chk(f'версия на экране — {VERSION} (js/app.js)', NB(v) == f'World, версия {VERSION}', v)
+        chk(f'версия на экране — {VERSION} (js/app.js)', NB(v) == f'Travel Lights, версия {VERSION}', v)
         await pg.evaluate("document.querySelectorAll('#tiles .tile')[0].click()")
         await until(pg, "window._dbg.ui.tab !== 'profile'")
         await settled(pg, await pg.evaluate("window._dbg.store.countryCount"))

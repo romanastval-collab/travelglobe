@@ -1,10 +1,10 @@
 # v334 (Роман 19.12: «заставку … сделать также, как у Кодекса»; «свой … также оставить, чтобы я сравнил»): заставка Orbit
 # (вариант Б «Плавный» демо Codex) и выбор «Заставка: Orbit / От дома» в «Оформлении» (localStorage world-intro, по умолчанию Orbit).
 # 1) По умолчанию — Orbit (#splash data-v=O): до «go» шар прозрачен; кончается за ≈ 3,5 с от «go» (3,38 с часов, 490 мс уже показанного
-#    «World»); после — #splash удалён, касание в центре шара — canvas#globe, прозрачности сняты (поля, шапка, шторка), покров/ореол/звёзды
+#    «Travel Lights»); после — #splash удалён, касание в центре шара — canvas#globe, прозрачности сняты (поля, шапка, шторка), покров/ореол/звёзды
 #    глобуса — обычные, ошибок нет. Точки дома js/boot.js у Orbit нет, даже если она сохранена «От дома».
 # 2) Стоп-кадры (?at=): на 300 мс шара нет (поля прозрачны), на 1500 — шар проявляется и растёт, на 4000 — конечная раскладка (v339: дуги медленнее, конец 3980).
-# 3) Расписание дуг (orbitPlan): антипод и тот же город — без NaN; без поездок — без дуг, «World» гаснет по умолчанию.
+# 3) Расписание дуг (orbitPlan): антипод и тот же город — без NaN; без поездок — без дуг, «Travel Lights» гаснет по умолчанию.
 # 4) Пропуск тапом, «Уменьшение движения», нет дома и маршрутов (trips_none) — заставка кончается без ошибок.
 # 5) v343: выбора заставки нет — в «Оформлении» нет блока «Заставка», старый world-intro = home не действует (Orbit).
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_orbit.py  — или весь набор: sh tests/run.sh
@@ -84,8 +84,8 @@ async def main():
                 fr[t] = await pg.evaluate("(() => { const g = window._dbg.globe; return { R: g.R, op: document.getElementById('fields').style.opacity, halo: g.haloK, wm: +getComputedStyle(document.querySelector('#splash .wm')).opacity }; })()")
                 await pg.close()
             chk('кадр 300 мс: шара нет (поля прозрачны, R ≈ 1,5)', fr[300]['op'] == '0' and fr[300]['R'] < 3 and fr[300]['wm'] > 0.99, fr[300])
-            chk('кадр 1500 мс: шар проявляется и растёт, «World» на месте', fr[1500]['op'] == '' and 20 < fr[1500]['R'] < fr[4000]['R'] and fr[1500]['wm'] > 0.99, fr[1500])
-            chk('кадр 4000 мс: конечный размер, ореол полный, «World» погас', fr[4000]['halo'] == 1 and fr[4000]['wm'] < 0.01, fr[4000])
+            chk('кадр 1500 мс: шар проявляется и растёт, «Travel Lights» на месте', fr[1500]['op'] == '' and 20 < fr[1500]['R'] < fr[4000]['R'] and fr[1500]['wm'] > 0.99, fr[1500])
+            chk('кадр 4000 мс: конечный размер, ореол полный, «Travel Lights» погас', fr[4000]['halo'] == 1 and fr[4000]['wm'] < 0.01, fr[4000])
             # 4а: пропуск тапом
             pg, errs = await page(ctx, '')
             await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)
@@ -119,7 +119,7 @@ async def main():
             pg, errs = await page(ctx, '')
             await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)
             a = await pg.evaluate("(() => { const P = window._dbg.orbitPlan({ lon: 12, lat: 42 }); return { arcs: P.arcs, half: P.half }; })()")
-            chk('без дома: дуг нет, «World» гаснет по умолчанию (2500)', not a['arcs'] and a['half'] == 2500, a)
+            chk('без дома: дуг нет, «Travel Lights» гаснет по умолчанию (2500)', not a['arcs'] and a['half'] == 2500, a)
             await after(pg, errs, 'Orbit без дома')
             await ctx.close()
         finally:

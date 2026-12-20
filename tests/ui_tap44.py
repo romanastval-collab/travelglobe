@@ -142,7 +142,7 @@ async def run(b, W, H, data, case):
     # «Профиль» (до v342 — «Настройки»): имя (или «Указать имя»)
     await tab(3); await pg.wait_for_selector('#profile .set-head', state='visible')
     v = await pg.evaluate("(document.querySelector('#profile .set-foot .v') || {}).textContent || ''")
-    chk(f'{tag}: версия на экране — {VERSION}', NB(v) == f'World, версия {VERSION}', v)
+    chk(f'{tag}: версия на экране — {VERSION}', NB(v) == f'Travel Lights, версия {VERSION}', v)
     await settle(pg)
     # v345 (было v331 в ветке): имя и «Указать имя» — сама кнопка 44 (было 43,6 и 40), подпись .sub под ней не перехватывает низ
     await zones(pg, f'{tag} Профиль', [('#profile .set-head .nm', '', 'имя' if not case else '«Указать имя»')])

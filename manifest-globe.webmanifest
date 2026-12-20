@@ -1,6 +1,6 @@
 {
-  "name": "World",
-  "short_name": "World",
+  "name": "Travel Lights",
+  "short_name": "Travel Lights",
   "description": "Карта ваших путешествий: страны, города и места",
   "start_url": "./",
   "scope": "./",
