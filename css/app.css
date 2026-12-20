@@ -2537,12 +2537,11 @@ body.intro #pb-note { opacity: 0; }
 .modal.look .lk-blk .shape-line, .modal.look .lk-blk .rst-line, .modal.look .lk-blk .lk-seg:not(.mini) { margin: 0 0 12px; }
 .modal.look .lk-blk .sw-line { --d: 28px; --n: 8; --sw-v: calc((40px - var(--d)) / 2); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0;
   margin: calc(-1 * var(--sw-v)) calc(((100% - var(--d)) / (var(--n) - 1) - var(--d)) / -2); }
-.modal.look .lk-blk .sw-line.n9 { --n: 9; }
 .modal.look .lk-blk.lk-acc .sw-line { margin-bottom: calc(-1 * var(--sw-v)); }   /* перебивает v343 «margin-bottom: 0» у «Акцента» */
 .modal.look .lk-blk .sw-line .sw { min-height: 40px; padding: var(--sw-v) 0; }
 .modal.look .lk-blk .sw-line .sw .sw-dot { width: var(--d); height: var(--d); }
 .modal.look .lk-blk > :last-child:not(.sw-line), .modal.look .lk-blk .lk-hd:last-child { margin-bottom: 0; }
-@media (max-width: 359px) { .modal.look .lk-blk .sw-line { --d: 24px; } .modal.look .lk-blk .sw-line.n9 { --d: 22px; } }
+@media (max-width: 359px) { .modal.look .lk-blk .sw-line { --d: 24px; } }   /* W-195: ряда из 9 («n9», кружок 22) больше нет — везде 8 в ряд */
 /* W-194 (Роман 20.12: «не должно ничего выступать за рамки плиток внутри блока»): кольцо выбранного кружка — ВНУТРИ кружка
    (белое кольцо 2 px по краю, щель 2,5 px цветом карточки, внутри цвет), а не снаружи (было 0 0 0 4.5px — выходило на 4,5 px за линию
    12 px слева, справа и снизу). Кружок того же размера (28, на 320 — 24/22), крайние касаются линии 12 px и выбранными, и нет.

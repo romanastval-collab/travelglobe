@@ -108,19 +108,28 @@ export const SWATCH = {
 // v234: rt — цвет маршрута «Шёлк» (середина градиента), из прототипа Codex World-Colors: palette[].levels[«Обычный»].route того же цвета
 // v235 (Роман: «ты не добавил палитру же еще акцентного цвета») — палитра Codex World-Palette.json: 12 цветов × 3 контраста.
 // На цвет: имя, base, уровни [Мягкий, Обычный, Высокий] = [ink, button, route]. Текст на кнопке — #0B1018 (как у Codex, ≥ 4,5 : 1)
+// W-195 (Роман 20.12: «для каждого блока для пинов, акцента и марушрутов сделал 16 цветов … не ставь в перемешку все цвета - а чтобы
+// у тебя была красиво выстроена палитра»): 16 цветов, 2 ряда по 8, вариант B «Холодные → тёплые» — ряд 1 от белого через голубые
+// и синие к фиолетовым, ряд 2 от розового через жёлтый к зелёным. 12 прежних — с прежними ключами и цветами (сохранённый выбор
+// не пропадает), новые: Иней, Фуксия, Лимон, Листва (уровни — по той же формуле, что у Codex: Обычный = base, ink/route — к белому).
+// У «Пинов» на месте Инея — «светлые» (swLine в js/app.js). Порядок ключей = порядок кружков (SWATCH_ORDER); таблица — DESIGN.md «W-195»
 export const PALETTE = {
-  violet: ['Фиолет', '#9B6BFF', [['#A58FDF','#9878E4','#AA96E1'],['#BD9EFF','#9B6BFF','#C9AFFF'],['#DCCBFF','#B38FFF','#E9DFFF']]],
-  iris: ['Ирис', '#7983FF', [['#8F96DE','#8189E4','#969CE0'],['#A1A7FF','#7983FF','#B2B7FF'],['#CCD0FF','#99A1FF','#DFE2FF']]],
-  sapphire: ['Сапфир', '#518FFF', [['#789CDD','#6591E4','#80A2DF'],['#82AEFF','#518FFF','#98BDFF'],['#BCD4FF','#7BAAFF','#D5E4FF']]],
-  azure: ['Лазурь', '#33C6F0', [['#67B9D5','#51B6DA','#70BDD8'],['#56D0F3','#33C6F0','#74D8F5'],['#A9E7F9','#64D4F4','#CAF0FB']]],
+  snow: ['Иней', '#DDE6F2', [['#CBD3DD','#C2CAD5','#CFD6DF'],['#E9F0F8','#DDE6F2','#EEF3F9'],['#F3F7FB','#E5ECF5','#F7FAFD']]],
   frost: ['Лёд', '#A7DAFF', [['#A6C3DD','#A0C4E4','#ABC7DF'],['#B6E0FF','#A7DAFF','#C3E6FF'],['#DAEFFF','#BCE3FF','#E8F5FF']]],
-  mint: ['Мята', '#37DDB1', [['#69C5B3','#54C6AF','#72C8B8'],['#59E3BE','#37DDB1','#77E8CA'],['#ABF1DE','#67E5C4','#CBF6EB']]],
-  jade: ['Нефрит', '#3DCA82', [['#6CBB9A','#58B98F','#75BFA0'],['#5ED397','#3DCA82','#7BDBAA'],['#AEE9CA','#6CD7A0','#CDF1DE']]],
-  lime: ['Лайм', '#A8E05A', [['#A6C784','#A1C874','#ABCA8B'],['#B7E576','#A8E05A','#C4EA8F'],['#DAF2BA','#BDE782','#E8F7D4']]],
-  amber: ['Янтарь', '#FFB54C', [['#D5AF7D','#DCAB6A','#D8B485'],['#FFC26A','#FFB54C','#FFCD85'],['#FFE0B4','#FFC777','#FFECD0']]],
-  coral: ['Коралл', '#FF7565', [['#D58D8A','#DC7F7B','#D89491'],['#FF8F83','#FF7565','#FFA399'],['#FFC5BE','#FF968A','#FFDBD7']]],
-  rose: ['Роза', '#FA70AC', [['#D28AB1','#D87CAB','#D591B6'],['#FB8ABB','#FA70AC','#FC9FC7'],['#FDC3DC','#FB92C0','#FEDAE9']]],
+  azure: ['Лазурь', '#33C6F0', [['#67B9D5','#51B6DA','#70BDD8'],['#56D0F3','#33C6F0','#74D8F5'],['#A9E7F9','#64D4F4','#CAF0FB']]],
+  sapphire: ['Сапфир', '#518FFF', [['#789CDD','#6591E4','#80A2DF'],['#82AEFF','#518FFF','#98BDFF'],['#BCD4FF','#7BAAFF','#D5E4FF']]],
+  iris: ['Ирис', '#7983FF', [['#8F96DE','#8189E4','#969CE0'],['#A1A7FF','#7983FF','#B2B7FF'],['#CCD0FF','#99A1FF','#DFE2FF']]],
+  violet: ['Фиолет', '#9B6BFF', [['#A58FDF','#9878E4','#AA96E1'],['#BD9EFF','#9B6BFF','#C9AFFF'],['#DCCBFF','#B38FFF','#E9DFFF']]],
   orchid: ['Орхидея', '#CE83FA', [['#BB94DB','#BA89E0','#BF9ADD'],['#D698FB','#CE83FA','#DDABFC'],['#EACBFD','#DAA1FB','#F2DFFE']]],
+  fuchsia: ['Фуксия', '#F471EC', [['#D98ED5','#DD81D7','#DB94D7'],['#F68FF0','#F471EC','#F8A3F3'],['#FAC5F7','#F793F1','#FCDCFA']]],
+  rose: ['Роза', '#FA70AC', [['#D28AB1','#D87CAB','#D591B6'],['#FB8ABB','#FA70AC','#FC9FC7'],['#FDC3DC','#FB92C0','#FEDAE9']]],
+  coral: ['Коралл', '#FF7565', [['#D58D8A','#DC7F7B','#D89491'],['#FF8F83','#FF7565','#FFA399'],['#FFC5BE','#FF968A','#FFDBD7']]],
+  amber: ['Янтарь', '#FFB54C', [['#D5AF7D','#DCAB6A','#D8B485'],['#FFC26A','#FFB54C','#FFCD85'],['#FFE0B4','#FFC777','#FFECD0']]],
+  lemon: ['Лимон', '#FFDF3D', [['#F1DE81','#F3DC6B','#F1E087'],['#FFE666','#FFDF3D','#FFEA81'],['#FFF2AF','#FFE76C','#FFF7CE']]],
+  lime: ['Лайм', '#A8E05A', [['#A6C784','#A1C874','#ABCA8B'],['#B7E576','#A8E05A','#C4EA8F'],['#DAF2BA','#BDE782','#E8F7D4']]],
+  leaf: ['Листва', '#6FD256', [['#8DC67E','#80C56E','#93C985'],['#8DDB79','#6FD256','#A1E291'],['#C4EDBA','#92DD7F','#DBF4D5']]],
+  jade: ['Нефрит', '#3DCA82', [['#6CBB9A','#58B98F','#75BFA0'],['#5ED397','#3DCA82','#7BDBAA'],['#AEE9CA','#6CD7A0','#CDF1DE']]],
+  mint: ['Мята', '#37DDB1', [['#69C5B3','#54C6AF','#72C8B8'],['#59E3BE','#37DDB1','#77E8CA'],['#ABF1DE','#67E5C4','#CBF6EB']]],
 };
 export const SWATCH_ORDER = Object.keys(PALETTE);
 export const CONTRASTS = [['s', 'Мягкий'], ['n', 'Обычный'], ['h', 'Высокий']];
@@ -169,7 +178,7 @@ function normLook(l) {
   if (l && SWATCH[l.home]) o.home = l.home;
   o.accent = l && SWATCH[l.accent] ? l.accent : o.home;
   if (l && l.route === 'home') o.route = o.home; else if (l && SWATCH[l.route]) o.route = l.route;
-  if (l && (l.pin === 'light' || SWATCH[l.pin])) o.pin = l.pin;
+  if (l && (l.pin === 'light' || SWATCH[l.pin])) o.pin = l.pin === 'snow' ? 'light' : l.pin;   // W-195: у пинов Иней — это «светлые»
   if (l && SHAPES.some(s => s[0] === l.shape)) o.shape = l.shape;
   else if (l && ['ring', 'diamond', 'star'].includes(l.shape)) o.shape = 'circle';   // v121: убранные формы → круг
   else if (l && l.shape === 'dropflag') o.shape = 'pin';   // v354: «капля с флагом» убрана → булавка
