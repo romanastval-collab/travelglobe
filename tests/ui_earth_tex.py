@@ -96,7 +96,7 @@ async def version(pg, tag):
     ver = await pg.evaluate("(document.querySelector('#profile .set-foot .v')?.textContent || '').replace(/\\u00A0/g, ' ').trim()")
     chk(f'{tag}: версия на экране — {VERSION} (js/app.js)', ver == f'World, версия {VERSION}', ver)
 
-SKINS = [('b', 'Синий', 'blue'), ('w', 'Тёмный', 'dark'), ('g', 'Чёрный', 'black')]
+SKINS = [('b', 'Синий', 'blue'), ('g', 'Чёрный', 'black')]
 async def skins(pg, errs, tag):
     # v346: все три глобуса «Слоёв» читают одну текстуру высот uHL (js/fields.js fsSrc(false/true)) — проверяем каждый на шаре
     got = {}
@@ -117,8 +117,10 @@ async def skins(pg, errs, tag):
         m[int(a.shape[0] * .72):] = False   # без шторки внизу
         px = a[m]; lum = px.mean(axis=1); sat = px.max(axis=1) - px.min(axis=1)
         chk(f'{tag}: «{name}» — выбран в «Слоях», шейдер {st["skin"]}, высоты {st["sz"]}', on and st['skin'] == k and st['sz'] == [2048, 1024], [on, st])
-        chk(f'{tag}: «{name}» — шар отрисован (точек {m.sum()}, разброс яркости {lum.std():.1f} ≥ 8, цветных {np.mean(sat > 12) * 100:.0f}% ≥ 20%)',
-            m.sum() > 50000 and lum.std() >= 8 and np.mean(sat > 12) >= 0.2)
+        # v348: «Чёрный» — почти нейтральный (оникс + тауп), у него порог цветных точек 12 %, у «Синего» — 20 %
+        smin = 0.12 if k == 'g' else 0.2
+        chk(f'{tag}: «{name}» — шар отрисован (точек {m.sum()}, разброс яркости {lum.std():.1f} ≥ 8, цветных {np.mean(sat > 12) * 100:.1f}% ≥ {smin * 100:.0f}%)',
+            m.sum() > 50000 and lum.std() >= 8 and np.mean(sat > 12) >= smin)
         got[k] = px
     for i in range(len(SKINS)):
         for j in range(i + 1, len(SKINS)):
