@@ -92,7 +92,7 @@ async def run(p, W, H):
     await tab(pg, 3)
     await pg.wait_for_selector('#profile .set-foot .v', state='attached')
     ver = await pg.evaluate("(document.querySelector('#profile .set-foot .v')?.textContent || '').replace(/\\u00A0/g, ' ').trim()")
-    chk(P + f'версия на экране — {VERSION} (js/app.js)', ver == f'World, версия {VERSION}', ver)
+    chk(P + f'версия на экране — {VERSION} (js/app.js)', ver == f'Travel Lights, версия {VERSION}', ver)
     await tab(pg, 0)
     # v323 (Роман: «Гренландия считаем страной»): % мира — store.world(), эталон — tests/ref_trips.py (все страны и территории / CATALOG, 250)
     pct = await pg.evaluate('window._dbg.store.world().pct')

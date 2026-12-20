@@ -55,7 +55,7 @@ async def main():
             ok = bool(sh) and sh.get('img', '').startswith('data:image/png;base64,') and abs(sh['x'] - home[0]) < 2 and abs(sh['y'] - home[1]) < 2
             chk('место и значок дома сохранены для следующего запуска (совпадают с домом на глобусе ±2 px)', ok, [sh and {k: v for k, v in sh.items() if k != 'img'}, home])
             await pg.close()
-            # 1: следующий запуск — кадр без модулей (app.js не отдаём): небо, «World» и дом на своём месте
+            # 1: следующий запуск — кадр без модулей (app.js не отдаём): небо, «Travel Lights» и дом на своём месте
             pg = await ctx.new_page()
             await pg.route('**/js/app.js', lambda r: r.abort())
             await pg.goto(BASE + '?intro=E'); await asyncio.sleep(0.6)

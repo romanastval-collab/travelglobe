@@ -1,8 +1,8 @@
-# v142: картинки запуска iOS (apple-touch-startup-image) = первый кадр приложения: ночное небо, звёзды и «World» (css/app.css #splash).
+# v142: картинки запуска iOS (apple-touch-startup-image) = первый кадр приложения: ночное небо, звёзды и «Travel Lights» (css/app.css #splash).
 # Кадр снимается в браузере без скриптов (то, что видно до запуска js/app.js). v150: статус-бар 'default' — страница начинается под часами,
 # поэтому кадр — высотой экрана без строки часов (sat), а сверху строка часов заливается цветом верха страницы.
 # Запуск (из корня, сервер на порту): python3 -m http.server 9050 & python3 tests/launch_images.py 9050 → icons/launch-*.png + ссылки для index.html
-# Нужны playwright и Pillow. Поменяли заставку (фон, звёзды, «World», отступ) — перегенерировать и заменить ссылки в index.html
+# Нужны playwright и Pillow. Поменяли заставку (фон, звёзды, «Travel Lights», отступ) — перегенерировать и заменить ссылки в index.html
 import asyncio, io, os, sys
 import numpy as np
 from PIL import Image
@@ -18,13 +18,13 @@ DEVICES = [
     (428, 926, 3, 47),   # 12 Pro Max, 13 Pro Max, 14 Plus
     (414, 896, 3, 44),   # XS Max, 11 Pro Max
     (414, 896, 2, 48),   # XR, 11
-    (375, 812, 3, 50),   # 12 mini, 13 mini (у X, XS, 11 Pro отступ 44 — «World» на 6 pt выше картинки)
+    (375, 812, 3, 50),   # 12 mini, 13 mini (у X, XS, 11 Pro отступ 44 — «Travel Lights» на 6 pt выше картинки)
     (414, 736, 3, 20),   # 6s Plus … 8 Plus
     (375, 667, 2, 20),   # SE 2/3, 6s … 8
 ]
 # v298 (Роман 18.12: «бесит чёрный экран»; лимит ≤ 30 КБ на картинку): небо снимка — с шумом сглаживания градиента (Chrome),
 # он раздувал PNG до 80–95 КБ. Небо считается заново тем же градиентом, что #splash::before (radial-gradient(130% 80% at 50% 0%,
-# --night-top 0%, --night-1 55%, --night-0 100%)) без шума; из снимка берутся только звёзды и «World» (отличие от неба > 3)
+# --night-top 0%, --night-1 55%, --night-0 100%)) без шума; из снимка берутся только звёзды и «Travel Lights» (отличие от неба > 3)
 TOP, C1, C0 = np.array([8, 10, 16]), np.array([4, 5, 8]), np.array([4, 5, 8])
 def clean(page):
     a = np.asarray(page).astype(np.int16); H, W, _ = a.shape

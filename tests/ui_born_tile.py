@@ -76,7 +76,7 @@ async def run_case(b, data, case, W, H):
         await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
         await until(pg, "!!document.querySelector('#profile .set-foot .v')")
         v = await pg.evaluate("document.querySelector('#profile .set-foot .v').textContent")
-    chk(f'{tag}: версия на экране — {VERSION}', NB(v) == f'World, версия {VERSION}', v)
+    chk(f'{tag}: версия на экране — {VERSION}', NB(v) == f'Travel Lights, версия {VERSION}', v)
 
     # эталон «Жил» в карточке Канады (дом Оттава, живу сейчас)
     await open_country(pg, 'CA')

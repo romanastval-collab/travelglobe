@@ -224,7 +224,7 @@ export class Store {
   // v211: quiet — без оповещения (заметка по ходу набора: страница под пальцем не перестраивается)
   // v318: возвращает true, если изменение записано; false — не записано, данные в памяти и на экране — как до изменения
   save(quiet = false) {
-    if (this.readOnly) return this.commit(null, 'Изменение не сохранилось и отменено: прежние данные не прочитались, и World их бережёт. Восстановите копию в Настройках или освободите место и откройте World снова');
+    if (this.readOnly) return this.commit(null, 'Изменение не сохранилось и отменено: прежние данные не прочитались, и Travel Lights их бережёт. Восстановите копию в Настройках или освободите место и откройте Travel Lights снова');
     migrateNotes(this.data);   // v212: страна из «Хочу» стала «Был» — места её городов тоже становятся заметками
     const ok = this.commit(JSON.stringify(this.data));
     if (ok && !quiet) this.emit();
@@ -240,7 +240,7 @@ export class Store {
         console.warn(e);
         const full = e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(e.message || ''));
         why = full ? 'Не сохранилось: на телефоне не хватает места, изменение отменено. Освободите место (лишние фото, видео, приложения) и повторите. Чтобы ничего не потерять, сохраните копию в Настройках'
-          : 'Не сохранилось: хранилище телефона сейчас недоступно, изменение отменено. Закройте World, откройте снова и повторите';
+          : 'Не сохранилось: хранилище телефона сейчас недоступно, изменение отменено. Закройте Travel Lights, откройте снова и повторите';
       }
     }
     // в память — то же, что прочитает load() при перезапуске (saved может быть ещё не перенесённой строкой — см. load)
@@ -752,7 +752,7 @@ export class Photos {
   async removeAvatar() { await this.tx('readwrite', s => s.delete(AVATAR_ID)); this._setAv(null); }
   tx(mode, f) {
     return new Promise((res, rej) => {
-      if (!this.db) { rej(new Error('Фото сейчас недоступны. Закройте и снова откройте World')); return; }
+      if (!this.db) { rej(new Error('Фото сейчас недоступны. Закройте и снова откройте Travel Lights')); return; }
       let t;
       try { t = this.db.transaction('photos', mode); }
       catch (e) {   // iOS иногда теряет соединение после фона — переоткрываем один раз
@@ -1015,7 +1015,7 @@ function imageSize(u) {
 // здесь, ДО «Сохранить копию текущих»: битое фото — ошибка сразу после выбора файла.
 function parseBackup(json, store) {
   const data = json && json.app === 'moy-globus' ? json.data : json;   // поддерживаем и travel-data.json из iOS
-  if (!data || !Array.isArray(data.countries)) throw new Error('Это не копия World. Выберите файл вида world-2026-12-02.json');
+  if (!data || !Array.isArray(data.countries)) throw new Error('Это не копия Travel Lights. Выберите файл вида travel-lights-2026-12-02.json');
   if (tooBig(data)) throw new Error(TOO_BIG);
   const clean = store.canon(normalize(data));
   clean.countries = clean.countries.filter(c => store.byId.has(c.id));        // только настоящие страны из каталога
@@ -1048,7 +1048,7 @@ function parseBackup(json, store) {
 const AV_MAX_PX = 1024;
 export async function restoreBackup(json, store, photos, onProgress) {
   const { clean, ids, items, avatar } = parseBackup(json, store);
-  if (!clean.countries.length) throw new Error('В этом файле нет стран World. Ваши данные не изменились');
+  if (!clean.countries.length) throw new Error('В этом файле нет стран. Ваши данные не изменились');
   const ready = [];
   for (let n = 0; n < items.length; n++) {
     const { i, p, img, country } = items[n];

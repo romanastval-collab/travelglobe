@@ -92,7 +92,7 @@ async def main():
         await pg.evaluate("document.querySelector('#profile .sub-head button').click()")
         await pg.wait_for_selector('#profile .set-foot .v', state='attached')
         v = await pg.evaluate("document.querySelector('#profile .set-foot .v')?.textContent")
-        chk(f'версия на экране — {VERSION} (js/app.js)', NB(v) == f'World, версия {VERSION}', v)
+        chk(f'версия на экране — {VERSION} (js/app.js)', NB(v) == f'Travel Lights, версия {VERSION}', v)
         await pg.click('#profile .prof-data'); await pg.wait_for_selector('#profile .save-backup', state='visible')
 
         # ——— 1) старая копия с точными геометками — как раньше

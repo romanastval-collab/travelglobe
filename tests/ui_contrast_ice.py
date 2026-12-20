@@ -137,7 +137,7 @@ async def run(p, W, H, sat):
     await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
     await pg.wait_for_selector('#profile .set-foot .v', state='attached')
     ver = await pg.evaluate("(document.querySelector('#profile .set-foot .v')?.textContent || '').replace(/\\u00A0/g, ' ').trim()")
-    chk(P + f'версия на экране — {VERSION} (js/app.js)', ver == f'World, версия {VERSION}', ver)
+    chk(P + f'версия на экране — {VERSION} (js/app.js)', ver == f'Travel Lights, версия {VERSION}', ver)
     await pg.evaluate("document.querySelectorAll('#tiles .tile')[0].click()")
     await until(pg, "/мира/.test(document.querySelector('#stats')?.textContent || '')", timeout=10000)
     if sat:   # вырез сверху (env(safe-area-inset-top) у приложения на экране «Домой») — через ту же переменную --sat

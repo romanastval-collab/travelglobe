@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '351';   // v351: плитки окна «+» по строке списков — 56, 16/500 (Роман: «должны быть одинакового размера»)
+const VERSION = '352';   // v352 (было v350 в ветке; Роман 20.12: «давай везде назовем Travel Lights»): приложение называется Travel Lights вместо World
+// VERSION = '351';   // v351: плитки окна «+» по строке списков — 56, 16/500 (Роман: «должны быть одинакового размера»)
 // v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр … Отдельная территория», «Сахара ок», «2 да»; меняет v327 «как у ООН» для Крыма и Северного Кипра): контуры data/borders-lo/hi и data/geo, поля img/fv4 и страна города из поиска (js/geo.js) — Крым у России, вся Западная Сахара — своя территория; Северный Кипр — запись каталога XC '901' (DISPUTED_AS в js/fields.js), «% мира» — из всего каталога (251); сверка — tests/ui_disputed.py
 // v346 (было v333 в ветке; Роман: «4 ок» — снимок Земли 2048 с мип-уровнями): высоты img/hl6-2048.webp 2048×1024 вместо hl6.webp 4096×2048 (js/fields.js) — у всех трёх глобусов «Слоёв» («World», «Синий», «Чёрный» — одна текстура uHL), −32 МБ видеопамяти; огни не тусклее 4096 (B — среднее 2×2 + поправка LTG); sw.js кладёт hl6-2048 в кэш глобуса при установке; tests/ui_earth_tex.py
 // v345 (было v331 в ветке; Роман: «44 делаем и если нужно переделываем чтобы было все правильно там отступ больше»): имя и «Указать имя» в «Профиле», ручка шторки и название города на 320 — сами ≥ 44 (css/app.css, блок v345); замер — tests/ui_tap44.py.
@@ -232,7 +233,7 @@ addEventListener('unhandledrejection', (e) => {
   console.warn(e.reason);
   if (window._errShown || !store) return;
   window._errShown = true;
-  toast('Что-то пошло не так. Попробуйте ещё раз, а если повторится\u00A0— перезапустите World', 5000, 'error');
+  toast('Что-то пошло не так. Попробуйте ещё раз, а если повторится\u00A0— перезапустите Travel Lights', 5000, 'error');
 });
 // iOS включает :active у кнопок только при обработчике касаний на странице
 document.addEventListener('touchstart', () => { }, { passive: true });
@@ -249,7 +250,7 @@ async function relinkPhotos() {
 }
 // ————————————————————————————————— запуск
 async function boot() {
-  if (window.top !== window.self) { document.body.replaceChildren(h('p', { style: 'color:#fff;padding:40px;text-align:center' }, 'Откройте World по прямой ссылке')); return; }
+  if (window.top !== window.self) { document.body.replaceChildren(h('p', { style: 'color:#fff;padding:40px;text-align:center' }, 'Откройте Travel Lights по прямой ссылке')); return; }
   // v263: ?demo=1 — тестовые данные (tests/fixtures/trips_main.json, без личных) в пустое приложение, для симулятора и проверок;
   // при уже имеющихся данных ничего не делает
   if (ARTQ.get('demo') === '1') { try { if (!localStorage.getItem('moy-globus-data-v1')) { const d = await getJSON('tests/fixtures/trips_main.json'); localStorage.setItem('moy-globus-data-v1', JSON.stringify(d.data)); } } catch (e) { console.warn(e); } }
@@ -268,7 +269,7 @@ async function boot() {
   facts = catJson.facts;
   capitals = caps || {}; popul = pops || {}; areas = ars || {};
   store = new Store(catJson.catalog, { pickCity: homeCityFor, capitals });   // v100: перенос «Жил» в историю домов — при чтении данных
-  if (store.loadError) setTimeout(() => toast(store.readOnly ? 'Сохранённые данные не прочитались, а отложить их не хватило места. Чтобы их не затереть, World пока не сохраняет изменения\u00A0— освободите место и откройте World снова или восстановите копию в Настройках' : 'Сохранённые данные не прочитались. Мы отложили их отдельно и ничего не удалили\u00A0— восстановите копию в Настройках', 9000), 4000);
+  if (store.loadError) setTimeout(() => toast(store.readOnly ? 'Сохранённые данные не прочитались, а отложить их не хватило места. Чтобы их не затереть, Travel Lights пока не сохраняет изменения\u00A0— освободите место и откройте Travel Lights снова или восстановите копию в Настройках' : 'Сохранённые данные не прочитались. Мы отложили их отдельно и ничего не удалили\u00A0— восстановите копию в Настройках', 9000), 4000);
   store.dropUndo();   // v72: хвост «Вернуть как было» прошлых версий
   applyGender(store.data?.gender);
   photos = new Photos();
@@ -363,7 +364,7 @@ async function boot() {
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController || $('#update-bar')) return;
-      const bar = h('button', { id: 'update-bar', onclick: () => location.reload() }, 'Доступна новая версия World', h('b', null, 'Обновить'));
+      const bar = h('button', { id: 'update-bar', onclick: () => location.reload() }, 'Доступна новая версия Travel Lights', h('b', null, 'Обновить'));
       document.body.append(bar);
       requestAnimationFrame(() => bar.classList.add('show'));
     });
@@ -1339,10 +1340,10 @@ function styleContent() {
     h('div', { class: 'map-cards icon-cards' }, ICONS.map(([k, t, src]) => {
       const on = k === iconPref;
       return h('button', { type: 'button', class: 'map-card icon-card' + (on ? ' on' : ''), 'data-k': 'icon:' + k,
-        onclick: () => { haptic(); if (k !== iconPref) { setIcon(k); refreshLook(); toast(isStandalone() ? 'Иконка сменится, только если выбрать её в Safari и добавить World на экран «Домой» заново — см. ниже' : 'Иконка выбрана. Теперь в Safari: «Поделиться» → «На экран „Домой“»', 6000); } } },
+        onclick: () => { haptic(); if (k !== iconPref) { setIcon(k); refreshLook(); toast(isStandalone() ? 'Иконка сменится, только если выбрать её в Safari и добавить Travel Lights на экран «Домой» заново — см. ниже' : 'Иконка выбрана. Теперь в Safari: «Поделиться» → «На экран „Домой“»', 6000); } } },
         h('img', { class: 'ic-img', src, alt: '', width: 64, height: 64, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
     })),
-    h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите World с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У World на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
+    h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите Travel Lights с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У Travel Lights на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
   const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`), swLine('accent', 'Акцент'),
     lkSeg('Контраст', 'contrast', CONTRASTS, look.contrast, (k) => setLook({ contrast: k })));   // v235: 12 цветов и 3 контраста (палитра Codex)
   // v266: переключатель дуг — здесь же, в шапке блока; выключены — палитра спрятана
@@ -7284,7 +7285,7 @@ function maybeInstallHint() {
     if (!installDue()) return;   // v322: строку уже показала «Пара вопросов»
     if ($('#modals .modal') || aim) { maybeInstallHint(); return; }   // окно открыто — подождём, пока закроют
     installSeen();
-    toast(h('div', null, h('b', null, 'Добавьте World на\u00A0экран «Домой»'), h('div', { class: 's' }, installHow(), ' ',
+    toast(h('div', null, h('b', null, 'Добавьте Travel Lights на\u00A0экран «Домой»'), h('div', { class: 's' }, installHow(), ' ',
       installWhy()), h('div', { class: 'x' }, 'Понятно')), 12000, 'install');
     $('#toast').onclick = () => { clearTimeout(toast.tm); $('#toast').classList.remove('show'); };
   }, 2600);
@@ -7590,7 +7591,7 @@ function openViewer(list, index) {
     h('button', { class: 'pill', onclick: close }, 'Закрыть'), label,
     h('button', { class: 'pill', onclick: () => {
       const p = list[cur()]; if (!p) return;
-      confirmBox('Удалить фото из World?', 'В «Фото» на iPhone оно останется.', 'Удалить фото', () => {
+      confirmBox('Удалить фото из Travel Lights?', 'В «Фото» на iPhone оно останется.', 'Удалить фото', () => {
         // v211: «Отменить», как у города — фото сразу пропадает с экрана, а из хранилища удаляется, когда тост ушёл
         const i = cur();
         hidePhoto(p);
@@ -7615,7 +7616,7 @@ async function shareCanvas(canvas, filename, title) {
   const file = new File([blob], filename, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     // v164 (Роман): к картинке — ссылка на приложение, чтобы получатель знал, где взять World
-    const text = 'Моя карта путешествий в World — ' + APP_URL;
+    const text = 'Моя карта путешествий в Travel Lights — ' + APP_URL;
     try { await navigator.share({ files: [file], title, text }); } catch { }
   } else {
     const u = URL.createObjectURL(blob); h('a', { href: u, download: filename }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
@@ -7663,7 +7664,7 @@ function openPassport() {
   // v48: имя задаётся в Профиле (плитка «Имя»), здесь — только паспорт и «Поделиться»
   // v179 (d177, вариант B): шторка по высоте картинки — ручка, «Паспорт», картинка, сразу под ней «Поделиться» и подсказка
   const m = modal({ title: 'Паспорт', left: null, onClose: () => freeCanvas(cards.card), content: [prev,
-    h('button', { class: 'btn pass-share', onclick: () => shareCanvas(cards.card, 'world-passport.png', 'World') }, icon('share'), 'Поделиться'),
+    h('button', { class: 'btn pass-share', onclick: () => shareCanvas(cards.card, 'travel-lights-passport.png', 'Travel Lights') }, icon('share'), 'Поделиться'),
     h('p', { class: 'pass-cap' }, PASS_HINT)] });
   m.root.classList.add('pass');
   draw();
@@ -7766,7 +7767,7 @@ function openYear(Y0) {
   const alt = yearStats(Y0, true).trips.length ? null : yrLastNew(Y0);
   // v179: окно — как «Паспорт» (шторка по высоте картинки, без «Закрыть»); подсказка под кнопкой — сравнение с прошлым годом
   const top = h('div', { class: 'yr-btop' }), prev = h('div', { class: 'share-prev card' }), line = h('p', { class: 'pass-cap yr-bline' });
-  const btn = h('button', { class: 'btn pass-share', onclick: () => shareCanvas(cv, `world-${cur}.png`, `Итоги ${cur}`) }, icon('share'), 'Поделиться');
+  const btn = h('button', { class: 'btn pass-share', onclick: () => shareCanvas(cv, `travel-lights-${cur}.png`, `Итоги ${cur}`) }, icon('share'), 'Поделиться');
   const draw = (Y) => {
     cur = Y; freeCanvas(cv); cv = null;
     const s = yearStats(Y);
@@ -7793,7 +7794,7 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 function restoreReason(e) {
   const n = e && e.name, msg = (e && e.message || '').replace(/[.\s]+$/, '');
   if (n === 'QuotaExceededError' || /quota/i.test(msg)) return 'На телефоне не хватает места для копии';
-  if (n === 'InvalidStateError' || n === 'UnknownError' || n === 'AbortError') return 'Хранилище фото сейчас недоступно. Закройте World и откройте снова';
+  if (n === 'InvalidStateError' || n === 'UnknownError' || n === 'AbortError') return 'Хранилище фото сейчас недоступно. Закройте Travel Lights и откройте снова';
   if (n === 'EncodingError' || n === 'InvalidCharacterError') return 'Одно из фото в копии повреждено';
   if (/[а-яё]/i.test(msg)) return msg.replace(/\.\s*Ваши данные не изменились$/, '');
   // v72: без английского текста ошибки браузера в скобках — только по-русски
@@ -7874,7 +7875,7 @@ function openBusy(title) {
   const root = h('div', { class: 'modal top busy' },
     h('div', { class: 'scrim' }),
     h('div', { class: 'panel', style: 'background:transparent' }, h('div', { class: 'sheet-actions' }, h('div', { class: 'grp busy-grp' },
-      h('div', { class: 'busy-t' }, title), line, h('div', { class: 'bar' }, fill), h('div', { class: 'busy-note' }, 'Не закрывайте World до конца. Ваши данные не изменятся, пока копия не прочитана целиком.')))));
+      h('div', { class: 'busy-t' }, title), line, h('div', { class: 'bar' }, fill), h('div', { class: 'busy-note' }, 'Не закрывайте Travel Lights до конца. Ваши данные не изменятся, пока копия не прочитана целиком.')))));
   const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); } };
   addEventListener('keydown', onKey, true);
   $('#modals').append(root);
@@ -7893,11 +7894,11 @@ async function restoreFromFile(f, after = () => {}) {
     let json;
     toast('Читаем копию…', 60000);
     try { json = JSON.parse(await f.text()); clearTimeout(toast.tm); $('#toast').classList.remove('show'); }
-    catch (e) { console.warn(e); toast(e && e.name === 'SyntaxError' ? 'Файл повреждён или это не копия World. Выберите файл вида world-2026-12-02.json' : 'Не удалось прочитать файл: на телефоне не хватило памяти. Закройте другие приложения и повторите', 6000, 'error'); return; }
+    catch (e) { console.warn(e); toast(e && e.name === 'SyntaxError' ? 'Файл повреждён или это не копия Travel Lights. Выберите файл вида travel-lights-2026-12-02.json' : 'Не удалось прочитать файл: на телефоне не хватило памяти. Закройте другие приложения и повторите', 6000, 'error'); return; }
     let pv;
     try { pv = previewBackup(json, store); }
-    catch (e) { console.warn(e); toast(/[а-яё]/i.test(e && e.message || '') ? e.message : 'Файл повреждён или это не копия World. Ваши данные не изменились', 7000, 'error'); return; }
-    if (!pv || !(pv.countries + pv.transit + pv.wish)) { toast('Это не копия World\u00A0— в файле нет стран. Ваши данные не изменились', 5000); return; }
+    catch (e) { console.warn(e); toast(/[а-яё]/i.test(e && e.message || '') ? e.message : 'Файл повреждён или это не копия Travel Lights. Ваши данные не изменились', 7000, 'error'); return; }
+    if (!pv || !(pv.countries + pv.transit + pv.wish)) { toast('Это не копия Travel Lights\u00A0— в файле нет стран. Ваши данные не изменились', 5000); return; }
     // Честное сравнение: что сейчас и что будет после восстановления
     const S = (n, a, b, c) => `${n}\u00A0${plural(n, a, b, c)}`;
     // v232 (S-019): страны и города — как шапка (без транзита и «Хочу»), иначе окно и тост расходились с шапкой на 1
@@ -8178,7 +8179,7 @@ function profileContent() {
     standalone ? null : h('div', { class: 'list prof-rows' },
       profTile('addhome', 'На экран «Домой»', null, () => toast('В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.', 7000), { cls: 'prof-install' })),
     !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
-    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `World, версия ${VERSION}`), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0—\u00A0©\u00A0OpenStreetMap')),
+    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `Travel Lights, версия ${VERSION}`), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0—\u00A0©\u00A0OpenStreetMap')),
   ];
 }
 // ——— v101 (решение Романа): «Рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»
@@ -8866,12 +8867,12 @@ function dataContent() {
     // отправка — отдельной кнопкой: iOS требует свежий жест пользователя
     const send = h('button', { class: 'btn send-backup' }, h('span', { html: svg.share, style: 'display:inline-flex' }), `Сохранить в «Файлы» · ${mb}`);
     // v58: большая копия — честно предупреждаем: на iPhone восстанавливается копия до 150 МБ
-    const warn = blob.size > BIG_BACKUP ? h('div', { class: 'note big-backup' }, ty(`Копия большая: ${mb}. iPhone может не восстановить копию больше 150\u00A0МБ\u00A0— не хватит памяти. Сохраните её всё равно: в ней все страны, города и фото. Чтобы следующая копия была меньше, удалите в World лишние фото.`)) : null;
+    const warn = blob.size > BIG_BACKUP ? h('div', { class: 'note big-backup' }, ty(`Копия большая: ${mb}. iPhone может не восстановить копию больше 150\u00A0МБ\u00A0— не хватит памяти. Сохраните её всё равно: в ней все страны, города и фото. Чтобы следующая копия была меньше, удалите в Travel Lights лишние фото.`)) : null;
     const sendLite = lite ? h('button', { class: 'btn secondary send-lite' }, `Без фото (меньше файл) · ${fmtMB(lite.size)}`) : null;
     const liteNote = lite ? h('div', { class: 'note lite-note' }, ty('Без фото: страны, города, места и годы. Если восстановить такую копию на этом телефоне, фото останутся у стран из копии; фото городов, которых в копии нет, переедут в саму страну.')) : null;
     out.replaceChildren(...[send, sendLite, liteNote, warn].filter(Boolean));
-    send.onclick = () => share(blob, `world-${day}.json`, true);
-    if (sendLite) sendLite.onclick = () => share(lite, `world-${day}-без-фото.json`, false);
+    send.onclick = () => share(blob, `travel-lights-${day}.json`, true);
+    if (sendLite) sendLite.onclick = () => share(lite, `travel-lights-${day}-без-фото.json`, false);
   }, { cls: 'save-backup', chev: false });
   return [
     h('div', { class: 'sub-head' },
@@ -8896,4 +8897,4 @@ function dataContent() {
 
 // v232: при падении — только окно «сторожа» (js/boot.js: «World не запустился», сохранить данные, сбросить кэш); прежняя надпись
 // с inline-стилем (CSP её не красил) убрана. Сторожа нет (boot.js из старого кэша) — та же надпись без стиля, классом .wd
-boot().catch(e => { console.error(e); if (window.worldFail) window.worldFail(); else document.body.append(h('div', { class: 'wd' }, h('div', { class: 'wd-t' }, 'Не удалось открыть World'), h('div', { class: 'wd-s' }, 'Проверьте интернет и перезапустите приложение.'))); });
+boot().catch(e => { console.error(e); if (window.worldFail) window.worldFail(); else document.body.append(h('div', { class: 'wd' }, h('div', { class: 'wd-t' }, 'Не удалось открыть Travel Lights'), h('div', { class: 'wd-s' }, 'Проверьте интернет и перезапустите приложение.'))); });

@@ -239,7 +239,7 @@ button.row:active { background: var(--night-3); }
 #splash.rv::before { opacity: 0; transition: none; }   /* v271 (Роман: «глобус отрисовывается от дома, без чёрного экрана»): небо и звёзды рисует холст заставки (круг проявления от дома), CSS-небо гасится в тот же кадр */
 #splash.hide { opacity: 0; pointer-events: none !important; }   /* v273 (Роман: «зум заблокирован»): гаснущая заставка касаний не ловит (!important — у app.js inline pointer-events: auto для тапа «пропустить») */
 #splash .wm { display: flex; line-height: 0; }
-#splash .wm svg { display: block; width: 197.31px; height: 72px; }
+#splash .wm svg { display: block; width: 281.5px; height: 56px; }   /* Travel Lights (Роман 20.12): Manrope 700, 48 px, −0,03 em — контуром (index.html); было «World» 72 px */
 /* v232 (S-034; Роман, В6 А): «сторож» заставки (js/boot.js) — World не запустился за 10 с: текст и две кнопки 52 px внизу, поверх заставки */
 .wd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 400; padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 24px); display: flex; flex-direction: column; gap: 12px;
   background: linear-gradient(180deg, rgba(4,5,8,0), rgba(4,5,8,.92) 22%, var(--night-1)); color: var(--ink); font: 15px/1.35 var(--ui); text-align: center; }

@@ -64,7 +64,7 @@ async def run(p, fx):
     await tab(pg, 3)
     await pg.wait_for_selector('#profile .set-head', state='visible')
     st = await pg.evaluate("({v: document.querySelector('#profile .set-foot .v')?.textContent, sub: document.querySelector('#profile .set-head .sub')?.textContent || null})")
-    chk(P + f'версия на экране — {VERSION} (js/app.js)', NB(st['v']) == f'World, версия {VERSION}', st)
+    chk(P + f'версия на экране — {VERSION} (js/app.js)', NB(st['v']) == f'Travel Lights, версия {VERSION}', st)
     want = f'путешествую с {R["y0"]}' if R else None
     chk(P + (f'Настройки: «{want}»' if want else 'Настройки: без поездок — «путешествую с» нет'),(NB(st['sub']) == want) if want else 'путешествую' not in NB(st['sub']), st['sub'])
     await shot(pg, f'{fx[:-5]}-settings.png')

@@ -104,7 +104,7 @@ async def main():
         await tab(pg, 3)
         await pg.wait_for_selector('#profile .set-foot .v', state='attached')
         ver = NB(await pg.evaluate("document.querySelector('#profile .set-foot .v')?.textContent || ''"))
-        chk(f'версия на экране — {VERSION} (js/app.js)', ver == f'World, версия {VERSION}', ver)
+        chk(f'версия на экране — {VERSION} (js/app.js)', ver == f'Travel Lights, версия {VERSION}', ver)
 
         # ——— одна функция: store.world(); прежней worldPercent и определений v320 (isWorld, worldTotal) нет; у «Столиц» — своё (isUN, capitalsTotal)
         s = await pg.evaluate("""(() => { const s = window._dbg.store, w = s.world(); return { w, n: s.countryCount, caps: s.capitalsTotal,
