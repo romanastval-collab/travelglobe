@@ -64,11 +64,23 @@ export const hasCyrillic = (s) => /[а-яё]/i.test(s);
 // ——————————————————————————— Photon: подсказки при наборе
 // Публичный Photon понимает только lang=default|en|de|fr — русского нет, поэтому default (местные названия).
 const PHOTON_LANG = null;
+// v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Сахара ок»): у OSM (Photon, Nominatim) Крым — UA, а Западная Сахара
+// западнее «стены» — MA; страна такой точки — по контуру (geo.locate: Крым — Россия, вся Западная Сахара — своя территория). Только
+// эти пары: в остальных местах код OSM точнее упрощённых контуров у границы.
+// v347 (было v330 в ветке; Роман: на вопрос «Чем показывать Северный Кипр, если не Кипром?» — «Отдельная территория»): OSM даёт Северный Кипр как CY —
+// точка внутри его контура идёт в «Северный Кипр» (XC)
+const OSM_DISPUTED = { UA: 'RU', MA: 'EH', CY: 'XC' };
+function disputedLoc(iso2, lat, lon) {
+  const to = OSM_DISPUTED[iso2]; if (!to || !geo.locate) return null;
+  let loc = null; try { loc = geo.locate(lat, lon, null); } catch { }
+  return loc && loc.iso2 === to ? loc : null;
+}
 function fromPhoton(f) {
   const p = f && f.properties || {};
   const lon = num(f?.geometry?.coordinates?.[0]), lat = num(f?.geometry?.coordinates?.[1]);
   if (!okLL(lat, lon)) return null;
-  const iso2 = cut(p.countrycode, 2).toUpperCase();
+  const dz = disputedLoc(cut(p.countrycode, 2).toUpperCase(), lat, lon);   // v347: Крым, Западная Сахара — страна по контуру
+  const iso2 = dz ? dz.iso2 : cut(p.countrycode, 2).toUpperCase(), country = dz ? dz.country : p.country;
   const street = cut(p.street, 100), house = cut(p.housenumber, 20);
   const city = cut(p.city || p.town || p.village || (p.type === 'city' ? '' : p.county), 80);
   let kind = 'place', name = cut(p.name, 120);
@@ -77,7 +89,7 @@ function fromPhoton(f) {
   else if (!name && (street || p.type === 'house' || p.type === 'street')) { kind = 'address'; name = [street, house].filter(Boolean).join(' '); }
   else if (p.type === 'street' || p.osm_key === 'highway' && !p.name) kind = 'address';
   if (!name) return null;
-  const sub = kind === 'city' ? [p.state, p.country] : kind === 'country' ? [] : kind === 'address' ? [city, p.country] : [street && [street, house].filter(Boolean).join(' '), city, p.country];
+  const sub = kind === 'city' ? [p.state, country] : kind === 'country' ? [] : kind === 'address' ? [city, country] : [street && [street, house].filter(Boolean).join(' '), city, country];
   return {
     id: p.osm_type && p.osm_id != null ? `osm:${String(p.osm_type)[0].toUpperCase()}${p.osm_id}` : `ph:${lat.toFixed(5)},${lon.toFixed(5)}`,
     provider: 'photon', kind, name, sub: sub.filter(Boolean).map(s => cut(s, 80)).join(', '), iso2, lat, lon,
@@ -100,8 +112,10 @@ const NOM_GAP = 1100;
 function fromNominatim(r) {
   const lat = num(r?.lat), lon = num(r?.lon);
   if (!okLL(lat, lon) || typeof r.display_name !== 'string') return null;
-  const a = r.address || {};
-  const iso2 = cut(a.country_code, 2).toUpperCase();
+  const a0 = r.address || {};
+  const dz = disputedLoc(cut(a0.country_code, 2).toUpperCase(), lat, lon);   // v347: Крым, Западная Сахара — страна по контуру
+  const a = dz ? { ...a0, country: dz.country } : a0;
+  const iso2 = dz ? dz.iso2 : cut(a.country_code, 2).toUpperCase();
   const at = r.addresstype || r.type || '';
   const city = cut(a.city || a.town || a.village || a.hamlet || a.municipality, 80);
   const street = cut(a.road || a.pedestrian || a.footway, 100), house = cut(a.house_number, 20);

@@ -130,7 +130,9 @@ async def skins(pg, errs, tag):
     await pg.click('[data-k="skin:w"]'); await pg.keyboard.press('Escape')   # вернуть «Тёмный» (по умолчанию)
     await until(pg, "!document.querySelector('.modal.look')", 5000)
 
-GL_HL = "caches.open('world-globe-2').then(c => c.keys()).then(r => r.map(x => new URL(x.url).pathname).filter(p => /\\/img\\/hl6/.test(p)).sort())"
+# v347: имя кэша глобуса — из sw.js (в v347 GLOBE поднят до world-globe-3: новые поля img/fv4 и data/geo)
+GLOBE = re.search(r"^const GLOBE = '([^']+)';", open(os.path.join(ROOT, 'sw.js'), encoding='utf8').read(), re.M).group(1)
+GL_HL = "caches.open('" + GLOBE + "').then(c => c.keys()).then(r => r.map(x => new URL(x.url).pathname).filter(p => /\\/img\\/hl6/.test(p)).sort())"
 async def upgrade(b):
     # v346 (было v333 в ветке; приёмка): обновление со старой версии — в кэше глобуса лежит прежний img/hl6.webp, а img/hl6-2048.webp нет (как у v344).
     # Новый sw.js (другой адрес скрипта — браузер ставит его заново: install → activate) должен сам положить hl6-2048 в кэш глобуса
@@ -148,7 +150,7 @@ async def upgrade(b):
     await until(pg, READY, 60000)
     # «как у v344»: hl6-2048 из кэша глобуса убрать, положить прежний hl6.webp
     # (fetch идёт через sw.js — он и сам кладёт ответ в кэш глобуса под тем же чистым путём)
-    old = await pg.evaluate("caches.open('world-globe-2').then(async c => { await c.delete('img/hl6-2048.webp'); await c.put('img/hl6.webp', await fetch('img/hl6.webp')); }).then(() => " + GL_HL + ")")
+    old = await pg.evaluate("caches.open('" + GLOBE + "').then(async c => { await c.delete('img/hl6-2048.webp'); await c.put('img/hl6.webp', await fetch('img/hl6.webp')); }).then(() => " + GL_HL + ")")
     chk('обновление: исходное состояние как у v344 (в кэше глобуса только hl6.webp)', reg in ('activating', 'activated') and ok and old == ['/img/hl6.webp'], [reg, ok, old])
     st = await pg.evaluate("""navigator.serviceWorker.register('sw.js').then(r => new Promise(res => { const w = r.installing || r.waiting || r.active;
       if (!w) return res('none'); if (w.state === 'activated' || w.state === 'redundant') return res(w.state); w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') res(w.state); }); }))""")

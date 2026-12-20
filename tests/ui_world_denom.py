@@ -1,5 +1,5 @@
 # v323 (Роман 19.12: «Гренландия считаем страной»; на карточке выбран вариант «Все территории — как страны»: все 53 территории идут
-# в %, знаменатель 250, как было до 18.12; решение v320 «из 197» отменено). Правило «Одно определение — одна функция»: одно и то же
+# в %, знаменатель 250 (с v347 — 251: Северный Кипр — своя территория; число берётся из каталога), как было до 18.12; решение v320 «из 197» отменено). Правило «Одно определение — одна функция»: одно и то же
 # число «мира» на всех экранах сверяется с независимым расчётом (tests/ref_trips.py: world_pct — все засчитанные страны и территории /
 # CATALOG, 250, без кода приложения). «Столицы K из 197» — своё определение (WORLD — 193 ООН + VA, PS, XK, TW), оно остаётся.
 # Данные — синтетические tests/fixtures/world_denom.json: 9 стран ООН + Косово + Тайвань + Гренландия (территория; в данных нарочно
@@ -35,7 +35,7 @@ been = [c for c in data['countries'] if c['status'] == 'visited' and not transit
 N = len(been)                                                   # все отметки «Был» (территории тоже, v72)
 WN = len({c['iso2'] for c in been})                             # v323: числитель «% мира» — те же страны, что в N
 PCT = ref.world_pct(WN)
-OF = ref.CATALOG                                                # 250 — весь каталог
+OF = ref.CATALOG                                                # весь каталог: 250, с v347 (Северный Кипр) — 251
 new_wish = [c for c in data['countries'] if c['status'] == 'wish']
 PLUS = ref.world_pct(len({c['iso2'] for c in been + new_wish})) - PCT
 # неверные варианты, которые фикстура обязана различать: без Гренландии (из 250) и прежний v320–v322 (из 197, только 197)
@@ -52,8 +52,9 @@ def km(a, b):
 CAPS = sorted(c['iso2'] for c in been if c['iso2'] in ref.WORLD and isinstance(caps_pt.get(c['iso2']), list)
               and any(km((x['lat'], x['lon']), caps_pt[c['iso2']]) < 15 for x in c['cities']))
 CAP_OF = len(ref.WORLD)                                         # «Столицы K из 197» — без изменений
-# сама фикстура: числа различают «с Гренландией из 250», «без неё из 250» и прежнее «из 197»
-assert (N, WN, PCT, OF, PLUS, len(CAPS), CAP_OF) == (12, 12, 5, 250, 1, 4, 197), (N, WN, PCT, OF, PLUS, CAPS)
+# сама фикстура: числа различают «с Гренландией из всего каталога», «без неё» и прежнее «из 197»
+# v347: OF — длина каталога (ref.CATALOG; число записей сторожит ref_trips), здесь не вписано
+assert (N, WN, PCT, PLUS, len(CAPS), CAP_OF) == (12, 12, 5, 1, 4, 197), (N, WN, PCT, OF, PLUS, CAPS)
 assert len({PCT, NO_GL_PCT, OLD_PCT}) == 3 and PLUS not in (OLD_PLUS, NO_TERR_PLUS), (PCT, NO_GL_PCT, OLD_PCT, PLUS, OLD_PLUS, NO_TERR_PLUS)
 
 INIT = """(() => {
@@ -79,7 +80,7 @@ async def shot(pg, name):
 TXT = "document.body.innerText"   # v325 (Роман: «вырежем войсовер»): подписей для диктора (aria-label) больше нет — только видимый текст
 
 async def main():
-    # данные: признак un каталога (нужен только «Столицам») — ровно 197 стран и совпадает с независимым списком; всего записей — 250
+    # данные: признак un каталога (нужен только «Столицам») — ровно 197 стран и совпадает с независимым списком; всего записей — ref.CATALOG (с v347 — 251)
     cat = json.load(open(os.path.join(ROOT, 'data/catalog.json'), encoding='utf8'))['catalog']
     un = {x[0] for x in cat if x[5] is True}
     chk(f'каталог: признак un — {len(un)} стран, ровно 193 ООН + VA, PS, XK, TW', un == ref.WORLD, sorted(un ^ ref.WORLD))
@@ -174,16 +175,18 @@ async def main():
         await until(pg, "!!document.querySelector('.yr-b .share-prev canvas')", timeout=20000)
         yd = NB(' '.join(await pg.evaluate("window.__ft")))
         await pg.evaluate("window.__ftOn = false")
-        chk('«Итоги года»: на открытке нет «из 250» и «% мира»', 'из 250' not in yd and 'мира' not in yd, yd[:300])
+        chk(f'«Итоги года»: на открытке нет «из {OF}» и «% мира»', f'из {OF}' not in yd and 'мира' not in yd, yd[:300])
         texts.append(await pg.evaluate(TXT)); await shot(pg, 'wd-year.png')
 
         allt = NB(' '.join(texts))
         # v323: «из 197» осталось только у «Столиц» («4 из 197»); «… из 197 — это», «из 197 стран» и «N, W из 197» — нигде
         bad197 = re.findall(r'.{0,20}(?:из\s*197\s*(?:—|стран|,)|\d+,\s*\d+\s*из\s*197).{0,20}', allt)
         chk('ни на одном экране «% мира» не считается из 197 («из 197 — это», «из 197 стран»)', not bad197, bad197[:3])
-        n197 = len(re.findall(r'из\s*197', allt)); n250 = len(re.findall(r'из\s*250', allt))
-        # v325: подписи для диктора («Итоги: … из 250») больше нет — на экране «из 250» дважды: шапка «Рекордов» и подпись кольца «Мир»
-        chk(f'«из 197» — только у «Столиц» ({n197} раз), «из 250» — в «Рекордах» ({n250} раз)', n197 == len(re.findall(rf'{len(CAPS)}\s*из\s*197', allt)) and n250 >= 2, (n197, n250))
+        n197 = len(re.findall(r'из\s*197', allt)); nOF = len(re.findall(rf'из\s*{OF}\b', allt))
+        # v325: подписи для диктора («Итоги: … из 250») больше нет — на экране «из OF» дважды: шапка «Рекордов» и подпись кольца «Мир»
+        # v347: OF — весь каталог (251), прежнее «из 250» не должно остаться нигде
+        n250 = len(re.findall(r'из\s*250\b', allt)) if OF != 250 else 0
+        chk(f'«из 197» — только у «Столиц» ({n197} раз), «из {OF}» — в «Рекордах» ({nOF} раз), «из 250» — нигде ({n250})', n197 == len(re.findall(rf'{len(CAPS)}\s*из\s*197', allt)) and nOF >= 2 and n250 == 0, (n197, nOF, n250))
         chk('ошибок в консоли нет', not errs, errs[:3])
         await b.close()
     ok = all(RES); print(('OK' if ok else 'FAIL') + f' ui_world_denom: {sum(RES)}/{len(RES)}'); sys.exit(0 if ok else 1)

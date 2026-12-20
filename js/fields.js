@@ -28,7 +28,7 @@ const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // v334 (Роман 19.12: «в кодексе сделали … 2 глобуса — синий и черный … попытаться изучить и сделать также, чтобы мы не теряли качество и
 // скорость»; «свой глобус также оставить, чтобы я сравнил»): шейдер собирается в двух видах. SK = false — наш «World», текст тот же бит в бит.
 // SK = true — «Синий» (uOcean 0) и «Чёрный» (uOcean 1): свет и палитры по образцу Codex «World Turbo Final» (3e87966), написано у нас
-// поверх тех же данных (fv3, hl6, pk, ice6). Программа SK собирается только при первом выборе «Синего» или «Чёрного» (Fields.skinProg)
+// поверх тех же данных (fv4 — с v347, было fv3; hl6, pk, ice6). Программа SK собирается только при первом выборе «Синего» или «Чёрного» (Fields.skinProg)
 const fsSrc = (SK) => `#extension GL_OES_standard_derivatives : enable
 precision highp float;
 ${SK ? 'uniform float uOcean;uniform vec3 uGlow;\n' : ''}uniform float uLit;
@@ -437,7 +437,18 @@ const STRIP = 256;
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): номера стран (R) перекрашены по контурам data/geo 1:10m
 // (tools/relief/recolor_fv.py): Крым — Украина, Косово — своя заливка (XK = 250 в img/fields_ids.json), Голаны — Сирия, Кашмир по линии
 // контроля, Аруначал — Индия, Южные Курилы — Россия, Халаиб — Египет, Абьей — Судан и др.; новая папка — телефон не возьмёт старые поля
-const BASE = 'img/fv3/';   // v313: перепечка отмывки L1/L2 (без «камуфляжа») — новая папка, чтобы телефон не брал старые поля из кэша GLOBE   // pN: поля — файлы .bin (пары WebP), см. decode()
+// v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр тоже не считать Кипр», «Сахара ок»): img/fv4 — Крым —
+// Россия, вся Западная Сахара (и западнее «стены») — EH, Северный Кипр — свой номер NCY = 251 (tools/relief/recolor_fv.py, набор v330)
+const BASE = 'img/fv4/';   // v313: перепечка отмывки L1/L2 (без «камуфляжа») — новая папка, чтобы телефон не брал старые поля из кэша GLOBE   // pN: поля — файлы .bin (пары WebP), см. decode()
+// v347 (было v330 в ветке; Роман 19.12: «Северный Кипр тоже не считать Кипр»; уточнение у Романа): чья спорная земля, которую Роман ещё не решил, — одно
+// место на всё приложение. Ключ — её отдельный номер в контурах (data/borders-lo/hi, data/geo) и в полях (img/fields_ids.json),
+// значение — числовой код страны каталога ('792' — Турция, '196' — Кипр) или null — земля без страны: не заливается, тап по шару там
+// ничего не открывает, в счёт не идёт (как до v327). «Своя территория» — запись в data/catalog.json и её код здесь
+// v347 (было v330 в ветке; Роман: на вопрос «Чем показывать Северный Кипр, если не Кипром?» — «Отдельная территория»): NCY — запись каталога
+// «Северный Кипр» (XC, '901'): своя заливка (номер поля NCY), тап по шару открывает её, в «% мира» — из всего каталога
+export const DISPUTED_AS = { NCY: '901' };
+// обратная таблица: код страны каталога → ключ её земли в полях, если своего номера поля по iso2 у неё нет (Северный Кипр)
+const DISPUTED_FI = Object.fromEntries(Object.entries(DISPUTED_AS).filter(([, v]) => v).map(([k, v]) => [v, k]));
 // номера текстурных блоков — одни для обеих программ поверхности
 const units = (gl, u) => { gl.uniform1i(u.uBase, 0); gl.uniform1i(u.uAt, 1); gl.uniform1i(u.uTab, 2); gl.uniform1i(u.uAt2, 5); gl.uniform1i(u.uTab2, 6); gl.uniform1i(u.uOB, 7); gl.uniform1i(u.uHL, 3); gl.uniform1i(u.uPK, 4); };
 const U = ['uLit', 'uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
@@ -581,7 +592,7 @@ export class Fields {
     if (!this.ids) return;
     this.plans = plans;
     // выбранная и «загорающиеся» — uniform (номер поля), не маска
-    const fiOf = (id) => { const iso = id && isoOf(id); return (iso && this.ids[iso]) || 0; };
+    const fiOf = (id) => { const iso = id && isoOf(id); return (iso && this.ids[iso]) || (id && this.ids[DISPUTED_FI[id]]) || 0; };   // v347: XC → NCY
     this.selFi = fiOf(selected);
     const igs = ig ? [...(ig.ids || [ig.id])].map(fiOf).filter(Boolean).slice(0, 4) : [];
     this.igFi = [0, 1, 2, 3].map(i => igs[i] || -9); this.igA = ig && ig.ph === 'a' ? 1 : 0;
@@ -593,6 +604,8 @@ export class Fields {
       const bit = st === 'visited' || st === 'lived' ? 1 : st === 'wish' ? 2 : st === 'dim' || st === 'transit' ? 4 : 0;
       L[fi * 4] |= bit;
     }
+    // v347: спорная земля, отданная стране (DISPUTED_AS), заливается вместе с ней; null — не заливается никогда
+    for (const k in DISPUTED_AS) { const fi = this.ids[k], to = DISPUTED_AS[k] && fiOf(DISPUTED_AS[k]); if (fi && to) L[fi * 4] = L[to * 4]; }
     const key = Array.prototype.join.call(L.filter((_, i) => (i & 3) === 0));
     if (key === this.lutKey) return;
     // pM (ревью pL: пауза 0,4–0,7 с при отметке страны): перезаписываются только рамки изменившихся стран (blocks.json → bb),

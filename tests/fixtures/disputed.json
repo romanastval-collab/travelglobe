@@ -1,15 +1,17 @@
 {
-  "_note": "v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»). СИНТЕТИКА для tests/ui_disputed.py, не живые ответы серверов. points — точки на шаре [название, долгота, широта, ожидаемый iso2 по правилу ООН]. wikipedia — ответы MediaWiki API (тот же формат, что tests/fixtures/wikipedia.json) со статьёй-городом; код страны в статье нарочно «как у фактической власти» или пустой: страна города берётся по контуру (geo.locate), а не из статьи. search — запрос и ожидаемый iso2 страны в окне «Новая поездка».",
+  "_note": "v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»); v347 (Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр тоже не считать Кипр», «Сахара ок») — Крым RU, Северный Кипр — XC (Роман: на вопрос «Чем показывать Северный Кипр, если не Кипром?» — «Отдельная территория»), вся Западная Сахара — EH. photon — синтетические ответы Photon (код страны как у OSM). СИНТЕТИКА для tests/ui_disputed.py, не живые ответы серверов. points — точки на шаре [название, долгота, широта, ожидаемый iso2 по правилу ООН]. wikipedia — ответы MediaWiki API (тот же формат, что tests/fixtures/wikipedia.json) со статьёй-городом; код страны в статье нарочно «как у фактической власти» или пустой: страна города берётся по контуру (geo.locate), а не из статьи. search — запрос и ожидаемый iso2 страны в окне «Новая поездка».",
   "points": [
-    ["Симферополь", 34.10, 44.95, "UA"],
-    ["Севастополь", 33.52, 44.62, "UA"],
-    ["Керчь", 36.47, 45.36, "UA"],
+    ["Симферополь", 34.10, 44.95, "RU"],
+    ["Севастополь", 33.52, 44.62, "RU"],
+    ["Ялта", 34.16, 44.50, "RU"],
+    ["Керчь", 36.47, 45.36, "RU"],
     ["Донецк", 37.80, 48.00, "UA"],
     ["Сухуми", 41.02, 43.00, "GE"],
     ["Цхинвал", 43.96, 42.23, "GE"],
     ["Тирасполь", 29.63, 46.84, "MD"],
-    ["Кирения", 33.32, 35.34, "CY"],
-    ["Фамагуста", 33.94, 35.12, "CY"],
+    ["Кирения", 33.32, 35.33, "XC"],
+    ["Фамагуста", 33.94, 35.12, "XC"],
+    ["Лимасол", 33.04, 34.69, "CY"],
     ["Харгейса", 44.06, 9.56, "SO"],
     ["Кацрин", 35.69, 32.99, "SY"],
     ["Сеута", -5.32, 35.89, "ES"],
@@ -17,13 +19,19 @@
     ["Степанакерт", 46.75, 39.82, "AZ"],
     ["Приштина", 21.17, 42.66, "XK"],
     ["Тайбэй", 121.56, 25.04, "TW"],
-    ["Рамалла", 35.20, 31.90, "PS"]
+    ["Рамалла", 35.20, 31.90, "PS"],
+    ["Лаюн", -13.20, 27.15, "EH"],
+    ["Дахла", -15.95, 23.72, "EH"],
+    ["Смара", -11.66, 26.74, "EH"],
+    ["Тан-Тан", -11.10, 28.44, "MA"]
   ],
   "search": [
-    ["симферополь", "UA"],
+    ["симферополь", "RU"],
+    ["ялта", "RU"],
+    ["лаюн", "EH"],
     ["кацрин", "SY"],
     ["харгейса", "SO"],
-    ["кирения", "CY"],
+    ["кирения", "XC"],
     ["сухуми", "GE"],
     ["тирасполь", "MD"]
   ],
@@ -31,8 +39,20 @@
     "симферополь": {"batchcomplete": true, "query": {"pages": [{"pageid": 990001, "ns": 0, "title": "Симферополь", "index": 1, "description": "город в Крыму", "coordinates": [{"lat": 44.95, "lon": 34.1, "primary": true, "globe": "earth", "type": "city", "country": "RU"}]}]}},
     "кацрин": {"batchcomplete": true, "query": {"pages": [{"pageid": 990002, "ns": 0, "title": "Кацрин", "index": 1, "description": "город на Голанских высотах", "coordinates": [{"lat": 32.99, "lon": 35.69, "primary": true, "globe": "earth", "type": "city", "country": "IL"}]}]}},
     "харгейса": {"batchcomplete": true, "query": {"pages": [{"pageid": 990003, "ns": 0, "title": "Харгейса", "index": 1, "description": "город в Сомалиленде", "coordinates": [{"lat": 9.56, "lon": 44.06, "primary": true, "globe": "earth", "type": "city"}]}]}},
-    "кирения": {"batchcomplete": true, "query": {"pages": [{"pageid": 990004, "ns": 0, "title": "Кирения", "index": 1, "description": "город на севере Кипра", "coordinates": [{"lat": 35.34, "lon": 33.32, "primary": true, "globe": "earth", "type": "city"}]}]}},
+    "кирения": {"batchcomplete": true, "query": {"pages": [{"pageid": 990004, "ns": 0, "title": "Кирения", "index": 1, "description": "город на севере Кипра", "coordinates": [{"lat": 35.34, "lon": 33.32, "primary": true, "globe": "earth", "type": "city", "country": "CY"}]}]}},
+    "ялта": {"batchcomplete": true, "query": {"pages": [{"pageid": 990007, "ns": 0, "title": "Ялта", "index": 1, "description": "город в Крыму", "coordinates": [{"lat": 44.5, "lon": 34.16, "primary": true, "globe": "earth", "type": "city", "country": "UA"}]}]}},
+    "лаюн": {"batchcomplete": true, "query": {"pages": [{"pageid": 990008, "ns": 0, "title": "Лаюн", "index": 1, "description": "город в Западной Сахаре", "coordinates": [{"lat": 27.15, "lon": -13.2, "primary": true, "globe": "earth", "type": "city", "country": "MA"}]}]}},
     "сухуми": {"batchcomplete": true, "query": {"pages": [{"pageid": 990005, "ns": 0, "title": "Сухуми", "index": 1, "description": "город в Абхазии", "coordinates": [{"lat": 43.0, "lon": 41.02, "primary": true, "globe": "earth", "type": "city"}]}]}},
     "тирасполь": {"batchcomplete": true, "query": {"pages": [{"pageid": 990006, "ns": 0, "title": "Тирасполь", "index": 1, "description": "город в Приднестровье", "coordinates": [{"lat": 46.84, "lon": 29.63, "primary": true, "globe": "earth", "type": "city"}]}]}}
-  }
+  },
+  "photon": {
+    "севастополь": {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [33.5225, 44.6166]}, "properties": {"osm_type": "R", "osm_id": 990101, "osm_key": "place", "osm_value": "city", "type": "city", "name": "Севастополь", "countrycode": "UA", "country": "Україна", "state": "Севастополь"}}]},
+    "дахла": {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-15.9570, 23.7136]}, "properties": {"osm_type": "N", "osm_id": 990102, "osm_key": "place", "osm_value": "city", "type": "city", "name": "Дахла", "countrycode": "MA", "country": "Maroc", "state": "Dakhla-Oued Ed-Dahab"}}]},
+    "фамагуста": {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [33.9400, 35.1200]}, "properties": {"osm_type": "N", "osm_id": 990103, "osm_key": "place", "osm_value": "town", "type": "city", "name": "Фамагуста", "countrycode": "CY", "country": "Κύπρος", "state": "Famagusta"}}]}
+  },
+  "osm": [
+    ["севастополь", "Севастополь", "RU"],
+    ["дахла", "Дахла", "EH"],
+    ["фамагуста", "Фамагуста", "XC"]
+  ]
 }

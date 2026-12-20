@@ -7,12 +7,13 @@
 - у территорий без контура (Ватикан, Гибралтар, Реюньон…) — только запись и разумные координаты.
 Без сети, ~1 с. Запуск: python3 tests/capitals_check.py
 """
-import json, math, os, sys
+import json, math, os, re, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 NEAR_KM = 15
 NO_CAPITAL = {'AQ', 'UM'}   # null допустим: столицы нет — капля по старому правилу
 # в контурах нет острова со столицей — допускаем расстояние до ближайшего острова страны (км)
+STRICT = {'CY', 'XC'}   # v347: столица на суше у спорной границы (Никосия) — строго внутри своего контура, без допусков
 GAPS = {'PN': 260, 'TC': 70}   # Питкэрн: в контуре только о-в Хендерсон; Тёркс и Кайкос: нет Гранд-Терка (Кокберн-Таун)
 
 
@@ -87,7 +88,15 @@ def seg_km(lat, lon, rs):
 def main():
     cat = rd('data/catalog.json')['catalog']
     caps = rd('data/capitals.json')
-    B = prep(rd('data/borders-hi.json'))
+    raw = rd('data/borders-hi.json')
+    # v347 (было v330 в ветке; Роман: Северный Кипр — «Отдельная территория»): контур спорной земли под своим ключом (NCY) — к стране из DISPUTED_AS
+    # в js/fields.js (как prepareRings в приложении); null — земля без страны
+    with open(os.path.join(ROOT, 'js/fields.js'), encoding='utf-8') as f:
+        m = re.search(r"export const DISPUTED_AS = \{([^}]*)\}", f.read())
+    for k, v in re.findall(r"(\w+): (null|'\d+')", m.group(1) if m else ''):
+        rings = raw.pop(k, [])
+        if v != 'null': raw[v.strip("'")] = raw.get(v.strip("'"), []) + rings
+    B = prep(raw)
     bad, ok, skip = [], 0, []
     keys = {k for k in caps if not k.startswith('_')}
     iso = {c[0] for c in cat}
@@ -112,6 +121,9 @@ def main():
         hit = country_at(B, lon, lat)
         if hit == num:
             ok += 1
+            continue
+        if iso2 in STRICT:   # v347 (было v330 в ветке; приёмка): столица Кипра лежала в Северном Кипре в 0,6 км от своего контура — допуск её пропускал
+            bad.append(f'{iso2} {name}: {lat},{lon} — попадает в {hit}, а должна лежать строго в своём контуре')
             continue
         d = seg_km(lat, lon, B[num])
         if d <= max(NEAR_KM, GAPS.get(iso2, 0)) and (hit is None or d <= 3):   # у берега — в море рядом; на границе с соседом — не дальше 3 км

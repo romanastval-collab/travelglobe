@@ -2,14 +2,16 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v346';
+const VERSION = 'world-v347';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/fields-worker.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'js/bench.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
   'icons/apple-touch-icon-11.png', 'icons/apple-touch-icon-11-globe.png', 'icons/apple-touch-icon-11-globe-light.png'];
 // v158: тяжёлое (снимки Земли, границы, шрифт, превью, большие иконки) — в своём постоянном кэше, НЕ качается заново
 // с каждой версией (раньше каждое обновление тянуло ~5,7 МБ). Поменялся такой файл — поднять MEDIA (world-media-N)
-const MEDIA = 'world-media-2';   // v187: новые иконки -11 докачиваются установкой (только недостающие), без повторной загрузки 5,7 МБ
+const MEDIA = 'world-media-3';   // v187: новые иконки -11 докачиваются установкой (только недостающие), без повторной загрузки 5,7 МБ
+// v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр тоже не считать Кипр», «Сахара ок»): data/borders-lo/hi
+// поменялись (Крым у России, Северный Кипр — отдельный ключ NCY, вся Западная Сахара — EH) — MEDIA поднят до 3: ≈2,4 МБ один раз заново
 // v327 (Роман: «Спорные земли — одно правило везде»): data/borders-lo/hi поменялись (спорные земли «как у ООН») — MEDIA поднят до 2:
 // телефон один раз заново качает MEDIA_SHELL (≈2,4 МБ: границы, шрифт, иконки); старый world-media-1 удаляется при активации
 // v27x (Роман 17.12): «Спутник» и «День и ночь» убраны из приложения — снимки Земли (earth-day-marble 1,0 МБ, earth-night 0,5 МБ,
@@ -40,15 +42,22 @@ const FLAGS = 'world-flags-2';
 // v327 (Роман: «Спорные земли — одно правило везде»): поля — img/fv3, в img/fields_ids.json добавлено Косово (XK) — GLOBE поднят до 2:
 // иначе телефон взял бы старый список номеров из кэша; старый world-globe-1 (≈ 16 МБ) удаляется при активации, данные глобуса
 // докачиваются заново по мере показа
-const GLOBE = 'world-globe-2';
-// v346 (было v333 в ветке; Роман: «4 ок» — снимок Земли 2048 с мип-уровнями): высоты — новый файл img/hl6-2048.webp (1,8 МБ) в том же кэше GLOBE.
-// GLOBE не поднят: имя новое, старого в кэше нет — телефон докачает только его (≈16 МБ полей заново не качаются);
+// v346 (было v333 в ветке; Роман: «4 ок» — снимок Земли 2048 с мип-уровнями): высоты — новый файл img/hl6-2048.webp (1,8 МБ) в кэше GLOBE;
 // прежний img/hl6.webp (4,9 МБ) из кэша глобуса убирается при активации (ниже) — только когда новый уже лежит в кэше;
-// новый кладётся в кэш ещё при установке (install), чтобы после обновления рельеф был и без сети
+// новый кладётся в кэш ещё при установке (install, GLOBE_SHELL), чтобы после обновления рельеф был и без сети
 const HL = 'img/hl6-2048.webp';
-const isGlobe = (p) => /\/(img\/(fv[23]?|pk)\/[^/]+|img\/(hl[2-6]|hl6-2048|ice6)\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
+// v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр … Отдельная территория», «Сахара ок»):
+// поля — img/fv4, в img/fields_ids.json — Северный Кипр (NCY = 251), контуры data/geo поменялись — GLOBE поднят до 3 (данные глобуса
+// докачаются заново по мере показа; прежний world-globe-2 удаляется при активации)
+const GLOBE = 'world-globe-3';
+// v347 (было v330 в ветке; приёмка: офлайн при первом запуске новой версии): новый GLOBE после активации пуст, а прежний удалён — без
+// сети поля бы не загрузились. Основа полей (номера стран, оглавление блоков, весь мир 4096×2048, ≈0,9 МБ) и высоты HL (v346, ≈1,8 МБ)
+// кладутся в GLOBE при установке — как MEDIA_SHELL: только недостающие, по адресу с ?v=NNN и cache: 'reload', ошибка любого файла —
+// установка не удаётся
+const GLOBE_SHELL = ['img/fields_ids.json', 'img/fv4/blocks.json', 'img/fv4/base.webp', HL];
+const isGlobe = (p) => /\/(img\/(fv[2-4]?|pk)\/[^/]+|img\/(hl[2-6]|hl6-2048|ice6)\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
 const FLAG_RASTER = new Set('ad af as aw bm bn bo br bt bz dm do ec eg es fj fk gs gt hr ht im io ir je kh ky kz li lk md me mp mt mx ni om pn pt py rs sa sm sv sx tc tm va vg vi xk zw'.split(' '));
-const FLAG_CODES = 'ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' ');
+const FLAG_CODES = 'ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xc xk ye yt za zm zw'.split(' ');
 const FLAG_FILES = FLAG_CODES.flatMap(k => ['4x3', '1x1'].map(d => `img/flags-svg/${d}/${k}.${FLAG_RASTER.has(k) ? 'webp' : 'svg'}`));
 const isFlag = (p) => /\/img\/flags-svg\/(4x3|1x1)\/[a-z]{2}\.(svg|webp)$/.test(p);
 // недостающие флаги — по одному, 8 запросов одновременно; ошибка одного файла не мешает остальным
@@ -83,31 +92,28 @@ async function putShell() {
   const c = await caches.open(VERSION);   // кэш версии создаётся, только когда весь набор скачан и сверен
   await Promise.all(got.map(([u, r]) => c.put(u, r)));
 }
+// v327: недостающие файлы постоянного кэша (MEDIA_SHELL; v347: и GLOBE_SHELL) — как SHELL (v232): по адресу с ?v=NNN и cache: 'reload'
+// (мимо кэша браузера и CDN, где мог лежать файл прошлой выкладки), в кэш — по чистому пути; ошибка любого файла — установка не удаётся
+async function putMissing(name, list) {
+  const c = await caches.open(name);
+  const miss = []; for (const u of list) if (!(await c.match(u, { ignoreSearch: true }))) miss.push(u);
+  const got = await Promise.all(miss.map(async u => {
+    const r = await fetch(new Request(`${u}?v=${V}`, { cache: 'reload' }));
+    if (!r.ok) throw new Error(`${u}: ${r.status}`);
+    return [u, r];
+  }));
+  await Promise.all(got.map(([u, r]) => c.put(u, r)));
+}
 // навигация: из кэша — только сама страница (./ и index.html, с любыми ?параметрами); другие адреса сайта — из сети (S-037)
 const PAGE = new Set([new URL('./', location).pathname, new URL('index.html', location).pathname]);
 self.addEventListener('install', e => {
   // код ставится целиком, одним набором файлов своей версии; тяжёлое докачивается в постоянный кэш, только если его там нет
   e.waitUntil(Promise.all([
     putShell(),
-    // v327: недостающие MEDIA_SHELL — как SHELL (v232): по адресу с ?v=NNN и cache: 'reload' (мимо кэша браузера и CDN, где мог лежать
-    // файл прошлой выкладки), в кэш — по чистому пути; ошибка любого файла — установка не удаётся (раньше addAll брал из HTTP-кэша)
-    caches.open(MEDIA).then(async c => {
-      const miss = []; for (const u of MEDIA_SHELL) if (!(await c.match(u, { ignoreSearch: true }))) miss.push(u);
-      const got = await Promise.all(miss.map(async u => {
-        const r = await fetch(new Request(`${u}?v=${V}`, { cache: 'reload' }));
-        if (!r.ok) throw new Error(`${u}: ${r.status}`);
-        return [u, r];
-      }));
-      await Promise.all(got.map(([u, r]) => c.put(u, r)));
-    }),
-    // v346 (было v333 в ветке; Роман: «4 ок»): высоты img/hl6-2048.webp — в кэш глобуса при установке, если их там нет (как MEDIA: ?v=NNN, cache: 'reload'):
-    // при активации прежний img/hl6.webp из этого кэша удаляется, и без этого следующий запуск без сети остался бы без рельефа
-    caches.open(GLOBE).then(async c => {
-      if (await c.match(HL, { ignoreSearch: true })) return;
-      const r = await fetch(new Request(`${HL}?v=${V}`, { cache: 'reload' }));
-      if (!r.ok) throw new Error(`${HL}: ${r.status}`);
-      await c.put(HL, r);
-    }),
+    putMissing(MEDIA, MEDIA_SHELL),   // v327: раньше addAll брал из HTTP-кэша (см. putMissing)
+    // v347 (было v330 в ветке): основа полей — офлайн с первого запуска новой версии; v346: и высоты img/hl6-2048.webp (HL в GLOBE_SHELL):
+    // GLOBE в v347 новый (world-globe-3), прежний удаляется при активации — без этого запуск без сети остался бы без полей и рельефа
+    putMissing(GLOBE, GLOBE_SHELL),
   ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
