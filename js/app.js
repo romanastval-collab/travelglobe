@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '352';   // v352 (было v350 в ветке; Роман 20.12: «давай везде назовем Travel Lights»): приложение называется Travel Lights вместо World
+const VERSION = '353';   // v353 (Роман 20.12: «выбор глобуса перенесем в профиль, в оформление на самый верх … кнопку Слои удалим с главного экрана»): блок «Выбор глобуса» (skinCards) — первый в «Оформлении», #btn-map скрыта
+// VERSION = '352';   // v352 (было v350 в ветке; Роман 20.12: «давай везде назовем Travel Lights»): приложение называется Travel Lights вместо World
 // VERSION = '351';   // v351: плитки окна «+» по строке списков — 56, 16/500 (Роман: «должны быть одинакового размера»)
 // v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр … Отдельная территория», «Сахара ок», «2 да»; меняет v327 «как у ООН» для Крыма и Северного Кипра): контуры data/borders-lo/hi и data/geo, поля img/fv4 и страна города из поиска (js/geo.js) — Крым у России, вся Западная Сахара — своя территория; Северный Кипр — запись каталога XC '901' (DISPUTED_AS в js/fields.js), «% мира» — из всего каталога (251); сверка — tests/ui_disputed.py
 // v346 (было v333 в ветке; Роман: «4 ок» — снимок Земли 2048 с мип-уровнями): высоты img/hl6-2048.webp 2048×1024 вместо hl6.webp 4096×2048 (js/fields.js) — у всех трёх глобусов «Слоёв» («World», «Синий», «Чёрный» — одна текстура uHL), −32 МБ видеопамяти; огни не тусклее 4096 (B — среднее 2×2 + поправка LTG); sw.js кладёт hl6-2048 в кэш глобуса при установке; tests/ui_earth_tex.py
@@ -342,7 +343,7 @@ async function boot() {
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
-  if (!MAP_VIEW_ON_()) { try { localStorage.removeItem('world-view'); } catch { } }   // v297; v343: кнопка «Слои» снова видна — выбор глобуса (lookContent)
+  if (!MAP_VIEW_ON_()) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; try { localStorage.removeItem('world-view'); } catch { } }   // v297; v353 (Роман 20.12: «кнопку Слои удалим с главного экрана»): снова спрятана — выбор глобуса в «Оформлении» (skinCards)
   // v272 (Роман 17.12): один глобус «Паспорт» — «Слои» были спрятаны. v28x (Роман 18.12: «нужно вернуть кнопку слои — добавить туда
   // выбор карта или глобус»): «Слои» снова видны и открывают шторку «Вид» — две карточки «Глобус» / «Карта» (lookContent)
   $('#btn-overview').onclick = () => { select(null); flyOverview(); };
@@ -1283,19 +1284,24 @@ function setView(v, { instant = false } = {}) {
   setTimeout(() => { swap(); globe.render(); for (const e of els) e.style.opacity = '1'; setTimeout(() => { for (const e of els) e.style.transition = ''; }, 160); }, 150);
 }
 const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe() ? `img/prev-d${darkSky}-${k}.webp` : img;
+// v353 (Роман 20.12: «выбор глобуса перенесем в профиль, в оформление на самый верх … блок «Выбор глобуса» … синий и черный»):
+// карточки-глобусы (превью img/prev-skin-*.webp — сняты с самих шаров); выбранная — с кантом акцента. Те же — в lookContent, если «Слои» вернутся
+function skinCards() {
+  return h('div', { class: 'map-cards skin-cards' }, GLOBE_SKINS.map(([k, t]) => {
+    const on = k === PASS.skin;
+    return h('button', { type: 'button', class: 'map-card skin-card' + (on ? ' on' : ''), 'data-k': 'skin:' + k,
+      onclick: () => { haptic(); if (k !== PASS.skin) { setGlobeSkin(k); globe.dirty = true; refreshLook(); } } },
+      h('span', { class: 'mc-globe', style: `background-image:url(img/prev-skin-${k}.webp)` }),
+      h('span', { class: 'mc-t' }, t));
+  }));
+}
 function lookContent() {
   // v272: режимы снимков выключены. v28x (Роман 18.12: «Слои — Глобус или Карта»): две карточки — «Глобус» (шар «Паспорт»)
   // и «Карта» (плоская карта мира, globe.mapMode); превью — снимки того же вида (img/prev-globe.webp, img/prev-map.webp — сняты с этих же видов)
   // v343 (Роман 19.12: «из Оформления перенесём выбор глобуса на основной экран — кнопка Слои, там выбор 3 глобусов: Синий, Тёмный,
   // Чёрный»): карточки-глобуса (v348: две — Синий и Чёрный) (превью img/prev-skin-*.webp — сняты с самих шаров); выбранная — с кантом акцента
   if (!MAP_MODES_ON && !MAP_VIEW_ON_()) {
-    return [h('div', { class: 'map-cards skin-cards' }, GLOBE_SKINS.map(([k, t]) => {
-      const on = k === PASS.skin;
-      return h('button', { type: 'button', class: 'map-card skin-card' + (on ? ' on' : ''), 'data-k': 'skin:' + k,
-        onclick: () => { haptic(); if (k !== PASS.skin) { setGlobeSkin(k); globe.dirty = true; refreshLook(); } } },
-        h('span', { class: 'mc-globe', style: `background-image:url(img/prev-skin-${k}.webp)` }),
-        h('span', { class: 'mc-t' }, t));
-    }))];
+    return [skinCards()];
   }
   if (!MAP_MODES_ON) {
     const cur = viewPref();
@@ -1365,10 +1371,12 @@ function styleContent() {
   const shapes = h('div', { class: 'shape-line' },
     SHAPES.map(([k]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
-  // v343: выбор глобуса — в «Слоях» на главном экране (lookContent), блока «Заставка» нет (одна заставка — Orbit)
+  // v343: блока «Заставка» нет (одна заставка — Orbit). v353: выбор глобуса — первый блок «Оформления»
+  const skinName = (GLOBE_SKINS.find(x => x[0] === PASS.skin) || GLOBE_SKINS[0])[1];
+  const skin = h('div', { class: 'lk-blk lk-skin' }, lkHead('Выбор глобуса', skinName), skinCards());
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   return [
-    ...(LIGHT_OFF ? [] : [theme]), own, acc, routes, pins,   // v343 (Роман 19.12): Заливка стран, Акцент, Маршруты, Пины
+    skin, ...(LIGHT_OFF ? [] : [theme]), own, acc, routes, pins,   // v343 (Роман 19.12): Заливка стран, Акцент, Маршруты, Пины; v353: сверху «Выбор глобуса»
         // v301 (Роман 18.12: «удали из оформления блок по выбору иконки — не нужно нам»): блок «Иконка» убран
     amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
     h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
