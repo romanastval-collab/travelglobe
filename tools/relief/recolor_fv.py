@@ -5,12 +5,17 @@
 # как у соседней суши того же класса высот (см. DESIGN.md v327), озёра data/geo — G 255;
 # B — линия берега/границы у изменённых пикселей, в блоках деталей (t_, l2_) ещё и знаковое расстояние до берега (q) там, где оно
 # поменялось. RB — WebP без потерь (как было, сверка раскодированием), G перекодируется с потерями только в задетых блоках.
-# Нетронутые файлы копируются байт в байт. Запуск (≈1 мин): python3 -I tools/relief/recolor_fv.py <старые поля img/fv2> <выход img/fv3> [качество G = 90]
+# Нетронутые файлы копируются байт в байт. Запуск (≈1 мин): python3 -I tools/relief/recolor_fv.py <старые поля> <выход> [качество G = 90] [набор областей]
+# v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр тоже не считать Кипр», «Сахара ок»): наборы областей —
+# v327 (img/fv2 → img/fv3, на контурах data/geo v327) и v347 (img/fv3 → img/fv4, по умолчанию): Крым UA → RU, Северный Кипр CY → NCY
+# (свой номер поля 251; чья она, решает DISPUTED_AS в js/fields.js — по решению Романа своя территория «Северный Кипр», XC), вся Западная Сахара MA → EH (западнее «стены» тоже).
+# Перекраска идёт по data/geo, поэтому v327 на нынешних data/geo fv3 уже не повторит (Крым там теперь Россия)
 import sys, io, os, shutil, json, glob, zlib, numpy as np
 from PIL import Image, ImageDraw
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/'
 cat=json.load(open(R+'data/catalog.json'))['catalog']
 NUM2ISO={k[1]:k[0] for k in cat}
+NUM2ISO['NCY']='NCY'   # v347: Северный Кипр в data/geo — свой ключ NCY; в каталоге это XC '901' (Роман: «Отдельная территория»), связь — DISPUTED_AS
 def rings(lod=2):
     q=json.load(open(R+'data/geo/index.json'))['lod'][str(lod)]['q']
     out={}
@@ -39,17 +44,20 @@ def raster(rs, lon0, lat0, deg_w, deg_h, W, H, bbox=None):
     return m
 SRC=sys.argv[1].rstrip('/')+'/'; OUT=sys.argv[2].rstrip('/')+'/'; os.makedirs(OUT,exist_ok=True)
 B=json.load(open(SRC+'blocks.json'))
-ids=json.load(open(R+'img/fields_ids.json')); ids.setdefault('XK',250); inv={v:k for k,v in ids.items()}
+ids=json.load(open(R+'img/fields_ids.json')); ids.setdefault('XK',250); ids.setdefault('NCY',251); inv={v:k for k,v in ids.items()}
 RS=rings(); LK=lakes()
 geoN={NUM2ISO[c]:rr for c,rr in RS.items()}
 # области: [имя, bbox lon0,lat0,lon1,lat1, вид]: hole — суша без страны (R=0) → страна по data/geo; re — R=старая страна → новая
-REG=[('Крым',(32.3,44.2,36.9,46.4),'hole',None),('Косово',(19.8,41.7,22.0,43.4),'re',('RS','XK')),
+REG327=[('Крым',(32.3,44.2,36.9,46.4),'hole',None),('Косово',(19.8,41.7,22.0,43.4),'re',('RS','XK')),
  ('Голаны',(35.5,32.5,36.1,33.5),'hole',None),('Кашмир, Аксайчин, Барахоти',(72,30,81,37.6),'hole',None),
  ('Аруначал-Прадеш',(91,26.4,98.2,29.7),'hole',None),('Южные Курилы',(145,43.2,149,46),'hole',None),
  ('Халаиб',(33,21.4,37.2,23.3),'hole',None),('Абьей',(27,8.8,29.8,11),'hole',None),('Сабах',(115,3.8,119.8,7.6),'hole',None),
  ('Илемский треугольник',(33.8,3.9,36.6,5.6),'hole',None),('Эссекибо',(-61.6,0.9,-56.4,8.7),'hole',None),
  ('Белиз (запад)',(-89.4,15.7,-87.7,18.6),'hole',None),('Французская Гвиана (юго-запад)',(-54.8,1.9,-53.4,4.1),'hole',None),
  ('Приднестровье',(28.4,46.4,30.3,48.2),'hole',None)]
+REG330=[('Крым',(32.3,44.2,36.9,46.4),'re2',('UA','RU')),('Северный Кипр',(32.2,34.9,34.7,35.75),'re2',('CY','NCY')),
+ ('Западная Сахара',(-17.5,20.5,-8.5,27.75),'re2',('MA','EH'))]
+REG={'v327':REG327,'v330':REG330}[sys.argv[4] if len(sys.argv)>4 else 'v330']
 def gblur(a,s,wrapx=False):  # гаусс по обеим осям (numpy; края — повтор, по x — по кругу для глобальной сетки)
     r=int(np.ceil(3*s)); k=np.exp(-np.arange(-r,r+1)**2/(2*s*s)); k/=k.sum()
     p=np.pad(a,((r,r),(0,0)),mode='edge'); a=sum(k[i]*p[i:i+a.shape[0]] for i in range(2*r+1))
@@ -146,12 +154,23 @@ for fn,key,lon0,lat0,deg,dt in tiles:
         inb[max(iy0,0):iy1,max(ix0,0):ix1]=True
         r=Rm[y0:y1,x0:x1]; g=G[y0:y1,x0:x1]
         if kind=='hole': bad=(r==0)&(geo>0)
+        elif kind=='re2':
+            # v347: и береговые пиксели (у data/geo там вода — берег полей и 1:10m расходится на 1–3 px): страна — ближайшая суша
+            # data/geo; иначе на общем виде у Крыма и Северного Кипра оставалась кайма старой страны (заливалась с Украиной / Кипром)
+            lab=geo.copy()
+            for _ in range(16):
+                z=lab==0
+                if not z.any(): break
+                for dy,dx in ((1,0),(-1,0),(0,1),(0,-1)):
+                    s_=sh(lab,dy,dx,0); m_=z&(s_>0); lab[m_]=s_[m_]; z&=~m_
+            bad=(r==ids[arg[0]])&(lab==ids[arg[1]])
         else: bad=(r==ids[arg[0]])&(geo==ids[arg[1]])
-        bad&=inb; bad=dil(ero(bad))&bad   # без тонких полосок по берегу (несовпадение берега на 1 px)
+        bad&=inb
+        if kind!='re2': bad=dil(ero(bad))&bad   # без тонких полосок по берегу (несовпадение берега на 1 px)
         if not bad.any(): continue
         lk=raster(LK,blon,blat,W/s,H/s,W,H,bbox=(blon,blat-H/s,blon+W/s,blat))&bad if kind=='hole' else np.zeros_like(bad)
         oldR=r.copy(); oldland=(r>0)&(g<255)
-        r[bad]=geo[bad]
+        r[bad]=(lab if kind=='re2' else geo)[bad]
         if kind=='hole':
             # v327 (2-я доработка): отмывка новой суши — из высот hl6 тем же светом, что bake_fv (уклон к свету r), связь r → G и
             # разброс фактуры — по старой суше вокруг (±2,5°) отдельно для равнин, холмов и гор (смешение по высоте), обрезка по p0,5…p99,5 соседей

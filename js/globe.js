@@ -2,7 +2,7 @@
 import { T as THEME, BRAND, rgba } from './theme.js';
 import { mix, fillAmount, PASS } from './pass.js';
 import { relief, OLD as OLDR } from './relief.js';
-import { fields } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
+import { fields, DISPUTED_AS } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
 import { textW } from './geo10.js';   // v238: кэш ширин подписей
 const D2R = Math.PI / 180;
 // v334: цвет ореола шара по виду глобуса (pass.js PASS.skin); «World» — #7A6BFF (v308)
@@ -440,11 +440,15 @@ export function angularDistance(aLon, aLat, bLon, bLat) {
 }
 
 // Готовим контуры: xyz-векторы, центр и угловой радиус, bbox для попадания пальцем.
+// v347 (было v330 в ветке; Роман 19.12: «Северный Кипр тоже не считать Кипр»): кольцо спорной земли под своим ключом (NCY) — к стране из DISPUTED_AS
+// (js/fields.js); null — кольца нет: земля без страны, тап там ничего не открывает (как до v327)
 export function prepareRings(raw) {
   const byId = new Map();
-  for (const id in raw) {
-    const rings = [];
-    for (let flat of raw[id]) {
+  for (const key in raw) {
+    const id = key in DISPUTED_AS ? DISPUTED_AS[key] : key;
+    if (!id) continue;
+    const rings = byId.get(id) || [];
+    for (let flat of raw[key]) {
       const n = flat.length / 2;
       // контур через антимеридиан (Россия, Фиджи): разворачиваем долготы, чтобы «точка в полигоне» работала на плоскости
       let wrap = false;
@@ -751,6 +755,9 @@ export class Globe {
   // v327 (Роман: «Спорные земли — одно правило везде», В10 А): borders-lo/hi «как у ООН», как и 1:10m (geo10) — Крым у Украины,
   // Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали; Газа (lo), Сеута и Мелилья, Гибралтар — отдельные кольца поверх
   // (у пересекающихся контуров побеждает меньший). Сверка — tests/ui_disputed.py
+  // v347 (было v330 в ветке; Роман 19.12: «Крым давай считать Россией все таки», «Северный Кипр тоже не считать Кипр», «Сахара ок»): изменено — Крым у России,
+  // Северный Кипр — кольцо NCY, своя территория каталога XC (Роман: «Отдельная территория»; DISPUTED_AS в js/fields.js), вся Западная
+  // Сахара (и западнее «стены») — EH, не Марокко
   countryAt(lon, lat, ids) {
     const src = this.hi || this.lo;
     if (!src) return null;
@@ -2273,7 +2280,8 @@ export class Globe {
     }
     else best = this.countryAt(lon, lat);
     // спорные земли «как у ООН» без хозяина лежат поверх стран отдельной сушей — точка на них не «своя»
-    // (v327: в data/geo это ледник Южное Патагонское поле и острова Спратли; Крым в 1:10m — Украина)
+    // (v327: в data/geo это ледник Южное Патагонское поле и острова Спратли; Крым в 1:10m — Украина; v347: Крым — Россия; Северный
+    // Кипр был бы такой сушей при DISPUTED_AS.NCY = null, по решению Романа он — своя территория XC, см. geo10 load)
     const fc = fine && this.detail.frameCells(this);
     if (fc) for (const cell of fc.cells) for (const r of [...cell.land, ...cell.isl]) {
       const b = r.bbox; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;

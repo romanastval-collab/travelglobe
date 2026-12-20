@@ -4,6 +4,7 @@
 # 3) Смесь версий: если сервер отдаёт js/app.js другой версии, новый набор не ставится (телефон остаётся на прежнем).
 # 4) «Сторож» заставки: модуль не связался — через 10 с «World не запустился», «Сохранить данные» скачивает данные из localStorage,
 #    «Сбросить кэш и перезапустить» удаляет кэш и service worker, данные остаются, World запускается.
+# 5) v347 (приёмка): обновление со старой версии (свой GLOBE) → первый запуск новой без сети — поля шара загружаются (GLOBE_SHELL).
 # Приложение регистрирует sw.js только на https; здесь (http://localhost — тоже «безопасный» адрес) сценарий регистрирует его сам.
 # Как Safari на iPhone ведёт себя с кэшем и загрузкой файла — «нужен iPhone».
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_offline.py  — или весь набор: sh tests/run.sh
@@ -67,6 +68,55 @@ async def sw_part(b):
     r = await pg.goto(BASE + 'README.md'); body = (await r.text())[:200]
     chk('в сети: README.md — сам файл, а не index.html', '<!DOCTYPE html>' not in body, body[:60])
     chk('ошибок в консоли нет', not errs, errs[:3])
+    await ctx.close()
+
+FIELDS = "window._fields && window._fields.ready === true"
+async def update_part(b):
+    # v347 (было v330 в ветке; приёмка): обновление со старой версии, у которой свой кэш глобуса (GLOBE прошлой версии), → первый запуск новой без сети:
+    # новый GLOBE после активации пуст, прежний удалён — поля (основа шара) всё равно грузятся: sw.js кладёт GLOBE_SHELL при установке.
+    # Старая версия — тот же sw.js с прошлыми номерами VERSION и GLOBE и без GLOBE_SHELL (как было до v347), js/app.js?v=<старая>.
+    # Без GLOBE_SHELL (как в первой сдаче v330) — FAIL «без сети после обновления: поля загрузились».
+    sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf8').read()
+    gv = re.search(r"^const GLOBE = 'world-globe-(\d+)';", sw, re.M).group(1); old = str(int(VERSION) - 1); gold = str(int(gv) - 1)
+    shell = re.search(r"^const GLOBE_SHELL = \[([^\]]*)\];", sw, re.M)
+    # v347: в GLOBE_SHELL и высоты HL (v346, img/hl6-2048.webp) — именем константы; имя раскрывается по `const HL = '…'` в sw.js
+    consts = dict(re.findall(r"^const (\w+) = '([^']+)';", sw, re.M))
+    gshell = [x.strip("'") if x.startswith("'") else consts.get(x, x) for x in re.findall(r"'[^']+'|\b[A-Z_]+\b", shell.group(1))] if shell else []
+    chk('sw.js: основа полей и высоты в GLOBE_SHELL (номера стран, оглавление блоков, весь мир, img/hl6-2048.webp)', {'img/fields_ids.json', 'img/fv4/blocks.json', 'img/fv4/base.webp', 'img/hl6-2048.webp'} <= set(gshell), gshell)
+    old_sw = sw.replace(f"const VERSION = 'world-v{VERSION}';", f"const VERSION = 'world-v{old}';").replace(f"const GLOBE = 'world-globe-{gv}';", f"const GLOBE = 'world-globe-{gold}';")
+    old_sw = re.sub(r"\n\s*putMissing\(GLOBE, GLOBE_SHELL\),[^\n]*", '', old_sw)
+    ctx = await ctx_of(b); pg = await ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+    async def old_sw_route(route): await route.fulfill(status=200, content_type='application/javascript', body=old_sw)
+    async def old_app(route):
+        r = await route.fetch(); await route.fulfill(response=r, body=(await r.text()).replace(f"const VERSION = '{VERSION}';", f"const VERSION = '{old}';"))
+    await ctx.route(re.compile(r'/sw\.js($|\?)'), old_sw_route)
+    await ctx.route(re.compile(r'/js/app\.js\?v=' + old + '$'), old_app)
+    await pg.goto(BASE + '?intro=S'); await until(pg, READY, 30000)
+    st = await pg.evaluate("navigator.serviceWorker.register('sw.js').then(r => navigator.serviceWorker.ready).then(r => r.active ? r.active.state : null).catch(e => 'ERR ' + e)")
+    await pg.reload(); await until(pg, READY, 30000)
+    f_old = await until(pg, FIELDS, 60000)
+    ks0 = await pg.evaluate("caches.keys()")
+    chk(f'старая версия {old}: sw.js активен, поля загрузились, кэш глобуса — world-globe-{gold}', st in ('activated', 'activating') and f_old and f'world-globe-{gold}' in ks0 and f'world-v{old}' in ks0, (st, f_old, ks0))
+    await ctx.unroute(re.compile(r'/sw\.js($|\?)'))
+    up = await pg.evaluate("""navigator.serviceWorker.getRegistration().then(r => r.update().then(() => new Promise(res => { const w = r.installing || r.waiting;
+      if (!w) return res(r.active ? 'no-update' : 'none'); if (w.state === 'activated' || w.state === 'redundant') return res(w.state);
+      w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') res(w.state); }); })))""")
+    ks = await pg.evaluate("caches.keys()")
+    g = await pg.evaluate(f"caches.open('world-globe-{gv}').then(c => c.keys()).then(rs => rs.map(r => new URL(r.url).pathname.replace(/^\\//, '')))")
+    chk(f'обновление до {VERSION}: новый sw.js активен, world-globe-{gold} удалён, в world-globe-{gv} — основа полей',
+        up == 'activated' and f'world-v{VERSION}' in ks and f'world-globe-{gold}' not in ks and set(gshell) <= set(g), (up, ks, g))
+    await ctx.set_offline(True)
+    await pg.reload()
+    ok = await until(pg, READY, 30000)
+    ver = await pg.evaluate("(document.querySelector('#profile .set-foot .v')?.textContent || '')") if ok else ''
+    f_new = ok and await until(pg, FIELDS, 30000)
+    chk('без сети после обновления: World открылся, поля загрузились (основа шара из GLOBE_SHELL)', ok and f_new, (ok, f_new, ver))
+    # v347: GLOBE новый, прежний (где v346 держал высоты) удалён — рельеф без сети только из GLOBE_SHELL (F.tHL — текстура высот заведена)
+    hl_new = f_new and await until(pg, "window._fields && !!window._fields.tHL", 30000)
+    chk('без сети после обновления: рельеф высот есть (img/hl6-2048.webp из GLOBE_SHELL)', bool(hl_new), hl_new)
+    await ctx.set_offline(False)
+    chk('обновление: ошибок страницы нет', not errs, errs[:3])
     await ctx.close()
 
 async def mixed_part(b):
@@ -141,7 +191,7 @@ async def main():
     async with async_playwright() as p:
         exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
         b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader'])
-        for part in (sw_part, mixed_part, watchdog_part, bootfail_part, calm_part):
+        for part in (sw_part, update_part, mixed_part, watchdog_part, bootfail_part, calm_part):
             await part(b)
         await b.close()
     ok = all(RES); print(('OK' if ok else 'FAIL') + f' ui_offline: {sum(RES)}/{len(RES)}'); sys.exit(0 if ok else 1)

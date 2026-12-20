@@ -73,7 +73,7 @@ async def main():
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
             async def slow(r):
                 await asyncio.sleep(3.5); await r.continue_()
-            await pg.route('**/img/fv3/base.webp', slow)
+            await pg.route('**/img/fv4/base.webp', slow)
             await pg.goto(BASE + '?intro=E')
             await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)
             st = await pg.evaluate("(() => ({ cover: !!window._dbg.globe.introCover, ready: window._fields.ready }))()")
@@ -83,7 +83,7 @@ async def main():
             await pg.close()
             # 4б: поля не пришли — заставка не виснет
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
-            await pg.route('**/img/fv3/base.webp', lambda r: r.abort())
+            await pg.route('**/img/fv4/base.webp', lambda r: r.abort())
             await pg.goto(BASE + '?intro=E')
             await after(pg, errs, 'поля не пришли')
             await pg.close()

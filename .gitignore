@@ -29,4 +29,6 @@ __pycache__/
 !img/fv/blocks.json
 # v327: поля переехали в img/fv3 (спорные земли «как у ООН» в номерах стран)
 !img/fv3/blocks.json
+# v330: поля — img/fv4 (Крым — Россия, Северный Кипр — свой номер 251 без страны, вся Западная Сахара — EH)
+!img/fv4/blocks.json
 !img/fields_ids.json
