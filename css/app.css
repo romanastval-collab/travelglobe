@@ -682,8 +682,7 @@ body.aiming #topbar * { pointer-events: none !important; }
 #topbar.zoom-hide, #topbar.zoom-hide * { pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) { #topbar { transition: none; } }
 
-/* пустой экран: «Есть копия?»; предупреждение о большой копии; узкий экран — шапка окна */
-.empty .restore-empty { margin-top: 14px; }
+/* предупреждение о большой копии; узкий экран — шапка окна (W-198: строки «Есть копия?» на пустом экране больше нет) */
 .note.big-backup { color: var(--ink-2); padding-top: 8px; }
 @media (max-width: 359px) { .mh { padding-left: 8px; padding-right: 8px; column-gap: 6px; } .mh h2, .mh .x { font-size: 15px; } }
 
@@ -1912,6 +1911,21 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 #grab { position: relative; height: 44px; align-items: flex-start; padding-top: 9.5px; }
 #grab::after { content: ''; position: absolute; inset: -2px 0 0; }
 #sheet-body { padding-top: 4px; }
+/* W-198, третий заход (приёмка: на 375×667 и 320×568 кнопка пустого экрана под меню). Низкие экраны — пустой экран плотнее:
+   заголовок сразу под ручкой (8 + 4 → 0), заголовок 26 (было 28; на 375 «Здесь появится ваш путь» в одну строку), под ним 6 (было 8),
+   кнопка ближе к тексту (10 → 4), без 4 px снизу (до меню над кнопкой ровно 24). На 320×568 ещё: заголовок 24 / строка 1,0,
+   абзац — строка 1,4 и 6 снизу, кнопка 46 (≥ 44). Шторку в чистом приложении fitFull() поднимает ровно до кнопки + 24 px над меню;
+   ручка #grab — те же 44. На 390+ (выше 700) ничего не меняется */
+@media (max-height: 700px) {
+  #sheet-body > div > .empty:first-child { padding-top: 0; padding-bottom: 0; margin-top: -4px; }
+  #sheet-body .empty h2 { font-size: 26px; margin-bottom: 6px; }
+  #sheet-body .empty > .btn { margin-top: 4px; }
+}
+@media (max-height: 700px) and (max-width: 359px) {
+  #sheet-body .empty h2 { font-size: 24px; line-height: 1; }
+  #sheet-body .empty p { margin-bottom: 6px; line-height: 1.4; }
+  #sheet-body .empty > .btn { height: 46px; }
+}
 @media (max-width: 359px) { .city-head.py-head h1 { line-height: 38px; } }
 .dch:active { transform: scale(.95); }
 .dch.add { width: 34px; padding: 0; justify-content: center; color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
