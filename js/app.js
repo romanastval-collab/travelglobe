@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '372';   // v372 W-199: быстрая заставка
+const VERSION = '373';   // v373 W-200: глобусы в Оформлении сразу
+// VERSION = '372';   // v372 W-199: быстрая заставка
 // VERSION = '371';   // v371 W-198: одна высота шторки
 // VERSION = '370';   // v370 (W-197; Роман 20.12: «чтобы название городов у нас не прыгали»): подписи городов стоят на месте — сторона запоминается, гаснут только при настоящем перекрытии
 // VERSION = '369';   // v369 (W-195; Роман 20.12: «если 8 - то 2 строчки это 16 цветовых кругов…», выбрал B): 16 цветов, 2 ряда по 8 — «Холодные → тёплые» в «Акценте», «Маршрутах», «Пинах»
@@ -338,6 +339,7 @@ async function boot() {
 
   window._dbg = { globe, store, orbitPlan, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit, openHomeEditor, openNoteEditor, openConfirmPlace, openPointPlace, openConfirmCity };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём); W-164: окна «Добавить» — tests/ui_double_tap.py
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
+  setTimeout(preloadSkins, 1500);   // W-200: превью «Выбора глобуса» — заранее, после первых кадров (2 × ≈ 7 КБ)
   try { const v = localStorage.getItem('world-view'); if (v !== 'map' && v !== 'globe') localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет; v28x: ключ снова — вид «Глобус» / «Карта» (старые значения v88 стираются)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   setupLoopSleep();
@@ -987,12 +989,28 @@ function setView(v, { instant = false } = {}) {
 const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe() ? `img/prev-d${darkSky}-${k}.webp` : img;
 // v353 (Роман 20.12: «выбор глобуса перенесем в профиль, в оформление на самый верх … блок «Выбор глобуса» … синий и черный»):
 // карточки-глобусы (превью img/prev-skin-*.webp — сняты с самих шаров); выбранная — с кантом акцента. Те же — в lookContent, если «Слои» вернутся
+// W-200 (Роман 20.12: «в Оформлении в плитке — глобусы почему то очень сильно грузятся прям очень сильно»): превью были CSS-фоном —
+// картинка качалась (мимо кэша sw.js) и декодировалась только когда лист уже открыт, и заново после каждого refreshLook. Теперь
+// обе картинки (те же файлы, 240 px, ≈ 7 КБ) скачиваются и декодируются один раз заранее — после запуска и при входе в «Профиль» —
+// и в карточку ставится этот же готовый <img>: шар виден с первого кадра листа. Файлы — в постоянном кэше MEDIA (sw.js, MEDIA_SHELL),
+// без сети тоже есть. Живого рендера и второго WebGL-контекста нет (tests/ui_look_globes.py)
+const SKIN_IMG = {};
+function skinImg(k) {
+  let im = SKIN_IMG[k];
+  if (!im) {
+    im = SKIN_IMG[k] = h('img', { alt: '', 'aria-hidden': 'true', decoding: 'sync', draggable: 'false' });
+    im.src = `img/prev-skin-${k}.webp`;
+    if (im.decode) im.decode().catch(() => { });
+  }
+  return im;
+}
+function preloadSkins() { for (const [k] of GLOBE_SKINS) skinImg(k); }
 function skinCards() {
   return h('div', { class: 'map-cards skin-cards' }, GLOBE_SKINS.map(([k, t]) => {
     const on = k === PASS.skin;
     return h('button', { type: 'button', class: 'map-card skin-card' + (on ? ' on' : ''), 'data-k': 'skin:' + k,
       onclick: () => { haptic(); if (k !== PASS.skin) { setGlobeSkin(k); globe.dirty = true; refreshLook(); } } },
-      h('span', { class: 'mc-globe', style: `background-image:url(img/prev-skin-${k}.webp)` }),
+      h('span', { class: 'mc-globe' }, skinImg(k)),   // W-200: готовая картинка, не фон
       h('span', { class: 'mc-t' }, t));
   }));
 }
@@ -3937,6 +3955,7 @@ function setScreen() {
 }
 function openTab(k) {
   haptic();
+  if (k === 'profile') preloadSkins();   // W-200: в «Профиле» — строка «Оформление»; превью шаров готовы до её нажатия
   closeAddCard();   // v198: карточка «+» закрывается при переходе на вкладку
   tabAnim(k);   // v108: линза летит сразу, повторное касание — значок играет свою анимацию
   if (k !== 'years' && pathState) stopPath();

@@ -2518,6 +2518,7 @@ body.intro #pb-note { opacity: 0; }
 /* v28x (Роман 18.12: «Слои — Глобус или Карта»): шторка «Вид» — две карточки; превью карты — прямоугольник 1,65 : 1 (снимок вида) */
 .map-cards.view-cards, .map-cards.skin-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* v353: глобусов два */
 .modal.look .lk-skin .skin-cards { margin-top: 12px; }
+.skin-card .mc-globe > img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; -webkit-user-select: none; user-select: none; }   /* W-200: готовый <img> вместо CSS-фона — вид тот же (cover по кругу) */
 .mc-globe.mc-view.map { width: 112px; height: 68px; border-radius: 10px; }
 @media (max-width: 359px) { .mc-globe.mc-view.map { width: 80px; height: 48px; } }
 
