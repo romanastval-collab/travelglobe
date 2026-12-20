@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '358';   // v358 (W-188; Роман 20.12: «мне кажется качество пинов не очень прям»): флаги 1:1 на пикселях, мини-отметки своей формы, белый ободок стопки
+const VERSION = '359';   // v359 (W-164, находка роли 15): защита от двойного нажатия — шторка и окна срабатывают один раз, «Отменить» возвращает страну целиком
+// VERSION = '358';   // v358 (W-188; Роман 20.12: «мне кажется качество пинов не очень прям»): флаги 1:1 на пикселях, мини-отметки своей формы, белый ободок стопки
 // VERSION = '357';   // v357 (W-166; Роман 20.12: «не выпускать при красных автотестах»): tests/run.sh — один замок, предел 300 с, сводка; ui_contrast_ice — новые точки льда; tests/_browser.py
 // VERSION = '356';   // v356 (Роман 20.12: «Я хочу как раньше плиз»): «Шёлк» на шаре — снова паспортная дуга v236 (pE/pI), как до v355; «Шёлк как на слайде» отменён
 // VERSION = '355';   // v355 (Роман, бэклог d-routes: «Типы маршрутов: Шёлк, Нить, Сияние, Пунктир»): стиль дуг в «Оформлении» → «Маршруты» (look.routeStyle, по умолчанию «Шёлк»)
@@ -320,7 +321,7 @@ async function boot() {
   addEventListener('world-error', (e) => { toast(e.detail, 7000, 'error'); toast.holdTill = Date.now() + 1500; });
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой (v318: после подписки на ошибку записи)
 
-  window._dbg = { globe, store, orbitPlan, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём)
+  window._dbg = { globe, store, orbitPlan, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit, openHomeEditor, openNoteEditor, openConfirmPlace, openPointPlace, openConfirmCity };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём); W-164: окна «Добавить» — tests/ui_double_tap.py
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
   try { const v = localStorage.getItem('world-view'); if (v !== 'map' && v !== 'globe') localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет; v28x: ключ снова — вид «Глобус» / «Карта» (старые значения v88 стираются)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
@@ -4384,9 +4385,13 @@ function ghostView(c) {
   function sync() {
     const need = status !== 'wish' ? [!city && 'город', !when.get() && 'когда были'].filter(Boolean) : [];
     hint.textContent = need.length ? `Выберите ${need.join(' и ')}` : ''; hint.hidden = !need.length;
-    btn.disabled = need.length > 0; btn.textContent = status === 'wish' ? 'В планы' : 'Добавить';
+    btn.disabled = went || need.length > 0; btn.textContent = status === 'wish' ? 'В планы' : 'Добавить';
   }
+  let went = false;   // W-164: «Добавить» / «В планы» новой страны срабатывает один раз (двойной тап добавлял поездку дважды)
   function go() {
+    if (went) return;
+    if (status === 'wish') { went = true; btn.disabled = true; }
+    else { const t0 = when.get(); if (!city || !t0) return; went = true; btn.disabled = true; }
     if (status === 'wish') { store.addCountry(cat, 'wish', []); haptic(); syncGlobe(); renderSheet(); renderTiles(); toast(`В планах: ${cat.name}`); maybeFirstRun(); return; }
     const t = when.get(); if (!city || !t) return;
     commitVisit(cat, city, t);
@@ -4802,6 +4807,7 @@ function openNoteEditor(c, x, n) {
     try { prevFocus && prevFocus.isConnected && prevFocus.focus({ preventScroll: true }); } catch { }
   };
   const save = () => {
+    if (noteEdOpen !== api) return;   // W-164: редактор уже закрыт — второй тап по «Готово» не добавляет вторую заметку
     const v = ta.value.trim();
     haptic();
     // v318 (Роман: «Нет места — откатывать изменение»): сначала запись, потом закрытие. Не записалось — редактор остаётся
@@ -4820,7 +4826,7 @@ function openNoteEditor(c, x, n) {
   const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) { e.preventDefault(); e.stopImmediatePropagation(); soft(); } };
   addEventListener('keydown', onKey, true);
   done.addEventListener('click', save); cancel.addEventListener('click', soft);
-  noteEdOpen = { root, ta, save, soft, shut };
+  const api = noteEdOpen = { root, ta, save, soft, shut };
   return noteEdOpen;
 }
 // черновик от выгруженного редактора — сохранить заметкой (новая — добавить, старая — заменить текст)
@@ -5795,6 +5801,9 @@ function countryActs(c) {
 function askDeleteCountry(c) {
   confirmBox(`Удалить страну «${c.name}»?`, store.homesIn(c.id).length ? `Города, места, фото и\u00A0дом из\u00A0«${homesTitle()}» этой страны тоже удалятся.` : store.bornIn(c.id) ? 'Города, места, фото и\u00A0место рождения этой страны тоже удалятся.' : 'Города, места и\u00A0фото этой страны тоже удалятся.', 'Удалить страну', () => {
     // v72 (qa-a п.5): «Отменить» в тосте; фото удаляются, когда тост ушёл. v100: «Отменить» возвращает и дома страны
+    // W-164: страна уже удалена (второе подтверждение) — ничего не делаем: иначе второе удаление стирало фото первого
+    // (finishPendingDelete) и «Отменить» возвращало страну без фото и без дома
+    if (!store.country(c.id)) return;
     const idx = store.all.indexOf(c);
     let gone = [];
     deleteWithUndo({ country: c.id }, () => { closeCountry(); gone = store.deleteCountry(c.id); },
@@ -5834,6 +5843,7 @@ function askDeleteCity(c, x) {
   const txt = what.length ? cap(andList(what)) + ' тоже удал' + (what.length > 1 || np || nn > 1 ? 'ятся' : 'ится') + '.' : '';
   confirmBox(`Удалить город «${x.name}»?`, txt, 'Удалить город', () => {
     // v72 (qa-a п.5): «Отменить» в тосте; фото удаляются, когда тост ушёл. v211: удаляли со страницы города — «Отменить» возвращает на неё
+    if (!store.city(c.id, x.name)) return;   // W-164: город уже удалён — второе подтверждение ничего не делает
     const idx = c.cities.indexOf(x), links = new Set(c.places.filter(p => p.city === x.name).map(p => p.id)), onPage = ui.cityView === x.name && ui.selected === c.id;
     deleteWithUndo({ country: c.id, city: x.name }, () => {
       if (ui.focusCity === x.name) ui.focusCity = null;
@@ -5882,11 +5892,15 @@ function modal({ title, left = 'Закрыть', right, onRight, full, content, 
   const prevFocus = document.activeElement;
   const soft = () => { if (confirmClose) { confirmClose(close); return; } if (isDirty && isDirty()) actionSheet('Не сохранять изменения?', [['Не сохранять', close, 'danger discard']], { cancel: 'Продолжить' }); else close(); };
   const onKey = (e) => { if (e.key === 'Escape' && !$('.modal.top')) soft(); };
-  const close = () => { root.classList.remove('show'); setTimeout(() => root.remove(), 300); removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch { } onClose && onClose(); };
+  // W-164 (двойное нажатие): окно закрывается один раз; после закрытия правая кнопка («Добавить», «Готово») больше не срабатывает —
+  // второй тап по «Добавить» не создаёт второй дом, место или город
+  let shut = false;
+  const close = () => { if (shut) return; shut = true; root.classList.remove('show'); setTimeout(() => root.remove(), 300); removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch { } onClose && onClose(); };
   addEventListener('keydown', onKey);
   // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
   setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
-  const rbtn = right ? h('button', { class: 'x r', onclick: () => onRight(close) }, right) : h('span', { class: 'x' });
+  const run = () => { if (!shut) onRight(close); };
+  const rbtn = right ? h('button', { class: 'x r', onclick: run }, right) : h('span', { class: 'x' });
   // v179 (Роман: «„Паспорт“ одним цветом, „Закрыть“ другим — режет глаз»): left: null — в шапке только заголовок по центру,
   // сверху ручка; закрывают тап по затемнению, смахивание вниз и Esc
   const bare = left === null;
@@ -5900,7 +5914,7 @@ function modal({ title, left = 'Закрыть', right, onRight, full, content, 
   $('#modals').append(root);
   swipeToClose(panel, soft);
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('show')));
-  return { close, root, body: $('.mb', root), setRight: (t) => { rbtn.textContent = t; } };
+  return { close, run, closed: () => shut, root, body: $('.mb', root), setRight: (t) => { rbtn.textContent = t; } };
 }
 // Окно закрывается свайпом вниз: за шапку — всегда, за содержимое — только когда оно прокручено до самого верха.
 // Горизонтальные ленты (фото, чипы), поля ввода и списки, прокрученные вниз, жест не перехватывает.
@@ -5945,7 +5959,10 @@ function swipeToClose(panel, close) {
 }
 function actionSheet(title, items, { cancel = 'Отмена', onCancel } = {}) {
   title = ty(title);
+  // W-164 (двойное нажатие): такое же окно уже открыто (двойной тап по «Удалить страну» внизу карточки) — второе не открываем
+  if ([...document.querySelectorAll('#modals .modal.top')].some(r => !r.dataset.closing && r.dataset.sheet === title)) return;
   const root = h('div', { class: 'modal top' });
+  root.dataset.sheet = title;
   const prevFocus = document.activeElement;
   let picked = false;
   const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
@@ -5954,7 +5971,7 @@ function actionSheet(title, items, { cancel = 'Отмена', onCancel } = {}) {
   const born = performance.now();
   const panel = h('div', { class: 'panel', style: 'background:transparent' },
     h('div', { class: 'sheet-actions' },
-      h('div', { class: 'grp' }, title ? h('div', { class: 'title', tabindex: '-1' }, title) : null, items.map(([t, f, cls]) => h('button', { class: cls || '', onclick: () => { picked = true; close(); setTimeout(f, 120); } }, dangerIco(cls, t), t))),
+      h('div', { class: 'grp' }, title ? h('div', { class: 'title', tabindex: '-1' }, title) : null, items.map(([t, f, cls]) => h('button', { class: cls || '', onclick: () => { if (picked || root.dataset.closing) return; picked = true; close(); setTimeout(f, 120); } }, dangerIco(cls, t), t))),   // W-164: пункт срабатывает один раз (второй тап по «Удалить страну» раньше удалял ещё раз и стирал фото)
       h('div', { class: 'grp' }, h('button', { class: 'cancel', onclick: close }, cancel))));
   root.append(h('div', { class: 'scrim', onclick: () => { if (performance.now() - born > 450) close(); } }), panel);
   $('#modals').append(root);
@@ -5974,7 +5991,7 @@ function promptBox(title, value, placeholder, f, { single = false, max } = {}) {
   input.value = value;
   const save = (close) => { close(); f(input.value); };
   const m = modal({ title, left: 'Отмена', right: 'Сохранить', onRight: save, isDirty: () => input.value !== value, content: h('div', { class: 'field' }, input) });
-  if (single) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(m.close); } });
+  if (single) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); m.run(); } });   // W-164: как кнопка «Сохранить» — один раз
   setTimeout(() => input.focus(), 400);
   return m;
 }
@@ -6218,6 +6235,7 @@ function openAdd(opts = {}) {
   const searchLatin = () => { input.value = toLatin(S.q); onInput(); clearTimeout(S.tm); runWorld('suggest', S.q); input.focus(); };
 
   function pickMine(it) {
+    if (m.closed()) return;   // W-164: окно уже закрыто первым касанием — второе не открывает второе окно и не добавляет дважды
     if (tr) { const cat = store.byId.get(it.c.id); if (!cat || it.type === 'place') return; m.close(); opts.onTransit({ cat, city: it.type === 'city' ? { name: it.x.name, lat: it.x.lat, lon: it.x.lon } : null }); return; }
     // v134: шаг «Города»: свой город этой страны уже выбран — просто закрываем; город другой страны сюда не подходит
     // v200: и в окне «Новая поездка» — свой город этой страны выбирается (onCity)
@@ -6228,16 +6246,17 @@ function openAdd(opts = {}) {
     m.close(); openMine(it);
   }
   async function pickWorld(r, row) {
-    if (S.picking) return;
+    if (S.picking || m.closed()) return;   // W-164
     let item = r;
     S.picking = true; row?.setAttribute('data-busy', '');   // v325: был aria-busy — плашка «ищем» (css #add-results .row[data-busy])
     try { item = await geo.resolve(r, { signal: S.ac?.signal }); }
     catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); toast(T.down.join('. '), 4000); return; }
     finally { S.picking = false; row?.removeAttribute('data-busy'); }
-    picked(item);
+    if (!m.closed()) picked(item);   // W-164: пока искали, окно закрыли
   }
   // v206: выбранная строка (из мира или из справочника городов) — дальше одинаково
   function picked(item) {
+    if (m.closed()) return;   // W-164: второе касание по строке, чипу города или «Добавить» после закрытия окна
     if (tr) {
       const cat = store.byIso.get(item.iso2);
       if (!cat || (item.kind !== 'city' && item.kind !== 'country')) { toast(cat ? 'Выберите страну или город' : 'Не удалось понять страну. Выберите страну', 3000); return; }
@@ -6256,7 +6275,7 @@ function openAdd(opts = {}) {
     setTimeout(() => openConfirmPlace({ ...item, typed: S.q }), 200);
   }
   // «Точка на карте» (v43): окно уезжает, над картой — прицел; страна — по контуру под точкой (startAim)
-  function manual() { const name = S.q; m.close(); startAim({ name, country: ctx }); }
+  function manual() { if (m.closed()) return; const name = S.q; m.close(); startAim({ name, country: ctx }); }
   function setHomeCity(pt) { if (opts.onHome) opts.onHome(pt); else { store.setHome(pt); toast('Дом: ' + pt.name); } }
 
   // ——— отрисовка
@@ -6281,7 +6300,7 @@ function openAdd(opts = {}) {
     // v212 (Роман, 4A): строка своей страны или города — касание открывает страницу, справа маленькая пилюля «+ поездка»
     const withTrip = !wishAdd && !isHome && !opts.onCity && !tr && c.status !== 'wish';
     const pair = (row) => !withTrip ? row : h('div', { class: 'row-pair' }, row,
-      h('button', { type: 'button', class: 'trip-pill', onclick: () => { haptic(); m.close(); tripTo(c, it.type === 'city' ? it.x : null); } }, ico('plus', 13, 2.6), 'поездка'));
+      h('button', { type: 'button', class: 'trip-pill', onclick: () => { if (m.closed()) return; haptic(); m.close(); tripTo(c, it.type === 'city' ? it.x : null); } }, ico('plus', 13, 2.6), 'поездка'));
     if (it.type === 'country') return pair(option(() => pickMine(it), flagEl(c.iso2), hl(c.name, q), `Страна · ${STATUS_WORD[c.status]?.() || ''}`, withTrip ? null : chev()));
     if (it.type === 'city') return pair(option(() => pickMine(it), flagEl(c.iso2), hl(it.x.name, q), `Город · ${c.name}`, withTrip ? null : chev()));
     return option(() => pickMine(it), placeDot(), hl(it.p.name, q), ['Место', [it.p.city, c.name].filter(Boolean).join(', ')].join(' · '), chev());
@@ -6300,7 +6319,7 @@ function openAdd(opts = {}) {
     const main = [h('span', { class: 'lead' }, lead), h('div', { class: 'main' }, h('div', { class: 't' }, hl(name, S.q)),
       h('div', { class: 's' }, st.length ? h('span', { class: 'pr-st' + (wish ? ' wish' : '') }, st.join(' · ')) : sub))];
     return h('div', { class: 'row pr-row' },
-      onOpen ? h('button', { type: 'button', class: 'pr-main', onclick: () => { haptic(); m.close(); onOpen(); } }, main) : h('div', { class: 'pr-main' }, main),
+      onOpen ? h('button', { type: 'button', class: 'pr-main', onclick: () => { if (m.closed()) return; haptic(); m.close(); onOpen(); } }, main) : h('div', { class: 'pr-main' }, main),
       h('button', { type: 'button', class: 'pr-b pr-was' + (was ? ' on' : ''), onclick: (e) => { haptic(); onWas(e.currentTarget); } }, WAS()),
       h('button', { type: 'button', class: 'pr-b pr-wish' + (wish ? ' on' : ''), onclick: (e) => { haptic(); onWish(e.currentTarget); } }, 'Хочу'));
   };
@@ -6334,14 +6353,14 @@ function openAdd(opts = {}) {
   }
   // «Был»: город — сразу окно даты «год → месяц» (месяц или «Не помню месяц» сохраняет); страна без города — окно с выбором города
   function plusWas(cat, city) {
-    if (!cat) return;
+    if (!cat || m.closed()) return;   // W-164: второй тап по «Был» — окно уже закрыто
     m.close();
     if (!city) { setTimeout(() => openConfirmCountry(cat, 'visited', { quick: true }), 200); return; }
     setTimeout(() => visitPick(cat, city), 200);
   }
   // «Хочу»: сохраняется сразу, без окна; тост «Аргентина — в „Планах“ · Отменить»
   function plusWish(cat, city) {
-    if (!cat) return;
+    if (!cat || m.closed()) return;   // W-164: второй тап по «Хочу» не добавляет второй раз
     m.close();
     plusWishSave(cat, city);
   }
@@ -6639,7 +6658,7 @@ function openPointPlace({ lon, lat, cat, name: typed }) {
     onClose: () => { if (!document.body.classList.contains('aiming')) snapTo(sheet.snap); },
     content: [labeled('Название (необязательно)', name), labeled('Заметка (необязательно)', note), line] });
   m.root.classList.add('point');
-  name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(m.close); } });
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); m.run(); } });   // W-164: Enter — как «Добавить», один раз
 }
 
 // v43: «Новый город» — только из поиска. Без выбора статуса (v100: где жил — в Профиле, «Где я жил»);
@@ -6943,6 +6962,7 @@ function openManyCountries(status = 'visited') {
       grid] });
   m.root.classList.add('many');
   addBtn.onclick = () => {
+    if (m.closed()) return;   // W-164: окно уже закрыто первым нажатием
     const lit = wish ? [] : [...picked].filter(id => !store.country(id) || store.country(id).status === 'wish');
     const fresh = wish ? [...picked].filter(id => !store.country(id)) : [];   // v134: новые страны «Хочу» — для шага «Города»
     const n = store.addCountries([...picked].map(id => store.byId.get(id)).filter(Boolean), status); if (!n) return;
@@ -7573,8 +7593,8 @@ function chooseRestoreFile() {
   document.body.append(i); i.click();
 }
 // v72: окно хода долгой операции — без «Закрыть», свайпа и Esc; закрывает только сама операция
-let restoring = null;
-const busyNow = () => { if (!restoring) return false; toast('Идёт восстановление копии\u00A0— подождите', 3000); return true; };
+let restoring = null, restoreReading = false;
+const busyNow = () => { if (!restoring && !restoreReading) return false; toast('Идёт восстановление копии\u00A0— подождите', 3000); return true; };
 function openBusy(title) {
   const line = h('div', { class: 'busy-line' }, 'Проверяем файл…'), fill = h('i', { style: 'width:0%' });
   const root = h('div', { class: 'modal top busy' },
@@ -7598,8 +7618,11 @@ async function restoreFromFile(f, after = () => {}) {
     if (mb > limit) { toast(`Файл копии слишком большой: ${mb}\u00A0МБ. ${IOS ? 'На iPhone можно восстановить копию до 150\u00A0МБ' : 'Можно восстановить копию до 400\u00A0МБ'}. Ваши данные не изменились`, 8000, 'error'); return; }
     let json;
     toast('Читаем копию…', 60000);
+    // W-164 / W-112: пока читается первый файл, второе «Восстановить из копии» не начинается (busyNow)
+    restoreReading = true;
     try { json = JSON.parse(await f.text()); clearTimeout(toast.tm); $('#toast').classList.remove('show'); }
     catch (e) { console.warn(e); toast(e && e.name === 'SyntaxError' ? 'Файл повреждён или это не копия Travel Lights. Выберите файл вида travel-lights-2026-12-02.json' : 'Не удалось прочитать файл: на телефоне не хватило памяти. Закройте другие приложения и повторите', 6000, 'error'); return; }
+    finally { restoreReading = false; }
     let pv;
     try { pv = previewBackup(json, store); }
     catch (e) { console.warn(e); toast(/[а-яё]/i.test(e && e.message || '') ? e.message : 'Файл повреждён или это не копия Travel Lights. Ваши данные не изменились', 7000, 'error'); return; }

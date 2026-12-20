@@ -1,0 +1,101 @@
+{
+ "app": "moy-globus",
+ "version": 1,
+ "created": "2026-01-02T10:00:00.000Z",
+ "_note": "синтетическая копия для tests/ui_double_tap.py (W-164): страна с фото и домом; города и годы — пример",
+ "data": {
+  "countries": [
+   {
+    "id": "040",
+    "status": "visited",
+    "years": [
+     2020
+    ],
+    "cities": [
+     {
+      "name": "Вена",
+      "lat": 48.2082,
+      "lon": 16.3738,
+      "years": [
+       2020
+      ],
+      "trips": [
+       {
+        "y": 2020,
+        "m": 5
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "703",
+    "status": "visited",
+    "years": [
+     2021
+    ],
+    "cities": [
+     {
+      "name": "Братислава",
+      "lat": 48.1486,
+      "lon": 17.1077,
+      "years": [
+       2021
+      ],
+      "trips": [
+       {
+        "y": 2021,
+        "m": 6
+       }
+      ]
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "380",
+    "status": "wish",
+    "years": [],
+    "cities": [
+     {
+      "name": "Рим",
+      "lat": 41.9028,
+      "lon": 12.4964,
+      "years": []
+     }
+    ],
+    "places": []
+   }
+  ],
+  "homes": [
+   {
+    "id": "h-test-1",
+    "city": "Вена",
+    "iso2": "AT",
+    "lat": 48.2082,
+    "lon": 16.3738,
+    "from": 2015,
+    "to": 2018
+   }
+  ],
+  "introAsked": true,
+  "gender": "m"
+ },
+ "photos": [
+  {
+   "country": "040",
+   "city": "Вена",
+   "year": 2020,
+   "added": 1600000000000,
+   "data": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDKooorzD7g/9k="
+  },
+  {
+   "country": "040",
+   "city": "Вена",
+   "year": 2020,
+   "added": 1600000001000,
+   "data": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDKooorzD7g/9k="
+  }
+ ]
+}
