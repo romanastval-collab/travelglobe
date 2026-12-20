@@ -50,5 +50,10 @@ out=$(cd "$W" && sh release.sh 2>/dev/null) && [ "$out" = $((M + 2)) ] || fail "
 long=$(printf '%0600d' 0)
 (cd "$W" && sh release.sh -m "$long" 2>/dev/null) && fail "принял правку больше 500 байт"
 [ "$(wc -c < "$W/js/app.js")" -eq "$A0" ] && [ "$(wc -c < "$W/sw.js")" -eq "$S0" ] && [ "$(ver "$W")" = "$M" ] || fail "после отказа по размеру файлы не прежние"
-[ -z "$(cd "$W" && git status --porcelain)" ] || fail "остались временные файлы: $(cd "$W" && git status --porcelain)"
+[ -z "$(cd "$W" && git status --porcelain --ignored)" ] || fail "остались временные файлы: $(cd "$W" && git status --porcelain --ignored)"   # --ignored: *.release.* в .gitignore
+
+# 5. номер с ведущим нулём (и слишком длинный) — отказ, файлы целы
+(cd "$W" && sh release.sh "0$((M + 5))" 2>/dev/null) && fail "принял номер с ведущим нулём 0$((M + 5))"
+(cd "$W" && sh release.sh 1234567 2>/dev/null) && fail "принял номер длиннее 6 цифр"
+[ "$(wc -c < "$W/js/app.js")" -eq "$A0" ] && [ "$(wc -c < "$W/sw.js")" -eq "$S0" ] && [ "$(ver "$W")" = "$M" ] && [ -z "$(cd "$W" && git status --porcelain --ignored)" ] || fail "после отказа по номеру файлы не прежние"
 echo ok

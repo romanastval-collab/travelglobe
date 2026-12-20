@@ -1,7 +1,7 @@
 #!/bin/sh
 # W-167: номер версии ставит тот, кто вливает в main. В ветках номер временный.
 #   sh release.sh            — следующий свободный номер (VERSION на origin/main + 1) в js/app.js и sw.js
-#   sh release.sh N          — номер N; отказ, если N <= номера на origin/main или vN уже есть в git log origin/main
+#   sh release.sh N          — номер N (1–6 цифр, без ведущего нуля); отказ, если N <= номера на origin/main или vN уже есть в git log origin/main
 #   sh release.sh [N] -m "текст" — пояснение в комментарий новой строки VERSION
 #   sh release.sh --check    — только сверка: app.js = sw.js и больше, чем на origin/main; выход 0/1
 # Правка точечная: одна строка в каждом файле, запись через временный файл, сверка размера (<= 500 байт), иначе откат.
@@ -17,6 +17,8 @@ while [ $# -gt 0 ]; do
     --check) CHECK=1 ;;
     -m) shift; [ $# -gt 0 ] || die "после -m нужен текст"; NOTE="$1" ;;
     *[!0-9]*|'') die "непонятный аргумент: $1 (нужно число, -m текст или --check)" ;;
+    0*) die "номер $1 с ведущим нулём — нужно число без нулей впереди, например 364" ;;
+    ???????*) die "номер $1 слишком длинный — не больше 6 цифр" ;;
     *) N="$1" ;;
   esac
   shift
@@ -61,8 +63,16 @@ swap() {  # $1 файл, $2 sed-скрипт, $3 ожидаемая разниц
   [ "$(wc -c < "$f")" -eq "$new" ] || die "$f: запись не сошлась по размеру"
 }
 
-cp $APP "$APP.release.bak" && cp $SW "$SW.release.bak" || die "не сделал резервные копии"
-restore() { cat "$APP.release.bak" > $APP; cat "$SW.release.bak" > $SW; rm -f "$APP.release.bak" "$SW.release.bak"; }
+# откат: файлы из *.release.bak (какие успели сделать), копии и временные *.release.$$ удаляются
+restore() {
+  [ -f "$APP.release.bak" ] && cat "$APP.release.bak" > $APP
+  [ -f "$SW.release.bak" ] && cat "$SW.release.bak" > $SW
+  rm -f "$APP.release.bak" "$SW.release.bak" "$APP.release.$$" "$SW.release.$$"
+}
+# прерывание (Ctrl-C, kill) посередине — тот же откат
+trap 'rm -f "$APP.release.bak" "$SW.release.bak"; exit 130' INT TERM  # пока копии пишутся, файлы ещё не тронуты
+cp $APP "$APP.release.bak" && cp $SW "$SW.release.bak" || { rm -f "$APP.release.bak" "$SW.release.bak"; die "не сделал резервные копии"; }
+trap 'restore; echo "release.sh: прервано — откат, файлы прежние" >&2; exit 130' INT TERM
 [ -n "$NOTE" ] && NOTE=" $NOTE"
 NOTE=$(printf '%s' "$NOTE" | sed 's/[\\&|]/\\&/g')
 ( swap $APP "s|^const VERSION = '$A';\(.*\)\$|const VERSION = '$N';   // v$N$NOTE\\
@@ -72,6 +82,7 @@ NOTE=$(printf '%s' "$NOTE" | sed 's/[\\&|]/\\&/g')
 A2=$(sed -n "s/^const VERSION = '\([0-9]*\)';.*/\1/p" $APP)
 S2=$(sed -n "s/^const VERSION = 'world-v\([0-9]*\)';.*/\1/p" $SW)
 if [ "$A2" != "$N" ] || [ "$S2" != "$N" ]; then restore; die "после замены app $A2, sw $S2 вместо $N — откат"; fi
+trap - INT TERM
 rm -f "$APP.release.bak" "$SW.release.bak"
 echo "$N"
 echo "release.sh: $A → $N (origin/main $MAIN); обе строки заменены" >&2
