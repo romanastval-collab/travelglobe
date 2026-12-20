@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '368';   // v368 (W-194; Роман 20.12: «не должно ничего выступать за рамки плиток внутри блока»): кольцо выбора — внутри кружка
+const VERSION = '369';   // v369 (W-195; Роман 20.12: «если 8 - то 2 строчки это 16 цветовых кругов…», выбрал B): 16 цветов, 2 ряда по 8 — «Холодные → тёплые» в «Акценте», «Маршрутах», «Пинах»
+// VERSION = '368';   // v368 (W-194; Роман 20.12: «не должно ничего выступать за рамки плиток внутри блока»): кольцо выбора — внутри кружка
 // VERSION = '367';   // v367 (W-114): тап открывает свою территорию — Гвиана, Мартиника, Реюньон, Бонэйр, Шпицберген, Ватикан, Тувалу и мелкие острова
 // VERSION = '366';   // v366 (W-169): формат резервной копии v1 описан; копия новее приложения — понятный отказ, данные не трогаются
 // VERSION = '365';   // v365 перевыпуск v364 без правок кода (Роман 20.12: «можешь быстро релизнуть еще раз»): новый номер, чтобы телефон заново скачал весь набор
@@ -860,11 +861,12 @@ function swatch(kind, key, on, onTap, { label, sub, dim, tone } = {}) {
     'data-k': (sub ? sub + ':' : '') + key, disabled: dim || null,
     onclick: () => { haptic(); onTap(); } }, dot, label ? h('span', { class: 'sw-l' }, label) : null);
 }
-// ряд из 8 цветов (+ «светлые» у пинов): field — поле look
+// ряд цветов: field — поле look. W-195 (Роман 20.12: «2 строчки это 16 цветовых кругов»): 16 цветов SWATCH_ORDER, сетка 8 в ряд;
+// у пинов (light) на месте Инея — «светлые», поэтому и у них 16, а не 17
 function swLine(field, sub, { light = false, dim = false } = {}) {
-  return h('div', { class: 'sw-line' + (light ? ' n9' : '') },
-    light ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim }) : null,
-    SWATCH_ORDER.map(k => swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim, tone: field === 'accent' && isLight() ? 'ln' : 'base' })));
+  return h('div', { class: 'sw-line' },
+    SWATCH_ORDER.map(k => light && k === 'snow' ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim })
+      : swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim, tone: field === 'accent' && isLight() ? 'ln' : 'base' })));
 }
 // v121: сегмент шторки (вид дома, размер пинов): items — [ключ, подпись], выбранный — на подложке с кантом акцента
 function lkSeg(sub, key, items, cur, onPick, cls = '') {
@@ -1021,7 +1023,7 @@ function styleContent() {
         h('img', { class: 'ic-img', src, alt: '', width: 64, height: 64, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
     })),
     h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите Travel Lights с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У Travel Lights на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
-  // v235: 12 цветов и 3 контраста (палитра Codex). W-192 (Роман 20.12: «Сначала должны идти плитки а потом цвета в акценте блоке»):
+  // v235: 12 цветов и 3 контраста (палитра Codex; W-195 — 16 цветов, 2 ряда по 8). W-192 (Роман 20.12: «Сначала должны идти плитки а потом цвета в акценте блоке»):
   // плитки «Мягкий / Обычный / Высокий» — над цветами, как у «Маршрутов» и «Пинов» (плитки → цвета)
   const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`),
     lkSeg('Контраст', 'contrast', CONTRASTS, look.contrast, (k) => setLook({ contrast: k })), swLine('accent', 'Акцент'));
