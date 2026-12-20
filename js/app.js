@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '370';   // v370 (W-197; Роман 20.12: «чтобы название городов у нас не прыгали»): подписи городов стоят на месте — сторона запоминается, гаснут только при настоящем перекрытии
+const VERSION = '371';   // v371 W-198: одна высота шторки
+// VERSION = '370';   // v370 (W-197; Роман 20.12: «чтобы название городов у нас не прыгали»): подписи городов стоят на месте — сторона запоминается, гаснут только при настоящем перекрытии
 // VERSION = '369';   // v369 (W-195; Роман 20.12: «если 8 - то 2 строчки это 16 цветовых кругов…», выбрал B): 16 цветов, 2 ряда по 8 — «Холодные → тёплые» в «Акценте», «Маршрутах», «Пинах»
 // VERSION = '368';   // v368 (W-194; Роман 20.12: «не должно ничего выступать за рамки плиток внутри блока»): кольцо выбора — внутри кружка
 // VERSION = '367';   // v367 (W-114): тап открывает свою территорию — Гвиана, Мартиника, Реюньон, Бонэйр, Шпицберген, Ватикан, Тувалу и мелкие острова
@@ -3484,10 +3485,33 @@ function fitFull() {
   // v337 (Роман 19.12: «в чистом приложении во всех шторках просто огромное количество места»): пустой экран вкладки (.empty — «Где вы
   // уже были?», «Куда хотите поехать?», «Здесь появится ваш путь») — середина шторки по высоте содержимого (+ меню вкладок и 24 px),
   // не выше обычной половины экрана; глобус получает освободившееся место
-  const emp = !ui.selected && body && body.querySelector('#summary-main > .empty, .empty:only-child');
+  // W-198 (Роман 20.12: «разная высота у пустого приложения у всех шторок - нельзя так»): середина одна на всех вкладках. Раньше каждая
+  // вкладка садилась по своему пустому экрану («Где вы уже были?» выше «Куда хотите поехать?») — на 390×844 верх 487 / 498 / 521.
+  // Теперь только в чистом приложении (store.all пуст — пусты все три вкладки) и по самому высокому из трёх пустых экранов.
+  // W-198, второй заход (Роман: «можно кажется еще будет немного понизить высоту шторки»): без «Есть копия?» у «Стран» и с текстом
+  // «Пути» в 3 строки самый высокий пустой экран ниже — на 390×844 верх 487 → 521 (до меню над кнопкой те же 24 px)
+  const emp = !ui.selected && !store.all.length && body && body.querySelector('#summary-main > .empty');
   if (emp && emp.offsetHeight) {
-    const sh = $('#sheet'), need = Math.ceil(emp.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + body.scrollTop + (sheet.barZone || 82) + 24);
-    if (need > 120) mid = Math.min(mid, need);
+    // pad — поля настоящего пустого экрана (первый в вкладке; на низких экранах без полей — css W-198), у примерки свои — заменяются
+    const pads = (x) => { const c = getComputedStyle(x); return (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0); };
+    const sh = $('#sheet'), base = emp.getBoundingClientRect(), pad = pads(emp);
+    let tall = base.height;
+    // пустые экраны других вкладок — той же ширины рядом с настоящим (до отрисовки кадра убираются, на экране их нет)
+    const tab0 = ui.tab;
+    for (const t of ['countries', 'years', 'plans']) {
+      if (t === tab0) continue;
+      ui.tab = t; const e = summaryView().querySelector('.empty'); ui.tab = tab0;
+      if (!e) continue;
+      e.style.visibility = 'hidden'; emp.after(e);
+      tall = Math.max(tall, e.getBoundingClientRect().height - pads(e) + pad);
+      e.remove();
+    }
+    const need = Math.ceil(base.top + tall - sh.getBoundingClientRect().top + body.scrollTop + (sheet.barZone || 82) + 24);
+    // W-198, третий заход (приёмка: на 375×667 кнопка «Пути» на 11 px под меню, на 320×568 — на всех трёх вкладках): на низких
+    // экранах 47 % мало для пустого экрана — середина поднимается ровно до него (+ меню + 24 px), но не выше 58 % экрана, чтобы шар
+    // остался крупным. Вместе с плотным пустым экраном (css, @media max-height 700px): 320×568 — верх 294 → 253 (выше 47 %,
+    // R шара 75; с данными 73), 375×667 — 354 → 362 (пустой экран влез ниже 47 %); на 390+ — без изменений
+    if (need > 120) mid = need <= mid ? need : Math.min(need, Math.round(appH() * 0.58));
   }
   sheet.snaps.mid = mid;
   // v223 (Роман: «вкладки в одном положении начинаются?»): поднятая шторка — до одного верха на всех вкладках; раньше «Планы» и «Путь»
@@ -4116,7 +4140,8 @@ function summaryView() {
   if (!store.countries.length && ui.tab === 'years') {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Здесь появится ваш путь'),
-      h('p', null, 'Добавьте страны, где вы были, и\u00A0год первой поездки\u00A0— и\u00A0путь можно будет проиграть: страны загорятся по\u00A0порядку, а\u00A0от\u00A0дома к\u00A0ним протянутся маршруты.'),
+      // W-198 (Роман 20.12: «текст под заголовком сделай чтобы не превышал 3 строчки»): было 4–5 строк — сокращено до ≤ 3 на 320–440
+      h('p', null, 'Добавьте страны и\u00A0год первой поездки\u00A0— и\u00A0путь можно проиграть: страны загорятся по\u00A0порядку.'),
       h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город')));
     return main;
   }
@@ -4126,9 +4151,9 @@ function summaryView() {
       h('p', null, 'Добавьте город и\u00A0когда вы там были\u00A0— страна сама загорится на\u00A0глобусе. Фото и\u00A0любимые места\u00A0— потом.'),
       h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город'),
       // v212 (Роман): страна без города появиться не может — «Отметить страны» (флагами, без городов) убрано
-      store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null,
-      // v58: новый телефон — восстановление прямо здесь, а не только в Профиле
-      h('div', { class: 'home restore-empty' }, 'Есть копия? ', h('button', { class: 'link', onclick: chooseRestoreFile }, 'Восстановить из копии'))));
+      store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null));
+    // W-198 (Роман 20.12: «тут в стрранах нужно удалить коммментарий снизу плитки»): строки «Есть копия? Восстановить из копии» (v58)
+    // здесь больше нет — восстановление в Профиль → Данные → «Восстановить из копии» (там же ?paste=1 для симулятора)
     return main;
   }
   const tab = ui.tab || 'countries';
@@ -7615,13 +7640,6 @@ function pasteRestore() {
   setTimeout(() => ta.focus(), 450);
   return m;
 }
-function chooseRestoreFile() {
-  if (busyNow()) return;
-  if (ARTQ.get('paste') === '1') { pasteRestore(); return; }
-  const i = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
-  i.onchange = () => { const f = i.files[0]; i.remove(); restoreFromFile(f); };
-  document.body.append(i); i.click();
-}
 // v72: окно хода долгой операции — без «Закрыть», свайпа и Esc; закрывает только сама операция
 let restoring = null, restoreReading = false;
 const busyNow = () => { if (!restoring && !restoreReading) return false; toast('Идёт восстановление копии\u00A0— подождите', 3000); return true; };
@@ -8629,7 +8647,8 @@ function dataContent() {
       h('h2', { class: 'tab-title' }, 'Данные')),
     h('div', { class: 'list prof-rows' },
       saveRow,
-      profTile('restore', 'Восстановить из копии', null, () => busyNow() || restoreInput.click(), { cls: 'restore-backup', chev: false })),
+      // W-198: ?paste=1 (симулятор) — копия из буфера; раньше это было только у строки пустых «Стран», её больше нет
+      profTile('restore', 'Восстановить из копии', null, () => busyNow() || (ARTQ.get('paste') === '1' ? pasteRestore() : restoreInput.click()), { cls: 'restore-backup', chev: false })),
     restoreInput,
     out,
     h('div', { class: 'note prof-note' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive\u00A0— из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),
