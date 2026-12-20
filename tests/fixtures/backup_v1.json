@@ -1,0 +1,248 @@
+{
+ "app": "moy-globus",
+ "version": 1,
+ "created": "2026-01-02T10:00:00.000Z",
+ "data": {
+  "home": {
+   "name": "Лиссабон",
+   "lat": 38.7223,
+   "lon": -9.1393
+  },
+  "introAsked": true,
+  "notesV": 1,
+  "ownerName": "Тест",
+  "gender": "f",
+  "born": {
+   "city": "Прага",
+   "iso2": "CZ",
+   "lat": 50.0755,
+   "lon": 14.4378
+  },
+  "homes": [
+   {
+    "id": "H-1",
+    "city": "Прага",
+    "iso2": "CZ",
+    "lat": 50.0755,
+    "lon": 14.4378,
+    "from": 2010,
+    "to": 2015
+   },
+   {
+    "id": "H-2",
+    "city": "Лиссабон",
+    "iso2": "PT",
+    "lat": 38.7223,
+    "lon": -9.1393,
+    "from": 2015,
+    "to": null,
+    "fromM": 9
+   }
+  ],
+  "countries": [
+   {
+    "id": "620",
+    "iso2": "PT",
+    "name": "Португалия",
+    "continent": "europe",
+    "region": "Южная Европа",
+    "un": true,
+    "status": "visited",
+    "years": [
+     2016,
+     2019
+    ],
+    "cities": [
+     {
+      "name": "Лиссабон",
+      "lat": 38.7223,
+      "lon": -9.1393,
+      "years": [
+       2016
+      ],
+      "added": 1700000000000
+     },
+     {
+      "name": "Порту",
+      "lat": 41.1579,
+      "lon": -8.6291,
+      "notes": [
+       {
+        "id": "N-1",
+        "text": "Синтетическая заметка: мост и набережная",
+        "at": 1700000100000
+       },
+       {
+        "id": "N-2",
+        "text": "Вторая заметка без даты"
+       }
+      ],
+      "years": [
+       2019
+      ],
+      "trips": [
+       {
+        "y": 2019,
+        "m": 5
+       }
+      ],
+      "added": 1700000001000
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "203",
+    "iso2": "CZ",
+    "name": "Чехия",
+    "continent": "europe",
+    "region": "Восточная Европа",
+    "un": true,
+    "status": "visited",
+    "years": [
+     2012
+    ],
+    "cities": [
+     {
+      "name": "Прага",
+      "lat": 50.0755,
+      "lon": 14.4378,
+      "years": [
+       2012
+      ],
+      "added": 1700000002000
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "380",
+    "iso2": "IT",
+    "name": "Италия",
+    "continent": "europe",
+    "region": "Южная Европа",
+    "un": true,
+    "status": "visited",
+    "years": [
+     2021,
+     2022
+    ],
+    "again": true,
+    "cities": [
+     {
+      "name": "Рим",
+      "lat": 41.9028,
+      "lon": 12.4964,
+      "years": [
+       2021,
+       2022
+      ],
+      "trips": [
+       {
+        "y": 2021,
+        "m": null
+       },
+       {
+        "y": 2022,
+        "m": 10
+       }
+      ],
+      "added": 1700000003000
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "784",
+    "iso2": "AE",
+    "name": "ОАЭ",
+    "continent": "asia",
+    "region": "Западная Азия",
+    "un": true,
+    "status": "visited",
+    "years": [
+     2022
+    ],
+    "transit": true,
+    "cities": [
+     {
+      "name": "Дубай",
+      "lat": 25.2048,
+      "lon": 55.2708,
+      "years": [
+       2022
+      ],
+      "trips": [
+       {
+        "y": 2022,
+        "m": 10
+       }
+      ],
+      "added": 1700000004000
+     }
+    ],
+    "places": []
+   },
+   {
+    "id": "392",
+    "iso2": "JP",
+    "name": "Япония",
+    "continent": "asia",
+    "region": "Восточная Азия",
+    "un": true,
+    "status": "wish",
+    "years": [],
+    "cities": [
+     {
+      "name": "Киото",
+      "lat": 35.0116,
+      "lon": 135.7681,
+      "years": [],
+      "added": 1700000005000
+     }
+    ],
+    "places": [
+     {
+      "id": "P-1",
+      "kind": "sight",
+      "name": "Синтетический храм",
+      "city": "Киото",
+      "note": "Пример места в стране «Хочу»",
+      "url": "https://example.org/",
+      "lat": 35.0,
+      "lon": 135.77
+     },
+     {
+      "id": "P-2",
+      "kind": "cafe",
+      "name": "Место без города"
+     }
+    ]
+   },
+   {
+    "id": "032",
+    "iso2": "AR",
+    "name": "Аргентина",
+    "continent": "southAmerica",
+    "region": "Южная Америка",
+    "un": true,
+    "status": "wish",
+    "years": [],
+    "cities": [],
+    "places": []
+   }
+  ]
+ },
+ "photos": [
+  {
+   "country": "620",
+   "city": "Порту",
+   "lat": 41.16,
+   "lon": -8.63,
+   "year": 2019,
+   "added": 1700000200000,
+   "data": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDKooorzD7g/9k="
+  }
+ ],
+ "avatar": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDKooorzD7g/9k="
+}
