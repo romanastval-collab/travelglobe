@@ -24,6 +24,8 @@ data/sample*.json
 # v134: популярные города — шаг «Города» в «Планах»
 !data/popular-cities.json
 __pycache__/
+# W-167: резервные и временные копии release.sh (js/app.js.release.bak, sw.js.release.<pid>)
+*.release.*
 # v236: справочники нового глобуса (контуры стран, реки, список блоков, номера территорий) — не личные данные
 !data/geo/*.json
 !img/fv/blocks.json
