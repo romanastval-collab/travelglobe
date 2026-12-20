@@ -1021,13 +1021,15 @@ export class Detail {
     LSB.spent = 0; LSB.more = false;   // v244: бюджет новых картинок подписей — на кадр
     const pc = !mode && G.scheme.pass;   // вариант В: подписи стран — с общего вида; вблизи — после городов (города важнее)
     this._placed = new Set(taken);
-    if (g.k < DETAIL_K - 0.5) { this._cityPrev = null; if (pc) this.drawTinyLabels(ctx, g, boxes, avoid); if (pc) this.drawCountries(ctx, g, G, boxes, avoid, taken); if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true; return; }
+    if (g.k < DETAIL_K - 0.5) { this._cityPrev = null; this._onPrev = null; this._onSet = null; if (pc) this.drawTinyLabels(ctx, g, boxes, avoid); if (pc) this.drawCountries(ctx, g, G, boxes, avoid, taken); if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true; return; }
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g);
     const a0 = Math.max(0, Math.min(1, (g.k - (DETAIL_K - 0.5)) / 1.5));
     const sun = mode === 'night' ? sunNow() : null;
     const dayOk = (v) => !sun || v[0] * sun[0] + v[1] * sun[1] + v[2] * sun[2] > -0.03;   // «День и ночь»: только дневная сторона (и сумерки)
     const P = pc ? 4 : 0;   // поля вокруг подписи «Паспорта» — воздух между словами
-    const hit = (b, own) => { const q = P ? [b[0] - P, b[1] - P / 2, b[2] + P, b[3] + P / 2] : b; return boxes.some(o => (own == null || o.own !== own) && !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])) || avoid.some(o => !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])); };
+    // W-197: pad −2 — только настоящее перекрытие (для подписи, что уже стоит): касание рамок и заход в 2 pt ореола не в счёт,
+    // иначе соседние подписи, поставленные с полями P, при повороте шара сходились на 1–2 px и одна из них гасла
+    const hit = (b, own, pad = P) => { const q = pad ? [b[0] - pad, b[1] - pad / 2, b[2] + pad, b[3] + pad / 2] : b; return boxes.some(o => (own == null || o.own !== own) && !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])) || avoid.some(o => !(q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3])); };
     const scheme = !mode, S = G.scheme;
     const ink = G.label, halo = pc ? 'rgba(4,6,12,0.72)' : G.labelHalo;
     const FA = (k) => pc ? this.fadeA(k) : 1;
@@ -1080,7 +1082,13 @@ export class Detail {
     const placedCaps = [];
     if (g._card && g.hideLabel) { const q = g.project(g._card.x.lon, g._card.x.lat); if (q.visible) placedCaps.push([q.x, q.y]); }   // pE: у города карточки не ставим Ватикан
     lap('pre');
-    const order = pc ? (this._pOrd || (this._pOrd = this.places.slice().sort((a, b) => (b.cap - a.cap) || ((a.pop < 2e4) - (b.pop < 2e4))))) : this.places;
+    const order0 = pc ? (this._pOrd || (this._pOrd = this.places.slice().sort((a, b) => (b.cap - a.cap) || ((a.pop < 2e4) - (b.pop < 2e4))))) : this.places;
+    // W-197 (Роман 20.12: «чтобы названия городов не прыгали и всегда были статичны и на своём месте»): кто стоял в прошлом кадре —
+    // ставится первым (в прежнем порядке), раньше новых: новая подпись не вытесняет стоящую ни при вращении, ни при смене k.
+    // Стоящая подпись держит сторону и отступ от точки (p._under) и гаснет только при настоящем перекрытии (без полей P);
+    // в жесте (busyP) она не уступает места и не переезжает, а погасшая в жесте не появляется до покоя — без мигания
+    const busyP = g.interacting || g.moving, onPrev = this._onPrev || [], onSet = this._onSet || new Set(), onNow = [];
+    const order = onPrev.length ? onPrev.concat(order0) : order0, done = new Set();
     // v281 (Роман: «города, в которых не был, смешиваются с Лионом»): на k ≥ 7 свои города — главные. Атлас (и столицы) в 40 px
     // от своего города — точки или флага-столицы (globe._drawnPins этого кадра) — не ставится (гаснет 6,5 → 7, место не бронируется);
     // атласные города на своей заливке — тише на 30 % (столицы — как были). Свои подписи ставятся раньше (drawPins) — приоритет у них
@@ -1088,8 +1096,11 @@ export class Detail {
     const own7 = pc ? (g.lk7 ? g.lk7() : Math.max(0, Math.min(1, (g.k - 6.5) / 0.5))) : 0;
     const ownPts = own7 > 0 ? (g._drawnPins || []).filter(d => d.pin && !d.pin.fan && !d.pin.edge && (d.pin.kind === 'drop' ? !!d.pin.label : !!d.pin.city)).map(d => [d.pin.sx ?? d.x, d.pin.sy ?? d.y]) : [];
     for (const p of order) {
-      if (n >= MAX) break;
-      const show = p.cap ? z >= 4 : p.mz <= z - 0.6;
+      if (done.has(p)) continue; done.add(p);
+      const was = onSet.has(p) && p._offR !== g._restId;   // W-197: стояла в прошлом кадре
+      if (n >= MAX && !(busyP && was)) { if (was) continue; break; }   // W-197: в жесте стоящие не гаснут из-за предела числа подписей
+      if (!was && p._offR === g._restId) continue;   // W-197: погасшая в этом жесте или покое — до следующего покоя не появляется (без мигания)
+      const show = p.cap ? z >= (was ? 3.75 : 4) : p.mz <= z - (was ? 0.35 : 0.6);   // W-197: порог по k с гистерезисом
       if (!show || taken.has(p.name) || p.name === g.hideLabel) continue;
       if (!dayOk(p.v)) continue;
       const v = g.view(p.v[0], p.v[1], p.v[2]); if (v[2] < 0.2) continue;
@@ -1104,17 +1115,33 @@ export class Detail {
       const tw = textW(ctx, p.name), dr = pc ? (p.cap ? 3 : 2) : big ? 3 : 2.3, hgt = big ? 9 : 8;
       const dot = [x - dr - 1, y - dr - 1, x + dr + 1, y + dr + 1];
       // на месте города уже стоит ваш пин (капля страны в столице) — точку не рисуем, подпись ставим рядом с пином
-      const ctag = 'city:' + p.name, under = hit(dot, ctag); if (under && !big) continue;   // v286: своя бронь (ctag) не мешает
+      // W-197: у стоящей подписи «под пином» не пересчитывается — иначе подпись отскакивала на 13 px от точки, когда рамка точки
+      // задевала соседнюю подпись или пин
+      const ctag = 'city:' + p.name, under = was && p._under != null ? p._under : hit(dot, ctag); if (under && !big) continue;   // v286: своя бронь (ctag) не мешает
       const gx = under ? 15 + P : dr + 3;   // pD: поля P — иначе подпись у своей капли всегда «задевала» её
       const opts = [[x + gx, y - hgt, x + gx + 2 + tw, y + hgt, x + gx + 1, 'left'], [x - gx - 2 - tw, y - hgt, x - gx, y + hgt, x - gx - 1, 'right'], [x - tw / 2 - 1, y + dr + 1, x + tw / 2 + 1, y + dr + 2 * hgt + 1, x, 'center', y + dr + hgt + 1]];
       // v250: сторона подписи липнет к прежней (p._side), меняется только если прежнее место занято или вышло за край
-      const okO = (o) => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h) && !hit(o, ctag);
-      const busyP = g.interacting || g.moving;
-      const hold = busyP || p._mvRest === g._restId;   // v251/v255: в жесте и после одной смены за период покоя сторона не меняется — подпись лучше погаснет, чем перескочит
-      const o = (p._side != null && opts[p._side] && okO(opts[p._side])) ? opts[p._side] : (hold && p._side != null ? null : opts.find(okO)); if (!o) continue;
+      const inB = (o) => o[0] >= 4 && o[2] <= g.w - 4 && o[1] >= 0 && o[3] <= (pc ? g.h - 96 : g.h);
+      const okO = (o) => inB(o) && !hit(o, ctag);
+      // W-197: стоящая подпись — на своей стороне, пока нет настоящего перекрытия (pad −2); в жесте — и у края экрана (точка на экране)
+      const okW = (o) => (busyP || inB(o)) && !hit(o, ctag, -2);
+      // v251/v255: в жесте и после одной смены за период покоя сторона не меняется — подпись лучше погаснет, чем перескочит.
+      // W-197: сторона запоминается на город (p._side) и не меняется, пока подпись видна или погасла недавно: новое место ищется
+      // только для подписи, которой не было весь прошлый покой и жест (p._lastR < покой − 1), и только в покое — это новое
+      // появление с проявлением, а не перескок
+      const hold = busyP || p._mvRest === g._restId || (p._lastR ?? -9) >= g._restId - 1;
+      const ps = p._side != null && opts[p._side] ? opts[p._side] : null;
+      let o = ps && (was ? okW(ps) : okO(ps)) ? ps : (hold && p._side != null ? null : opts.find(okO)), gA = 1;
+      // W-197 (приёмка): стоящая, что в жесте уехала за край экрана или в нижние 96 pt (okW в жесте край не проверяет), после
+      // остановки гаснет за 200 мс на своём месте (p._outT), а не исчезает сразу; новый жест до конца гашения — снова стоит
+      if (o) p._outT = null;
+      else if (was && ps && !busyP && !hit(ps, ctag, -2)) {
+        const now = performance.now(), t = (now - (p._outT ?? (p._outT = now))) / 200;
+        if (t < 1) { o = ps; gA = (1 - t) * (1 - t); this._fading = true; }
+      }
+      if (!o) { if (was) { p._offR = g._restId; p._outT = null; } continue; }   // W-197: погасла — в этом жесте / покое не возвращается
       const side = opts.indexOf(o);
-      if (p._side != null && side !== p._side) { p._mvRest = g._restId; p._flipT = performance.now(); p._old = opts[p._side]; if (this._seen) this._seen.set('p' + p.name + ':' + side, p._flipT + 220); }   // v255: смена стороны — старая гаснет 200 мс, новая проявляется после
-      p._side = side; o.tag = 'city:' + p.name; if (g._labLog) g._labLog.push([p.name, (o[0] + o[2]) / 2, (o[1] + o[3]) / 2]);   // v255: журнал для автотестатеста
+      onNow.push(p); o.tag = 'city:' + p.name; if (g._labLog) g._labLog.push([p.name, (o[0] + o[2]) / 2, (o[1] + o[3]) / 2, x, y, side, 'a']);   // v255: журнал для автотеста; W-197: и точка города, сторона
       boxes.push(dot, o); n++; if (p.cap) placedCaps.push([x, y]); this._placed.add(p.name);
       // pE: чья территория под городом (контуры 1:50m, один раз на город) — на своей стране подписи белые, на чужой #8A93A8
       if (pc) p.cid = g.terrAt(p.lon, p.lat);
@@ -1131,12 +1158,16 @@ export class Detail {
       // pL (ревью pK, п.3): город атласа на своей заливке — только с k 8 (проявление 7 → 8 по k), до того Фиолет без «призраков»
       // v289 (Роман 18.12: серые атласные «Тобольск», «Челябинск» на заливке): до k 7 — нет, с k 7 — проявление 200 мс (own7), не по k 7 → 8
       const oF = pc && underOwn && !S.frost ? own7 : 1;
-      if (oF <= 0) { boxes.length -= 2; n--; this._placed.delete(p.name); continue; }
+      if (oF <= 0) { boxes.length -= 2; n--; this._placed.delete(p.name); onNow.pop(); if (g._labLog) g._labLog.pop(); continue; }   // W-197: невидимая — и не в журнале
       const dP = pc ? dimOf(g, p.cid) : 1;   // Б3-3: города соседей гаснут, города открытой страны остаются
-      const quiet = pc && underOwn && !p.cap ? (1 - 0.3 * own7) * (1 - nearOwn) : 1 - nearOwn;   // v281: атлас на своей заливке тише на 30 % с k 7; у своего города гаснет
+      if (dP <= 0.004) { if (g._labLog) g._labLog.pop(); onNow.pop(); continue; }   // погашенная подпись места не занимает в журнале автотеста
+      // W-197 (приёмка): сторона, отступ и номер покоя запоминаются только у видимой подписи (после проверок oF и dP) — иначе
+      // у снятой в этом кадре сторона менялась незаметно и при появлении подпись вставала на другую сторону
+      if (p._side != null && side !== p._side) { p._mvRest = g._restId; p._flipT = performance.now(); p._old = opts[p._side]; if (this._seen) this._seen.set('p' + p.name + ':' + side, p._flipT + 220); }   // v255: смена стороны — старая гаснет 200 мс, новая проявляется после
+      p._side = side; p._under = under; p._lastR = g._restId;
+      const quiet = (pc && underOwn && !p.cap ? (1 - 0.3 * own7) * (1 - nearOwn) : 1 - nearOwn) * gA;   // v281: атлас на своей заливке тише на 30 % с k 7; у своего города гаснет   // W-197: gA — гашение у края
       const aP = Math.max(0, FA('p' + p.name + ':' + p._side)); ctx.globalAlpha = a0 * aP * oF * dP * quiet;   // v251/v255: смена стороны — с проявлением после затухания старой
-      const skipTxt = aP <= 0 || dP <= 0.004; if (aP <= 0) this._fading = true;
-      if (dP <= 0.004) { if (g._labLog) g._labLog.pop(); continue; }   // погашенная подпись места не занимает в журнале автотеста
+      const skipTxt = aP <= 0; if (aP <= 0) this._fading = true;
       if (pc) { p._rb = [[dot[0] - x, dot[1] - y, dot[2] - x, dot[3] - y], [o[0] - x, o[1] - y, o[2] - x, o[3] - y]]; cityNow.push(p); }   // v286: бронь на следующий кадр
       if (!under) {
         if (pc) {   // pE: город атласа — маленькая тёмная/серая точка без колец (белые 12 pt — только ваши города)
@@ -1195,6 +1226,7 @@ export class Detail {
     lap('rivers');
     if (pc && !early) { this.drawTinyLabels(ctx, g, boxes, avoid); lap('tiny'); this.drawCountries(ctx, g, G, boxes, avoid, taken); lap('countries'); }
     this._cityPrev = pc ? cityNow : null;
+    this._onPrev = onNow; this._onSet = new Set(onNow);   // W-197: кто стоит — на следующий кадр
     if (pc) this.fadeEnd(g); else if (LSB.more) this._again = true;
   }
 }

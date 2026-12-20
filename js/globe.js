@@ -1683,7 +1683,7 @@ export class Globe {
     if (this.drawOver) T0('over', () => this.drawOver(ctx));   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
     // вариант Б: подписи морей, столиц и городов — после пинов, обходят их и подписи ваших мест
     if (this.detail && this.showLabels && !this.pinIntro && !this.noPins && !(window.__bskip && window.__bskip.has('lbl'))) T0('labels', () => this.detail.drawLabels(ctx, this, G, T, this._boxes || [], this.avoid || [], this._labNames || new Set()));
-    const fanA = this._fanAnim; this._fanAnim = false;
+    const fanA = this._fanAnim || this._labFadeAnim; this._fanAnim = false; this._labFadeAnim = false;   // W-197: и гашение своей подписи у края (200 мс)
     // pN: поля проявляют блок (280 мс) или допекают маску — кадр нужен и дальше (раньше g.dirty из fields.draw стирался здесь,
     // и проявление «замерзало» до следующего касания — касание без движения меняло картинку)
     this.dirty = fanA || !!this._fAgain || !!this.ignite || !!this._ctr || !!(this._grpFrom && this._grpFrom.size) || !!(this._grpBorn && this._grpBorn.size) || !!this._plansAnim || !!this.pinsWave || !!this.pinIntro || !!(this.detail && this.detail._again && this.showLabels);   // pD: + проявление подписей; пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
@@ -2037,6 +2037,7 @@ export class Globe {
     // v284 (QA: Киото и Осака сливались в один маркер): на k ≥ 7 (где действует v281) стопка своих городов считается: NOCNT не действует —
     // подпись «Киото +1», у пина бейдж «+N» (stackBadge); до k 7 — стопка без числа, как была (pG/pH). CNT7 — только «Паспорт» без снимка
     const CNT7 = PSL && LK > 0, noCnt = NOCNT && !CNT7, rOwn = ownR(size * pinK() * 0.72);
+    if (!PRE && !this._dry) this._labOn = null;   // W-197: подписей нет — «кто стоял» забыт
     if (PRE) {
       ctx.font = font(700, 13);
       // v281: рамка точки — r + 2 (под кольцо ×1,35: 3,96 · 1,35 + 3,7 ≈ 9), рамка флага ±13 — как была
@@ -2060,15 +2061,43 @@ export class Globe {
       // v260 (Роман: «города продолжают перемещаться при зуме»): сторона подписи своего города липнет к прежней (this._labSide);
       // в жесте и полёте новая сторона не ищется — подпись лучше пропадёт на время, чем перескочит
       const LS = this._labSide || (this._labSide = new Map()), busyL = this.interacting || this.moving;
+      // W-197 (Роман 20.12: «названия городов не прыгали… всегда статичны и на своём месте»): подпись, что стояла в прошлом кадре
+      // (this._labOn), ставится раньше новых и держит свою сторону: в покое гаснет только при настоящем перекрытии или у края экрана
+      // (у края — гаснет за 200 мс, на другую сторону не переезжает), в жесте не уступает пинам и не переезжает; погасшая в жесте или покое не возвращается
+      // до следующего покоя (this._labOff = номер покоя) — без мигания «есть — нет — есть»
+      if (!this._dry) { if (busyL) this._lBusy = true; else if (this._lBusy) { this._lBusy = false; this._lRest = (this._lRest || 0) + 1; } }
+      const LO = this._labOn || new Set(), OFF = this._labOff || (this._labOff = new Map()), LAST = this._labLast || (this._labLast = new Map()), rid = this._lRest || 0, on2 = new Set(), labsW = [];
+      for (const c of cands) { const lead = c.it.n > 1 ? (c.it.members.find(m => m.key) || c.it.members[0]) : c.it.pin; c.key = `${lead.country}|${lead.city || lead.label || ''}`; c.was = LO.has(c.key) && OFF.get(c.key) !== rid; }
+      cands.sort((a, b) => b.was - a.was);   // устойчивая сортировка: внутри — прежний порядок (prio, y)
       for (const c of cands) {
         if (this.hideLabel && (c.text === this.hideLabel || c.base === this.hideLabel)) { pre.set(c.it, null); continue; }   // v284: и «Киото +1» при открытом Киото
         if (dropPts.some(q => q.c !== c.it.pin.country && Math.abs(q.x - c.it.x) + Math.abs(q.y - c.it.y) < 16)) continue;
-        const tw = textW(ctx, c.text), opts = labOpts(c.it, tw, c.g), okL = (o) => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o);
-        const lead = c.it.n > 1 ? (c.it.members.find(m => m.key) || c.it.members[0]) : c.it.pin, key = `${lead.country}|${lead.city || lead.label || ''}`, prev = LS.get(key);
-        let o = prev != null && opts[prev] && okL(opts[prev]) ? opts[prev] : null;
-        if (!o && !(busyL && prev != null)) o = opts.find(okL);
-        if (o) { LS.set(key, opts.indexOf(o)); pb.push(o); pre.set(c.it, { o, text: c.text, base: c.base || c.text, k: c.it.n - 1, fold: [] }); }
+        const key = c.key, prev = LS.get(key), was = c.was;
+        if (!was && OFF.get(key) === rid) continue;   // W-197: погасла в этом жесте или покое — до следующего покоя не появляется
+        const inB = (o) => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT;
+        const ov = (o) => labsW.some(q => !(o[2] - 2 <= q[0] || o[0] + 2 >= q[2] || o[3] - 1 <= q[1] || o[1] + 1 >= q[3]));   // настоящее перекрытие: касание и 2 pt ореола не в счёт
+        const tw = textW(ctx, c.text), opts = labOpts(c.it, tw, c.g), okL = (o) => inB(o) && !ph(o) && !blocked(o);
+        const okW = (o) => busyL ? !ov(o) && !blocked(o) : okL(o);   // W-197: стоящая в жесте — уступает только другой подписи и кнопкам
+        const ps = prev != null && opts[prev] ? opts[prev] : null;
+        let o = ps && (was ? okW(ps) : okL(ps)) ? ps : null, fa = 1;
+        // новое место — у нового города или у подписи, которой не было весь прошлый покой и жест (LAST < покой − 1), и только в покое.
+        // W-197 (приёмка): если запомненная сторона ушла за край экрана (или в нижние 96 pt), другая сторона не ищется — подпись
+        // гаснет у края и возвращается на свою сторону, когда та снова влезет (было: «Берлин» справа на k 19 → слева на k 8,7)
+        if (!o && !was && (prev == null || (!busyL && (LAST.get(key) ?? -9) < rid - 1 && !(ps && !inB(ps))))) o = opts.find(okL);
+        // W-197 (приёмка): стоящая, что в жесте уехала за край, после остановки гаснет за 200 мс на своём месте, а не исчезает сразу
+        const LG = this._labGone || (this._labGone = new Map());
+        if (o) { if (!this._dry) LG.delete(key); }
+        else if (was && ps && !busyL && !inB(ps) && !ph(ps) && !blocked(ps) && !ov(ps)) {
+          const now = performance.now(), t = (now - (LG.get(key) ?? now)) / 200;
+          if (!this._dry && !LG.has(key)) LG.set(key, now);
+          if (t < 1) { o = ps; fa = (1 - t) * (1 - t); this._labFadeAnim = true; }
+        }
+        if (!o) { if (was && !this._dry) { OFF.set(key, rid); LG.delete(key); } continue; }
+        if (!this._dry) { on2.add(key); LAST.set(key, rid); }
+        labsW.push(o);
+        LS.set(key, opts.indexOf(o)); pb.push(o); pre.set(c.it, { o, side: opts.indexOf(o), text: c.text, base: c.base || c.text, k: c.it.n - 1, fold: [], fa });
       }
+      if (!this._dry) this._labOn = on2;
       // r4/type: своя точка без места для имени — в «+N» ближайшей подписанной (до 40 px), а не немой кружок
       for (const c of cands) {
         if (pre.has(c.it) || c.it.drop) continue;
@@ -2342,12 +2371,14 @@ export class Globe {
       // 4) подписи городов по ступеням
       if (PRE) {   // pF: подписи по заранее найденным местам (точки и кластеры «Город +N»)
         this._labNames = new Set();
+        const OL = this._labLog && !this._dry ? (this._ownLog = []) : null;   // W-197: журнал своих подписей кадра (автотест)
         for (const [it, v] of pre) {
           if (!v || hit(v.o)) continue;
           boxes.push(v.o);
+          if (OL) OL.push([v.text, (v.o[0] + v.o[2]) / 2, (v.o[1] + v.o[3]) / 2, it.x, it.y, v.side, 'o']);   // W-197: журнал своих подписей для автотеста
           let lt = FRL;
           if (FRL) { const ll = this.invert((v.o[0] + v.o[2]) / 2, v.o[1] + 8), u = ll ? this.landAt(ll[0], ll[1]) : null, su = this.styles.get(u); lt = su === 'visited' || su === 'lived'; }
-          { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * LK; label(v.text, v.o[4], v.o[1] + 8, '#FFFFFF', font(700, 13), 2, lt); ctx.globalAlpha = a0; }   // v262: проявление 7 → 8   // v281: белая #FFFFFF, ореол ночи 2 px (атлас на своей заливке — белый 0,95 · 0,7, см. geo10)
+          { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * LK * (v.fa ?? 1); label(v.text, v.o[4], v.o[1] + 8, '#FFFFFF', font(700, 13), 2, lt); ctx.globalAlpha = a0; }   // v262: проявление 7 → 8   // v281: белая #FFFFFF, ореол ночи 2 px (атлас на своей заливке — белый 0,95 · 0,7, см. geo10)
           this._labNames.add(it.n > 1 ? (it.members[0].label || '') : (v.base || v.text));   // v284: имя без « +N»
           if (it.n > 1) for (const m of it.members) if (m.label) this._labNames.add(m.label);
           for (const f of v.fold || []) if (f) this._labNames.add(f);   // v284: ушедшие в стопку соседа — тоже заняты
