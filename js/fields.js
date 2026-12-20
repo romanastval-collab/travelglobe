@@ -31,7 +31,7 @@ const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // поверх тех же данных (fv4 — с v347, было fv3; hl6, pk, ice6). Программа SK собирается только при первом выборе «Синего» или «Чёрного» (Fields.skinProg)
 const fsSrc = (SK) => `#extension GL_OES_standard_derivatives : enable
 precision highp float;
-${SK ? 'uniform float uOcean;uniform vec3 uGlow;uniform float uDark;\n' : ''}uniform float uLit;
+${SK ? 'uniform float uOcean;uniform vec3 uGlow;\n' : ''}uniform float uLit;
 uniform vec2 uC;uniform vec2 uO;uniform float uR;uniform vec4 uRot;uniform float uH;uniform float uS;
 uniform sampler2D uBase;uniform sampler2D uAt;uniform sampler2D uTab;uniform sampler2D uAt2;uniform sampler2D uTab2;uniform sampler2D uOB;
 uniform float uSel;uniform vec4 uIgn;uniform float uIgA;
@@ -215,9 +215,8 @@ ${SK ? `    // SK: склон и гребень по высотам pk (±2 те
 `}  // лёд: по данным (A высот, порог .30….70 — край мягкий, но не размазанный); пока высоты не загружены или маски нет — по id Гренландии/Антарктиды (uIce)
   float iceId=(abs(f.id*255.-uIce.x)<.5||abs(f.id*255.-uIce.y)<.5)?1.:0.;
   float ice=max(smoothstep(.30,.70,icm)*uHw,iceId*(1.-uHw));
-${SK ? `  // v345 (Роман 20.12: «шары все должны быть построены по одному принципу»): «Тёмный» (uDark 1) — та же программа SK: свет, снег,
-  // океан ступенями, суша тремя тонами; свои цвета — бывшие цвета World. Подстройки «Синего» (azure) у него выключены
-  float graphite=uOcean, azure=(1.-uOcean)*(1.-uDark);   // SK: 0 — «Синий», 1 — «Чёрный» (графит)
+${SK ? `  // v348 (Роман 20.12: «Тёмный глобус удали»): два вида — «Синий» (uOcean 0) и «Чёрный» (uOcean 1); «Тёмный» (v345) убран
+  float graphite=uOcean, azure=1.-uOcean;   // SK: 0 — «Синий», 1 — «Чёрный» (графит)
   float side=ql.y*.72-ql.x*.69; float sun=sat(.49+.51*side);
   float bright=sat(.09+.84*zl+.39*side);   // SK: свет строго с одной стороны (сверху слева), контраст дня и тени выше
   float limb=1.-zl;
@@ -251,8 +250,6 @@ ${SK ? `  // v341 (Роман 19.12: «сделай 5 вариантов … в�
   wa=mix(wa,mix(vec3(9.,47.,84.),vec3(14.,17.,24.),uOcean)/255.,smoothstep(.21,.56,t));
   wa=mix(wa,mix(sh1,vec3(21.,26.,36.),uOcean)/255.,smoothstep(.5,.82,t));
   wa=mix(wa,mix(sh2,vec3(32.,40.,54.),uOcean)/255.,smoothstep(.79,.99,t)*(1.-.25*smoothstep(12.,24.,uK)));
-  if(uDark>.5){ vec3 wd=vec3(2.,6.,19.); wd=mix(wd,vec3(3.,10.,28.),smoothstep(.01,.27,t)); wd=mix(wd,vec3(4.,15.,35.),smoothstep(.21,.56,t));   // v345: Тёмный — синие глубины World пятью ступенями, без светлой каймы
-    wd=mix(wd,vec3(6.,20.,40.),smoothstep(.5,.82,t)); wd=mix(wd,vec3(10.,45.,67.),smoothstep(.79,.99,t)*(1.-.25*smoothstep(12.,24.,uK))); wa=wd/255.; }
   float deep=1.-smoothstep(.15,.83,t), shelf=smoothstep(.45,.98,t);` : `  // v337 (Роман 19.12, палитры): океан World на полтона синее в глубинах (было .005,.018,.052 / .009,.031,.082 / .014,.048,.112) —
   // у берегов Африки и в открытом океане не «почти чёрный», а тёмно-синий
   vec3 wa=vec3(.007,.025,.074);
@@ -274,19 +271,14 @@ ${SK ? `  vec3 water=wa*(.55+.53*bright);
   water+=sheen*sheen*sun*vec3(.063,.07,.085)*1.4;`}
 ${SK ? `  float slope=(f.gl*255.-128.)*1.5;   // SK: мелкая отмывка без добавки на шаре — её гасит overview ниже` : `  float slope=(f.gl*255.-128.)*1.5*(1.+(1.-uDw)*.3);   // v304 (разбор п. 10): «мятая фольга» k 3–6 (Анатолия, Иран, Сахара) — добавка мелкой отмывки .6 → .3`}
   // pO (V51): суша нейтрально-тёплая серая, отмывка глубже (полям — мелкая, высотам — крупная «выпуклость»)
-${SK ? `  // SK: суша тремя тонами по высоте — низина, возвышенность, скалы (Синий #374F56 → #535F61 → #837D71, Чёрный #50525A → #646469 → #8B857F);
+${SK ? `  // SK: суша тремя тонами по высоте — низина, возвышенность, скалы;
   // отмывка «мягким коленом» (rock): светлые склоны не выгорают, тени глубже
   float overview=1.-smoothstep(1.1,3.8,uK); float sl=slope*(1.-.24*overview)*.00374+.034*crest;
   float rock=1.48*sl/(1.+4.4*abs(sl)-1.75*sl);
-  vec3 ground=mix(mix(vec3(55.,79.,86.),vec3(72.,66.,64.),uOcean),mix(vec3(83.,95.,97.),vec3(88.,81.,78.),uOcean),smoothstep(0.,.54,high))/255.;   // v337: Чёрный — суша светлее и теплее (#605E5E → #74716E → #968E84)
-  ground=mix(ground,mix(vec3(131.,125.,113.),vec3(118.,108.,102.),uOcean)/255.,smoothstep(.42,1.,high));
-  if(uDark>.5) ground=mix(mix(vec3(60.,65.,77.),vec3(74.,79.,92.),smoothstep(0.,.54,high)),vec3(110.,110.,118.),smoothstep(.42,1.,high))/255.;   // v345: Тёмный — холодный графит World тремя тонами
+  vec3 ground=mix(vec3(72.,66.,64.),vec3(88.,81.,78.),smoothstep(0.,.54,high))/255.;   // v348 (Роман 20.12: «давай делать Тауп»): суша одна на оба шара — тауп #484240 → #58514E → #766C66 (было: Синий #374F56 → #535F61 → #837D71 с приглушением до серого на общем виде)
+  ground=mix(ground,vec3(118.,108.,102.)/255.,smoothstep(.42,1.,high));
   float foothill=smoothstep(.14,.86,high);
-  ground+=azure*mix(vec3(.021,.004,-.042),vec3(.015,.006,-.012),foothill);
   ground+=graphite*(mix(vec3(-.028,-.014,.002),vec3(.018,.012,-.003),foothill)+(smoothstep(.16,.88,sun)-.5)*vec3(.023,.014,.003));   // Чёрный: тёплые освещённые склоны
-  // v335 (Роман 19.12: «Синий: суша на общем виде менее зелёная, ближе к нейтральной; рельеф и снег вблизи как есть»): до k 5 тон
-  // суши «Синего» на 65 % уходит к холодно-нейтральному серому той же яркости, к k 12 — снова тона Codex
-  { float lu=dot(ground,vec3(.299,.587,.114)); ground=mix(ground,lu*vec3(.95,.985,1.07),azure*.65*(1.-smoothstep(5.,12.,uK))); }
   rock*=1.-(.065+.06*overview)*smoothstep(.035,.22,abs(rock));
   ground=(ground+rock*vec3(.904,.882,.83))*(1.+bro*.66);` : `  vec3 ground=vec3(.235,.255,.300)+vec3(.97,.98,1.)*rlf(slope*.0031,.15,.25);   // вариант В: холодно-графитовая суша ≈#3C4150 (было .272,.276,.290)
   ground*=1.+bro*.60;   // v261 (рельеф 2б, Роман: «Б»): крупная отмывка вдвое весомее — при .30 её почти не было видно за мелкой отмывкой полей`}
@@ -296,11 +288,11 @@ ${SK ? `  float hh=mix(max(hm,0.),hp,pw);
   float stp=abs(slope)/192.;
   float snow=smoothstep(snl-490.,snl+870.,hh-stp*stp*880.+(f.gl-.5)*650.)*max(uHw,pw);
   float snowM=max(ice*.94,snow*.855);
-  vec3 snowC=mix(mix(vec3(195.,218.,235.),vec3(213.,217.,225.),uOcean),vec3(204.,218.,240.),uDark)/255.*(1.+clamp(slope*.0044+bro*.217,-.46,.18));
+  vec3 snowC=mix(vec3(195.,218.,235.),vec3(213.,217.,225.),uOcean)/255.*(1.+clamp(slope*.0044+bro*.217,-.46,.18));
   // SK: вблизи (k 7 → 28) снег и лёд получают фактуру — склоны, гребни, перепад высот на ледниках
   float closeSnow=smoothstep(7.,28.,uK), relief=slope/(54.+abs(slope));
   float detail=clamp(.69*relief+.39*ridges+.17*snowSlope+.14*crest+ice*(1.-pw)*smoothstep(14.,38.,uK)*(.115*iceSlope+.13*relief+.065*ridges/(.28+abs(ridges))),-.54,.23);
-  vec3 frost=mix(mix(vec3(189.,209.,229.),vec3(202.,208.,219.),uOcean),vec3(199.,213.,235.),uDark)/255.*(1.+min(detail,0.)+.48*max(detail,0.))+min(detail,0.)*vec3(.083,.027,-.046);
+  vec3 frost=mix(vec3(189.,209.,229.),vec3(202.,208.,219.),uOcean)/255.*(1.+min(detail,0.)+.48*max(detail,0.))+min(detail,0.)*vec3(.083,.027,-.046);
   snowC=mix(snowC,frost,closeSnow*.86);
   ground=mix(ground,snowC,snowM);
   float shade=smoothstep(0.,.32,-rock)*(1.-snowM);   // тени склонов чуть холоднее
@@ -337,7 +329,7 @@ ${SK ? `  vec3 col=lm>=1.?ground:mix(water,ground,lm);` : `  vec3 col=mix(water,
   float lC=mix(sat(f.ln*(1.-in4)*2.4*mix(kb,1.,om)),coast,mag)*uCo;
   float lBd=mix(sat(f.ln*in4*2.4*mix(kb,1.,om)),bord*.8*in4,mag)*uBk*uBx*(1.-uOS*om*sat(1.-edgeOwn*2.));   // v286: внутри своих — шов вектором, светлой растровой линии нет   // uBx: с k 5,5 → 8 границы рисует вектор (geo10), растр уходит
 ${SK ? `  lC*=1.-.28*smoothstep(8.,32.,uK)*(1.-om); float lB=max(lC,lBd);   // SK: берег вблизи тише
-  vec3 lc=mix(mix(mix(vec3(155.,187.,203.),vec3(206.,210.,220.),uOcean),vec3(158.,168.,199.),uDark)/255.,vec3(.93,.91,1.),om); lB*=1.+.45*graphite*(1.-om);   // берег: Синий #9BBBCB, Чёрный — серебро #D6DBE4 и на 45 % заметнее (v337)` : `  float lB=max(lC,lBd);
+  vec3 lc=mix(mix(vec3(155.,187.,203.),vec3(206.,210.,220.),uOcean)/255.,vec3(.93,.91,1.),om); lB*=1.+.45*graphite*(1.-om);   // берег: Синий #9BBBCB, Чёрный — серебро #D6DBE4 и на 45 % заметнее (v337)` : `  float lB=max(lC,lBd);
   vec3 lc=mix(vec3(.62,.66,.78),vec3(.93,.91,1.),om);`}   // pO (V51): берег своей страны — почти белая тонкая линия
   col=mix(col,lc,sat(lB*mix(.55,.82,om)*(.7+.3*sun)*mix(kb,1.,om)));
   // v269 (Роман, просмотр п. 10: «смотри на границу между своими странами»): граница двух своих стран — заметно светлее (.85, было .45);
@@ -456,7 +448,7 @@ export const DISPUTED_AS = { NCY: '901' };
 const DISPUTED_FI = Object.fromEntries(Object.entries(DISPUTED_AS).filter(([, v]) => v).map(([k, v]) => [v, k]));
 // номера текстурных блоков — одни для обеих программ поверхности
 const units = (gl, u) => { gl.uniform1i(u.uBase, 0); gl.uniform1i(u.uAt, 1); gl.uniform1i(u.uTab, 2); gl.uniform1i(u.uAt2, 5); gl.uniform1i(u.uTab2, 6); gl.uniform1i(u.uOB, 7); gl.uniform1i(u.uHL, 3); gl.uniform1i(u.uPK, 4); };
-const U = ['uOcean', 'uGlow', 'uDark', 'uLit', 'uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
+const U = ['uOcean', 'uGlow', 'uLit', 'uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
     this.ok = false; this.ready = false; this.readyP = new Promise(r => { this._readyRes = r; }) /* v265: заставка ждёт первый уровень */; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
@@ -487,7 +479,7 @@ export class Fields {
       this.u = Object.fromEntries(U.map(n => [n, gl.getUniformLocation(pr, n)]));
       units(gl, this.u);
       // v334: наш «World» — эта программа; «Синий» и «Чёрный» — программа fsSrc(true), собирается при первом выборе (skin)
-      this._prog = prog; this.prW = pr; this.uW = this.u; this.prSK = null; this.uSK = null; this.skinNow = 'w';
+      this._prog = prog; this.prW = pr; this.uW = this.u; this.prSK = null; this.uSK = null; this.skinNow = 'g';
       this.uA = Object.fromEntries(['uSrc', 'uLut', 'uOrg', 'uSz', 'uG', 'uGo', 'uGm'].map(n => [n, gl.getUniformLocation(this.prA, n)]));
       this.uB = Object.fromEntries(['uSrc', 'uOut', 'uDir', 'uFirst', 'uScale'].map(n => [n, gl.getUniformLocation(this.prB, n)]));
       this.uH = gl.getUniformLocation(this.prH, 'uSrc'); this.uHi = gl.getUniformLocation(this.prH, 'uIs'); this.uHio = gl.getUniformLocation(this.prH, 'uIo');
@@ -939,8 +931,8 @@ export class Fields {
   }
   // v334: вид поверхности — 'w' (наш «World»), 'b' («Синий»), 'g' («Чёрный»). Программа SK собирается один раз (≈ как при запуске),
   // при ошибке сборки остаётся «World». После потери контекста init сбрасывает prSK — пересоберётся при следующем кадре
-  skin(k) {   // v345: одна программа на все виды — меняются только uOcean / uDark / uGlow
-    if (k !== 'b' && k !== 'g') k = 'w';
+  skin(k) {   // v345: одна программа на все виды — меняются только uOcean / uGlow. v348: «Тёмного» нет — всё, кроме 'b', это «Чёрный»
+    if (k !== 'b') k = 'g';
     this.skinNow = k;
   }
   draw(ctx, g) {
@@ -1026,7 +1018,7 @@ export class Fields {
     gl.uniform2f(u.uC, g.cx, g.cy); gl.uniform1f(u.uR, g.R); gl.uniform4f(u.uRot, g.c0, g.s0, g.cp, g.sp);
     { const sw = ownSeam(g.k); gl.uniform4f(u.uSm, sw.wd, sw.ad, sw.wc, sw.ac); gl.uniform1f(u.uOS, g.hi && g.detail && g.detail.drawOwnSeams && !window._fnoOS ? 1 : 0); }   // v286: «шов» своих
     { const A = ownGL(); gl.uniform3fv(u.uAc, A.c); gl.uniform3fv(u.uAcD, A.d); gl.uniform3fv(u.uAcL, A.l); gl.uniform3fv(u.uAcE, A.e); gl.uniform3fv(u.uAcS, A.s); gl.uniform1f(u.uFl, fillAmount()); }   // v29x: заливка своих — цвет акцента и яркость
-    gl.uniform1f(u.uOcean, this.skinNow === 'g' ? 1 : 0); gl.uniform1f(u.uDark, this.skinNow === 'w' ? 1 : 0); gl.uniform3fv(u.uGlow, SKIN_GLOW[this.skinNow] || SKIN_GLOW.w);
+    gl.uniform1f(u.uOcean, this.skinNow === 'g' ? 1 : 0); gl.uniform3fv(u.uGlow, SKIN_GLOW[this.skinNow] || SKIN_GLOW.g);
     gl.uniform1f(u.uLit, this.lit == null ? 1 : this.lit);   // v335: свет заставки Orbit (app.js orbitIntro)
     gl.uniform1f(u.uCv, g.curv == null ? 1 : g.curv); gl.uniform1f(u.uDim, g.dim || 0);
     gl.uniform1f(u.uMap, MR ? 1 : 0);
