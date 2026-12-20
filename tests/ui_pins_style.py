@@ -31,6 +31,10 @@
 #     «снимок с отметками минус без них», видимый радиус — медиана по 8 направлениям), стопок нет, никто не спрятан. Исключение —
 #     известное ограничение, ждёт решения Романа: сосед страны, открытой приближением (ближе 30 pt), может уйти под неё стопкой;
 #     на k 8 над Италией флаг Италии виден отдельно, не в группе (повторная приёмка: была группа «2» с Ватиканом на любом приближении).
+# 10) W-188 (Роман 20.12: «посмотри на пины ты уверен что он идеальные — мне кажется качество пинов не очень прям»):
+#     а) @3x растр флага ложится на целые пиксели устройства 1:1, резкость флага при сдвиге камеры на 0,1° и на полпикселя — разброс ≤ 5 %;
+#     б) «Булавка», «Капля», «Круг с точкой» (248 стран): у мини-отметок нет флагов (растров флага в кадре нет), мини-булавка — головка акцентом;
+#     в) заставка, 30 кадров «приземления»: холстов флагов создано не больше 2× числа флагов (не новый растр на каждый кадр).
 # Снимки (если задана SHOTS=<папка>): flag.png, shape-circle.png, shape-drop.png, shape-pin.png, style.png, groups.png, pinch-*.png, many-k*.png.
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_pins_style.py  — или весь набор: sh tests/run.sh
 import asyncio, io, json, math, os, re, sys
@@ -76,6 +80,42 @@ PERF = """async () => { const g = _dbg.globe, r0 = g.render, T = [];
     g.interacting = false; T.length = 0; for (let i = 0; i < 14; i++) { g.dirty = true; await fr(); } br.push(...T);
   }
   g.render = r0; return { idle, brk: med(br), brkMax: Math.max(...br), ng, n: g.pins.length }; }"""
+
+# W-188: перехват drawImage — растр флага (холст flagPin, у него есть .P): куда он лёг в пикселях устройства и в каком масштабе
+SPY = """(() => { if (window.__spyOn) return; window.__spyOn = 1; window.__spy = false; window.__fd = [];
+  const di = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function (img, ...a) {
+    if (window.__spy && img instanceof HTMLCanvasElement && img.P != null && a.length === 4 && this.canvas.id === 'globe') { const T = this.getTransform(); window.__fd.push([T.a * a[0] + T.e, T.d * a[1] + T.f, img.width, T.a * a[2]]); }
+    return di.call(this, img, ...a); }; })()"""
+SPYRUN = """async () => { const g = _dbg.globe; window.__fd = []; window.__spy = true;
+  const n = window.__rc; for (let i = 0; i < 200 && window.__rc < n + 1; i++) { g.dirty = true; await new Promise(r => requestAnimationFrame(r)); }
+  window.__spy = false; return window.__fd; }"""
+# резкость (сумма квадратов перепадов яркости соседних пикселей) флага, нарисованного shapeMark на отдельном холсте @3x на ровном
+# фоне с дробной частью реальной позиции — фон и подписи глобуса в замер не попадают
+SHARP = """async ([items, mr]) => { const M = await import('/js/globe.js'), out = [];
+  for (const [iso, fr] of items) { const E = [];
+    for (const [fx, fy] of fr) { const N = 120, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+      x.fillStyle = '#8B5CF0'; x.fillRect(0, 0, N, N); x.setTransform(3, 0, 0, 3, 0, 0); M.shapeMark(x, 20 + fx, 20 + fy, mr, { shape: 'flag', iso });
+      const d = x.getImageData(0, 0, N, N).data, L = i => d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; let e = 0;
+      for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const p = (j * N + i) * 4; e += (L(p) - L(p + 4)) ** 2 + (L(p) - L(p + 4 * N)) ** 2; }
+      E.push(e); }
+    out.push([iso, E]); }
+  return out; }"""
+# заставка по шагам: все пины «приземляются» одновременно 30 кадров (pinIntro с посадкой каждого пина в t 0, длительность 30);
+# считаем холсты, созданные из flagPin (по стеку вызова), и время render()
+INTRO = """async () => { const g = _dbg.globe, fr = () => new Promise(r => requestAnimationFrame(r));
+  if (!window.__ceOn) { window.__ceOn = 1; window.__fmade = 0; const ce = Document.prototype.createElement;
+    Document.prototype.createElement = function (t, ...a) { if (String(t).toLowerCase() === 'canvas' && /flagPin/.test(new Error().stack || '')) window.__fmade++; return ce.call(this, t, ...a); }; }
+  const pins = g.pins.filter(p => p.lon != null);
+  window.__fd = []; window.__spy = true; let n = window.__rc; for (let i = 0; i < 200 && window.__rc < n + 1; i++) { g.dirty = true; await fr(); } window.__spy = false;
+  const flags = window.__fd.length;
+  window.__fmade = 0; const r0 = g.render, T = [];
+  g.render = function (...a) { const t = performance.now(); const r = r0.apply(this, a); T.push(performance.now() - t); return r; };
+  g.pinIntro = { t: 0, lands: pins.map(p => ({ lon: p.lon, lat: p.lat, t: 0, country: p.country })), dur: 30, R: g.R };
+  for (let i = 1; i <= 30; i++) { g.pinIntro.t = i - 0.5; n = window.__rc; for (let j = 0; j < 200 && window.__rc < n + 1; j++) { g.dirty = true; await fr(); } }
+  g.pinIntro = null; g.render = r0; g.dirty = true; await fr(); await fr();
+  const s = [...T].sort((a, b) => a - b);
+  return { made: window.__fmade, flags, frames: T.length, med: s[s.length >> 1] || 0, max: s[s.length - 1] || 0 }; }"""
 
 def proj(cam, lon, lat):
     # независимая ортографическая проекция: камера смотрит на (lon0, lat0), экран = (cx + R·x, cy − R·y)
@@ -138,9 +178,9 @@ def ring_white(img, x, y, r0, r1, step=0.25, one=False):
         if not ok: miss.append((round(dx, 1), round(dy, 1)))
     return miss
 
-async def page(b, shape, data=None, grp=None, vw=None):
+async def page(b, shape, data=None, grp=None, vw=None, dsf=2):
     vw = vw or (W, H)
-    ctx = await b.new_context(viewport={'width': vw[0], 'height': vw[1]}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    ctx = await b.new_context(viewport={'width': vw[0], 'height': vw[1]}, device_scale_factor=dsf, has_touch=True, is_mobile=True)
     await ctx.route(lambda u: not u.startswith(f'http://localhost:{PORT}'), lambda r: r.abort())
     await ctx.add_init_script(init(shape, data, grp))
     pg = await ctx.new_page(); errs = []
@@ -469,6 +509,55 @@ async def run(p):
     chk('248 стран, k 2/4/6: стопок нет, каждая страна на экране — флагом или в группе', not hid, hid[:12])
     e1 += errs
     await ctx.close()
+
+    # ——— 10) W-188 (Роман 20.12: «посмотри на пины ты уверен что он идеальные — мне кажется качество пинов не очень прям»)
+    # 10а) «Круг со страной», @3x как iPhone: растр флага ставится на целые пиксели устройства и 1:1 (иначе флаг мутнеет до 22 %
+    #      и «дышит» при вращении); резкость флага в позициях до и после сдвига камеры на 0,1° (и на полпикселя) — разброс ≤ 5 %
+    ctx, pg, errs = await page(b, 'flag', grp=False, dsf=3)
+    await pg.evaluate(SPY)
+    fa = await pg.evaluate(FRAME, [15, 47, 4, False]); await pg.evaluate(SETTLE); fa = await pg.evaluate(FRAME, [None, None, None, False])
+    dr = await pg.evaluate(SPYRUN)
+    offg = [d for d in dr if abs(d[0] - round(d[0])) > 0.01 or abs(d[1] - round(d[1])) > 0.01 or abs(d[2] - d[3]) > 0.01]
+    chk(f'10а: флаги @3x на целых пикселях устройства и 1:1 ({len(dr)} флагов в кадре)', len(dr) >= 5 and not offg, offg[:6])
+    fb = await pg.evaluate(FRAME, [15.1, 47, 4, False]); await pg.evaluate(SETTLE); fb = await pg.evaluate(FRAME, [None, None, None, False])
+    pa = {c: (x, y) for c, x, y in fa['drops']}; pb = {c: (x, y) for c, x, y in fb['drops']}
+    fr = lambda v: v - math.floor(v)
+    items = [[ISO[c], [[fr(pa[c][0]), fr(pa[c][1])], [fr(pb[c][0]), fr(pb[c][1])], [0, 0], [0.5 / 3, 0.5 / 3]]] for c in pa if c in pb and c in ISO][:8]
+    sh = await pg.evaluate(SHARP, [items, 10 * S])
+    var = {iso: round(100 * (max(E) - min(E)) / max(E), 1) for iso, E in sh}
+    chk(f'10а: резкость флага при сдвиге камеры на 0,1° и на полпикселя меняется ≤ 5 % (разброс, %: {var})', len(var) >= 5 and max(var.values()) <= 5, var)
+    # 10в) заставка: «приземление» (масштаб позы 0,6 → 1,04 за 30 кадров) не создаёт новый растр флага на каждый кадр —
+    #      созданных холстов флагов не больше 2× числа флагов (до W-188: новый холст с shadowBlur на каждый флаг в каждом кадре)
+    it = await pg.evaluate(INTRO)
+    chk(f'10в: заставка, 30 кадров «приземления»: создано холстов флагов {it["made"]} ≤ 2 × {it["flags"]} флагов (кадр: медиана {it["med"]:.1f} мс, худший {it["max"]:.1f} мс)', it['flags'] >= 5 and it['made'] <= 2 * it['flags'], it)
+    e1 += errs
+    await ctx.close()
+    # 10б) «Булавка» (и «Капля», «Круг с точкой»): мини-отметка страны, почти закрытой соседом, — своей формы; флаг есть только у
+    #      «Круга со страной». 248 стран, Европа: ни одного растра флага в кадре, мини-отметки есть, в центре мини-булавки — головка акцентом
+    for shape in ('pin', 'drop', 'circle'):
+        ctx, pg, errs = await page(b, shape, MANY, grp=False)
+        await pg.evaluate(SPY)
+        nfl, nmini, npx, bad = 0, 0, 0, []
+        for cam in ([14, 48, 6], [12, 50, 2], [8, 50, 4], [18, 47.5, 4]):
+            await pg.evaluate(FRAME, cam + [False]); await pg.evaluate(SETTLE)
+            dr = await pg.evaluate(SPYRUN); nfl += len(dr)
+            mini = await pg.evaluate("(_dbg.globe._drawnPins || []).filter(d => d.rr === 7.5).map(d => [d.x, d.y])")
+            tips = await pg.evaluate("(_dbg.globe._drawnPins || []).filter(d => d.pin && d.rr !== 7.5).map(d => [d.x, d.y])")
+            nmini += len(mini)
+            if shape == 'pin' and mini:
+                im = img_of(await pg.screenshot())
+                for x, y in mini:
+                    # мини-отметка по определению почти закрыта соседом; по пикселям смотрим только те, на которые не легли головка
+                    # или игла соседней булавки (остриё ближе 12 pt или головка — 16·S выше острия — ближе 9 pt)
+                    if any(math.hypot(tx - x, ty - y) < 12 or math.hypot(tx - x, ty - 16 * S - y) < 9 for tx, ty in tips): continue
+                    if 10 < x < W - 10 and 10 < y < H - 10:
+                        npx += 1
+                        cs = [px(im, x, y)] + [px(im, x + dx * 1.5, y + dy * 1.5) for dx, dy in DIRS[::2]]
+                        # головка акцентом: все 5 точек в 1,5 pt от центра (у мини-флага там белое, синее и красное флага)
+                        if not all(near(c, ACCENT, 40) for c in cs): bad.append([round(x), round(y), [tuple(round(q) for q in c) for c in cs]])
+        chk(f'10б: «{shape}»: у мини-отметок ({nmini}) нет флагов — растров флага в кадрах {nfl}' + (f', открытые мини-булавки ({npx}) — головка акцентом' if shape == 'pin' else ''), nfl == 0 and (nmini >= 1 or shape == 'circle') and (npx >= 1 or shape != 'pin') and not bad, [nfl, nmini, npx, bad[:3]])   # у «Круга с точкой» закрытый сосед чаще уходит в стопку — мини может не быть
+        e1 += errs
+        await ctx.close()
     chk('ошибок страницы и консоли нет', not e1, e1)
     await b.close()
 
