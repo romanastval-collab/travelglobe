@@ -1903,11 +1903,25 @@ html[data-theme=light] .pg-nav::before { background: color-mix(in srgb, var(--ni
 .py-rename::after { content: ''; position: absolute; inset: 0 0 -7px; }
 .sheet-cc .sc-back { position: relative; }
 .sheet-cc .sc-back::after { content: ''; position: absolute; inset: -4px 0; z-index: 4; }   /* выше .pc-head (z-index 3) */
-.set-head .nm, .set-head .sub { position: relative; }   /* .sub тоже — чтобы, как раньше, рисовалась поверх фона нажатого имени */
-.set-head .nm::after { content: ''; position: absolute; inset: 0; z-index: 1; }
-/* Наружу зона не выходит: у имени overflow: hidden обрезает ::after по рамке кнопки, а без overflow на @1x и @3x меняется сглаживание
-   карандаша (и текста «Указать имя») на 1–4 уровня — вид уже не попиксельно тот же. Поэтому зона = вся видимая рамка: 43,6 у имени
-   (было 39,8 — низ закрывала .sub), 40 у «Указать имя» (было 40). */
+/* (v329 здесь же поднимал зону имени в Настройках над подписью .sub — с v345 (было v331 в ветке) имя само 44 и .sub его не закрывает, правило снято) */
+
+/* v345 (было v331 в ветке; Роман: «44 делаем и если нужно переделываем чтобы было все правильно там отступ больше»): что v329 не дотянул без изменения
+   вида — теперь по-настоящему ≥ 44, вид меняется чуть-чуть:
+   имя в «Профиле» (до v342 — «Настройки») — кнопка 44 (было 43,6), подпись .sub больше не наезжает на её низ (margin −8 → −4: ниже на 4 px);
+   «Указать имя» — капсула 44 (было 40), центр на месте (сверху 14 → 12), подпись ниже на 2 px;
+   ручка шторки #grab — 44 в высоту (было 24): ручка 36×5 там же (9,5 от верха), содержимое шторки ниже на 16 px
+   (отступ сверху у #sheet-body 8 → 4: первая карточка «Пути»/«Планов» — сразу под ручкой, «‹ Страны» с зоной −4 — тоже);
+   название города на экранах уже 360 (320×568) — строка заголовка 38, как на широких (было 34): зона 42 → 44,75, ниже на 4 px.
+   Сверх видимых 44 — по 2 px невидимой зоны (::after), чтобы 44 было с запасом: у имени overflow: hidden больше не нужен (многоточие —
+   у .nm-t), над и под ним не кнопки (до аватара 4 px, ниже подпись); у ручки — 2 px над краем шторки. */
+.set-head .nm:not(.ask) { min-height: 44px; margin-bottom: -4px; }
+.set-head .nm.ask { min-height: 44px; margin-top: 12px; }
+.set-head .nm { position: relative; overflow: visible; }
+.set-head .nm::after { content: ''; position: absolute; inset: -2px 0; }
+#grab { position: relative; height: 44px; align-items: flex-start; padding-top: 9.5px; }
+#grab::after { content: ''; position: absolute; inset: -2px 0 0; }
+#sheet-body { padding-top: 4px; }
+@media (max-width: 359px) { .city-head.py-head h1 { line-height: 38px; } }
 .dch:active { transform: scale(.95); }
 .dch.add { width: 34px; padding: 0; justify-content: center; color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
 .py-head .dch.ask { height: 38px; margin: 0; padding: 0 14px 0 12px; border-radius: 19px; background: var(--accent-soft); color: var(--accent-ink); font-size: 15px; box-shadow: none; }
