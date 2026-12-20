@@ -108,5 +108,19 @@ ok(!st5.country(vn[1]).places.length && st5.country(vn[1]).cities[0].notes[0].te
   localStorage.setItem = set; console.warn = warn;
   ok(st7.saved === raw && mem.get('moy-globus-data-v1') === raw, 'перенос не записался: saved = raw из хранилища');
   ok(r === undefined && st7.country(at[1]).status === 'visited' && st7.homes.length === 1 && st7.country(at[1]).years.join() === '2010', 'откат после неудачной записи — данные как после перезапуска (перенесённые, годы прежние)'); }
+// W-169: формат копии v1 — эталон tests/fixtures/backup_v1.json читается без потерь (data = эталон после разбора);
+// version 2 и не число — отказ до разбора содержимого; без version (старые копии) — принимается
+{ const { BACKUP_VERSION } = await import('../js/store.js');
+  const fx = JSON.parse(fs.readFileSync(new URL('./fixtures/backup_v1.json', import.meta.url)));
+  const st8 = new Store(catalog); mem.clear();
+  ok(BACKUP_VERSION === 1 && fx.version === BACKUP_VERSION, 'эталон: version = BACKUP_VERSION = 1');
+  ok(previewBackup(fx, st8).countries === 3, 'эталон: окно копии — 3 страны');
+  st8.replace(JSON.parse(JSON.stringify(fx.data)));
+  ok(JSON.stringify(st8.data) === JSON.stringify(fx.data), 'эталон: data после восстановления = эталону (без потерь и добавок)');
+  const refuse = (v) => { const j = { ...fx, version: v }; try { previewBackup(j, st8); return ''; } catch (e) { return e.message; } };
+  ok(/более новой версии/.test(refuse(2)) && /более новой версии/.test(refuse(99)), 'version 2 — отказ «более новой версии»');
+  ok(['1', null, 0, 1.5, true].every(v => /номер формата/.test(refuse(v))), 'version не целое ≥ 1 — отказ «повреждён»');
+  const nov = { ...fx }; delete nov.version;
+  ok(previewBackup(nov, st8).countries === 3, 'без version — принимается как 1'); }
 console.log(bad ? `store: ${bad} ошибок` : 'ok store');
 process.exit(bad ? 1 : 0);

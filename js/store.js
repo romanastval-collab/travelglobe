@@ -961,8 +961,21 @@ function parseTiff(v, t) {
 // v60: { noPhotos: true } — «копия без фото» (маленький файл): только данные, отметка noPhotos в файле
 // v315: геометка фото для файла копии — 2 знака (≈1 км); не число — как было (undefined в JSON не попадает)
 export const geo2 = (v) => typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 + 0 : v;
+// W-169: номер формата файла копии (описание — DESIGN.md, «W-169 — формат резервной копии v1»; эталон — tests/fixtures/backup_v1.json).
+// Поднимать, только если старая версия приложения не сможет правильно прочитать новый файл
+export const BACKUP_VERSION = 1;
+// W-169: копия из более новой версии приложения не восстанавливается — ничего не меняем и говорим, что делать.
+// Нет поля version — старая копия, читается как 1. Не целое число 1…BACKUP_VERSION — отказ. Только для файла-обёртки
+// { app: 'moy-globus' }: голый travel-data.json (iOS) номера не имеет
+export function checkBackupVersion(json) {
+  if (!json || json.app !== 'moy-globus' || !Object.hasOwn(json, 'version')) return 1;
+  const v = json.version;
+  if (Number.isInteger(v) && v > BACKUP_VERSION) throw new Error('Эта копия сделана в более новой версии Travel Lights. Обновите Travel Lights и восстановите копию снова. Ваши данные не изменились');
+  if (!Number.isInteger(v) || v < 1) throw new Error('Файл копии повреждён: непонятный номер формата. Ваши данные не изменились');
+  return v;
+}
 export async function makeBackupBlob(store, photos, { noPhotos = false } = {}) {
-  const parts = [`{"app":"moy-globus","version":1,"created":${JSON.stringify(new Date().toISOString())},${noPhotos ? '"noPhotos":true,' : ''}"data":${JSON.stringify(store.data)},"photos":[`];
+  const parts = [`{"app":"moy-globus","version":${BACKUP_VERSION},"created":${JSON.stringify(new Date().toISOString())},${noPhotos ? '"noPhotos":true,' : ''}"data":${JSON.stringify(store.data)},"photos":[`];
   let first = true;
   for (const p of noPhotos ? [] : photos.cache) {
     const b = await photos.fullBlob(p.id); if (!b) continue;
@@ -1014,6 +1027,7 @@ function imageSize(u) {
 // v72: один разбор файла для окна и для восстановления — окно всегда говорит правду. Заголовки всех фото проверяются
 // здесь, ДО «Сохранить копию текущих»: битое фото — ошибка сразу после выбора файла.
 function parseBackup(json, store) {
+  checkBackupVersion(json);   // W-169: сначала номер формата — до любых проверок содержимого
   const data = json && json.app === 'moy-globus' ? json.data : json;   // поддерживаем и travel-data.json из iOS
   if (!data || !Array.isArray(data.countries)) throw new Error('Это не копия Travel Lights. Выберите файл вида travel-lights-2026-12-02.json');
   if (tooBig(data)) throw new Error(TOO_BIG);
@@ -1094,6 +1108,7 @@ export async function restoreBackup(json, store, photos, onProgress) {
 function blobToDataURL(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error || new Error('Не удалось прочитать фото')); r.readAsDataURL(b); }); }
 // Что в файле копии — для честного окна подтверждения (то же, что реально восстановится)
 export function previewBackup(json, store) {
+  checkBackupVersion(json);   // W-169: копия новее приложения — отказ с понятным текстом, а не «в файле нет стран»
   const data = json && json.app === 'moy-globus' ? json.data : json;
   if (!data || !Array.isArray(data.countries)) return null;
   const { clean, ids, items, avatar } = parseBackup(json, store);
