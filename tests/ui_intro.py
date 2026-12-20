@@ -11,6 +11,7 @@
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_intro.py  — или весь набор: sh tests/run.sh
 import asyncio, json, os, re, sys
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000')); BASE = f'http://localhost:{PORT}/'
@@ -55,7 +56,7 @@ async def opened(pg, tag):   # приложение открылось: шапк
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'])
+        b = await launch(p, args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'])
         try:
             async def mk(extra=(), **kw):
                 c = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=1, **kw)

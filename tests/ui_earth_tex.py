@@ -23,6 +23,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000'))
@@ -190,7 +191,7 @@ async def main():
     chk(f'файл hl6-2048: огни (B) — среднее 2×2 огней hl6.webp (расхождение {int(np.abs(N2 - MB).max())} ≤ 1), максимум {N2.max()}', int(np.abs(N2 - MB).max()) <= 1)
     async with async_playwright() as p:
         exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-        b = await p.chromium.launch(executable_path=exe, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        b = await launch(p, executable_path=exe, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         try:
             for q, tag, W, H, url in (('', 'v' + VERSION, 2048, 1024, 'img/hl6-2048.webp'), ('&hl=4096', 'эталон ?hl=4096', 4096, 2048, 'img/hl6.webp')):
                 ctx, pg, errs = await page(b, q, tag)

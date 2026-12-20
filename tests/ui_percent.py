@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ref_trips as ref   # v323: «% мира» — из всего каталога (ref.CATALOG, 250; с v347 — 251), эталон не берёт код приложения
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000'))
@@ -77,7 +78,7 @@ def scan_ok(P, where, s, want=(), lines=True):
 async def run(p, W, H):
     P = f'{W}×{H}: '
     exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-    b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+    b = await launch(p, executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     ctx = await b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, is_mobile=True)
     await ctx.route(lambda u: not u.startswith(f'http://localhost:{PORT}'), lambda r: r.abort())
     await ctx.add_init_script(INIT)

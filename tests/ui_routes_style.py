@@ -16,6 +16,7 @@
 import asyncio, io, json, os, re, sys
 sys.dont_write_bytecode = True
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -128,7 +129,7 @@ def silk_rows(img, base, pts):
     return out
 
 async def run(p):
-    b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+    b = await launch(p, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     try:
         # 1–2) чистый профиль
         ctx, pg, errs = await page(b)

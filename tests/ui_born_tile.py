@@ -15,6 +15,7 @@
 import asyncio, copy, json, os, re, sys
 sys.dont_write_bytecode = True
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000'))
@@ -121,7 +122,7 @@ async def main():
     a['homes'].insert(0, {'id': 't0', 'city': 'Коимбра', 'iso2': 'PT', 'lat': 40.21, 'lon': -8.43, 'from': 2011, 'to': 2014})
     async with async_playwright() as p:
         exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-        b = await p.chromium.launch(executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        b = await launch(p, executable_path=exe, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         for W, H in ((390, 844), (375, 667)):
             await run_case(b, a, 'A', W, H)
             await run_case(b, base, 'B', W, H)

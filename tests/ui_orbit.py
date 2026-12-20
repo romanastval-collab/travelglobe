@@ -10,6 +10,7 @@
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_orbit.py  — или весь набор: sh tests/run.sh
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
+from _browser import launch   # W-166: запасной путь к Chromium в облаке
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get('PORT', '8000')); BASE = f'http://localhost:{PORT}/'
@@ -49,7 +50,7 @@ async def page(ctx, url, route=None):
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(**LAUNCH)
+        b = await launch(p, **LAUNCH)
         try:
             async def mk(data, extra=(), **kw):
                 c = await b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, **kw)
