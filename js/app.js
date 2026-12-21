@@ -2,7 +2,7 @@ import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe,
 import { PASS, applyPass, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat, PIN_GROUP, setPinGroup, markBody, markShape } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat, PIN_GROUP, setPinGroup, markBody, markShape, anchoredMark, shapeMark } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '373';   // v373 W-200: глобусы в Оформлении сразу
+const VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
+// VERSION = '373';   // v373 W-200: глобусы в Оформлении сразу
 // VERSION = '372';   // v372 W-199: быстрая заставка
 // VERSION = '371';   // v371 W-198: одна высота шторки
 // VERSION = '370';   // v370 (W-197; Роман 20.12: «чтобы название городов у нас не прыгали»): подписи городов стоят на месте — сторона запоминается, гаснут только при настоящем перекрытии
@@ -2648,17 +2649,35 @@ function pcCam(best) {
 }
 const KMAX_SCALE = () => Math.max(1, globe.k / maxK());
 // точка места поверх затемнения: белая с кольцом #9B6BFF 2 px — DOM над .plc-dim, следует за картой
+// W-201 (Роман 21.12: «поверх булавки ставится точка… не ставить на нее точку ни в коем случае»): вместо белой точки — сам пин
+// места поверх затемнения, крупнее и с подсветкой. Варианты подсветки (PC_SEL): A — крупнее ×1,6 с мягкой тенью; B — ×1,3 в белом
+// кольце; C — ×1,3 с ореолом акцента
+const PC_SEL = () => window.__sel || new URLSearchParams(location.search).get('sel') || 'C', PCD = 120;   // Роман 21.12: «3C»   // ?sel=A|B|C
 function pcDot() {
   if (!PC.dot) return;
   if (!PC.open || !PC.best) { PC.dot.style.opacity = '0'; return; }
   const q = globe.project(PC.best.x.lon, PC.best.x.lat);
-  PC.dot.style.opacity = q.visible ? '1' : '0'; PC.dot.style.transform = `translate(${q.x - 9}px, ${q.y - 9}px)`;
+  const V = PC_SEL(), key = V + markShape() + PC.best.x.name + (TH.globe.pinK || 1);
+  if (PC.dotKey !== key) { PC.dotKey = key; pcDotDraw(V); }
+  PC.dot.style.opacity = q.visible ? '1' : '0'; PC.dot.style.transform = `translate(${(q.x - PCD / 2).toFixed(1)}px, ${(q.y - PCD / 2).toFixed(1)}px)`;
+}
+function pcDotDraw(V) {
+  const cv = PC.dot, d = Math.min(3, devicePixelRatio || 1), ctx = cv.getContext('2d');
+  cv.width = cv.height = Math.round(PCD * d); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, PCD, PCD);
+  const shp = markShape(), x = PCD / 2, y = PCD / 2;
+  const s = 0.7 * (TH.globe.pinK || 1) * (V === 'A' ? 1.6 : 1.3);
+  const [rdy, rb] = markBody(shp, s), cy = y - rdy, ACC = TH.globe.scheme.ownA || '#9B6BFF';
+  if (V === 'B') { ctx.beginPath(); ctx.arc(x, cy, rb + 6, 0, 7); ctx.fillStyle = 'rgba(4,5,8,0.35)'; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(4,5,8,0.55)'; ctx.stroke(); ctx.lineWidth = 2.4; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(); }
+  if (V === 'C') { const g = ctx.createRadialGradient(x, cy, rb * 0.6, x, cy, rb + 16); g.addColorStop(0, ACC + 'CC'); g.addColorStop(0.55, ACC + '55'); g.addColorStop(1, ACC + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, rb + 16, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x, cy, rb + 5, 0, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); }
+  if (V === 'A') { ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; }
+  if (shp === 'drop' || shp === 'pin') anchoredMark(ctx, x, y, s, shp);
+  else shapeMark(ctx, x, y, 10 * s, { shape: shp, iso: PC.best.c.iso2 });
 }
 function pcEnsure() {
   if (PC.el) return;
   PC.dim = h('div', { class: 'plc-dim', onclick: () => { if (performance.now() - (PC.t0 || 0) > 450) closePlaceCard(); } });   // pI: «призрачный» клик того же касания, что открыло карточку, её не закрывает
   PC.el = h('div', { class: 'plc-card' });
-  PC.dot = h('div', { class: 'plc-dot' });
+  PC.dot = h('canvas', { class: 'plc-dot' });
   document.body.append(PC.dim, PC.dot, PC.el);
   let y0 = null, dy = 0;
   PC.el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; PC.el.style.transition = 'none'; });

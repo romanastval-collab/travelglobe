@@ -3,7 +3,7 @@ import { T as THEME, BRAND, rgba } from './theme.js';
 import { mix, fillAmount, PASS } from './pass.js';
 import { relief, OLD as OLDR } from './relief.js';
 import { fields, DISPUTED_AS } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
-import { textW } from './geo10.js';   // v238: кэш ширин подписей
+import { textW, haloText } from './geo10.js';   // v238: кэш ширин подписей
 const D2R = Math.PI / 180;
 // W-114: анклавы внутри одной страны (Ватикан и Сан-Марино в Италии) — тап открывает их с k 60 (Ватикан 3,6 км от центра Рима —
 // 5 pt; зона отметки 4,4 pt ≈ 3 км) или когда они нарисованы своей фигурой; мельче — страну вокруг (Globe.hitTest)
@@ -237,6 +237,9 @@ function flagEmojiSrc(iso) {
 // для круга; эмодзи остался только запасным на время загрузки
 function drawFlagCover(ctx, f, x, y, w, h) {
   const k = Math.max(w / f.sw, h / f.sh), cw = w / k, ch = h / k;
+  // W-201 (Роман 21.12: «флаг в круге при приближении … размытым»): уменьшение 192 → ~30 px — с качественным сглаживанием
+  // (по умолчанию Safari берёт «low» — флаг мылится); и растр флага в пине кэшируется, так что это не каждый кадр
+  if ('imageSmoothingQuality' in ctx) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; }
   ctx.drawImage(f.c, f.sx + (f.sw - cw) / 2, f.sy + (f.sh - ch) / 2, cw, ch, x, y, w, h);
 }
 // v191 (Роман: «флаги-штампы все одного формата»): флаг «с обрезкой» во весь прямоугольник холста — флаги шторок
@@ -421,6 +424,15 @@ function homePin(ctx, x, y, s, shape) {
   ctx.beginPath(); ctx.arc(x, y, r + 1.3 * s, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = G.home; ctx.fill();
   houseGlyph(ctx, x, y + 0.3 * s, 1.15 * s, G.homeGlyph);
+}
+// W-201: свой город вблизи — форма пина страны на ступень меньше (0,8 размера пина страны). Проявление 7 → 8 (a = LK): до этого — точка
+const CITY_S = 0.8;
+function citySame(ctx, x, y, shp, pin, a = 1) {
+  const s = countryS() * CITY_S, a0 = ctx.globalAlpha;
+  if (a < 1) { ctx.globalAlpha = a0 * (1 - a); passDot(ctx, x, y, 3.4); ctx.globalAlpha = a0 * a; }
+  if (isAnchored(shp)) anchoredMark(ctx, x, y, s, shp);
+  else shapeMark(ctx, x, y, 10 * s, { shape: shp, iso: shp === 'flag' ? (pin.iso || pin.iso2 || null) : null });
+  ctx.globalAlpha = a0;
 }
 // пин остриём в точку: капля или (v354) булавка
 export function anchoredMark(ctx, x, y, s, shape) { return shape === 'pin' ? pushPin(ctx, x, y, s) : placeDrop(ctx, x, y, s); }
@@ -1731,7 +1743,10 @@ export class Globe {
       // pE (ревью): «Паспорт» — тонкий ореол 1,1 px #040508 · 0,7; на инее над светлой сушей — тёмные буквы #2A2F3D с одним
       // светлым ореолом #EAF1FA (pF: над водой — светлые буквы с тёмным ореолом, без «двойного» штриха)
       if (PSL) { halo = onLight ? 3 : Math.min(halo, 2.2); if (onLight) color = '#2A2F3D'; }
-      ctx.lineWidth = halo; ctx.strokeStyle = PSL ? (onLight ? '#EAF1FA' : 'rgba(4,5,8,0.7)') : G.labelHalo; ctx.lineJoin = 'round';
+      const sk = PSL ? (onLight ? '#EAF1FA' : 'rgba(4,5,8,0.7)') : G.labelHalo;
+      // W-201 (Роман 21.12: «названия городов … должны быть идеально видны»): подпись — растром из кэша на целых пикселях устройства
+      if (haloText(ctx, text, x, y, halo, sk, color)) return;
+      ctx.lineWidth = halo; ctx.strokeStyle = sk; ctx.lineJoin = 'round';
       ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
     };
 
@@ -2033,6 +2048,9 @@ export class Globe {
     // (OWN_K, проявление 7 → 8), подпись 13/700 белая #FFFFFF с ореолом ночи 2 px; атлас уступает (geo10: 40 px вокруг своего
     // города пусто, атласные города на своей заливке тише на 30 %)
     const OWN_K = 1 + 0.35 * LK;
+    // W-201 (Роман 21.12: «точки городов становятся больше булавки… может быть, все другие города тоже делать булавкой»): вблизи
+    // (k ≥ 7, свой город с подписью) город рисуется той же формой, что пин страны, на ступень меньше (CITY_S); столица — полный размер
+    const CSAME = typeof window === 'undefined' || (window.__csame !== 0 && new URLSearchParams(location.search).get('csame') !== '0');   // ?csame=0 — как было
     const pre = new Map(), PRE = PSL && R >= 500 && LK > 0 && this.showLabels && !this.pinIntro && !this.pinsWave && this.plans < 0.5;
     // v284 (QA: Киото и Осака сливались в один маркер): на k ≥ 7 (где действует v281) стопка своих городов считается: NOCNT не действует —
     // подпись «Киото +1», у пина бейдж «+N» (stackBadge); до k 7 — стопка без числа, как была (pG/pH). CNT7 — только «Паспорт» без снимка
@@ -2230,7 +2248,7 @@ export class Globe {
         if (!hideF) posed(it.x, it.y, pinPose([it.pin]), false, () => {
           if (it.pin.photo) cityDot(ctx, it.x, it.y, sz + 3.2, 1.5);
           if (foreign || (G.scheme.pass && G.scheme.frost && !this.textured)) cityDot(ctx, it.x, it.y, sz, 1.5, G.scheme.acc || '#9B6BFF');
-          else if (PSm) { if (it._stackN > 1 && pre.has(it)) { if (CNT7) { const bb = it._badge || badgeRect(ctx, it.x, it.y, rOwn, it._stackN - 1, [pre.get(it).o]); ownDot(ctx, it.x, it.y, sz, LK); stackBadge(ctx, bb, LK); boxes.push(bb); } else stackDots(ctx, it.x, it.y, sz, it._stackN); } else if (own7) ownDot(ctx, it.x, it.y, sz, LK); else passDot(ctx, it.x, it.y, sz); }   // v284: стопка на k ≥ 7 — свой пин и бейдж «+N»
+          else if (PSm) { if (it._stackN > 1 && pre.has(it)) { if (CNT7) { const bb = it._badge || badgeRect(ctx, it.x, it.y, rOwn, it._stackN - 1, [pre.get(it).o]); if (CSAME) citySame(ctx, it.x, it.y, shp, it.pin, LK); else ownDot(ctx, it.x, it.y, sz, LK); stackBadge(ctx, bb, LK); boxes.push(bb); } else stackDots(ctx, it.x, it.y, sz, it._stackN); } else if (own7) { if (CSAME) citySame(ctx, it.x, it.y, shp, it.pin, LK); else ownDot(ctx, it.x, it.y, sz, LK); } else passDot(ctx, it.x, it.y, sz); }   // v284: стопка на k ≥ 7 — свой пин и бейдж «+N»
           else cityMark(ctx, it.x, it.y, sz, 1.5);   // pE: на инее — точка акцентом
         });
         const e = own7 ? it.r + 2 : it.r + 0.5;   // v281: под кольцо (как рамка pb)
