@@ -20,26 +20,39 @@ export const ff = (ctx, f, l) => { if (f != null && ctx.font !== f) ctx.font = f
 // Новые картинки делаются в бюджете ≈2 мс на кадр (LSB): что не успело — не рисуется в этом кадре, кадр просится ещё раз
 // (подписи и так проявляются плавно — задержка в 1–2 кадра не видна). Это снимает пик «пришла клетка — 30 новых подписей разом»
 const LSC = new Map(), LSB = { t0: 0, spent: 0, more: false };
+// W-201: вариант подписей — ?lbl=0|A|B|C (0 — как было до W-201)
+const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+const LBL = () => (typeof window !== 'undefined' && window.__lbl) || (QS && QS.get('lbl')) || 'B';   // Роман 21.12: «1B»
+const BRIGHT = (fl) => /^(#F|#f|rgba\(2[45]\d,\s*2[45]\d)/.test(fl);
 export function haloText(ctx, name, x, y, lw, sk, fl) {
-  const dpr = ctx.getTransform ? (ctx.getTransform().a || 1) : 1;
-  const ls = ctx.letterSpacing || '0px', al = ctx.textAlign || 'start';
-  const key = `${ctx.font}|${ls}|${lw}|${sk}|${fl}|${al}|${Math.round(dpr * 100)}|${name}`;
+  const T = ctx.getTransform ? ctx.getTransform() : null, dpr = T ? (T.a || 1) : 1;
+  const ls = ctx.letterSpacing || '0px', al = ctx.textAlign || 'start', V = LBL(), own = BRIGHT(fl);
+  const font0 = ctx.font, fontV = V === 'B' && own ? font0.replace(/^(?:(?:italic|normal|bold|\d+)\s+)*(\d+(?:\.\d+)?)px/, (m, px) => `800 ${(+px + 1)}px`) : font0;
+  if (V === 'B' && own) { lw = Math.min(lw, 2.4); sk = 'rgba(10,6,28,0.92)'; fl = '#FFFFFF'; }
+  const plate = V === 'C' && own;
+  if (plate) { lw = 0; fl = '#FFFFFF'; }
+  const key = `${fontV}|${ls}|${lw}|${sk}|${fl}|${al}|${Math.round(dpr * 100)}|${V}|${name}`;
   let e = LSC.get(key);
   if (!e) {
     if (LSB.spent > 2) { LSB.more = true; return false; }
     const t0 = performance.now();
-    const tw = ctx.measureText(name).width, fs = parseFloat(ctx.font.match(/(\d+(?:\.\d+)?)px/)?.[1] || 12);
-    const pad = lw + 2, w = Math.ceil(tw + pad * 2), h = Math.ceil(fs * 1.5 + pad * 2);
+    ctx.font = fontV; const tw = ctx.measureText(name).width; ctx.font = font0; const fs = parseFloat(ctx.font.match(/(\d+(?:\.\d+)?)px/)?.[1] || 12);
+    const pad = (plate ? 6 : lw) + 2, w = Math.ceil(tw + pad * 2), h = Math.ceil(fs * 1.5 + pad * 2);
     const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * dpr)); cv.height = Math.max(1, Math.ceil(h * dpr));
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.font = ctx.font; if ('letterSpacing' in c) c.letterSpacing = ls; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    c.lineWidth = lw; c.strokeStyle = sk; c.strokeText(name, pad, h / 2); c.fillStyle = fl; c.fillText(name, pad, h / 2);
+    c.font = fontV; if ('letterSpacing' in c) c.letterSpacing = ls; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    if (plate) { const ph = fs + 8; c.beginPath(); c.roundRect(pad - 5, h / 2 - ph / 2, tw + 10, ph, ph / 2); c.fillStyle = 'rgba(16,10,36,0.78)'; c.fill(); }
+    else { c.lineWidth = lw; c.strokeStyle = sk; c.strokeText(name, pad, h / 2); }
+    c.fillStyle = fl; c.fillText(name, pad, h / 2);
     e = { cv, w, h, pad, tw };
     if (LSC.size > 600) LSC.clear();
     LSC.set(key, e); LSB.spent += performance.now() - t0;
   }
   const ox = al === 'center' ? e.tw / 2 : al === 'right' || al === 'end' ? e.tw : 0;
-  ctx.drawImage(e.cv, x - ox - e.pad, y - e.h / 2, e.w, e.h);
+  // W-201: растр подписи — на целые пиксели устройства (дробная позиция = пересэмплирование = мыло); размер — 1:1
+  let x0 = x - ox - e.pad, y0 = y - e.h / 2;
+  if (V !== '0' && T && !T.b && !T.c && T.a > 0 && T.d > 0) { x0 = (Math.round(T.a * x0 + T.e) - T.e) / T.a; y0 = (Math.round(T.d * y0 + T.f) - T.f) / T.d; }
+  ctx.drawImage(e.cv, x0, y0, e.cv.width / dpr, e.cv.height / dpr);
   return true;
 }
 import { sunNow } from './earth.js';
