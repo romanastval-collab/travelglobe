@@ -2246,7 +2246,7 @@ function loop(t) {
     }
   }
   // во время движения рисуем упрощённые границы, после 150 мс покоя — подробные
-  const moving = limGlide || introRunning || !!spin || !!anim || !!inertia || !!zin || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0 || !!CURV.c || performance.now() - wheelT < 200;   // W-109: и 200 мс после щелчка колеса; Б3-2: во время разворота — как в движении (geo10 подписи не перекладываются)
+  const moving = limGlide || introRunning || !!spin || !!anim || !!inertia || !!zin || !!sheet.animating || sheet.dragging || globe.interacting || autoSpin() || spinA > 0 || !!CURV.c;   // Б3-2: во время разворота — как в движении (geo10 подписи не перекладываются)
   if (moving) { globe.moving = true; loop.still = 0; }
   // v275 (Роман: «моргали дуги, когда крутил шар и останавливался»): в «Паспорте» шар рисует шейдер на #fields, а #globe над ним
   // прозрачный (globe._noPunch) — снимок xfadeSnap клал копию полупрозрачных дуг, границ и пинов поверх таких же: альфа удваивалась,
@@ -2269,7 +2269,7 @@ function loop(t) {
   if (!globe.dirty && !moving && !loopBusy() && !(pathRoutes.busy && t < pathRoutes.busy)) { loop.sleeping = true; loop.n0 = 0; return; }
   requestAnimationFrame(loop);
 }
-let limGlide = false, pinchLive = () => false, wheelT = -1e9;
+let limGlide = false, pinchLive = () => false;
 // v238 (Роман: «чтобы никаких замедлений при вращении и зуме»): ступень разрешения буфера шара — один замер на сеанс.
 // Первые 60 кадров движения (заставка, жест, инерция, полёт), когда поля готовы и в кадре не писались полосы текстур:
 // среднее больше 20 мс → ступень 0,75 (буфер шейдера меньше; холст подписей и пинов тот же, картинка и стиль те же).
@@ -2607,7 +2607,6 @@ function setupGestures() {
   cv.addEventListener('wheel', (e) => {
     e.preventDefault(); ui.touched = true; anim = null; spin = null; if (CURV.c) CURV.c.k1 = null;
     globe.k = Math.max(minK(), Math.min(Math.max(maxK(), globe.k), globe.k * Math.exp(-e.deltaY * 0.0015)));
-    wheelT = performance.now();   // W-109: прокрутка колесом — движение (geo10 не перекладывает кегль подписей стран в каждом кадре)
     if (ui.selected && !ui.cityView && globe.curv < 1 && band && globe.k < 0.6 * band.k) closeCountry();   // Б3-2: отдалили карту страны — назад к шару
     globe.dirty = true;
   }, { passive: false });
