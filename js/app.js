@@ -22,7 +22,15 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '365';   // v365 перевыпуск v364 без правок кода (Роман 20.12: «можешь быстро релизнуть еще раз»): новый номер, чтобы телефон заново скачал весь набор
+const VERSION = '373';   // v373 W-200: глобусы в Оформлении сразу
+// VERSION = '372';   // v372 W-199: быстрая заставка
+// VERSION = '371';   // v371 W-198: одна высота шторки
+// VERSION = '370';   // v370 (W-197; Роман 20.12: «чтобы название городов у нас не прыгали»): подписи городов стоят на месте — сторона запоминается, гаснут только при настоящем перекрытии
+// VERSION = '369';   // v369 (W-195; Роман 20.12: «если 8 - то 2 строчки это 16 цветовых кругов…», выбрал B): 16 цветов, 2 ряда по 8 — «Холодные → тёплые» в «Акценте», «Маршрутах», «Пинах»
+// VERSION = '368';   // v368 (W-194; Роман 20.12: «не должно ничего выступать за рамки плиток внутри блока»): кольцо выбора — внутри кружка
+// VERSION = '367';   // v367 (W-114): тап открывает свою территорию — Гвиана, Мартиника, Реюньон, Бонэйр, Шпицберген, Ватикан, Тувалу и мелкие острова
+// VERSION = '366';   // v366 (W-169): формат резервной копии v1 описан; копия новее приложения — понятный отказ, данные не трогаются
+// VERSION = '365';   // v365 перевыпуск v364 без правок кода (Роман 20.12: «можешь быстро релизнуть еще раз»): новый номер, чтобы телефон заново скачал весь набор
 // VERSION = '364';   // v364 (W-191; Роман 20.12: «Градуировать должно быть в блоке пины»; вариант B): «Группировать близкие» — строка с тумблером под заголовком «Пины», отдельной карточки нет
 // VERSION = '363';   // v363 (W-192; Роман 20.12: «Сначала должны идти плитки а потом цвета в акценте…»): «Акцент» — плитки над цветами, отступ 12 со всех сторон во всех блоках «Оформления»
 // VERSION = '362';   // v362 (W-190; Роман 20.12: «Финляндия по-моему мерцает»): у берегов озёр больше нет прыгающих белых точек
@@ -305,6 +313,8 @@ async function boot() {
   applyPass();
   globe.detail = new Detail();
   globe.detail.onload = () => { globe.dirty = true; };
+  // W-114: столицы — ещё одна точка зоны касания мелкой территории (Адамстаун: острова Питкэрн нет в контурах k 4–9)
+  globe.capPts = new Map(catJson.catalog.filter(r => Array.isArray(capitals[r[0]])).map(r => [r[1], [capitals[r[0]][1], capitals[r[0]][0]]]));
   store.opts.countryAt = (lon, lat) => globe.countryAt(((lon + 540) % 360) - 180, Math.max(-89.9, Math.min(89.9, lat)));   // v158
   // v221: дуги, пины и флажки гаснут на время полёта «флаг → страница страны» и обратно (MK, marksStep): между 0 и 1 они рисуются
   // на отдельном слое и кладутся с прозрачностью (свои globalAlpha пинов не ломаются), при 0 — не рисуются вовсе
@@ -329,6 +339,7 @@ async function boot() {
 
   window._dbg = { globe, store, orbitPlan, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit, openHomeEditor, openNoteEditor, openConfirmPlace, openPointPlace, openConfirmCity };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём); W-164: окна «Добавить» — tests/ui_double_tap.py
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
+  setTimeout(preloadSkins, 1500);   // W-200: превью «Выбора глобуса» — заранее, после первых кадров (2 × ≈ 7 КБ)
   try { const v = localStorage.getItem('world-view'); if (v !== 'map' && v !== 'globe') localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет; v28x: ключ снова — вид «Глобус» / «Карта» (старые значения v88 стираются)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   setupLoopSleep();
@@ -370,7 +381,9 @@ async function boot() {
   if (qd) qd.onclick = quick(() => { if (qd.textContent.startsWith('Весь')) allGlobe(); else flyTo(179.99, 66.8, 24, 1550); });
   window.addEventListener('resize', () => { layout(); snapTo(sheet.snap, false); pathRedraw?.(); clearTimeout(pgResize.tm); pgResize.tm = setTimeout(pgResize, 150); });
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // W-199: sw.js регистрируется после заставки. При первом заходе его установка качает ≈ 5 МБ (MEDIA_SHELL, GLOBE_SHELL — в том числе
+  // второй раз основу полей img/fv4/base.webp и высоты) и на медленной сети отнимала канал у полей шара, которые ждёт заставка
+  if ('serviceWorker' in navigator && location.protocol === 'https:') introP.then(() => {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(reg => {
       // v197: все флаги — в кэш sw.js; каждый запуск докачивает недостающие (скачанные не качаются), установку не задерживает
@@ -383,7 +396,7 @@ async function boot() {
       document.body.append(bar);
       requestAnimationFrame(() => bar.classList.add('show'));
     });
-  }
+  });
 }
 
 // ————————————————————————————————— заставка Orbit: «Travel Lights» и Земля, ~3,5 секунды
@@ -585,8 +598,23 @@ function obClear() {
 // и прозрачности: шар проявляется из темноты — холст полей прозрачностью, а на холсте глобуса диск стирается на ту же долю
 // (globe.introCover — над поверхностью, под дугами и пинами), ореол — globe.haloK, звёзды — globe.starK. Возвращает true, если
 // заставку уже снял сторож (fail)
-async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipped, isOver, target }) {
+// W-199 (Роман 20.12: «заставка в новом приложении очень долго едет и с какими то странным глобусами»):
+// 1) пустое приложение (ни дуг, ни пинов — нечему лететь): после роста и доворота шара (≈ 2300) шапка и шторка идут сразу, а не по
+//    часам дуг (3490) — та же Orbit без 1,2 с пустого ожидания: ≈ 2,3 с от «go» вместо 3,5. С поездками часы прежние (v339: дуги 1,4 с).
+// 2) «странный глобус» — тёмно-синий шар с контурами стран (запасной вид globe.js, пока поля «Паспорта» не пришли: медленная сеть,
+//    первый заход в Safari): шар не показывается, пока поля не готовы, — проявляется уже своим (выбранным) глобусом за 0,4 с; не
+//    успели к концу заставки — так же проявляется на главном экране. Полей не будет (нет WebGL, файл не пришёл) — запасной вид, как раньше
+const OB_IDLE_UI = 2300;   // W-199: пустое приложение — шапка с конца доворота шара (pose: доворот 535–2300)
+const SURF_FADE = 400;     // W-199: проявление шара, если поля пришли позже его роста
+const SURF_CAP = 2000;     // W-199: предел покрова «ждём поля» после конца заставки — дальше запасной вид шара, пины и дуги
+// W-199 (2): пока шар ждёт поля, дуги и пины над пустым местом не рисуются — проявляются вместе с ним (k — доля проявления шара)
+let surfVeil = false;
+function veil(k) { surfVeil = k < 1; globe.arcA = k >= 1 ? null : k; globe.noPins = k < 0.5; }
+async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfOk, skipped, isOver, target }) {
   const plan = orbitPlan(home), W = innerWidth, H = appH(), m = Math.min(W, H), cx0 = W / 2, cy0 = H / 2 + 0.047 * m, R0 = 1.5;
+  const dT = plan.items.length ? 0 : OB.UI - OB_IDLE_UI;   // W-199 (1)
+  const UI = OB.UI - dT, FIN = OB.FIN - dT, END = OB.END - dT, half = dT ? Math.min(plan.half, FIN - 600) : plan.half;
+  let sAt = null; const surfK = () => { if (sAt == null && surfOk()) sAt = performance.now(); return sAt == null ? 0 : obSm(sAt, sAt + SURF_FADE, performance.now()); };   // W-199 (2)
   const fcv = $('#fields'), top = $('#topbar'), sh = $('#sheet'), tiles = $('#tiles');
   let a = 0;
   const cover = (ctx, g) => { if (a >= 1 || g.mapMode) return;
@@ -602,6 +630,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
   // v298: шар не начинает расти, пока не готовы поля (до RV_WAIT) — на экране неподвижные небо и «Travel Lights»
   await Promise.race([surfP(RV_WAIT), skipped]);
   MARK('surf');
+  if (surfOk()) sAt = -1e9;   // W-199: поля готовы до «go» — шар проявляется по часам заставки, как раньше
   if (isOver()) return true;
   await Promise.race([new Promise(r => requestAnimationFrame(r)), skipped]);
   if (INTRO_HOLD) await new Promise(() => { });
@@ -618,12 +647,13 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
   await new Promise(res => {
     const step = () => {
       if (isOver()) { res(); return; }
-      const t = INTRO_AT != null ? INTRO_AT : done ? OB.END : Math.min(OB.END, performance.now() - t0);
+      const t = INTRO_AT != null ? INTRO_AT : done ? END : Math.min(END, performance.now() - t0);
       // pose (fine): рост 490–2160, доворот 535–2300 — turn = smoothstep + 1,55·u³(1−u)² (чуть «перелетает» и мягко садится)
       const gr = obSm(490, 2160, t), u = seg01(t, 535, 2300), q = 1 - (u * u * (3 - 2 * u) + 1.55 * u * u * u * (1 - u) * (1 - u));
       introLayout = { cx: cx0 + (L.cx - cx0) * gr, cy: cy0 + (L.cy - cy0) * gr, baseR: R0 + (L.baseR - R0) * gr };
       globe.lon0 = endLon - 315 * q; globe.lat0 = Math.max(-85, Math.min(85, finalLat - 42 * q));
-      const na = obSm(510, 1320, t);
+      const sk = surfK(), na = obSm(510, 1320, t) * sk;   // W-199 (2): без полей шар не проявляется (не контурный)
+      if (sAt !== -1e9) veil(sk);
       if (na !== a) { a = na; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
       globe.haloK = a * obSm(650, 1240, t);
       { const F = fields(), lit = obSm(800, 1460, t); if (F && F.lit !== (lit >= 1 ? null : lit)) F.lit = lit >= 1 ? null : lit; }   // v335: свет шара разгорается 26 % → 100 % (как у Codex)
@@ -636,21 +666,51 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipp
       // v337 (Роман 19.12: «при запуске чистого приложения глобус прям налезает на World»): «World» гаснет и раньше — по мере того как
       // верх растущего шара подходит к низу надписи (за 78 px до него — 100 %, за 6 px — 0), чтобы шар его никогда не перекрыл
       if (wm) { const top = globe.cy - globe.R, cut = wmB == null ? 1 : Math.max(0, Math.min(1, (top - wmB - 6) / 72));
-        wm.style.opacity = String(Math.min(1 - obSm(plan.half, OB.FIN, t), cut)); }
-      if (t >= OB.UI && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; statsShown = true; renderStats(); }   // число — без набега, как в демо
+        wm.style.opacity = String(Math.min(1 - obSm(half, FIN, t), cut)); }
+      if (t >= UI && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; statsShown = true; renderStats(); }   // число — без набега, как в демо
       if (shown) {
-        const k1 = obSm(OB.UI, OB.UI + 440, t), k2 = obSm(OB.FIN + 10, OB.END, t);
+        const k1 = obSm(UI, UI + 440, t), k2 = obSm(FIN + 10, END, t);
         if (top) { top.style.opacity = String(k1); top.style.transform = `translateY(${-10 * (1 - k1)}px)`; }
         if (sh) { sh.style.opacity = String(k2); sh.style.transform = `translateY(${appH() - sheet.snaps[target] + 30 * (1 - k2)}px)`; }
         if (tiles) { tiles.style.opacity = String(k2); tiles.style.transform = `translate(-50%, ${30 * (1 - k2)}px)`; }
       }
-      if (INTRO_AT != null || t < OB.END) requestAnimationFrame(step); else res();
+      if (INTRO_AT != null || t < END) requestAnimationFrame(step); else res();
     };
     requestAnimationFrame(step);
   });
   if (isOver()) return true;
   if (earth) earth.hold(false);
   globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear(); { const F = fields(); if (F) F.lit = null; }
+  if (surfK() < 1) {   // W-199 (2): поля ещё не пришли (или проявляются) — шар под покровом и на главном экране, пока не проявится своим глобусом
+    globe.introCover = cover; globe.haloK = a; if (fcv) fcv.style.opacity = String(a); veil(a);
+    // W-199 (приёмка: запрос основы полей завис — ни ответа, ни ошибки — и шар, пины, дуги не появлялись никогда): покров живёт не
+    // дольше SURF_CAP после конца заставки; потом — запасной вид шара (как при ошибке запроса), пины и дуги; поля пришли позже —
+    // настоящий шар проявляется поверх запасного за SURF_FADE (запасной тает, холст полей разгорается), без резкой подмены
+    // часы проявления — накопленные кадры, не больше 50 мс за кадр: на 60 Гц это те же 0,4 с, а тяжёлые первые кадры полей
+    // (сборка шейдера, загрузка блоков) не проглатывают проявление целиком
+    const dl = performance.now() + SURF_CAP; let fb = null, ft = 0, fl = null, fk = 0;
+    const fade = (ctx, g) => { if (fb == null || g.mapMode) return; const k = fk; if (k >= 1) return;
+      ctx.save(); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#0A1022'; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, 0, 7); ctx.fill();
+      const c = g._fbc; if (c && c.P && c.key === [g.lon0, g.lat0, g.R, g.cx, g.cy, g.curv, false].join('|')) {   // берега запасного вида — пока шар не сдвинулся
+        ctx.clip(); ctx.strokeStyle = rgba(TH.globe.frost, 0.18); ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(c.P); }
+      ctx.restore(); };
+    const late = () => {
+      if (globe.introCover === fade) {   // запасной вид → настоящий шар
+        const n = performance.now(); if (fl != null) ft += Math.min(50, n - fl); fl = n;
+        const k = fk = obSm(0, SURF_FADE, ft); if (fcv) fcv.style.opacity = k >= 1 ? '' : String(k); globe.dirty = true;
+        if (k < 1) requestAnimationFrame(late); else globe.introCover = null;
+        return; }
+      if (globe.introCover === null && fb === -1) {   // запасной вид: ждём поля (или их отказ — тогда растворяется к запасному без полей)
+        if (surfOk()) { fb = 1; globe.introCover = fade; globe.dirty = true; }
+        requestAnimationFrame(late); return; }
+      if (globe.introCover !== cover) return;   // покров снял кто-то другой (сторож заставки fail)
+      if (sAt == null && !surfOk() && performance.now() >= dl) {   // предел: снять покров, показать запасной вид, пины и дуги
+        fb = -1; globe.introCover = null; globe.haloK = null; a = 0; if (fcv) fcv.style.opacity = '0'; veil(1); globe.dirty = true; MARK('surf-cap');
+        requestAnimationFrame(late); return; }
+      a = surfK(); globe.haloK = a; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); veil(a); globe.dirty = true;
+      if (a < 1) requestAnimationFrame(late); else { globe.introCover = null; globe.haloK = null; } };
+    requestAnimationFrame(late);
+  }
   if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
   day.done();
   sp.classList.add('hide');
@@ -670,6 +730,7 @@ async function runIntro() {
     if (over) return; over = true;
     console.warn('intro', e);
     introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
+    if (surfVeil) { surfVeil = false; globe.arcA = null; }   // W-199: покров «ждём поля» снят вместе с заставкой
     if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
     pathRoutes.orbit = null; globe.starK = null; obClear(); try { const F = fields(); if (F) F.lit = null; } catch { }   // v334: Orbit — прозрачность шара, шапки и шторки
     if (earth) earth.hold(false);
@@ -736,7 +797,7 @@ async function runIntro() {
     day.done();
     sp.classList.add('hide');
     statsShown = reduce || !!THEME_RELOAD; renderStats();   // карта — число набегает, пока выезжает шторка; «Уменьшение движения» — сразу
-  } else if (await orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, skipped, isOver: () => over, target })) return;
+  } else if (await orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfOk, skipped, isOver: () => over, target })) return;
   MARK('end');
   introRunning = false; spinSince = performance.now();   // v158: 30 с самовращения — после заставки
   // d177: часы дуг идут дальше, пока не догорят «горячие» концы последних посадок; дуги остаются как есть
@@ -746,7 +807,8 @@ async function runIntro() {
   globe.lon0 = endLon; globe.lat0 = finalLat; if (globe.mapMode) globe.clampMap();   // v295
   sp.style.pointerEvents = 'none';
   document.body.classList.remove('intro');
-  globe.noPins = false; globe.homePulse = 0; globe.dirty = true;
+  if (!surfVeil) globe.noPins = false;   // W-199: шар ещё ждёт поля — пины проявятся вместе с ним (veil)
+  globe.homePulse = 0; globe.dirty = true;
   // v104: пины уже на месте — проявились на заставке; после пропуска тапом pinIntro.tail доводит недопроявленные и сам снимается
   if (globe.pinIntro && !globe.pinIntro.tail) globe.pinIntro = null;
   if (orbit && !THEME_RELOAD) {   // v334: Orbit — шторка уже на месте (проявилась на заставке), без выезда
@@ -855,11 +917,12 @@ function swatch(kind, key, on, onTap, { label, sub, dim, tone } = {}) {
     'data-k': (sub ? sub + ':' : '') + key, disabled: dim || null,
     onclick: () => { haptic(); onTap(); } }, dot, label ? h('span', { class: 'sw-l' }, label) : null);
 }
-// ряд из 8 цветов (+ «светлые» у пинов): field — поле look
+// ряд цветов: field — поле look. W-195 (Роман 20.12: «2 строчки это 16 цветовых кругов»): 16 цветов SWATCH_ORDER, сетка 8 в ряд;
+// у пинов (light) на месте Инея — «светлые», поэтому и у них 16, а не 17
 function swLine(field, sub, { light = false, dim = false } = {}) {
-  return h('div', { class: 'sw-line' + (light ? ' n9' : '') },
-    light ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim }) : null,
-    SWATCH_ORDER.map(k => swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim, tone: field === 'accent' && isLight() ? 'ln' : 'base' })));
+  return h('div', { class: 'sw-line' },
+    SWATCH_ORDER.map(k => light && k === 'snow' ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim })
+      : swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim, tone: field === 'accent' && isLight() ? 'ln' : 'base' })));
 }
 // v121: сегмент шторки (вид дома, размер пинов): items — [ключ, подпись], выбранный — на подложке с кантом акцента
 function lkSeg(sub, key, items, cur, onPick, cls = '') {
@@ -926,12 +989,28 @@ function setView(v, { instant = false } = {}) {
 const mapPrev = (k, img) => isLight() ? `img/prev-marble-${k}.webp` : darkGlobe() ? `img/prev-d${darkSky}-${k}.webp` : img;
 // v353 (Роман 20.12: «выбор глобуса перенесем в профиль, в оформление на самый верх … блок «Выбор глобуса» … синий и черный»):
 // карточки-глобусы (превью img/prev-skin-*.webp — сняты с самих шаров); выбранная — с кантом акцента. Те же — в lookContent, если «Слои» вернутся
+// W-200 (Роман 20.12: «в Оформлении в плитке — глобусы почему то очень сильно грузятся прям очень сильно»): превью были CSS-фоном —
+// картинка качалась (мимо кэша sw.js) и декодировалась только когда лист уже открыт, и заново после каждого refreshLook. Теперь
+// обе картинки (те же файлы, 240 px, ≈ 7 КБ) скачиваются и декодируются один раз заранее — после запуска и при входе в «Профиль» —
+// и в карточку ставится этот же готовый <img>: шар виден с первого кадра листа. Файлы — в постоянном кэше MEDIA (sw.js, MEDIA_SHELL),
+// без сети тоже есть. Живого рендера и второго WebGL-контекста нет (tests/ui_look_globes.py)
+const SKIN_IMG = {};
+function skinImg(k) {
+  let im = SKIN_IMG[k];
+  if (!im) {
+    im = SKIN_IMG[k] = h('img', { alt: '', 'aria-hidden': 'true', decoding: 'sync', draggable: 'false' });
+    im.src = `img/prev-skin-${k}.webp`;
+    if (im.decode) im.decode().catch(() => { });
+  }
+  return im;
+}
+function preloadSkins() { for (const [k] of GLOBE_SKINS) skinImg(k); }
 function skinCards() {
   return h('div', { class: 'map-cards skin-cards' }, GLOBE_SKINS.map(([k, t]) => {
     const on = k === PASS.skin;
     return h('button', { type: 'button', class: 'map-card skin-card' + (on ? ' on' : ''), 'data-k': 'skin:' + k,
       onclick: () => { haptic(); if (k !== PASS.skin) { setGlobeSkin(k); globe.dirty = true; refreshLook(); } } },
-      h('span', { class: 'mc-globe', style: `background-image:url(img/prev-skin-${k}.webp)` }),
+      h('span', { class: 'mc-globe' }, skinImg(k)),   // W-200: готовая картинка, не фон
       h('span', { class: 'mc-t' }, t));
   }));
 }
@@ -1016,7 +1095,7 @@ function styleContent() {
         h('img', { class: 'ic-img', src, alt: '', width: 64, height: 64, draggable: 'false' }), h('span', { class: 'mc-t' }, t));
     })),
     h('details', { class: 'lk-note ic-note' }, h('summary', null, 'Как сменить уже установленную иконку?'), h('div', null, ty('iPhone берёт иконку только при «На экран „Домой“». Сменить уже установленную: 1)\u00A0в «Данных» сохраните копию; 2)\u00A0в Safari выберите иконку здесь; 3)\u00A0удалите Travel Lights с экрана «Домой» и добавьте заново; 4)\u00A0восстановите копию. У Travel Lights на экране «Домой» свои данные, не те, что в Safari, — с удалением иконки они стираются.'))));
-  // v235: 12 цветов и 3 контраста (палитра Codex). W-192 (Роман 20.12: «Сначала должны идти плитки а потом цвета в акценте блоке»):
+  // v235: 12 цветов и 3 контраста (палитра Codex; W-195 — 16 цветов, 2 ряда по 8). W-192 (Роман 20.12: «Сначала должны идти плитки а потом цвета в акценте блоке»):
   // плитки «Мягкий / Обычный / Высокий» — над цветами, как у «Маршрутов» и «Пинов» (плитки → цвета)
   const acc = h('div', { class: 'lk-blk lk-acc' }, lkHead('Акцент', `Меню, кнопки, плеер «Пути» · ${SWATCH[look.accent].name}`),
     lkSeg('Контраст', 'contrast', CONTRASTS, look.contrast, (k) => setLook({ contrast: k })), swLine('accent', 'Акцент'));
@@ -3477,10 +3556,33 @@ function fitFull() {
   // v337 (Роман 19.12: «в чистом приложении во всех шторках просто огромное количество места»): пустой экран вкладки (.empty — «Где вы
   // уже были?», «Куда хотите поехать?», «Здесь появится ваш путь») — середина шторки по высоте содержимого (+ меню вкладок и 24 px),
   // не выше обычной половины экрана; глобус получает освободившееся место
-  const emp = !ui.selected && body && body.querySelector('#summary-main > .empty, .empty:only-child');
+  // W-198 (Роман 20.12: «разная высота у пустого приложения у всех шторок - нельзя так»): середина одна на всех вкладках. Раньше каждая
+  // вкладка садилась по своему пустому экрану («Где вы уже были?» выше «Куда хотите поехать?») — на 390×844 верх 487 / 498 / 521.
+  // Теперь только в чистом приложении (store.all пуст — пусты все три вкладки) и по самому высокому из трёх пустых экранов.
+  // W-198, второй заход (Роман: «можно кажется еще будет немного понизить высоту шторки»): без «Есть копия?» у «Стран» и с текстом
+  // «Пути» в 3 строки самый высокий пустой экран ниже — на 390×844 верх 487 → 521 (до меню над кнопкой те же 24 px)
+  const emp = !ui.selected && !store.all.length && body && body.querySelector('#summary-main > .empty');
   if (emp && emp.offsetHeight) {
-    const sh = $('#sheet'), need = Math.ceil(emp.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + body.scrollTop + (sheet.barZone || 82) + 24);
-    if (need > 120) mid = Math.min(mid, need);
+    // pad — поля настоящего пустого экрана (первый в вкладке; на низких экранах без полей — css W-198), у примерки свои — заменяются
+    const pads = (x) => { const c = getComputedStyle(x); return (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0); };
+    const sh = $('#sheet'), base = emp.getBoundingClientRect(), pad = pads(emp);
+    let tall = base.height;
+    // пустые экраны других вкладок — той же ширины рядом с настоящим (до отрисовки кадра убираются, на экране их нет)
+    const tab0 = ui.tab;
+    for (const t of ['countries', 'years', 'plans']) {
+      if (t === tab0) continue;
+      ui.tab = t; const e = summaryView().querySelector('.empty'); ui.tab = tab0;
+      if (!e) continue;
+      e.style.visibility = 'hidden'; emp.after(e);
+      tall = Math.max(tall, e.getBoundingClientRect().height - pads(e) + pad);
+      e.remove();
+    }
+    const need = Math.ceil(base.top + tall - sh.getBoundingClientRect().top + body.scrollTop + (sheet.barZone || 82) + 24);
+    // W-198, третий заход (приёмка: на 375×667 кнопка «Пути» на 11 px под меню, на 320×568 — на всех трёх вкладках): на низких
+    // экранах 47 % мало для пустого экрана — середина поднимается ровно до него (+ меню + 24 px), но не выше 58 % экрана, чтобы шар
+    // остался крупным. Вместе с плотным пустым экраном (css, @media max-height 700px): 320×568 — верх 294 → 253 (выше 47 %,
+    // R шара 75; с данными 73), 375×667 — 354 → 362 (пустой экран влез ниже 47 %); на 390+ — без изменений
+    if (need > 120) mid = need <= mid ? need : Math.min(need, Math.round(appH() * 0.58));
   }
   sheet.snaps.mid = mid;
   // v223 (Роман: «вкладки в одном положении начинаются?»): поднятая шторка — до одного верха на всех вкладках; раньше «Планы» и «Путь»
@@ -3854,6 +3956,7 @@ function setScreen() {
 }
 function openTab(k) {
   haptic();
+  if (k === 'profile') preloadSkins();   // W-200: в «Профиле» — строка «Оформление»; превью шаров готовы до её нажатия
   closeAddCard();   // v198: карточка «+» закрывается при переходе на вкладку
   tabAnim(k);   // v108: линза летит сразу, повторное касание — значок играет свою анимацию
   if (k !== 'years' && pathState) stopPath();
@@ -4109,7 +4212,8 @@ function summaryView() {
   if (!store.countries.length && ui.tab === 'years') {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Здесь появится ваш путь'),
-      h('p', null, 'Добавьте страны, где вы были, и\u00A0год первой поездки\u00A0— и\u00A0путь можно будет проиграть: страны загорятся по\u00A0порядку, а\u00A0от\u00A0дома к\u00A0ним протянутся маршруты.'),
+      // W-198 (Роман 20.12: «текст под заголовком сделай чтобы не превышал 3 строчки»): было 4–5 строк — сокращено до ≤ 3 на 320–440
+      h('p', null, 'Добавьте страны и\u00A0год первой поездки\u00A0— и\u00A0путь можно проиграть: страны загорятся по\u00A0порядку.'),
       h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город')));
     return main;
   }
@@ -4119,9 +4223,9 @@ function summaryView() {
       h('p', null, 'Добавьте город и\u00A0когда вы там были\u00A0— страна сама загорится на\u00A0глобусе. Фото и\u00A0любимые места\u00A0— потом.'),
       h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город'),
       // v212 (Роман): страна без города появиться не может — «Отметить страны» (флагами, без городов) убрано
-      store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null,
-      // v58: новый телефон — восстановление прямо здесь, а не только в Профиле
-      h('div', { class: 'home restore-empty' }, 'Есть копия? ', h('button', { class: 'link', onclick: chooseRestoreFile }, 'Восстановить из копии'))));
+      store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null));
+    // W-198 (Роман 20.12: «тут в стрранах нужно удалить коммментарий снизу плитки»): строки «Есть копия? Восстановить из копии» (v58)
+    // здесь больше нет — восстановление в Профиль → Данные → «Восстановить из копии» (там же ?paste=1 для симулятора)
     return main;
   }
   const tab = ui.tab || 'countries';
@@ -7608,13 +7712,6 @@ function pasteRestore() {
   setTimeout(() => ta.focus(), 450);
   return m;
 }
-function chooseRestoreFile() {
-  if (busyNow()) return;
-  if (ARTQ.get('paste') === '1') { pasteRestore(); return; }
-  const i = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
-  i.onchange = () => { const f = i.files[0]; i.remove(); restoreFromFile(f); };
-  document.body.append(i); i.click();
-}
 // v72: окно хода долгой операции — без «Закрыть», свайпа и Esc; закрывает только сама операция
 let restoring = null, restoreReading = false;
 const busyNow = () => { if (!restoring && !restoreReading) return false; toast('Идёт восстановление копии\u00A0— подождите', 3000); return true; };
@@ -8645,7 +8742,8 @@ function dataContent() {
       h('h2', { class: 'tab-title' }, 'Данные')),
     h('div', { class: 'list prof-rows' },
       saveRow,
-      profTile('restore', 'Восстановить из копии', null, () => busyNow() || restoreInput.click(), { cls: 'restore-backup', chev: false })),
+      // W-198: ?paste=1 (симулятор) — копия из буфера; раньше это было только у строки пустых «Стран», её больше нет
+      profTile('restore', 'Восстановить из копии', null, () => busyNow() || (ARTQ.get('paste') === '1' ? pasteRestore() : restoreInput.click()), { cls: 'restore-backup', chev: false })),
     restoreInput,
     out,
     h('div', { class: 'note prof-note' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive\u00A0— из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),

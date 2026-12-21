@@ -5,6 +5,9 @@ import { relief, OLD as OLDR } from './relief.js';
 import { fields, DISPUTED_AS } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
 import { textW } from './geo10.js';   // v238: кэш ширин подписей
 const D2R = Math.PI / 180;
+// W-114: анклавы внутри одной страны (Ватикан и Сан-Марино в Италии) — тап открывает их с k 60 (Ватикан 3,6 км от центра Рима —
+// 5 pt; зона отметки 4,4 pt ≈ 3 км) или когда они нарисованы своей фигурой; мельче — страну вокруг (Globe.hitTest)
+const ENCLAVE = new Set(['336', '674']), ENCLAVE_K = 60;
 // v334: цвет ореола шара по виду глобуса (pass.js PASS.skin); «World» — #7A6BFF (v308)
 const HALO = { b: '#308EDF', g: '#8C93A2' };
 // v28x (Роман 18.12: «Слои — Глобус или Карта»; «нарисовать плоскую карту, все особенности взять у нашего глобуса — ни в коем случае
@@ -794,13 +797,88 @@ export class Globe {
   // v28x: линия на карте [x, y] в долях R от центра камеры; шов карты — разрыв (NaN)
   mapXY(X, Y, Z) { const L = Math.hypot(X, Y, Z) || 1; return [wrapPi(Math.atan2(Y, X) - MAP_L0) - this._mx, mapY(Math.asin(Math.max(-1, Math.min(1, Z / L)))) - this._my]; }
 
+  // W-114 (бэклог: «Дыры на карте: 9 территорий открывают чужую страну или ничего»): тап ищет страну по тем контурам, что нарисованы
+  // в этом кадре (geo10: 1:10m с k 4, отдельные контуры extra — Гвиана, Мартиника, Реюньон, Бонэйр, Шпицберген, Ватикан, Тувалу…),
+  // а не по грубым borders-hi. Порядок:
+  //  1) контур под пальцем: побеждает территория из extra (заморская земля поверх страны-хозяина; кольцо хозяина в borders-hi,
+  //     повторяющее её землю, — тоже она), затем меньший контур; мелкая территория под пальцем — она;
+  //  2) палец в воде: ближайшая суша в 2…12 pt (портовые столицы: Лиссабон, Копенгаген, Монровия…);
+  //  3) мелкая территория (geo10 tiny, < 3000 км²): в воде — зона 22 pt (44 pt, как ui_tap44) вокруг её точки и центров её островов,
+  //     если она ближе суши из п. 2; ближайшая выигрывает; на суше крупной страны (кольцо > 24 pt) — только сама отметка (кружок + 1 pt).
+  // Анклавы (Ватикан, Сан-Марино) внутри Италии: с k ENCLAVE_K = 60 или когда анклав нарисован своей фигурой (больше 5 pt); мельче — Италия
   hitTest(sx, sy, ids) {
     const ll = this.invert(sx, sy);
     if (!ll) return null;
-    const id = this.countryAt(ll[0], ll[1], ids);
-    if (id || !this.detail) return id;
-    const t = this.detail.tinyAt(sx, sy);   // вариант Б: кружок мелкой страны ловит касание (Мальдивы, Мальта)
-    return t && (!ids || ids.has(t)) ? t : null;
+    const D = this.detail, ex = D && D.extra;
+    const src = (ex && D.src(this, this.hi || this.lo)) || this.hi || this.lo;
+    if (!src) return null;
+    const ok = (id) => !!id && (!ids || ids.has(id));
+    const kmPx = 6371 / this.R;
+    const TM = D && D.tiny ? (this._tinyM && this._tinyM.src === D.tiny ? this._tinyM : (this._tinyM = Object.assign(new Map(D.tiny.map(t => [t.id, t])), { src: D.tiny }))) : null;
+    const sizeOf = (t) => Math.sqrt(t.area || 0) / kmPx;   // «сторона» суши в pt, как в geo10.drawTiny
+    const encOn = (id) => { if (!ENCLAVE.has(id)) return true; const t = TM && TM.get(id); return this.k >= ENCLAVE_K || (t && sizeOf(t) > 5); };
+    // кольцо страны-хозяина в borders-hi, которое повторяет землю из extra (остров Шпицберген у Норвегии, Гвиана у Франции): рамки
+    // пересекаются, площади в пределах ×5 — это земля территории из extra (её контур мельче и в точку столицы может не попасть)
+    const dupOf = (id, r) => { if (!ex || ex.has(id)) return null; const b = r.bbox;
+      for (const [eid, rs] of ex) { if (eid === id || !ok(eid) || !encOn(eid)) continue;
+        for (const e of rs) { const c = e.bbox, ix = Math.min(b[2], c[2]) - Math.max(b[0], c[0]), iy = Math.min(b[3], c[3]) - Math.max(b[1], c[1]);
+          if (ix <= 0 || iy <= 0 || !(e.area > r.area * 0.2 && e.area < r.area * 5)) continue;
+          const I = ix * iy, U = (b[2] - b[0]) * (b[3] - b[1]) + (c[2] - c[0]) * (c[3] - c[1]) - I;   // рамки совпадают (IoU > 0,5), а не соседи (Суринам — Гвиана)
+          if (I > U * 0.5) return eid; } }
+      return null; };
+    const polyAt = (lon, lat) => {
+      let best = null, bx = 2, ba = Infinity, br = null;
+      for (const [id, rings] of src) {
+        if (!ok(id) || !encOn(id)) continue;
+        const x = ex && ex.has(id) ? 0 : 1;
+        if (x > bx) continue;
+        for (const r of rings) {
+          const b = r.bbox, L = r.wrap && lon < 0 && b[2] > 180 ? lon + 360 : lon;
+          if (L < b[0] || L > b[2] || lat < b[1] || lat > b[3]) continue;
+          if ((x < bx || r.area < ba) && pointInRing(L, lat, r.flat)) { best = id; bx = x; ba = r.area; br = r; }
+        }
+      }
+      polyAt.area = ba; return (br && dupOf(best, br)) || best;
+    };
+    const P = polyAt(ll[0], ll[1]), pt = P && TM && TM.get(P), pBig = P && Math.sqrt(polyAt.area) * 111 / kmPx > 24;   // кольцо под пальцем крупнее отметки (Сеута у Гибралтара — нет)
+    if (P && (pt || (ex && ex.has(P)))) return P;
+    // 3) палец в воде: ближайшая суша в 2…12 pt (портовые столицы; большинство из 8 направлений на ближайшем радиусе)
+    let L = null, ld = Infinity;
+    if (!P) for (const rr of [2, 4, 6, 8, 10, 12]) {
+      const cnt = new Map();
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4, q = this.invert(sx + rr * Math.cos(a), sy + rr * Math.sin(a));
+        const id = q && polyAt(q[0], q[1]); if (id) cnt.set(id, (cnt.get(id) || 0) + 1);
+      }
+      if (cnt.size) { L = [...cnt].sort((a, b) => b[1] - a[1])[0][0]; ld = rr; break; }
+    }
+    // 2) мелкие территории рядом с пальцем: в воде — ближе, чем суша (ld); на суше крупной страны — только по самой отметке
+    let T = null, td = ld;
+    if (TM) {
+      const hc = D._hitCtx || (typeof document !== 'undefined' ? (D._hitCtx = document.createElement('canvas').getContext('2d')) : null);
+      const hull = new Set(); if (hc) for (const a of D._tinyAt || []) if (a.path && hc.isPointInPath(a.path, sx, sy)) hull.add(a.id);
+      for (const t of TM.values()) {
+        if (!ok(t.id) || !encOn(t.id)) continue;
+        const size = sizeOf(t), mark = Math.max(3.2, Math.min(6, 3.2 + size * 0.4));
+        const zone = P ? (size <= 5 && pBig ? mark + 1 : 0) : 22;
+        if (!zone) continue;
+        let d = hull.has(t.id) && !P ? 0 : Infinity;
+        const q = this.project(t.lon, t.lat);
+        if (q.visible) d = Math.min(d, Math.hypot(q.x - sx, q.y - sy));
+        const cp = this.capPts && this.capPts.get(t.id), cq = cp && this.project(cp[0], cp[1]);   // столица (data/capitals.json, js/app.js)
+        if (cq && cq.visible) d = Math.min(d, Math.hypot(cq.x - sx, cq.y - sy));
+        if (!(d > zone && (q.visible ? d : 0) - t.km / kmPx > zone + 20)) {
+          const own = src.get(t.id) || [], hl = this.hi || this.lo, hr = hl && hl !== src && hl.get(t.id);
+          for (const r of hr ? own.concat(hr) : own) {   // острова архипелага (Тувалу, Бонэйр): центр каждого кольца; + borders-hi (Питкэрн на k 4–9 в 1:10m нет)
+            const c = r.c; if (!c) continue;
+            const w = this.project(Math.atan2(c[1], c[0]) / D2R, Math.asin(Math.max(-1, Math.min(1, c[2]))) / D2R);
+            if (w.visible) d = Math.min(d, Math.hypot(w.x - sx, w.y - sy));
+          }
+        }
+        if (d <= zone && d < td) { td = d; T = t.id; }
+      }
+    }
+    return T || P || L || null;
   }
   // страна по координатам — по контурам, без сети (v59: и для импорта фото по геометкам)
   // v327 (Роман: «Спорные земли — одно правило везде», В10 А): borders-lo/hi «как у ООН», как и 1:10m (geo10) — Крым у Украины,
@@ -821,6 +899,13 @@ export class Globe {
         if (pointInRing(L, lat, r.flat) && r.area < bestArea) { best = id; bestArea = r.area; }
       }
     }
+    // W-114: заморские земли и территории без своего контура в borders-hi (Гвиана, Мартиника, Реюньон, Бонэйр, Шпицберген, Ватикан,
+    // Тувалу… — data/geo/index.json, extra) лежат поверх страны-хозяина: точка в таком контуре — эта территория (фото, город поиска)
+    const ex = this.detail && this.detail.extra;
+    if (ex) { let eb = null, ea = Infinity;
+      for (const [id, rings] of ex) { if (ids && !ids.has(id)) continue;
+        for (const r of rings) { const b = r.bbox; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue; if (r.area < ea && pointInRing(lon, lat, r.flat)) { eb = id; ea = r.area; } } }
+      if (eb) return eb; }
     return best;
   }
 
@@ -1598,7 +1683,7 @@ export class Globe {
     if (this.drawOver) T0('over', () => this.drawOver(ctx));   // v118: флаги года «Пути» — поверх пинов (app.js drawPathFlags)
     // вариант Б: подписи морей, столиц и городов — после пинов, обходят их и подписи ваших мест
     if (this.detail && this.showLabels && !this.pinIntro && !this.noPins && !(window.__bskip && window.__bskip.has('lbl'))) T0('labels', () => this.detail.drawLabels(ctx, this, G, T, this._boxes || [], this.avoid || [], this._labNames || new Set()));
-    const fanA = this._fanAnim; this._fanAnim = false;
+    const fanA = this._fanAnim || this._labFadeAnim; this._fanAnim = false; this._labFadeAnim = false;   // W-197: и гашение своей подписи у края (200 мс)
     // pN: поля проявляют блок (280 мс) или допекают маску — кадр нужен и дальше (раньше g.dirty из fields.draw стирался здесь,
     // и проявление «замерзало» до следующего касания — касание без движения меняло картинку)
     this.dirty = fanA || !!this._fAgain || !!this.ignite || !!this._ctr || !!(this._grpFrom && this._grpFrom.size) || !!(this._grpBorn && this._grpBorn.size) || !!this._plansAnim || !!this.pinsWave || !!this.pinIntro || !!(this.detail && this.detail._again && this.showLabels);   // pD: + проявление подписей; пока страна загорается, кластеры сливаются или идёт кроссфейд «Планов» — рисуем каждый кадр
@@ -1952,6 +2037,7 @@ export class Globe {
     // v284 (QA: Киото и Осака сливались в один маркер): на k ≥ 7 (где действует v281) стопка своих городов считается: NOCNT не действует —
     // подпись «Киото +1», у пина бейдж «+N» (stackBadge); до k 7 — стопка без числа, как была (pG/pH). CNT7 — только «Паспорт» без снимка
     const CNT7 = PSL && LK > 0, noCnt = NOCNT && !CNT7, rOwn = ownR(size * pinK() * 0.72);
+    if (!PRE && !this._dry) this._labOn = null;   // W-197: подписей нет — «кто стоял» забыт
     if (PRE) {
       ctx.font = font(700, 13);
       // v281: рамка точки — r + 2 (под кольцо ×1,35: 3,96 · 1,35 + 3,7 ≈ 9), рамка флага ±13 — как была
@@ -1975,15 +2061,43 @@ export class Globe {
       // v260 (Роман: «города продолжают перемещаться при зуме»): сторона подписи своего города липнет к прежней (this._labSide);
       // в жесте и полёте новая сторона не ищется — подпись лучше пропадёт на время, чем перескочит
       const LS = this._labSide || (this._labSide = new Map()), busyL = this.interacting || this.moving;
+      // W-197 (Роман 20.12: «названия городов не прыгали… всегда статичны и на своём месте»): подпись, что стояла в прошлом кадре
+      // (this._labOn), ставится раньше новых и держит свою сторону: в покое гаснет только при настоящем перекрытии или у края экрана
+      // (у края — гаснет за 200 мс, на другую сторону не переезжает), в жесте не уступает пинам и не переезжает; погасшая в жесте или покое не возвращается
+      // до следующего покоя (this._labOff = номер покоя) — без мигания «есть — нет — есть»
+      if (!this._dry) { if (busyL) this._lBusy = true; else if (this._lBusy) { this._lBusy = false; this._lRest = (this._lRest || 0) + 1; } }
+      const LO = this._labOn || new Set(), OFF = this._labOff || (this._labOff = new Map()), LAST = this._labLast || (this._labLast = new Map()), rid = this._lRest || 0, on2 = new Set(), labsW = [];
+      for (const c of cands) { const lead = c.it.n > 1 ? (c.it.members.find(m => m.key) || c.it.members[0]) : c.it.pin; c.key = `${lead.country}|${lead.city || lead.label || ''}`; c.was = LO.has(c.key) && OFF.get(c.key) !== rid; }
+      cands.sort((a, b) => b.was - a.was);   // устойчивая сортировка: внутри — прежний порядок (prio, y)
       for (const c of cands) {
         if (this.hideLabel && (c.text === this.hideLabel || c.base === this.hideLabel)) { pre.set(c.it, null); continue; }   // v284: и «Киото +1» при открытом Киото
         if (dropPts.some(q => q.c !== c.it.pin.country && Math.abs(q.x - c.it.x) + Math.abs(q.y - c.it.y) < 16)) continue;
-        const tw = textW(ctx, c.text), opts = labOpts(c.it, tw, c.g), okL = (o) => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT && !ph(o) && !blocked(o);
-        const lead = c.it.n > 1 ? (c.it.members.find(m => m.key) || c.it.members[0]) : c.it.pin, key = `${lead.country}|${lead.city || lead.label || ''}`, prev = LS.get(key);
-        let o = prev != null && opts[prev] && okL(opts[prev]) ? opts[prev] : null;
-        if (!o && !(busyL && prev != null)) o = opts.find(okL);
-        if (o) { LS.set(key, opts.indexOf(o)); pb.push(o); pre.set(c.it, { o, text: c.text, base: c.base || c.text, k: c.it.n - 1, fold: [] }); }
+        const key = c.key, prev = LS.get(key), was = c.was;
+        if (!was && OFF.get(key) === rid) continue;   // W-197: погасла в этом жесте или покое — до следующего покоя не появляется
+        const inB = (o) => o[0] >= 4 && o[2] <= this.w - 4 && o[1] >= 4 && o[3] <= BOT;
+        const ov = (o) => labsW.some(q => !(o[2] - 2 <= q[0] || o[0] + 2 >= q[2] || o[3] - 1 <= q[1] || o[1] + 1 >= q[3]));   // настоящее перекрытие: касание и 2 pt ореола не в счёт
+        const tw = textW(ctx, c.text), opts = labOpts(c.it, tw, c.g), okL = (o) => inB(o) && !ph(o) && !blocked(o);
+        const okW = (o) => busyL ? !ov(o) && !blocked(o) : okL(o);   // W-197: стоящая в жесте — уступает только другой подписи и кнопкам
+        const ps = prev != null && opts[prev] ? opts[prev] : null;
+        let o = ps && (was ? okW(ps) : okL(ps)) ? ps : null, fa = 1;
+        // новое место — у нового города или у подписи, которой не было весь прошлый покой и жест (LAST < покой − 1), и только в покое.
+        // W-197 (приёмка): если запомненная сторона ушла за край экрана (или в нижние 96 pt), другая сторона не ищется — подпись
+        // гаснет у края и возвращается на свою сторону, когда та снова влезет (было: «Берлин» справа на k 19 → слева на k 8,7)
+        if (!o && !was && (prev == null || (!busyL && (LAST.get(key) ?? -9) < rid - 1 && !(ps && !inB(ps))))) o = opts.find(okL);
+        // W-197 (приёмка): стоящая, что в жесте уехала за край, после остановки гаснет за 200 мс на своём месте, а не исчезает сразу
+        const LG = this._labGone || (this._labGone = new Map());
+        if (o) { if (!this._dry) LG.delete(key); }
+        else if (was && ps && !busyL && !inB(ps) && !ph(ps) && !blocked(ps) && !ov(ps)) {
+          const now = performance.now(), t = (now - (LG.get(key) ?? now)) / 200;
+          if (!this._dry && !LG.has(key)) LG.set(key, now);
+          if (t < 1) { o = ps; fa = (1 - t) * (1 - t); this._labFadeAnim = true; }
+        }
+        if (!o) { if (was && !this._dry) { OFF.set(key, rid); LG.delete(key); } continue; }
+        if (!this._dry) { on2.add(key); LAST.set(key, rid); }
+        labsW.push(o);
+        LS.set(key, opts.indexOf(o)); pb.push(o); pre.set(c.it, { o, side: opts.indexOf(o), text: c.text, base: c.base || c.text, k: c.it.n - 1, fold: [], fa });
       }
+      if (!this._dry) this._labOn = on2;
       // r4/type: своя точка без места для имени — в «+N» ближайшей подписанной (до 40 px), а не немой кружок
       for (const c of cands) {
         if (pre.has(c.it) || c.it.drop) continue;
@@ -2257,12 +2371,14 @@ export class Globe {
       // 4) подписи городов по ступеням
       if (PRE) {   // pF: подписи по заранее найденным местам (точки и кластеры «Город +N»)
         this._labNames = new Set();
+        const OL = this._labLog && !this._dry ? (this._ownLog = []) : null;   // W-197: журнал своих подписей кадра (автотест)
         for (const [it, v] of pre) {
           if (!v || hit(v.o)) continue;
           boxes.push(v.o);
+          if (OL) OL.push([v.text, (v.o[0] + v.o[2]) / 2, (v.o[1] + v.o[3]) / 2, it.x, it.y, v.side, 'o']);   // W-197: журнал своих подписей для автотеста
           let lt = FRL;
           if (FRL) { const ll = this.invert((v.o[0] + v.o[2]) / 2, v.o[1] + 8), u = ll ? this.landAt(ll[0], ll[1]) : null, su = this.styles.get(u); lt = su === 'visited' || su === 'lived'; }
-          { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * LK; label(v.text, v.o[4], v.o[1] + 8, '#FFFFFF', font(700, 13), 2, lt); ctx.globalAlpha = a0; }   // v262: проявление 7 → 8   // v281: белая #FFFFFF, ореол ночи 2 px (атлас на своей заливке — белый 0,95 · 0,7, см. geo10)
+          { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * LK * (v.fa ?? 1); label(v.text, v.o[4], v.o[1] + 8, '#FFFFFF', font(700, 13), 2, lt); ctx.globalAlpha = a0; }   // v262: проявление 7 → 8   // v281: белая #FFFFFF, ореол ночи 2 px (атлас на своей заливке — белый 0,95 · 0,7, см. geo10)
           this._labNames.add(it.n > 1 ? (it.members[0].label || '') : (v.base || v.text));   // v284: имя без « +N»
           if (it.n > 1) for (const m of it.members) if (m.label) this._labNames.add(m.label);
           for (const f of v.fold || []) if (f) this._labNames.add(f);   // v284: ушедшие в стопку соседа — тоже заняты

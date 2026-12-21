@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v365';
+const VERSION = 'world-v373';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/fields-worker.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'js/bench.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -19,7 +19,11 @@ const MEDIA = 'world-media-3';   // v187: новые иконки -11 докач
 // («потом может быть вернёмся»). MEDIA поднимать только при смене файлов MEDIA_SHELL — это перекачка ~2,4 МБ (границы, шрифт, иконки)
 const MEDIA_SHELL = ['data/borders-lo.json', 'data/borders-hi.json', 'fonts/manrope.woff2',
   'icons/icon-192-11.png', 'icons/icon-512-11.png', 'icons/icon-512-maskable-11.png', 'icons/icon-192-11-globe.png', 'icons/icon-512-11-globe.png', 'icons/icon-512-maskable-11-globe.png',
-  'icons/icon-192-11-globe-light.png', 'icons/icon-512-11-globe-light.png', 'icons/icon-512-maskable-11-globe-light.png'];
+  'icons/icon-192-11-globe-light.png', 'icons/icon-512-11-globe-light.png', 'icons/icon-512-maskable-11-globe-light.png',
+  // W-200 (Роман 20.12: «глобусы … очень сильно грузятся»): превью «Выбора глобуса» (2 × ≈ 7 КБ) — в постоянном кэше, раньше каждый
+  // показ шёл в сеть. Файлы новые для кэша, а не изменённые: putMissing докачает только их, MEDIA не поднимается (2,4 МБ не перекачиваются).
+  // Поменяется сама картинка — дать файлу новое имя (или поднять MEDIA)
+  'img/prev-skin-b.webp', 'img/prev-skin-g.webp'];
 // по требованию (нужны редко) — кладутся в тот же постоянный кэш при первом обращении. v27x: только дневной снимок для карточек
 // «Поделиться» (earthSnapshot в app.js: страна, город); маска воды и превью глобусов не нужны «Паспорту»
 const MEDIA_LAZY = ['img/earth-day.jpg'];   // v297: карта убрана — превью «Вида» не кэшируем
