@@ -1,7 +1,7 @@
 # W-199 (Роман 20.12: «заставка в новом приложении очень долго едет и с какими то странным глобусами»). Заставка Orbit, 393×852:
-# 1) Пустое приложение (первый запуск, данных нет), кэш прогрет: от «go» до конца заставки ≤ 2,5 с (было 3,5: шар вырастал за 2,3 с,
-#    потом 1,2 с ничего не происходило — часы ждали дуг, которых нет), от открытия страницы до главного экрана ≤ 3,3 с;
-#    главный экран — шторка «Где вы уже были?» видна целиком, заставки нет.
+# 1) v374 (W-203; Роман 21.12: «Заставку нужно оставить 3,5, как и было»): пустое приложение (первый запуск, данных нет), кэш прогрет —
+#    заставка прежней длины: от «go» до конца 3,3–3,7 с (часы Orbit 3490; в v372–v373 было укорочено до 2,3 с — отменено), от открытия
+#    страницы до главного экрана ≤ 5 с; главный экран — шторка «Где вы уже были?» видна целиком, заставки нет.
 # 2) С поездками (синтетика tests/fixtures/trips_main.json) часы прежние (v339, Роман: дуги 1,4 с): от «go» до конца 3,0–4,2 с.
 # 3) Поля шара опоздали (основа img/fv4/base.webp приходит через 3,5 с, как на медленной сети в Safari): ни в одном кадре нет
 #    «контурного» шара (тёмно-синий запасной вид globe.js с контурами стран — снимок Романа IMG_4750): пока поля не готовы, в круге
@@ -24,8 +24,8 @@ PORT = int(os.environ.get('PORT', '8000')); BASE = f'http://localhost:{PORT}/'
 OUT = os.environ.get('OUT')
 VERSION = re.search(r"^const VERSION = '(\d+)'", open(os.path.join(ROOT, 'js/app.js'), encoding='utf8').read(), re.M).group(1)
 DATA = json.load(open(os.path.join(ROOT, 'tests/fixtures/trips_main.json'), encoding='utf8'))['data']
-EMPTY_GO_END = 2500    # мс: пустое приложение, от «go» до конца заставки
-EMPTY_OPEN = 3300      # мс: пустое приложение, от открытия страницы до главного экрана (кэш прогрет)
+EMPTY_GO_END = (3300, 3700)   # мс: пустое приложение, от «go» до конца заставки — 3,5 с, как с поездками (v374, Роман 21.12)
+EMPTY_OPEN = 5000      # мс: пустое приложение, от открытия страницы до главного экрана (кэш прогрет)
 DATA_GO_END = (3000, 4200)
 CAP_SEEN = 2500        # мс: основа полей подвешена — от конца заставки до шара с пинами и дугами (предел покрова 2 с + запас)
 RES = []
@@ -86,7 +86,7 @@ async def main():
             t_main = await pg2.evaluate("Math.round(performance.now())")
             mk_ = await pg2.evaluate(f"(() => {{ const m = {MARK}; return {{ go: m('w-go'), end: m('w-end'), data: !!localStorage.getItem('moy-globus-data-v1'), v: (document.getElementById('splash') || {{ dataset: {{}} }}).dataset.v }}; }})()")
             d = (mk_['end'] or 0) - (mk_['go'] or 0)
-            chk(f'пустое приложение: от «go» до конца заставки ≤ {EMPTY_GO_END} мс ({d} мс; было ≈ 3490)', ok and not mk_['data'] and 0 < d <= EMPTY_GO_END, mk_)
+            chk(f'пустое приложение: заставка 3,5 с, не укорочена — от «go» до конца {EMPTY_GO_END[0]}–{EMPTY_GO_END[1]} мс ({d} мс; в v372–v373 было ≈ 2300)', ok and not mk_['data'] and EMPTY_GO_END[0] <= d <= EMPTY_GO_END[1], mk_)
             chk(f'пустое приложение: от открытия до главного экрана ≤ {EMPTY_OPEN} мс ({t_main} мс, кэш прогрет)', ok and t_main <= EMPTY_OPEN, t_main)
             txt = await pg2.evaluate("(() => { const e = [...document.querySelectorAll('#sheet *')].find(x => x.children.length === 0 && /Где вы уже были/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; })()")
             chk('пустое приложение: на главном экране видна шторка «Где вы уже были?»', txt is not None and 0 < txt[0] < txt[2] - 60, txt)

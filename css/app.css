@@ -239,7 +239,8 @@ button.row:active { background: var(--night-3); }
 #splash.rv::before { opacity: 0; transition: none; }   /* v271; v354: Orbit на «go» — CSS-небо гасится в тот же кадр, дальше небо и звёзды рисует глобус */
 #splash.hide { opacity: 0; pointer-events: none !important; }   /* v273 (Роман: «зум заблокирован»): гаснущая заставка касаний не ловит (!important — у app.js inline pointer-events: auto для тапа «пропустить») */
 #splash .wm { display: flex; line-height: 0; }
-#splash .wm svg { display: block; width: 281.5px; height: 56px; }   /* Travel Lights (Роман 20.12): Manrope 700, 48 px, −0,03 em — контуром (index.html); было «World» 72 px */
+#splash .wm svg, #splash .wm img { display: block; width: 281.5px; height: 56px; }   /* Travel Lights (Роман 20.12): Manrope 700, 48 px, −0,03 em — контуром (index.html); было «World» 72 px. v374 (W-203): картинкой <img> — Safari показывает первый кадр сразу (index.html) */
+#splash .wm img { -webkit-touch-callout: none; -webkit-user-drag: none; -webkit-user-select: none; user-select: none; pointer-events: none; }   /* v374: долгое нажатие на iOS не открывает «Сохранить изображение»; касание ловит сам #splash (тап — пропустить) */
 /* v232 (S-034; Роман, В6 А): «сторож» заставки (js/boot.js) — World не запустился за 10 с: текст и две кнопки 52 px внизу, поверх заставки */
 .wd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 400; padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 24px); display: flex; flex-direction: column; gap: 12px;
   background: linear-gradient(180deg, rgba(4,5,8,0), rgba(4,5,8,.92) 22%, var(--night-1)); color: var(--ink); font: 15px/1.35 var(--ui); text-align: center; }
@@ -441,11 +442,11 @@ button.yr-row:active { background: var(--night-3); }
 /* v138 → v140: заставка в светлой теме — небо слоем под Землёй (app.js introDay): начинается как фон тёмной темы и светлеет вместе с восходом
    на Земле по синим ступеням (цвет задаёт JS); «World» — белым с синей тенью, на светлом небе слово становится тёмным */
 .intro-night { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); pointer-events: none; background: radial-gradient(130% 80% at 50% 0%, #080A10 0%, #040508 55%, #040508 100%) fixed; }
-body.intro-sky #splash .wm svg { filter: drop-shadow(0 2px 7px rgba(8,24,64,.5)); }
+body.intro-sky #splash .wm svg, body.intro-sky #splash .wm img { filter: drop-shadow(0 2px 7px rgba(8,24,64,.5)); }
 body.intro-sky #splash .wm svg.day { color: #13213F; filter: drop-shadow(0 1px 6px rgba(195,216,240,.6)); }   /* v148: ореол цветом неба — без серой каймы */
 #splash .intro-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 #splash .wm { position: relative; z-index: 1; }
-#splash .wm svg { filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
+#splash .wm svg, #splash .wm img { filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
 #splash::before { transition: opacity .6s var(--ease); }
 /* шапка ниже системной зоны затемнения iOS, без теней у текста */
 #topbar { padding-top: calc(var(--sat) + 22px); }
