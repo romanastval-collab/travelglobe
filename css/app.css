@@ -936,6 +936,13 @@ body.intro #tiles, body.aiming #tiles { opacity: 0; pointer-events: none; }
 .prof-rows .row + .row::before { left: 60px; }
 .set-foot { margin-top: 20px; text-align: center; font-size: 11px; line-height: 1.5; color: var(--ink-3); padding: 0 8px; }
 .set-foot .v { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+/* W-111: ссылка на правила OSM и раскрытие «Источники и лицензии» — тем же тихим цветом и кеглем, что подвал; зона касания 44 */
+.set-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; padding: 15px 0; }   /* строчная ссылка: поля по вертикали строку не сдвигают, зона касания ≥ 44 */
+.set-foot .src { margin-top: 14px; }   /* зона касания ссылки OSM не уходит под «Источники и лицензии» */
+.set-foot summary { list-style: none; cursor: pointer; display: inline-block; min-height: 44px; line-height: 44px; padding: 0 8px; text-decoration: underline; text-underline-offset: 2px; }
+.set-foot summary::-webkit-details-marker { display: none; }
+.set-foot .src-i { text-align: left; margin: 0 0 6px; overflow-wrap: anywhere; }
+.set-foot .src-i .k { color: var(--ink-2); }
 
 /* меню с линзой Liquid Glass (css/tabbar.css, js/tabbar.js) — капсула рисуется слоями .cap/.lens/.tbr, у #tiles своего фона нет */
 #tiles.tbx { display: block; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 31px;

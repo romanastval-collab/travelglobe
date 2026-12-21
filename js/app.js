@@ -7920,8 +7920,31 @@ function profileContent() {
     standalone ? null : h('div', { class: 'list prof-rows' },
       profTile('addhome', 'На экран «Домой»', null, () => toast('В Safari нажмите «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и будет работать без интернета, кроме поиска.', 7000), { cls: 'prof-install' })),
     !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
-    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `Travel Lights, версия ${VERSION}`), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0—\u00A0©\u00A0OpenStreetMap')),
+    setFoot(),
   ];
+}
+// W-111: подвал «Профиля» — источники данных и картинок. Короткая строка видна всегда; ссылка на правила OSM (ODbL) — там же;
+// полные формулировки лицензий (Copernicus требует текст дословно) — в раскрытии «Источники и лицензии» и в README.md
+const OSM_COPY = 'https://www.openstreetmap.org/copyright';
+const extLink = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+const SOURCES = [
+  ['Границы, контуры, лёд', 'Natural Earth (через world-atlas)\u00A0— общественное достояние'],
+  ['Высоты суши и дна', 'NOAA NCEI, ETOPO 2022 (doi:10.25921/fd45-gt74)\u00A0— общественное достояние'],
+  ['Рельеф Альп, Гималаев и Анд', 'Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.'],
+  ['Снимки Земли и огни городов', 'NASA (Blue Marble, Black Marble)\u00A0— общественное достояние; текстуры three-globe (MIT)'],
+  ['Население', 'ООН, World Population Prospects\u00A0— CC\u00A0BY\u00A03.0\u00A0IGO'],
+  ['Флаги', 'flag-icons, © Panayiotis Lipiridis\u00A0— MIT'],
+  ['Шрифт', 'Manrope, © The Manrope Project Authors\u00A0— SIL OFL 1.1'],
+  ['Поиск', ['Photon (komoot), Nominatim\u00A0— данные © участники OpenStreetMap, ODbL (', extLink(OSM_COPY, 'openstreetmap.org/copyright'), '); названия мест\u00A0— Википедия, CC\u00A0BY-SA\u00A04.0']],
+];
+function setFoot() {
+  return h('div', { class: 'set-foot' },
+    h('div', { class: 'v' }, `Travel Lights, версия ${VERSION}`),
+    // неразрывные пробелы внутри пары «что — откуда»: перенос строки — только у «·»
+    h('div', null, 'границы\u00A0—\u00A0Natural\u00A0Earth · рельеф\u00A0—\u00A0NOAA,\u00A0Copernicus · снимки\u00A0—\u00A0NASA · население\u00A0—\u00A0ООН'),
+    h('div', null, 'поиск\u00A0—\u00A0Photon, Nominatim, Википедия · ', extLink(OSM_COPY, '©\u00A0участники\u00A0OpenStreetMap')),
+    h('details', { class: 'src' }, h('summary', null, 'Источники и лицензии'),
+      SOURCES.map(([k, v]) => h('div', { class: 'src-i' }, h('span', { class: 'k' }, k + ': '), v))));
 }
 // ——— v101 (решение Романа): «Рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»
 // (страны «Хочу» не считаются), транзитные страны (v102: «Только транзит») и их города — тоже нет. Километров нет (решение Романа).
