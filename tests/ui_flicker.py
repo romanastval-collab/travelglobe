@@ -67,6 +67,9 @@ async def turn(pg, lon, lat, k=None):
     await until(pg, READY, 60000)
     await pg.evaluate("() => { window._dbg.globe.dirty = true; }")
     await until(pg, '!window._dbg.globe.dirty', 10000); await asyncio.sleep(0.2 if k is None else 1.0)
+    # Нельзя сравнивать пиксели разных ракурсов: проверяем заданную камеру.
+    pose = await pg.evaluate("() => { const g = window._dbg.globe; return [g.lon0, g.lat0, g.k]; }")
+    assert abs((pose[0] - lon + 180) % 360 - 180) < 1e-5 and abs(pose[1] - lat) < 1e-5 and (k is None or abs(pose[2] - k) < 1e-5), f"W-166: неверный ракурс {pose}, ожидается {lon, lat, k}"
 
 # проекция шара — как в js/fields.js (main): пиксель → точка сферы (X, Y, Z) и обратно
 def world(P):
@@ -124,7 +127,7 @@ async def main():
                 pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
                 await pg.goto(f'http://localhost:{PORT}/index.html?intro=0')
                 ok = await until(pg, "window._fields && window._fields.ready && window._fields.lastG && window._fields.tBase", 120000)
-                await until(pg, "window.worldStarted === true && !document.body.classList.contains('intro')", 30000)
+                assert await until(pg, "window.worldStarted === true && !document.body.classList.contains('intro') && !document.getElementById('splash') && !window._dbg.sheet.animating && !window._dbg.anim", 30000), "W-166: запуск/камера не завершились"
                 await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")
                 if skin == 'g':
                     await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
