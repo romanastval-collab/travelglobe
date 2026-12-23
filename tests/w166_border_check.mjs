@@ -37,3 +37,19 @@ test('detail fade produces an intermediate frame even when GPU frame took longer
   g.k=6.3; d._bdOn=false;d.drawBorders(ctx,g);d._bdT=performance.now()-1000;
   d.drawBorders(ctx,g);assert.ok(d._bdFade>0 && d._bdFade<1);d.drawBorders(ctx,g);assert.equal(d._bdFade,1);
 });
+
+test('major rivers are available on cold pinch before any heavy detail cells are ready', async()=>{
+  const original=[];
+  for(const key of Object.keys(d.idx.lod[1].cells).sort()){
+    const j=JSON.parse(await readFile(new URL(`data/geo/c1_${key}.json`,root),'utf8'));
+    original.push(...(j.riv||[]).filter(r=>r[0][0]<=2.5));
+  }
+  assert.deepEqual(d.idx.majorRivers,original,'fallback is identical to LOD1 source data');
+  assert.equal(d.majorRivers.length,original.length);
+  d.frameCells=()=>null; d.bigCells=()=>null; d.eu=null;
+  ctx.setLineDash=()=>{};g.k=2.6;strokes.length=0;ctx.globalAlpha=1;
+  d.drawRivers(ctx,g,{scheme:{pass:false}});
+  const refs=[];for(const r of d.majorRivers)for(let i=2;i+3<r.flat.length;i+=8){const p=g.project(r.flat[i],r.flat[i+1]);if(p.visible&&p.z>.2&&p.x>12&&p.x<g.w-12&&p.y>12&&p.y<g.h-12)refs.push(p);}
+  assert.ok(refs.length>10,'visible references from real river data');
+  for(const p of refs)assert.ok(strokes.some(s=>s.alpha>=.3&&containsPoint(s.path,p.x,p.y)),`river missing at ${p.x}, ${p.y}`);
+});

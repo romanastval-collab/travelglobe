@@ -109,6 +109,8 @@ export class Detail {
     this._src = null; this._srcKey = '';
     this.ready = fetch(base + 'index.json').then(r => r.json()).then(j => {
       this.idx = j;
+      // W-166: крупные реки (те же рёбра LOD1) приходят с лёгким индексом, а не ждут тяжёлых клеток.
+      this.majorRivers = (j.majorRivers || []).map(([mz, a]) => { const r = prep(dec(a, j.lod[1].q)); r.mz = mz[0]; r.name = mz[1]; return r; });
       this.places = j.places.map(([lon, lat, name, mz, cap, pop]) => ({ lon, lat, name, mz, cap, pop, v: toVec(lon, lat) }));
       this.seas = j.seas.map(([lon, lat, name, mz, cl]) => ({ lon, lat, name, mz, cl, v: toVec(lon, lat) }));
       // 14 территорий без контура в прежних данных и материк Антарктиды — с общего вида
@@ -662,7 +664,7 @@ export class Detail {
   ownKey(g) { const o = []; for (const [id, st] of g.styles) if (st === 'visited' || st === 'lived') o.push(id); return o.sort().join(','); }
   drawRivers(ctx, g, G) {
     if (G && G.scheme && G.scheme.pass) this.drawBorders(ctx, g);   // v269: и в «Инее»
-    const fc = this.frameCells(g) || this.bigCells(g); if (!fc) return;
+    const fc = this.frameCells(g) || this.bigCells(g) || (!g.flat && this.majorRivers && this.majorRivers.length ? { lod: 1, cells: [{ riv: this.majorRivers, dash: [] }] } : null); if (!fc) return;
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g), S = G.scheme, EU = this.eu, sm = g.k > 16;
     const a = Math.max(0, Math.min(1, (g.k - (DETAIL_K - 0.5)) / 1.5));   // плавное появление 3,5 → 5 (по k, как в pI)
     const aB = Math.max(0, Math.min(1, (g.k - 1.6) / 0.6));               // крупнейшие реки: 1,6 → 2,2
