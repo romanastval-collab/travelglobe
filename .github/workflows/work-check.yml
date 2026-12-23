@@ -1,0 +1,26 @@
+name: work-check
+# W-202: checks of working code, independent of the release number.
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+permissions:
+  contents: read
+jobs:
+  work-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (v4.4.0)
+        # On a PR the branch can still have a temporary VERSION. Do not compare
+        # it with main and do not test a transient merge of mismatched versions.
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Синтаксис JS (как ES-модули)
+        run: for f in js/*.js sw.js; do node --input-type=module --check < "$f" || { echo "::error file=$f::синтаксическая ошибка"; exit 1; }; done
+      - name: JSON
+        run: for f in data/*.json manifest.webmanifest; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || { echo "::error file=$f::битый JSON"; exit 1; }; done
+      - name: Нет личных файлов и остальные проверки приложения
+        run: sh check.sh
+      - name: Регрессия W-202
+        run: python3 tests/release_gate_check.py
