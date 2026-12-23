@@ -21,8 +21,9 @@ const HLW = typeof location !== 'undefined' && /[?&]hl=4096\b/.test(location.sea
 // среднего 2×2), у 2048 его нет — огонь берёт усиление 1 + (LTG − 1)·(1 − λ); λ — уровень мипа 4096 по fwidth (среднее
 // геометрическое по u и v; от размера экрана в точках не зависит). LTG подобран по снимкам k 1,5 и 2 (Индия, Европа): яркие огни
 // как у 4096 −6…+7 %, на k 1 — 0 % (DESIGN.md v346; проверка — tests/ui_earth_tex.py)
+// W-166: на Metal 2.0 давало +11,5% в Индии при k 1,5; 1.93 — небольшая корректировка только огней 2048.
 // (?ltg=1 — без поправки, только для сравнения)
-const LTG = (typeof location !== 'undefined' && +(/[?&]ltg=([\d.]+)/.exec(location.search) || [])[1]) || 2.0;
+const LTG = (typeof location !== 'undefined' && +(/[?&]ltg=([\d.]+)/.exec(location.search) || [])[1]) || 1.93;
 const LTFIX = HLW === 2048 ? `Lc*=1.+${(LTG - 1).toFixed(3)}*(1.-clamp(log2(max(sqrt(fwidth(us)*4096.*fwidth(v)*2048.),1e-6)),0.,1.));` : '';
 const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // v334 (Роман 19.12: «в кодексе сделали … 2 глобуса — синий и черный … попытаться изучить и сделать также, чтобы мы не теряли качество и

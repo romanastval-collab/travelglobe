@@ -138,14 +138,15 @@ FRAME = """async ([lon, lat, k, busy]) => { const g = _dbg.globe;
   if (lon != null) { g.lon0 = lon; g.lat0 = lat; g.k = k; }
   g.interacting = busy; g.dirty = true;
   const n0 = window.__rc; for (let i = 0; i < 400 && (window.__rc < n0 + 2 || (!busy && g.moving)); i++) { g.dirty = true; await new Promise(r => setTimeout(r, 16)); }
-  if (!busy) { const n1 = window.__rc; g.dirty = true; for (let i = 0; i < 100 && window.__rc < n1 + 1; i++) await new Promise(r => setTimeout(r, 16)); }
+  if (!busy) { for (let i = 0; i < 120 && (g.moving || (g._grpFrom && g._grpFrom.size) || (g._grpBorn && g._grpBorn.size)); i++) await new Promise(r => setTimeout(r, 16));
+    const n1 = window.__rc; g.dirty = true; for (let i = 0; i < 100 && window.__rc < n1 + 1; i++) await new Promise(r => setTimeout(r, 16)); }
   const D = g._drawnPins || [];
   return { lon: g.lon0, lat: g.lat0, k: g.k, R: g.R, cx: g.cx, cy: g.cy, map: !!g.mapMode, curv: g.curv,
     drops: D.filter(d => d.pin && d.pin.kind === 'drop' && !d.pin.fan && !d.pin.edge).map(d => [d.pin.country, d.pin.sx ?? d.x, d.pin.sy ?? d.y]),
     groups: D.filter(d => d.pin && d.pin.kind === 'cluster').map(d => [d.x, d.y, d.rr, d.pin.members.map(m => m.country)]) }; }"""
 SETTLE = """async () => { const g = _dbg.globe; g.interacting = false; for (let i = 0; i < 300 && (g.moving || g.dirty || _dbg.anim); i++) await new Promise(r => setTimeout(r, 30));
   const n = window.__rc; for (let i = 0; i < 20 && window.__rc === n; i++) { g.dirty = true; await new Promise(r => setTimeout(r, 30)); } }"""
-# щипок двумя пальцами (как tests/ui_pinch_lines.py); каждый кадр — состав групп из слоя отметок; после отпускания — 25 кадров
+# щипок двумя пальцами (как tests/ui_pinch_lines.py); каждый кадр — состав групп из слоя отметок; после отпускания — до завершения инерции и 220 мс анимации
 PINCH = """async ([f, dur]) => { const g = _dbg.globe, cv = document.getElementById('globe');
   const synth = (type, id, x, y, primary) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, isPrimary: !!primary, pointerType: 'touch', bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 }));
   const frame = () => new Promise(r => requestAnimationFrame(r));
@@ -154,9 +155,11 @@ PINCH = """async ([f, dur]) => { const g = _dbg.globe, cv = document.getElementB
   synth('pointerdown', 11, x - d0, y, true); synth('pointerdown', 12, x + d0, y, false);
   for (;;) { const t = await frame(); const p = Math.min(1, (t - t0) / dur), d = d0 * Math.pow(d1 / d0, p);
     synth('pointermove', 11, x - d, y, true); synth('pointermove', 12, x + d, y, false); during.push([g.k, sig(), !!g.interacting]); if (p >= 1) break; }
-  await frame(); synth('pointerup', 11, x - d1, y, true); synth('pointerup', 12, x + d1, y, false);
-  for (let i = 0; i < 25; i++) { await frame(); after.push([g.k, sig(), g._grpFrom ? g._grpFrom.size : 0]); }
-  return { during, after, k: g.k }; }"""
+  await frame(); const releaseK = g.k; synth('pointerup', 11, x - d1, y, true); synth('pointerup', 12, x + d1, y, false);
+  const end = performance.now() + 5000; let stationary = null;
+  while (performance.now() < end) { const t = await frame(); after.push([g.k, sig(), g._grpFrom ? g._grpFrom.size : 0]);
+    if (!g.interacting && !g.moving) { stationary ??= t; if (t - stationary >= 300) break; } else stationary = null; }
+  return { during, after, releaseK, k: g.k, settled: stationary !== null && performance.now() - stationary >= 300 }; }"""
 
 def img_of(png): return Image.open(io.BytesIO(png)).convert('RGB')
 def px(img, x, y):
@@ -191,7 +194,7 @@ async def page(b, shape, data=None, grp=None, vw=None, dsf=2):
     return ctx, pg, errs
 
 async def ready(pg):
-    await until(pg, "window.worldStarted === true && !document.body.classList.contains('intro') && _dbg.globe.pins.length > 0 && _dbg.globe.dropMode")
+    await until(pg, "window.worldStarted === true && !document.body.classList.contains('intro') && !document.getElementById('splash') && !_dbg.sheet.animating && _dbg.globe.pins.length > 0 && _dbg.globe.dropMode")
     await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")
     await pg.evaluate("(() => { const g = _dbg.globe, r0 = g.render; window.__rc = 0; g.render = function (...a) { window.__rc++; return r0.apply(this, a); }; })()")
     await pg.evaluate("_dbg.ui.touched = true")   # самовращение до первого касания снято — как после касания пальцем
@@ -306,8 +309,9 @@ async def run(p):
     # группа, ушедшая за край экрана, из слоя пропадает — это не смена состава; новых и перестроенных групп в жесте быть не должно
     G0 = set(sig0.split(' | '))
     chg = [d for d in dur if not set(filter(None, d[1].split(' | '))) <= G0]
-    chk(f'щипок 1→5 дошёл (k {r["k"]:.2f}), в жесте {len(dur)} кадров', abs(math.log(r['k'] / 5)) < 0.2 and len(dur) >= 5, r['k'])
+    chk(f'щипок 1→5 дошёл (k {r["releaseK"]:.2f} при отпускании), в жесте {len(dur)} кадров', abs(math.log(r['releaseK'] / 5)) < 0.2 and len(dur) >= 5, r['releaseK'])
     chk('в щипке состав групп не меняется (группа едет с географией, v260), и на k > 2 в жесте группы ещё на экране', sig0 and not chg and any(d[1] for d in dur if d[0] > 2), [chg[:3], [d[:2] for d in dur]])
+    chk('инерция щипка и анимация групп завершились за 5 с', r['settled'], r['k'])
     flew = max(a[2] for a in r['after'])
     chk(f'после отпускания флаги разлетаются из центра группы (в полёте до {flew} флагов)', flew >= 2, r['after'][:6])
     await pg.evaluate(SETTLE)

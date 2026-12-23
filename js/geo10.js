@@ -266,15 +266,15 @@ export class Detail {
       pen = true; lx = qx; ly = qy;
     }
   }
-  onScreen(g, r, R, cx, cy) {
-    if (g.mapMode) return g.mapOn(r) && R * r.sinRad >= 0.6;   // v28x: на карте — по рамке bbox (на севере масштаб больше, чем у шара)
+  onScreen(g, r, R, cx, cy, minPx = 0.6) {
+    if (g.mapMode) return g.mapOn(r) && R * r.sinRad >= minPx;   // v28x: на карте — по рамке bbox (на севере масштаб больше, чем у шара)
     const v = g.view(r.c[0], r.c[1], r.c[2]);
     if (v[2] < -r.sinRad) return false;
     if (r.rad < 1.4 && v[2] > 0) {
       const sx = cx + R * v[0], sy = cy - R * v[1], rr = R * r.sinRad + 4;
       if (sx + rr < 0 || sx - rr > g.w || sy + rr < 0 || sy - rr > g.h) return false;
     }
-    return R * r.sinRad >= 0.6;
+    return R * r.sinRad >= minPx;
   }
 
   // ——— под пинами: озёра, реки, острова, пунктир спорных участков; мелкие страны — кружком
@@ -592,10 +592,11 @@ export class Detail {
   drawOwnSeams(ctx, g, al) {
     const S = this.seamLinesAll(g); g._vbAll = !!S; if (!S || al <= 0) return;
     const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D(), q = new Path2D();
-    for (const r of S.other) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, q, r, R, cx, cy);
+    // W-166: короткое общее ребро всё равно имеет видимую толщину штриха. Не отсекать такие границы по радиусу.
+    for (const r of S.other) if (this.onScreen(g, r, R, cx, cy, 0)) this.linePath(g, q, r, R, cx, cy);
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al; this.lightStroke(ctx, g, q); ctx.restore();   // v308: чужие — светлым
     const L = S.own; if (!L.length) return;
-    for (const r of L) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, p, r, R, cx, cy);
+    for (const r of L) if (this.onScreen(g, r, R, cx, cy, 0)) this.linePath(g, p, r, R, cx, cy);
     // v309 (Роман 18.12 13:02: «границы своих при сильном удалении очень заметны… должны появляться только при зуме, как у чужих»): тот же вход k 1,35 → 2,6
     const f = Math.max(0, Math.min(1, (g.k - 1.35) / 1.25)), e = f * f * (3 - 2 * f); if (e <= 0) return;
     ctx.save(); this.lakeClip(ctx, g, L); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al * e; this.seamStroke(ctx, g, p, !!g._frost); ctx.restore();
@@ -642,13 +643,14 @@ export class Detail {
     // уводил кадр за рамку — старые линии оставались только в её пределах, а borders-hi уже погашен (1 − sA = 0): по краям кадра
     // границ не было, пока новая сборка не догонит. Теперь в такие кадры — borders-hi целиком (он у шара в пределах 1–2 px на любом k),
     // а готовый 1:10m сменяет его за 200 мс, а не скачком
-    if (!fits) this._bdOn = false; else if (!this._bdOn) { this._bdOn = true; this._bdT = performance.now(); }
-    const fa = fits ? Math.min(1, (performance.now() - this._bdT) / 200) : 0;
+    if (!fits) this._bdOn = false; else if (!this._bdOn) { this._bdOn = true; this._bdT = performance.now(); this._bdFade = 0; }
+    // W-166: даже после долгого кадра не перескакиваем с 0 сразу на 1 (хотя бы один промежуточный кадр).
+    const fa = fits ? (this._bdFade = Math.min(1, (performance.now() - this._bdT) / 200, (this._bdFade || 0) + 0.5)) : 0;
     if (fits && fa < 1) g._fAgain = true;   // кадр проявления
     sA = as * fa; hiSeam();
     if (g._vbAll && sA <= 0) return;   // v328: 1:10m не виден — его путь в этом кадре не строим
     const R = g.R, cx = g.cx, cy = g.cy, p = new Path2D(), p2 = new Path2D();
-    for (const r of C.lines) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, r.own2 ? p2 : p, r, R, cx, cy);
+    for (const r of C.lines) if (this.onScreen(g, r, R, cx, cy, 0)) this.linePath(g, r.own2 ? p2 : p, r, R, cx, cy);
     const frost = !!(g._frost);
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = g._vbAll ? sA : a * 0.94;   // v308: чужие 1:10m — тем же переходом, что шов своих
     this.lightStroke(ctx, g, p);   // v308 (Роман 18.12): та же толщина, что шов своих, светлым (было v307: 0,55–0,75 pt)   // v307: граница — главный штрих: ярче (.82 → .92) и на ступень толще (0,45–0,63 → 0,55–0,75 pt)

@@ -143,7 +143,7 @@ async def run(p):
     await pg.goto(f'http://localhost:{PORT}/?intro=S')
     v = await pg.evaluate("fetch('js/app.js').then(r => r.text()).then(t => (t.match(/^const VERSION = '(\\d+)';/m) || [])[1])")
     chk(f'версия страницы — {VERSION} (js/app.js)', v == VERSION, v)
-    await until(pg, "window.worldStarted === true && !document.body.classList.contains('intro') && window._fields && window._fields.ready && _dbg.globe.detail && _dbg.globe.detail.idx && _dbg.globe.hi")
+    await until(pg, "window.worldStarted === true && !document.body.classList.contains('intro') && !document.getElementById('splash') && !_dbg.sheet.animating && window._fields && window._fields.ready && _dbg.globe.detail && _dbg.globe.detail.idx && _dbg.globe.hi")
     await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")
     await pg.evaluate(HOOK)
     await pg.evaluate("_dbg.ui.touched = true")   # самовращение до первого касания снято — как после касания пальцем
