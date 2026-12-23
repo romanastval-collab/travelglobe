@@ -1,0 +1,54 @@
+name: v375 browser regression
+on:
+  push:
+    branches: ['test/v375-browser-regression']
+    paths:
+      - '.github/workflows/browser-regression.yml'
+      - 'tests/**'
+      - 'js/**'
+      - 'css/**'
+      - 'data/**'
+      - 'index.html'
+      - 'sw.js'
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [ui_band_fit, ui_disputed, ui_earth_tex, ui_flicker]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install browser and Python dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install playwright==1.62.0 numpy==2.3.5 Pillow==13.0.0
+          .venv/bin/python -m playwright install --with-deps chromium
+          .venv/bin/python -m playwright --version
+      - name: Static checks
+        run: PATH="$PWD/.venv/bin:$PATH" sh check.sh
+      - name: Run original browser scenario (DPR and assertions unchanged)
+        env:
+          PORT: '8907'
+          TEST_NAME: ${{ matrix.test }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          .venv/bin/python -m http.server "$PORT" > "$RUNNER_TEMP/world-server.log" 2>&1 &
+          srv=$!
+          trap 'kill "$srv" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" -o /dev/null && break; sleep 1; done
+          curl -fsS "http://localhost:$PORT/index.html" -o /dev/null
+          t0=$(date +%s)
+          set +e
+          flock -w 30 "$RUNNER_TEMP/world-chrome.lock" timeout --kill-after=20s 3600 .venv/bin/python -u "tests/$TEST_NAME.py" 2>&1 | tee "$RUNNER_TEMP/$TEST_NAME.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '\n%s: exit=%s; duration=%ss\n' "$TEST_NAME" "$rc" "$(( $(date +%s) - t0 ))" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
