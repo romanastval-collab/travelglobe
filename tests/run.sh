@@ -3,7 +3,7 @@
 # Браузер — только через общий замок машины (не больше одного Chrome от этого прогона). Сервер поднимается на PORT (по умолчанию 8907),
 # если он там ещё не отвечает, и останавливается в конце (только свой, по PID). Красный сценарий — код выхода 1.
 # W-166 (Роман 20.12: не выпускать при красных автотестах, итог прогона прикладывать к PR): замок WORLD_LOCK берётся один раз
-# на весь прогон (ждём не дольше LOCK_WAIT с, по умолчанию 3600), у каждого сценария предел 300 с (timeout), в конце — сводка
+# на весь прогон (ждём не дольше LOCK_WAIT с, по умолчанию 3600), предел 300 с (W-114: GEO_TAP_TIMEOUT, 3600 с), в конце — сводка
 # «сценарий — OK/FAIL — время» и итог «ok tests» или «FAIL tests: список». Сводку целиком прикладывать к PR.
 # Запуск из любого места: PORT=8907 sh tests/run.sh
 cd "$(dirname "$0")/.." || exit 1
@@ -24,9 +24,12 @@ fi
 for t in tests/ui_*.py; do
   echo "— $t"
   t0=$(date +%s)
-  timeout 300 python3 "$t" 9>&-; rc=$?
+  # W-114: 251 карточка + регрессии; не урезать полный географический прогон до 300 с.
+  limit=300
+  [ "$t" = tests/ui_geo_tap.py ] && limit=${GEO_TAP_TIMEOUT:-3600}
+  timeout "$limit" python3 "$t" 9>&-; rc=$?
   dt=$(( $(date +%s) - t0 ))
-  if [ "$rc" = 0 ]; then st=OK; else st=FAIL; [ "$rc" = 124 ] && st="FAIL (предел 300 с)"; echo "FAIL $t"; fail="$fail $(basename "$t" .py)"; fi
+  if [ "$rc" = 0 ]; then st=OK; else st=FAIL; [ "$rc" = 124 ] && st="FAIL (предел $limit с)"; echo "FAIL $t"; fail="$fail $(basename "$t" .py)"; fi
   sum="$sum$(printf '%-24s %-20s %4d с' "$(basename "$t" .py)" "$st" "$dt")
 "
 done
