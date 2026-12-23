@@ -643,7 +643,10 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   let done = false, shown = false;
   skipped.then(() => { done = true; });   // тап — сразу конечный кадр (заставка гаснет за 0,5 с)
   // как в демо: часы учитывают до 490 мс уже показанного «World» (он на экране с первого кадра страницы)
-  const t0 = performance.now() - Math.min(490, performance.now());
+  // W-166: на пустом профиле убираем только оставшееся ожидание до начала роста (t=490).
+  // Часы траекторий и полный Orbit с поездками не меняем; конечный кадр всё так же рисуется.
+  const nowGo = performance.now();
+  const t0 = nowGo - (plan.items.length ? Math.min(490, nowGo) : 490);
   let wmB = null; if (wm) { const r = wm.getBoundingClientRect(); if (r.height) wmB = r.bottom; }   // v337: низ «World»
   for (const e of [top, sh, tiles]) if (e) e.style.transition = 'none';
   await new Promise(res => {
