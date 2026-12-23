@@ -148,6 +148,8 @@ async def run(p):
     await pg.evaluate(HOOK)
     await pg.evaluate("_dbg.ui.touched = true")   # самовращение до первого касания снято — как после касания пальцем
     await until(pg, "!_dbg.anim && !_dbg.globe.interacting", timeout=20000)
+    # W-166: start the vector-path test once shared overview topology is ready; detailed tiles remain cold.
+    await until(pg, "_dbg.globe._vbAll === true && _dbg.globe.detail._osc && _dbg.globe.detail._osc.hi === _dbg.globe.hi", timeout=60000)
     cams = []
 
     async def pinch(k0, f, name, rest=False):

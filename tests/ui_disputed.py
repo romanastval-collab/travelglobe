@@ -74,7 +74,7 @@ CALM = "!window._dbg.anim && !document.querySelector('#modals .modal')"
 
 async def tap_point(pg, name, lon, lat, expect=True, k=6):
     # страна закрыта, шар стоит; камера — на точку (k 6: страна крупно), кадр отрисован; настоящий тап по экранной точке
-    await pg.evaluate("window._dbg.select(null)")
+    await pg.evaluate("() => { window._dbg.select(null); window._dbg.ui.touched = true; }")
     await until(pg, CALM, 8000)
     await pg.evaluate(f"(() => {{ const g = window._dbg.globe; g.lon0 = {lon}; g.lat0 = {lat}; g.k = {k}; g.dirty = true; }})()")
     await pg.evaluate(FRAME)
@@ -93,7 +93,7 @@ async def tap_point(pg, name, lon, lat, expect=True, k=6):
 
 async def search_pick(pg, q, pick):
     # окно «+» → набор → строка с нужным названием → окно «Новая поездка» / «Новое место»; возвращает текст окна
-    await pg.evaluate("window._dbg.select(null)")
+    await pg.evaluate("() => { window._dbg.select(null); window._dbg.ui.touched = true; }")
     await until(pg, "!document.querySelector('#modals .modal')", 8000)
     await pg.evaluate("window._dbg.openAdd({})")
     await until(pg, "document.querySelector('.add input[type=search]')", 10000)
@@ -129,7 +129,7 @@ async def fill_frame(b, countries, lon, lat, k, FILL_PTS):
     await until(pg, "!document.body.classList.contains('intro') && !document.getElementById('splash') && !window._dbg.sheet.animating", 30000)
     await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")
     await until(pg, "window._fields && window._fields.ready", 60000)
-    await pg.evaluate("window._dbg.select(null)")
+    await pg.evaluate("() => { window._dbg.select(null); window._dbg.ui.touched = true; }")
     await until(pg, CALM, 8000)
     idle = "(() => { const F = window._fields; let l = F.jobs.length; for (const m of [F.blocks, F.blocks2]) for (const x of m.values()) if (x.loading || x.busy) l++; return l === 0; })()"
     # v347: со своей Россией приложение после запуска ведёт камеру к своим странам — камера ставится заново, пока не встанет на место
@@ -311,7 +311,7 @@ async def main():
         # v347 (было v330 в ветке; приёмка): подпись «Северный Кипр» на шаре (data/geo/index.json, countries: [lon, lat, имя, mz, '901']) — нарисована
         # хотя бы на одном из приближений над Кипром (k 56 / 70 / 85: длинное имя помещается в ширину Северного Кипра только вблизи,
         # как у других стран — правило drawCountries в js/geo10.js); подпись «Кипр» при этом своя
-        await pg.evaluate("window._dbg.select(null)"); await until(pg, CALM, 8000)
+        await pg.evaluate("() => { window._dbg.select(null); window._dbg.ui.touched = true; }"); await until(pg, CALM, 8000)
         lab = {}
         for k in (56, 70, 85):
             await pg.evaluate(f"(() => {{ const g = window._dbg.globe; g.lon0 = 33.4; g.lat0 = 35.1; g.k = {k}; g.dirty = true; }})()")

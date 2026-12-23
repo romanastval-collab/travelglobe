@@ -494,7 +494,7 @@ function strokePts(ctx, pts) {
 const RV_WAIT = 1200;
 // W-166: empty Orbit has no routes to prepare. Keep its approved growth/turn clocks,
 // but start them sooner if the surface is late; the existing cover still prevents a contour flash.
-const RV_WAIT_EMPTY = 450;
+const RV_WAIT_EMPTY = 200;
 const seg01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const eOut = (x, p = 3) => 1 - Math.pow(1 - x, p);
 const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;

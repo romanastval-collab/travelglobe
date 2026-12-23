@@ -53,3 +53,20 @@ test('major rivers are available on cold pinch before any heavy detail cells are
   assert.ok(refs.length>10,'visible references from real river data');
   for(const p of refs)assert.ok(strokes.some(s=>s.alpha>=.3&&containsPoint(s.path,p.x,p.y)),`river missing at ${p.x}, ${p.y}`);
 });
+
+test('cold zoom keeps raster borders until the vector topology actually exists', async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const src=await readFile(new URL('../js/fields.js',import.meta.url),'utf8');
+  const a=src.indexOf('function borderBlend('), b=src.indexOf('const U = [',a);
+  assert.ok(a>=0 && b>a);
+  const blend=runInNewContext(src.slice(a,b)+'\nborderBlend', {});
+  for(const k of [1,4,8,16]){
+    const g={k,hi:new Map(),detail:{_bdOn:false},_vbAll:false};
+    assert.equal(blend(g,true,false).os,0);
+    assert.equal(blend(g,true,false).bx,1);
+    g._vbAll=true;
+    assert.equal(blend(g,true,false).os,1);
+    assert.equal(blend(g,true,false).bx,0);
+  }
+  assert.equal(blend({k:8,detail:{_bdOn:true}},true,false).bx,0);
+});

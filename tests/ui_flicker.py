@@ -40,7 +40,15 @@ def init(skin):
     return """(() => { if (!sessionStorage.getItem('t-loaded')) { sessionStorage.setItem('t-loaded', '1'); localStorage.clear(); localStorage.setItem('moy-globus-data-v1', %s); }
   for (const [k, v] of [['world-install-hint', '1'], ['world-theme', 'dark'], ['world-ask-skip', '1'], ['world-own-fill-level', 's']]) localStorage.setItem(k, v);
   %s })()""" % (json.dumps(json.dumps(DATA, ensure_ascii=False)), "localStorage.setItem('world-globe-skin', 'b');" if skin == 'b' else "localStorage.removeItem('world-globe-skin');")
-READY = "(() => { const F = window._fields; let l = F.jobs.length; for (const m of [F.blocks, F.blocks2]) for (const x of m.values()) if (x.loading || x.busy) l++; return l === 0; })()"
+# W-166: a quiet screenshot is taken only after the actual upload/reveal clocks finish.
+# This is a setup condition, not a relaxation of the exact-zero image-noise assertion.
+READY = """(() => { const F = window._fields, G = window._dbg.globe, t = performance.now();
+  if (F.jobs.length || !G._vbAll || !G.detail._osc || G.detail._osc.hi !== G.hi) return false;
+  if (F.tHL && t - F.hlT0 < 400) return false;
+  if (F.pkP && (F.pkP.loading || t - F.pkP.t0 < 360)) return false;
+  for (const m of [F.blocks, F.blocks2]) for (const x of m.values())
+    if (x.loading || x.busy || (x.slot != null && x.baked && t - x.t0 < 280)) return false;
+  return true; })()"""
 PARAMS = "(() => { const g = window._dbg.globe; return {cx: g.cx, cy: g.cy, R: g.R, c0: g.c0, s0: g.s0, cp: g.cp, sp: g.sp, curv: g.curv == null ? 1 : g.curv, skin: window._fields.skinNow}; })()"
 # кусок текстуры полей base (4096×2048, R — id территории, G = 255 — озеро) вокруг Финляндии: долгота 0…60°, широта 50…75°
 U0, U1, V0, V1 = 2048, 2048 + 683, 171, 455
@@ -64,7 +72,7 @@ async def shot(pg, name=None):
 async def turn(pg, lon, lat, k=None):
     await pg.evaluate(f"() => {{ const d = window._dbg, g = d.globe; d.ui.touched = true; g.lon0 = {lon}; g.lat0 = {lat}; {'' if k is None else f'g.k = {k};'} g.dirty = true; }}")
     await asyncio.sleep(0.1 if k is None else 0.3)
-    await until(pg, READY, 60000)
+    assert await until(pg, READY, 60000), "W-166: поля/границы не завершили проявление"
     await pg.evaluate("() => { window._dbg.globe.dirty = true; }")
     await until(pg, '!window._dbg.globe.dirty', 10000); await asyncio.sleep(0.2 if k is None else 1.0)
     # Нельзя сравнивать пиксели разных ракурсов: проверяем заданную камеру.
@@ -158,7 +166,7 @@ async def main():
                         m = m & okA & okB & (yy > 100) & (yy < 755)
                         tot[0] += d[m].sum(); tot[1] += int(m.sum()); lak[0] += d[m & band].sum(); lak[1] += int((m & band).sum())
                     fF, fL = tot[0] / max(tot[1], 1), lak[0] / max(lak[1], 1)
-                    chk(f'«{sname}» k {k}: шум снимка {noise:.2f} = 0, пикселей Финляндии {tot[1] // (NF - 1)}, у озёр {lak[1] // (NF - 1)}', noise == 0 and tot[1] > 100000 and lak[1] > 10000, ps[0]['skin'])
+                    chk(f'«{sname}» k {k}: шум снимка {noise:.8f} = 0, пикселей Финляндии {tot[1] // (NF - 1)}, у озёр {lak[1] // (NF - 1)}', noise == 0 and tot[1] > 100000 and lak[1] > 10000, ps[0]['skin'])
                     chk(f'«{sname}» k {k}: мерцание Финляндии {fF:.2f} ≤ {TF}', fF <= TF)
                     chk(f'«{sname}» k {k}: мерцание у берегов озёр {fL:.2f} ≤ {TL}', fL <= TL)
                     # покой: озёра на месте, белых точек по берегам нет
