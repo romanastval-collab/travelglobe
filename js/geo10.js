@@ -359,7 +359,10 @@ export class Detail {
   bigCells(g) {
     if (!this.idx || g.k < 1.2 || g.flat) return null;
     const ids = this.visible(g, 1); ids.forEach(id => this.load(id));
-    return ids.every(id => this.cells.has(id)) ? { lod: 1, ids, cells: ids.map(id => this.cells.get(id)) } : null;
+    // Этот слой не подменяет контуры стран: уже готовые крупные реки можно рисовать
+    // независимо от соседней клетки, которая ещё грузится (не гасить все реки одним кадром).
+    const ready = ids.filter(id => this.cells.has(id));
+    return ready.length ? { lod: 1, ids: ready, cells: ready.map(id => this.cells.get(id)) } : null;
   }
   // pL: путь линии по участку вершин [i0, i1]; вблизи (k > 16) — сплайн Катмулла — Рома по точкам экрана (река не «ломаная»)
   linePathR(g, path, r, R, cx, cy, i0, i1, smooth) {
@@ -600,6 +603,13 @@ export class Detail {
     const f = Math.max(0, Math.min(1, (g.k - 1.35) / 1.25)), e = f * f * (3 - 2 * f); if (e <= 0) return;
     ctx.save(); this.lakeClip(ctx, g, L); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = al * e; this.seamStroke(ctx, g, p, !!g._frost); ctx.restore();
   }
+  // Не проглатывать все промежуточные кадры на медленном GPU. На 60 Гц — прежние 200 мс.
+  borderFade(fits, now = performance.now()) {
+    if (!fits) { this._bdOn = false; return 0; }
+    if (!this._bdOn) { this._bdOn = true; this._bdT = now; this._bdFade = 0; }
+    else { this._bdFade += Math.max(0, Math.min(100, now - this._bdT)); this._bdT = now; }
+    return Math.min(1, this._bdFade / 200);
+  }
   drawBorders(ctx, g) {
     const t = Math.max(0, Math.min(1, (g.k - 5.5) / 2.5)), a = t * t * (3 - 2 * t);
     // v286: шов своих до k 8 — по borders-hi; с k 5,5 → 8 его сменяет шов 1:10m ниже (до готовности клеток — остаётся borders-hi)
@@ -642,8 +652,7 @@ export class Detail {
     // уводил кадр за рамку — старые линии оставались только в её пределах, а borders-hi уже погашен (1 − sA = 0): по краям кадра
     // границ не было, пока новая сборка не догонит. Теперь в такие кадры — borders-hi целиком (он у шара в пределах 1–2 px на любом k),
     // а готовый 1:10m сменяет его за 200 мс, а не скачком
-    if (!fits) this._bdOn = false; else if (!this._bdOn) { this._bdOn = true; this._bdT = performance.now(); }
-    const fa = fits ? Math.min(1, (performance.now() - this._bdT) / 200) : 0;
+    const fa = this.borderFade(fits);
     if (fits && fa < 1) g._fAgain = true;   // кадр проявления
     sA = as * fa; hiSeam();
     if (g._vbAll && sA <= 0) return;   // v328: 1:10m не виден — его путь в этом кадре не строим

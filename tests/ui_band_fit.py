@@ -56,9 +56,17 @@ async def main():
             chk(f'{name}: карта (curv 0), гашение 1, k = k просвета', m['curv'] == 0 and m['dim'] == 1 and not m['anim'] and m['bk'] and abs(m['k'] - m['bk']) < 0.02, m)
             chk(f'{name}: рамка {fw*100:.0f} % ширины / {fh*100:.0f} % высоты (82/80 ±3), центр {dcx:+.1f},{dcy:+.1f} px (±6)', abs(fill - 1) <= 0.03 and abs(dcx) <= 6 and abs(dcy) <= 6)
             if OUT: await pg.screenshot(path=os.path.join(OUT, f'band-{cid}.png'))
+            await pg.evaluate("""() => {
+              document.querySelector('.sc-back').addEventListener('click', () => {
+                const start = performance.now(), v = window.__qaBackFrames = [];
+                const step = () => { const dt = performance.now()-start; v.push(Math.round(dt)); if(dt < 1000) requestAnimationFrame(step); };
+                requestAnimationFrame(step);
+              }, {once: true, capture: true});
+            }""")
             await pg.click('.sc-back'); await pg.wait_for_timeout(150); s1 = await pg.evaluate(ST)
             await pg.wait_for_timeout(500); s2 = await pg.evaluate(ST)
-            chk(f'{name}: «‹» — разворот обратно начался, за ≤ 650 мс шар, гашения нет, дуги вернулись', s1['sel'] is None and s1['curv'] > 0 and s2['curv'] == 1 and s2['dim'] == 0 and s2['arc'] == 1, (s1, s2))
+            frames = await pg.evaluate("window.__qaBackFrames || []")
+            chk(f'{name}: «‹» — разворот обратно начался, за ≤ 650 мс шар, гашения нет, дуги вернулись', s1['sel'] is None and s1['curv'] > 0 and s2['curv'] == 1 and s2['dim'] == 0 and s2['arc'] == 1, (s1, s2, {'raf_ms': frames}))
             await pg.wait_for_timeout(1200)
         # отдаление колесом ниже 0,6·k просвета — страна закрывается (как щипок)
         await pg.evaluate(OPEN, '250'); await pg.wait_for_timeout(2200); await settled(pg, 0)

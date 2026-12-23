@@ -33,4 +33,5 @@ if git rev-parse --verify -q HEAD > /dev/null 2>&1; then
     if [ "$o" -gt 0 ] && [ $((n * 2)) -lt "$o" ]; then echo "$f уменьшился больше чем вдвое: было $o байт, стало $n"; exit 1; fi
   done
 fi
+node --test tests/browser_regression_check.mjs > /dev/null || { node --test tests/browser_regression_check.mjs; exit 1; }
 echo "ok"

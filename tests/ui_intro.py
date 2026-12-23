@@ -69,9 +69,9 @@ async def main():
             r = await pg.evaluate("""(() => ({ v: document.getElementById('splash').dataset.v, sh: document.documentElement.classList.contains('sh-home'),
               hm: !!document.querySelector('#splash .hm'), keys: ['world-intro', 'world-intro-day', 'world-splash-home'].filter(k => localStorage.getItem(k) != null)}))()""")
             chk("сохранённый выбор 'home' → Orbit (data-v=O); старые ключи стёрты; точки дома js/boot.js нет", r['v'] == 'O' and not r['sh'] and not r['hm'] and not r['keys'], r)
-            await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)
-            st = await pg.evaluate(f"(() => {{ const m = {MARK}; return {{ go: m('w-go'), f: m('w-fields'), surf: m('w-surf') }}; }})()")
-            chk('контурного шара нет: проявление начинается, когда поля готовы (w-fields ≤ w-go)', st['f'] is not None and st['f'] <= st['go'], st)
+            await until(pg, "performance.getEntriesByName('w-surf-visible').length > 0", 30000)
+            st = await pg.evaluate(f"(() => {{ const m = {MARK}; return {{ go: m('w-go'), f: m('w-fields'), visible: m('w-surf-visible'), cap: m('w-surf-cap') }}; }})()")
+            chk('контурного шара нет: видимая поверхность появляется только после готовности полей', st['f'] is not None and st['visible'] is not None and st['f'] <= st['visible'] and st['cap'] is None, st)
             await after(pg, errs, 'Orbit')
             await opened(pg, 'Orbit')
             # 6 (v354, Роман: «удалить блок заставки из оформления»): в «Профиле» строки «Показать заставку» нет (по отрисовке);

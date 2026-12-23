@@ -99,10 +99,21 @@ async def update_part(b):
     f_old = await until(pg, FIELDS, 60000)
     ks0 = await pg.evaluate("caches.keys()")
     chk(f'старая версия {old}: sw.js активен, поля загрузились, кэш глобуса — world-globe-{gold}', st in ('activated', 'activating') and f_old and f'world-globe-{gold}' in ks0 and f'world-v{old}' in ks0, (st, f_old, ks0))
+    # Сохраняем личность старого активного worker до снятия подмены. Новый мог успеть
+    # активироваться между update() и чтением installing/waiting — это не отсутствие обновления.
+    await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => { window.__qaOldWorker = r.active; })")
     await ctx.unroute(re.compile(r'/sw\.js($|\?)'))
-    up = await pg.evaluate("""navigator.serviceWorker.getRegistration().then(r => r.update().then(() => new Promise(res => { const w = r.installing || r.waiting;
-      if (!w) return res(r.active ? 'no-update' : 'none'); if (w.state === 'activated' || w.state === 'redundant') return res(w.state);
-      w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') res(w.state); }); })))""")
+    await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())")
+    up = await pg.evaluate("""async () => {
+      const deadline = performance.now() + 30000;
+      do {
+        const r = await navigator.serviceWorker.getRegistration();
+        if (r && r.active && r.active !== window.__qaOldWorker && r.active.state === 'activated' &&
+            navigator.serviceWorker.controller === r.active) return 'activated';
+        await new Promise(resolve => setTimeout(resolve, 100));
+      } while (performance.now() < deadline);
+      return 'timeout: old worker not replaced';
+    }""")
     ks = await pg.evaluate("caches.keys()")
     g = await pg.evaluate(f"caches.open('world-globe-{gv}').then(c => c.keys()).then(rs => rs.map(r => new URL(r.url).pathname.replace(/^\\//, '')))")
     chk(f'обновление до {VERSION}: новый sw.js активен, world-globe-{gold} удалён, в world-globe-{gv} — основа полей',

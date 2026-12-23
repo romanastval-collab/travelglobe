@@ -27,7 +27,7 @@
 # Сеть — синтетические ответы tests/fixtures/disputed.json (Википедия) и живые tests/fixtures/photon.json; данные — пустые.
 # Ждёт готовности экрана (контуры, окна, анимации), без фиксированных пауз для проверок.
 # Запуск (сервер уже поднят в корне репозитория): PORT=8907 python3 tests/ui_disputed.py  — или весь набор: sh tests/run.sh
-import asyncio, json, os, re, sys
+import asyncio, json, os, re, sys, time
 sys.dont_write_bytecode = True
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright
@@ -117,6 +117,32 @@ def country(iso, num):
 FILL_EU = [('Крым (Джанкой — Симферополь)', 34.0, 45.3), ('Россия (Краснодарский край)', 39.0, 45.0), ('центр Украины', 31.5, 49.2), ('Косово (Приштина)', 21.05, 42.6), ('Сербия (Крагуевац)', 20.9, 44.0)]
 FILL_CY = [('юг Кипра (Троодос — Лимасол)', 32.95, 34.85), ('Северный Кипр (Месаория)', 33.6, 35.22), ('Северный Кипр (Карпас)', 34.2, 35.45)]
 FILL_EH = [('запад Западной Сахары (к Дахле)', -14.0, 24.5), ('у Лаюна', -12.8, 27.0), ('восток за «стеной»', -9.6, 26.4), ('Марокко (Антиатлас)', -7.5, 31.0)]
+# Это ожидание входных данных для снимка, а не проверка скорости устройства.
+# Не пропускаем ни одну проверку цвета; при остановившейся очереди — явная ошибка с диагностикой.
+async def fields_idle(pg, max_wait=240, stall=45):
+    start = progress = time.monotonic()
+    previous = None
+    state = None
+    while time.monotonic() - start < max_wait:
+        state = await pg.evaluate("""() => {
+          const F = window._fields, G = window._dbg.globe;
+          const pending = m => [...m].filter(([k,b]) => b.loading || b.busy).map(([k,b]) => [k,!!b.loading,!!b.busy]);
+          return { jobs: F.jobs.map(j => [j.type,j.i,j.parts.length]), l1: pending(F.blocks),
+            l2: pending(F.blocks2), pump: F.pumpN || 0, wk: F.wkQ ? F.wkQ.size : 0,
+            err: F.lastErr || null, dirty: G.dirty, k: G.k };
+        }""")
+        if not (state['jobs'] or state['l1'] or state['l2']):
+            if time.monotonic() - start > 30: print(f"  очередь полей завершена за {time.monotonic()-start:.1f} с", flush=True)
+            return
+        key = (state['jobs'], state['l1'], state['l2'], state['pump'], state['wk'])
+        if key != previous:
+            progress = time.monotonic()
+            previous = key
+        if time.monotonic() - progress > stall:
+            raise TimeoutError(f"очередь полей без прогресса {stall} с: {state}")
+        await asyncio.sleep(0.25)
+    raise TimeoutError(f"очередь полей не завершилась за {max_wait} с: {state}")
+
 async def fill_frame(b, countries, lon, lat, k, FILL_PTS):
     ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
     await ctx.route(lambda u: not u.startswith(URL), lambda r: r.abort())
@@ -131,7 +157,6 @@ async def fill_frame(b, countries, lon, lat, k, FILL_PTS):
     await until(pg, "window._fields && window._fields.ready", 60000)
     await pg.evaluate("window._dbg.select(null)")
     await until(pg, CALM, 8000)
-    idle = "(() => { const F = window._fields; let l = F.jobs.length; for (const m of [F.blocks, F.blocks2]) for (const x of m.values()) if (x.loading || x.busy) l++; return l === 0; })()"
     # v347: со своей Россией приложение после запуска ведёт камеру к своим странам — камера ставится заново, пока не встанет на место
     at = f"(() => {{ const g = window._dbg.globe; return Math.abs(g.lon0 - ({lon})) < 1e-6 && Math.abs(g.lat0 - ({lat})) < 1e-6 && Math.abs(g.k - {k}) < 1e-6; }})()"
     calm_n = 0   # перелёт к своим странам после запуска закончился: камера не движется 1,5 с подряд
@@ -144,7 +169,7 @@ async def fill_frame(b, countries, lon, lat, k, FILL_PTS):
     for _ in range(4):
         await pg.evaluate(f"(() => {{ const g = window._dbg.globe; g.lon0 = {lon}; g.lat0 = {lat}; g.k = {k}; g.dirty = true; }})()")
         for _ in range(3):   # блоки уровня поднимаются по мере показа — ждём, пока очередь опустеет, и ещё кадр проявления
-            await pg.evaluate(FRAME); await until(pg, idle, 30000); await asyncio.sleep(0.5)
+            await pg.evaluate(FRAME); await fields_idle(pg); await asyncio.sleep(0.5)
         await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")   # подсказки первого запуска со своими странами
         await until(pg, "!window._dbg.anim", 8000); await pg.evaluate(FRAME)
         if await pg.evaluate(at): break

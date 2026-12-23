@@ -617,7 +617,8 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   const UI = OB.UI - dT, FIN = OB.FIN - dT, END = OB.END - dT, half = dT ? Math.min(plan.half, FIN - 600) : plan.half;
   let sAt = null; const surfK = () => { if (sAt == null && surfOk()) sAt = performance.now(); return sAt == null ? 0 : obSm(sAt, sAt + SURF_FADE, performance.now()); };   // W-199 (2)
   const fcv = $('#fields'), top = $('#topbar'), sh = $('#sheet'), tiles = $('#tiles');
-  let a = 0;
+  let a = 0, surfaceShown = false;
+  const markSurface = (k) => { if (k > 0 && !surfaceShown) { surfaceShown = true; MARK('surf-visible'); } };
   const cover = (ctx, g) => { if (a >= 1 || g.mapMode) return;
     ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R + 1.5, 0, 7); ctx.fill(); ctx.restore(); };
   pathRoutes.orbit = { plan, clock: plan.clock(0), k: 1 };   // v335: штрих демо не рисуется (k = 1) — летит «Шёлк»
@@ -655,7 +656,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
       globe.lon0 = endLon - 315 * q; globe.lat0 = Math.max(-85, Math.min(85, finalLat - 42 * q));
       const sk = surfK(), na = obSm(510, 1320, t) * sk;   // W-199 (2): без полей шар не проявляется (не контурный)
       if (sAt !== -1e9) veil(sk);
-      if (na !== a) { a = na; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
+      if (na !== a) { a = na; markSurface(a); if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
       globe.haloK = a * obSm(650, 1240, t);
       { const F = fields(), lit = obSm(800, 1460, t); if (F && F.lit !== (lit >= 1 ? null : lit)) F.lit = lit >= 1 ? null : lit; }   // v335: свет шара разгорается 26 % → 100 % (как у Codex)
       globe.starK = 0.08 + 0.92 * obSm(0, 1050, Math.min(2000, t * 2 / 3));
@@ -690,6 +691,14 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
     // часы проявления — накопленные кадры, не больше 50 мс за кадр: на 60 Гц это те же 0,4 с, а тяжёлые первые кадры полей
     // (сборка шейдера, загрузка блоков) не проглатывают проявление целиком
     const dl = performance.now() + SURF_CAP; let fb = null, ft = 0, fl = null, fk = 0;
+    const showFallback = () => {
+      if (globe.introCover !== cover || sAt != null || surfOk()) return false;
+      fb = -1; globe.introCover = null; globe.haloK = null; a = 0;
+      if (fcv) fcv.style.opacity = '0'; veil(1); globe.dirty = true; MARK('surf-cap');
+      return true;
+    };
+    // Независимый от rAF сторож: при задержке кадра состояние покрова всё равно сбрасывается по сроку.
+    const capTimer = setTimeout(showFallback, SURF_CAP);
     const fade = (ctx, g) => { if (fb == null || g.mapMode) return; const k = fk; if (k >= 1) return;
       ctx.save(); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#0A1022'; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, 0, 7); ctx.fill();
       const c = g._fbc; if (c && c.P && c.key === [g.lon0, g.lat0, g.R, g.cx, g.cy, g.curv, false].join('|')) {   // берега запасного вида — пока шар не сдвинулся
@@ -698,18 +707,16 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
     const late = () => {
       if (globe.introCover === fade) {   // запасной вид → настоящий шар
         const n = performance.now(); if (fl != null) ft += Math.min(50, n - fl); fl = n;
-        const k = fk = obSm(0, SURF_FADE, ft); if (fcv) fcv.style.opacity = k >= 1 ? '' : String(k); globe.dirty = true;
+        const k = fk = obSm(0, SURF_FADE, ft); markSurface(k); if (fcv) fcv.style.opacity = k >= 1 ? '' : String(k); globe.dirty = true;
         if (k < 1) requestAnimationFrame(late); else globe.introCover = null;
         return; }
       if (globe.introCover === null && fb === -1) {   // запасной вид: ждём поля (или их отказ — тогда растворяется к запасному без полей)
         if (surfOk()) { fb = 1; globe.introCover = fade; globe.dirty = true; }
         requestAnimationFrame(late); return; }
       if (globe.introCover !== cover) return;   // покров снял кто-то другой (сторож заставки fail)
-      if (sAt == null && !surfOk() && performance.now() >= dl) {   // предел: снять покров, показать запасной вид, пины и дуги
-        fb = -1; globe.introCover = null; globe.haloK = null; a = 0; if (fcv) fcv.style.opacity = '0'; veil(1); globe.dirty = true; MARK('surf-cap');
-        requestAnimationFrame(late); return; }
-      a = surfK(); globe.haloK = a; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); veil(a); globe.dirty = true;
-      if (a < 1) requestAnimationFrame(late); else { globe.introCover = null; globe.haloK = null; } };
+      if (performance.now() >= dl && showFallback()) { requestAnimationFrame(late); return; }
+      a = surfK(); markSurface(a); globe.haloK = a; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); veil(a); globe.dirty = true;
+      if (a < 1) requestAnimationFrame(late); else { clearTimeout(capTimer); globe.introCover = null; globe.haloK = null; } };
     requestAnimationFrame(late);
   }
   if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
@@ -791,7 +798,8 @@ async function runIntro() {
     MARK('go');
     document.body.classList.remove('intro');
     const top = $('#topbar'), f0 = performance.now();
-    await new Promise(res => { const st = () => { if (over) { res(); return; } const k = Math.min(1, (performance.now() - f0) / 400);
+    if (reduce) { sp.style.opacity = '0'; if (top) top.style.opacity = ''; day.set(0); }
+    else await new Promise(res => { const st = () => { if (over) { res(); return; } const k = Math.min(1, (performance.now() - f0) / 400);
       sp.style.opacity = String(1 - k); if (top) top.style.opacity = String(k); day.set(1 - k); if (k < 1) requestAnimationFrame(st); else { if (top) top.style.opacity = ''; res(); } };
       requestAnimationFrame(st); });
     if (over) return;
@@ -3255,6 +3263,7 @@ function select(id, city = null, opts = {}) {
   if (pathState && id) { ui.pathBack = ui.tab === 'years' ? pathState.sel || null : null; stopPath(); }
   const changed = ui.selected !== id, fresh = !ui.selected && !!id;
   if (!id && changed) curvBack();   // Б3-2: страна закрыта — карта сворачивается в шар, гашение уходит
+  else if (changed) CURV.tok++;   // отмена отложенного открытия предыдущей страны
   // v54: в «Планах» закрыли страну — глобус возвращается к дому и маршрутам (раньше оставался на стране)
   if (changed && id) haptic();
   if (id && ui.tab === 'profile') { ui.tab = 'countries'; ui.profPage = null; }   // v74: в Профиле глобуса нет — страна открывается в «Странах»
@@ -3277,7 +3286,8 @@ function select(id, city = null, opts = {}) {
   if (id && city) { const x = store.city(id, city); if (x) flyToCity(x, fresh ? PG_FLY : undefined, fresh ? eFly : undefined); }
   else if (id && spin) {
     flyToCountry(id, PRE_SPIN, eFly);
-    setTimeout(() => { if (ui.selected === id && !ui.cityView) openCountrySheet(id); }, PRE_SPIN - 40);
+    const tok = CURV.tok;
+    setTimeout(() => { if (CURV.tok === tok && ui.selected === id && !ui.cityView) openCountrySheet(id); }, PRE_SPIN - 40);
   } else if (id && changed) openCountrySheet(id);
 }
 // v262: шторка со страной — до середины экрана; шар едет в просвет над ней (globeLayout по каждому кадру шторки), страна —
@@ -3304,7 +3314,10 @@ function openCountrySheet(id) {
 // шторки и flyOverview, гашение 1 → 0 за 240 мс, дуги возвращаются
 function curvBack() {
   CURV.tok = (CURV.tok || 0) + 1; band = null;
-  if (!(globe.curv < 1 || CURV.c || CURV.dim || (globe.arcA != null && globe.arcA < 1))) return;
+  // Закрытие во время подлёта: focus уже установлен, гашение ещё не началось.
+  if (!(globe.dim > 0)) { globe.focus = null; globe.dirty = true; }
+  // Дуга может ещё не начать гаснуть, но её отложенный твин тоже надо отменить.
+  if (!(globe.curv < 1 || globe.dim > 0 || CURV.c || CURV.dim || CURV.arc || (globe.arcA != null && globe.arcA < 1))) return;
   if (rm()) { CURV.c = null; globe.curv = 1; globe.dirty = true; tweenTo('dim', 0, 200); tweenTo('arc', 1, 200); return; }
   tweenTo('c', 1, 420); tweenTo('dim', 0, 240); tweenTo('arc', 1, 240, 240);
 }
@@ -3323,7 +3336,11 @@ function tweenTo(what, to, dur, extra = 0) {
   }
   const from = what === 'c' ? globe.curv : what === 'dim' ? (globe.dim || 0) : (globe.arcA == null ? 1 : globe.arcA);
   const o = typeof extra === 'object' ? extra : {}, delay = typeof extra === 'number' ? extra : 0;
-  if (from === to && !o.k1) { CURV[what] = null; return; }
+  if (from === to && !o.k1) {
+    CURV[what] = null;
+    if (what === 'dim' && to === 0) { globe.focus = null; globe.dirty = true; }
+    return;
+  }
   CURV[what] = { t0: performance.now() + delay, dur, from, to, kb: o.kb, k1: o.k1 || null };
   globe.dirty = true;
 }
