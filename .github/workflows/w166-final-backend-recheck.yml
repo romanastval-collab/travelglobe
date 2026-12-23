@@ -1,0 +1,74 @@
+name: W-166 original renderer recheck
+on:
+  push:
+    branches: [test/w166-v377-qa-final-backend-recheck]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - test: flicker-g-6
+            renderer: swift
+          - test: flicker-g-12
+            renderer: swift
+          - test: flicker-b-6
+            renderer: swift
+          - test: flicker-b-12
+            renderer: swift
+          - test: ui_intro
+            renderer: swift
+          - test: ui_band_fit
+            renderer: mesa
+          - test: ui_first_run
+            renderer: swift
+          - test: ui_orbit
+            renderer: swift
+          - test: ui_routes_style
+            renderer: swift
+          - test: ui_look_globes
+            renderer: swift
+          - test: ui_pin_ring
+            renderer: swift
+          - test: ui_double_tap
+            renderer: swift
+          - test: ui_label_stable
+            renderer: swift
+          - test: ui_look_palette
+            renderer: swift
+          - test: ui_no_birth
+            renderer: swift
+          - test: ui_tab_switch
+            renderer: swift
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+      - if: matrix.renderer == 'mesa'
+        run: sudo apt-get install -y xvfb xauth libgl1-mesa-dri mesa-utils
+      - name: Run existing checks unchanged
+        env:
+          PORT: "8907"
+          TEST: ${{ matrix.test }}
+          RENDERER: ${{ matrix.renderer }}
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          if [[ "$TEST" == flicker-* ]]; then
+            timeout 2400 .qa-venv/bin/python -u tests/w166_flicker_split.py "$TEST"
+          elif [ "$RENDERER" = mesa ]; then
+            timeout 2400 xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX' .qa-venv/bin/python -u tests/w166_mesa.py "$TEST"
+          else
+            timeout 2400 .qa-venv/bin/python -u "tests/$TEST.py"
+          fi
