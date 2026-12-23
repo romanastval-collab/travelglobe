@@ -149,6 +149,10 @@ async def fill_frame(b, countries, lon, lat, k, FILL_PTS):
         await until(pg, "!window._dbg.anim", 8000); await pg.evaluate(FRAME)
         if await pg.evaluate(at): break
     else: print('  камера не встала:', await pg.evaluate("(() => { const g = window._dbg.globe; return [g.lon0, g.lat0, g.k]; })()"), 'нужно', [lon, lat, k], flush=True)
+    # W-166: это измерение именно заливки, не цвета текста поверх неё.
+    # Проверки подписей в других частях сценария остаются без изменений.
+    await pg.evaluate("() => { const g = window._dbg.globe; g.showLabels = false; g.dirty = true; }")
+    await pg.evaluate(FRAME)
     pts = [await pg.evaluate(f"(() => {{ const q = window._dbg.globe.project({lo}, {la}); return [q.x, q.y, q.visible]; }})()") for _, lo, la in FILL_PTS]
     from PIL import Image
     import io
