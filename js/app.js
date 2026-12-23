@@ -2,7 +2,7 @@ import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe,
 import { PASS, applyPass, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
-import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat, PIN_GROUP, setPinGroup, markBody, markShape, anchoredMark, shapeMark } from './globe.js';
+import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat, PIN_GROUP, setPinGroup, markBody, markShape, anchoredMark, shapeMark, flagRasterReady } from './globe.js';
 import {
   Store, Photos, CONTINENTS, STATUS, flag, distanceKm, allYears, firstYear, byName, uniq, fmtNum, plural,
   processImage, avatarSource, cropAvatar, makeBackupBlob, restoreBackup, previewBackup, safeUrl,
@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
+const VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
+// VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
 // VERSION = '373';   // v373 W-200: глобусы в Оформлении сразу
 // VERSION = '372';   // v372 W-199: быстрая заставка
 // VERSION = '371';   // v371 W-198: одна высота шторки
@@ -2655,10 +2656,16 @@ const KMAX_SCALE = () => Math.max(1, globe.k / maxK());
 const PC_SEL = () => window.__sel || new URLSearchParams(location.search).get('sel') || 'C', PCD = 120;   // Роман 21.12: «3C»   // ?sel=A|B|C
 function pcDot() {
   if (!PC.dot) return;
-  if (!PC.open || !PC.best) { PC.dot.style.opacity = '0'; return; }
+  if (!PC.open || !PC.best) { PC.dotKey = null; PC.dot.style.opacity = '0'; return; }
   const q = globe.project(PC.best.x.lon, PC.best.x.lat);
-  const V = PC_SEL(), key = V + markShape() + PC.best.x.name + (TH.globe.pinK || 1);
-  if (PC.dotKey !== key) { PC.dotKey = key; pcDotDraw(V); }
+  const V = PC_SEL(), shp = markShape(), G = TH.globe, iso = PC.best.c.iso2;
+  // Ключ растра, не координат: учитываем страну, токены пина и ореола, DPR.
+  // При догрузке флага globe.js помечает глобус dirty — на следующем кадре
+  // готовность именно этого флага меняет ключ; эмодзи не остаётся в PC.dot.
+  const key = JSON.stringify([V, shp, PC.best.x.name, iso, G.pinK || 1,
+    G.scheme.ownA || '#9B6BFF', TH.accent.base, G.pin, G.pinColored, G.pinEdge, G.dropDot,
+    Math.min(3, devicePixelRatio || 1), shp === 'flag' && flagRasterReady(iso)]);
+  if (PC.dotKey !== key) { pcDotDraw(V); PC.dotKey = key; }
   PC.dot.style.opacity = q.visible ? '1' : '0'; PC.dot.style.transform = `translate(${(q.x - PCD / 2).toFixed(1)}px, ${(q.y - PCD / 2).toFixed(1)}px)`;
 }
 function pcDotDraw(V) {
