@@ -1,0 +1,42 @@
+name: W-166 candidate infrastructure recheck
+on:
+  push:
+    branches: [test/w166-v377-qa-final-infra-recheck]
+permissions:
+  contents: read
+jobs:
+  geo-tap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri mesa-utils
+      - name: Full geographic tap coverage
+        env:
+          PORT: "8907"
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          timeout 3600 xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX' .qa-venv/bin/python -u tests/w166_mesa.py ui_geo_tap
+  local-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install isolated canvas dependency
+        run: npm install --prefix "$RUNNER_TEMP/w166-node" --no-save --no-audit --no-fund @napi-rs/canvas@0.1.100
+      - name: All local regressions
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/w166-node/node_modules"
+          node -p "require('@napi-rs/canvas/package.json').version"
+          sh check.sh && python3 tests/release_gate_check.py && node --test tests/w166_border_check.mjs tests/w166_pins_check.mjs tests/w166_intro_guard_check.mjs

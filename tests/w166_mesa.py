@@ -23,4 +23,5 @@ if __name__ == "__main__":
     assert name in TESTS
     f=pathlib.Path(__file__).with_name(name+".py")
     mod=types.ModuleType("_browser");mod.launch=launch;sys.modules["_browser"]=mod
+    sys.argv = [str(f)]
     runpy.run_path(str(f),run_name="__main__")
