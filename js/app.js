@@ -3333,7 +3333,10 @@ function curvBack() {
   CURV.tok = (CURV.tok || 0) + 1; band = null;
   if (!(globe.curv < 1 || CURV.c || CURV.dim || (globe.arcA != null && globe.arcA < 1))) return;
   if (rm()) { CURV.c = null; globe.curv = 1; globe.dirty = true; tweenTo('dim', 0, 200); tweenTo('arc', 1, 200); return; }
-  tweenTo('c', 1, 420); tweenTo('dim', 0, 240); tweenTo('arc', 1, 240, 240);
+  tweenTo('c', 1, 420); tweenTo('dim', 0, 240); tweenTo('arc', 1, 220, 200);
+  // W-166: дуги должны закончить возврат в том же кадре, что и сфера (не на 60 мс позже).
+  // Общая точка времени исключает расхождение даже при задержке кадра.
+  if (CURV.c && CURV.arc) CURV.arc.t0 = CURV.c.t0 + 200;
 }
 // Б3-2: твины разворота — по образцу layTween, шаг в loop после камеры: c — globe.curv (c(t) = √(1 − e) туда, √e обратно — заметная часть
 // разворота у шара проходит ровно; вместе с c, если задано k1, масштаб идёт log k сферы (kb) → k плоскости (k1) поверх полёта),

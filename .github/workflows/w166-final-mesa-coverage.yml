@@ -1,0 +1,50 @@
+name: W-166 final candidate Mesa coverage
+on:
+  push:
+    branches: [test/w166-v377-qa-final-synced]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        test: [ui_intro, ui_band_fit, ui_intro_fast, geo-1, geo-2, geo-3, geo-4, ui_pins_style, ui_ctxlost, ui_sheet_height, ui_counts, ui_tap44, ui_backup_geo, ui_offline, ui_percent, ui_disputed, ui_contrast_ice, ui_pinch_lines, ui_born_tile, ui_no_voiceover, ui_backup_format, ui_world_denom, ui_quota, ui_look_sheet, ui_pins_visible]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri mesa-utils
+      - name: Original browser scenario or deterministic GeoTap shard
+        env:
+          PORT: "8907"
+          TEST: ${{ matrix.test }}
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          if [[ "$TEST" == geo-* ]]; then
+            timeout 2400 xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX' .qa-venv/bin/python -u tests/w166_mesa.py ui_geo_tap --suite full --shard "${TEST#geo-}/4"
+          else
+            timeout 2400 xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX' .qa-venv/bin/python -u tests/w166_mesa.py "$TEST"
+          fi
+  local-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: npm install --prefix "$RUNNER_TEMP/w166-node" --no-save --no-audit --no-fund @napi-rs/canvas@0.1.100
+      - name: All local regressions
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/w166-node/node_modules"
+          sh check.sh && python3 tests/release_gate_check.py && node --test tests/w166_border_check.mjs tests/w166_pins_check.mjs tests/w166_intro_guard_check.mjs tests/w166_band_back_check.mjs

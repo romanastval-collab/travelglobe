@@ -1,0 +1,37 @@
+name: W-166 final candidate original renderer coverage
+on:
+  push:
+    branches: [test/w166-v377-qa-final-synced]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        test: [flicker-g-6, flicker-g-12, flicker-b-6, flicker-b-12, ui_earth_tex, ui_first_run, ui_orbit, ui_routes_style, ui_look_globes, ui_pin_ring, ui_double_tap, ui_label_stable, ui_look_palette, ui_no_birth, ui_tab_switch]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+      - name: Original scenario or independent full-fidelity flicker view
+        env:
+          PORT: "8907"
+          TEST: ${{ matrix.test }}
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          if [[ "$TEST" == flicker-* ]]; then
+            timeout 2400 .qa-venv/bin/python -u tests/w166_flicker_split.py "$TEST"
+          else
+            timeout 2400 .qa-venv/bin/python -u "tests/$TEST.py"
+          fi

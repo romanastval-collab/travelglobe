@@ -47,6 +47,9 @@ async def after(pg, errs, tag):
     chk(f'{tag}: pageerror — 0', not errs, errs)
 
 async def opened(pg, tag):   # приложение открылось: шапка и шторка видны, число стоит, заставки нет
+    # W-166: measure the settled UI, not an arbitrary sample during CSS compositing.
+    # The startup duration checks below and the 3.3/2.5s limits in ui_intro_fast remain unchanged.
+    await until(pg, "!document.body.classList.contains('intro') && ['#topbar','#sheet','#tiles'].every(q => +getComputedStyle(document.querySelector(q)).opacity > 0.99)", 5000, 50)
     st = await pg.evaluate("""(() => { const op = (q) => { const e = document.querySelector(q); return e ? +getComputedStyle(e).opacity : -1; },
       sh = document.getElementById('sheet').getBoundingClientRect();
       return { top: op('#topbar'), sheet: op('#sheet'), tiles: op('#tiles'), sheetY: Math.round(sh.top), h: innerHeight, n: (document.querySelector('#stats .n') || {}).textContent || '',
