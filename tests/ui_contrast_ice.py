@@ -137,7 +137,9 @@ async def run(p, W, H, sat):
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:200]))
     await pg.goto(f'http://localhost:{PORT}/?intro=S')
     await until(pg, "(window.worldStarted === true || window._dbg) && document.querySelectorAll('#tiles .tile').length >= 4", timeout=30000)
-    await until(pg, "!document.body.classList.contains('intro')", timeout=20000)
+    # W-166: body.intro снимается до финального кадра. Не нажимать вкладки,
+    # пока runIntro ещё может перезаписать snap и раскладку.
+    await until(pg, "!document.body.classList.contains('intro') && !document.getElementById('splash') && !window._dbg.sheet.animating", timeout=20000)
     await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")
     await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
     await pg.wait_for_selector('#profile .set-foot .v', state='attached')
