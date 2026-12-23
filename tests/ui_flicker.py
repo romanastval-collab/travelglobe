@@ -40,15 +40,28 @@ def init(skin):
     return """(() => { if (!sessionStorage.getItem('t-loaded')) { sessionStorage.setItem('t-loaded', '1'); localStorage.clear(); localStorage.setItem('moy-globus-data-v1', %s); }
   for (const [k, v] of [['world-install-hint', '1'], ['world-theme', 'dark'], ['world-ask-skip', '1'], ['world-own-fill-level', 's']]) localStorage.setItem(k, v);
   %s })()""" % (json.dumps(json.dumps(DATA, ensure_ascii=False)), "localStorage.setItem('world-globe-skin', 'b');" if skin == 'b' else "localStorage.removeItem('world-globe-skin');")
-# W-166: a quiet screenshot is taken only after the actual upload/reveal clocks finish.
-# This is a setup condition, not a relaxation of the exact-zero image-noise assertion.
-READY = """(() => { const F = window._fields, G = window._dbg.globe, t = performance.now();
-  if (F.jobs.length || !G._vbAll || !G.detail._osc || G.detail._osc.hi !== G.hi) return false;
-  if (F.tHL && t - F.hlT0 < 400) return false;
-  if (F.pkP && (F.pkP.loading || t - F.pkP.t0 < 360)) return false;
-  for (const m of [F.blocks, F.blocks2]) for (const x of m.values())
-    if (x.loading || x.busy || (x.slot != null && x.baked && t - x.t0 < 280)) return false;
-  return true; })()"""
+# W-166: visible L1 fields must be fully rendered. Off-screen prefetch can
+# legitimately continue indefinitely; it is not part of this steady-pose measurement.
+# L2 is preloaded at k12 but only contributes from k16 (uDw2 in fields.js).
+PENDING = """(() => { const F = window._fields, G = window._dbg.globe, t = performance.now(), pending = [];
+  if (!G._vbAll || !G.detail._osc || G.detail._osc.hi !== G.hi) pending.push('overview seams');
+  if (!F.tHL || t - F.hlT0 < 400) pending.push('relief reveal');
+  if (!F.have) pending.push('tile manifest');
+  else {
+    const keys = new Set();
+    for (let i=0; i<=6; i++) for (let j=0; j<=8; j++) {
+      const ll = G.invert(G.w*i/6,G.h*j/8); if (!ll) continue;
+      const x=Math.min(5,Math.floor((ll[0]+180)/60)), y=Math.min(2,Math.floor((90-ll[1])/60));
+      const key=x+'_'+y; if (F.have.has(key)) keys.add(key);
+    }
+    for (const key of keys) {
+      const x = F.blocks.get(key), [bx,by] = key.split('_').map(Number);
+      if (!x || x.loading || x.busy || x.slot==null || !x.baked || x.gen!==F.gen ||
+          t-x.t0<280 || F.tab[(by*6+bx)*4+1]!==255) pending.push('visible L1 '+key);
+    }
+  }
+  return pending; })()"""
+READY = f"({PENDING}).length === 0"
 PARAMS = "(() => { const g = window._dbg.globe; return {cx: g.cx, cy: g.cy, R: g.R, c0: g.c0, s0: g.s0, cp: g.cp, sp: g.sp, curv: g.curv == null ? 1 : g.curv, skin: window._fields.skinNow}; })()"
 # кусок текстуры полей base (4096×2048, R — id территории, G = 255 — озеро) вокруг Финляндии: долгота 0…60°, широта 50…75°
 U0, U1, V0, V1 = 2048, 2048 + 683, 171, 455
@@ -72,9 +85,11 @@ async def shot(pg, name=None):
 async def turn(pg, lon, lat, k=None):
     await pg.evaluate(f"() => {{ const d = window._dbg, g = d.globe; d.ui.touched = true; g.lon0 = {lon}; g.lat0 = {lat}; {'' if k is None else f'g.k = {k};'} g.dirty = true; }}")
     await asyncio.sleep(0.1 if k is None else 0.3)
-    assert await until(pg, READY, 60000), "W-166: поля/границы не завершили проявление"
-    await pg.evaluate("() => { window._dbg.globe.dirty = true; }")
-    await until(pg, '!window._dbg.globe.dirty', 10000); await asyncio.sleep(0.2 if k is None else 1.0)
+    if not await until(pg, READY, 60000):
+        raise AssertionError(f"W-166: не готовы видимые поля: {await pg.evaluate(PENDING)}")
+    n = await pg.evaluate("() => { const g=window._dbg.globe; g.dirty=true; return g._nR || 0; }")
+    assert await until(pg, f"(window._dbg.globe._nR || 0) > {n}", 15000), "W-166: нет кадра заданной камеры"
+    await asyncio.sleep(0.2 if k is None else 1.0)
     # Нельзя сравнивать пиксели разных ракурсов: проверяем заданную камеру.
     pose = await pg.evaluate("() => { const g = window._dbg.globe; return [g.lon0, g.lat0, g.k]; }")
     assert abs((pose[0] - lon + 180) % 360 - 180) < 1e-5 and abs(pose[1] - lat) < 1e-5 and (k is None or abs(pose[2] - k) < 1e-5), f"W-166: неверный ракурс {pose}, ожидается {lon, lat, k}"
@@ -148,13 +163,21 @@ async def main():
                 ids, lk, fi = raw[..., 0], raw[..., 1], bb['fi']
                 await pg.evaluate("() => { document.getElementById('globe').style.visibility = 'hidden'; }")   # только слой полей
                 for k, lon, lat, TF, TL in VIEWS:
+                    # Warm both end poses before sampling the same five-step sweep.
+                    # Never retry/replace captured pixels to improve a result.
                     await turn(pg, lon, lat, k)
+                    await turn(pg, lon + (NF - 1) * STEP, lat)
+                    await turn(pg, lon, lat)
                     fr, ps = [], []
                     for i in range(NF):
                         if i: await turn(pg, lon + i * STEP, lat)
                         fr.append(await shot(pg, f'flicker_{skin}_k{k}_{i}' if i < 3 else None)); ps.append(await pg.evaluate(PARAMS))
                     await turn(pg, lon, lat); rep = await shot(pg)
-                    noise = float(np.abs(lum(rep) - lum(fr[0])).mean())
+                    delta = np.abs(lum(rep) - lum(fr[0]))
+                    noise = float(delta.mean())
+                    if noise:
+                        yy, xx = np.where(delta > 0)
+                        print('W-166 stationary noise:', {'pixels':len(yy), 'bbox':[int(xx.min()),int(yy.min()),int(xx.max()),int(yy.max())], 'max':float(delta.max()), 'firstPose':ps[0], 'repeatPose':await pg.evaluate(PARAMS)}, flush=True)
                     tot = [0., 0]; lak = [0., 0]
                     for i in range(NF - 1):
                         X, Y, Z, okA = world(ps[i])
