@@ -100,10 +100,16 @@ async def update_part(b):
     ks0 = await pg.evaluate("caches.keys()")
     chk(f'старая версия {old}: sw.js активен, поля загрузились, кэш глобуса — world-globe-{gold}', st in ('activated', 'activating') and f_old and f'world-globe-{gold}' in ks0 and f'world-v{old}' in ks0, (st, f_old, ks0))
     await ctx.unroute(re.compile(r'/sw\.js($|\?)'))
-    up = await pg.evaluate("""navigator.serviceWorker.getRegistration().then(r => r.update().then(() => new Promise(res => { const w = r.installing || r.waiting;
-      if (!w) return res(r.active ? 'no-update' : 'none'); if (w.state === 'activated' || w.state === 'redundant') return res(w.state);
-      w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') res(w.state); }); })))""")
-    ks = await pg.evaluate("caches.keys()")
+    # W-166: update() may resolve after skipWaiting() has already moved the worker
+    # out of installing/waiting, while activate is still removing the old cache.
+    # Wait for the real state/cache invariants; 'no-update' is not a reliable signal.
+    await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => true)")
+    deadline = asyncio.get_running_loop().time() + 60
+    while True:
+        up, ks = await pg.evaluate("""async () => { const r = await navigator.serviceWorker.getRegistration(); return [r?.active?.state || 'none', await caches.keys()]; }""")
+        if up == 'activated' and f'world-v{VERSION}' in ks and f'world-globe-{gv}' in ks and f'world-globe-{gold}' not in ks: break
+        if asyncio.get_running_loop().time() >= deadline: break
+        await asyncio.sleep(.2)
     g = await pg.evaluate(f"caches.open('world-globe-{gv}').then(c => c.keys()).then(rs => rs.map(r => new URL(r.url).pathname.replace(/^\\//, '')))")
     chk(f'обновление до {VERSION}: новый sw.js активен, world-globe-{gold} удалён, в world-globe-{gv} — основа полей',
         up == 'activated' and f'world-v{VERSION}' in ks and f'world-globe-{gold}' not in ks and set(gshell) <= set(g), (up, ks, g))

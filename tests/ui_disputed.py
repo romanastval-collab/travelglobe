@@ -126,7 +126,7 @@ async def fill_frame(b, countries, lon, lat, k, FILL_PTS):
     pg = await ctx.new_page()
     await pg.goto(URL + '?intro=S')
     await until(pg, "window._dbg && document.querySelectorAll('#tiles .tile').length >= 4", 30000)
-    await until(pg, "!document.body.classList.contains('intro')", 20000)
+    await until(pg, "!document.body.classList.contains('intro') && !document.getElementById('splash') && !window._dbg.sheet.animating", 30000)
     await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")
     await until(pg, "window._fields && window._fields.ready", 60000)
     await pg.evaluate("window._dbg.select(null)")
@@ -144,11 +144,11 @@ async def fill_frame(b, countries, lon, lat, k, FILL_PTS):
     for _ in range(4):
         await pg.evaluate(f"(() => {{ const g = window._dbg.globe; g.lon0 = {lon}; g.lat0 = {lat}; g.k = {k}; g.dirty = true; }})()")
         for _ in range(3):   # блоки уровня поднимаются по мере показа — ждём, пока очередь опустеет, и ещё кадр проявления
-            await pg.evaluate(FRAME); await until(pg, idle, 30000); await asyncio.sleep(0.5)
+            await pg.evaluate(FRAME); await until(pg, idle, 120000); await asyncio.sleep(0.5)  # W-166: setup only, slow software GPU can take longer to drain tiles
         await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")   # подсказки первого запуска со своими странами
         await until(pg, "!window._dbg.anim", 8000); await pg.evaluate(FRAME)
         if await pg.evaluate(at): break
-    else: print('  камера не встала:', await pg.evaluate("(() => { const g = window._dbg.globe; return [g.lon0, g.lat0, g.k]; })()"), 'нужно', [lon, lat, k], flush=True)
+    else: raise AssertionError(f'W-166: камера не встала в нужный ракурс {[lon, lat, k]}')
     # W-166: это измерение именно заливки, не цвета текста поверх неё.
     # Проверки подписей в других частях сценария остаются без изменений.
     await pg.evaluate("() => { const g = window._dbg.globe; g.showLabels = false; g.dirty = true; }")

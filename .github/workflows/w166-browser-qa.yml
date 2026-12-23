@@ -2,6 +2,8 @@ name: W-166 browser QA
 on:
   push:
     branches: [test/w166-v377-qa-diagnostic-fixes]
+    # Measurement/lifecycle-only updates have their own targeted recheck workflow.
+    paths-ignore: [tests/ui_offline.py, tests/ui_disputed.py, .github/workflows/w166-browser-qa.yml, .github/workflows/w166-recheck.yml]
 permissions:
   contents: read
 concurrency:

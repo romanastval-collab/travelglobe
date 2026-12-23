@@ -1,0 +1,36 @@
+name: W-166 measurement recheck
+on:
+  push:
+    branches: [test/w166-v377-qa-diagnostic-fixes]
+    paths: [tests/ui_offline.py, tests/ui_disputed.py, .github/workflows/w166-recheck.yml]
+permissions:
+  contents: read
+concurrency:
+  group: w166-measurement-recheck
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [ui_disputed, ui_offline]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+      - name: Run scenario
+        env:
+          PORT: "8907"
+          TEST: ${{ matrix.test }}
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          timeout 1800 .qa-venv/bin/python -u "tests/$TEST.py"
