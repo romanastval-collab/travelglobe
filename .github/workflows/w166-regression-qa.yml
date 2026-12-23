@@ -1,0 +1,91 @@
+name: W-166 full regression QA
+on:
+  push:
+    branches: [test/w166-v377-qa-full-verification]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        test: [ui_backup_format, ui_backup_geo, ui_band_fit, ui_born_tile, ui_counts, ui_ctxlost, ui_double_tap, ui_first_run, ui_geo_tap, ui_intro, ui_label_stable, ui_look_globes, ui_look_palette, ui_look_sheet, ui_no_birth, ui_no_voiceover, ui_offline, ui_orbit, ui_percent, ui_pin_ring, ui_pins_visible, ui_quota, ui_routes_style, ui_sheet_height, ui_tab_switch, ui_world_denom]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+      - name: Run existing scenario
+        env:
+          PORT: "8907"
+          TEST: ${{ matrix.test }}
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          limit=900
+          if [ "$TEST" = ui_geo_tap ]; then limit=3600; fi
+          timeout "$limit" .qa-venv/bin/python -u "tests/$TEST.py"
+  metal:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Python and browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          test -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' || .qa-venv/bin/python -m playwright install chromium
+      - name: Hardware verification, then eight failed scenarios only
+        env:
+          PORT: "8907"
+        run: |
+          python3 -m http.server "$PORT" >/tmp/w166-server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          cat >/tmp/w166-metal.py <<'PY'
+          import asyncio, json, os, sys, pathlib, runpy, types
+          from playwright.async_api import async_playwright
+          chrome = pathlib.Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+          async def launch(p, **kw):
+              args = [x for x in kw.pop("args",[]) if not (x.startswith(("--use-gl=", "--use-angle=")) or x in ("--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--disable-gpu"))]
+              for key in ("executable_path", "channel", "headless"): kw.pop(key, None)
+              if chrome.is_file(): kw["executable_path"] = str(chrome)
+              b=await p.chromium.launch(headless=False, chromium_sandbox=True, args=args, **kw)
+              try:
+                  pg=await b.new_page()
+                  info=await pg.evaluate("""() => {const gl=document.createElement('canvas').getContext('webgl2'); if(!gl)return {webgl2:false};const ext=gl.getExtension('WEBGL_debug_renderer_info');return {webgl2:true,renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null};}""")
+                  print("GPU_PROBE",json.dumps(info),flush=True)
+                  v=str(info.get("renderer") or "").lower()
+                  if not info.get("webgl2") or "metal" not in v or "apple" not in v or any(x in v for x in ("software","swiftshader","llvmpipe","lavapipe")):
+                      raise RuntimeError("Apple/Metal GPU not verified; hardware QA not accepted")
+                  await pg.close()
+                  return b
+              except BaseException:
+                  await b.close()
+                  raise
+          async def probe():
+              async with async_playwright() as p:
+                  b=await launch(p); await b.close()
+          if len(sys.argv)==1: asyncio.run(probe())
+          else:
+              m=types.ModuleType("_browser");m.launch=launch;sys.modules["_browser"]=m
+              file=sys.argv[1];sys.path.insert(0,str(pathlib.Path(file).resolve().parent));sys.argv=[file]
+              runpy.run_path(file,run_name="__main__")
+          PY
+          .qa-venv/bin/python -u /tmp/w166-metal.py
+          fail=0
+          for t in ui_contrast_ice ui_disputed ui_earth_tex ui_flicker ui_intro_fast ui_pinch_lines ui_pins_style ui_tap44; do
+            echo "=== $t ==="
+            .qa-venv/bin/python -u /tmp/w166-metal.py "tests/$t.py" || fail=1
+          done
+          exit "$fail"
