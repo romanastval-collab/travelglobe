@@ -1,7 +1,7 @@
 # v354 (Роман 20.12: «удалить старую заставку и удалить блок заставки из оформления»): заставка одна — Orbit; прежняя «От дома»
 # (с v298 «Прорисовка») удалена. Без Orbit — «простой показ» (шар/карта сразу на месте, «Travel Lights» и точка дома, заставка гаснет за 0,4 с).
 # 1) Старые следы в памяти: world-intro = 'home', world-intro-day, world-splash-home — запуск всё равно Orbit (#splash data-v=O),
-#    ключи стёрты, точки дома js/boot.js (html.sh-home, #splash .hm) нет; поля готовы до проявления (w-surf ≤ w-go).
+#    ключи стёрты, точки дома js/boot.js (html.sh-home, #splash .hm) нет; поля готовы до первого видимого кадра поверхности (даже при поздней загрузке).
 # 2) После заставки: #splash удалён, касание в центре шара попадает в canvas#globe, ошибок страницы нет.
 # 3) Пропуск тапом; поля опоздали (основа — через 3,5 с); поля не пришли — заставка кончается, #splash удалён, без ошибок.
 # 4) «Уменьшение движения»: простой показ (data-v=P), заставка проходит, приложение открывается: шапка и шторка видны, число на месте.
@@ -63,15 +63,24 @@ async def main():
                 await c.route(lambda u: not u.startswith(BASE), lambda r: r.abort()); await c.add_init_script(init(extra)); return c
             # 1–2: старые ключи «От дома» — всё равно Orbit, ключи стёрты, точки дома boot.js нет
             ctx = await mk(OLD)
+            # W-166: w-go is the animation clock, NOT the first visible surface when loading is late.
+            # Observe the actual visible canvas and its field readiness in-page, before any navigation.
+            await ctx.add_init_script("""(() => { window.__w_first_surface = null;
+              const sample = () => { const sp = document.getElementById('splash'), fc = document.getElementById('fields'), g = window._dbg?.globe;
+                if (sp?.dataset.v === 'O' && fc && g && g.R > 3 && +getComputedStyle(fc).opacity > 0.01) {
+                  window.__w_first_surface = { t: performance.now(), ready: !!window._fields?.ready, skin: window._fields?.skinNow }; return; }
+                requestAnimationFrame(sample); }; requestAnimationFrame(sample); })()""")
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
             await pg.goto(BASE)
             await until(pg, "document.getElementById('splash') && document.getElementById('splash').dataset.v", 20000)
             r = await pg.evaluate("""(() => ({ v: document.getElementById('splash').dataset.v, sh: document.documentElement.classList.contains('sh-home'),
               hm: !!document.querySelector('#splash .hm'), keys: ['world-intro', 'world-intro-day', 'world-splash-home'].filter(k => localStorage.getItem(k) != null)}))()""")
             chk("сохранённый выбор 'home' → Orbit (data-v=O); старые ключи стёрты; точки дома js/boot.js нет", r['v'] == 'O' and not r['sh'] and not r['hm'] and not r['keys'], r)
-            await until(pg, "performance.getEntriesByName('w-go').length > 0", 30000)
-            st = await pg.evaluate(f"(() => {{ const m = {MARK}; return {{ go: m('w-go'), f: m('w-fields'), surf: m('w-surf') }}; }})()")
-            chk('контурного шара нет: проявление начинается, когда поля готовы (w-fields ≤ w-go)', st['f'] is not None and st['f'] <= st['go'], st)
+            await until(pg, "window.__w_first_surface !== null", 30000)
+            st = await pg.evaluate(f"(() => {{ const m = {MARK}; return {{ go: m('w-go'), f: m('w-fields'), first: window.__w_first_surface }}; }})()")
+            first = st['first']
+            chk('контурного шара нет: первый видимый кадр поверхности только с готовыми полями',
+                first is not None and first['ready'] and st['f'] is not None and st['f'] <= first['t'], st)
             await after(pg, errs, 'Orbit')
             await opened(pg, 'Orbit')
             # 6 (v354, Роман: «удалить блок заставки из оформления»): в «Профиле» строки «Показать заставку» нет (по отрисовке);

@@ -492,6 +492,9 @@ function strokePts(ctx, pts) {
 }
 // v298/v309: сколько заставка ждёт поля «Паспорта» перед стартом (мс от её начала); дальше — без них (Orbit — как и «простой показ»)
 const RV_WAIT = 1200;
+// W-166: empty Orbit has no routes to prepare. Keep its approved growth/turn clocks,
+// but start them sooner if the surface is late; the existing cover still prevents a contour flash.
+const RV_WAIT_EMPTY = 450;
 const seg01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const eOut = (x, p = 3) => 1 - Math.pow(1 - x, p);
 const eInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -630,7 +633,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   globe.introCover = cover; globe.haloK = 0; globe.starK = 0.08; if (fcv) fcv.style.opacity = '0'; globe.dirty = true;
   warmFlags(look.shape === 'flag' ? store.all.map(c => c.iso2) : []); drawMask();   // v354: флаги — только у «Круга со страной» («Капли с флагом» нет)
   // v298: шар не начинает расти, пока не готовы поля (до RV_WAIT) — на экране неподвижные небо и «Travel Lights»
-  await Promise.race([surfP(RV_WAIT), skipped]);
+  await Promise.race([surfP(plan.items.length ? RV_WAIT : RV_WAIT_EMPTY), skipped]);
   MARK('surf');
   if (surfOk()) sAt = -1e9;   // W-199: поля готовы до «go» — шар проявляется по часам заставки, как раньше
   if (isOver()) return true;
@@ -699,6 +702,16 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
       const c = g._fbc; if (c && c.P && c.key === [g.lon0, g.lat0, g.R, g.cx, g.cy, g.curv, false].join('|')) {   // берега запасного вида — пока шар не сдвинулся
         ctx.clip(); ctx.strokeStyle = rgba(TH.globe.frost, 0.18); ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(c.P); }
       ctx.restore(); };
+    // W-166: cap must not depend on getting another animation frame (slow GPU/hidden tab).
+    // The timer changes the same live state as the frame loop; the next render shows the fallback.
+    // An arrived surface or a superseding cover must never be replaced by the watchdog.
+    const releaseCap = () => {
+      if (globe.introCover !== cover || sAt != null || surfOk()) return false;
+      fb = -1; globe.introCover = null; globe.haloK = null; a = 0;
+      if (fcv) fcv.style.opacity = '0'; veil(1); globe.dirty = true; MARK('surf-cap');
+      return true;
+    };
+    const capTimer = setTimeout(releaseCap, SURF_CAP);
     const late = () => {
       if (globe.introCover === fade) {   // запасной вид → настоящий шар
         const n = performance.now(); if (fl != null) ft += Math.min(50, n - fl); fl = n;
@@ -708,12 +721,11 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
       if (globe.introCover === null && fb === -1) {   // запасной вид: ждём поля (или их отказ — тогда растворяется к запасному без полей)
         if (surfOk()) { fb = 1; globe.introCover = fade; globe.dirty = true; }
         requestAnimationFrame(late); return; }
-      if (globe.introCover !== cover) return;   // покров снял кто-то другой (сторож заставки fail)
-      if (sAt == null && !surfOk() && performance.now() >= dl) {   // предел: снять покров, показать запасной вид, пины и дуги
-        fb = -1; globe.introCover = null; globe.haloK = null; a = 0; if (fcv) fcv.style.opacity = '0'; veil(1); globe.dirty = true; MARK('surf-cap');
-        requestAnimationFrame(late); return; }
+      if (globe.introCover !== cover) { clearTimeout(capTimer); return; }   // покров снял кто-то другой (сторож заставки fail)
+      if (performance.now() >= dl && releaseCap()) {   // предел, если кадр пришёл раньше очереди таймеров
+        clearTimeout(capTimer); requestAnimationFrame(late); return; }
       a = surfK(); globe.haloK = a; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); veil(a); globe.dirty = true;
-      if (a < 1) requestAnimationFrame(late); else { globe.introCover = null; globe.haloK = null; } };
+      if (a < 1) requestAnimationFrame(late); else { clearTimeout(capTimer); globe.introCover = null; globe.haloK = null; } };
     requestAnimationFrame(late);
   }
   if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
@@ -795,7 +807,10 @@ async function runIntro() {
     MARK('go');
     document.body.classList.remove('intro');
     const top = $('#topbar'), f0 = performance.now();
-    await new Promise(res => { const st = () => { if (over) { res(); return; } const k = Math.min(1, (performance.now() - f0) / 400);
+    // W-166: reduced motion is a static reveal, not a 400ms animation waiting on the GPU.
+    // Preserve the plain fade for map/normal motion; the accessible mode opens in the timer task.
+    if (reduce) { sp.style.opacity = '0'; if (top) top.style.opacity = ''; }
+    else await new Promise(res => { const st = () => { if (over) { res(); return; } const k = Math.min(1, (performance.now() - f0) / 400);
       sp.style.opacity = String(1 - k); if (top) top.style.opacity = String(k); day.set(1 - k); if (k < 1) requestAnimationFrame(st); else { if (top) top.style.opacity = ''; res(); } };
       requestAnimationFrame(st); });
     if (over) return;
@@ -822,6 +837,8 @@ async function runIntro() {
     snapTo(target, false); introLayout = null;
     if (THEME_RELOAD === 'look') openLook('style', { instant: true });
     applyGlobeLayout(); globe.dirty = true;
+  } else if (reduce) {
+    snapTo(target, false); introLayout = null; applyGlobeLayout(); globe.dirty = true;
   } else {
     snapTo(target);                                       // простой показ: шторка с плитками выезжает в хвосте заставки
     setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);

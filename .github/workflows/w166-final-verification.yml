@@ -1,0 +1,43 @@
+name: W-166 full candidate verification
+on:
+  push:
+    branches: [test/w166-v377-qa-final-candidate]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [ui_geo_tap, ui_intro_fast, ui_intro, ui_pins_style, ui_band_fit, ui_disputed, ui_flicker, ui_earth_tex, ui_pinch_lines, ui_contrast_ice, ui_tap44, ui_offline, ui_backup_format, ui_backup_geo, ui_born_tile, ui_counts, ui_ctxlost, ui_double_tap, ui_first_run, ui_label_stable, ui_look_globes, ui_look_palette, ui_look_sheet, ui_no_birth, ui_no_voiceover, ui_orbit, ui_percent, ui_pin_ring, ui_pins_visible, ui_quota, ui_routes_style, ui_sheet_height, ui_tab_switch, ui_world_denom]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri mesa-utils
+      - name: Run original scenario with verified renderer
+        env:
+          PORT: "8907"
+          TEST: ${{ matrix.test }}
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          limit=2400
+          if [ "$TEST" = ui_geo_tap ]; then limit=3600; fi
+          timeout "$limit" xvfb-run -a -s '-screen 0 1280x1024x24 +extension GLX' .qa-venv/bin/python -u tests/w166_mesa.py "$TEST"
+  local-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: sh check.sh && python3 tests/release_gate_check.py && node --test tests/w166_border_check.mjs tests/w166_pins_check.mjs tests/w166_intro_guard_check.mjs
