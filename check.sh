@@ -24,6 +24,8 @@ node tests/imports_check.mjs > /dev/null || { node tests/imports_check.mjs | gre
 node tests/shell_check.mjs > /dev/null || { node tests/shell_check.mjs | grep -v '^ok'; exit 1; }
 # v233: флаги — для каждой страны каталога оба файла (4x3 списки, 1x1 пины), FLAG_RASTER в js/globe.js и sw.js один; <1 с
 node tests/flags_check.mjs > /dev/null || { node tests/flags_check.mjs | grep -v '^ok'; exit 1; }
+# W-201: растр выбранного пина (страна, акцент, догрузка флага); без браузера и сети
+node --test tests/pc_dot_check.mjs
 # v234: маршруты «Шёлк» — токены T.silk, цвет rt у 8 цветов, перекраска по «Маршрутам», без shadowBlur, кэш градиента; <1 с
 node tests/silk_check.mjs > /dev/null || { node tests/silk_check.mjs; exit 1; }
 # v232 (страховка от v228): js/*.js, css/*.css и sw.js не уменьшились больше чем вдвое против последнего коммита (HEAD)

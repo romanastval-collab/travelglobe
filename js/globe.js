@@ -180,6 +180,11 @@ export const flagUrl = (iso, kind = '4x3') => { const k = String(iso).toLowerCas
 const FLAG_WAIT = 'wait', FLAG_PX = 192;
 const flagSq = new Map(), flagWait = new Map();
 let flagOwner = null;   // глобус, последним рисовавший пины
+// Для отдельного холста выбранного места: проверка готовности без новой загрузки.
+export function flagRasterReady(iso) {
+  const q = flagSq.get(String(iso || '').toUpperCase());
+  return !!q && q !== FLAG_WAIT;
+}
 function flagSquare(iso) {
   const k = iso && /^[A-Za-z]{2}$/.test(iso) ? iso.toUpperCase() : null;
   if (!k || typeof Image === 'undefined') return null;
