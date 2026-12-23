@@ -1,0 +1,33 @@
+name: W-166 resume timed-out verification
+on:
+  push:
+    branches: [test/w166-v377-qa-timeout-resume]
+    paths: [.github/workflows/w166-timeout-resume.yml, tests/w166_resume.py]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [flicker-6, flicker-12, pins-9, pins-10ac, pins-10b]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Browser setup
+        run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+      - name: Run previously uncompleted checks
+        env:
+          PORT: "8907"
+          PART: ${{ matrix.part }}
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          timeout 2400 .qa-venv/bin/python -u tests/w166_resume.py "$PART"
