@@ -1,0 +1,39 @@
+name: W-166 exact candidate blue flicker diagnostic
+on:
+  push:
+    branches: [test/w166-v377-qa-flicker-diagnostic]
+permissions:
+  contents: read
+jobs:
+  blue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 11d2d9e95808ac71147d45cead307aa1e2be459b
+      - run: |
+          python3 -m venv .qa-venv
+          .qa-venv/bin/python -m pip install playwright numpy pillow
+          .qa-venv/bin/python -m playwright install --with-deps chromium
+      - name: Full blue scenario, original assertions with additional difference reporting
+        env:
+          PORT: "8907"
+        run: |
+          python3 -m http.server "$PORT" > /tmp/qa-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" >/dev/null && break; sleep 1; done
+          git rev-parse HEAD
+          .qa-venv/bin/python -u - <<'PY'
+          from pathlib import Path
+          import sys
+          f=Path("tests/ui_flicker.py").resolve()
+          src=f.read_text()
+          src=src.replace("SKINS = [('g', 'Чёрный'), ('b', 'Синий')]", "SKINS = [('b', 'Синий')]")
+          line="                    noise = float(np.abs(lum(rep) - lum(fr[0])).mean())"
+          assert src.count(line)==1
+          src=src.replace(line,line+"\n                    yy, xx = np.where(np.abs(lum(rep)-lum(fr[0])) > 0)\n                    print('NOISE_DETAIL', {'k':k,'pixels':len(yy),'bbox':[int(xx.min()),int(yy.min()),int(xx.max()),int(yy.max())] if len(yy) else [],'max':float(np.abs(lum(rep)-lum(fr[0])).max()),'firstPose':ps[0],'repeatPose':await pg.evaluate(PARAMS)},flush=True)")
+          sys.path.insert(0,str(f.parent))
+          exec(compile(src,str(f),"exec"),{"__file__":str(f),"__name__":"__main__"})
+          PY
