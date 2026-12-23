@@ -136,7 +136,8 @@ async def run(b, W, H, data, case):
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:200]))
     await pg.goto(URL + '?intro=S')
     await until(pg, "(window.worldStarted === true || window._dbg) && document.querySelectorAll('#tiles .tile').length >= 4", timeout=30000)
-    await until(pg, "!document.body.classList.contains('intro')", timeout=20000)
+    # W-166: дождаться полного окончания запуска, не только исчезновения класса.
+    await until(pg, "!document.body.classList.contains('intro') && !document.getElementById('splash') && !window._dbg.sheet.animating", timeout=20000)
     await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x => x.remove())")
     tab = lambda i: pg.evaluate(f"document.querySelectorAll('#tiles .tile')[{i}].click()")
 
@@ -156,6 +157,9 @@ async def run(b, W, H, data, case):
     # карточка страны (Канада: дом — «Живу в Оттаве»)
     await pg.evaluate("window._dbg.select(_dbg.store.all.find(c => c.iso2 === 'CA').id)")
     await until(pg, "[...document.querySelectorAll('.pc-head h1')].some(h => h.getBoundingClientRect().height > 0)", 10000)
+    # PRE_SPIN сначала разворачивает глобус; DOM карточки уже существует, но
+    # ручка и кнопки ещё могут находиться за краем. Проверяем после завершения перелёта.
+    await until(pg, "window._dbg.sheet.snap !== 'peek' && !window._dbg.sheet.animating && !window._dbg.anim && window._dbg.globe.curv === 0", timeout=10000)
     await settle(pg)
     await zones(pg, f'{tag} карточка страны', [('#grab', '', 'ручка шторки'), ('.sheet-cc .sc-back', '', '«‹ Страны»')])
     await gaps(pg, f'{tag} карточка страны', [('#grab', '', '.sheet-cc .sc-back', '', 'ручка шторки — «‹ Страны»')])
