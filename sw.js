@@ -58,7 +58,7 @@ const GLOBE = 'world-globe-3';
 // сети поля бы не загрузились. Основа полей (номера стран, оглавление блоков, весь мир 4096×2048, ≈0,9 МБ) и высоты HL (v346, ≈1,8 МБ)
 // кладутся в GLOBE при установке — как MEDIA_SHELL: только недостающие, по адресу с ?v=NNN и cache: 'reload', ошибка любого файла —
 // установка не удаётся
-const GLOBE_SHELL = ['img/fields_ids.json', 'img/fv4/blocks.json', 'img/fv4/base.webp', HL];
+const GLOBE_SHELL = ['img/fields_ids.json', 'img/fv4/blocks.json', 'img/fv4/base.webp', 'data/geo/rivers-major.json', HL];
 const isGlobe = (p) => /\/(img\/(fv[2-4]?|pk)\/[^/]+|img\/(hl[2-6]|hl6-2048|ice6)\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
 const FLAG_RASTER = new Set('ad af as aw bm bn bo br bt bz dm do ec eg es fj fk gs gt hr ht im io ir je kh ky kz li lk md me mp mt mx ni om pn pt py rs sa sm sv sx tc tm va vg vi xk zw'.split(' '));
 const FLAG_CODES = 'ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xc xk ye yt za zm zw'.split(' ');

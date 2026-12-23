@@ -151,17 +151,30 @@ async def main():
                 ok and not s['ready'] and not g['cover'] and g['noPins'] is False and g['arcA'] is None and late <= CAP_SEEN, [g, s, late])
             chk('основа подвешена: в круге шара запасной вид, не пусто', r is not None and r['navy'] > 0.3, r)
             if OUT: open(os.path.join(OUT, 'intro-fast-hang-fallback.png'), 'wb').write(png)
-            ops = []
+            # Фиксируем реальные изменения прозрачности в браузере (а не повторные Python-опросы
+            # одного и того же значения). Декодирование на software GPU может занимать много времени;
+            # срок ожидания входных данных не является порогом времени заставки/покрова выше.
+            await pg.evaluate("""() => {
+              const fc = document.getElementById('fields');
+              const sample = () => {
+                if (!window._fields.ready) return;
+                const opacity = fc.style.opacity, a = window.__qaFade;
+                if (!a.length || a[a.length-1] !== opacity) a.push(opacity);
+              };
+              window.__qaFade = [];
+              const obs = new MutationObserver(sample); obs.observe(fc,{attributes:true,attributeFilter:['style']});
+              window.__qaFadeStop = () => { sample(); obs.disconnect(); return window.__qaFade; };
+            }""")
             rel.set()
-            for _ in range(600):
-                st = await pg.evaluate("(() => { const F = window._fields, fc = document.getElementById('fields'); return [!!(F && F.ready), fc.style.opacity, !!window._dbg.globe.introCover]; })()")
-                if st[0]: ops.append(st[1])
-                if st[0] and st[1] == '' and not st[2]: break
-                await asyncio.sleep(0.01)
+            try:
+                finished = await asyncio.wait_for(until(pg, "window._fields.ready && !window._dbg.globe.introCover && document.getElementById('fields').style.opacity === ''", 120000, 100), timeout=120)
+            except asyncio.TimeoutError:
+                finished = False
+            ops = await pg.evaluate("window.__qaFadeStop()")
             mid = [o for o in ops if o not in ('', '0') and 0 < float(o) < 1]
             s = await pg.evaluate(STATE); png = await pg.screenshot(type='png'); r = disc(png, s)
             chk(f'основа подвешена: ответ отпустили — шар проявился плавно (промежуточных кадров {len(mid)}), холст полей виден, покров снят',
-                ops and ops[-1] == '' and len(mid) >= 2 and s['fvis'] > 0.99 and not s['cover'] and r is not None and r['light'] > 0.05, [ops[:12], s, r])
+                finished and ops and ops[-1] == '' and len(mid) >= 2 and s['fvis'] > 0.99 and not s['cover'] and r is not None and r['light'] > 0.05, [ops[:12], s, r])
             if OUT: open(os.path.join(OUT, 'intro-fast-hang-after.png'), 'wb').write(png)
             chk('основа подвешена: pageerror — 0', not errs, errs)
             await ctx.close()

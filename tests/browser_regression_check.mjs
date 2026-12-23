@@ -66,3 +66,60 @@ test('border fade keeps intermediate frame after a 350ms stall; 200ms normal fad
   for(let t=1020;t<=1200;t+=20) d.borderFade(true,t);
   assert.equal(d.borderFade(true,1200),1);
 });
+const fieldSource = fs.readFileSync(new URL('../js/fields.js', import.meta.url), 'utf8');
+const fieldMethods = () => vm.runInNewContext('new (class {'+fieldSource.slice(fieldSource.indexOf('  prefetchProtect(want, pre) {'),fieldSource.indexOf('  // уровень 2 есть под точкой'))+'})()',{performance:{now:()=>20000}});
+test('prefetch cannot evict other current neighbors, but visible blocks may replace them',()=>{
+  const a={key:'a',seen:0,slot:0}, b={key:'b',seen:0,slot:1}, c={key:'c',seen:0,slot:2}, d={key:'d',seen:0,slot:3};
+  const pref={key:'e',pre:true,img:[[],[]],slot:null};
+  const f=Object.assign(fieldMethods(),{
+    blocks:new Map([a,b,c,d,pref].map(x=>[x.key,x])),slots:['a','b','c','d'],alloc(){},merge(){},gen:1
+  });
+  const want=new Map([['a',0]]), pre=new Map([['b',1],['c',2],['d',3],['e',4]]);
+  f.place(pref,f.prefetchProtect(want,pre),{});
+  assert.equal(pref.slot,null);
+  assert.deepEqual(f.slots,['a','b','c','d']);
+  pref.pre=false;
+  f.place(pref,new Map([['a',0],['e',1]]),{});
+  assert.ok(f.slots.includes('e'));
+  assert.ok(f.slots.includes('a'));
+});
+test('late decode from previous camera is discarded; loaded visible neighbor takes priority',()=>{
+  let closed=0, placed=0;
+  const stale={key:'stale',img:[[{close(){closed++}}],[]],pre:true};
+  const next={key:'now',img:[[],[]],pre:true};
+  const f=Object.assign(fieldMethods(),{
+    blocks:new Map([['stale',stale],['now',next]]),
+    want1Now:new Map([['now',0]]),pre1Now:new Map(),
+    lastG:{},place(b,w){placed++;assert.equal(b.pre,false);assert.ok(w.has('now'));},
+  });
+  f.placeDecoded(stale,1,{});
+  assert.equal(closed,1);
+  assert.equal(f.blocks.has('stale'),false);
+  f.placeDecoded(next,1,{});
+  assert.equal(placed,1);
+});
+test('major rivers file preserves every exact rank <= 2.5 segment from L1 cells',()=>{
+  const dir=new URL('../data/geo/',import.meta.url);
+  const get=n=>JSON.parse(fs.readFileSync(new URL(n,dir),'utf8'));
+  const all=fs.readdirSync(dir).filter(n=>/^c1_.*\.json$/.test(n)).sort().flatMap(n=>(get(n).riv || []).filter(r=>r[0][0]<=2.5));
+  const major=get('rivers-major.json');
+  assert.equal(major.q,get('index.json').lod[1].q);
+  assert.deepEqual(major.riv,all);
+  assert.equal(all.length,131);
+});
+test('atlas table upload skips identical bytes, updates changed data and restores context',()=>{
+  const f=vm.runInNewContext('new (class {'+fieldSource.slice(fieldSource.indexOf('  uploadTable(unit,'),fieldSource.indexOf('  draw(ctx, g) {',fieldSource.indexOf('  uploadTable(unit,')))+'})()');
+  let uploads=0, binds=0;
+  f.gl={TEXTURE0:0,TEXTURE_2D:1,RGBA:2,UNSIGNED_BYTE:3,activeTexture(){},bindTexture(){binds++},texImage2D(){uploads++}};
+  const a=new Uint8Array([0,1,2,3]);
+  f.uploadTable(2,{},1,1,a,'tabSent');
+  f.uploadTable(2,{},1,1,a,'tabSent');
+  assert.equal(uploads,1);
+  a[1]=7;
+  f.uploadTable(2,{},1,1,a,'tabSent');
+  assert.equal(uploads,2);
+  f.tabSent=null;
+  f.uploadTable(2,{},1,1,a,'tabSent');
+  assert.equal(uploads,3);
+  assert.equal(binds,4);
+});

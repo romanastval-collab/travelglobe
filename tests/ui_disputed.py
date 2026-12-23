@@ -75,7 +75,7 @@ CALM = "!window._dbg.anim && !document.querySelector('#modals .modal')"
 async def tap_point(pg, name, lon, lat, expect=True, k=6):
     # страна закрыта, шар стоит; камера — на точку (k 6: страна крупно), кадр отрисован; настоящий тап по экранной точке
     await pg.evaluate("window._dbg.select(null)")
-    await until(pg, CALM, 8000)
+    await until(pg, CALM + " && _dbg.globe.curv === 1 && (_dbg.globe.dim || 0) === 0 && (_dbg.globe.arcA == null || _dbg.globe.arcA === 1) && !_dbg.sheet.animating", 8000)
     await pg.evaluate(f"(() => {{ const g = window._dbg.globe; g.lon0 = {lon}; g.lat0 = {lat}; g.k = {k}; g.dirty = true; }})()")
     await pg.evaluate(FRAME)
     x, y, vis = await pg.evaluate(f"(() => {{ const q = window._dbg.globe.project({lon}, {lat}); return [q.x, q.y, q.visible]; }})()")

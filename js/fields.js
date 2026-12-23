@@ -493,6 +493,7 @@ export class Fields {
       this.tBase = this.mk(0); this.tAt = this.mk(1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px1);
       this.tTab = this.mk(2); this.tLut = this.mk(3); this.tAt2 = this.mk(5); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px1);
       this.tTab2 = this.mk(6);
+      this.tabSent = this.tab2Sent = null; // новый GL-контекст: таблицы будут заново загружены
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tTab2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 18, 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.tab2);
       // размытое поле «своё» (линейная выборка, по долготе — по кругу) и черновик 2048² для проходов
       this.tOB = this.mk(7, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2048, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -808,7 +809,10 @@ export class Fields {
     // L2 виден только с k 16 (uDw2), поэтому на k < 4 освобождение на экране не видно. window._fl2idle — задержка для автотеста (мс)
     if (this.at2 && g.k < 4) { if (!this._l2T) this._l2T = setTimeout(() => this.dropL2(), window._fl2idle || 60000); }
     else if (this._l2T) { clearTimeout(this._l2T); this._l2T = null; }
-    if (!this.have || g.k < 1.3) return;
+    if (!this.have || g.k < 1.3) {
+      this.want1Now = this.want2Now = this.pre1Now = this.pre2Now = new Map();
+      return;
+    }
     const want = new Map(), want2 = new Map(), pre = new Map(), pre2 = new Map(), L2 = g.k >= 8 && this.have2 && this.have2.size;   // уровень 2 грузится заранее (с k 8), виден с k 16
     // v238: направление движения — куда уходит картинка (точка центра прошлого кадра на экране сейчас); блоки впереди — первыми
     let ld = null; const pc = this.prevC;
@@ -828,8 +832,11 @@ export class Fields {
     for (let j = -1; j <= 9; j++) { look(-mw, g.h * j / 8, true); look(g.w + mw, g.h * j / 8, true); }
     for (let i = 0; i <= 6; i++) { look(g.w * i / 6, -mh, true); look(g.w * i / 6, g.h + mh, true); }
     for (const k of want.keys()) pre.delete(k); for (const k of want2.keys()) pre2.delete(k);
+    const protect1 = this.prefetchProtect(want, pre), protect2 = this.prefetchProtect(want2, pre2);
+    // Асинхронный decode завершается уже при другом кадре: не вытеснять видимые блоки по устаревшей карте.
+    this.want1Now = want; this.want2Now = want2; this.pre1Now = pre; this.pre2Now = pre2;
     const now = performance.now();
-    for (const [key] of want) { const b = this.blocks.get(key); if (b) b.seen = now; }
+    for (const [key] of want) { const b = this.blocks.get(key); if (b) { b.seen = now; b.pre = false; } }
     const order = [...want.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0]);
     // pN: новый блок грузим, только если для него есть слот (свободный или с ненужным кадру блоком) — раскодированные картинки не копятся
     const room = (slots, m, w, busy) => slots.filter(k => k == null || !m.get(k) || (!w.has(k) && !m.get(k).busy)).length - busy;
@@ -843,7 +850,7 @@ export class Fields {
       if (b && b.img && b.slot == null) { this.place(b, want, g); continue; }
       if (room(this.slots, this.blocks, want, this.loading) <= 0) break;
       b = { key, loading: true, seen: now, slot: null, t0: 0 }; this.blocks.set(key, b); this.loading++; pending++;
-      this.decode('t_' + key, key).then(ims => { this.loading--; b.loading = false; b.img = ims; this.place(b, want, g); g.dirty = true; })
+      this.decode('t_' + key, key).then(ims => { this.loading--; b.loading = false; b.img = ims; this.placeDecoded(b, 1, g); })
         .catch(e => { this.loading--; b.loading = false; b.bad = true; this.lastErr = 'l1 ' + (e && e.message || e); console.warn('fields l1', e); });
     }
     // v238: предзагрузка соседей — когда видимые блоки на месте, по одному, только в свободный слот
@@ -851,15 +858,15 @@ export class Fields {
     if (!pending && this.loading < 1 && !stuck(this.blocks)) for (const key of [...pre.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0])) {
       let b = this.blocks.get(key);
       if (b && (b.slot != null || b.loading || b.bad)) continue;
-      if (b && b.img) { b.pre = true; this.place(b, want, g); break; }
-      if (roomPre(this.slots, this.blocks, want, this.loading) <= 0) break;
+      if (b && b.img) { b.pre = true; this.place(b, protect1, g); break; }
+      if (roomPre(this.slots, this.blocks, protect1, this.loading) <= 0) break;
       b = { key, loading: true, seen: now - 9000, slot: null, t0: 0, pre: true }; this.blocks.set(key, b); this.loading++;
-      this.decode('t_' + key, key).then(ims => { this.loading--; b.loading = false; b.img = ims; if (this.lastG) { this.place(b, want, this.lastG); this.lastG.dirty = true; } })
+      this.decode('t_' + key, key).then(ims => { this.loading--; b.loading = false; b.img = ims; this.placeDecoded(b, 1, g); })
         .catch(e => { this.loading--; b.loading = false; b.bad = true; this.lastErr = 'l1 ' + (e && e.message || e); console.warn('fields l1', e); });
       break;
     }
     // уровень 2: файл .bin — до 5 блоков, каждый раскодируется отдельно (2048²) прямо в свой слот
-    for (const [key] of want2) { const b = this.blocks2.get(key); if (b) b.seen = now; }
+    for (const [key] of want2) { const b = this.blocks2.get(key); if (b) { b.seen = now; b.pre = false; } }
     let pending2 = 0;
     for (const key of [...want2.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0])) {
       let b = this.blocks2.get(key);
@@ -868,17 +875,17 @@ export class Fields {
       if (this.loading2 >= 1 || room(this.slots2, this.blocks2, want2, this.loading2) <= 0) break;
       const [fn] = this.have2.get(key);
       b = { key, loading: true, seen: now, slot: null, t0: 0 }; this.blocks2.set(key, b); this.loading2++; pending2++;
-      this.decode(fn, key).then(ims => { this.loading2--; b.loading = false; b.img = ims; this.place2(b, want2, g); g.dirty = true; })
+      this.decode(fn, key).then(ims => { this.loading2--; b.loading = false; b.img = ims; this.placeDecoded(b, 2, g); })
         .catch(e => { this.loading2--; b.loading = false; b.bad = true; this.lastErr = 'l2 ' + (e && e.message || e); console.warn('fields l2', e); });
     }
     if (!pending2 && this.loading2 < 1 && g.k >= 12 && !stuck(this.blocks2)) for (const key of [...pre2.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0])) {
       let b = this.blocks2.get(key);
       if (b && (b.slot != null || b.loading || b.bad)) continue;
-      if (b && b.img) { b.pre = true; this.place2(b, want2, g); break; }
-      if (roomPre(this.slots2, this.blocks2, want2, this.loading2) <= 0) break;
+      if (b && b.img) { b.pre = true; this.place2(b, protect2, g); break; }
+      if (roomPre(this.slots2, this.blocks2, protect2, this.loading2) <= 0) break;
       const [fn] = this.have2.get(key);
       b = { key, loading: true, seen: now - 9000, slot: null, t0: 0, pre: true }; this.blocks2.set(key, b); this.loading2++;
-      this.decode(fn, key).then(ims => { this.loading2--; b.loading = false; b.img = ims; if (this.lastG) { this.place2(b, want2, this.lastG); this.lastG.dirty = true; } })
+      this.decode(fn, key).then(ims => { this.loading2--; b.loading = false; b.img = ims; this.placeDecoded(b, 2, g); })
         .catch(e => { this.loading2--; b.loading = false; b.bad = true; this.lastErr = 'l2 ' + (e && e.message || e); console.warn('fields l2', e); });
       break;
     }
@@ -901,6 +908,26 @@ export class Fields {
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     this.at2 = false; this.blocks2.clear(); this.slots2 = [null, null, null, null]; this.l2Drops = (this.l2Drops || 0) + 1;
     g.dirty = true;
+  }
+  // Соседи текущего кадра не вытесняют друг друга по истечении 10 с:
+  // иначе при числе кандидатов > свободных слотов загрузка крутится бесконечно.
+  prefetchProtect(want, pre) { return new Set([...want.keys(), ...pre.keys()]); }
+  placeDecoded(b, level, g) {
+    const m = level === 1 ? this.blocks : this.blocks2;
+    const want = (level === 1 ? this.want1Now : this.want2Now) || new Map();
+    const pre = (level === 1 ? this.pre1Now : this.pre2Now) || new Map();
+    const current = this.lastG || g;
+    if (m.get(b.key) !== b || (!want.has(b.key) && !pre.has(b.key))) {
+      // Кадр ушёл, не занимать слот и не оставлять раскодированные полосы в памяти.
+      for (const parts of b.img || []) for (const piece of parts) if (piece.close) piece.close();
+      b.img = null; if (m.get(b.key) === b) m.delete(b.key);
+      if (current) current.dirty = true;
+      return;
+    }
+    b.pre = !want.has(b.key);
+    const protect = b.pre ? this.prefetchProtect(want, pre) : want;
+    if (level === 1) this.place(b, protect, current); else this.place2(b, protect, current);
+    current.dirty = true;
   }
   place(b, want, g) {
     let s = this.slots.indexOf(null);
@@ -938,6 +965,16 @@ export class Fields {
   skin(k) {   // v345: одна программа на все виды — меняются только uOcean / uGlow. v348: «Тёмного» нет — всё, кроме 'b', это «Чёрный»
     if (k !== 'b') k = 'g';
     this.skinNow = k;
+  }
+  // Повторная загрузка неизменившейся таблицы атласа создаёт лишний GPU-вызов на каждом кадре.
+  // Байты и привязка текстуры те же; обновляем только при фактической смене слотов/прозрачности.
+  uploadTable(unit, texture, width, height, data, key) {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture);
+    const previous = this[key];
+    if (previous && data.every((v, i) => v === previous[i])) return;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    this[key] = data.slice();
   }
   draw(ctx, g) {
     if (!this.ok) return false;
@@ -987,8 +1024,8 @@ export class Fields {
     if (this.tG && now - this.gUse > 2000 && !this.loading && !this.loading2 && !this.jobs.length) { gl.deleteTexture(this.tG); this.tG = null; }
     if (this.skinNow !== PASS.skin) this.skin(PASS.skin);
     gl.useProgram(this.pr);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tTab); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 6, 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, T);
-    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tTab2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 18, 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, T2);
+    this.uploadTable(2, this.tTab, 6, 3, T, 'tabSent');
+    this.uploadTable(6, this.tTab2, 18, 9, T2, 'tab2Sent');
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tAt);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.tOB);
     const u = this.u;

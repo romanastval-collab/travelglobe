@@ -122,6 +122,13 @@ export class Detail {
     }).catch(e => console.warn('geo10', e));
     // pL: реки Европы и Ближнего Востока (data/geo/rivers-eu.json, tools /tmp/g233/pLw/riv/build.py): По, Рейн, Рона, Тибр с k 4;
     // Нил с рукавами дельты и озеро Насер; реки Европы NE 10m по min_zoom. У каждой линии — участки по стране (номер поля)
+    // Крупные реки — те же сегменты 1:10m, вынесены в небольшой файл для первого щипка.
+    // Полные клетки по-прежнему грузятся для подробных границ, озёр и остальных рек.
+    this.major = null;
+    fetch(base + 'rivers-major.json').then(r => { if (!r.ok) throw new Error('rivers-major'); return r.json(); }).then(j => {
+      this.major = j.riv.map(([[mz, nm], a]) => { const r = prep(dec(a, j.q)); r.mz = mz; r.name = nm; return r; });
+      if (this.onload) this.onload();
+    }).catch(e => console.warn('geo10 major rivers', e));
     this.eu = null;
     fetch(base + 'rivers-eu.json').then(r => r.json()).then(j => {
       const L = (a) => { const r = prep(dec(a[1], j.q)); r.name = a[0]; r.runs = a[2]; return r; };
@@ -669,7 +676,9 @@ export class Detail {
   ownKey(g) { const o = []; for (const [id, st] of g.styles) if (st === 'visited' || st === 'lived') o.push(id); return o.sort().join(','); }
   drawRivers(ctx, g, G) {
     if (G && G.scheme && G.scheme.pass) this.drawBorders(ctx, g);   // v269: и в «Инее»
-    const fc = this.frameCells(g) || this.bigCells(g); if (!fc) return;
+    if (g.flat) return;
+    const fc = this.frameCells(g) || this.bigCells(g);
+    if (!fc && !this.major && !this.eu) return;
     const R = g.R, cx = g.cx, cy = g.cy, z = this.zoomZ(g), S = G.scheme, EU = this.eu, sm = g.k > 16;
     const a = Math.max(0, Math.min(1, (g.k - (DETAIL_K - 0.5)) / 1.5));   // плавное появление 3,5 → 5 (по k, как в pI)
     const aB = Math.max(0, Math.min(1, (g.k - 1.6) / 0.6));               // крупнейшие реки: 1,6 → 2,2
@@ -679,11 +688,16 @@ export class Detail {
     // pL: По, Рейн, Рона, Тибр и Нил — из rivers-eu (подробнее, по странам); в клетках их не дублируем
     const SKIP = EU ? new Set(['Нил', 'По', 'Рейн', 'Рона', 'Тибр']) : null;
     const inEg = (r) => { const b = r.bbox; return b[0] > 23 && b[2] < 37 && b[1] > 14 && b[3] < 32.5; };
-    if (aB > 0) for (const cell of fc.cells) {
+    const major = this.major && (!fc || fc.lod === 1) ? this.major : null;
+    if (aB > 0 && major) for (const r of major) {
+      if (SKIP && (SKIP.has(r.name) || inEg(r))) continue;
+      if (this.onScreen(g, r, R, cx, cy)) this.linePathR(g, big, r, R, cx, cy, 0, r.n - 1, sm);
+    }
+    if (aB > 0 && fc) for (const cell of fc.cells) {
       for (const r of cell.riv) {
         if (SKIP && (SKIP.has(r.name) || (r.mz <= 2.5 && inEg(r)))) continue;
         if (!this.onScreen(g, r, R, cx, cy)) continue;
-        if (r.mz <= 2.5) { this.linePathR(g, big, r, R, cx, cy, 0, r.n - 1, sm); continue; }
+        if (r.mz <= 2.5) { if (!major) this.linePathR(g, big, r, R, cx, cy, 0, r.n - 1, sm); continue; }
         if (a > 0 && r.mz <= z + 1) this.linePathR(g, (r.mz > z + 0.4 ? rivF : riv)[r.mz <= 3 ? 0 : r.mz <= 5 ? 1 : 2], r, R, cx, cy, 0, r.n - 1, sm);
       }
       if (a > 0) for (const r of cell.dash) if (this.onScreen(g, r, R, cx, cy)) this.linePath(g, dash, r, R, cx, cy);
