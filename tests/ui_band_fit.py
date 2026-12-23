@@ -74,10 +74,11 @@ async def main():
         await br.close()
         # reduce-motion: карта сразу после подъёма, назад — сразу шар
         br, pg, errs = await boot(p, True)
-        await pg.evaluate(OPEN, '124'); await pg.wait_for_timeout(1500); s = await settled(pg, 0); await pg.wait_for_timeout(500); s = await pg.evaluate(ST)   # гашение проявляется 200 мс после подъёма
-        chk('reduce-motion: карта (curv 0), гашение 1', s['curv'] == 0 and s['dim'] == 1 and s['sel'] == '124', s)
-        await pg.click('.sc-back'); await pg.wait_for_timeout(300); s = await pg.evaluate(ST)
-        chk('reduce-motion: назад — шар сразу', s['curv'] == 1 and s['sel'] is None, s)
+        await pg.evaluate(OPEN, '124'); s = await settled(pg, 0, timeout=8000)
+        chk('reduce-motion: карта (curv 0), гашение 1, дуги скрыты', s['curv'] == 0 and s['dim'] == 1 and s['arc'] == 0 and s['sel'] == '124', s)
+        # Состояние непосредственно после синхронного обработчика (без запасных 300 мс).
+        s = await pg.evaluate(f"() => {{ document.querySelector('.sc-back').click(); return ({ST})(); }}")
+        chk('reduce-motion: назад — сразу шар, гашения нет, дуги видны', s['curv'] == 1 and s['dim'] == 0 and s['arc'] == 1 and s['sel'] is None, s)
         chk('reduce-motion: pageerror = 0', not errs, errs[:2])
         await br.close()
     ok = all(RES); print(('OK' if ok else 'FAIL') + f' ui_band_fit: {sum(RES)}/{len(RES)}'); sys.exit(0 if ok else 1)

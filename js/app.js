@@ -3313,6 +3313,14 @@ function curvBack() {
 // dim — globe.dim (гашение соседей, uDim), arc — globe.arcA (дуги). Жест (anim = null) отвязывает k от разворота (k1 = null)
 const CURV = { c: null, dim: null, arc: null, tok: 0 };
 function tweenTo(what, to, dur, extra = 0) {
+  // Уменьшение движения: гашение и дуги меняются вместе с картой, без отложенного твина.
+  if (rm() && (what === 'dim' || what === 'arc')) {
+    CURV[what] = null;
+    if (what === 'dim') { globe.dim = to; if (to === 0) globe.focus = null; }
+    else globe.arcA = to;
+    globe.dirty = true;
+    return;
+  }
   const from = what === 'c' ? globe.curv : what === 'dim' ? (globe.dim || 0) : (globe.arcA == null ? 1 : globe.arcA);
   const o = typeof extra === 'object' ? extra : {}, delay = typeof extra === 'number' ? extra : 0;
   if (from === to && !o.k1) { CURV[what] = null; return; }

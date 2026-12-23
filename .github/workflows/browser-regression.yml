@@ -14,13 +14,136 @@ permissions:
   contents: read
 jobs:
   browser:
-    name: ${{ matrix.test }}
+    name: ${{ matrix.label }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        test: [ui_band_fit, ui_disputed, ui_earth_tex, ui_flicker]
+        include:
+          - test: ui_backup_format
+            label: ui_backup_format
+            shard: ""
+          - test: ui_backup_geo
+            label: ui_backup_geo
+            shard: ""
+          - test: ui_band_fit
+            label: ui_band_fit
+            shard: ""
+          - test: ui_born_tile
+            label: ui_born_tile
+            shard: ""
+          - test: ui_contrast_ice
+            label: ui_contrast_ice
+            shard: ""
+          - test: ui_counts
+            label: ui_counts
+            shard: ""
+          - test: ui_ctxlost
+            label: ui_ctxlost
+            shard: ""
+          - test: ui_disputed
+            label: ui_disputed
+            shard: ""
+          - test: ui_double_tap
+            label: ui_double_tap
+            shard: ""
+          - test: ui_earth_tex
+            label: ui_earth_tex
+            shard: ""
+          - test: ui_first_run
+            label: ui_first_run
+            shard: ""
+          - test: ui_flicker
+            label: ui_flicker
+            shard: ""
+          - test: ui_geo_tap
+            label: ui_geo_tap (1/8)
+            shard: "1/8"
+          - test: ui_geo_tap
+            label: ui_geo_tap (2/8)
+            shard: "2/8"
+          - test: ui_geo_tap
+            label: ui_geo_tap (3/8)
+            shard: "3/8"
+          - test: ui_geo_tap
+            label: ui_geo_tap (4/8)
+            shard: "4/8"
+          - test: ui_geo_tap
+            label: ui_geo_tap (5/8)
+            shard: "5/8"
+          - test: ui_geo_tap
+            label: ui_geo_tap (6/8)
+            shard: "6/8"
+          - test: ui_geo_tap
+            label: ui_geo_tap (7/8)
+            shard: "7/8"
+          - test: ui_geo_tap
+            label: ui_geo_tap (8/8)
+            shard: "8/8"
+          - test: ui_intro
+            label: ui_intro
+            shard: ""
+          - test: ui_intro_fast
+            label: ui_intro_fast
+            shard: ""
+          - test: ui_label_stable
+            label: ui_label_stable
+            shard: ""
+          - test: ui_look_globes
+            label: ui_look_globes
+            shard: ""
+          - test: ui_look_palette
+            label: ui_look_palette
+            shard: ""
+          - test: ui_look_sheet
+            label: ui_look_sheet
+            shard: ""
+          - test: ui_no_birth
+            label: ui_no_birth
+            shard: ""
+          - test: ui_no_voiceover
+            label: ui_no_voiceover
+            shard: ""
+          - test: ui_offline
+            label: ui_offline
+            shard: ""
+          - test: ui_orbit
+            label: ui_orbit
+            shard: ""
+          - test: ui_percent
+            label: ui_percent
+            shard: ""
+          - test: ui_pin_ring
+            label: ui_pin_ring
+            shard: ""
+          - test: ui_pinch_lines
+            label: ui_pinch_lines
+            shard: ""
+          - test: ui_pins_style
+            label: ui_pins_style
+            shard: ""
+          - test: ui_pins_visible
+            label: ui_pins_visible
+            shard: ""
+          - test: ui_quota
+            label: ui_quota
+            shard: ""
+          - test: ui_routes_style
+            label: ui_routes_style
+            shard: ""
+          - test: ui_sheet_height
+            label: ui_sheet_height
+            shard: ""
+          - test: ui_tab_switch
+            label: ui_tab_switch
+            shard: ""
+          - test: ui_tap44
+            label: ui_tap44
+            shard: ""
+          - test: ui_world_denom
+            label: ui_world_denom
+            shard: ""
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -37,6 +160,7 @@ jobs:
         env:
           PORT: '8907'
           TEST_NAME: ${{ matrix.test }}
+          SHARD: ${{ matrix.shard }}
         shell: bash
         run: |
           set -euo pipefail
@@ -46,9 +170,16 @@ jobs:
           for i in {1..20}; do curl -fsS "http://localhost:$PORT/index.html" -o /dev/null && break; sleep 1; done
           curl -fsS "http://localhost:$PORT/index.html" -o /dev/null
           t0=$(date +%s)
+          args=()
+          if [[ -n "$SHARD" ]]; then
+            args=(--suite full --shard "$SHARD" --report "$RUNNER_TEMP/w114-report.json")
+          fi
           set +e
-          flock -w 30 "$RUNNER_TEMP/world-chrome.lock" timeout --kill-after=20s 3600 .venv/bin/python -u "tests/$TEST_NAME.py" 2>&1 | tee "$RUNNER_TEMP/$TEST_NAME.log"
+          flock -w 30 "$RUNNER_TEMP/world-chrome.lock" timeout --kill-after=20s 3600 .venv/bin/python -u "tests/$TEST_NAME.py" "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/$TEST_NAME.log"
           rc=${PIPESTATUS[0]}
           set -e
           printf '\n%s: exit=%s; duration=%ss\n' "$TEST_NAME" "$rc" "$(( $(date +%s) - t0 ))" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$SHARD" && -f "$RUNNER_TEMP/w114-report.json" ]]; then
+            .venv/bin/python -c 'import json,sys; p=json.load(open(sys.argv[1])); print(json.dumps({k:p[k] for k in ("shard","reduced_motion","summary","setup_errors","page_errors")},ensure_ascii=False))' "$RUNNER_TEMP/w114-report.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           exit "$rc"
