@@ -1988,6 +1988,8 @@ export class Globe {
         this._grpMem = new Map(); cls.forEach((c, gi) => c.list.forEach(it => this._grpMem.set(ck(it), gi)));
       }
       const DUR = 220, tn = now0(), inGrp = new Set();
+      // W-166: пропавшая за горизонтом отметка/группа не должна держать вечную анимацию.
+      for (const m of [this._grpFrom, this._grpBorn]) if (m) for (const [id, f] of m) if (tn - f.t0 >= DUR) m.delete(id);
       for (const c of cls) {
         if (c.list.length === 1) {   // распад: флаг едет из центра бывшей группы
           const it = c.list[0], f = this._grpFrom && this._grpFrom.get(ck(it));
@@ -2013,9 +2015,12 @@ export class Globe {
       // стопка — 30·s ≈ 15 pt): у края шара рамки флагов Сеула и Пекина/Токио сходились — Сеул уходил «в стопку» и не рисовался вовсе
       // (а стопки с «+N» на точках нет), после поворота и остановки — пропадал. Теперь на уровне точек рамка — сама точка (passDot, r 3 + 1,9),
       // стопки нет; прячется только точка, лежащая на другой (ближе 8 pt, v90). Память «мини» — своя для точек и для флагов (DL)
-      const DL = PSd && this.k < 1.6, DR = 4.9;
+      const DL = PSd && !PIN_GROUP.on && this.k < 1.6, DR = 4.9;   // W-166: с группировкой на k 1 рисуется флаг, не белая точка
       for (const it of drops) {
-        const bx = DL ? [it.x - DR, it.y - DR, it.x + DR, it.y + DR] : PSd ? [it.x - 12 * s, it.y - 12 * s, it.x + 12 * s, it.y + 12 * s] : [it.x - 10 * s, it.y - 28 * s, it.x + 10 * s, it.y];
+        // W-166: при распаде группы раскладка по географической цели, а не временной точке полёта.
+        // Иначе флаг может стать мини-точкой/спрятаться лишь потому, что на 220 мс проходит рядом с другим флагом.
+        const x = it.ax, y = it.ay;
+        const bx = DL ? [x - DR, y - DR, x + DR, y + DR] : PSd ? [x - 12 * s, y - 12 * s, x + 12 * s, y + 12 * s] : [x - 10 * s, y - 28 * s, x + 10 * s, y];
         const ar = (bx[2] - bx[0]) * (bx[3] - bx[1]);
         // v260: флаг → мини-точка и обратно — с гистерезисом (вниз > 6 %, вверх < 1 % перекрытия) и не в жесте: флаги не мигают при зуме
         const ovl = placed.reduce((m, o) => { const ix = Math.min(bx[2], o[2]) - Math.max(bx[0], o[0]), iy = Math.min(bx[3], o[3]) - Math.max(bx[1], o[1]); return ix > 0 && iy > 0 ? Math.max(m, ix * iy / ar) : m; }, 0);
@@ -2027,10 +2032,10 @@ export class Globe {
       // v90: мини-точка у самого острия другой капли (Ватикан под каплей Италии в Риме) не рисуется — иначе у столицы второй кружок;
       // при приближении они расходятся
       const tips = drops.filter(it => !it.mini);
-      for (const it of drops) if (it.mini && tips.some(t => Math.hypot(t.x - it.x, t.y - it.y) < 8)) it.hide = true;
+      for (const it of drops) if (it.mini && tips.some(t => Math.hypot(t.ax - it.ax, t.ay - it.ay) < 8)) it.hide = true;
       // r4/type: стопка флагов — мини-флаг, лежащий у полного флага (ближе 30 pt), не рисуется отдельно: у ведущего флага бейдж «+N»
       if (PSd && !DL) { for (const t of tips) { t.stack = 0; t.stackPins = []; }
-        for (const it of drops) { if (!it.mini || it.hide) continue; let best = null, bd = 30 * s; for (const t of tips) { const d = Math.hypot(t.x - it.x, t.y - it.y); if (d < bd) { bd = d; best = t; } } if (best) { it.hide = true; best.stack++; best.stackPins.push(it.pin); } } }
+        for (const it of drops) { if (!it.mini || it.hide) continue; let best = null, bd = 30 * s; for (const t of tips) { const d = Math.hypot(t.ax - it.ax, t.ay - it.ay); if (d < bd) { bd = d; best = t; } } if (best) { it.hide = true; best.stack++; best.stackPins.push(it.pin); } } }
     }
     items.sort((a, b) => (b.mini ? 1 : 0) - (a.mini ? 1 : 0) || a.y - b.y);
     const dropPts = items.filter(it => it.drop && !it.mini).map(it => ({ x: it.x, y: it.y, c: it.pin.country }));

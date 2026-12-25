@@ -100,6 +100,17 @@ export function distanceKm(a, b) {
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2)).toUpperCase();
 
+// Profile geography is derived. Never materialize visits when a home is saved.
+const placeName = x => String(x.name || x.city || '').trim().toLowerCase().replaceAll('ё','е');
+function cityUnion(c,data) {
+  const towns=c.cities.filter(x=>!isTransit(x));
+  for(const a of [...(data.homes||[]),data.born]) {
+    if(!a?.iso2 || c.iso2!==a.iso2)continue;
+    if(!towns.some(x=>placeName(x)===placeName(a)&&distanceKm(x,a)<20))
+      towns.push({name:a.city,lat:a.lat,lon:a.lon,years:[],profileOnly:true});
+  }
+  return towns;
+}
 export class Store {
   // opts.pickCity(c) → { name, lat, lon } — город дома для страны «Жил» при переносе (главный город, иначе столица);
   // opts.capitals — iso2 → [широта, долгота]: страна нынешнего дома, если рядом нет своих городов
@@ -324,14 +335,13 @@ export class Store {
     let name = ex ? ex.name : this.freeName(c, city.name, city.hint);
     const trips = Array.isArray(city.trips) ? city.trips : [];
     const ys = [...(city.years || []), ...trips.map(t => t.y)];
-    if (ex) { ex.years = uniq([...(ex.years || []), ...ys]); if (trips.length) ex.trips = normTrips([...(ex.trips || []), ...trips]); }
+    if (ex) { const prior=cityTrips(ex).filter(t=>ex.trips?.some(a=>a.y===t.y)||ys.includes(t.y)); ex.years = uniq([...(ex.years || []), ...ys]); if (trips.length) ex.trips = normTrips([...prior, ...trips]); }
     else c.cities.push({ name, lat: city.lat, lon: city.lon, note: city.note || undefined, years: uniq(ys), ...(trips.length ? { trips: normTrips(trips) } : {}), added: Date.now() });   // v176: added — для «Недавних» в «Добавить»
-    this.save();
-    return name;
+    return this.save()?name:null;
   }
   sameCity(c, name, pt) {
-    const n = String(name || '').toLowerCase();
-    return (c && c.cities.find(x => x.name.toLowerCase() === n && (!pt || !Number.isFinite(pt.lat) || distanceKm(x, pt) < 20))) || null;
+    const n = placeName({name});
+    return (c && c.cities.find(x => placeName(x) === n && (!pt || !Number.isFinite(pt.lat) || distanceKm(x, pt) < 20))) || null;
   }
   // имя, которого ещё нет в стране: «Портленд» → «Портленд (Мэн)» → «Портленд (2)»
   freeName(c, name, hint) {
@@ -341,6 +351,7 @@ export class Store {
     if (h && !has(h)) return h;
     for (let i = 2; ; i++) { const n = `${name.slice(0, 74)} (${i})`; if (!has(n)) return n; }
   }
+  // Treat ambiguous nearby names conservatively. Never merge two different towns solely by proximity.
   // v100: страна, где был дом, всегда «Был» — в «Хочу» не переносится
   setStatus(id, status) { const c = this.country(id); if (c && !(status === 'wish' && (this.homesIn(id).length || this.bornIn(id)))) { c.status = status; if (status === 'wish') { delete c.transit; delete c.again; } return this.save(); } return false; }   // v318: false — не записалось или нельзя
   // v192: «Хочу снова» — только у страны, где были (статус не меняется); снять — убрать из планов только отметку
@@ -351,12 +362,26 @@ export class Store {
   setCountryYears(id, years) { const c = this.country(id); if (c) { c.years = uniq(years); this.save(); } }
   setCityYears(id, name, years) { const x = this.city(id, name); if (x) { x.years = uniq(years); if (x.trips) { x.trips = x.trips.filter(t => x.years.includes(t.y)); if (!x.trips.length) delete x.trips; } this.save(); } }
   // v200: все поездки города разом (окно «Год и месяц»): years — ровно годы поездок
+  // Link selected visits in a single atomic write. No dates are changed.
+  linkVisits(selection, separate=false) {
+    const next=new Map(), journey=separate?null:uuid();
+    if(selection.length<(separate?1:2))return false;
+    for(const {x,t} of selection) {
+      if(!next.has(x))next.set(x,cityTrips(x));
+      const a=next.get(x), i=a.findIndex(o=>tripKey(o)===tripKey(t));
+      if(i===-1)return false;
+      a[i]={...a[i],visit:a[i].visit||uuid()};
+      if(journey)a[i].journey=journey;else delete a[i].journey;
+    }
+    for(const [x,a] of next)x.trips=a;
+    return this.save();
+  }
   setCityTrips(id, name, trips) {
     const x = this.city(id, name); if (!x) return;
     const ts = normTrips(trips.filter(t => t && Number.isInteger(t.y)));
     x.years = uniq(ts.map(t => t.y));
-    if (ts.some(t => t.m)) x.trips = ts; else delete x.trips;   // только годы — прежний формат
-    this.save();
+    if (ts.some(t => t.m || t.visit || t.journey)) x.trips = ts; else delete x.trips;   // только годы — прежний формат
+    return this.save();
   }
   // ——— v212 (Роман): заметки города — несколько, каждая плиткой: { id, text, at } (at — когда создана, мс)
   notes(id, name) { const x = this.city(id, name); return x && Array.isArray(x.notes) ? x.notes : []; }
@@ -480,13 +505,14 @@ export class Store {
   }
   // «Столицы K из 197» («Рекорды»): своё определение, к «% мира» не относится — страна ООН + VA, PS, XK, TW по признаку un каталога
   isUN(c) { const k = c && this.byId.get(c.id); return !!(k && k.un === true); }
-  get cityCount() { return this.counted.reduce((s, c) => s + c.cities.length, 0); }
+  geographyCities(c) {return cityUnion(c,this.data)}
+  get cityCount() { return this.counted.reduce((s,c)=>s+this.geographyCities(c).length,0); }
   get continentSet() { const s = new Set(); for (const c of this.counted) for (const k of countryContinents(c)) s.add(k); return s; }
   get continentsVisited() { return this.continentSet.size; }
   inContinent(k) { return this.counted.filter(c => c.continent === k).sort(byName); }
   // сколько стран засчитано континенту (с городами в другой части света — тоже)
   continentCount(k) { return this.counted.filter(c => countryContinents(c).has(k)).length; }
-  isHome(city) { return !!this.data.home && distanceKm(city, this.data.home) < 25; }
+  isHome(city) { return !!this.data.home && placeName(city)===placeName(this.data.home) && distanceKm(city,this.data.home)<20; }
   // v101/v102: транзитные страны и города в рекорды не идут
   get awayCities() {
     const out = [];
@@ -544,9 +570,10 @@ function syncHomeField(d) { const cur = (d.homes || []).find(homeIsNow); d.home 
 export const firstYear = (c) => allYears(c)[0];
 // ——— v200 (Роман: «город с годом и месяцем»): у города — поездки city.trips = [{ y, m | null }]. Годы поездок продублированы в
 // city.years (их читают «Путь», «Рекорды», «Все поездки» и старые версии); год без поездки (старые данные) — поездка без месяца
-export const tripKey = (t) => `${t.y}-${t.m || 0}`;
+const validKey=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,72}$/.test(v);
+export const tripKey = (t) => validKey(t.visit)?'v:'+t.visit:`${t.y}-${t.m || 0}`;
 export const tripCmp = (a, b) => a.y - b.y || (a.m || 0) - (b.m || 0);
-export function normTrips(a) { const seen = new Set(), out = []; for (const t of a) { const k = tripKey(t); if (!seen.has(k)) { seen.add(k); out.push({ y: t.y, m: t.m || null }); } } return out.sort(tripCmp); }
+export function normTrips(a) { const seen = new Set(), out = []; for (const t of a) { const k = tripKey(t); if (!seen.has(k)) { seen.add(k); out.push({ y: t.y, m: t.m || null, ...(validKey(t.visit)?{visit:t.visit}:{}), ...(validKey(t.journey)?{journey:t.journey}:{}) }); } } return out.sort(tripCmp); }
 // все поездки города: записанные + годы без записи (как «год, месяц не помню»)
 export function cityTrips(x) {
   const ts = Array.isArray(x && x.trips) ? x.trips : [], have = new Set(ts.map(t => t.y));
@@ -582,10 +609,10 @@ const LIMIT = { totalCities: 20000, totalPlaces: 20000, countries: 400 };
 export function tooBig(data) {
   const cs = data && Array.isArray(data.countries) ? data.countries : [];
   if (cs.length > LIMIT.countries * 3) return true;
-  // Validate before replacing anything. A year allows 12 months and an undated entry.
+  // Bound aggregate work for malformed backups without truncating repeated visits.
   for (const c of cs) if (Array.isArray(c?.cities)) {
     if (c.cities.length > LIMIT.totalCities) return true;
-    for (const x of c.cities) if (Array.isArray(x?.trips) && x.trips.length > 199 * 13) return true;
+    for (const x of c.cities) if (Array.isArray(x?.trips) && x.trips.length > LIMIT.totalCities) return true;
   }
   let nc = 0, np = 0;
   for (const c of cs) { if (!c || typeof c !== 'object') continue; nc += Array.isArray(c.cities) ? c.cities.length : 0; np += Array.isArray(c.places) ? c.places.length : 0; }
@@ -594,7 +621,7 @@ export function tooBig(data) {
 const TOO_BIG = 'Файл слишком большой или повреждён. Ваши данные не изменились';
 const livedOf = (l) => { if (!l || typeof l !== 'object') return undefined; const f = yearsOf([l.from])[0]; if (!f) return undefined; const t = l.to == null ? null : yearsOf([l.to])[0]; const city = typeof l.city === 'string' && l.city.trim() ? l.city.trim().slice(0, 120) : undefined; return { from: f, to: t && t >= f ? t : null, ...(city ? { city } : {}) }; };
 // v200: поездки города — [{ y: год, m: месяц 1–12 | null — «не помню» }]; без повторов, по порядку. Годы поездок всегда есть и в years
-const tripsOf = (a) => normTrips((Array.isArray(a) ? a : []).map(t => t && typeof t === 'object' ? { y: intIn(t.y, 1901, 2099), m: intIn(t.m, 1, 12) } : null).filter(t => t && t.y != null));
+const tripsOf = (a) => normTrips((Array.isArray(a) ? a : []).map(t => t && typeof t === 'object' ? { y: intIn(t.y, 1901, 2099), m: intIn(t.m, 1, 12), visit:t.visit, journey:t.journey } : null).filter(t => t && t.y != null));
 const yearsOf = (a) => uniq((Array.isArray(a) ? a : []).filter(v => typeof v === 'number' || typeof v === 'string').map(Number).filter(y => Number.isInteger(y) && y > 1900 && y < 2100));
 export const safeUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim().slice(0, 500) : undefined;
 const STATUSES = ['visited', 'lived', 'wish'];   // «lived» — только на входе (старые данные и копии), migrateHomes превращает его в «Был» + дом
@@ -1119,5 +1146,5 @@ export function previewBackup(json, store) {
   const { clean, ids, items, avatar } = parseBackup(json, store);
   // v232 (S-019): страны и города — как шапка (countryCount, cityCount): без транзита и без «Хочу»; транзит — отдельно (transit)
   const cs = clean.countries, been = cs.filter(c => c.status !== 'wish'), counted = been.filter(c => !isTransit(c));
-  return { countries: counted.length, transit: been.length - counted.length, wish: cs.filter(c => c.status === 'wish' || c.again).length, cities: counted.reduce((a, c) => a + c.cities.length, 0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), avatar: !!avatar, cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
+  return { countries: counted.length, transit: been.length - counted.length, wish: cs.filter(c => c.status === 'wish' || c.again).length, cities: counted.reduce((a,c)=>a+cityUnion(c,clean).length,0), places: cs.reduce((a, c) => a + c.places.length, 0), photos: items.length, ids, noPhotos: !!(json && json.noPhotos), avatar: !!avatar, cityNames: new Map(cs.map(c => [c.id, new Set(c.cities.map(x => x.name))])) };
 }
