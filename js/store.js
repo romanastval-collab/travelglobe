@@ -577,11 +577,16 @@ const num = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() 
 const lat = (v) => { const n = num(v); return n != null && n >= -90 && n <= 90 ? n : null; };
 const lon = (v) => { const n = num(v); return n != null && n >= -180 && n <= 180 ? n : null; };
 export const coord = (a, b) => lat(a) != null && lon(b) != null ? { lat: lat(a), lon: lon(b) } : null;
-const LIMIT = { cities: 3000, places: 3000, totalCities: 20000, totalPlaces: 20000, countries: 400 };
+const LIMIT = { totalCities: 20000, totalPlaces: 20000, countries: 400 };
 // v58: общий предел на весь файл (раньше — только на страну): огромный подложенный файл — понятная ошибка, а не «мало места»
 export function tooBig(data) {
   const cs = data && Array.isArray(data.countries) ? data.countries : [];
   if (cs.length > LIMIT.countries * 3) return true;
+  // Validate before replacing anything. A year allows 12 months and an undated entry.
+  for (const c of cs) if (Array.isArray(c?.cities)) {
+    if (c.cities.length > LIMIT.totalCities) return true;
+    for (const x of c.cities) if (Array.isArray(x?.trips) && x.trips.length > 199 * 13) return true;
+  }
   let nc = 0, np = 0;
   for (const c of cs) { if (!c || typeof c !== 'object') continue; nc += Array.isArray(c.cities) ? c.cities.length : 0; np += Array.isArray(c.places) ? c.places.length : 0; }
   return nc > LIMIT.totalCities || np > LIMIT.totalPlaces;
@@ -589,7 +594,7 @@ export function tooBig(data) {
 const TOO_BIG = 'Файл слишком большой или повреждён. Ваши данные не изменились';
 const livedOf = (l) => { if (!l || typeof l !== 'object') return undefined; const f = yearsOf([l.from])[0]; if (!f) return undefined; const t = l.to == null ? null : yearsOf([l.to])[0]; const city = typeof l.city === 'string' && l.city.trim() ? l.city.trim().slice(0, 120) : undefined; return { from: f, to: t && t >= f ? t : null, ...(city ? { city } : {}) }; };
 // v200: поездки города — [{ y: год, m: месяц 1–12 | null — «не помню» }]; без повторов, по порядку. Годы поездок всегда есть и в years
-const tripsOf = (a) => normTrips((Array.isArray(a) ? a : []).slice(0, 200).map(t => t && typeof t === 'object' ? { y: intIn(t.y, 1901, 2099), m: intIn(t.m, 1, 12) } : null).filter(t => t && t.y != null));
+const tripsOf = (a) => normTrips((Array.isArray(a) ? a : []).map(t => t && typeof t === 'object' ? { y: intIn(t.y, 1901, 2099), m: intIn(t.m, 1, 12) } : null).filter(t => t && t.y != null));
 const yearsOf = (a) => uniq((Array.isArray(a) ? a : []).filter(v => typeof v === 'number' || typeof v === 'string').map(Number).filter(y => Number.isInteger(y) && y > 1900 && y < 2100));
 export const safeUrl = (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim().slice(0, 500) : undefined;
 const STATUSES = ['visited', 'lived', 'wish'];   // «lived» — только на входе (старые данные и копии), migrateHomes превращает его в «Был» + дом
@@ -620,7 +625,7 @@ function placeOf(x) {
 export const NOTE_MAX = 4000;
 function notesOf(a) {
   const out = [], ids = new Set();
-  for (const n of Array.isArray(a) ? a.slice(0, 300) : []) {
+  for (const n of Array.isArray(a) ? a : []) {
     const text = n && typeof n === 'object' ? str(n.text, NOTE_MAX) : undefined; if (!text || !text.trim()) continue;
     let id = typeof n.id === 'string' && /^[\w-]{1,64}$/.test(n.id) ? n.id : uuid(); if (ids.has(id)) id = uuid(); ids.add(id);
     out.push({ id, text: text.trim(), ...(num(n.at) > 0 ? { at: num(n.at) } : {}) });
@@ -669,7 +674,7 @@ function normalize(d) {
   };
   // v100: история домов; «сейчас» — не больше одной записи (лишние — «год окончания не известен»), повторный id — новый
   const ids = new Set();
-  for (const x of (Array.isArray(d.homes) ? d.homes : []).slice(0, 200)) {
+  for (const x of (Array.isArray(d.homes) ? d.homes : [])) {
     const r = homeOf(x); if (!r) continue;
     if (ids.has(r.id)) r.id = uuid();
     ids.add(r.id);
@@ -692,9 +697,9 @@ function normalize(d) {
       ...(c.transit === true && c.status !== 'wish' ? { transit: true } : {}),
       // v192: «хочу снова» — только true и только у страны, где были; старые копии без поля — как раньше
       ...(c.again === true && c.status !== 'wish' ? { again: true } : {}),
-      cities: (Array.isArray(c.cities) ? c.cities : []).slice(0, LIMIT.cities).filter(x => x && coord(x.lat, x.lon) && str(x.name))
+      cities: (Array.isArray(c.cities) ? c.cities : []).filter(x => x && coord(x.lat, x.lon) && str(x.name))
         .map(x => { const trips = tripsOf(x.trips), notes = notesOf(x.notes); return { name: str(x.name, 80), ...coord(x.lat, x.lon), note: str(x.note, 2000) || undefined, ...(notes.length ? { notes } : {}), years: uniq([...yearsOf(x.years), ...trips.map(t => t.y)]), ...(trips.length ? { trips } : {}), ...(num(x.added) > 0 ? { added: num(x.added) } : {}) }; }),
-      places: (Array.isArray(c.places) ? c.places : []).slice(0, LIMIT.places).filter(p => p && str(p.name)).map(p => ({
+      places: (Array.isArray(c.places) ? c.places : []).filter(p => p && str(p.name)).map(p => ({
         id: typeof p.id === 'string' && /^[\w-]{1,64}$/.test(p.id) ? p.id : uuid(),
         kind: typeof p.kind === 'string' && Object.hasOwn(PLACE_KINDS, p.kind) ? p.kind : 'sight',
         name: str(p.name, 120), city: str(p.city, 80) || undefined, note: str(p.note, 1000) || undefined, url: safeUrl(p.url),
