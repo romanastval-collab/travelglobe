@@ -339,7 +339,7 @@ export function iconPulse(el, delay = 0) {
   const mv = V ? V.move : MOVES[svg.dataset.k]; if (!mv) return;
   const cache = {}; const q = s => cache[s] || (cache[s] = qa(svg, s));
   const ms = V ? (V.ms || ANIM_MS) : (MS[svg.dataset.k] || ANIM_MS);
-  tween(el, ms, delay, u => mv(q, u >= 1 ? ms + 1 : u * ms));
+  tween(el, 560, delay, u => mv(q, u >= 1 ? ms + 1 : u * ms));
 }
 
 /* ---------- 4. Живое меню: капсула + общая линза ----------
@@ -464,11 +464,11 @@ export function mountTabbar(el, opts) {
         else if (on && again !== 'calm' && st.vars.photo && VAR[st.vars.photo] && VAR[st.vars.photo].photo) {   // v216: вариант фото (m215)
           const P = VAR[st.vars.photo], els = { ph, ring, ov: n.querySelector('.phx'), n }, ms = P.ms || FUN_MS;
           const B = t => again === true ? .8 : 1 - .2 * prof([[0, 0], [240, 1.04], [350, .99], [440, 1]], t);
-          tween(n, ms, delay, u => P.photo(els, u >= 1 ? ms + 1 : u * ms, B(u >= 1 ? ms + 1 : u * ms)));
+          tween(n, 560, delay, u => P.photo(els, u >= 1 ? ms + 1 : u * ms, B(u >= 1 ? ms + 1 : u * ms)));
         }
         else if (on) {   // фото сжимается 1 → 0,8 (у «calm» — пружиной, как раньше; в «воронке» — плавно, без перелёта) и делает оборот
           const ft = table('fill', 'step'), calm = again === 'calm';
-          tween(n, FUN_MS, delay, u => { const t = u >= 1 ? FUN_MS + 1 : u * FUN_MS;
+          tween(n, 560, delay, u => { const t = u >= 1 ? FUN_MS + 1 : u * FUN_MS;
             if (u >= 1) { ph.style.transform = 'scale(.8)'; return; }
             if (calm) { ph.style.transform = `scale(${f3(1 - .2 * at(ft, t))})`; return; }
             const f = funnel(t), v = Math.min(1, t / FUN_MS), base = again === true ? .8 : 1 - .2 * v * v * (3 - 2 * v);

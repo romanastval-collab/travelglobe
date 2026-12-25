@@ -23,7 +23,15 @@ export const FILL_LEVELS = [['s', 'Мягкая'], ['m', 'Средняя'], ['h'
 const FILL_A = { s: 0.45, m: 0.7, h: 1 };
 PASS.lvl = (() => { try { const v = localStorage.getItem('world-own-fill-level'); return FILL_A[v] ? v : 'h'; } catch { return 'h'; } })();
 export function setOwnLevel(v) { PASS.lvl = FILL_A[v] ? v : 'h'; try { PASS.lvl === 'h' ? localStorage.removeItem('world-own-fill-level') : localStorage.setItem('world-own-fill-level', PASS.lvl); } catch { } }
-export const fillAmount = () => FILL_A[PASS.lvl] || 1;
+const pctKey='world-own-percent';
+let amount=FILL_A[PASS.lvl]||1;
+try{const p=Number(localStorage.getItem(pctKey)); if(p>0&&p<=100)amount=p/100}catch{}
+export const fillAmount=()=>amount;
+export function setAmount(n){
+ if(!Number.isFinite(n)||n<0||n>100)return;
+ setOwnFill(n>0);
+ if(n>0){amount=n/100;try{localStorage.setItem(pctKey,String(n))}catch{}}
+}
 // v334 (Роман 19.12: «2 глобуса — синий и чёрный … свой глобус также оставить, чтобы я сравнил»): вид шара — 'w' «World» (наш, как был),
 // 'b' «Синий», 'g' «Чёрный» (по образцу Codex). Шейдер — fields.js fsSrc(true), ореол — globe.js HALO. Ключ world-globe-skin, по умолчанию 'w'
 // v348 (Роман 20.12: «наша основа синий и черный … Темный глобус удали»): два вида, по умолчанию «Чёрный»; сохранённый 'w' открывается «Чёрным»

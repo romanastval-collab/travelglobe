@@ -1,5 +1,5 @@
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, ROUTE_STYLES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
-import { PASS, applyPass, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
+import { PASS, applyPass, fillAmount, setAmount, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
 import { mountTabbar } from './tabbar.js';
 import { Globe, prepareRings, zoomForRadius, azInvert, angularDistance, toVec, SPREAD_K, warmFlags, flagCircle, flagUrl, NOCNT, MAP, mapY, mapLat, PIN_GROUP, setPinGroup, markBody, markShape, anchoredMark, shapeMark, flagRasterReady } from './globe.js';
@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '378';   // v378 Travel Lights · профиль и статистика
+const VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
 // VERSION = '373';   // v373 W-200: глобусы в Оформлении сразу
@@ -334,7 +334,8 @@ async function boot() {
   setupPages();
   setupFlagHold();
   renderSheet();
-  store.onChange(() => { syncGlobe(); renderSheet(); });
+  store.onChange(() => { syncGlobe(); renderSheet();if(!restoring)captureHistory(); });
+
   // v318 (Роман: «Нет места — откатывать изменение»): изменение не записалось и отменено (Store.commit) — сообщение об ошибке
   // не перекрывается «успехом», который вызвавший код показывает сразу после сохранения («Годы сохранены», «Страна удалена»)
   addEventListener('world-error', (e) => { toast(e.detail, 7000, 'error'); toast.holdTill = Date.now() + 1500; });
@@ -342,7 +343,7 @@ async function boot() {
 
   window._dbg = { globe, store, orbitPlan, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit, openHomeEditor, openNoteEditor, openConfirmPlace, openPointPlace, openConfirmCity };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём); W-164: окна «Добавить» — tests/ui_double_tap.py
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
-  setTimeout(preloadSkins, 1500);   // W-200: превью «Выбора глобуса» — заранее, после первых кадров (2 × ≈ 7 КБ)
+  setTimeout(()=>{if(introRunning)introP.then(preloadSkins);else preloadSkins()}, 1500);   // W-200: превью «Выбора глобуса» — заранее, после первых кадров (2 × ≈ 7 КБ)
   try { const v = localStorage.getItem('world-view'); if (v !== 'map' && v !== 'globe') localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет; v28x: ключ снова — вид «Глобус» / «Карта» (старые значения v88 стираются)
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   setupLoopSleep();
@@ -354,6 +355,7 @@ async function boot() {
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
   const introP = runIntro().catch((e) => console.warn('intro', e));   // v271: ошибка заставки — в консоль, не молча
   introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
+  introP.then(()=>{snapshotStore(a=>a).catch(()=>{});captureHistory();document.fonts.ready.then(()=>{if(!store.all.length&&sheet.snap==='mid'&&!sheet.dragging)snapTo('mid',false)})});
   introP.then(() => { endNight(); if (earth) earth.hold(false); });
   // v158: «Оформление» после перезапуска открывает сама заставка (runIntro), до того как погаснет   // v157: вернуть «Оформление» после перезапуска   // v138: тема пользователя — и если заставка оборвалась. v135: страховка — снимки не остаются придержанными, если заставка оборвалась
 
@@ -641,6 +643,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   await Promise.race([new Promise(r => requestAnimationFrame(r)), skipped]);
   if (INTRO_HOLD) await new Promise(() => { });
   if (earth) earth.hold(true);
+  document.querySelector('.lights')?.classList.add('settle');
   sp.classList.add('rv');
   MARK('go');
   sp.classList.add('go', 'clear');
@@ -747,7 +750,7 @@ async function runIntro() {
   const fail = (e) => {
     if (over) return; over = true;
     console.warn('intro', e);
-    introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
+    globe.orbitActive=false;introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (surfVeil) { surfVeil = false; globe.arcA = null; }   // W-199: покров «ждём поля» снят вместе с заставкой
     if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
     pathRoutes.orbit = null; globe.starK = null; obClear(); try { const F = fields(); if (F) F.lit = null; } catch { }   // v334: Orbit — прозрачность шара, шапки и шторки
@@ -778,7 +781,7 @@ async function runIntro() {
   L.mapB = appH() - Math.max(sheet.barZone || 0, Math.min(sheet.snaps[target], sheet.snaps.mid || sheet.snaps[target]));
   const home = introHub() || NO_HUB;
   // d177: дуги заставки и есть маршруты глобуса: собираем их сразу (на заставке Orbit они растут по её часам, после — остаются)
-  introRunning = true; syncPathRoutes();
+  globe.orbitActive=true;introRunning = true; syncPathRoutes();
   // v354 (Роман 20.12: «удалить старую заставку»): заставка одна — Orbit. Без Orbit — «простой показ»: при «Уменьшении
   // движения», на виде «Карта» (у карты нет шара, Orbit нечего растить) и при ?intro= не O (проверки — быстрый запуск)
   const orbit = !reduce && !globe.mapMode && INTRO_PLAIN_Q == null;
@@ -820,7 +823,7 @@ async function runIntro() {
     statsShown = reduce || !!THEME_RELOAD; renderStats();   // карта — число набегает, пока выезжает шторка; «Уменьшение движения» — сразу
   } else if (await orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfOk, skipped, isOver: () => over, target })) return;
   MARK('end');
-  introRunning = false; spinSince = performance.now();   // v158: 30 с самовращения — после заставки
+  globe.orbitActive=false;globe.dirty=true;introRunning = false; spinSince = performance.now();   // v158: 30 с самовращения — после заставки
   // d177: часы дуг идут дальше, пока не догорят «горячие» концы последних посадок; дуги остаются как есть
   if (pathRoutes.intro) { const n = performance.now(); Object.assign(pathRoutes.intro, { live: false, tEnd: n }); pathRoutes.busy = Math.max(pathRoutes.busy, n + ROUTE_HOT + 100); }
   revealPathRoutes();
@@ -865,6 +868,32 @@ function setupEarth() {
   try { earth = new Earth($('#earth')); } catch (e) { console.warn('webgl', e); earthErr = String(e && e.message || e).slice(0, 120); earth = null; }
   if (!earth || !earth.ok) { earth = null; mode = 'scheme'; }
   if (earth) earth.onchange = onEarthChange;
+  const sky = document.querySelector('.lights');
+  if(sky){
+    const pts = [[7, 21], [87, 18], [5, 51], [95, 53], [21, 59], [78, 59], [30, 8], [69, 9], [14, 26], [93, 29], [48, 7], [57, 61]];
+    let prev='';
+    globe.checkSky=(x,y,r,map)=>{
+      const off=map||globe.k>1.06;
+      const key=off?'off':[x,y,r,globe.w,globe.h].join('/');
+      if(key===prev)return;
+      prev=key;
+      sky.classList.toggle('off',off);
+      if(off)return;
+      pts.forEach(([u,v],j)=>{
+        const inside=(u*globe.w/100-x)**2+(v*globe.h/100-y)**2<(r+10)**2;
+        const el=sky.children[j];
+        if(el.hidden!==inside)el.hidden=inside;
+      });
+    };
+    const finish=()=>{
+      if(document.getElementById('splash'))return;
+      obs.disconnect();
+      sky.classList.add('settle','home');
+      if(sky.classList.contains('b')) for(const a of sky.getAnimations({subtree:true})) if(a.animationName==='tlglint')a.updatePlaybackRate?.(.74);
+    };
+    const obs=new MutationObserver(finish);
+    obs.observe(document.body,{childList:true});finish();
+  }
   globe.beforeRender = (g) => { applyPass(); if (earth) { earth.draw(g); g.textured = earth.active ? earth.drawMode : false; } pickPlaceCard(); };   // pE: карточка места выбирается до пинов — её город не подписывается дважды
   setMapMode(mode, false);
   // v121: «День и ночь» — терминатор сдвигается на ¼° в минуту: раз в минуту один кадр (глобус стоит — больше не рисуем)
@@ -944,7 +973,7 @@ function swatch(kind, key, on, onTap, { label, sub, dim, tone } = {}) {
 // у пинов (light) на месте Инея — «светлые», поэтому и у них 16, а не 17
 function swLine(field, sub, { light = false, dim = false } = {}) {
   return h('div', { class: 'sw-line' },
-    SWATCH_ORDER.map(k => light && k === 'snow' ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim })
+    ['snow','azure','sapphire','violet','orchid','rose','coral','amber','jade','mint'].map(k => light && k === 'snow' ? swatch('light', 'light', look[field] === 'light', () => setLook({ [field]: 'light' }), { sub, dim })
       : swatch('color', k, look[field] === k, () => setLook({ [field]: k }), { sub, dim, tone: field === 'accent' && isLight() ? 'ln' : 'base' })));
 }
 // v121: сегмент шторки (вид дома, размер пинов): items — [ключ, подпись], выбранный — на подложке с кантом акцента
@@ -1102,6 +1131,7 @@ function routesSwitch() {
 // v131 (совет, «гибрид А3»): «Оформление» — шторка поверх живого глобуса: тема, акцент, цвет маршрутов, пины (форма, размер, цвет),
 // «Сбросить». Блоки — те же, что были в «Виде глобуса» (v123–v129): между блоками 16, плитки через 10, строки через 12
 const THEMES = [['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в системе']];
+let stylePage=0;
 function styleContent() {
   const amberNight = earth && earth.mode === 'night' && [look.route, look.pin].includes('amber');
   const tName = (THEMES.find(x => x[0] === themePref) || THEMES[0])[1];
@@ -1132,19 +1162,19 @@ function styleContent() {
   // v29x (Роман 18.12: «вместо блока Заливать свои страны сделал блок Заливка стран — там должен быть тогл заливать или не заливать…
   // и ещё 3 маленьких плитки — это яркость заливки — мягкая, средняя, сильная… прямо сейчас у нас сильная»): «Акцент / Иней» убраны —
   // цвет заливки всегда из палитры «Акцент» выше; под переключателем — сегмент яркости (как «Контраст»), при «нет» спрятан
-  const fillSw = h('input', { type: 'checkbox', class: 'ios-switch', checked: PASS.fill, 'data-k': 'own-fill',
-    onchange: (e) => { const on = e.target.checked; haptic(); setOwnFill(on); syncGlobe(); globe.dirty = true; refreshLook(); } });
-  const lvName = (FILL_LEVELS.find(x => x[0] === PASS.lvl) || FILL_LEVELS[2])[1];
-  const own = (earth ? earth.mode : 'scheme') === 'scheme' ? h('div', { class: 'lk-blk lk-own' },
-    lkHead('Заливка стран', !PASS.fill ? 'Нет · как остальные страны' : `${lvName} · цветом акцента`, fillSw),
-    PASS.fill ? lkSeg('Яркость заливки', 'own-lv', FILL_LEVELS, PASS.lvl, (k) => { setOwnLevel(k); globe.dirty = true; refreshLook(); }) : null) : null;
-  // пины — формы и цвет в одном блоке. v122: форма — только у пинов стран (капля в столице, «Хочу»); города — всегда круги
+  const level=PASS.fill?Math.round(fillAmount()*100):0;
+  const pct=h('strong',null,level?level+'%':'Выкл.');
+  const slider=h('input',{type:'range',min:0,max:100,step:1,value:String(level),class:'tl-range','aria-label':'Заливка стран',oninput:e=>{
+    const p=Number(e.target.value),was=PASS.fill; setAmount(p);
+    pct.textContent=p?p+'%':'Выкл.'; if(was!==PASS.fill)syncGlobe(); globe.dirty=true;
+  }});
+  const own=h('div',{class:'tl-level'},h('label',null,'Заливка стран',pct),slider);
   const shapes = h('div', { class: 'shape-line' },
     SHAPES.map(([k]) => h('button', { type: 'button', class: 'shp' + (look.shape === k ? ' on' : ''), 'data-k': 'shape:' + k, html: shapeIcon(k), onclick: () => { haptic(); setLook({ shape: k }); } })));
   const size = lkSeg('Размер пинов', 'size', PIN_SIZES, look.pinSize, (k) => setLook({ pinSize: k }));
   // v343: блока «Заставка» нет (одна заставка — Orbit). v353: выбор глобуса — первый блок «Оформления»
   const skinName = (GLOBE_SKINS.find(x => x[0] === PASS.skin) || GLOBE_SKINS[0])[1];
-  const skin = h('div', { class: 'lk-blk lk-skin' }, lkHead('Выбор глобуса', skinName), skinCards());
+  const skin = h('div', { class: 'lk-blk lk-skin' }, skinCards(),own);
   const pins = h('div', { class: 'lk-blk lk-pins' }, lkHead('Пины', `${shapeName(look.shape)} у стран · ${swName(look.pin)}`), shapes, size, swLine('pin', 'Пины', { light: true }));
   // v354 (Роман 20.12: «группировка должна быть полностью в оформлении»): «Группировать отметки» — блок сразу под «Пинами»,
   // переключатель в шапке блока (как у «Маршрутов» и «Заливки стран»); в «Профиле» строки больше нет. По умолчанию включено (v344)
@@ -1153,14 +1183,15 @@ function styleContent() {
   // W-191 (Роман 20.12: «Градуировать должно быть в блоке пины»; выбран вариант B): отдельной карточки нет — строка «Группировать
   // близкие» с тумблером справа сразу под заголовком «Пины», над формами; нажимается вся строка (label), зона касания 44 pt
   pins.querySelector('.lk-hd').after(h('label', { class: 'lk-grp-row', 'data-k': 'pin-group-row' }, h('span', { class: 'tx' }, h('span', { class: 't' }, 'Группировать близкие')), grpSw));
-  return [
-    skin, ...(LIGHT_OFF ? [] : [theme]), own, acc, routes, pins,   // v343 (Роман 19.12): Заливка стран, Акцент, Маршруты, Пины; v353: сверху «Выбор глобуса»; W-191 — группировка внутри «Пинов»
-        // v301 (Роман 18.12: «удали из оформления блок по выбору иконки — не нужно нам»): блок «Иконка» убран
-    amberNight ? h('div', { class: 'lk-note warn' }, 'На ночной стороне Янтарь похож на огни городов') : null,
-    h('button', { type: 'button', class: 'lk-reset', 'data-k': 'reset', disabled: isDefaultGlobe({ ...look, home: 'violet', homeStyle: 'beacon', homeSize: 'l' }) || null,   // v124: настроек дома нет
-      onclick: () => { haptic(); resetLook(); toast('Маршруты и пины: стандартные'); } }, 'Сбросить маршруты и пины'),
-    h('div', { class: 'lk-note' }, 'Видно только на этом телефоне. В копию данных не входит.'),
-  ];
+  const tabs=h('div',{class:'tl-tabs'},['Глобус','Акцент','Маршруты','Пины'].map((name,i)=>h('button',{type:'button','aria-pressed':String(stylePage===i),onclick:()=>{if(stylePage===i)return;stylePage=i;haptic();refreshLook();lookUI.body.scrollTop=0}},name)));
+  const active=[skin,acc,routes,pins][stylePage];
+  if(stylePage===1){
+    acc.querySelector('.lk-hd .t').textContent='Цвет акцента';
+    acc.querySelector('.lk-hd .s').textContent=look.accent==='violet'?'Фиолетовый':SWATCH[look.accent].name;
+    acc.querySelector('.lk-seg').before(h('div',{class:'tl-contrast'},'Контраст интерфейса'));
+  }
+  return [tabs,active,stylePage===0&&!LIGHT_OFF?theme:null,amberNight&&stylePage>1?h('div',{class:'lk-note'},'На ночной стороне янтарь похож на огни городов'):null,
+    stylePage>1?h('button',{type:'button',class:'lk-reset',onclick:()=>{resetLook();refreshLook();toast('Маршруты и пины сброшены')}},'Сбросить маршруты и пины'):null];
 }
 function refreshLook() {
   if (lookUI.body) {
@@ -1174,7 +1205,7 @@ function refreshLook() {
 // глобус целиком в верхних ~43 %
 function lookHeight(kind, panel) {
   const H = appH();
-  if (kind === 'style') return Math.round(H * (H < 640 ? 0.6 : 0.57));
+  if (kind === 'style') return Math.min(Math.round(H*.75),Math.max(Math.round(H*.57),525+satPx()/3));
   const cap = Math.round(H * (H < 700 ? 0.62 : 0.55));   // на 320×568 строка «Цвета и пины» тоже видна сразу
   const body = panel.querySelector('.lk-body'), cs = getComputedStyle(body);
   let need = 0; for (const el of panel.children) if (el !== body) need += el.offsetHeight;
@@ -1226,6 +1257,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
   // v272: «Вида глобуса» не было — вход вёл в «Оформление»; v28x: «Вид» — выбор «Глобус» / «Карта» (lookContent)
   if (lookUI.root) { lookUI.close && lookUI.close(); return; }   // кнопка слоёв — открыть/закрыть
   if (!globe) return;
+  stylePage=0;
   const prevFocus = document.activeElement;
   const root = h('div', { class: 'modal look', tabindex: '-1' });
   const body = h('div', { class: 'mb lk-body' });
@@ -1283,7 +1315,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
 // строка в Настройках: точка и имя акцента → шторка «Оформление» над глобусом (v131; раньше — отдельная страница)
 function lookTile() {
   const A = SWATCH[look.accent], dot = h('i'); dot.style.background = A.base;
-  return profTile('look', 'Оформление', `акцент ${A.name}`, () => { haptic(); openLook('style'); }, { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, h('span', { class: 'lk-nm' }, A.name)) });
+  return profTile('look', 'Оформление', `акцент ${A.name}`, () => { haptic(); openLook('style'); }, { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, h('span', { class: 'lk-nm' }, A.name==='Фиолет'?'Фиолетовый':A.name)) });
 }
 // перекраска на лету: глобус (токены читаются при рисовании), меню (CSS-переменные), график «Пути» и строки — перерисовкой
 onLook(() => {
@@ -1879,6 +1911,27 @@ function drawPathRoutes(ctx) {
     list = PR.fade.list;
   }
   if (!list.length) return;
+  // Combine active country arcs at the geographic centre of the visible cluster.
+  if(!pathState&&!IP&&!introRunning&&!ui.selected&&PIN_GROUP.on&&globe.arcClusters?.size){
+    const buckets=new Map(), grouped=[];
+    for(const r of list){
+      const key=globe.arcClusters.get(r.cid);
+      if(!key){grouped.push(r);continue}
+      if(!buckets.has(key))buckets.set(key,[]);
+      buckets.get(key).push(r);
+    }
+    for(const [key,rows] of buckets){
+      const r=rows[0];if(rows.length===1){grouped.push(r);continue}
+      if(r.combined?.key!==key||r.combined.count!==rows.length){
+        const v=[0,0,0];for(const o of rows)for(let i=0;i<3;i++)v[i]+=o.b[i];
+        const len=Math.hypot(...v);if(len<.001){grouped.push(r);continue}
+        const b=v.map(n=>n/len);
+        r.combined={key,count:rows.length,b,a:r.a,world:wishArcSamples(r.a,b,1,ID_VIEW),cam:'',xy:null,t0:0,fi:0};
+      }
+      grouped.push(r.combined);
+    }
+    list=grouped;
+  }
   globe.frame();
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const heads = [];
@@ -3529,8 +3582,7 @@ function layout() {
   // v343 (Роман 19.12: «нажимаешь вкладку — шторка частично наезжает на глобус; шторку немного ниже»): середина шторки 50 → 47 % экрана
   sheet.midBase = Math.round(H * 0.47);
   // v74: вкладки — капсула внизу экрана (#tiles), шторка над ней; свёрнутая шторка показывает ручку и заголовок вкладки
-  const tb = $('#tiles').getBoundingClientRect();
-  sheet.barZone = Math.round(tb.height ? H - tb.top : 82);
+  sheet.barZone = menuSpace();
   // v75: свёрнутая шторка спрятана целиком — видна только капсула вкладок; касание вкладки или свайп вверх по капсуле её открывают
   sheet.snaps = { peek: 0, mid: Math.max(sheet.midBase, sheet.barZone + 200), full: sheet.fullMax };
   sheet.midBase = sheet.snaps.mid;
@@ -3602,6 +3654,11 @@ function setSheetY(y) {
   applyGlobeLayout();
 }
 // v223: поднятая шторка — до одного верха на всех вкладках (до v223 «Планы» и «Путь» — не выше содержимого)
+// Measure layout, never the animated position of the navigation bar.
+function menuSpace(){
+ const bar=$('#tiles'), cs=getComputedStyle(bar);
+ return Math.ceil((bar.offsetHeight||62)+(parseFloat(cs.bottom)||0));
+}
 function fitFull() {
   if (!sheet.fullMax) return;
   let f = sheet.fullMax;
@@ -3632,12 +3689,13 @@ function fitFull() {
       tall = Math.max(tall, e.getBoundingClientRect().height - pads(e) + pad);
       e.remove();
     }
-    const need = Math.ceil(base.top + tall - sh.getBoundingClientRect().top + body.scrollTop + (sheet.barZone || 82) + 24);
+    sheet.barZone=menuSpace();
+    const need=Math.ceil(Math.max(base.top-sh.getBoundingClientRect().top+body.scrollTop, $('#grab').offsetHeight)+tall+sheet.barZone+(appH()<700?16:24));
     // W-198, третий заход (приёмка: на 375×667 кнопка «Пути» на 11 px под меню, на 320×568 — на всех трёх вкладках): на низких
     // экранах 47 % мало для пустого экрана — середина поднимается ровно до него (+ меню + 24 px), но не выше 58 % экрана, чтобы шар
     // остался крупным. Вместе с плотным пустым экраном (css, @media max-height 700px): 320×568 — верх 294 → 253 (выше 47 %,
     // R шара 75; с данными 73), 375×667 — 354 → 362 (пустой экран влез ниже 47 %); на 390+ — без изменений
-    if (need > 120) mid = need <= mid ? need : Math.min(need, Math.round(appH() * 0.58));
+    if (need > 120) mid=Math.min(sheet.fullMax,Math.max(need,Math.max(83,sheet.barZone)+(appH()<700?205:257)));
   }
   sheet.snaps.mid = mid;
   // v223 (Роман: «вкладки в одном положении начинаются?»): поднятая шторка — до одного верха на всех вкладках; раньше «Планы» и «Путь»
@@ -3659,7 +3717,7 @@ function snapTo(name, animate = true, v0 = 0, spring = false) {
   if (name === 'peek') { const b = $('#sheet-body'); if (b) b.scrollTop = 0; }
   const target = sheet.snaps[name];
   if (!animate || rm()) { sheet.animating = false; setSheetY(target); pathRedraw?.(); return; }
-  sheet.animating = v0 || spring ? { spring: true, x: sheet.y, v: v0 * 1000, to: target, t: performance.now() } : { from: sheet.y, to: target, t0: performance.now(), dur: 380 };
+  sheet.animating = v0 || spring ? { spring: true, x: sheet.y, v: v0 * 1000, to: target, t: performance.now() } : { from: sheet.y, to: target, t0: performance.now(), dur: 340 };
 }
 function stepSheet(t) {
   const a = sheet.animating;
@@ -3906,6 +3964,7 @@ function sheetMotion(depth, key) {
 // значки 28 (контур → заливка у выбранной) со своей короткой анимацией при нажатии, подписи 10/600; последняя вкладка — «Настройки»
 const TABS = [['countries', 'Страны'], ['years', 'Путь'], ['plans', 'Планы'], ['profile', 'Профиль']];   // v342 (Роман 19.12: «иконку Настройки переименуем в Профиль»)
 function backupOverdue() {
+  if(!optOn(tlHint))return false;
   const lastB = +localStorage.getItem('moy-globus-last-backup') || 0;
   return store.all.length > 0 && (!lastB || Date.now() - lastB > 14 * 864e5);
 }
@@ -3929,15 +3988,9 @@ const acIco = (k) => lineSvg(k, 22);
 function buildAddCard() {
   // действие — после закрытия карточки (окно «Добавить» открывается поверх уже закрывающейся карточки)
   const go = (fn) => () => { if (AC.drag) return; closeAddCard(true); fn(); };
-  const item = (k, t, sub, fn) => h('button', { type: 'button', class: 'ac-a', onclick: go(fn) },
-    h('i', { html: acIco(k) }), h('span', { class: 'ac-tx' }, h('b', null, t), h('span', null, sub)));
-  // поле: касание открывает поиск, фокус в поле ставится прямо в этом обработчике (иначе iPhone не покажет клавиатуру)
-  const card = h('div', { class: 'ac-card' },
-    h('h2', { class: 'ac-q' }, 'Где вы\u00A0были или\u00A0куда хотите?'),
-    h('button', { type: 'button', class: 'ac-srch', onclick: go(() => openAdd({ plus: true })) },
-      h('span', { class: 'ac-sic', html: lineSvg('search', 20) }), h('span', { class: 'ac-ph' }, 'Страна или город')),
-    h('div', { class: 'ac-list' },
-      item('camera', 'Фото', 'разложить по\u00A0поездкам', importPhotos)));
+  const act=(k,t,fn,cls)=>h('button',{class:'tl-action '+cls,type:'button',onclick:go(fn)},h('i',{html:lineSvg(k,28)}),h('span',null,t),ico('chev',16));
+  const card=h('div',{class:'ac-card tl-choices'},h('h2',null,'Что хотите добавить?'),
+    h('div',{class:'tl-options'},act('search','Страна или город',()=>openAdd({plus:true}),'ac-srch'),act('camera','Выбрать фото',importPhotos,'photo-pick')));
   const root = h('div', { id: 'addcard' }, h('div', { class: 'ac-scrim', onclick: () => { haptic(); closeAddCard(); } }), card);
   root.inert = true;
   // свайп вниз: карточка идёт за пальцем, дальше 60 px — закрывается; иначе пружиной на место
@@ -4028,7 +4081,7 @@ function openTab(k) {
   // app-review №1: у каждой вкладки своя прокрутка (раньше при смене вкладки список всегда начинался сверху)
   if (REV && ui.tab !== k && !ui.selected && !ui.profPage) ui.scrollMem[ui.tab] = (ui.tab === 'profile' ? $('#profile') : $('#sheet-body'))?.scrollTop || 0;
   if (ui.tab === k && ui.pathHomes) { closePathHomes(); return; }   // v181: повторное касание «Пути» — из «Где я жил» назад
-  if (ui.tab !== k) { ui.profPage = null; ui.pathHomes = false; }   // v91: вложенный экран «Данные» — только пока открыт Профиль
+  if (ui.tab !== k) { dataBody=null;dataStep='';ui.profPage = null; ui.pathHomes = false; }   // v91: вложенный экран «Данные» — только пока открыт Профиль
   ui.tab = k;
   if (globe && globe.dropMode !== (k === 'countries' && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
   else if (globe) { syncHomes(); globe.dirty = true; }   // v96: бывшие дома — на «Странах», в «Планах» — нет
@@ -4045,7 +4098,7 @@ function openTab(k) {
   // из Профиля — шторка там же, где была; между вкладками с глобусом свёрнутая шторка раскрывается до середины
   // v308 (Роман 18.12: «когда ты на вкладке Настройки и потом нажимаешь снова… хочется, чтобы сразу открывался наш глобус, а не шторка стран»):
   // из Настроек — шторка свёрнута, на экране глобус
-  if (fromProfile) { if (sheet.snap !== 'peek') snapTo('peek', false); }   // v309 (Роман 18.12 13:02: «сначала появляются страны — так быть не должно»): без съезда шторки — сразу глобус
+  if (fromProfile) { snapTo(!store.all.length?'mid':'peek',false); }   // v309 (Роман 18.12 13:02: «сначала появляются страны — так быть не должно»): без съезда шторки — сразу глобус
   else if (sheet.snap === 'peek') snapTo('mid');
 }
 
@@ -4253,14 +4306,22 @@ async function openWishCities(ids) {
   draw();
 }
 
+function captionHome(long,short) {
+  return h('p',null,h('span',{class:'regular-note'},long),h('span',{class:'compact-note'},short));
+}
+function journeySymbol(){
+  const marks = ['<circle cx="3.5" cy="15.5" r="2"/><circle cx="16.5" cy="4.5" r="2"/><path d="M3.5 10.9C4 4 15.5 16 16.5 9" pathLength="12" stroke-dasharray="1 2.67"/>','<path d="M5 13.5L9 6.5M11.5 6.5L15 12"/><circle cx="4" cy="15" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="16" cy="14" r="2"/>','<circle cx="4" cy="16" r="2"/><circle cx="16" cy="4" r="2"/><path d="M6 16h7a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h7"/>','<path d="M2.5 4v4h4M2.8 7.7a7.5 7.5 0 1 1 .6 6M10 5.7V10l3 1.8"/>'];
+  const variant = marks[2];
+  return h('span',{style:'display:inline-flex',html:'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+variant+'</svg>'});
+}
 function summaryView() {
   const main = h('div', { id: 'summary-main' });
   // v58: пустые «Планы» — про планы, с кнопкой «+ Страны» (раньше — «Где вы уже были?»)
   if (!store.all.length && ui.tab === 'plans') {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Куда хотите поехать?'),
-      h('p', null, 'Отметьте страны мечты\u00A0— здесь на\u00A0глобусе к ним протянутся маршруты от\u00A0дома.'),
-      h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Выбрать страны')));
+      captionHome('Выберите страны мечты — на глобусе появятся маршруты из дома.','Выберите страны мечты — увидите маршруты из дома.'),
+      h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, ico('flag', 19), 'Выбрать страны')));
     return main;
   }
   // v76: пустой «Путь» — про путь по годам, а не тот же экран, что у «Стран» (newbie.md: «решила, что вкладка не нажалась»)
@@ -4268,15 +4329,15 @@ function summaryView() {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Здесь появится ваш путь'),
       // W-198 (Роман 20.12: «текст под заголовком сделай чтобы не превышал 3 строчки»): было 4–5 строк — сокращено до ≤ 3 на 320–440
-      h('p', null, 'Добавьте страны и\u00A0год первой поездки\u00A0— и\u00A0путь можно проиграть: страны загорятся по\u00A0порядку.'),
-      h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить город')));
+      captionHome('Оживите историю путешествий — посмотрите, как открывался ваш мир.','Посмотрите, как год за годом вы открывали мир.'),
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, journeySymbol(), 'Начать свой путь')));
     return main;
   }
   if (!store.all.length) {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Где вы уже были?'),
-      h('p', null, 'Отметьте город — и страна загорится на глобусе.'),
-      h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить город'),
+      captionHome('Добавьте город и год поездки — страна загорится на вашем глобусе.','Добавьте город и год поездки — страна загорится на глобусе.'),
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город'),
       // v212 (Роман): страна без города появиться не может — «Отметить страны» (флагами, без городов) убрано
       store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null));
     // W-198 (Роман 20.12: «тут в стрранах нужно удалить коммментарий снизу плитки»): строки «Есть копия? Восстановить из копии» (v58)
@@ -7786,7 +7847,7 @@ function openBusy(title) {
     close() { removeEventListener('keydown', onKey, true); root.classList.remove('show'); setTimeout(() => root.remove(), 380); },
   };
 }
-async function restoreFromFile(f, after = () => {}) {
+async function restoreFromFile(f, after = () => {}, local=false,undoing=false) {
   if (!f || busyNow()) return;
   {
     // iPhone не удержит в памяти файл больше ~150 МБ целиком (Safari закрывает страницу) — честно говорим заранее
@@ -7817,22 +7878,38 @@ async function restoreFromFile(f, after = () => {}) {
       return k === cur.photos ? `\n${head}: фото на телефоне останутся.${mv}` : k ? `\n${head}: ${S(k, 'фото', 'фото', 'фото')} стран из копии останутся, остальные уберутся.${mv}` : `\n${head}: фото на телефоне уберутся.`;
     })();
     const fewer = pv.countries < cur.countries || pv.cities < cur.cities || pv.places < cur.places || (pv.photos > 0 && pv.photos < cur.photos);
+    let guard;
     const run = async () => {
       if (restoring) { toast('Идёт восстановление копии\u00A0— подождите', 3000); return; }
       // v72 (qa-b п.1): окно с ходом, которое не закрыть; пока оно открыто, второе восстановление, «Удалить всё»,
       // импорт фото и «+» не работают — первое восстановление уже не перезапишет то, что выбрали позже
       const busy = restoring = openBusy('Восстанавливаем копию');
       try {
+        if(hasData&&!undoing){
+          guard=await makeBackupBlob(store,photos);
+          if(guard.size>(IOS?150:400)*1048576)throw new Error('Недостаточно места для защитной копии');
+        }
         await restoreBackup(json, store, photos, (i, t) => busy.set(`Фото ${i} из\u00A0${t}`, i / t));
         busy.set('Готово', 1);
-        try { localStorage.setItem('moy-globus-last-backup', String(Date.now())); } catch { }
+        exportState=null;try { localStorage.removeItem('moy-globus-last-backup'); } catch {}
         busy.close(); restoring = null;
         after(); select(null); syncGlobe(); renderSheet(); flyOverview();
+        if(ui.profPage==='data')dataView('restored','Данные восстановлены',line(pv),[dataBtn('Готово',dataHome),guard?dataBtn('Вернуть прежние данные',()=>restoreFromFile(guard,()=>{},true,true),'secondary'):null]);
         toast('Копия восстановлена: ' + line({ ...pv, photos: pv.photos }), 6000);
       } catch (e) { console.warn(e); busy.close(); restoring = null; toast(restoreReason(e) + '. Ваши данные не изменились', 7000, 'error'); }
     };
     // v48: перед восстановлением — копия того, что сейчас на телефоне (если там что-то есть)
     const hasData = store.all.length > 0 || photos.count() > 0;
+    if(ui.profPage==='data'){
+      const stamp=store.saved;
+      const action=()=>{if(store.saved!==stamp){dataHome();toast('Данные изменились. Выберите копию заново.');return}run()};
+      const info= (local?'На телефоне':'В файле')+' · '+line(pv)+'. '+(fewer?'В копии меньше данных. ':'')+photoNote+
+        (hasData&&!undoing?' До выхода с экрана результата можно вернуть текущие данные вместе с фото.':'');
+      const next=()=>fewer?dataView('less','В копии меньше данных','Сейчас '+line(cur)+'. После восстановления останется '+line(pv)+'.',[dataBtn('Оставить данные',dataHome),dataBtn('Заменить данные',action,'secondary danger')]):action();
+      dataView('preview','Восстановить данные?',info,[dataBtn(local?'Восстановить версию':'Восстановить из файла',next),dataBtn('Отмена',dataHome,'secondary')],local&&!undoing?()=>autoScreen(true):dataHome);
+      return;
+    }
+    if(local||ui.tab==='profile'&&ui.profPage!=='data')return;
     const go = () => hasData ? copyBeforeRestore(run) : run();
     confirmBox('Заменить данные копией?', `Сейчас: ${line(cur)}.\nВ файле: ${line(pv)}${pv.wish ? ` и ${S(pv.wish, 'страна', 'страны', 'стран')} в планах` : ''}.${photoNote}${pv.avatar && photos.avatarURL() ? '\nФото профиля заменится фото из\u00A0копии.' : ''}${hasData ? '\nСначала сохраним копию того, что сейчас на телефоне\u00A0— выберите «Сохранить в\u00A0Файлы».' : ''}`, 'Заменить', () => {
       if (!fewer) return go();
@@ -7852,6 +7929,7 @@ function renderProfile() {
 }
 // вложенный экран Настроек (data, homes, records): прокрутка запоминается для каждого уровня
 function openProfPage(page) {
+  dataStep='';dataBody=null;
   haptic();
   const deeper = page && !ui.profPage;
   if(page==='records') recordStack=[];
@@ -7872,7 +7950,18 @@ const PICO = {
   records: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.75H6.25a2 2 0 0 0 0 4h2.1M16 5.75h1.75a2 2 0 0 1 0 4h-2.1"/><path d="M12 13v4.25"/><path d="M8.75 20.25h6.5v-1.25a1.75 1.75 0 0 0-1.75-1.75h-3A1.75 1.75 0 0 0 8.75 19z"/>',
   addhome: '<path d="M8.5 2.75h7a1.75 1.75 0 0 1 1.75 1.75v15a1.75 1.75 0 0 1-1.75 1.75h-7a1.75 1.75 0 0 1-1.75-1.75v-15A1.75 1.75 0 0 1 8.5 2.75z"/><path d="M12 6.75v6.5M9.5 10.75L12 13.25l2.5-2.5"/><path d="M10.75 17.75h2.5"/>',
 };
-const profIco = (k) => PICO[k] ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${PICO[k]}</svg>`
+const tlPaths={"save":"M14 4.5v12M9 11.5l5 5 5-5M5 17.5v3A2.5 2.5 0 0 0 7.5 23h13a2.5 2.5 0 0 0 2.5-2.5v-3","restore":"M5.5 14a8.5 8.5 0 1 0 2.5-6M5 4.5V9h4.5M14 9.5V14l3 2","trash":"M5 8h18M11 8V5.5h6V8M7.5 8l1 14a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-14M12 12.5v7M16 12.5v7"};
+Object.assign(tlPaths,{back:'M17.5 5.83l-8.17 8.17 8.17 8.17',file:'M7 3.5h9l5.5 5.5v15H7z M16 4v5.5h5 M11 14h6m-6 4h4',ok:'M5 14l6 6L23 7',time:'M14 4a10 10 0 1 1-.01 0M14 8v6l4 2'})
+
+const tlSvg=k=>'<svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(k==='back'?2.2:1.9)+'"><path d="'+tlPaths[k]+'"/></svg>'
+
+Object.assign(tlPaths,{flag:'M6.42 24.5V4.67M6.42 5.25c4.67-2.33 8.17 2.33 13.42 0v10.5c-5.25 2.33-8.75-2.33-13.42 0',arrow:'M10 5l9 9-9 9',layers:'M3 9l11-6 11 6-11 6zM3 14l11 6 11-6M3 19l11 6 11-6',bell:'M5 20h18l-2-4v-5a7 7 0 0 0-14 0v5zM11 23q3 4 6 0',folder:'M3 7q0-2 2-2h6l3 3h9q2 0 2 2v11q0 2-2 2H5q-2 0-2-2z'})
+tlPaths.photo='M6 5h16q2 0 2 2v14q0 2-2 2H6q-2 0-2-2V7q0-2 2-2ZM5 20l7-7 5 5 3-3 4 4M19 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0'
+tlPaths.guard='M14 3L24 7V13Q24 21 14 25Q4 21 4 13V7ZM9.5 13.5L13 17L19 10.5'
+tlPaths.pin='M14 25Q5 16 5 11a9 9 0 1 1 18 0Q23 16 14 25ZM17 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+tlPaths.pass='M6 4h15a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6z M6 4v20M10 20h9M19 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0 M10 12h9M14.5 7.5q-4 4.5 0 9q4-4.5 0-9'
+tlPaths.look='M4 8h5m5 0h10M4 20h11m5 0h4M14 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M20 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0'
+const profIco = (k) => tlPaths[k==='share'?'pass':k]?tlSvg(k==='share'?'pass':k): PICO[k] ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${PICO[k]}</svg>`
   : uiSvg(k).replace('width="26" height="26"', 'width="22" height="22"');
 // v344: строка «Группировать отметки» в «Профиле» (groupTile) — v354 убрана (Роман 20.12: «группировка должна быть полностью
 // в оформлении»): переключатель — блок шторки «Оформление» под «Пинами» (styleContent)
@@ -8046,13 +8135,19 @@ function avatarCrop(src, onDone, onClose) {
 function settingsHead() {
   const n = store.countryCount, y0 = roadYears()?.y0;
   const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
-  const sub = n && y0 ? `путешествую с\u00A0${y0}` : hasAv ? null : 'Нажмите на кружок, чтобы добавить фото';
-  return h('div', { class: 'set-head' },
+  const sub = n && y0 ? `путешествую с\u00A0${y0}` : null;
+  const head=h('div', { class: 'set-head','data-head':'b' },
     h('button', { class: 'av-btn', onclick: avatarTap }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
     // v176: «+ Указать имя» — капсула-кнопка; v179: рядом с именем — карандаш (видно, что имя можно изменить)
     h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor },
       nm ? [h('span', { class: 'nm-t' }, nm), h('span', { class: 'nm-ed', html: lineSvg('pencil', 18, 2.2) })] : [ico('plus', 16, 2.4), 'Указать имя']),
     sub ? h('div', { class: 'sub' }, sub) : null);
+  const ph=head.querySelector('.av-ph');
+  head.querySelector('.av-btn').setAttribute('aria-label',hasAv?'Изменить фото':'Добавить фото');
+  if(ph)ph.innerHTML='<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round"><circle cx="24" cy="16" r="7.5"/><path d="M9.5 39c.9-7.3 7-11 14.5-11s13.6 3.7 14.5 11"/></svg>';
+        const points=[[5,35],[11,64],[19,28],[29,51],[9,19],[27,74],[35,14],[16,85],[8,52],[23,58],[71,18],[78,60],[92,24],[85,39],[69,43],[88,73],[96,50],[81,13],[74,79],[64,9],[31,34],[13,40],[82,86],[23,9]];
+        head.prepend(h('div',{class:'prof-sky','aria-hidden':'true'},points.map(([x,y],i)=>{const dot=h('i');dot.style.cssText='left:'+x+'%;top:'+y+'%;--lag:-'+(i*.37)+'s';return dot})));
+  return head;
 }
 function profileContent() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -8067,13 +8162,10 @@ function profileContent() {
       profTile('records', 'Рекорды', null, () => openProfPage('records'), { cls: 'prof-records' })) : null,
     // v213 (Роман, п.5): строки «Все поездки» в Настройках больше нет — они в «Пути» (переключатель «Первые / Все поездки»)
     // v354 (Роман 20.12: «удалить старую заставку и удалить блок заставки из оформления»): строки «Показать заставку» в этом блоке больше нет
-    h('div', { class: 'list prof-rows' }, lookTile()),   // v354 (Роман 20.12: «группировка должна быть полностью в оформлении»): «Группировать отметки» отсюда убрана — она в «Оформлении»
-    h('div', { class: 'list prof-rows' },
-      (() => { const ago = backupAgo(), m = /^копия (.+)$/.exec(ago);
-        return profTile('data', 'Данные', ago, () => openProfPage('data'), { cls: 'prof-data', dot: backupOverdue(), valNode: m ? [h('span', { class: 'kw' }, 'копия '), m[1]] : null }); })()),
-
-    !earth || !earth.ok ? h('div', { class: 'note prof-foot', style: 'text-align:center', title: earthErr || null }, 'Спутниковый вид на этом телефоне не запустился\u00A0— глобус показан схемой') : null,
-    h('div', { class: 'set-foot' }, h('div', { class: 'v' }, `Travel Lights · Версия ${VERSION}`), standalone ? null : h('button',{class:'tl-install',onclick:()=>toast('В Safari нажмите «Поделиться» → «На экран „Домой“».',6500)},'На экран «Домой»'), h('div', null, 'границы\u00A0— Natural Earth · снимки\u00A0— NASA · поиск\u00A0—\u00A0©\u00A0OpenStreetMap')),
+    h('div',{class:'list prof-rows'},lookTile(),profTile('data','Данные',backupOverdue()?'Обновить копию':null,()=>openProfPage('data'),{cls:'prof-data',dot:backupOverdue()})),
+    !earth || !earth.ok ? h('div',{class:'note prof-foot',style:'text-align:center'},'Глобус показан схематично') : null,
+    h('div',{class:'set-foot'},h('div',{class:'v'},'Travel Lights · Версия '+VERSION),
+      h('div',null,[['Natural Earth','https://www.naturalearthdata.com/'],['NASA','https://earthobservatory.nasa.gov/'],['© OpenStreetMap','https://www.openstreetmap.org/copyright']].map(([name,href],i)=>[i?' · ':null,h('a',{href,target:'_blank',rel:'noopener noreferrer'},name)]))),
   ];
 }
 // ——— v101 (решение Романа): «Рекорды» — вложенный экран Профиля. Всё считается из данных: только страны «Был»
@@ -8866,67 +8958,148 @@ function openBornEditor() {
 }
 // v316 (Роман: «дата рождения не нужна»): окна «Дата рождения» (openBirthEditor) больше нет — удалено вместе с возрастом в «Рекордах»
 // v91: вложенный экран «Данные» — «Назад» слева, заголовок по центру; сохранить копию, восстановить, удалить
-function dataContent() {
-  const m = { close() { renderSheet(); } };
-  const lastB = localStorage.getItem('moy-globus-last-backup');
-  const restoreInput = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
-  restoreInput.onchange = () => { const f = restoreInput.files[0]; restoreInput.value = ''; restoreFromFile(f, () => m.close()); };
-  const out = h('div', { class: 'backup-out' });   // кнопки «Сохранить в «Файлы»» и «Без фото» — после подготовки копии
-  const saveRow = profTile('save', 'Сохранить копию', null, async (ev) => {
-    const btn = ev.currentTarget, t = btn.querySelector('.t');
-    if (btn.disabled) return;
-    btn.disabled = true; t.textContent = 'Готовим копию…'; out.replaceChildren();
-    let blob;
-    try { blob = await makeBackupBlob(store, photos); }
-    catch (e) { console.warn(e); toast('Не удалось подготовить копию. Освободите место на телефоне и попробуйте ещё раз', 6000); btn.disabled = false; t.textContent = 'Сохранить копию'; return; }
-    // v60: второй вариант — «Без фото (меньше файл)»: только страны, города, места и годы; готовится сразу (без чтения фото)
-    let lite = null;
-    if (photos.count() > 0) { try { lite = await makeBackupBlob(store, photos, { noPhotos: true }); } catch (e) { console.warn(e); } }
-    const day = new Date().toLocaleDateString('sv-SE');
-    const mb = fmtMB(blob.size);
-    const done = (full) => { try { localStorage.setItem('moy-globus-last-backup', Date.now()); } catch { } toast(full ? 'Копия сохранена' : 'Копия без фото сохранена'); renderTiles(); if (ui.tab === 'profile') renderProfile(); };
-    const share = async (b, fn, full) => {
-      const file = new File([b], fn, { type: 'application/json' });
-      // v72: загрузка файла ничего не гарантирует (особенно на iPhone) — дату «Последняя копия» ставим, только если человек
-      // подтвердил, что файл появился; «Поделиться» сообщает об успехе само
-      const download = () => { const u = URL.createObjectURL(b); h('a', { href: u, download: fn }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-        setTimeout(() => actionSheet(`Копия сохранилась?\nПроверьте, что файл ${fn} появился в «Файлах» или «Загрузках».`, [['Да, файл на месте', () => done(full), 'confirm-saved']], { cancel: 'Нет', onCancel: () => toast('Копия не сохранена\u00A0— попробуйте ещё раз', 4000) }), 600); };
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); done(full); }
-        catch (e) { if (!e || e.name !== 'AbortError') download(); }
-      } else download();
+// Local snapshots are isolated from export files. A failed snapshot never replaces a user trip.
+const tlAuto='world-tl-autocopy',tlHint='world-tl-remind';
+let dataStep='',dataBody=null,autoTimer=0,autoQueue=Promise.resolve(),exportState=null;
+const optOn=k=>{try{return localStorage.getItem(k)!=='0'}catch{return false}};
+function toggleOpt(k){try{localStorage.setItem(k,optOn(k)?'0':'1')}catch{toast('Настройка не сохранилась')}}
+function snapshotStore(fn){
+  const op=()=>new Promise((resolve,reject)=>{
+    const req=indexedDB.open('travel-lights-copies-v1',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('snapshots');
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+      const db=req.result,tx=db.transaction('snapshots','readwrite'),os=tx.objectStore('snapshots');
+      let result;
+      tx.oncomplete=()=>{db.close();resolve(result)};
+      tx.onabort=()=>{db.close();reject(tx.error)};
+      const get=os.getAll();
+      get.onsuccess=()=>{
+        const now=Date.now(), values=get.result;
+        const active=values.filter(v=>now-v.at<7*864e5).sort((a,b)=>b.at-a.at);
+        try{result=fn(active,now).slice(0,3);os.clear();for(const v of result)os.put(v,v.at)}
+        catch{tx.abort()}
+      };
     };
-    btn.disabled = false; t.textContent = 'Сохранить копию';
-    // отправка — отдельной кнопкой: iOS требует свежий жест пользователя
-    const send = h('button', { class: 'btn send-backup' }, h('span', { html: svg.share, style: 'display:inline-flex' }), `Сохранить в «Файлы» · ${mb}`);
-    // v58: большая копия — честно предупреждаем: на iPhone восстанавливается копия до 150 МБ
-    const warn = blob.size > BIG_BACKUP ? h('div', { class: 'note big-backup' }, ty(`Копия большая: ${mb}. iPhone может не восстановить копию больше 150\u00A0МБ\u00A0— не хватит памяти. Сохраните её всё равно: в ней все страны, города и фото. Чтобы следующая копия была меньше, удалите в Travel Lights лишние фото.`)) : null;
-    const sendLite = lite ? h('button', { class: 'btn secondary send-lite' }, `Без фото (меньше файл) · ${fmtMB(lite.size)}`) : null;
-    const liteNote = lite ? h('div', { class: 'note lite-note' }, ty('Без фото: страны, города, места и годы. Если восстановить такую копию на этом телефоне, фото останутся у стран из копии; фото городов, которых в копии нет, переедут в саму страну.')) : null;
-    out.replaceChildren(...[send, sendLite, liteNote, warn].filter(Boolean));
-    send.onclick = () => share(blob, `travel-lights-${day}.json`, true);
-    if (sendLite) sendLite.onclick = () => share(lite, `travel-lights-${day}-без-фото.json`, false);
-  }, { cls: 'save-backup', chev: false });
-  return [
-    h('div', { class: 'sub-head' },
-      backBtn(() => openProfPage(null)),
-      h('h2', { class: 'tab-title' }, 'Данные')),
-    h('div', { class: 'list prof-rows' },
-      saveRow,
-      // W-198: ?paste=1 (симулятор) — копия из буфера; раньше это было только у строки пустых «Стран», её больше нет
-      profTile('restore', 'Восстановить из копии', null, () => busyNow() || (ARTQ.get('paste') === '1' ? pasteRestore() : restoreInput.click()), { cls: 'restore-backup', chev: false })),
-    restoreInput,
-    out,
-    h('div', { class: 'note prof-note' }, 'Все данные хранятся только на этом телефоне. Сохраняйте копию в «Файлы» или iCloud Drive\u00A0— из неё можно восстановить всё на новом телефоне.' + (lastB ? ` Последняя копия: ${new Date(+lastB).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '').replace(/ /g, '\u00A0')}.` : '')),
-    // v58: удаляется всё и до конца: фото, «корзина» фото, данные, запасная копия «вернуть как было», дом, имя, настройки
-    h('div', { class: 'list prof-rows' },
-      profTile('trash', 'Удалить данные', null, () => busyNow() || confirmBox('Удалить все данные?', 'Страны, города, места, фото, дом и имя удалятся с этого телефона насовсем. Сначала сохраните копию.', 'Удалить всё', async () => {
-        try { await photos.clear(); await photos.clearTrash(); }
-        catch (e) { console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error'); return; }
-        try { store.wipe(); } catch (e) { console.warn(e); toast('Не удалось удалить данные. Попробуйте ещё раз', 5000, 'error'); return; }
-        applyGender(null); m.close(); select(null); flyOverview(); toast('Все данные удалены', 4000);
-      }), { cls: 'danger wipe-data', chev: false })),
-  ];
+  });
+  autoQueue=autoQueue.then(op,op);return autoQueue;
+}
+function captureHistory(){
+  clearTimeout(autoTimer);
+  if(!optOn(tlAuto)||!store.all.length||store.readOnly)return;
+  autoTimer=setTimeout(()=>{
+    if(!optOn(tlAuto)||!store.all.length)return;
+    const body=JSON.stringify(store.data);
+    snapshotStore((rows,at)=>{
+      if(rows[0]?.body===body)return rows;
+      const today=new Date(at).toDateString();
+      return [{at,body},...rows.filter(x=>new Date(x.at).toDateString()!==today)];
+    }).catch(()=>toast('Автокопию создать не удалось. Сохраните файл вручную.'));
+  },1200);
+}
+const dataList=(...children)=>h('div',{class:'list prof-rows'},children);
+const dataBtn=(text,onclick,cls='')=>h('button',{class:'btn '+cls,onclick},text);
+function dataSwitch(key,title,on,fn,disabled=false){
+ const b=profTile(key,title,' ',fn,{chev:false});b.setAttribute('role','switch');b.setAttribute('aria-checked',String(on));b.disabled=disabled;return b;
+}
+function dataView(key,title,desc,nodes,back=dataHome,reverse=false){
+ dataStep=key;
+ const prev=backBtn(back);prev.append('Назад');prev.setAttribute('aria-label','Назад');
+ dataBody=h('div',{class:'tl-data'+(reverse?' rev':'')},prev,h('h2',null,title),h('p',null,desc),nodes);
+ if(ui.profPage==='data'){renderProfile();$('#profile').scrollTop=0}
+}
+function dataHome(){
+ dataStep='';dataBody=null;renderProfile();$('#profile').scrollTop=0;
+}
+function dataContent(){
+ if(dataBody)return [dataBody];
+ const back=backBtn(()=>openProfPage(null));back.append('Назад');
+ const input=h('input',{type:'file',accept:'.json,application/json',hidden:true});
+ input.onchange=()=>{const f=input.files[0];input.value='';if(f)restoreFromFile(f)};
+ const has=store.all.length>0,save=profTile('save','Сохранить копию',null,()=>saveScreen(),{cls:'save-backup'});
+ const remove=profTile('trash','Удалить данные',null,()=>deleteScreen(),{cls:'danger wipe-data'});
+ save.disabled=!has||store.readOnly;remove.disabled=(!has&&!photos.count()&&!store.data.ownerName&&!photos.avatar)||store.readOnly;
+ const desc=!has?'Поездок пока нет. Можно восстановить их из файла.':!+localStorage.getItem('moy-globus-last-backup')?'Файла пока нет. Сохраните поездки в «Файлы» или iCloud Drive.':'Последняя '+backupAgo()+'. Сохраните новый файл после изменений.';
+ return [h('div',{class:'tl-data rev'},back,h('h2',null,'Данные'),h('p',null,desc),input,
+ dataList(save,profTile('restore','Восстановить из файла',null,()=>busyNow()||input.click(),{cls:'restore-backup'}),
+ profTile('layers','Автокопии',null,()=>autoScreen()),remove))];
+}
+async function autoScreen(show=false){
+ dataStep='auto';
+ let rows=[],err=false;
+ try{rows=await snapshotStore(a=>a)}catch{err=true}
+ if(ui.profPage!=='data'||dataStep!=='auto')return;
+ const on=optOn(tlAuto);
+ const list=rows.map(r=>profTile('file',new Date(r.at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}),null,()=>{
+   const blob=new Blob([JSON.stringify({app:'moy-globus',version:1,data:JSON.parse(r.body),photos:[],noPhotos:true})],{type:'application/json'});
+   restoreFromFile(blob,()=>{},true);
+ }));
+ const hint=err?'Локальные копии недоступны. Сохраните файл вручную.':on?'На телефоне — до 3 копий за 7 дней. Фото в них не входят.':'Новые копии не создаются. Старые доступны до 7 дней.';
+ dataView('auto','Автокопии',hint,[dataList(dataSwitch('layers','Создавать копии',on,()=>{toggleOpt(tlAuto);captureHistory();autoScreen(show)},err),
+ profTile('time','История',rows.length?String(rows.length):'Нет копий',()=>autoScreen(!show)),show?list:null),
+ dataList(dataSwitch('flag','Напоминать в профиле',optOn(tlHint),()=>{toggleOpt(tlHint);renderTiles();autoScreen(show)}))]);
+}
+function saveScreen(protect=false){
+ if(busyNow())return;
+ const count=photos.count(),stamp=store.saved,ids=photos.cache.map(p=>p.id).join(),avatar=photos.avatar;
+ let include=!!count,gen=0;
+ const unchanged=()=>stamp===store.saved&&ids===photos.cache.map(p=>p.id).join()&&photos.avatar===avatar;
+ const title='Сохранить копию?';
+ const desc=protect?'Перед удалением сохраните полную копию поездок и фотографий.':'В копию войдут поездки, места и настройки профиля.';
+ const draw=async()=>{
+  const n=++gen;
+  const send=dataBtn('Готовим копию…',null,'send-backup');send.disabled=true;
+  const toggle=dataSwitch('photo','Фото ('+count+')',include,()=>{include=!include;draw()},!count||protect);
+  const notes=h('div',{class:'note'});
+  dataView('save',title,desc,[dataList(toggle),send,notes]);
+  let blob;
+  try{blob=await makeBackupBlob(store,photos,{noPhotos:count>0&&!include})}
+  catch{if(send.isConnected)send.textContent='Не удалось подготовить копию';return}
+  if(gen!==n||!send.isConnected)return;
+  if(!unchanged()){dataHome();toast('Данные изменились. Создайте копию заново.');return}
+  send.textContent='Сохранить · '+fmtMB(blob.size);send.disabled=false;
+  if(blob.size>BIG_BACKUP)notes.textContent='Большая копия. На iPhone можно восстановить файл до 150 МБ.';
+  const fn='travel-lights-'+new Date().toLocaleDateString('sv-SE')+(count&&!include?'-без-фото':'')+'.json';
+  const done=()=>{
+   if(ui.profPage!=='data'||dataStep!=='check'||!unchanged())return;
+   const full=include||!count;
+   if(full){exportState=unchanged;try{localStorage.setItem('moy-globus-last-backup',String(Date.now()))}catch{}}
+   renderTiles();
+   if(protect&&full)return deleteScreen();
+   dataView('saved','Копия обновлена',full?'В файл вошли поездки'+(count?' и фотографии.':'.'):'Фотографии не вошли в эту копию.',dataBtn('Готово',dataHome));
+  };
+  send.onclick=async()=>{
+   if(!unchanged())return dataHome();
+   const file=new File([blob],fn,{type:'application/json'});
+   try{
+    if(navigator.canShare?.({files:[file]})){
+     await navigator.share({files:[file]});
+    }else{
+     const url=URL.createObjectURL(blob);h('a',{href:url,download:fn}).click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+   }catch(e){if(e.name!=='AbortError')toast('Не удалось сохранить файл');return}
+   if(!send.isConnected)return;
+   dataView('check','Копия сохранилась?','Проверьте, что файл '+fn+' появился в «Файлах» или iCloud Drive.',[dataBtn('Да, файл на месте',done),dataBtn('Попробовать снова',()=>saveScreen(protect),'secondary')],()=>saveScreen(protect));
+  };
+ };
+ draw();
+}
+function deleteScreen(){
+ if(busyNow()||store.readOnly)return;
+ if(store.all.length&&!exportState?.())return saveScreen(true);
+ const armed=Date.now(),snapshot=store.saved;
+ const erase=dataBtn('Удалить навсегда',async()=>{
+   if(Date.now()-armed<1000||busyNow()||!erase.isConnected||snapshot!==store.saved||store.all.length&&!exportState?.())return;
+   erase.disabled=true;clearTimeout(autoTimer);
+   const m=restoring=openBusy('Удаляем данные');
+   try{
+    await snapshotStore(()=>[]);
+    await photos.clear();await photos.clearTrash();store.wipe();exportState=null;applyGender(null);dataHome();openProfPage(null);toast('Данные удалены');
+   }catch{toast('Не удалось завершить удаление. Проверьте данные и сохранённый файл.');erase.disabled=false}
+   finally{m.close();restoring=null}
+ },'secondary danger');
+ erase.disabled=true;setTimeout(()=>{erase.disabled=false},1000);
+ dataView('delete','Удалить навсегда?',store.cityCount+' '+plural(store.cityCount,'город','города','городов')+', фото, профиль и автокопии удалятся с телефона. Файл с копией останется.',[dataBtn('Оставить данные',dataHome),erase]);
 }
 
 // v232: при падении — только окно «сторожа» (js/boot.js: «World не запустился», сохранить данные, сбросить кэш); прежняя надпись
