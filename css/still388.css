@@ -1,0 +1,25 @@
+/* One sky, one globe. The dark scrim is above the native canvas stack.
+   The wordmark and stars have independent, overlapping fades. */
+html.still388 #splash {
+  padding:0; justify-content:center; align-items:center;
+  height:100vh; height:var(--app-h,100dvh); transition:none;
+}
+html.still388 #splash::before {
+  background:#040508; opacity:1; transition:none;
+  animation:tlDarkOut 1300ms 1800ms ease-in-out both;
+}
+html.still388 #splash .wm {
+  margin:0; transform:none; width:88vw; color:#f2f4f8;
+  animation:tlDarkOut 700ms 1500ms ease-in-out both;
+}
+html.still388 #splash .wm svg { width:100%; height:auto; filter:none; }
+html.still388 body .lights {
+  z-index:201; animation:tlSoftIn 700ms 1500ms ease-in-out both;
+}
+html.still388 .lights.b i:nth-child(n+9) {display:none}
+html.still388 #sheet,html.still388 #tiles,html.still388 #topbar {
+  opacity:0; pointer-events:none; transition:none;
+  animation:tlSoftIn 400ms 3100ms ease-in-out both;
+}
+@keyframes tlDarkOut { from{opacity:1} to{opacity:0} }
+@keyframes tlSoftIn { from{opacity:0} to{opacity:1} }
