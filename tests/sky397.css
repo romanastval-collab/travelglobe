@@ -12,10 +12,10 @@
 #review381 output{font-size:12px;display:block;text-align:center}
 #review381 output:empty{display:none}
 body.on-profile #review381,body.pg-on #review381,body:has(.modal.on) #review381{display:none}
-.sky397{position:fixed;left:0;top:0;pointer-events:none;z-index:1}
+.sky397{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important;border-radius:0!important;position:fixed;left:0;top:0;pointer-events:none;z-index:1}
 body.intro .sky397,body.pg-on .sky397,body.on-profile .sky397,html[data-theme=light] .sky397{display:none}
-.sky397.field{animation:appear397 1.3s ease both}
+.sky397.sky397-stars{animation:appear397 1.3s ease both}
 @keyframes appear397{from{opacity:0}to{opacity:1}}
 .lights.home.b i b{animation-name:glow397;box-shadow:0 0 3px .6px #b4cfff5c}
 @keyframes glow397{0%,100%{opacity:.42}12%{opacity:.53}25%{opacity:.43}47%{opacity:.78}62%{opacity:.5}83%{opacity:.36}}
-@media(prefers-reduced-motion:reduce){.sky397.field{animation:none}}
+@media(prefers-reduced-motion:reduce){.sky397.sky397-stars{animation:none}}
