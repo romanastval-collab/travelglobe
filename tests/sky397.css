@@ -1,0 +1,21 @@
+#review381{position:fixed;z-index:600;left:50%;transform:translateX(-50%);width:min(352px,94vw);bottom:calc(100% - var(--sky-bottom,60vh) + 10px);box-sizing:border-box;padding:7px;background:#0d0e17f5;border:1px solid #ffffff24;border-radius:26px;box-shadow:0 6px 22px #0005;color:#f6f5ff;transition:opacity .28s}
+#review381:not(.visible),#review381.playing{opacity:0;pointer-events:none}
+#review381 button,#review381 a{box-sizing:border-box;border:none;color:inherit;background:transparent;display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:42px;font:600 clamp(12px,3.55vw,14px) Manrope,system-ui;border-radius:20px;padding:0 6px}
+#review381 .paths{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#review381 .paths button{background:#242533;flex-direction:column;line-height:1.32;padding:6px 1px;border-radius:17px}
+#review381 small{font-size:10px;font-weight:650;color:#c5abff;letter-spacing:.08em}
+#review381 [aria-pressed=true],#review381 button[aria-pressed=true] small{background:#c2a5ff;color:#151126}
+#review381 footer{display:flex;justify-content:space-evenly;align-items:center;color:#cfbfef;margin-bottom:-5px}
+#review381 footer button,#review381 footer a{font-size:12px}
+#review381 button:active{opacity:.63}
+#review381 .muted{color:#cbc9d7}
+#review381 output{font-size:12px;display:block;text-align:center}
+#review381 output:empty{display:none}
+body.on-profile #review381,body.pg-on #review381,body:has(.modal.on) #review381{display:none}
+.sky397{position:fixed;left:0;top:0;pointer-events:none;z-index:1}
+body.intro .sky397,body.pg-on .sky397,body.on-profile .sky397,html[data-theme=light] .sky397{display:none}
+.sky397.field{animation:appear397 1.3s ease both}
+@keyframes appear397{from{opacity:0}to{opacity:1}}
+.lights.home.b i b{animation-name:glow397;box-shadow:0 0 3px .6px #b4cfff5c}
+@keyframes glow397{0%,100%{opacity:.42}12%{opacity:.53}25%{opacity:.43}47%{opacity:.78}62%{opacity:.5}83%{opacity:.36}}
+@media(prefers-reduced-motion:reduce){.sky397.field{animation:none}}
