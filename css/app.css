@@ -2572,3 +2572,23 @@ html[data-theme=light] .modal.look .lk-blk .sw.on .sw-dot { box-shadow: inset 0 
 .modal.look .lk-blk .lk-grp-row { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: -6.5px 0 5.5px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .modal.look .lk-grp-row .tx { flex: 1; min-width: 0; }
 .modal.look .lk-grp-row .t { display: block; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--ink-2); }
+
+/* Travel Lights: fixed navigation geometry, measured from the safe area. */
+:root { --tl-nav: 50px; --tl-center: calc(var(--tl-nav) / 2); --tl-title: 18px; --tl-leading: 24px; }
+.tl-title, #profile .prof-sub > .sub-head, #profile .prof > .tab-head {
+  box-sizing: border-box; display: flex; position: relative; align-items: center;
+  height: var(--tl-nav); min-height: var(--tl-nav); margin: 0; padding-block: 0;
+}
+.tl-title, #profile .prof-sub > .sub-head .tab-title, #profile .prof > .tab-head .tab-title, .pg-nav .pg-ttl {
+  font-size: var(--tl-title); line-height: var(--tl-leading); font-weight: 700;
+  letter-spacing: 0; margin: 0;
+}
+.tl-title { justify-content: center; }
+#profile:has(> .prof > :is(.sub-head,.tab-head):first-child) { padding-top: var(--sat); }
+#profile .prof-sub > .sub-head .tab-title { top: var(--tl-center); transform: translateY(-50%); }
+#profile .prof-sub > .sub-head + *, #profile .prof > .tab-head + * { margin-top: 0; }
+.pg-nav, .ned-bar, .viewer .bar2 {
+  box-sizing: border-box; height: calc(var(--sat) + var(--tl-nav)); padding-block: var(--sat) 0;
+}
+.pg-nav .pg-ttl { top: calc(var(--sat) + var(--tl-center)); }
+.ned-bar { border-bottom: 0; box-shadow: inset 0 -1px var(--line); }
