@@ -1,0 +1,10 @@
+/* Only the original home texture. Centre the fade on the real camera. */
+html.still388 #splash::before{
+ animation-duration:1000ms;animation-timing-function:cubic-bezier(.39,0,.4,1)
+}
+html.still388 #splash::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+ background:radial-gradient(circle var(--radius,44vw) at var(--cx,50%) var(--cy,36%),#040508 18%,rgba(4,5,8,.88) 54%,rgba(4,5,8,.55) 78%,transparent 103%);
+ animation:tlDarkOut 1070ms 2030ms ease-in-out both
+}
+html.still388 body .lights{animation-delay:1390ms;animation-duration:810ms}
