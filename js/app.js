@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '389';
+const VERSION = '390';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -9224,3 +9224,46 @@ function deleteScreen(){
 // v232: при падении — только окно «сторожа» (js/boot.js: «World не запустился», сохранить данные, сбросить кэш); прежняя надпись
 // с inline-стилем (CSP её не красил) убрана. Сторожа нет (boot.js из старого кэша) — та же надпись без стиля, классом .wd
 Promise.resolve(window.dawnStyle).then(boot).catch(e => { console.error(e); if (window.worldFail) window.worldFail(); else document.body.append(h('div', { class: 'wd' }, h('div', { class: 'wd-t' }, 'Не удалось открыть Travel Lights'), h('div', { class: 'wd-s' }, 'Проверьте интернет и перезапустите приложение.'))); });
+
+// A single, distant arc in the free sky. No frame loop while idle.
+function distantComet() {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let timer, flight;
+  function schedule(ms) {
+    clearTimeout(timer);
+    flight?.cancel();
+    if (!document.hidden && !reduced.matches) timer=setTimeout(pass, ms);
+  }
+  function pass() {
+    schedule(44000 + Math.random()*31000);
+    const layer=document.getElementById('globe');
+    if (!globe || !layer || globe.interacting || globe.k>1.05 ||
+        document.documentElement.dataset.theme==='light' ||
+        document.querySelector('#splash,body.intro,body.on-profile,body.pg-on,.modal.on,#addcard.on') ||
+        getComputedStyle(layer).visibility!=='visible') return;
+    const w=Math.min(innerWidth,520), x=innerWidth*.97;
+    const sky=globe.cy-globe.R, y=Math.max(40,sky-w*.145);
+    const span=Math.min(w,Math.max(0,(sky-y+7)/.15));
+    if(span<115) return;
+    const frames=[];
+    for(let i=0;i<=24;i++) {
+      const t=i/24, px=x-span*.27*t, py=y+span*(.205*t-.055*t*t);
+      if(Math.hypot(px-globe.cx,py-globe.cy)<globe.R+7) return;
+      frames.push({transform:'translate3d('+px+'px,'+py+'px,0) rotate('+Math.atan2(.11*t-.205,.27)+'rad)',
+                   opacity:.56*Math.sin(Math.PI*t)**1.5});
+    }
+    const el=document.createElement('span');
+    el.className='tl-comet';
+    el.setAttribute('aria-hidden','true');
+    layer.after(el);
+    flight=el.animate(frames,2100);
+    flight.onfinish=flight.oncancel=()=>{el.remove();flight=null};
+  }
+  const restart=()=>schedule(8500);
+  document.addEventListener('visibilitychange',restart);
+  reduced.addEventListener?.('change',restart);
+  window.addEventListener('pointerdown',()=>{if(flight)restart()},{passive:true});
+  window.addEventListener('resize',restart);
+  restart();
+}
+if (Element.prototype.animate) distantComet();
