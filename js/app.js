@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '391';
+const VERSION = '392';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -9225,24 +9225,50 @@ function distantComet() {
         document.documentElement.dataset.theme==='light' ||
         document.querySelector('#splash,body.intro,body.on-profile,body.pg-on,.modal.on,#addcard.on') ||
         getComputedStyle(layer).visibility!=='visible') return;
-    const w=Math.min(innerWidth,520), x=innerWidth*.97;
-    const sky=globe.cy-globe.R, y=Math.max(40,sky-w*.145);
-    const span=Math.min(w,Math.max(0,(sky-y+7)/.15));
-    if(span<115) return;
+    // Keep the arc between the title and the limb. Alternate shallow
+    // and steeper paths; anchor the tail to the local tangent.
+    const w=Math.min(innerWidth,520), sky=globe.cy-globe.R;
+    const variant=turn++%3;
+    const x=innerWidth-w*[.018,.075,.04][variant];
+    const y=Math.max(43,sky-w*[.154,.128,.17][variant]);
+    const span=Math.min(w,Math.max(0,(sky-y+9)/.15));
+    if(span<110) return;
+    const length=[.295,.244,.268][variant]*span;
+    const drop=[.144,.112,.15][variant]*span;
+    const bend=[.091,.055,.074][variant]*span;
     const frames=[];
-    for(let i=0;i<=24;i++) {
-      const t=i/24, px=x-span*.27*t, py=y+span*(.205*t-.055*t*t);
-      if(Math.hypot(px-globe.cx,py-globe.cy)<globe.R+7) return;
-      frames.push({transform:'translate3d('+px+'px,'+py+'px,0) rotate('+Math.atan2(.11*t-.205,.27)+'rad)',
-                   opacity:.56*Math.sin(Math.PI*t)**1.5});
+    for(let i=0;i<=36;i++){
+      const t=i/36, px=x-length*t, py=y+drop*t+bend*t*(1-t);
+      if(Math.hypot(px-globe.cx,py-globe.cy)<globe.R+6) return;
+      const angle=Math.atan2(2*bend*t-drop-bend,length);
+      const fade=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z)};
+      frames.push({transform:'translate3d('+px+'px,'+py+'px,0) rotate('+angle+'rad) scaleX('+(.5+.5*fade(t/.32)-.35*fade((t-.7)/.3))+')',
+                   opacity:.49*fade(t/.29)*fade((1-t)/.43)});
     }
     const el=document.createElement('span');
-    el.className='tl-comet';
+    el.className='tl-distant';
     el.setAttribute('aria-hidden','true');
+    Object.assign(el.style,{position:'fixed',left:'0',top:'0',width:'0',height:'0',pointerEvents:'none',opacity:'0',transformOrigin:'0 0'});
+    const tail=Math.min(32,length*.32), dy=bend*(tail/length)**2;
+    el.innerHTML=`<svg width="48" height="22" viewBox="-8 -11 48 22" style="position:absolute;left:-8px;top:-11px">
+      <defs><linearGradient id="tlDust"><stop stop-color="#dde7ff" stop-opacity=".85"/><stop offset=".42" stop-color="#bdcefd" stop-opacity=".31"/><stop offset="1" stop-color="#b2c5ff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="tlIce"><stop stop-color="#e6edff" stop-opacity=".76"/><stop offset="1" stop-color="#b2c5ff" stop-opacity="0"/></radialGradient></defs>
+      <path d="M0 -.52 Q${tail/2} -.85 ${tail} ${-dy} Q${tail/2} .9 0 .52Z" fill="url(#tlDust)"/>
+      <circle r="3.5" fill="url(#tlIce)"/><circle r=".79" fill="#f3f6ff"/>
+    </svg>`;
     layer.after(el);
-    flight=el.animate(frames,2100);
-    flight.onfinish=flight.oncancel=()=>{el.remove();flight=null};
+    const anim=flight=el.animate(frames,[2520,2280,2640][variant]);
+    if(window.orbitIsolated) {
+      const controls=document.getElementById('review381');
+      const fade=controls?.animate([{opacity:1},{opacity:0,offset:.12},{opacity:0,offset:.88},{opacity:1}],anim.effect.getTiming().duration);
+      anim.addEventListener('cancel',()=>fade?.cancel());
+    }
+    anim.onfinish=anim.oncancel=()=>{el.remove();if(flight===anim)flight=null};
   }
+  let turn=0;
+  if(window.orbitIsolated) document.getElementById('comet392')?.addEventListener('click',()=>{
+    if(!reduced.matches && !document.hidden)pass();
+  });
   const restart=()=>schedule(8500);
   document.addEventListener('visibilitychange',restart);
   reduced.addEventListener?.('change',restart);
