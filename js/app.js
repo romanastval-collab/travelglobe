@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '395';
+const VERSION = '396';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -389,7 +389,7 @@ async function boot() {
 
   // W-199: sw.js регистрируется после заставки. При первом заходе его установка качает ≈ 5 МБ (MEDIA_SHELL, GLOBE_SHELL — в том числе
   // второй раз основу полей img/fv4/base.webp и высоты) и на медленной сети отнимала канал у полей шара, которые ждёт заставка
-  if ('serviceWorker' in navigator && location.protocol === 'https:') introP.then(() => {
+  if (!window.orbitIsolated && 'serviceWorker' in navigator && location.protocol === 'https:') introP.then(() => {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(reg => {
       // v197: все флаги — в кэш sw.js; каждый запуск докачивает недостающие (скачанные не качаются), установку не задерживает
@@ -739,7 +739,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   if (!shown) { statsShown = true; renderStats(); }
   return false;
 }
-// Empty profile only. The actual home camera, palette and lighting are final
+// All profiles. The actual home camera, palette and lighting are final
 // before the first visible frame. CSS fades the scrim independently of rendering.
 async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver}) {
   const root=document.documentElement;
@@ -876,8 +876,9 @@ async function runIntro() {
   // v354 (Роман 20.12: «удалить старую заставку»): заставка одна — Orbit. Без Orbit — «простой показ»: при «Уменьшении
   // движения», на виде «Карта» (у карты нет шара, Orbit нечего растить) и при ?intro= не O (проверки — быстрый запуск)
   const orbit = !reduce && !globe.mapMode && INTRO_PLAIN_Q == null;
-  const still = orbit && !store.all.length && !THEME_RELOAD && document.documentElement.classList.contains('still388');
-  if (!still) document.documentElement.classList.remove('still388');
+  // The rotating timeline is only available to explicit frame diagnostics.
+  const still = orbit && !THEME_RELOAD && !INTRO_HOLD && INTRO_AT == null;
+  document.documentElement.classList.toggle('still388',still);
   sp.dataset.v = orbit ? 'O' : 'P';
   globe.pinIntro = null;   // простой показ — пины сразу на месте; Orbit ставит свои (orbitIntro)
   const endLon = home.lon;   // v286 (Роман: «сразу с нашим домом по центру»): дом — посередине экрана
@@ -916,9 +917,11 @@ async function runIntro() {
     statsShown = reduce || !!THEME_RELOAD; renderStats();   // карта — число набегает, пока выезжает шторка; «Уменьшение движения» — сразу
   } else if (still) {
     if(await stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,surfP,isOver:()=>over}))return;
+  } else if (THEME_RELOAD) {
+    day.done(); statsShown=true; renderStats(); sp.remove();
   } else if (await orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfOk, skipped, isOver: () => over, target })) return;
   MARK('end');
-  globe.orbitActive=false;globe.dirty=true;introRunning = false; spinSince = performance.now();   // v158: 30 с самовращения — после заставки
+  globe.orbitActive=false;globe.dirty=true;introRunning = false; spinA=0; spinSince = -Infinity; // No automatic motion on landing.
   // d177: часы дуг идут дальше, пока не догорят «горячие» концы последних посадок; дуги остаются как есть
   if (pathRoutes.intro) { const n = performance.now(); Object.assign(pathRoutes.intro, { live: false, tEnd: n }); pathRoutes.busy = Math.max(pathRoutes.busy, n + ROUTE_HOT + 100); }
   revealPathRoutes();
@@ -2496,7 +2499,7 @@ function startIgnite() {
 // v93: и в «Планах» (решение Романа); касание там останавливает его так же (см. syncPlans)
 // v158 (скорость, батарея): самовращение — не дольше 30 с и только когда глобус виден (шторка внизу, окон нет);
 // раньше крутилось до первого касания, в том числе под поднятой шторкой и окнами, 30 кадров в секунду
-let spinSince = performance.now();
+let spinSince = -Infinity;
 function autoSpin() {
   if (ui.touched || ui.selected || introRunning || rm() || (globe && globe.mapMode)) return false;   // v28x: карта не «крутится»
   if (performance.now() - spinSince > 30000) return false;
@@ -9229,43 +9232,51 @@ function distantComet() {
     flight?.cancel();
     if (!document.hidden && !reduced.matches) timer=setTimeout(pass, ms);
   }
-  function pass() {
+  function pass(requested) {
     schedule(44000 + Math.random()*31000);
     const layer=document.getElementById('globe');
-    if (!globe || !layer || globe.interacting || globe.k>1.05 ||
+    if (!globe || !layer || globe.mapMode || globe.interacting || globe.k>1.05 ||
         document.documentElement.dataset.theme==='light' ||
         document.querySelector('#splash,body.intro,body.on-profile,body.pg-on,.modal.on,#addcard.on') ||
         getComputedStyle(layer).visibility!=='visible') return;
     const w=Math.min(innerWidth,520), sky=globe.cy-globe.R;
-    const variant=turn++%3;
-    // Endpoint offsets in units of viewport width from the top of Earth.
-    const [x0,x1,y0,y1,b]=[[.49,-.14,-.166,-.044,.045],[-.164,-.49,-.023,.225,-.12],[.492,.145,.27,-.039,-.108]][variant];
-    const x=globe.cx+x0*w, dx=(x1-x0)*w, y=Math.max(36,sky+y0*w);
-    const drop=Math.max(36,sky+y1*w)-y, bend=b*w;
+    // Manual previews are repeatable. Automatic passes vary, never back-to-back on one side.
+    const manual=typeof requested==='number';
+    const variant=manual?requested:(last<0?0:(last+1+Math.floor(Math.random()*2))%3);
+    last=variant;
+    const jitter=manual?0:(Math.random()-.5)*.032;
+    const [x0,x1,y0,y1,b]=[[.49,-.17,-.158,-.047,.048],[-.16,-.487,-.035,.212,-.078],[.486,.158,.258,-.05,-.072]][variant];
+    const x=globe.cx+x0*w, dx=(x1-x0)*w, y=Math.max(36,sky+(y0+jitter)*w);
+    const drop=Math.max(36,sky+(y1+jitter)*w)-y, bend=(b+jitter)*w;
     const frames=[],headFrames=[],dustFrames=[];
     const fade=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z)};
-    const length=Math.hypot(dx,drop);
-    let prev=0;
-    for(let i=0;i<=80;i++){
-      const t=i/80, px=x+dx*t, py=y+drop*t+bend*t*(1-t);
+    let length=0,prev=0;
+    const path=[];
+    for(let i=0;i<=96;i++){
+      const t=i/96,px=x+dx*t,py=y+drop*t+bend*t*(1-t);
+      if(i)length+=Math.hypot(px-path[i-1].px,py-path[i-1].py);
+      path.push({px,py,length,t});
+    }
+    for(const point of path){
+      const {px,py,t}=point, u=point.length/length;
       const margin=Math.hypot(px-globe.cx,py-globe.cy)-globe.R;
       let angle=Math.atan2(-drop-bend*(1-2*t),-dx);
-      if(i)angle+=Math.round((prev-angle)/(2*Math.PI))*2*Math.PI;
+      if(u)angle+=Math.round((prev-angle)/(2*Math.PI))*2*Math.PI;
       prev=angle;
-      const light=fade(t/.165)*fade((1-t)/.55)*fade((margin-4)/9);
-      frames.push({transform:'translate3d('+px+'px,'+py+'px,0) rotate('+angle+'rad)',opacity:light});
-      headFrames.push({opacity:.64*fade((.92-t)/.62)});
-      dustFrames.push({opacity:.61*fade(t/.29)*fade((1-t)/.76),transform:'scaleX('+(.23+.77*fade(t/.30)-.27*fade((t-.6)/.4))+')'});
+      // Only geometric occlusion on the parent. The two fades never multiply each other.
+      frames.push({offset:u,transform:'translate3d('+px+'px,'+py+'px,0) rotate('+angle+'rad)',opacity:fade((margin-4)/9)});
+      headFrames.push({offset:u,opacity:.59*fade(u/.18)*fade((1-u)/.67)});
+      dustFrames.push({offset:u,opacity:.47*fade(u/.32)*fade((1-u)/.58),transform:'scaleX('+(.12+.88*fade(u/.34)-.47*fade((u-.61)/.39))+')'});
     }
     const el=document.createElement('span');
     el.className='tl-distant';
     el.setAttribute('aria-hidden','true');
     Object.assign(el.style,{position:'fixed',left:'0',top:'0',width:'0',height:'0',pointerEvents:'none',opacity:'0',transformOrigin:'0 0'});
-    const tail=Math.min(38,length*.24), dy=bend*(tail/length)**2*Math.sign(-dx);
+    const tail=Math.min(38,length*.19), dy=bend*(tail/length)**2*Math.sign(-dx);
     el.innerHTML=`<svg width="48" height="22" viewBox="-8 -11 48 22" style="position:absolute;left:-8px;top:-11px">
       <defs><linearGradient id="tlDust"><stop stop-color="#dde7ff" stop-opacity=".85"/><stop offset=".42" stop-color="#bdcefd" stop-opacity=".31"/><stop offset="1" stop-color="#b2c5ff" stop-opacity="0"/></linearGradient>
       <radialGradient id="tlIce"><stop stop-color="#e6edff" stop-opacity=".76"/><stop offset="1" stop-color="#b2c5ff" stop-opacity="0"/></radialGradient></defs>
-      <g class="dust" style="transform-origin:8px 11px"><path d="M0 -.52 Q${tail/2} -.85 ${tail} ${-dy} Q${tail/2} .9 0 .52Z" fill="url(#tlDust)"/><path d="M0 -1 Q${tail*.5} -2 ${tail} ${-dy} Q${tail*.5} 2 0 1Z" fill="url(#tlDust)" opacity=".21"/></g>
+      <g class="dust" style="transform-box:view-box;transform-origin:8px 11px"><path d="M0 -.52 Q${tail/2} -.85 ${tail} ${-dy} Q${tail/2} .9 0 .52Z" fill="url(#tlDust)"/><path d="M0 -1 Q${tail*.5} -2 ${tail} ${-dy} Q${tail*.5} 2 0 1Z" fill="url(#tlDust)" opacity=".14"/></g>
       <g class="nucleus"><circle r="3.6" fill="url(#tlIce)"/><circle r=".79" fill="#f3f6ff"/></g>
     </svg>`;
     layer.after(el);
@@ -9279,15 +9290,21 @@ function distantComet() {
     }
     anim.onfinish=anim.oncancel=()=>{el.remove();if(flight===anim)flight=null};
   }
-  let turn=0;
+  let last=-1;
   if(window.orbitIsolated) document.querySelectorAll('[data-arc]').forEach(button=>button.addEventListener('click',()=>{
-    turn=Number(button.dataset.arc);
-    if(!reduced.matches && !document.hidden)pass();
+    if(!reduced.matches && !document.hidden)pass(Number(button.dataset.arc));
   }));
   const restart=()=>schedule(8500);
   document.addEventListener('visibilitychange',restart);
   reduced.addEventListener?.('change',restart);
-  window.addEventListener('pointerdown',()=>{if(flight)restart()},{passive:true});
+  window.addEventListener('pointerdown',()=>{
+    if(!flight)return;
+    const active=flight, el=active.effect.target;
+    flight=null;
+    const fade=el.animate([{opacity:getComputedStyle(el).opacity},{opacity:0}],{duration:180,fill:'forwards'});
+    fade.onfinish=()=>active.cancel();
+    schedule(44000+Math.random()*31000);
+  },{passive:true});
   window.addEventListener('resize',restart);
   restart();
 }

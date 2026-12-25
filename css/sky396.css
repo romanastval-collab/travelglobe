@@ -1,0 +1,20 @@
+/* Only after landing. Vary intensity gently; no shared on/off pulse. */
+.lights.b.home i b{
+ animation:tlBreathe var(--period396,6.1s) ease-in-out infinite;
+ animation-delay:var(--offset396,-1s);
+ width:var(--size396,1.9px);height:var(--size396,1.9px);
+ margin:auto;box-shadow:0 0 3px 1px #abcfff52;
+ background:var(--tone396,#e6eeff)
+}
+.lights.home i:nth-child(1){--period396:5.7s;--size396:2.1px;--offset396:-1.6s}
+.lights.home i:nth-child(2){--period396:7.3s;--size396:1.75px;--offset396:-5.2s}
+.lights.home i:nth-child(3){--period396:8.1s;--size396:1.35px;--offset396:-2.7s}
+.lights.home i:nth-child(4){--period396:4.9s;--size396:2px;--offset396:-4.3s}
+.lights.home i:nth-child(5){--period396:6.7s;--size396:1.6px;--offset396:-1.1s}
+.lights.home i:nth-child(6){--period396:7.7s;--size396:1.45px;--offset396:-3.7s}
+.lights.home i:nth-child(7){--period396:8.7s;--size396:1.65px;--offset396:-4.4s}
+.lights.home i:nth-child(8){--period396:6.3s;--size396:2.15px;--offset396:-1.4s}
+.lights.home i:nth-child(3n+1){--tone396:#fff4e5}
+@keyframes tlBreathe{
+ 0%,100%{opacity:.42} 24%{opacity:.82} 48%{opacity:.48} 64%{opacity:.60} 87%{opacity:.34}
+}
