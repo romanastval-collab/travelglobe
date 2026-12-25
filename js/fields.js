@@ -21,8 +21,9 @@ const HLW = typeof location !== 'undefined' && /[?&]hl=4096\b/.test(location.sea
 // среднего 2×2), у 2048 его нет — огонь берёт усиление 1 + (LTG − 1)·(1 − λ); λ — уровень мипа 4096 по fwidth (среднее
 // геометрическое по u и v; от размера экрана в точках не зависит). LTG подобран по снимкам k 1,5 и 2 (Индия, Европа): яркие огни
 // как у 4096 −6…+7 %, на k 1 — 0 % (DESIGN.md v346; проверка — tests/ui_earth_tex.py)
+// W-166: на Metal 2.0 давало +11,5% в Индии при k 1,5; 1.93 — небольшая корректировка только огней 2048.
 // (?ltg=1 — без поправки, только для сравнения)
-const LTG = (typeof location !== 'undefined' && +(/[?&]ltg=([\d.]+)/.exec(location.search) || [])[1]) || 2.0;
+const LTG = (typeof location !== 'undefined' && +(/[?&]ltg=([\d.]+)/.exec(location.search) || [])[1]) || 1.93;
 const LTFIX = HLW === 2048 ? `Lc*=1.+${(LTG - 1).toFixed(3)}*(1.-clamp(log2(max(sqrt(fwidth(us)*4096.*fwidth(v)*2048.),1e-6)),0.,1.));` : '';
 const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // v334 (Роман 19.12: «в кодексе сделали … 2 глобуса — синий и черный … попытаться изучить и сделать также, чтобы мы не теряли качество и
@@ -452,6 +453,14 @@ export const DISPUTED_AS = { NCY: '901' };
 const DISPUTED_FI = Object.fromEntries(Object.entries(DISPUTED_AS).filter(([, v]) => v).map(([k, v]) => [v, k]));
 // номера текстурных блоков — одни для обеих программ поверхности
 const units = (gl, u) => { gl.uniform1i(u.uBase, 0); gl.uniform1i(u.uAt, 1); gl.uniform1i(u.uTab, 2); gl.uniform1i(u.uAt2, 5); gl.uniform1i(u.uTab2, 6); gl.uniform1i(u.uOB, 7); gl.uniform1i(u.uHL, 3); gl.uniform1i(u.uPK, 4); };
+// W-166: loaded hi polygons are not yet a drawable seam topology. Keep the raster
+// fallback until the actual vector layer is ready; otherwise a cold zoom can lose borders.
+function borderBlend(g, vecBorders, noOS) {
+  const overview = !!(g._vbAll && g.detail);
+  const t = Math.max(0, Math.min(1, (g.k - 5.5) / 2.5));
+  return { os: overview && !noOS ? 1 : 0,
+    bx: !vecBorders ? 1 : overview ? 0 : g.detail && g.detail._bdOn ? 1 - t * t * (3 - 2 * t) : 1 };
+}
 const U = ['uOcean', 'uGlow', 'uLit', 'uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
@@ -1020,7 +1029,8 @@ export class Fields {
       gl.uniform2f(u.uO, x0, y0); gl.uniform1f(u.uH, H);
     }
     gl.uniform2f(u.uC, g.cx, g.cy); gl.uniform1f(u.uR, g.R); gl.uniform4f(u.uRot, g.c0, g.s0, g.cp, g.sp);
-    { const sw = ownSeam(g.k); gl.uniform4f(u.uSm, sw.wd, sw.ad, sw.wc, sw.ac); gl.uniform1f(u.uOS, g.hi && g.detail && g.detail.drawOwnSeams && !window._fnoOS ? 1 : 0); }   // v286: «шов» своих
+    const bMix = borderBlend(g, this.vecBorders, window._fnoOS);
+    { const sw = ownSeam(g.k); gl.uniform4f(u.uSm, sw.wd, sw.ad, sw.wc, sw.ac); gl.uniform1f(u.uOS, bMix.os); }   // v286: «шов» своих
     { const A = ownGL(); gl.uniform3fv(u.uAc, A.c); gl.uniform3fv(u.uAcD, A.d); gl.uniform3fv(u.uAcL, A.l); gl.uniform3fv(u.uAcE, A.e); gl.uniform3fv(u.uAcS, A.s); gl.uniform1f(u.uFl, fillAmount()); }   // v29x: заливка своих — цвет акцента и яркость
     gl.uniform1f(u.uOcean, this.skinNow === 'g' ? 1 : 0); gl.uniform3fv(u.uGlow, SKIN_GLOW[this.skinNow] || SKIN_GLOW.g);
     gl.uniform1f(u.uLit, this.lit == null ? 1 : this.lit);   // v335: свет заставки Orbit (app.js orbitIntro)
@@ -1037,7 +1047,7 @@ export class Fields {
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const hw = this.tHL ? Math.min(1, (now - this.hlT0) / 400) : 0; if (hw > 0 && hw < 1) g.dirty = g._fAgain = true;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tHL || this.tTab);
-    gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(7, 11, g.k)); /* v261: отмывка 4096 держится до k≈9 (было до 5 — для высот 2048) */ gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, this.vecBorders ? (g._vbAll ? 0 : 1 - sm(5.5, 8, g.k)) : 1) /* v308: когда все границы собраны вектором (geo10.seamLinesAll) — растровых нет на любом k */ /* v269: и в «Инее» границы вблизи рисует вектор */; gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
+    gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(7, 11, g.k)); /* v261: отмывка 4096 держится до k≈9 (было до 5 — для высот 2048) */ gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, bMix.bx) /* v308: когда все границы собраны вектором (geo10.seamLinesAll) — растровых нет на любом k */ /* v269: и в «Инее» границы вблизи рисует вектор */; gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
     const pk = this.pkP, pkOn = pk && !pk.loading && this.tPK && g.k > 8;
     if (pkOn) {
       const e = Math.min(1, (now - pk.t0) / 360); if (e < 1) g.dirty = g._fAgain = true;
