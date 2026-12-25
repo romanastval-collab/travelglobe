@@ -2740,3 +2740,26 @@ body.on-profile:not(.edge-dim) #edge{background:transparent}
 .tl-contrast{font-size:14px;margin:12px 0 8px;color:#c5c9d6}
 #sheet-body #summary-main>.empty h2{font-size:clamp(20px,6.25vw,26px)}
 @media(max-width:400px){#summary-main .compact-note{display:inline}#summary-main .regular-note{display:none}}
+
+/* Orbit · shared empty state, including the two add actions. */
+body.is-new #sheet{--empty-heading:34px}
+body.is-new #sheet:has(#summary-main>.empty) #sheet-body{margin-top:calc(var(--empty-heading) - 44px);padding-top:0}
+body.is-new #sheet-body #summary-main>.empty:first-child{margin:0;padding:0 4px}
+body.is-new #sheet-body #summary-main>.empty h2,#sheet #addcard.inline-actions .tl-choices h2{
+ font:700 clamp(20px,6.25vw,26px)/1.14 var(--ui);letter-spacing:-.03em;margin:0;color:var(--ink)}
+body.is-new #sheet-body #summary-main>.empty p{margin:9px 0 18px;text-wrap:pretty}
+#sheet-body.show-actions{visibility:hidden;pointer-events:none}
+#sheet #addcard.inline-actions{position:absolute;inset:var(--empty-heading,34px) 20px auto;pointer-events:auto}
+#sheet #addcard.inline-actions .ac-scrim,#sheet #addcard.inline-actions .tl-action>:last-child{display:none!important}
+#sheet #addcard.inline-actions .tl-choices{position:static;transform:none;width:100%;margin:0;padding:0;background:none;box-shadow:none;transition:opacity .15s}
+#sheet #addcard.inline-actions .tl-options{margin-top:calc(2.8 * clamp(15px,4vw,16px) - 35px);gap:10px}
+#sheet #addcard.inline-actions .tl-action{height:52px;min-height:52px;border-radius:26px}
+@media(max-height:700px){
+ body.is-new #sheet-body #summary-main>.empty p{margin:8px 0 14px}
+ #sheet #addcard.inline-actions .tl-options{margin-top:8.4px;gap:8px}
+ #sheet #addcard.inline-actions .tl-action{height:44px;min-height:44px;padding-block:8px}
+}
+#tiles .ti[data-i="1"] .ic{scale:.90349;translate:0 .25px}
+#tiles .ti-act .ic{scale:1.02326}
+#tiles .ti[data-i="2"] .ic{scale:1.03044;translate:1.36px -1.36px}
+#tiles .ic .storyFX{position:absolute;inset:0;pointer-events:none}

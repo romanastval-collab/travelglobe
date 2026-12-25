@@ -332,8 +332,61 @@ function frame(t) {
 /* Выбор значка (шаг 4): линза перекрашивает значок, а сам значок играет свою многочастную анимацию (MOVES), стартуя, когда
    линза садится в плашку (задержку задаёт меню). Анимация идёт в обоих слоях (белом и акцентном) одним rAF-движком.
    Повторное касание выбранной вкладки — тоже играет. prefers-reduced-motion — только смена цвета. */
+// Orbit A4, final stance and sole width. Both lens layers share this artwork.
+const sole='<path d="M4.3 12.35C3.85 10.7 2.85 8.95 2.85 6.7C2.85 3.25 4.65 .55 7.3 .55C9.55 .55 11.25 2.6 11.25 5.3C11.25 7.7 9.55 8.7 9.55 10.85Q9.55 11.6 8.85 11.75L5.15 12.75Q4.5 12.9 4.3 12.35ZM5.45 14.45L9.15 13.45Q9.95 13.25 10.1 14.25C10.8 17.45 9.65 19.05 7.75 19.05C5.85 19.05 4.85 17.55 4.85 15.3Q4.85 14.6 5.45 14.45Z"/>';
+function footsteps(){
+ const foot=(right)=>{
+  const edge=14+(right?1:-1)*11/.90349;
+  return '<g transform="matrix(1.035 0 0 1 '+(-.035*edge)+' 0) translate('+(right?1.5:-1.5)+' 0) '+(right?'translate(27 1) scale(-1 1)':'translate(1 7)')+' rotate(-8 7 10)">'+sole+'</g>';
+ };
+ return '<svg class="a4" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">'+foot(false)+foot(true)+'</svg>';
+}
+function stridePulse(el,feet,n,delay){
+  const soles=Array.from(feet.querySelectorAll('path'));
+  const count=n===3||n===5?3:2, gap=count===3?136:181;
+  const lift=[[0,0],[38,-.14],[123,1],[215,-.15],[265,0]];
+  const fx=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  fx.setAttribute('class','storyFX');fx.setAttribute('viewBox','0 0 28 28');
+  fx.setAttribute('fill','currentColor');fx.setAttribute('aria-hidden','true');
+  const spark='<path d="M0-4Q.46-.5 3.6 0Q.46.5 0 4Q-.46.5-3.6 0Q-.46-.5 0-4Z"/>';
+  const print='<g><path transform="translate(-7 -10)" d="'+soles[0].getAttribute('d')+'"/></g>';
+  const types=['<path d="M0-1.45 1.2 0 0 1.45 -1.2 0Z"/>'.repeat(3),
+    '<path d="M0 0v4" '+STR(1.6)+'/>'.repeat(2),spark+spark,print,
+    '<circle r="1.65"/><circle r="1.15"/><circle r=".87"/>'];
+  fx.innerHTML=('<g>'+types[n-1]+'</g>').repeat(count);
+  const groups=Array.from(fx.children,g=>Array.from(g.children));
+  fx.style.visibility='hidden';el.append(fx);
+  const duration=(count-1)*gap+446;
+  tween(el,560,delay,u=>{
+    if(u>=1){soles.forEach(p=>p.removeAttribute('transform'));fx.remove();return}
+    if(u<=0)return;
+    const t=u*duration;
+    fx.style.visibility='visible';
+    soles.forEach((p,i)=>{
+      const v=prof(lift,t-i*gap)+(count===3&&i===0?prof(lift,t-2*gap):0);
+      p.setAttribute('transform',T(7,14,{x:-.42*v,y:-3.45*v,r:8*v,sx:1+.04*v,sy:1+.03*v}));
+    });
+    groups.forEach((items,j)=>{
+      const right=j%2,side=right?1:-1,heel=right?19:24;
+      items.forEach((g,i)=>{
+        const a=seg(t-j*gap-18*i,154,403),m=Math.sin(Math.PI*a);
+        let x=(right?24.5:3.5),y=heel,r=0,s=m;
+        if(n===1){x+=side*(1+a*(5+i));y+=a*(i*2-1)-m*(5-i);s*=1.14-.16*i;r=80*a}
+        if(n===2){x+=side*(i?4:1.5);y-=i?6:2;y+=a*3;r=-side*(i?27:12);s*=i?.78:1.12}
+        if(n===3){x+=side*(1.7+3.5*a);y-=i?8:1;y-=a*4;s*=i?.51:.91;r=50*a-20}
+        if(n===4){x=(right?16:5)+side*3*a;y=heel-2+4*a;s*=.45;r=side*14}
+        if(n===5){x+=side*(1.8+i*1.65+1.8*a);y-=a*(8+4*i);s*=.96}
+        g.setAttribute('transform','translate('+f3(x)+' '+f3(y)+') rotate('+f3(r)+') scale('+f3(s)+')');
+        g.setAttribute('opacity',f3(Math.min(1,m*2)*(n===4?.78:1)));
+      });
+    });
+  });
+}
+
 export function iconPulse(el, delay = 0) {
   if (!el) return; stopOwner(el);
+  const feet=el.querySelector('.a4');
+  if(feet){if(!RM.matches)stridePulse(el,feet,1,delay);return;}
   const svg = el.querySelector('svg.ico'); if (!svg || RM.matches) return;
   const V = svg.dataset.v && VAR[svg.dataset.v];
   const mv = V ? V.move : MOVES[svg.dataset.k]; if (!mv) return;
@@ -375,6 +428,7 @@ export function mountTabbar(el, opts) {
     if (isPhoto(i)) return `<span class="ph" data-st="transform:scale(${sel ? .8 : 1})"><img src="${st.photo}" alt=""></span>` +
       (st.vars.photo && VAR[st.vars.photo] && VAR[st.vars.photo].pf ? `<svg class="phx" viewBox="0 0 28 28">${VAR[st.vars.photo].pf()}</svg>` : '') +
       (layer === 'A' ? `<svg class="ring" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.5" pathLength="1" fill="none" stroke="currentColor" stroke-width="2" data-st="stroke-dasharray:1;stroke-dashoffset:${sel ? 0 : 1};transform:rotate(-90deg);transform-origin:14px 14px"/></svg>` : '');
+    if(k==='years' && el.id==='tiles')return footsteps();
     return iconSVG(k, '', st.vars[k]);
   }
   function itemHTML(i, layer) { return `<div class="ti" data-i="${i}"><span class="ic">${icHTML(i, layer)}<i class="dot"></i></span><span class="lb">${tabs[i][1]}</span></div>`; }
@@ -384,7 +438,7 @@ export function mountTabbar(el, opts) {
   hydrate(rowB); hydrate(rowA);
   const kid = (row, i) => row.children[S(i)];
   tabs.forEach(([k, t], i) => {
-    const b = document.createElement('button'); b.className = 'tile'; b.dataset.k = k; b.dataset.i = i; b.type = 'button';
+    const b = document.createElement('button'); b.className = 'tile'; b.dataset.k = k; b.dataset.i = i; b.setAttribute('aria-label',t); b.type = 'button';
     b.addEventListener('click', () => opts.onTap ? opts.onTap(k, i) : api.select(i));
     hits.append(b);
   });
@@ -392,7 +446,7 @@ export function mountTabbar(el, opts) {
   const actIcs = () => A ? [rowB, rowA].map(r => r.children[A.at].querySelector('.ic')) : [];
   let actBtn = null, actIsOpen = false;
   if (A) {
-    actBtn = document.createElement('button'); actBtn.className = 'tb-act'; actBtn.type = 'button'; actBtn.dataset.k = A.key;
+    actBtn = document.createElement('button'); actBtn.className = 'tb-act'; actBtn.type = 'button'; actBtn.dataset.k = A.key; actBtn.setAttribute('aria-label',A.label);
     actBtn.addEventListener('click', () => { if (A.onTap) A.onTap(); else api.actOpen(!actIsOpen); });
     hits.insertBefore(actBtn, hits.children[A.at] || null);
   }

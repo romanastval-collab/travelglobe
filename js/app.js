@@ -22,7 +22,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '379';   // v379 Travel Lights · профиль и статистика
+const VERSION = '380';
+// VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
 // VERSION = '373';   // v373 W-200: глобусы в Оформлении сразу
@@ -3677,7 +3678,7 @@ function fitFull() {
   if (emp && emp.offsetHeight) {
     // pad — поля настоящего пустого экрана (первый в вкладке; на низких экранах без полей — css W-198), у примерки свои — заменяются
     const pads = (x) => { const c = getComputedStyle(x); return (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0); };
-    const sh = $('#sheet'), base = emp.getBoundingClientRect(), pad = pads(emp);
+    const base = emp.getBoundingClientRect(), pad = pads(emp);
     let tall = base.height;
     // пустые экраны других вкладок — той же ширины рядом с настоящим (до отрисовки кадра убираются, на экране их нет)
     const tab0 = ui.tab;
@@ -3690,12 +3691,12 @@ function fitFull() {
       e.remove();
     }
     sheet.barZone=menuSpace();
-    const need=Math.ceil(Math.max(base.top-sh.getBoundingClientRect().top+body.scrollTop, $('#grab').offsetHeight)+tall+sheet.barZone+(appH()<700?16:24));
+    const need=Math.ceil((parseFloat(getComputedStyle($('#sheet')).getPropertyValue('--empty-heading'))||34)+tall+sheet.barZone+(appH()<700?14:18));
     // W-198, третий заход (приёмка: на 375×667 кнопка «Пути» на 11 px под меню, на 320×568 — на всех трёх вкладках): на низких
     // экранах 47 % мало для пустого экрана — середина поднимается ровно до него (+ меню + 24 px), но не выше 58 % экрана, чтобы шар
     // остался крупным. Вместе с плотным пустым экраном (css, @media max-height 700px): 320×568 — верх 294 → 253 (выше 47 %,
     // R шара 75; с данными 73), 375×667 — 354 → 362 (пустой экран влез ниже 47 %); на 390+ — без изменений
-    if (need > 120) mid=Math.min(sheet.fullMax,Math.max(need,Math.max(83,sheet.barZone)+(appH()<700?205:257)));
+    if (need > 120) mid=Math.min(sheet.fullMax,need);
   }
   sheet.snaps.mid = mid;
   // v223 (Роман: «вкладки в одном положении начинаются?»): поднятая шторка — до одного верха на всех вкладках; раньше «Планы» и «Путь»
@@ -3711,6 +3712,7 @@ function fitFull() {
 // v158: пружина доводки после броска — Apple-style { duration: .5, bounce: .2 }: k = (2π/0,5)² ≈ 158, c = 2·0,8·√158 ≈ 20, масса 1
 const SHEET_SPR = { k: 158, c: 20 };
 function snapTo(name, animate = true, v0 = 0, spring = false) {
+  if(name==='peek' && $('#sheet > #addcard.inline-actions'))closeAddCard();
   sheet.snap = name;
   fitFull();
   const sb = $('#sheet-body'); if (sb) { if (name === 'peek') sb.setAttribute('inert', ''); else sb.removeAttribute('inert'); }
@@ -3950,7 +3952,7 @@ function sheetMotion(depth, key) {
   if (prev.tab !== ui.tab) {
     const dir = Math.sign(ti(ui.tab) - ti(prev.tab));
     if (ui.tab === 'profile') { swapIn($('#profile'), dir, { dist: 16, dur: 240 }); return; }
-    swapIn($('#sheet-body'), dir); swapIn($('#stats'), dir, { dist: 8 });
+    swapIn($('#sheet-body'), dir, {fade:!store.all.length}); swapIn($('#stats'), dir, { dist: 8 });
     if (prev.tab === 'profile') for (const q of ['#earth', '#fields', '#globe', '#sheet', '#mapctl']) swapIn($(q), 0, { dur: 260, fade: true });
     return;
   }
@@ -4011,6 +4013,14 @@ const acKey = (e) => { if (e.key === 'Escape' && AC.open && !$('.modal')) { e.pr
 function openAddCard() {
   const el = AC.el || (AC.el = buildAddCard());
   AC.open = true; clearTimeout(AC.t);
+  const inline=!store.all.length && ui.tab!=='profile' && !ui.selected && !!$('#summary-main > .empty');
+  el.classList.toggle('inline-actions',inline);
+  if(inline){
+    $('#sheet').append(el);
+    $('#sheet-body').scrollTop=0;
+    $('#sheet-body').classList.add('show-actions');
+    if(sheet.snap!=='mid')snapTo('mid');
+  }else document.body.append(el);
   el.inert = false; el.classList.add('on');
   void el.offsetWidth; el.classList.add('open');   // кадр в исходном виде, затем рост из «+»
   if (TB.bar) TB.bar.actOpen(true);
@@ -4022,6 +4032,7 @@ function openAddCard() {
 function acPlusX(on) {
   const t = $('#tiles'); if (!t) return;
   t.classList.toggle('ac-open', on);
+  t.querySelector('.tb-act')?.setAttribute('aria-label',on?'Закрыть':'Добавить');
   t.querySelectorAll('.ti-act .lb').forEach(l => { l.textContent = on ? 'Закрыть' : 'Добавить'; });
 }
 // viaAction — закрыта выбором пункта (фокус уходит в открывшееся окно, а не на «+»)
@@ -4030,7 +4041,11 @@ function closeAddCard(viaAction) {
   AC.open = false; removeEventListener('keydown', acKey);
   const back = el.contains(document.activeElement) && !viaAction;
   el.classList.remove('open'); el.inert = true;
-  AC.t = setTimeout(() => el.classList.remove('on'), rm() ? 0 : 320);
+  if(el.classList.contains('inline-actions')){
+    $('#sheet-body').classList.remove('show-actions');
+    el.classList.remove('on','inline-actions');
+    document.body.append(el);
+  }else AC.t = setTimeout(() => el.classList.remove('on'), rm() ? 0 : 320);
   if (TB.bar) TB.bar.actOpen(false);
   acPlusX(false);
   if (back && TB.bar && TB.bar.action) try { TB.bar.action.focus({ preventScroll: true }); } catch { }
