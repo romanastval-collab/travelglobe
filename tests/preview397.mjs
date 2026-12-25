@@ -1,4 +1,4 @@
-import {attachSky} from './sky397.mjs';
+import {attachSky} from './sky397.mjs?v=398';
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, ROUTE_STYLES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from '../js/theme.js';
 import { PASS, applyPass, fillAmount, setAmount, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from '../js/pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from '../js/navicons.js';

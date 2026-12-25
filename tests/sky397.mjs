@@ -29,7 +29,7 @@ export function attachSky(g){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const buttons=[...panel.querySelectorAll('[data-arc]')];
  for(const el of [field,trail]){el.className='sky397';el.setAttribute('aria-hidden','true')}
- field.classList.add('field');document.querySelector('#globe').after(field,trail);
+ field.classList.add('sky397-stars');document.querySelector('#globe').after(field,trail);
  const size=(el,w,h,x=0,y=0)=>{
    const k=Math.min(devicePixelRatio||1,2.5);
    Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});

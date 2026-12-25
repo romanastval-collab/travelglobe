@@ -8,9 +8,9 @@ if(window.orbitIsolated){
   done.observe(document.body,{childList:true});
   setTimeout(show,8000);
   const trip=new URLSearchParams(location.search).has('trip');
-  if(trip){const link=document.getElementById('trip397');link.href='tests/orbit-381.html?v=397';link.textContent='Без поездок'}
+  if(trip){const link=document.getElementById('trip397');link.href='tests/orbit-381.html?v=398';link.textContent='Без поездок'}
   if(trip)localStorage.setItem('moy-globus-data-v1',JSON.stringify({gender:'m',countries:[{id:'380',iso2:'IT',name:'Италия',continent:'europe',region:'Южная Европа',status:'visited',years:[2025],cities:[]}]}));
-  import('./preview397.mjs').catch(e=>{show();window.worldFail?.();console.error(e)});
+  import('./preview397.mjs?v=398').catch(e=>{show();window.worldFail?.();console.error(e)});
 }else{
   show();document.getElementById('splash')?.remove();
   document.body.prepend('Не удалось запустить безопасное сравнение.');
