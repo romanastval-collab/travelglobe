@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '392';
+const VERSION = '393';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -9257,7 +9257,7 @@ function distantComet() {
       <circle r="3.5" fill="url(#tlIce)"/><circle r=".79" fill="#f3f6ff"/>
     </svg>`;
     layer.after(el);
-    const anim=flight=el.animate(frames,[2520,2280,2640][variant]);
+    const anim=flight=el.animate(frames,4000);
     if(window.orbitIsolated) {
       const controls=document.getElementById('review381');
       const fade=controls?.animate([{opacity:1},{opacity:0,offset:.12},{opacity:0,offset:.88},{opacity:1}],anim.effect.getTiming().duration);

@@ -1,0 +1,20 @@
+/* Preview only. The same Earth, camera, wordmark and 3500 ms clock as 388.
+   Lift the darkness from the upper limb before the surface below it. */
+html.still388 #splash::before {
+  animation-duration:1050ms;
+  animation-timing-function:cubic-bezier(.36,.03,.35,1);
+}
+html.still388 #splash::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(to bottom,transparent 11%,rgba(4,5,8,.12) 18%,rgba(4,5,8,.8) 38%,#040508 61%);
+  animation:tlDarkOut 1040ms 2060ms cubic-bezier(.36,0,.32,1) both;
+}
+html.still388 body .lights {
+  animation-delay:1260ms;animation-duration:940ms;
+}
+html.still388 #splash .wm {
+  animation-timing-function:cubic-bezier(.36,0,.32,1);
+}
+html.still388 #topbar,html.still388 #tiles,html.still388 #sheet {
+  animation-timing-function:cubic-bezier(.24,.02,.28,1);
+}
