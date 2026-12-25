@@ -4,7 +4,7 @@
 #review381 .paths{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 #review381 .paths button{background:#242533;flex-direction:column;line-height:1.32;padding:6px 1px;border-radius:17px}
 #review381 small{font-size:10px;font-weight:650;color:#c5abff;letter-spacing:.08em}
-#review381 [aria-pressed=true],#review381 button[aria-pressed=true] small{background:#c2a5ff;color:#151126}
+#review381 .paths button[aria-pressed=true],#review381 button[aria-pressed=true] small{background:#c2a5ff;color:#151126}
 #review381 footer{display:flex;justify-content:space-evenly;align-items:center;color:#cfbfef;margin-bottom:-5px}
 #review381 footer button,#review381 footer a{font-size:12px}
 #review381 button:active{opacity:.63}
