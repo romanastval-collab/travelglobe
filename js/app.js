@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '385';
+const VERSION = '386';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -624,7 +624,11 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   const flight = !store.all.length && !plan.items.length && INTRO_AT == null && window.tlFlight;
   if (flight) flight.attach(L,endLon,finalLat);
   else window.tlFlight?.stop();
-  let tail = false;
+  let tail = false, landed = false;
+  // Browsers without WebGL would otherwise rebuild the full polygon atlas
+  // behind an opaque disk on every frame. Swap it in at the final pose.
+  const cpuFlight = flight && (!passMode() || !fields().ok);
+  if (flight) globe.flightPause = true;
   const dT = plan.items.length ? 0 : OB.UI - OB_IDLE_UI;   // W-199 (1)
   const UI = OB.UI - dT, FIN = OB.FIN - dT, END = OB.END - dT, half = dT ? Math.min(plan.half, FIN - 600) : plan.half;
   let sAt = null; const surfK = () => { if (sAt == null && surfOk()) sAt = performance.now(); return sAt == null ? 0 : obSm(sAt, sAt + SURF_FADE, performance.now()); };   // W-199 (2)
@@ -682,7 +686,16 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
         const p=flight.pose(ms);
         introLayout=p; globe.lon0=p.lon; globe.lat0=p.lat;
         // Keep the early render opaque until there is an illuminated surface underneath.
-        flight.draw(ms,p,obSm(1250,1810,ms)*sk);
+        const cpu = cpuFlight || !fields().ok;
+        const handoff = cpu ? obSm(2930,3290,ms) : obSm(1250,1810,ms);
+        const ready = cpu ? ms >= 2870 : sk > 0 && ms >= 1120;
+        globe.flightPause = !ready || (landed && sk === 1);
+        if (ready && ms >= 3010 && sk === 1 && !landed) {
+          landed = true;
+          // Let the loop paint the final pose once before parking the renderer.
+          globe.flightPause = false;
+        }
+        flight.draw(ms,p,handoff*sk);
       }   // W-199 (2): без полей шар не проявляется (не контурный)
       if (sAt !== -1e9) veil(sk);
       if (na !== a) { a = na; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
@@ -692,11 +705,11 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
       const O = pathRoutes.orbit; O.clock = plan.clock(t);
       if (pathRoutes.intro && pathRoutes.intro.live) pathRoutes.intro.t = O.clock;   // v335: часы дуг «Шёлка»
       if (globe.pinIntro) globe.pinIntro.t = O.clock;
-      applyGlobeLayout(); globe.frame(); globe.dirty = true;
+      if (!globe.flightPause) { applyGlobeLayout(); globe.frame(); globe.dirty = true; }
       day.at(t);
       // v337 (Роман 19.12: «при запуске чистого приложения глобус прям налезает на World»): «World» гаснет и раньше — по мере того как
       // верх растущего шара подходит к низу надписи (за 78 px до него — 100 %, за 6 px — 0), чтобы шар его никогда не перекрыл
-      if (wm) { const top = globe.cy - globe.R, cut = wmB == null ? 1 : Math.max(0, Math.min(1, (top - wmB - 6) / 72));
+      if (wm) { const top = flight ? introLayout.cy - introLayout.baseR : globe.cy - globe.R, cut = wmB == null ? 1 : Math.max(0, Math.min(1, (top - wmB - 6) / 72));
         wm.style.opacity = String(Math.min(1 - (flight ? obSm(1800,2560,ms) : obSm(half, FIN, t)), cut)); }
       if (t >= UI && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; statsShown = true; renderStats(); }   // число — без набега, как в демо
       if (shown) {
@@ -712,7 +725,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   if (isOver()) return true;
   if (earth) earth.hold(false);
   globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear(); { const F = fields(); if (F) F.lit = null; }
-  if (flight) { tail = a < 1; flight.stop(); delete window.tlFlight; }
+  if (flight) { globe.flightPause = false; tail = a < 1; flight.stop(); delete window.tlFlight; }
   if (flight ? tail : surfK() < 1) {   // W-199 (2): поля ещё не пришли (или проявляются) — шар под покровом и на главном экране, пока не проявится своим глобусом
     globe.introCover = cover; globe.haloK = a; if (fcv) fcv.style.opacity = String(a); veil(a);
     // W-199 (приёмка: запрос основы полей завис — ни ответа, ни ошибки — и шар, пины, дуги не появлялись никогда): покров живёт не
@@ -769,7 +782,7 @@ async function runIntro() {
   let day = null, over = false;
   const fail = (e) => {
     if (over) return; over = true;
-    window.tlFlight?.stop(); delete window.tlFlight;
+    globe.flightPause = false; window.tlFlight?.stop(); delete window.tlFlight;
     console.warn('intro', e);
     globe.orbitActive=false;introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (surfVeil) { surfVeil = false; globe.arcA = null; }   // W-199: покров «ждём поля» снят вместе с заставкой
@@ -2369,7 +2382,7 @@ function loop(t) {
   // v60: самовращение (единственное движение) — кадр не чаще ~30 в секунду: сдвиг за кадр меньше пикселя, на глаз так же плавно
   const onlyAuto = (autoSpin() || spinA > 0) && !spin && !anim && !inertia && !sheet.animating && !sheet.dragging && !globe.interacting && !globe.ignite && !globe.pinsWave && !globe._plansAnim;
   globe.spinOnly = onlyAuto || !!(anim && anim.calm);   // pI: полёт камеры к карточке места рисуется полным проходом   // pH: самовращение до касания — полный рельеф и фаска (первый кадр «вау»), упрощение только под пальцем и в инерции
-  if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) { const _t0 = performance.now(); globe.render(); loop.drawn = t; globe._msR = performance.now() - _t0; globe._nR = (globe._nR || 0) + 1; stepProbe(t, moving && !onlyAuto); }   // v241: время кадра JS (bench)
+  if (globe.dirty && !globe.flightPause && !(onlyAuto && t - (loop.drawn || 0) < 30)) { const _t0 = performance.now(); globe.render(); loop.drawn = t; globe._msR = performance.now() - _t0; globe._nR = (globe._nR || 0) + 1; stepProbe(t, moving && !onlyAuto); }   // v241: время кадра JS (bench)
   // r12-02: в покое цикл кадров спит (раньше вызывался 60 раз/с и будил процессор). Будят: globe.dirty = true, касание, таймер-сторож
   if (!globe.dirty && !moving && !loopBusy() && !(pathRoutes.busy && t < pathRoutes.busy)) { loop.sleeping = true; loop.n0 = 0; return; }
   requestAnimationFrame(loop);
