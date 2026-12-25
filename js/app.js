@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '380';
+const VERSION = '381';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -3608,6 +3608,15 @@ function globeLayout(v) {
   // r4/art: эксперимент А — «шар-горизонт»: шар шире экрана (выходит за края на ~7 %), центр ниже — пустота под шаром уходит
   // pI (ревьюер): целый диск 0,88 W (≈346 pt), центр на 0,50 высоты экрана — атмосфера видна по всему кругу
   // v343: шар (с ореолом) не заходит под шторку — между низом шара и шторкой не меньше 24 px
+  // 1.4 · Orbit B. Use one landing pose throughout the reveal and at rest.
+  if (!store.all.length && !ui.selected && passMode() && ARTX.lay && !globe.mapMode) {
+    // Keep the landing point from Orbit even with the more compact v380 panel.
+    // 229px above the tab bar at 393px, scaled with type. Follow the panel as it collapses.
+    const extra = H < 705 ? 0 : Math.max(0, sheet.barZone + Math.min(235, W * 229/393) - sheet.snaps.mid);
+    const room = avail - extra * seg01(v, 0, Math.max(1, sheet.snaps.mid));
+    const R = Math.max(36, Math.min(W * .459, (room - (H < 705 ? 34 : 52)) / 2));
+    return { cx: W/2, cy: top + R + (room - 2*R) * .49, baseR: R, avail };
+  }
   if (passMode() && ARTX.lay) { const R0 = Math.min(W * 0.44, avail * 0.45, (avail - 34 - 24) / 2); return { cx: W / 2, cy: Math.max(top + R0 + 34, Math.min(H * 0.5, top + avail - R0 - 30)), baseR: R0, avail }; }
   if (passMode()) return { cx: W / 2, cy: top + avail * 0.39, baseR: Math.min(W * 0.49, avail * 0.44), avail };
   return { cx: W / 2, cy: top + avail * 0.45, baseR: Math.min(W * 0.46, avail * 0.44), avail };
@@ -3839,7 +3848,7 @@ function renderStats() {
   document.body.classList.toggle('is-new', !store.all.length);
   el.classList.toggle('is-empty', n === 0);
   if (n === 0) {
-    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Ваш мир')));
+    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Огни путешествий')));
     el.onclick = null; el.classList.remove('tap');
     return;
   }
@@ -9119,4 +9128,4 @@ function deleteScreen(){
 
 // v232: при падении — только окно «сторожа» (js/boot.js: «World не запустился», сохранить данные, сбросить кэш); прежняя надпись
 // с inline-стилем (CSP её не красил) убрана. Сторожа нет (boot.js из старого кэша) — та же надпись без стиля, классом .wd
-boot().catch(e => { console.error(e); if (window.worldFail) window.worldFail(); else document.body.append(h('div', { class: 'wd' }, h('div', { class: 'wd-t' }, 'Не удалось открыть Travel Lights'), h('div', { class: 'wd-s' }, 'Проверьте интернет и перезапустите приложение.'))); });
+Promise.resolve(window.dawnStyle).then(boot).catch(e => { console.error(e); if (window.worldFail) window.worldFail(); else document.body.append(h('div', { class: 'wd' }, h('div', { class: 'wd-t' }, 'Не удалось открыть Travel Lights'), h('div', { class: 'wd-s' }, 'Проверьте интернет и перезапустите приложение.'))); });

@@ -44,11 +44,12 @@
 <link rel="apple-touch-startup-image" href="icons/launch-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="icon" type="image/png" href="icons/favicon-32-11.png">
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/tabbar.css">
-<link rel="stylesheet" href="css/light.css">
-<link rel="stylesheet" href="css/art.css">
-<script src="js/boot.js"></script>
+<link rel="stylesheet" href="css/dawn.css" fetchpriority="high">
+<link rel="preload" href="css/app.css" as="style"><link rel="stylesheet" href="css/app.css" media="print" data-layer>
+<link rel="preload" href="css/tabbar.css" as="style"><link rel="stylesheet" href="css/tabbar.css" media="print" data-layer>
+<link rel="preload" href="css/light.css" as="style"><link rel="stylesheet" href="css/light.css" media="print" data-layer>
+<link rel="preload" href="css/art.css" as="style"><link rel="stylesheet" href="css/art.css" media="print" data-layer>
+<script defer src="js/boot.js"></script>
 <!-- v142: запуск короче — модули и справочники качаются сразу, параллельно с app.js (раньше — только после его разбора) -->
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/theme.js">
