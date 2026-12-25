@@ -485,7 +485,7 @@ const dropScale = (R) => R < 200 ? 0.52 : R < 260 ? 0.58 : R < 520 ? 0.68 : 0.8;
 // при любом приближении и у любой формы (не зависит от числа городов, важности и ступени масштаба); ×1,15 к прежнему «Среднему»
 // на общем виде (0,52). Размер S/M/L из «Оформления» — множителем pinK. «Хочу» и дом — по-прежнему dropScale
 const PIN_S = 0.7;   // v178: Роман — «чуть больше» (0,6 при приближении мелко)
-const countryS = () => PIN_S * pinK();
+const countryS = () => ({circle:.53,drop:.59,pin:.72,flag:.56}[markShape()]||PIN_S)*pinK();
 // страна шире этой доли экрана (приблизили к ней) показывает все свои города
 const DROP_OPEN = 0.5, DROP_OPEN_K = 1.8;
 // капля, закрытая другой больше чем на эту долю, становится точкой
@@ -1296,6 +1296,7 @@ export class Globe {
     ctx.clearRect(0, 0, this.w, this.h);
     T0('frame', () => this.frame());
     const R = this.R, cx = this.cx, cy = this.cy;
+    this.checkSky?.(cx,cy,R,MM||this.curv<.99);
     // Б3-2: при развороте (curv < 1) край карты — окружность R·E; фон (небо, звёзды, ореол) и ободок тают на c 1 → 0,7
     this.curvFrame(); const RE = R * this._E, bgA = Math.max(0, Math.min(1, (this.curv - 0.7) / 0.3));
 
@@ -1919,12 +1920,13 @@ export class Globe {
     // касаться по видимому краю (зазор 2 pt, см. ниже). Состав — только в покое (как v260: «пины статичны при зуме»): в щипке и полёте группа едет с географией,
     // а распадается после отпускания — флаги разлетаются из центра группы за 220 мс (eOutQ), новая группа проявляется 0,85 → 1 за то же
     // время; «Уменьшить движение» — сразу. Открытая страна (выбрана или открыта приближением) в группу не входит. Тап по группе — приблизить, пока не разойдутся
+    const lastArcClusters=this.arcClusters;this.arcClusters=new Map();
     if (GRPF) {
       // v344 (приёмка, п. 2: «группа собиралась, только если центры ближе 16,8 pt, а видимый флаг — 10,5 pt: Нидерланды и Бельгия
       // налезали»): касание считается по видимому краю отметки, как она нарисована: флаг-круг shapeMark(mr) → flagPin — флаг до
       // mr + 1,6·sA и белое кольцо 2 px (sA = max(0,6; mr/7)); круг — mr + 1,4·sA; булавка/капля — головка 10s и кайма max(1,4; 2,1s);
       // значок группы — grpR и белое кольцо 2,4s. Зазор между видимыми краями — 2 pt (тень не считаем). Было: mr, grpR и зазор 4s
-      const s = countryS(), mr = 10 * s, GAP = 2, cand = gAll, busyG = busyF, sA = Math.max(0.6, mr / 7);
+      const s = countryS(), mr = 10 * s, GAP = 2, cand = gAll, busyG = busyF && this._grpKey && now0()-(this._groupTick||0)<90, sA = Math.max(0.6, mr / 7);
       const vr1 = isAnchored(shp) ? headOf(shp, s)[0] : shp === 'circle' ? mr + 1.4 * sA : mr + 1.6 * sA + 2;
       const ck = (it) => it.pin.country, rad = (c) => c.list.length > 1 ? grpR(c.list.length, s) + 2.4 * s : vr1;
       const oyG = isAnchored(shp) ? headOf(shp, s)[1] : 0;   // булавка/капля: считаем по головке (капля — на 18s, v354 булавка — на 18,5s выше острия), группа встаёт туда же
@@ -1973,7 +1975,7 @@ export class Globe {
           scan(a);
         }
         cls = C.filter((c, i) => alive[i]);
-        this._grpKey = { s, oy: oyG, ids: cand.map(ck), xs: cand.map(it => it.x), ys: cand.map(it => it.y), parts: cls.map(c => c.ix) };
+        this._groupTick=now0();this._grpKey = { s, oy: oyG, ids: cand.map(ck), xs: cand.map(it => it.x), ys: cand.map(it => it.y), parts: cls.map(c => c.ix) };
         const sig = (c) => c.list.map(ck).sort().join(','), prev = this._grpSig || new Map(), t0 = now0(), rm = reducedMotion();
         const from = this._grpFrom || (this._grpFrom = new Map()), born = this._grpBorn || (this._grpBorn = new Map()), nextSig = new Map();
         const byId = new Map(); for (const i of cand) if (!byId.has(ck(i))) byId.set(ck(i), i);   // как прежний cand.find — первая
@@ -2002,8 +2004,10 @@ export class Globe {
         c.list.forEach(it => inGrp.add(it));
         const onS = c.list.filter(i => !i.far);   // v344 (п. 1): группа целиком за краем экрана или за горизонтом — не рисуется
         if (!onS.length) continue;
+        for(const i of c.list)this.arcClusters.set(ck(i),g);
         items.push({ grp: true, gp: b0 && b0.ll ? 1 : gp, x: gx, y: gy, ax: gx, ay: gy, z: Math.max(...onS.map(i => i.z)), n: c.list.length, r: grpR(c.list.length, s), members: c.list.map(i => i.pin), pin: c.list[0].pin, drop: false, open: false });
       }
+      if(!lastArcClusters||lastArcClusters.size!==this.arcClusters.size||[...this.arcClusters].some(([id,k])=>lastArcClusters.get(id)!==k))this.dirty=true;
       if (inGrp.size) { const keep = items.filter(it => !inGrp.has(it)); items.length = 0; items.push(...keep); }
     } else if (this._grpMem) { this._grpMem = this._grpSig = this._grpKey = null; }   // настройку выключили — при включении группы строятся заново, без анимации
     if (dropMode) {
@@ -2546,9 +2550,15 @@ export class Globe {
       drawn.push({ x: p.x, y: isAnchored(sh) ? p.y - 17 * s : p.y, pin: { ...this.home, kind: 'home' } });
       return;
     }
-    if (hk !== 1) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(hk, hk); ctx.translate(-p.x, -p.y); }
-    beaconHome(ctx, p.x, p.y, r, false, this.R >= 900);
-    if (hk !== 1) ctx.restore();
+    ctx.save();ctx.translate(p.x,p.y);
+    const halo=ctx.createRadialGradient(0,0,0,0,0,16);
+    for(const [at,c] of [[0,'#fffad7'],[.18,'#ffdf72'],[.35,'#ffb418d9'],[.62,'#ffa51557'],[1,'#ff970000']])halo.addColorStop(at,c);
+    const alpha=ctx.globalAlpha;
+    ctx.globalAlpha=alpha*.5;ctx.fillStyle=halo;ctx.fillRect(-16,-16,32,32);ctx.globalAlpha=alpha;
+    for(const [size,color] of [[5.45,'#ffa513'],[4.3,'#ffdc54'],[3.15,'#fffde1']]){
+      ctx.beginPath();ctx.arc(0,0,size,0,7);ctx.fillStyle=color;ctx.fill()
+    }
+    ctx.restore();
     drawn.push({ x: p.x, y: p.y, pin: { ...this.home, kind: 'home' } });
   }
 

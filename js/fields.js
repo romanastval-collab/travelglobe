@@ -960,7 +960,7 @@ export class Fields {
     const x1 = Math.min(g.w, Math.ceil(MR ? MR[2] : g.cx + RE)), y1 = Math.min(g.h, Math.ceil(MR ? MR[3] : g.cy + RE));
     const main = this.isMain(g);
     if (x1 - x0 < 2 || y1 - y0 < 2) { if (main) this.clearDom(); return true; }
-    const gl = this.gl, c = this.c, s = Math.min(3, g.dpr || 1, 3000 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса; v303: до ×3 (iPhone @3 — родная плотность экрана, раньше ×2 растягивалось → «мыло»)
+    const gl = this.gl, c = this.c, s = Math.min(main && g.orbitActive ? 2 : 3, g.dpr || 1, 3000 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса; v303: до ×3 (iPhone @3 — родная плотность экрана, раньше ×2 растягивалось → «мыло»)
     const uDw = Math.max(0, Math.min(1, (g.k - 1.42) / 1.12)), uDw2 = Math.max(0, Math.min(1, (g.k - 16) / 4)), uBv = Math.max(0, Math.min(1, 3 - g.k));
     const uBe = Math.max(0, Math.min(1, (g.k - 1.7) / 0.3));   // pM (ревью pL: скорость шара): фаски на шаре k < 1,7 нет, к k 2 проявляется
     // маска «своё»: куски, нужные кадру, допекаются рамками изменившихся стран. pM: бюджет текселей на кадр — устаревший кусок
