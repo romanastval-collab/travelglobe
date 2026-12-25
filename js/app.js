@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '384';
+const VERSION = '385';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -619,34 +619,12 @@ const SURF_CAP = 2000;     // W-199: предел покрова «ждём по
 // W-199 (2): пока шар ждёт поля, дуги и пины над пустым местом не рисуются — проявляются вместе с ним (k — доля проявления шара)
 let surfVeil = false;
 function veil(k) { surfVeil = k < 1; globe.arcA = k >= 1 ? null : k; globe.noPins = k < 0.5; }
-// Empty Orbit: the star sits at the globe centre until the texture is ready.
-// 3.5 s includes the title and the last 490 ms of the sheet transition.
-function starClock(go, paint, end) {
-  const wait = Math.min(1650, Math.max(0, go - paint));
-  const settle = 3500 - (end - 2300);
-  const begin = Math.max(400, wait + 80);
-  return now => {
-    const ms = wait + Math.max(0, now - go);
-    if (ms >= settle) return Math.min(end, 2300 + ms - settle);
-    return 490 + 1810 * seg01(ms, begin, settle);
-  };
-}
-function orbitStar(sp, x, y) {
-  const el = document.createElement('div');
-  el.setAttribute('aria-hidden','true');
-  Object.assign(el.style, {position:'absolute', left:x+'px', top:y+'px', width:'3px', height:'3px',
-    margin:'-1.5px', borderRadius:'50%', background:'#fff', pointerEvents:'none',
-    boxShadow:'0 0 3px 1px #dce8ff, 0 0 10px 3px #a5bdff99, 0 0 21px 5px #829eff40'});
-  sp.append(el);
-  el.animate?.([{transform:'scale(.45)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:280,easing:'ease-out'});
-  return el;
-}
 async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfOk, skipped, isOver, target }) {
   const plan = orbitPlan(home), W = innerWidth, H = appH(), m = Math.min(W, H), cx0 = W / 2, cy0 = H / 2 + 0.047 * m, R0 = 1.5;
-  const empty = !store.all.length && !plan.items.length && INTRO_AT == null;
-  const star = empty ? orbitStar(sp, cx0, cy0) : null;
-  const thumbnail = empty && !surfOk() ? skinImg(PASS.skin) : null;
-  let preview = false, reveal = 0;
+  const flight = !store.all.length && !plan.items.length && INTRO_AT == null && window.tlFlight;
+  if (flight) flight.attach(L,endLon,finalLat);
+  else window.tlFlight?.stop();
+  let tail = false;
   const dT = plan.items.length ? 0 : OB.UI - OB_IDLE_UI;   // W-199 (1)
   const UI = OB.UI - dT, FIN = OB.FIN - dT, END = OB.END - dT, half = dT ? Math.min(plan.half, FIN - 600) : plan.half;
   let sAt = null; const surfK = () => { if (sAt == null && surfOk()) sAt = performance.now(); return sAt == null ? 0 : obSm(sAt, sAt + SURF_FADE, performance.now()); };   // W-199 (2)
@@ -654,13 +632,9 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   let a = 0;
   const cover = (ctx, g) => { if (a >= 1 || g.mapMode) return;
     ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R + 1.5, 0, 7); ctx.fill(); ctx.restore();
-    // Only on a slow cold start, keep the selected globe visible at the
-    // animated radius until the live relief is ready. Crop the thumbnail halo.
-    if (preview && reveal > a) {
-      const r = g.R * 120 / 113;
-      ctx.save(); ctx.globalAlpha = reveal - a;
-      ctx.beginPath(); ctx.arc(g.cx,g.cy,g.R,0,7); ctx.clip();
-      ctx.drawImage(thumbnail,g.cx-r,g.cy-r,2*r,2*r); ctx.restore();
+    if (tail) {
+      ctx.save(); ctx.globalAlpha=1-a;
+      ctx.drawImage(flight.canvas,g.cx-g.R,g.cy-g.R,g.R*2,g.R*2); ctx.restore();
     }
   };
   pathRoutes.orbit = { plan, clock: plan.clock(0), k: 1 };   // v335: штрих демо не рисуется (k = 1) — летит «Шёлк»
@@ -672,8 +646,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   globe.introCover = cover; globe.haloK = 0; globe.starK = 0.08; if (fcv) fcv.style.opacity = '0'; globe.dirty = true;
   warmFlags(look.shape === 'flag' ? store.all.map(c => c.iso2) : []); drawMask();   // v354: флаги — только у «Круга со страной» («Капли с флагом» нет)
   // v298: шар не начинает расти, пока не готовы поля (до RV_WAIT) — на экране неподвижные небо и «Travel Lights»
-  await Promise.race([surfP(empty ? 1450 : plan.items.length ? RV_WAIT : RV_WAIT_EMPTY), skipped]);
-  preview = !!(thumbnail?.naturalWidth && !surfOk());
+  if (!flight) await Promise.race([surfP(plan.items.length ? RV_WAIT : RV_WAIT_EMPTY), skipped]);
   MARK('surf');
   if (surfOk()) sAt = -1e9;   // W-199: поля готовы до «go» — шар проявляется по часам заставки, как раньше
   if (isOver()) return true;
@@ -690,32 +663,31 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   // W-166: на пустом профиле убираем только оставшееся ожидание до начала роста (t=490).
   // Часы траекторий и полный Orbit с поездками не меняем; конечный кадр всё так же рисуется.
   const nowGo = performance.now();
-  const paint = empty ? performance.getEntriesByName('first-contentful-paint')[0]?.startTime
-    ?? document.querySelector('.lights b')?.getAnimations?.()[0]?.startTime ?? nowGo : nowGo;
-  const clock = empty && starClock(nowGo, paint, END);
   const t0 = nowGo - (plan.items.length ? Math.min(490, nowGo) : 490);
   let wmB = null; if (wm) { const r = wm.getBoundingClientRect(); if (r.height) wmB = r.bottom; }   // v337: низ «World»
   for (const e of [top, sh, tiles]) if (e) e.style.transition = 'none';
   await new Promise(res => {
     const step = () => {
       if (isOver()) { res(); return; }
-      const t = INTRO_AT != null ? INTRO_AT : done ? END : clock ? clock(performance.now()) : Math.min(END, performance.now() - t0);
+      const ms = flight ? (done ? flight.duration : flight.time()) : 0;
+      // Retain the exact 382 sheet and header timings in the last 490 ms.
+      const t = INTRO_AT != null ? INTRO_AT : done ? END : flight ?
+        (ms < 3010 ? 2300*ms/3010 : UI+ms-3010) : Math.min(END, performance.now() - t0);
       // pose (fine): рост 490–2160, доворот 535–2300 — turn = smoothstep + 1,55·u³(1−u)² (чуть «перелетает» и мягко садится)
-      const gr = empty ? obSm(490, 2220, t) ** 1.45 : obSm(490, 2160, t), u = seg01(t, 535, 2300), q = 1 - (u * u * (3 - 2 * u) + 1.55 * u * u * u * (1 - u) * (1 - u));
+      const gr = obSm(490, 2160, t), u = seg01(t, 535, 2300), q = 1 - (u * u * (3 - 2 * u) + 1.55 * u * u * u * (1 - u) * (1 - u));
       introLayout = { cx: cx0 + (L.cx - cx0) * gr, cy: cy0 + (L.cy - cy0) * gr, baseR: R0 + (L.baseR - R0) * gr };
       globe.lon0 = endLon - 315 * q; globe.lat0 = Math.max(-85, Math.min(85, finalLat - 42 * q));
-      reveal = empty ? obSm(535, 785, t) : obSm(510, 1320, t);
-      const sk = surfK(), na = reveal * sk;
-      if (star) {
-        const x = introLayout.cx - cx0, y = introLayout.cy - cy0;
-        star.style.transform = 'translate('+x+'px,'+y+'px) scale('+(1+1.1*obSm(490,820,t))+')';
-        star.style.opacity = String(1 - obSm(620, 860, t) * (preview ? 1 : sk));
-        if (done || t >= END) star.remove();
+      const sk = surfK(), na = flight ? obSm(800,1210,ms)*sk : obSm(510, 1320, t)*sk;
+      if (flight) {
+        const p=flight.pose(ms);
+        introLayout=p; globe.lon0=p.lon; globe.lat0=p.lat;
+        // Keep the early render opaque until there is an illuminated surface underneath.
+        flight.draw(ms,p,obSm(1250,1810,ms)*sk);
       }   // W-199 (2): без полей шар не проявляется (не контурный)
       if (sAt !== -1e9) veil(sk);
       if (na !== a) { a = na; if (fcv) fcv.style.opacity = a >= 1 ? '' : String(a); }
-      globe.haloK = a * obSm(650, 1240, t);
-      { const F = fields(), lit = obSm(800, 1460, t); if (F && F.lit !== (lit >= 1 ? null : lit)) F.lit = lit >= 1 ? null : lit; }   // v335: свет шара разгорается 26 % → 100 % (как у Codex)
+      globe.haloK = a * (flight ? obSm(950,1700,ms) : obSm(650, 1240, t));
+      { const F = fields(), lit = flight ? obSm(670,1650,ms) : obSm(800, 1460, t); if (F && F.lit !== (lit >= 1 ? null : lit)) F.lit = lit >= 1 ? null : lit; }   // v335: свет шара разгорается 26 % → 100 % (как у Codex)
       globe.starK = 0.08 + 0.92 * obSm(0, 1050, Math.min(2000, t * 2 / 3));
       const O = pathRoutes.orbit; O.clock = plan.clock(t);
       if (pathRoutes.intro && pathRoutes.intro.live) pathRoutes.intro.t = O.clock;   // v335: часы дуг «Шёлка»
@@ -725,7 +697,7 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
       // v337 (Роман 19.12: «при запуске чистого приложения глобус прям налезает на World»): «World» гаснет и раньше — по мере того как
       // верх растущего шара подходит к низу надписи (за 78 px до него — 100 %, за 6 px — 0), чтобы шар его никогда не перекрыл
       if (wm) { const top = globe.cy - globe.R, cut = wmB == null ? 1 : Math.max(0, Math.min(1, (top - wmB - 6) / 72));
-        wm.style.opacity = String(Math.min(1 - obSm(half, FIN, t), cut)); }
+        wm.style.opacity = String(Math.min(1 - (flight ? obSm(1800,2560,ms) : obSm(half, FIN, t)), cut)); }
       if (t >= UI && !shown) { shown = true; document.body.classList.remove('intro'); sp.style.pointerEvents = 'none'; statsShown = true; renderStats(); }   // число — без набега, как в демо
       if (shown) {
         const k1 = obSm(UI, UI + 440, t), k2 = obSm(FIN + 10, END, t);
@@ -740,7 +712,8 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   if (isOver()) return true;
   if (earth) earth.hold(false);
   globe.introCover = null; globe.haloK = null; globe.starK = null; pathRoutes.orbit = null; obClear(); { const F = fields(); if (F) F.lit = null; }
-  if (surfK() < 1) {   // W-199 (2): поля ещё не пришли (или проявляются) — шар под покровом и на главном экране, пока не проявится своим глобусом
+  if (flight) { tail = a < 1; flight.stop(); delete window.tlFlight; }
+  if (flight ? tail : surfK() < 1) {   // W-199 (2): поля ещё не пришли (или проявляются) — шар под покровом и на главном экране, пока не проявится своим глобусом
     globe.introCover = cover; globe.haloK = a; if (fcv) fcv.style.opacity = String(a); veil(a);
     // W-199 (приёмка: запрос основы полей завис — ни ответа, ни ошибки — и шар, пины, дуги не появлялись никогда): покров живёт не
     // дольше SURF_CAP после конца заставки; потом — запасной вид шара (как при ошибке запроса), пины и дуги; поля пришли позже —
@@ -796,6 +769,7 @@ async function runIntro() {
   let day = null, over = false;
   const fail = (e) => {
     if (over) return; over = true;
+    window.tlFlight?.stop(); delete window.tlFlight;
     console.warn('intro', e);
     globe.orbitActive=false;introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (surfVeil) { surfVeil = false; globe.arcA = null; }   // W-199: покров «ждём поля» снят вместе с заставкой
@@ -832,6 +806,7 @@ async function runIntro() {
   // v354 (Роман 20.12: «удалить старую заставку»): заставка одна — Orbit. Без Orbit — «простой показ»: при «Уменьшении
   // движения», на виде «Карта» (у карты нет шара, Orbit нечего растить) и при ?intro= не O (проверки — быстрый запуск)
   const orbit = !reduce && !globe.mapMode && INTRO_PLAIN_Q == null;
+  if (!orbit || THEME_RELOAD) { window.tlFlight?.stop(); delete window.tlFlight; }
   sp.dataset.v = orbit ? 'O' : 'P';
   globe.pinIntro = null;   // простой показ — пины сразу на месте; Orbit ставит свои (orbitIntro)
   const endLon = home.lon;   // v286 (Роман: «сразу с нашим домом по центру»): дом — посередине экрана
@@ -894,7 +869,8 @@ async function runIntro() {
     snapTo(target);                                       // простой показ: шторка с плитками выезжает в хвосте заставки
     setTimeout(() => { introLayout = null; applyGlobeLayout(); globe.dirty = true; }, 420);
   }
-  setTimeout(() => sp.remove(), 800);
+  if (orbit && !store.all.length && INTRO_AT == null) sp.remove();
+  else setTimeout(() => sp.remove(), 800);
   over = true;   // v273: дошли до конца — сторожа не нужны
   } catch (e) { fail(e); }   // v273: заставка упала — главный экран сразу, заставка снимается и не перекрывает шар
   finally { clearTimeout(wd); clearTimeout(wd2); sp.style.pointerEvents = 'none'; }
