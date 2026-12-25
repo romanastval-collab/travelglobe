@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '386';
+const VERSION = '387';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -671,8 +671,14 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
   let wmB = null; if (wm) { const r = wm.getBoundingClientRect(); if (r.height) wmB = r.bottom; }   // v337: низ «World»
   for (const e of [top, sh, tiles]) if (e) e.style.transition = 'none';
   await new Promise(res => {
+    let pending=0, deadline=0;
+    function finish() {
+      if (deadline) clearTimeout(deadline);
+      if (pending) cancelAnimationFrame(pending);
+      res();
+    }
     const step = () => {
-      if (isOver()) { res(); return; }
+      if (isOver()) { finish(); return; }
       const ms = flight ? (done ? flight.duration : flight.time()) : 0;
       // Retain the exact 382 sheet and header timings in the last 490 ms.
       const t = INTRO_AT != null ? INTRO_AT : done ? END : flight ?
@@ -718,7 +724,18 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
         if (sh) { sh.style.opacity = String(k2); sh.style.transform = `translateY(${appH() - sheet.snaps[target] + 30 * (1 - k2)}px)`; }
         if (tiles) { tiles.style.opacity = String(k2); tiles.style.transform = `translate(-50%, ${30 * (1 - k2)}px)`; }
       }
-      if (INTRO_AT != null || t < END) requestAnimationFrame(step); else res();
+      if (INTRO_AT != null || t < END) {
+        pending=requestAnimationFrame(step);
+        if (flight && ms>=280 && !deadline) {
+          const complete=()=>{
+            const left=flight.duration-flight.time();
+            if(left>0){deadline=setTimeout(complete,Math.ceil(left));return;}
+            cancelAnimationFrame(pending);
+            step();
+          };
+          deadline=setTimeout(complete,Math.ceil(flight.duration-flight.time()));
+        }
+      } else finish();
     };
     requestAnimationFrame(step);
   });
