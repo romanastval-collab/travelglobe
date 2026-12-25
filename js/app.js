@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '394';
+const VERSION = '395';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -743,6 +743,16 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
 // before the first visible frame. CSS fades the scrim independently of rendering.
 async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver}) {
   const root=document.documentElement;
+  sp.style.setProperty('--cx',L.cx+'px');
+  sp.style.setProperty('--cy',L.cy+'px');
+  sp.style.setProperty('--radius',L.baseR+'px');
+  const matchCamera=()=>{
+    const pose=introLayout||L;
+    sp.style.setProperty('--cx',pose.cx+'px');
+    sp.style.setProperty('--cy',pose.cy+'px');
+    sp.style.setProperty('--radius',pose.baseR+'px');
+  };
+  window.addEventListener('resize',matchCamera,{passive:true});
   const splashClock=sp.querySelector('.wm')?.getAnimations?.()[0];
   let origin=splashClock?.startTime ?? performance.now();
   const layers=[...sp.getAnimations({subtree:true}),
@@ -761,7 +771,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
     const readyBy=performance.now()+5500;
     const revealOriginal=()=>{
       if (!surfOk() && performance.now()<readyBy) {
-        setTimeout(revealOriginal,40);
+        requestAnimationFrame(revealOriginal);
         return;
       }
       globe.dirty=true;
@@ -769,7 +779,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
         for(const el of canvases) {
           el.style.visibility='';
           if(!isOver() && performance.now()-origin<1800) continue;
-          el.animate?.([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});
+          el.animate?.([{opacity:0},{opacity:1}],{duration:Math.min(620,Math.max(360,3100-(performance.now()-origin))),easing:'cubic-bezier(.32,0,.28,1)'});
         }
       }));
     };
@@ -809,6 +819,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
     };
     sync();
   });
+  window.removeEventListener('resize',matchCamera);
   if(isOver())return true;
   if(!statsShown){statsShown=true;renderStats();}
   document.body.classList.remove('intro');
@@ -9225,39 +9236,42 @@ function distantComet() {
         document.documentElement.dataset.theme==='light' ||
         document.querySelector('#splash,body.intro,body.on-profile,body.pg-on,.modal.on,#addcard.on') ||
         getComputedStyle(layer).visibility!=='visible') return;
-    // Keep the arc between the title and the limb. Alternate shallow
-    // and steeper paths; anchor the tail to the local tangent.
     const w=Math.min(innerWidth,520), sky=globe.cy-globe.R;
     const variant=turn++%3;
-    const x=innerWidth-w*[.018,.075,.04][variant];
-    const y=Math.max(43,sky-w*[.154,.128,.17][variant]);
-    const span=Math.min(w,Math.max(0,(sky-y+9)/.15));
-    if(span<110) return;
-    const length=[.295,.244,.268][variant]*span;
-    const drop=[.144,.112,.15][variant]*span;
-    const bend=[.091,.055,.074][variant]*span;
-    const frames=[];
-    for(let i=0;i<=36;i++){
-      const t=i/36, px=x-length*t, py=y+drop*t+bend*t*(1-t);
-      if(Math.hypot(px-globe.cx,py-globe.cy)<globe.R+6) return;
-      const angle=Math.atan2(2*bend*t-drop-bend,length);
-      const fade=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z)};
-      frames.push({transform:'translate3d('+px+'px,'+py+'px,0) rotate('+angle+'rad) scaleX('+(.5+.5*fade(t/.32)-.35*fade((t-.7)/.3))+')',
-                   opacity:.49*fade(t/.29)*fade((1-t)/.43)});
+    // Endpoint offsets in units of viewport width from the top of Earth.
+    const [x0,x1,y0,y1,b]=[[.49,-.14,-.166,-.044,.045],[-.164,-.49,-.023,.225,-.12],[.492,.145,.27,-.039,-.108]][variant];
+    const x=globe.cx+x0*w, dx=(x1-x0)*w, y=Math.max(36,sky+y0*w);
+    const drop=Math.max(36,sky+y1*w)-y, bend=b*w;
+    const frames=[],headFrames=[],dustFrames=[];
+    const fade=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z)};
+    const length=Math.hypot(dx,drop);
+    let prev=0;
+    for(let i=0;i<=80;i++){
+      const t=i/80, px=x+dx*t, py=y+drop*t+bend*t*(1-t);
+      const margin=Math.hypot(px-globe.cx,py-globe.cy)-globe.R;
+      let angle=Math.atan2(-drop-bend*(1-2*t),-dx);
+      if(i)angle+=Math.round((prev-angle)/(2*Math.PI))*2*Math.PI;
+      prev=angle;
+      const light=fade(t/.165)*fade((1-t)/.55)*fade((margin-4)/9);
+      frames.push({transform:'translate3d('+px+'px,'+py+'px,0) rotate('+angle+'rad)',opacity:light});
+      headFrames.push({opacity:.64*fade((.92-t)/.62)});
+      dustFrames.push({opacity:.61*fade(t/.29)*fade((1-t)/.76),transform:'scaleX('+(.23+.77*fade(t/.30)-.27*fade((t-.6)/.4))+')'});
     }
     const el=document.createElement('span');
     el.className='tl-distant';
     el.setAttribute('aria-hidden','true');
     Object.assign(el.style,{position:'fixed',left:'0',top:'0',width:'0',height:'0',pointerEvents:'none',opacity:'0',transformOrigin:'0 0'});
-    const tail=Math.min(32,length*.32), dy=bend*(tail/length)**2;
+    const tail=Math.min(38,length*.24), dy=bend*(tail/length)**2*Math.sign(-dx);
     el.innerHTML=`<svg width="48" height="22" viewBox="-8 -11 48 22" style="position:absolute;left:-8px;top:-11px">
       <defs><linearGradient id="tlDust"><stop stop-color="#dde7ff" stop-opacity=".85"/><stop offset=".42" stop-color="#bdcefd" stop-opacity=".31"/><stop offset="1" stop-color="#b2c5ff" stop-opacity="0"/></linearGradient>
       <radialGradient id="tlIce"><stop stop-color="#e6edff" stop-opacity=".76"/><stop offset="1" stop-color="#b2c5ff" stop-opacity="0"/></radialGradient></defs>
-      <path d="M0 -.52 Q${tail/2} -.85 ${tail} ${-dy} Q${tail/2} .9 0 .52Z" fill="url(#tlDust)"/>
-      <circle r="3.5" fill="url(#tlIce)"/><circle r=".79" fill="#f3f6ff"/>
+      <g class="dust" style="transform-origin:8px 11px"><path d="M0 -.52 Q${tail/2} -.85 ${tail} ${-dy} Q${tail/2} .9 0 .52Z" fill="url(#tlDust)"/><path d="M0 -1 Q${tail*.5} -2 ${tail} ${-dy} Q${tail*.5} 2 0 1Z" fill="url(#tlDust)" opacity=".21"/></g>
+      <g class="nucleus"><circle r="3.6" fill="url(#tlIce)"/><circle r=".79" fill="#f3f6ff"/></g>
     </svg>`;
     layer.after(el);
-    const anim=flight=el.animate(frames,4000);
+    const anim=flight=el.animate(frames,5600);
+    el.querySelector('.nucleus').animate(headFrames,{duration:5600,fill:'both'});
+    el.querySelector('.dust').animate(dustFrames,{duration:5600,fill:'both'});
     if(window.orbitIsolated) {
       const controls=document.getElementById('review381');
       const fade=controls?.animate([{opacity:1},{opacity:0,offset:.12},{opacity:0,offset:.88},{opacity:1}],anim.effect.getTiming().duration);
@@ -9266,9 +9280,10 @@ function distantComet() {
     anim.onfinish=anim.oncancel=()=>{el.remove();if(flight===anim)flight=null};
   }
   let turn=0;
-  if(window.orbitIsolated) document.getElementById('comet392')?.addEventListener('click',()=>{
+  if(window.orbitIsolated) document.querySelectorAll('[data-arc]').forEach(button=>button.addEventListener('click',()=>{
+    turn=Number(button.dataset.arc);
     if(!reduced.matches && !document.hidden)pass();
-  });
+  }));
   const restart=()=>schedule(8500);
   document.addEventListener('visibilitychange',restart);
   reduced.addEventListener?.('change',restart);
