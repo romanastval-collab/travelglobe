@@ -1,3 +1,4 @@
+import {attachSky} from './sky400.js';
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, ROUTE_STYLES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
 import { PASS, applyPass, fillAmount, setAmount, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
@@ -22,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '396';
+const VERSION = '400';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -987,6 +988,7 @@ function setupEarth() {
       if(document.getElementById('splash'))return;
       obs.disconnect();
       sky.classList.add('settle','home');
+      attachSky(globe);
       if(sky.classList.contains('b')) for(const a of sky.getAnimations({subtree:true})) if(a.animationName==='tlglint')a.updatePlaybackRate?.(.74);
     };
     const obs=new MutationObserver(finish);
@@ -9222,90 +9224,3 @@ function deleteScreen(){
 // v232: при падении — только окно «сторожа» (js/boot.js: «World не запустился», сохранить данные, сбросить кэш); прежняя надпись
 // с inline-стилем (CSP её не красил) убрана. Сторожа нет (boot.js из старого кэша) — та же надпись без стиля, классом .wd
 Promise.resolve(window.dawnStyle).then(boot).catch(e => { console.error(e); if (window.worldFail) window.worldFail(); else document.body.append(h('div', { class: 'wd' }, h('div', { class: 'wd-t' }, 'Не удалось открыть Travel Lights'), h('div', { class: 'wd-s' }, 'Проверьте интернет и перезапустите приложение.'))); });
-
-// A single, distant arc in the free sky. No frame loop while idle.
-function distantComet() {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let timer, flight;
-  function schedule(ms) {
-    clearTimeout(timer);
-    flight?.cancel();
-    if (!document.hidden && !reduced.matches) timer=setTimeout(pass, ms);
-  }
-  function pass(requested) {
-    schedule(44000 + Math.random()*31000);
-    const layer=document.getElementById('globe');
-    if (!globe || !layer || globe.mapMode || globe.interacting || globe.k>1.05 ||
-        document.documentElement.dataset.theme==='light' ||
-        document.querySelector('#splash,body.intro,body.on-profile,body.pg-on,.modal.on,#addcard.on') ||
-        getComputedStyle(layer).visibility!=='visible') return;
-    const w=Math.min(innerWidth,520), sky=globe.cy-globe.R;
-    // Manual previews are repeatable. Automatic passes vary, never back-to-back on one side.
-    const manual=typeof requested==='number';
-    const variant=manual?requested:(last<0?0:(last+1+Math.floor(Math.random()*2))%3);
-    last=variant;
-    const jitter=manual?0:(Math.random()-.5)*.032;
-    const [x0,x1,y0,y1,b]=[[.49,-.17,-.158,-.047,.048],[-.16,-.487,-.035,.212,-.078],[.486,.158,.258,-.05,-.072]][variant];
-    const x=globe.cx+x0*w, dx=(x1-x0)*w, y=Math.max(36,sky+(y0+jitter)*w);
-    const drop=Math.max(36,sky+(y1+jitter)*w)-y, bend=(b+jitter)*w;
-    const frames=[],headFrames=[],dustFrames=[];
-    const fade=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z)};
-    let length=0,prev=0;
-    const path=[];
-    for(let i=0;i<=96;i++){
-      const t=i/96,px=x+dx*t,py=y+drop*t+bend*t*(1-t);
-      if(i)length+=Math.hypot(px-path[i-1].px,py-path[i-1].py);
-      path.push({px,py,length,t});
-    }
-    for(const point of path){
-      const {px,py,t}=point, u=point.length/length;
-      const margin=Math.hypot(px-globe.cx,py-globe.cy)-globe.R;
-      let angle=Math.atan2(-drop-bend*(1-2*t),-dx);
-      if(u)angle+=Math.round((prev-angle)/(2*Math.PI))*2*Math.PI;
-      prev=angle;
-      // Only geometric occlusion on the parent. The two fades never multiply each other.
-      frames.push({offset:u,transform:'translate3d('+px+'px,'+py+'px,0) rotate('+angle+'rad)',opacity:fade((margin-4)/9)});
-      headFrames.push({offset:u,opacity:.59*fade(u/.18)*fade((1-u)/.67)});
-      dustFrames.push({offset:u,opacity:.47*fade(u/.32)*fade((1-u)/.58),transform:'scaleX('+(.12+.88*fade(u/.34)-.47*fade((u-.61)/.39))+')'});
-    }
-    const el=document.createElement('span');
-    el.className='tl-distant';
-    el.setAttribute('aria-hidden','true');
-    Object.assign(el.style,{position:'fixed',left:'0',top:'0',width:'0',height:'0',pointerEvents:'none',opacity:'0',transformOrigin:'0 0'});
-    const tail=Math.min(38,length*.19), dy=bend*(tail/length)**2*Math.sign(-dx);
-    el.innerHTML=`<svg width="48" height="22" viewBox="-8 -11 48 22" style="position:absolute;left:-8px;top:-11px">
-      <defs><linearGradient id="tlDust"><stop stop-color="#dde7ff" stop-opacity=".85"/><stop offset=".42" stop-color="#bdcefd" stop-opacity=".31"/><stop offset="1" stop-color="#b2c5ff" stop-opacity="0"/></linearGradient>
-      <radialGradient id="tlIce"><stop stop-color="#e6edff" stop-opacity=".76"/><stop offset="1" stop-color="#b2c5ff" stop-opacity="0"/></radialGradient></defs>
-      <g class="dust" style="transform-box:view-box;transform-origin:8px 11px"><path d="M0 -.52 Q${tail/2} -.85 ${tail} ${-dy} Q${tail/2} .9 0 .52Z" fill="url(#tlDust)"/><path d="M0 -1 Q${tail*.5} -2 ${tail} ${-dy} Q${tail*.5} 2 0 1Z" fill="url(#tlDust)" opacity=".14"/></g>
-      <g class="nucleus"><circle r="3.6" fill="url(#tlIce)"/><circle r=".79" fill="#f3f6ff"/></g>
-    </svg>`;
-    layer.after(el);
-    const anim=flight=el.animate(frames,5600);
-    el.querySelector('.nucleus').animate(headFrames,{duration:5600,fill:'both'});
-    el.querySelector('.dust').animate(dustFrames,{duration:5600,fill:'both'});
-    if(window.orbitIsolated) {
-      const controls=document.getElementById('review381');
-      const fade=controls?.animate([{opacity:1},{opacity:0,offset:.12},{opacity:0,offset:.88},{opacity:1}],anim.effect.getTiming().duration);
-      anim.addEventListener('cancel',()=>fade?.cancel());
-    }
-    anim.onfinish=anim.oncancel=()=>{el.remove();if(flight===anim)flight=null};
-  }
-  let last=-1;
-  if(window.orbitIsolated) document.querySelectorAll('[data-arc]').forEach(button=>button.addEventListener('click',()=>{
-    if(!reduced.matches && !document.hidden)pass(Number(button.dataset.arc));
-  }));
-  const restart=()=>schedule(8500);
-  document.addEventListener('visibilitychange',restart);
-  reduced.addEventListener?.('change',restart);
-  window.addEventListener('pointerdown',()=>{
-    if(!flight)return;
-    const active=flight, el=active.effect.target;
-    flight=null;
-    const fade=el.animate([{opacity:getComputedStyle(el).opacity},{opacity:0}],{duration:180,fill:'forwards'});
-    fade.onfinish=()=>active.cancel();
-    schedule(44000+Math.random()*31000);
-  },{passive:true});
-  window.addEventListener('resize',restart);
-  restart();
-}
-if (Element.prototype.animate) distantComet();
