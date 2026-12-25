@@ -1,0 +1,57 @@
+/* Lights is the first thing to illuminate the dark sky. The moving parts
+   are opacity layers. The underlying camera and terrain never change. */
+html.still389 #splash {
+  padding:0; justify-content:center; align-items:center;
+  height:100vh; height:var(--app-h,100dvh); transition:none;
+}
+html.still389 #splash .wm {
+  margin:0; transform:translateY(-.35vw); width:var(--tl-title,84vw); color:#f2f4f8;
+  animation:tlOut 780ms 1120ms cubic-bezier(.44,.02,.38,1) both;
+}
+html.still389 #splash .wm svg { width:100%; height:auto; filter:none; }
+html.still389 #splash::before {
+  background:#040508; opacity:1; transition:none;
+  animation:tlOut 920ms 880ms ease-in-out both;
+}
+/* Reveal the application's star field outside the atmosphere first. */
+html.still389 #splash::after, html.still389 #splash .limb389 {
+  position:absolute; inset:0; content:''; pointer-events:none; z-index:0;
+  background:radial-gradient(circle at var(--x389,50%) var(--y389,35%),
+    #040508 0 calc(var(--r389,120vmax) + 10px),transparent calc(var(--r389,120vmax) + 65px));
+  animation:tlOut 810ms 2010ms ease-in-out both;
+}
+html.still389 #splash .limb389 {
+  background:radial-gradient(circle at var(--x389,50%) var(--y389,35%),
+    #040508 0 calc(var(--r389,120vmax) - 5px),transparent calc(var(--r389,120vmax) + 1px));
+  animation:tlOut 850ms 2140ms cubic-bezier(.33,0,.32,1) both;
+}
+html.still389 body .lights { z-index:201 }
+html.still389 .lights.b i:nth-child(n+9) {display:none}
+html.still389 .lights.b i {
+  transition:none; animation:tlIgnite 460ms var(--on) ease-out both;
+}
+html.still389 .lights i:nth-child(1){--on:790ms;--power:.78}
+html.still389 .lights i:nth-child(2){--on:650ms;--power:.88}
+html.still389 .lights i:nth-child(3){--on:1170ms;--power:.71}
+html.still389 .lights i:nth-child(4){--on:1050ms;--power:.89}
+html.still389 .lights i:nth-child(5){--on:930ms;--power:.78}
+html.still389 .lights i:nth-child(6){--on:1340ms;--power:.7}
+html.still389 .lights i:nth-child(7){--on:1280ms;--power:.86}
+html.still389 .lights i:nth-child(8){--on:1010ms;--power:.79}
+/* Keep a luminous core visible even at the trough of the home twinkle. */
+html.still389 .lights.b i::after {
+  content:''; position:absolute; inset:0; border-radius:50%;
+  background:#e9f2ff; box-shadow:0 0 4px #b5ceff,0 0 9px #7797fc9c;
+  animation:tlCore 3500ms linear both;
+}
+html.still389 #sheet,html.still389 #tiles,html.still389 #topbar {
+  opacity:0; pointer-events:none; transition:none;
+  animation:tlIn 350ms 3000ms ease-in-out both;
+}
+html.still389 #sheet { animation-duration:370ms; animation-delay:3080ms }
+html.still389 #tiles { animation-duration:340ms; animation-delay:3160ms }
+@keyframes tlIgnite {0%{opacity:0}70%{opacity:var(--power)}100%{opacity:.65}}
+@keyframes tlCore {0%,54%{opacity:.74}76%{opacity:.38}100%{opacity:0}}
+@keyframes tlOut {from{opacity:1}to{opacity:0}}
+@keyframes tlIn {from{opacity:0}to{opacity:1}}
+html.still389 body.intro:not(.layers-ready) .lights {visibility:visible}

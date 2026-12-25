@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '388';
+const VERSION = '389';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -743,17 +743,27 @@ async function orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfO
 // before the first visible frame. CSS fades the scrim independently of rendering.
 async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver}) {
   const root=document.documentElement;
+  const mask=()=> {
+    const pos=introLayout||L;
+    sp.style.setProperty('--x389',pos.cx+'px');
+    sp.style.setProperty('--y389',pos.cy+'px');
+    sp.style.setProperty('--r389',pos.baseR+'px');
+  };
   const splashClock=sp.querySelector('.wm')?.getAnimations?.()[0];
   let origin=splashClock?.startTime ?? performance.now();
   const layers=[...sp.getAnimations({subtree:true}),
-    ...['.lights','#sheet','#tiles','#topbar'].flatMap(sel=>$(sel)?.getAnimations?.() || [])]
-    .filter(a=>a.animationName==='tlSoftIn'||a.animationName==='tlDarkOut');
+    ...$('.lights').getAnimations({subtree:true}),
+    ...['#sheet','#tiles','#topbar'].flatMap(sel=>$(sel)?.getAnimations?.() || [])]
+    .filter(a=>['tlIn','tlOut','tlIgnite','tlCore'].includes(a.animationName));
   const sky=$('.lights');
   sky?.classList.add('settle');
   globe.lon0=endLon; globe.lat0=finalLat; globe.k=1;
   introLayout=L; applyGlobeLayout();
   globe.pinIntro=null; globe.haloK=null; globe.starK=null;
+  mask();
+  globe.checkSky?.(L.cx,L.cy,L.baseR,false);
   day.done(); drawMask(); globe.dirty=true;
+  globe.deferHidden389=!surfOk();
   const canvases=['#globe','#fields','#earth'].map(sel=>$(sel)).filter(Boolean);
   if (!surfOk()) {
     // Don't expose the outline-only loader while the selected relief is pending.
@@ -761,14 +771,18 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
     const readyBy=performance.now()+5500;
     const revealOriginal=()=>{
       if (!surfOk() && performance.now()<readyBy) {
-        setTimeout(revealOriginal,40);
+        // The regular render normally drains these GPU uploads. While the
+        // globe is hidden, advance only the uploads, without drawing borders.
+        const f=fields();
+        if (f.ok && f.jobs.length) f.pump(globe);
+        requestAnimationFrame(revealOriginal);
         return;
       }
-      globe.dirty=true;
+      globe.deferHidden389=false; globe.dirty=true;
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         for(const el of canvases) {
           el.style.visibility='';
-          if(!isOver() && performance.now()-origin<1800) continue;
+          if(!isOver() && performance.now()-origin<2010) continue;
           el.animate?.([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});
         }
       }));
@@ -798,9 +812,9 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
         $('#sheet').style.transform='translateY('+(appH()-sheet.snaps[target])+'px)';
         document.body.classList.remove('intro');
       };
-      // Prepare under zero opacity before all three controls appear together.
-      if(now-origin>=2900)prepare();
-      else headerTimer=setTimeout(prepare,2900-(now-origin));
+      // Prepare under zero opacity before the staggered UI fade.
+      if(now-origin>=2760)prepare();
+      else headerTimer=setTimeout(prepare,2760-(now-origin));
       const tick=()=>{
         const left=origin+3500-performance.now();
         if(left>0)timer=setTimeout(tick,Math.ceil(left));else finish();
@@ -812,7 +826,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   if(isOver())return true;
   if(!statsShown){statsShown=true;renderStats();}
   document.body.classList.remove('intro');
-  root.classList.remove('still388');
+  root.classList.remove('still389');
   sp.remove();
   return false;
 }
@@ -828,7 +842,7 @@ async function runIntro() {
   let day = null, over = false;
   const fail = (e) => {
     if (over) return; over = true;
-    document.documentElement.classList.remove('still388');
+    globe.deferHidden389=false; document.documentElement.classList.remove('still389');
     console.warn('intro', e);
     globe.orbitActive=false;introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (surfVeil) { surfVeil = false; globe.arcA = null; }   // W-199: покров «ждём поля» снят вместе с заставкой
@@ -853,7 +867,9 @@ async function runIntro() {
   const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
   const dpr = Math.min(2, devicePixelRatio || 1);
   const ctx = cv.getContext('2d');
-  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(appH() * dpr);
+  if (!document.documentElement.classList.contains('still389')) {
+    cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(appH() * dpr);
+  }
   const target = store.all.length ? 'peek' : 'mid';
   const L = globeLayout(sheet.snaps[target]);
   // v295 (QA: заставка на карте — карта дёргалась 174 → 137 px после заставки): низ просвета карты на заставке — сразу конечный
@@ -865,8 +881,8 @@ async function runIntro() {
   // v354 (Роман 20.12: «удалить старую заставку»): заставка одна — Orbit. Без Orbit — «простой показ»: при «Уменьшении
   // движения», на виде «Карта» (у карты нет шара, Orbit нечего растить) и при ?intro= не O (проверки — быстрый запуск)
   const orbit = !reduce && !globe.mapMode && INTRO_PLAIN_Q == null;
-  const still = orbit && !store.all.length && !THEME_RELOAD && document.documentElement.classList.contains('still388');
-  if (!still) document.documentElement.classList.remove('still388');
+  const still = orbit && !store.all.length && !THEME_RELOAD && document.documentElement.classList.contains('still389');
+  if (!still) document.documentElement.classList.remove('still389');
   sp.dataset.v = orbit ? 'O' : 'P';
   globe.pinIntro = null;   // простой показ — пины сразу на месте; Orbit ставит свои (orbitIntro)
   const endLon = home.lon;   // v286 (Роман: «сразу с нашим домом по центру»): дом — посередине экрана
@@ -2430,7 +2446,7 @@ function loop(t) {
   // v60: самовращение (единственное движение) — кадр не чаще ~30 в секунду: сдвиг за кадр меньше пикселя, на глаз так же плавно
   const onlyAuto = (autoSpin() || spinA > 0) && !spin && !anim && !inertia && !sheet.animating && !sheet.dragging && !globe.interacting && !globe.ignite && !globe.pinsWave && !globe._plansAnim;
   globe.spinOnly = onlyAuto || !!(anim && anim.calm);   // pI: полёт камеры к карточке места рисуется полным проходом   // pH: самовращение до касания — полный рельеф и фаска (первый кадр «вау»), упрощение только под пальцем и в инерции
-  if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) { const _t0 = performance.now(); globe.render(); loop.drawn = t; globe._msR = performance.now() - _t0; globe._nR = (globe._nR || 0) + 1; stepProbe(t, moving && !onlyAuto); }   // v241: время кадра JS (bench)
+  if (globe.dirty && !globe.deferHidden389 && !(onlyAuto && t - (loop.drawn || 0) < 30)) { const _t0 = performance.now(); globe.render(); loop.drawn = t; globe._msR = performance.now() - _t0; globe._nR = (globe._nR || 0) + 1; stepProbe(t, moving && !onlyAuto); }   // v241: время кадра JS (bench)
   // r12-02: в покое цикл кадров спит (раньше вызывался 60 раз/с и будил процессор). Будят: globe.dirty = true, касание, таймер-сторож
   if (!globe.dirty && !moving && !loopBusy() && !(pathRoutes.busy && t < pathRoutes.busy)) { loop.sleeping = true; loop.n0 = 0; return; }
   requestAnimationFrame(loop);
