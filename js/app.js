@@ -22,7 +22,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '381';
+const VERSION = '382';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -3610,12 +3610,8 @@ function globeLayout(v) {
   // v343: шар (с ореолом) не заходит под шторку — между низом шара и шторкой не меньше 24 px
   // 1.4 · Orbit B. Use one landing pose throughout the reveal and at rest.
   if (!store.all.length && !ui.selected && passMode() && ARTX.lay && !globe.mapMode) {
-    // Keep the landing point from Orbit even with the more compact v380 panel.
-    // 229px above the tab bar at 393px, scaled with type. Follow the panel as it collapses.
-    const extra = H < 705 ? 0 : Math.max(0, sheet.barZone + Math.min(235, W * 229/393) - sheet.snaps.mid);
-    const room = avail - extra * seg01(v, 0, Math.max(1, sheet.snaps.mid));
-    const R = Math.max(36, Math.min(W * .459, (room - (H < 705 ? 34 : 52)) / 2));
-    return { cx: W/2, cy: top + R + (room - 2*R) * .49, baseR: R, avail };
+    const R = Math.max(36, Math.min(W * .459, (avail - (H < 705 ? 34 : 52)) / 2));
+    return { cx: W/2, cy: top + R + (avail - 2*R) * .49, baseR: R, avail };
   }
   if (passMode() && ARTX.lay) { const R0 = Math.min(W * 0.44, avail * 0.45, (avail - 34 - 24) / 2); return { cx: W / 2, cy: Math.max(top + R0 + 34, Math.min(H * 0.5, top + avail - R0 - 30)), baseR: R0, avail }; }
   if (passMode()) return { cx: W / 2, cy: top + avail * 0.39, baseR: Math.min(W * 0.49, avail * 0.44), avail };
@@ -3700,17 +3696,16 @@ function fitFull() {
       e.remove();
     }
     sheet.barZone=menuSpace();
-    const need=Math.ceil((parseFloat(getComputedStyle($('#sheet')).getPropertyValue('--empty-heading'))||34)+tall+sheet.barZone+(appH()<700?14:18));
-    // W-198, третий заход (приёмка: на 375×667 кнопка «Пути» на 11 px под меню, на 320×568 — на всех трёх вкладках): на низких
-    // экранах 47 % мало для пустого экрана — середина поднимается ровно до него (+ меню + 24 px), но не выше 58 % экрана, чтобы шар
-    // остался крупным. Вместе с плотным пустым экраном (css, @media max-height 700px): 320×568 — верх 294 → 253 (выше 47 %,
-    // R шара 75; с данными 73), 375×667 — 354 → 362 (пустой экран влез ниже 47 %); на 390+ — без изменений
-    if (need > 120) mid=Math.min(sheet.fullMax,need);
+    // Orbit B · align the highest empty state with the actual menu, including safe area.
+    const gap = appH() <= 700 ? 24 : 28;
+    const inset = parseFloat(getComputedStyle($('#sheet')).getPropertyValue('--empty-heading'));
+    const need = Math.ceil(inset + tall + sheet.barZone + gap);
+    if (need > 120) mid = Math.min(sheet.fullMax,need);
   }
   sheet.snaps.mid = mid;
   // v223 (Роман: «вкладки в одном положении начинаются?»): поднятая шторка — до одного верха на всех вкладках; раньше «Планы» и «Путь»
   // с короткой страницей поднимались только до конца содержимого и начинались ниже «Стран»
-  sheet.snaps.full = f;
+  sheet.snaps.full = emp && mid <= appH() * .58 ? mid : f;
   // v190: «Путь» во время ▶ — видна только шапка плеера (ручка + ⏮ ▶, год, шкала) над меню вкладок
   const ph = !ui.selected && ui.tab === 'years' && body && body.querySelector('.p5-head');
   // v193: шапка парит над меню (#pfloat) — шторка (скрытая) опускается до верха плеера: глобус считается по свободному месту над ним
@@ -3724,6 +3719,7 @@ function snapTo(name, animate = true, v0 = 0, spring = false) {
   if(name==='peek' && $('#sheet > #addcard.inline-actions'))closeAddCard();
   sheet.snap = name;
   fitFull();
+  if(name==='full' && sheet.snaps.full===sheet.snaps.mid) sheet.snap='mid';
   const sb = $('#sheet-body'); if (sb) { if (name === 'peek') sb.setAttribute('inert', ''); else sb.removeAttribute('inert'); }
   if (name === 'peek') { const b = $('#sheet-body'); if (b) b.scrollTop = 0; }
   const target = sheet.snaps[name];
