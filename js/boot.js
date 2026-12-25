@@ -64,3 +64,13 @@ try {
   });
   tm = setTimeout(show, WAIT);
 })();
+
+// Orbit: start paint with dawn.css, enable the rest as one layout.
+window.dawnStyle = Promise.all(Array.from(document.querySelectorAll('link[data-layer]'), link =>
+  new Promise((resolve, reject) => {
+    link.addEventListener('load', resolve, {once:true});
+    link.addEventListener('error', () => reject(new Error(link.href)), {once:true});
+    link.media = 'all';
+    if (link.sheet) resolve();
+  })
+)).then(() => document.body.classList.add('layers-ready'));

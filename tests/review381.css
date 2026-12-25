@@ -1,0 +1,6 @@
+#review381{position:fixed;z-index:600;top:calc(env(safe-area-inset-top,0px) + 52px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:4px;background:#090a10f2;border:1px solid #ffffff24;border-radius:32px;box-shadow:0 3px 20px #0005}
+#review381:not(.visible){display:none}
+#review381 a,#review381 button{display:grid;place-items:center;min-height:37px;min-width:43px;padding:0 12px;color:#f6f5ff;font:650 14px system-ui;border-radius:26px;text-decoration:none;border:0;background:transparent}
+#review381 a[aria-current=true]{background:#c2a5ff;color:#120c22}
+#review381 button{font-size:21px}
+#review381 a:last-child{color:#d2bcff}
