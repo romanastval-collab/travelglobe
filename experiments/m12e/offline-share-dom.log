@@ -1,0 +1,2 @@
+START candidate-1 offline
+RESULT candidate-1 offline {"fcp": 2448, "app": 5165, "prewarm": null, "fieldsInit": 5915, "base": 7699, "relief": 9422, "reveal": 9896, "end": 10333, "deadline": 5948, "readyFrame": null, "firstFrameFull": null, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 2333.3}

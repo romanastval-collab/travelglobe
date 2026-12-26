@@ -1,0 +1,349 @@
+{
+  "cold": {
+    "full-1": {
+      "phases": {
+        "fcp": 1816,
+        "app": 6211,
+        "prewarm": 2725,
+        "fieldsInit": 5816,
+        "base": 9251,
+        "relief": 9685,
+        "reveal": 10768,
+        "end": 11198,
+        "deadline": 5316,
+        "readyFrame": 10765,
+        "firstFrameFull": true,
+        "fullAtHandoff": true,
+        "hit": 0,
+        "peak": 44741000,
+        "timeout": null,
+        "p95": 3116.5
+      },
+      "resource": [
+        {
+          "name": "cards.js",
+          "bytes": 75058,
+          "transfer": 75358,
+          "end": 982.6000000005588
+        }
+      ],
+      "base": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "relief": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+      "poses": [
+        "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb",
+        "30936b86dca81f6004fccc4d8897701f2c05d1ca9cf3dfe422e27c539df29a80",
+        "f1587507d75d27b6133b0483e46e65202ffad43c39f554dba7cdcf115cf78620"
+      ],
+      "gl": 0,
+      "errors": [],
+      "record": {
+        "hash": "bfbe831d53cc3e8d9b755520289b4d0de9b9d3f1c86e01bbb06295501a6bce7a",
+        "ms": 17226.400000000373,
+        "cardsRequested": true
+      },
+      "share": {
+        "ms": 778.8000000007451,
+        "hash": "6a663046cc822d26be2dab569f6c96331ec180405e0453aecf071f8980e5e46b",
+        "w": 1000,
+        "h": 1520,
+        "dataSame": true,
+        "cardsRequested": true,
+        "request": 0,
+        "ready": 0
+      },
+      "shareDOM": null,
+      "moving": {
+        "count": 8,
+        "p95": 250.0,
+        "over50": 8,
+        "draw": [
+          100.09999999962747,
+          46,
+          191.8999999994412,
+          35.90000000037253,
+          132.5,
+          82.8999999994412,
+          44.799999999813735,
+          42.60000000055879,
+          72.90000000037253
+        ],
+        "rendered": 9,
+        "gl": 0,
+        "step": 1
+      }
+    },
+    "candidate-1": {
+      "phases": {
+        "fcp": 1396,
+        "app": 1854,
+        "prewarm": 1456,
+        "fieldsInit": 1525,
+        "base": 3875,
+        "relief": 3998,
+        "reveal": 5665,
+        "end": 6093,
+        "deadline": 4896,
+        "readyFrame": 5664,
+        "firstFrameFull": true,
+        "fullAtHandoff": true,
+        "hit": 0,
+        "peak": 44741000,
+        "timeout": null,
+        "p95": 1683.4
+      },
+      "resource": [
+        {
+          "name": "cards-core.js",
+          "bytes": 8426,
+          "transfer": 8726,
+          "end": 1092.9000000003725
+        }
+      ],
+      "base": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "relief": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+      "poses": [
+        "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb",
+        "30936b86dca81f6004fccc4d8897701f2c05d1ca9cf3dfe422e27c539df29a80",
+        "f1587507d75d27b6133b0483e46e65202ffad43c39f554dba7cdcf115cf78620"
+      ],
+      "gl": 0,
+      "errors": [],
+      "record": null,
+      "share": null,
+      "shareDOM": null,
+      "moving": {
+        "count": 21,
+        "p95": 233.3,
+        "over50": 5,
+        "draw": [
+          16.100000000558794,
+          14,
+          20.40000000037253,
+          10.300000000745058,
+          18.40000000037253,
+          13.400000000372529,
+          17.799999999813735,
+          17.09999999962747,
+          15.600000000558794,
+          14.100000000558794,
+          17.40000000037253,
+          10.299999999813735,
+          14.800000000745058,
+          31,
+          15.399999999441206,
+          18.200000000186265,
+          15.899999999441206,
+          19.299999999813735,
+          23.200000000186265,
+          15.099999999627471,
+          22.200000000186265
+        ],
+        "rendered": 21,
+        "gl": 0,
+        "step": 1
+      }
+    }
+  },
+  "offline": {
+    "full-1": {
+      "phases": {
+        "fcp": 1920,
+        "app": 4171,
+        "prewarm": null,
+        "fieldsInit": 6131,
+        "base": 8898,
+        "relief": 9155,
+        "reveal": 12187,
+        "end": 12738,
+        "deadline": 5420,
+        "readyFrame": null,
+        "firstFrameFull": null,
+        "fullAtHandoff": true,
+        "hit": 0,
+        "peak": 44741000,
+        "timeout": null,
+        "p95": 3199.9
+      },
+      "resource": [
+        {
+          "name": "cards.js",
+          "bytes": 75058,
+          "transfer": 0,
+          "end": 1161.6000000005588
+        }
+      ],
+      "base": null,
+      "relief": null,
+      "poses": [],
+      "gl": 0,
+      "errors": [],
+      "record": {
+        "hash": "3db626cf107b04cfa3066b885830b56cd29ce1338b8b83b8ed7f3c9b5462e63b",
+        "ms": 19858.799999999814,
+        "cardsRequested": true
+      },
+      "share": {
+        "ms": 1023.3000000007451,
+        "hash": "726cfbc48476233040ea61d9b37a6a8eac1e27a9f14756c3cf0e0513bae3379c",
+        "w": 1000,
+        "h": 1520,
+        "dataSame": true,
+        "cardsRequested": true,
+        "request": 0,
+        "ready": 0
+      },
+      "shareDOM": null,
+      "moving": null
+    },
+    "candidate-1": {
+      "phases": {
+        "fcp": 3360,
+        "app": 3136,
+        "prewarm": null,
+        "fieldsInit": 5283,
+        "base": 9477,
+        "relief": 10364,
+        "reveal": 12698,
+        "end": 13134,
+        "deadline": 5998.070999999982,
+        "readyFrame": null,
+        "firstFrameFull": null,
+        "fullAtHandoff": true,
+        "hit": 0,
+        "peak": 44741000,
+        "timeout": 12698,
+        "p95": 2166.6
+      },
+      "resource": [
+        {
+          "name": "cards-core.js",
+          "bytes": 8426,
+          "transfer": 0,
+          "end": 2334.7000000001863
+        }
+      ],
+      "base": null,
+      "relief": null,
+      "poses": [],
+      "gl": 0,
+      "errors": [],
+      "record": {
+        "hash": "3db626cf107b04cfa3066b885830b56cd29ce1338b8b83b8ed7f3c9b5462e63b",
+        "ms": 31031.5,
+        "cardsRequested": false
+      },
+      "share": null,
+      "shareDOM": null,
+      "moving": null
+    }
+  },
+  "repeat": {},
+  "shareOnly": {
+    "candidate-1": {
+      "phases": {
+        "fcp": 1424,
+        "app": 4578,
+        "prewarm": null,
+        "fieldsInit": 4701,
+        "base": 6528,
+        "relief": 6692,
+        "reveal": 8576,
+        "end": 9062,
+        "deadline": 4353.570999999647,
+        "readyFrame": null,
+        "firstFrameFull": null,
+        "fullAtHandoff": true,
+        "hit": 0,
+        "peak": 44741000,
+        "timeout": null,
+        "p95": 1950.0
+      },
+      "resource": [
+        {
+          "name": "cards-core.js",
+          "bytes": 8426,
+          "transfer": 0,
+          "end": 588.4000000003725
+        }
+      ],
+      "base": null,
+      "relief": null,
+      "poses": [],
+      "gl": 0,
+      "errors": [],
+      "record": null,
+      "share": null,
+      "shareDOM": null,
+      "moving": null
+    }
+  },
+  "shareDOM": {
+    "candidate-1": {
+      "phases": {
+        "fcp": 2448,
+        "app": 5165,
+        "prewarm": null,
+        "fieldsInit": 5915,
+        "base": 7699,
+        "relief": 9422,
+        "reveal": 9896,
+        "end": 10333,
+        "deadline": 5948,
+        "readyFrame": null,
+        "firstFrameFull": null,
+        "fullAtHandoff": true,
+        "hit": 0,
+        "peak": 44741000,
+        "timeout": null,
+        "p95": 2333.3
+      },
+      "resource": [
+        {
+          "name": "cards-core.js",
+          "bytes": 8426,
+          "transfer": 0,
+          "end": 1089.7000000001863
+        }
+      ],
+      "base": null,
+      "relief": null,
+      "poses": [],
+      "gl": 0,
+      "errors": [],
+      "record": null,
+      "share": null,
+      "shareDOM": {
+        "ms": 1877.3999999994412,
+        "w": 1000,
+        "h": 1520,
+        "dataSame": true,
+        "sendEnabled": true,
+        "cardsRequested": true,
+        "request": 1,
+        "ready": 1
+      },
+      "moving": null
+    }
+  },
+  "startupCardsBytes": {
+    "control": 75058,
+    "candidate": 8426,
+    "avoided": 66632,
+    "avoidedPct": 88.8
+  },
+  "exactBase": true,
+  "exactRelief": true,
+  "exactThreePoses": true,
+  "modulesExact": true,
+  "moduleOffline": true,
+  "coldProbeCompleted": false,
+  "nativeGate": false,
+  "contextRestoreGate": false,
+  "actualOfflinePassportDOM": true,
+  "release": false,
+  "reason": "Diagnostic only. Need repeated native GPU cold/reload/offline + WebGL restore and no regressions; do not change production or the accepted preview.",
+  "offlineRegression": true,
+  "offlineAppShareComplete": false,
+  "offlineAppRecordsExact": true,
+  "offlineAppShareExact": false
+}

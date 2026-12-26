@@ -1,0 +1,193 @@
+{
+  "gpu": "swiftshader",
+  "rounds": 1,
+  "dpr": 1,
+  "variants": [
+    "candidate"
+  ],
+  "scenarios": [
+    "offline"
+  ],
+  "rows": {
+    "candidate-1": {
+      "offline": {
+        "marks": {
+          "w-m3-early": 216,
+          "w-m3-m11-route-original": 221,
+          "w-m3-bytes": 306,
+          "w-m3-post-0": 307,
+          "w-m3-post-1": 323,
+          "w-m3-hl-post": 540,
+          "w-m6-geo-catalog.json": 540,
+          "w-m6-geo-capitals.json": 540,
+          "w-m6-geo-population.json": 540,
+          "w-m6-geo-borders-lo.json": 540,
+          "w-m6-geo-area.json": 557,
+          "w-m3-decode-2": 4530,
+          "w-m3-decode-1": 4530,
+          "w-m3-decode-0": 4530,
+          "w-app": 4578,
+          "w-fields0": 4630,
+          "w-fstart": 4701,
+          "w-m3-claim": 4706,
+          "w-m9-shaders-start": 4706,
+          "w-m9-shaders-end": 4796,
+          "w-m6-geo-claimed": 4804,
+          "w-fb": 4804,
+          "w-fj": 4810,
+          "w-m12-relief-parallel": 4810,
+          "w-hl-decode-start": 4814,
+          "w-m3-hl-take": 4815,
+          "w-m3-take-0": 4815,
+          "w-m3-take-1": 4815,
+          "w-json": 4815,
+          "w-photos": 4847,
+          "w-m5-globe": 4847,
+          "w-m5-rings": 4851,
+          "w-m5-pass": 5004,
+          "w-m5-earth": 5032,
+          "w-m5-sheet": 5040,
+          "w-m5-layout": 5112,
+          "w-m5-sync": 5162,
+          "w-m5-gestures": 5288,
+          "w-m5-pages": 5290,
+          "w-m5-flags": 5298,
+          "w-m5-render-sheet": 5298,
+          "w-m5-debug": 5522,
+          "w-m5-worldup": 5522,
+          "w-m5-loop": 5522,
+          "w-m5-intro-call": 5522,
+          "w-intro": 5523,
+          "w-go": 5556,
+          "w-m12-splash-clock": 5556,
+          "w-hl-decoded": 5587,
+          "w-fhalf0": 5588,
+          "w-fhalf1": 5588,
+          "w-fd": 5590,
+          "w-m3-pump-start-1": 5641,
+          "w-m3-job-start-1-boot": 5641,
+          "w-m3-job-end-1-boot": 5871,
+          "w-m3-pump-end-1": 5872,
+          "w-m11-boot-task": 6583,
+          "w-m3-job-start-2-boot": 5944,
+          "w-m3-job-end-2-boot": 6120,
+          "w-fmerge0": 6121,
+          "w-m3-pump-start-2": 6141,
+          "w-m3-job-start-3-boot": 6141,
+          "w-m3-job-end-3-boot": 6221,
+          "w-m3-pump-end-2": 6221,
+          "w-m3-pump-start-3": 6379,
+          "w-m3-job-start-4-boot": 6379,
+          "w-m3-job-end-4-boot": 6528,
+          "w-fmerge1": 6528,
+          "w-m4-scratch-drop": 6528,
+          "w-fields": 6528,
+          "w-m3-pump-end-3": 6528,
+          "w-m3-job-start-5-hl-direct": 6583,
+          "w-hl-uploaded": 6691,
+          "w-m3-job-end-5-hl-direct": 6692,
+          "w-hl": 6692,
+          "w-m6-composite-reveal": 8576,
+          "w-intro-surface-visible": 8576,
+          "w-m12-handoff": 8992,
+          "w-end": 9062
+        },
+        "handoff": {
+          "base": true,
+          "relief": true,
+          "reliefFullyFaded": true,
+          "plannedEnd": 4353.570999999647,
+          "lateBy": 4637.8290000007255
+        },
+        "fcp": 1424,
+        "sw": true,
+        "ready": true,
+        "relief": true,
+        "ice": true,
+        "gl": 0,
+        "step": 1,
+        "cpu": 0,
+        "stream": {
+          "held": 0,
+          "peak": 0
+        },
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "peakTexture": 44741000,
+        "assets": [
+          {
+            "name": "base.webp",
+            "transfer": 0,
+            "end": 159.70000000018626
+          },
+          {
+            "name": "hl6-2048-packed-experiment.webp",
+            "transfer": 0,
+            "end": 244.30000000074506
+          },
+          {
+            "name": "hl6-2048-packed-experiment.webp",
+            "transfer": 0,
+            "end": 637.6000000005588
+          }
+        ],
+        "visible": "globe",
+        "frameDetail": null,
+        "splashFrames": {
+          "count": 7,
+          "p95": 1950.0,
+          "over50": 6
+        },
+        "longCount": 14,
+        "pageErrors": [],
+        "nominalEnd": 4353.570999999647,
+        "httpAssetRequests": {
+          "base.webp": 0,
+          "hl6-2048-packed-experiment.webp": 0
+        },
+        "heightResourceEntries": [
+          {
+            "name": "http://127.0.0.1:41651/img/hl6-2048-packed-experiment.webp",
+            "initiator": "fetch",
+            "transfer": 0,
+            "start": 222,
+            "end": 244.30000000074506
+          },
+          {
+            "name": "http://127.0.0.1:41651/img/hl6-2048-packed-experiment.webp",
+            "initiator": "link",
+            "transfer": 0,
+            "start": 555.2000000001863,
+            "end": 637.6000000005588
+          }
+        ],
+        "phases": {
+          "fcp": 1424,
+          "app": 4578,
+          "prewarm": null,
+          "fieldsInit": 4701,
+          "base": 6528,
+          "relief": 6692,
+          "reveal": 8576,
+          "end": 9062,
+          "deadline": 4353.570999999647,
+          "readyFrame": null,
+          "firstFrameFull": null,
+          "fullAtHandoff": true,
+          "hit": 0,
+          "peak": 44741000,
+          "timeout": null,
+          "p95": 1950.0
+        },
+        "cardsAtHandoff": [
+          {
+            "name": "cards-core.js",
+            "bytes": 8426,
+            "transfer": 0,
+            "end": 588.4000000003725
+          }
+        ]
+      }
+    }
+  },
+  "status": "diagnostic only; native performance gate remains blocked"
+}
