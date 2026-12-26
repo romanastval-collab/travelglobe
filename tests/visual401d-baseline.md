@@ -1,0 +1,20 @@
+# World visual-engine — 401d reference (26 Dec 2026)
+
+Base: `91b0c729d6951ffe24e05b57a8251186eff9443e` (published Main, merge #57). All work is confined to `feature/world-visual-engine`. The cloud runtime snapshot was reconstructed from 218 verified Git blobs (not a full checkout; unrelated historical tests and most flags are excluded). `SHELL`, `MEDIA_SHELL`, and `GLOBE_SHELL` mandatory files were present. Real app, fixture `trips_main.json`, no personal data.
+
+## Reference checks before any engine changes
+- Existing renderer: custom WebGL + Canvas; 401d sky uses `js/sky401.js`. Three.js is not a runtime dependency. No engine migration.
+- Default 401d startup uses `stillIntro`, synchronized to first-contentful-paint + 3500ms, with an additional reveal when surface textures are ready. `w-go` → `w-end` is **not** total startup duration.
+- Comets: 63 trajectory/clearance checks passed; 100,000 deterministic choices: 35,034 / 45,075 / 19,891. No repeated adjacent route.
+- Actual Chromium 158 browser run at 393 × 852, DPR 1, SwiftShader software GPU, service worker blocked for an isolated application diagnostic. Cold and subsequent navigation both reached `w-end` and `fields.ready`. The latter showed `canvas#globe` at center. On cold navigation the first readiness sample did not yet hit `canvas#globe` (diagnostic check failed). This does **not** establish a persistent bug on an iPhone; distinguish `fields.ready`, visible canvas, and first successful input in follow-up.
+- After subsequent navigation: `w-go` → `w-end` = 3423 ms. Cold `w-end` preceded `w-fields` (4498 vs 7408 ms since the document time origin). Real gesture changed longitude −75.7° → −48.4405°, bright star CSS transform changed, both sky canvases attached. 0 page errors / local HTTP errors / failed local requests during this run.
+- Cloud rAF intervals were unstable (software renderer and too few cold-start frames); DPR 2 screenshot timed out. No valid mobile FPS baseline and no claim of a speed-up. Repeat on physical iPhone/Mac with matching viewport, DPR, data, cold/warm cache and PWA state.
+
+## First controlled experiment
+`sky401.js`: cache procedural fine-star base positions, radius, brightness and color per viewport size; preserve seed, operation order and output. For 393 × 852 CSS px, avoid regenerating 212 stars (848 pseudo-random steps per redraw). No change to comet schedules, camera, globe, title, pins, routes or layout. Actual GPU benefit is not yet measured.
+
+`node tests/sky401_camera.mjs` compares ten exact 401d Canvas command/bright-star state hashes (initial, rotation, zoom, rotation again, simplified stars, full-globe occlusion, zoom out, resize, reduced-motion and map). The original and optimized module both pass 10/10. This is deterministic drawing-command equivalence with a mocked Canvas, not a pixel screenshot or full-browser post-change QA.
+
+`node tests/comets401.mjs` passed 63/63 after the experiment.
+
+`CHROME_PATH=/path/to/chromium python tests/visual_probe401.py` is an isolated diagnostic; it starts a local loopback server unless `BASE` is supplied, uses fixture data and writes `.baseline-out/report.json`. Optional `DPR` and `SCREENSHOTS=1`. The strict early cold-hit check failed in the reference run; it is not a passing release gate yet. Full browser suite and physical device checks are still outstanding.

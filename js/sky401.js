@@ -54,6 +54,20 @@ export function attachSky(g){
  g.stars=[];
  const offsets=[.036,.04,.018,.035,.021,.029,.022,.03];
  const wrap=(v,m)=>((v%m)+m)%m;
+ // The procedural star positions and appearance depend only on viewport dimensions.
+ // Keep the exact seed and arithmetic, but regenerate only on resize, not on every camera frame.
+ let fineW=0,fineH=0,fineStars=[];
+ function fineStarsFor(w,h){
+   if(w===fineW&&h===fineH)return fineStars;
+   fineW=w;fineH=h;fineStars=[];
+   let seed=147;
+   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   for(let i=0;i<Math.min(660,Math.round(w*h/1580));i++){
+     const x=rand()*w,y=rand()*h,p=rand(),cool=rand();
+     fineStars.push([x,y,.31+.45*p**3,.16+.41*p*p,cool<.16?'#ffebd4':cool<.65?'#b9d1ff':'#e3ebff']);
+   }
+   return fineStars;
+ }
  function stop(){
    active=false;cancelAnimationFrame(raf);trail.hidden=true;
  }
@@ -90,11 +104,9 @@ export function attachSky(g){
      ctx.fillStyle=color;ctx.globalAlpha=k*alpha;
      ctx.beginPath();ctx.arc(a,b,radius,0,Math.PI*2);ctx.fill()
    };
-   let seed=147;
-   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-   for(let i=0;i<Math.min(660,Math.round(w*h/1580));i++){
-     const a=wrap(rand()*w+sx*.006,w),b=wrap(rand()*h+sy*.006,h),p=rand(),cool=rand();
-     dot(a,b,.31+.45*p**3,(.16+.41*p*p)*(a<w*.5&&b<105?.45:1),cool<.16?'#ffebd4':cool<.65?'#b9d1ff':'#e3ebff')
+   for(const [x0,y0,radius,alpha,color] of fineStarsFor(w,h)){
+     const a=wrap(x0+sx*.006,w),b=wrap(y0+sy*.006,h);
+     dot(a,b,radius,alpha*(a<w*.5&&b<105?.45:1),color)
    }
    const detailed=g.textured;
    stars.forEach(([a,b,rad,o],i)=>{
