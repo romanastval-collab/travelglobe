@@ -2759,7 +2759,7 @@ body.is-new #sheet-body #summary-main>.empty p{margin:9px 0 18px;text-wrap:prett
  #sheet #addcard.inline-actions .tl-options{margin-top:8.4px;gap:8px}
  #sheet #addcard.inline-actions .tl-action{height:44px;min-height:44px;padding-block:8px}
 }
-#tiles .ti[data-i="1"] .ic{scale:.90349;translate:0 .25px}
+#tiles .ti[data-i="1"] .ic{scale:1;translate:0 0}
 #tiles .ti-act .ic{scale:1.02326}
 #tiles .ti[data-i="2"] .ic{scale:1.03044;translate:1.36px -1.36px}
 #tiles .ic .storyFX{position:absolute;inset:0;pointer-events:none}
