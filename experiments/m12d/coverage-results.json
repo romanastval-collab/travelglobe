@@ -1,0 +1,872 @@
+{
+  "status": "complete",
+  "diagnostic": "precise coverage overhead; not performance timing; UTF-16 code units, not network bytes",
+  "modules": [
+    {
+      "module": "app.js",
+      "units": 719305,
+      "uninvokedFunctionUnitsLowerBound": 452859,
+      "pct": 63.0,
+      "largestUninvoked": [
+        {
+          "name": "openAdd",
+          "units": 27106
+        },
+        {
+          "name": "pathView",
+          "units": 12227
+        },
+        {
+          "name": "countryView",
+          "units": 10670
+        },
+        {
+          "name": "recordsContent",
+          "units": 10422
+        },
+        {
+          "name": "orbitIntro",
+          "units": 9749
+        },
+        {
+          "name": "recordsDv",
+          "units": 8566
+        },
+        {
+          "name": "pgMap",
+          "units": 7860
+        },
+        {
+          "name": "dvTrips",
+          "units": 7801
+        },
+        {
+          "name": "importPhotos",
+          "units": 7198
+        },
+        {
+          "name": "styleContent",
+          "units": 6946
+        },
+        {
+          "name": "restoreFromFile",
+          "units": 6797
+        },
+        {
+          "name": "myRecords",
+          "units": 6523
+        },
+        {
+          "name": "openConfirmCountry",
+          "units": 6058
+        },
+        {
+          "name": "avatarCrop",
+          "units": 5946
+        },
+        {
+          "name": "onTap",
+          "units": 5595
+        }
+      ]
+    },
+    {
+      "module": "globe.js",
+      "units": 215078,
+      "uninvokedFunctionUnitsLowerBound": 56772,
+      "pct": 26.4,
+      "largestUninvoked": [
+        {
+          "name": "ringPath",
+          "units": 5885
+        },
+        {
+          "name": "hitTest",
+          "units": 4905
+        },
+        {
+          "name": "clusterGroups",
+          "units": 2582
+        },
+        {
+          "name": "fitBox",
+          "units": 1941
+        },
+        {
+          "name": "terrAt",
+          "units": 1836
+        },
+        {
+          "name": "litEnamel",
+          "units": 1798
+        },
+        {
+          "name": "drawThumbs",
+          "units": 1599
+        },
+        {
+          "name": "drawHome",
+          "units": 1543
+        },
+        {
+          "name": "beaconHome",
+          "units": 1455
+        },
+        {
+          "name": "mapBox",
+          "units": 1192
+        },
+        {
+          "name": "fitFor",
+          "units": 1170
+        },
+        {
+          "name": "countryAt",
+          "units": 1169
+        },
+        {
+          "name": "bevel",
+          "units": 1154
+        },
+        {
+          "name": "placeDrop",
+          "units": 1108
+        },
+        {
+          "name": "ringPathMap",
+          "units": 1104
+        }
+      ]
+    },
+    {
+      "module": "cards.js",
+      "units": 65313,
+      "uninvokedFunctionUnitsLowerBound": 54543,
+      "pct": 83.5,
+      "largestUninvoked": [
+        {
+          "name": "countryCard",
+          "units": 5033
+        },
+        {
+          "name": "passportCard",
+          "units": 4330
+        },
+        {
+          "name": "yrMap",
+          "units": 3955
+        },
+        {
+          "name": "cityCard",
+          "units": 3625
+        },
+        {
+          "name": "tipsCard",
+          "units": 3558
+        },
+        {
+          "name": "travelFace",
+          "units": 3440
+        },
+        {
+          "name": "tipsMap",
+          "units": 2938
+        },
+        {
+          "name": "countryMap",
+          "units": 2049
+        },
+        {
+          "name": "passRoutes",
+          "units": 1825
+        },
+        {
+          "name": "gloss",
+          "units": 1635
+        },
+        {
+          "name": "passGlobe",
+          "units": 1388
+        },
+        {
+          "name": "titleFit",
+          "units": 1057
+        },
+        {
+          "name": "cardPath",
+          "units": 893
+        },
+        {
+          "name": "drawGlobe",
+          "units": 858
+        },
+        {
+          "name": "yrFlags",
+          "units": 851
+        }
+      ]
+    },
+    {
+      "module": "geo10.js",
+      "units": 101638,
+      "uninvokedFunctionUnitsLowerBound": 43911,
+      "pct": 43.2,
+      "largestUninvoked": [
+        {
+          "name": "borderLinesGen",
+          "units": 8385
+        },
+        {
+          "name": "drawUnder",
+          "units": 7037
+        },
+        {
+          "name": "hullRing0",
+          "units": 4152
+        },
+        {
+          "name": "anchorOf",
+          "units": 2935
+        },
+        {
+          "name": "drawTiny",
+          "units": 2915
+        },
+        {
+          "name": "haloText",
+          "units": 2305
+        },
+        {
+          "name": "load",
+          "units": 2064
+        },
+        {
+          "name": "linePathR",
+          "units": 1918
+        },
+        {
+          "name": "hullPath",
+          "units": 1506
+        },
+        {
+          "name": "linePath",
+          "units": 1428
+        },
+        {
+          "name": "visible",
+          "units": 1366
+        },
+        {
+          "name": "lakeClip",
+          "units": 848
+        },
+        {
+          "name": "nileW",
+          "units": 516
+        },
+        {
+          "name": "onScreen",
+          "units": 504
+        },
+        {
+          "name": "lightStroke",
+          "units": 458
+        }
+      ]
+    },
+    {
+      "module": "store.js",
+      "units": 76299,
+      "uninvokedFunctionUnitsLowerBound": 38021,
+      "pct": 49.8,
+      "largestUninvoked": [
+        {
+          "name": "restoreBackup",
+          "units": 3036
+        },
+        {
+          "name": "parseBackup",
+          "units": 2404
+        },
+        {
+          "name": "parseTiff",
+          "units": 1546
+        },
+        {
+          "name": "makeBackupBlob",
+          "units": 1354
+        },
+        {
+          "name": "imageSize",
+          "units": 1310
+        },
+        {
+          "name": "addCity",
+          "units": 1138
+        },
+        {
+          "name": "saveHome",
+          "units": 1076
+        },
+        {
+          "name": "commit",
+          "units": 1019
+        },
+        {
+          "name": "previewBackup",
+          "units": 1011
+        },
+        {
+          "name": "isoAt",
+          "units": 893
+        },
+        {
+          "name": "avatarSource",
+          "units": 828
+        },
+        {
+          "name": "tooBig",
+          "units": 717
+        },
+        {
+          "name": "addCountry",
+          "units": 713
+        },
+        {
+          "name": "get extremes",
+          "units": 704
+        },
+        {
+          "name": "processImage",
+          "units": 695
+        }
+      ]
+    },
+    {
+      "module": "geo.js",
+      "units": 36946,
+      "uninvokedFunctionUnitsLowerBound": 25122,
+      "pct": 68.0,
+      "largestUninvoked": [
+        {
+          "name": "mergeWiki",
+          "units": 4468
+        },
+        {
+          "name": "fromWiki",
+          "units": 2046
+        },
+        {
+          "name": "photonSuggest",
+          "units": 1796
+        },
+        {
+          "name": "fromPhoton",
+          "units": 1672
+        },
+        {
+          "name": "fromNominatim",
+          "units": 1651
+        },
+        {
+          "name": "relevant",
+          "units": 1452
+        },
+        {
+          "name": "dedupe",
+          "units": 1425
+        },
+        {
+          "name": "wikipedia",
+          "units": 1343
+        },
+        {
+          "name": "russianName",
+          "units": 1058
+        },
+        {
+          "name": "getJSON",
+          "units": 994
+        },
+        {
+          "name": "search",
+          "units": 645
+        },
+        {
+          "name": "nomQueue",
+          "units": 641
+        },
+        {
+          "name": "photon",
+          "units": 607
+        },
+        {
+          "name": "_run",
+          "units": 573
+        },
+        {
+          "name": "wikiOnce",
+          "units": 556
+        }
+      ]
+    },
+    {
+      "module": "fields.js",
+      "units": 116987,
+      "uninvokedFunctionUnitsLowerBound": 21454,
+      "pct": 18.3,
+      "largestUninvoked": [
+        {
+          "name": "originalHL",
+          "units": 3103
+        },
+        {
+          "name": "bakeOB",
+          "units": 1905
+        },
+        {
+          "name": "bakeA",
+          "units": 1647
+        },
+        {
+          "name": "batch",
+          "units": 1456
+        },
+        {
+          "name": "progressive",
+          "units": 1149
+        },
+        {
+          "name": "dirtyRects",
+          "units": 1010
+        },
+        {
+          "name": "restore",
+          "units": 980
+        },
+        {
+          "name": "dropL1",
+          "units": 971
+        },
+        {
+          "name": "place2",
+          "units": 767
+        },
+        {
+          "name": "place",
+          "units": 759
+        },
+        {
+          "name": "look",
+          "units": 753
+        },
+        {
+          "name": "dropL2",
+          "units": 687
+        },
+        {
+          "name": "m10Schedule",
+          "units": 671
+        },
+        {
+          "name": "bitmaps",
+          "units": 572
+        },
+        {
+          "name": "failBase",
+          "units": 532
+        }
+      ]
+    },
+    {
+      "module": "tabbar.js",
+      "units": 47247,
+      "uninvokedFunctionUnitsLowerBound": 18923,
+      "pct": 40.1,
+      "largestUninvoked": [
+        {
+          "name": "stridePulse",
+          "units": 2221
+        },
+        {
+          "name": "photoSel",
+          "units": 1890
+        },
+        {
+          "name": "lensFrame",
+          "units": 1183
+        },
+        {
+          "name": "actOpen",
+          "units": 842
+        },
+        {
+          "name": "move",
+          "units": 714
+        },
+        {
+          "name": "table",
+          "units": 691
+        },
+        {
+          "name": "launch",
+          "units": 598
+        },
+        {
+          "name": "countries",
+          "units": 594
+        },
+        {
+          "name": "move",
+          "units": 591
+        },
+        {
+          "name": "iconPulse",
+          "units": 566
+        },
+        {
+          "name": "move",
+          "units": 536
+        },
+        {
+          "name": "f",
+          "units": 532
+        },
+        {
+          "name": "plans",
+          "units": 532
+        },
+        {
+          "name": "play",
+          "units": 420
+        },
+        {
+          "name": "frame",
+          "units": 369
+        }
+      ]
+    },
+    {
+      "module": "earth.js",
+      "units": 22787,
+      "uninvokedFunctionUnitsLowerBound": 11341,
+      "pct": 49.8,
+      "largestUninvoked": [
+        {
+          "name": "draw",
+          "units": 3326
+        },
+        {
+          "name": "load",
+          "units": 1822
+        },
+        {
+          "name": "init",
+          "units": 1538
+        },
+        {
+          "name": "Earth",
+          "units": 1314
+        },
+        {
+          "name": "sunPos",
+          "units": 814
+        },
+        {
+          "name": "setMask",
+          "units": 737
+        },
+        {
+          "name": "frameKey",
+          "units": 662
+        },
+        {
+          "name": "resize",
+          "units": 263
+        },
+        {
+          "name": "get active",
+          "units": 194
+        },
+        {
+          "name": "sunDir",
+          "units": 185
+        },
+        {
+          "name": "release",
+          "units": 178
+        },
+        {
+          "name": "hold",
+          "units": 143
+        },
+        {
+          "name": "get drawMode",
+          "units": 116
+        },
+        {
+          "name": "nowUTC",
+          "units": 27
+        },
+        {
+          "name": "sunNow",
+          "units": 22
+        }
+      ]
+    },
+    {
+      "module": "sky401.js",
+      "units": 14175,
+      "uninvokedFunctionUnitsLowerBound": 7028,
+      "pct": 49.6,
+      "largestUninvoked": [
+        {
+          "name": "play",
+          "units": 4201
+        },
+        {
+          "name": "arc",
+          "units": 814
+        },
+        {
+          "name": "launch",
+          "units": 661
+        },
+        {
+          "name": "cometGeometry",
+          "units": 544
+        },
+        {
+          "name": "state",
+          "units": 242
+        },
+        {
+          "name": "reset",
+          "units": 227
+        },
+        {
+          "name": "nextComet",
+          "units": 166
+        },
+        {
+          "name": "sample",
+          "units": 105
+        },
+        {
+          "name": "g.checkSky",
+          "units": 46
+        },
+        {
+          "name": "window.addEventListener.passive",
+          "units": 22
+        }
+      ]
+    },
+    {
+      "module": "relief.js",
+      "units": 9671,
+      "uninvokedFunctionUnitsLowerBound": 4395,
+      "pct": 45.4,
+      "largestUninvoked": [
+        {
+          "name": "Relief",
+          "units": 2485
+        },
+        {
+          "name": "run",
+          "units": 1464
+        },
+        {
+          "name": "draw",
+          "units": 187
+        },
+        {
+          "name": "drawBoth",
+          "units": 109
+        },
+        {
+          "name": "drawSea",
+          "units": 77
+        },
+        {
+          "name": "relief",
+          "units": 48
+        },
+        {
+          "name": "drawBase",
+          "units": 25
+        }
+      ]
+    },
+    {
+      "module": "fields-early-m3.js",
+      "units": 12473,
+      "uninvokedFunctionUnitsLowerBound": 3535,
+      "pct": 28.3,
+      "largestUninvoked": [
+        {
+          "name": "window.__m12Hydrate",
+          "units": 2005
+        },
+        {
+          "name": "drain",
+          "units": 438
+        },
+        {
+          "name": "dispose",
+          "units": 318
+        },
+        {
+          "name": "release",
+          "units": 281
+        },
+        {
+          "name": "error",
+          "units": 197
+        },
+        {
+          "name": "cancelStream",
+          "units": 155
+        },
+        {
+          "name": "close",
+          "units": 74
+        },
+        {
+          "name": "stream",
+          "units": 67
+        }
+      ]
+    },
+    {
+      "module": "boot.js",
+      "units": 5125,
+      "uninvokedFunctionUnitsLowerBound": 2301,
+      "pct": 44.9,
+      "largestUninvoked": [
+        {
+          "name": "save",
+          "units": 975
+        },
+        {
+          "name": "show",
+          "units": 687
+        },
+        {
+          "name": "reset",
+          "units": 367
+        },
+        {
+          "name": "el",
+          "units": 132
+        },
+        {
+          "name": "window.worldFail",
+          "units": 64
+        },
+        {
+          "name": "say",
+          "units": 42
+        },
+        {
+          "name": "link.addEventListener.once",
+          "units": 34
+        }
+      ]
+    },
+    {
+      "module": "theme.js",
+      "units": 41787,
+      "uninvokedFunctionUnitsLowerBound": 1761,
+      "pct": 4.2,
+      "largestUninvoked": [
+        {
+          "name": "luSurface",
+          "units": 340
+        },
+        {
+          "name": "setLook",
+          "units": 337
+        },
+        {
+          "name": "setTheme",
+          "units": 256
+        },
+        {
+          "name": "repaint",
+          "units": 248
+        },
+        {
+          "name": "setIcon",
+          "units": 142
+        },
+        {
+          "name": "isDefaultGlobe",
+          "units": 127
+        },
+        {
+          "name": "isDefaultLook",
+          "units": 93
+        },
+        {
+          "name": "st",
+          "units": 80
+        },
+        {
+          "name": "resetLook",
+          "units": 73
+        },
+        {
+          "name": "vec3",
+          "units": 44
+        },
+        {
+          "name": "routeKey",
+          "units": 21
+        }
+      ]
+    },
+    {
+      "module": "pass.js",
+      "units": 6574,
+      "uninvokedFunctionUnitsLowerBound": 711,
+      "pct": 10.8,
+      "largestUninvoked": [
+        {
+          "name": "setOwnLevel",
+          "units": 202
+        },
+        {
+          "name": "setGlobeSkin",
+          "units": 200
+        },
+        {
+          "name": "setAmount",
+          "units": 160
+        },
+        {
+          "name": "setOwnFill",
+          "units": 119
+        },
+        {
+          "name": "lin",
+          "units": 30
+        }
+      ]
+    },
+    {
+      "module": "still396.js",
+      "units": 415,
+      "uninvokedFunctionUnitsLowerBound": 0,
+      "pct": 0.0,
+      "largestUninvoked": []
+    },
+    {
+      "module": "navicons.js",
+      "units": 14735,
+      "uninvokedFunctionUnitsLowerBound": 0,
+      "pct": 0.0,
+      "largestUninvoked": []
+    }
+  ]
+}
