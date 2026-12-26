@@ -1362,7 +1362,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
   if (!globe) return;
   stylePage=0;
   const prevFocus = document.activeElement;
-  const root = h('div', { class: 'modal look', tabindex: '-1' });
+  const root = h('div', { class: 'modal look' + (ui.tab === 'profile' ? ' profile-origin' : ''), tabindex: '-1' });
   const body = h('div', { class: 'mb lk-body' });
   body.addEventListener('scroll', () => body.classList.toggle('scrolled', body.scrollTop > 2), { passive: true });
   const from = kind;   // откуда открыли: «назад» из «Оформления» ведёт туда же (в Настройки или в «Вид глобуса»)

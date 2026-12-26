@@ -1,6 +1,6 @@
 /* E3.1 · Electric Sapphire × Titan Precision, profile-only. No nav or globe rules.
    The row and icon material are identical to the approved Add sheet. */
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.av-crop) {
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin,.av-crop) {
   --night-0:var(--ds-base);--night-1:var(--ds-base);--night-2:var(--ds-sheet);--night-3:var(--ds-raised);--night-4:var(--ds-raised);
   --ink:var(--ds-ink);--ink-2:var(--ds-secondary);--ink-3:var(--ds-tertiary);--ink-3b:var(--ds-tertiary);
   --sheet:var(--ds-base);--tl-surface:var(--ds-base);--pg:var(--ds-sheet);--pg-edge:var(--ds-line);
@@ -95,37 +95,37 @@ html[data-ds-theme="blue"] #profile .tl-data .prof-row[aria-checked=true] .val{b
 html[data-ds-theme="blue"] #profile .tl-data .prof-row[role=switch] .val:after{
   width:22px;height:22px;background:var(--tp-main);box-shadow:0 1px 3px color-mix(in srgb,var(--ds-base) 60%,transparent)
 }
-html[data-ds-theme="blue"] body.on-profile #modals .modal .panel{
+html[data-ds-theme="blue"] :is(body.on-profile #modals .modal,.modal.look.profile-origin) .panel{
   background:var(--ds-base);color:var(--ds-ink);box-shadow:inset 0 .8px 0 var(--ds-line)
 }
-html[data-ds-theme="blue"] body.on-profile #modals .modal.look .lk-body .lk-blk {
+html[data-ds-theme="blue"] :is(body.on-profile #modals .modal.look,.modal.look.profile-origin) .lk-body .lk-blk {
   background:var(--p-card);box-shadow:var(--p-card-shadow);border-radius:16px;color:var(--ds-ink)
 }
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) :is(.lk-seg,.seg,.tl-tabs) {
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) :is(.lk-seg,.seg,.tl-tabs) {
   background:var(--ds-field);box-shadow:var(--p-well);border-color:transparent;padding:4px;
 }
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) :is(.lk-seg,.seg,.tl-tabs) button{
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) :is(.lk-seg,.seg,.tl-tabs) button{
   color:var(--ds-secondary);border-color:transparent;
 }
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) :is(.lk-seg,.seg,.tl-tabs) button:is(.on,[aria-pressed=true]){
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) :is(.lk-seg,.seg,.tl-tabs) button:is(.on,[aria-pressed=true]){
   color:var(--ds-ink);background:var(--p-blue);box-shadow:var(--p-blue-shadow)
 }
-html[data-ds-theme="blue"] body.on-profile #modals .modal.look :is(.map-card,.icon-card,.shp,.rst,.skin-card){
+html[data-ds-theme="blue"] :is(body.on-profile #modals .modal.look,.modal.look.profile-origin) :is(.map-card,.icon-card,.shp,.rst,.skin-card){
   background:var(--p-row);box-shadow:var(--p-row-shadow);color:var(--ds-ink);border-color:transparent
 }
-html[data-ds-theme="blue"] body.on-profile #modals .modal.look :is(.map-card,.icon-card,.shp,.rst,.skin-card).on{
+html[data-ds-theme="blue"] :is(body.on-profile #modals .modal.look,.modal.look.profile-origin) :is(.map-card,.icon-card,.shp,.rst,.skin-card).on{
   background:var(--ds-raised);box-shadow:inset 0 0 0 1.5px var(--ds-accent),var(--p-row-shadow)
 }
-html[data-ds-theme="blue"] body.on-profile #modals .modal.look .tl-range{accent-color:var(--ds-accent)}
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) input:not([type=checkbox],[type=range],[type=file],[type=radio]){
+html[data-ds-theme="blue"] :is(body.on-profile #modals .modal.look,.modal.look.profile-origin) .tl-range{accent-color:var(--ds-accent)}
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) input:not([type=checkbox],[type=range],[type=file],[type=radio]){
   background:var(--ds-field);color:var(--ds-ink);border-color:var(--ds-line);box-shadow:var(--p-well);
 }
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) input::placeholder{color:var(--ds-tertiary)}
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) .ios-switch{
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) input::placeholder{color:var(--ds-tertiary)}
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) .ios-switch{
   background-color:var(--ds-field);box-shadow:var(--p-well)
 }
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) .ios-switch:checked{background-color:var(--ds-accent);box-shadow:var(--p-blue-shadow)}
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.av-crop) button:focus-visible{
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) .ios-switch:checked{background-color:var(--ds-accent);box-shadow:var(--p-blue-shadow)}
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin,.av-crop) button:focus-visible{
   outline:2px solid var(--ds-accent-text);outline-offset:3px
 }
 html[data-ds-theme="blue"] .av-crop{background:var(--ds-base)}
@@ -162,6 +162,20 @@ html[data-ds-theme="blue"] #profile .rl-body progress::-moz-progress-bar{backgro
 html[data-ds-theme="blue"] #profile .rl-chart i{background:var(--p-blue)}
 html[data-ds-theme="blue"] #profile .rl-body button:is(.rl-tile,.rl-hero){transition:transform .16s var(--ease),box-shadow .15s}
 html[data-ds-theme="blue"] #profile .rl-body button:is(.rl-tile,.rl-hero):active{transform:translateY(1px) scale(.99);opacity:1;box-shadow:var(--tp-pressed)}
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) .ios-switch::before,
-html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals) .ios-switch:checked::before{background:var(--tp-main)}
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) .ios-switch::before,
+html[data-ds-theme="blue"] :is(#profile,body.on-profile #modals,.modal.look.profile-origin) .ios-switch:checked::before{background:var(--tp-main)}
 @media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] #profile .rl-body button{transition:none!important;transform:none!important}}
+
+/* Profile-origin look sheet temporarily hides profile while it shows the unchanged globe. */
+html[data-ds-theme="blue"] .modal.look.profile-origin .panel{
+  background:var(--ds-base);box-shadow:inset 0 .85px 0 color-mix(in srgb,var(--ds-ink) 15%,transparent),0 -4px 10px color-mix(in srgb,var(--ds-base) 22%,transparent)
+}
+html[data-ds-theme="blue"] .modal.look.profile-origin .lk-body .lk-blk{background:var(--p-card)}
+html[data-ds-theme="blue"] .modal.look.profile-origin .tl-tabs{background:var(--ds-field);box-shadow:var(--p-well)}
+html[data-ds-theme="blue"] .modal.look.profile-origin .tl-tabs button[aria-pressed=true]{background:var(--p-blue);color:var(--ds-ink);box-shadow:var(--p-blue-shadow)}
+html[data-ds-theme="blue"] .modal.look.profile-origin .tl-level{border-color:var(--ds-line)}
+html[data-ds-theme="blue"] .modal.look.profile-origin .tl-level strong{color:var(--ds-accent-text)}
+html[data-ds-theme="blue"] .modal.look.profile-origin .tl-range{accent-color:var(--ds-accent)}
+html[data-ds-theme="blue"] .modal.look.profile-origin .lk-body :is(.skin-card,.map-card,.shp,.rst).on{border-color:var(--ds-accent)}
+html[data-ds-theme="blue"] body.on-profile .modal.pass.tl-view .tl-years button{color:var(--ds-secondary)}
+html[data-ds-theme="blue"] body.on-profile .modal.pass.tl-view .tl-years button[aria-pressed=true]{color:var(--ds-ink);background:var(--p-blue);box-shadow:var(--p-blue-shadow)}
