@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '401-visual-m1';
+const VERSION = '403-visual-m10-preview';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -286,12 +286,15 @@ async function boot() {
   // раскодироваться здесь, параллельно со справочниками, а не с первого кадра глобуса (раньше — после справочников, фото и
   // раскладки): заставка ждёт их перед проявлением (runIntro), и ждать так меньше. Шейдеры компилируются, пока идут справочники
   if (!MAP_MODES_ON) try { fields(); } catch (e) { console.warn('fields', e); }
+  const m6Geo=window.__m6Geo;delete window.__m6Geo;
+  const bootJSON=u=>m6Geo?.[u]?.catch(()=>getJSON(u))??getJSON(u);
+  if(m6Geo)performance.mark('w-m6-geo-claimed');
   const [catJson, lo, caps, pops, ars] = await Promise.all([
-    getJSON('data/catalog.json'),
-    getJSON('data/borders-lo.json'),
-    getJSON('data/capitals.json').catch(e => { console.warn(e); return {}; }),   // нет файла — капля по старому правилу
-    getJSON('data/population.json').catch(e => { console.warn(e); return {}; }),   // v101: нет файла — в «Рекордах» нет строк про население
-    getJSON('data/area.json').catch(e => { console.warn(e); return {}; }),
+    bootJSON('data/catalog.json'),
+    bootJSON('data/borders-lo.json'),
+    bootJSON('data/capitals.json').catch(e => { console.warn(e); return {}; }),   // нет файла — капля по старому правилу
+    bootJSON('data/population.json').catch(e => { console.warn(e); return {}; }),   // v101: нет файла — в «Рекордах» нет строк про население
+    bootJSON('data/area.json').catch(e => { console.warn(e); return {}; }),
   ]);
   MARK('json');
   facts = catJson.facts;
@@ -311,10 +314,13 @@ async function boot() {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
   MARK('photos');
 
+  MARK('m5-globe');
   { const c0 = introHub() || NO_HUB;
     globe = new Globe($('#globe'), { maxDpr: 3, lon0: c0.lon - 10, lat0: Math.max(-50, Math.min(50, c0.lat - 15)) });
     globe.mapMode = viewPref() === 'map'; }   // v28x (Роман 18.12: «Слои — Глобус или Карта»): вид — из localStorage world-view
+  MARK('m5-rings');
   globe.lo = prepareRings(lo);
+  MARK('m5-pass');
   applyPass();
   globe.detail = new Detail();
   globe.detail.onload = () => { globe.dirty = true; };
@@ -328,13 +334,21 @@ async function boot() {
   // pN: раскладка «вхолостую» (globe._dry, до рек и дуг) — тот же расчёт пинов в переданный пустой контекст; пины скрыты (MK.a ≈ 0) — пусто
   globe.drawPins = (ctx) => { if (globe._dry) { if (MK.a > 0.004) pins0(ctx); else globe._drawnPins = []; return; } if (MK.ctx) pins0(MK.ctx); else globe._drawnPins = []; };
   globe.drawOver = (ctx) => { if (MK.ctx) drawPathFlags(MK.ctx); marksEnd(ctx); drawPlaceCard(ctx); if (PC.open) pcDot(); };   // pD: + карточка места вблизи   // v118: флаги года «Пути» — поверх пинов
+  MARK('m5-earth');
   setupEarth();
+  MARK('m5-sheet');
   setupSheet();
+  MARK('m5-layout');
   layout();
+  MARK('m5-sync');
   syncGlobe();
+  MARK('m5-gestures');
   setupGestures();
+  MARK('m5-pages');
   setupPages();
+  MARK('m5-flags');
   setupFlagHold();
+  MARK('m5-render-sheet');
   renderSheet();
   store.onChange(() => { syncGlobe(); renderSheet();if(!restoring)captureHistory(); });
 
@@ -343,10 +357,13 @@ async function boot() {
   addEventListener('world-error', (e) => { toast(e.detail, 7000, 'error'); toast.holdTill = Date.now() + 1500; });
   restoreNoteDraft();   // v212: редактор заметки выгрузили открытым — черновик становится заметкой (v318: после подписки на ошибку записи)
 
+  MARK('m5-debug');
   window._dbg = { globe, store, orbitPlan, openLook, setLookKind, openTab, openCity, photos, ui, openAdd, select, pathSelect, wishCamera, wishArcSamples, pgCam, pgMapProj, viewAt, mapFrame, pgGroup, pgCenter, safeZones, get earth() { return earth; }, get gOff() { return gOff; }, get anim() { return anim; }, get band() { return band; }, MK, get pathRoutes() { return pathRoutes; }, sheet, commitVisit, openHomeEditor, openNoteEditor, openConfirmPlace, openPointPlace, openConfirmCity };   // v322: commitVisit — tests/ui_first_run.py (первый город штатным путём); W-164: окна «Добавить» — tests/ui_double_tap.py
+  MARK('m5-worldup');
   window.worldUp?.(); try { sessionStorage.removeItem('world-modfix'); } catch { }   /* v283 */   // v232: приложение запустилось — «сторож» заставки (js/boot.js) снимается
   setTimeout(()=>{if(introRunning)introP.then(preloadSkins);else preloadSkins()}, 1500);   // W-200: превью «Выбора глобуса» — заранее, после первых кадров (2 × ≈ 7 КБ)
   try { const v = localStorage.getItem('world-view'); if (v !== 'map' && v !== 'globe') localStorage.removeItem('world-view'); } catch { }   // v88: плоской карты больше нет; v28x: ключ снова — вид «Глобус» / «Карта» (старые значения v88 стираются)
+  MARK('m5-loop');
   setSheetY(0);           // на заставке шторка спрятана, глобус по центру
   setupLoopSleep();
   requestAnimationFrame(loop);
@@ -355,6 +372,7 @@ async function boot() {
   if (ARTQ.get('skip')) window.__bskip = new Set(ARTQ.get('skip').split(','));   // v243: опыты bench — ?skip=gl | 2d | lbl | pins (что не рисовать)
   if (ARTQ.get('bench')) import('./bench.js').then(m => m.benchStart({ globe, flyTo, version: VERSION, quiet: () => { ui.touched = true; spin = null; anim = null; inertia = null; zin = null; } })).catch(e => console.warn('bench', e));
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
+  MARK('m5-intro-call');
   const introP = runIntro().catch((e) => console.warn('intro', e));   // v271: ошибка заставки — в консоль, не молча
   introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
   introP.then(()=>{snapshotStore(a=>a).catch(()=>{});captureHistory();document.fonts.ready.then(()=>{if(!store.all.length&&sheet.snap==='mid'&&!sheet.dragging)snapTo('mid',false)})});
@@ -781,16 +799,29 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   const priorVisibility=canvases.map(el=>el.style.visibility);
   let surfaceVisible=surfOk(), surfaceShownAt=-Infinity, surfaceFrame=0, surfaceTimer=0;
   let timer=0, headerTimer=0, raf=0, stopped=false, synced=false, prepared=false, resume=()=>{};
+  const m10Variant=window.__m6Visual ?? (new URLSearchParams(location.search).get('m10visual')==='1'?'D':new URLSearchParams(location.search).get('m6visual'));
+  const m10Handoff=m10Variant==='D';
+  const m6Handoff=(m10Variant==='C'||m10Handoff)&&!isLight()&&typeof sp.animate==='function';
+  let m6Veil=null;
   const showSurface=(reason,animate=true)=>{
     if(surfaceVisible)return;
     surfaceVisible=true;surfaceShownAt=performance.now();
     clearTimeout(surfaceTimer);cancelAnimationFrame(surfaceFrame);
     globe.dirty=true;
+    const late=animate&&!isOver()&&surfaceShownAt-origin>=1800;
     canvases.forEach((el,i)=>{
       el.style.visibility=priorVisibility[i];
-      if(animate && !isOver() && surfaceShownAt-origin>=1800)
-        el.animate?.([{opacity:0},{opacity:1}],{duration:Math.min(620,Math.max(360,3100-(surfaceShownAt-origin))),easing:'cubic-bezier(.32,0,.28,1)'});
+      if(late&&!m6Handoff)el.animate?.([{opacity:0},{opacity:1}],{duration:Math.min(620,Math.max(360,3100-(surfaceShownAt-origin))),easing:'cubic-bezier(.32,0,.28,1)'});
     });
+    if(late&&m6Handoff){
+      // Same dark scrim, revealed as one composited scene. Title/stars keep their own clocks.
+      m6Veil=document.createElement('div');m6Veil.className='m6-handoff-veil';
+      Object.assign(m6Veil.style,{position:'absolute',inset:'0',background:'#040508',pointerEvents:'none',zIndex:'0'});
+      sp.append(m6Veil);
+      const a=m6Veil.animate([{opacity:1},{opacity:0}],{duration:Math.min(m10Handoff?520:620,Math.max(m10Handoff?300:360,3100-(surfaceShownAt-origin))),easing:m10Handoff?'cubic-bezier(.25,.05,.22,1)':'cubic-bezier(.32,0,.28,1)',fill:'forwards'});
+      a.finished.then(()=>{m6Veil?.remove();m6Veil=null;}).catch(()=>{});
+      MARK('m6-composite-reveal');
+    }
     MARK('intro-surface-visible');
     if(reason!=='ready')MARK('intro-surface-'+reason);
     resume();
@@ -862,6 +893,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
     if(!surfaceVisible)showSurface('cancel',false);
     clearTimeout(surfaceTimer);cancelAnimationFrame(surfaceFrame);
     root.classList.remove('still-wait-surface');
+    m6Veil?.remove();m6Veil=null;
     window.removeEventListener('resize',matchCamera);
   }
   if(isOver())return true;
@@ -1003,13 +1035,30 @@ const MAP_MODES = { night: 'День и ночь', day: 'Спутник', scheme
 // Пока false: единственный режим — 'scheme' («Паспорт»); сохранённый 'night'/'day' переводится в 'scheme' при старте (setMapMode пишет
 // localStorage 'world-map'); шторка «Вид глобуса» и кнопка «Слои» (#btn-map) спрятаны; снимки earth-day/night/water не грузятся
 const MAP_MODES_ON = false;
+let m5EarthInitTried=false;
+function m5EnsureEarth(){
+  if(earth?.ok)return earth;
+  if(m5EarthInitTried)return null;
+  m5EarthInitTried=true;
+  const t=performance.now();
+  try { earth = new Earth($('#earth')); } catch(e) { console.warn('webgl',e);earthErr=String(e&&e.message||e).slice(0,120);earth=null; }
+  if(!earth||!earth.ok){earth=null;return null;}
+  earth.onchange=onEarthChange;
+  // Disabled satellite modes are still available to the existing share
+  // snapshot. Keep the canvas tiny until a card draws into it.
+  if(!MAP_MODES_ON){
+    earth.mode='scheme';earth.light=isLight();earth.baked=bakedURL();
+    performance.mark('w-m5-earth-created');
+  }
+  window.__m5EarthInitMs=performance.now()-t;
+  return earth;
+}
 function setupEarth() {
   let mode = 'scheme';   // вариант В: главный глобус — нарисованный шар паспорта
   try { mode = localStorage.getItem('world-map') || 'scheme'; } catch { }
   if (!MAP_MODES_ON) mode = 'scheme';   // v272: один глобус — сохранённый «День и ночь» / «Спутник» становится «Паспортом»
-  try { earth = new Earth($('#earth')); } catch (e) { console.warn('webgl', e); earthErr = String(e && e.message || e).slice(0, 120); earth = null; }
+  if(MAP_MODES_ON)m5EnsureEarth();
   if (!earth || !earth.ok) { earth = null; mode = 'scheme'; }
-  if (earth) earth.onchange = onEarthChange;
   const sky = document.querySelector('.lights');
   if(sky){
     const pts = [[7, 21], [87, 18], [5, 51], [95, 53], [21, 59], [78, 59], [30, 8], [69, 9], [14, 26], [93, 29], [48, 7], [57, 61]];
@@ -1037,7 +1086,7 @@ function setupEarth() {
     const obs=new MutationObserver(finish);
     obs.observe(document.body,{childList:true});finish();
   }
-  globe.beforeRender = (g) => { applyPass(); if (earth) { earth.draw(g); g.textured = earth.active ? earth.drawMode : false; } pickPlaceCard(); };   // pE: карточка места выбирается до пинов — её город не подписывается дважды
+  globe.beforeRender = (g) => { applyPass(); if (earth) { earth.draw(g); g.textured = earth.active ? earth.drawMode : false; } else g.textured=false; pickPlaceCard(); };   // pE: карточка места выбирается до пинов — её город не подписывается дважды
   setMapMode(mode, false);
   // v121: «День и ночь» — терминатор сдвигается на ¼° в минуту: раз в минуту один кадр (глобус стоит — больше не рисуем)
   setInterval(() => { if (earth && earth.mode === 'night' && !document.hidden) globe.dirty = true; }, 60000);
@@ -2311,6 +2360,7 @@ function buildMask() {
 }
 function drawMask() {
   if (!earth) return;
+  const m5MaskT=performance.now();
   const src = globe.hi || globe.lo;
   const key = store.all.map(c => (globeStatus(c) || '')[0] + c.id).join(',');
   if (key === maskKey && src === maskSrc && earth === maskEarth) return;
@@ -2338,6 +2388,7 @@ function drawMask() {
   }
   ctx.globalCompositeOperation = 'source-over';
   earth.setMask(maskCanvas);
+  window.__m5MaskMs=(window.__m5MaskMs||[]).concat(performance.now()-m5MaskT);
   globe.dirty = true;
 }
 
@@ -2490,7 +2541,29 @@ function loop(t) {
   // v60: самовращение (единственное движение) — кадр не чаще ~30 в секунду: сдвиг за кадр меньше пикселя, на глаз так же плавно
   const onlyAuto = (autoSpin() || spinA > 0) && !spin && !anim && !inertia && !sheet.animating && !sheet.dragging && !globe.interacting && !globe.ignite && !globe.pinsWave && !globe._plansAnim;
   globe.spinOnly = onlyAuto || !!(anim && anim.calm);   // pI: полёт камеры к карточке места рисуется полным проходом   // pH: самовращение до касания — полный рельеф и фаска (первый кадр «вау»), упрощение только под пальцем и в инерции
-  if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) { const _t0 = performance.now(); globe.render(); loop.drawn = t; globe._msR = performance.now() - _t0; globe._nR = (globe._nR || 0) + 1; stepProbe(t, moving && !onlyAuto); }   // v241: время кадра JS (bench)
+  if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) {
+    const _t0 = performance.now(), F=window._fields;
+    // The existing still handoff has already hidden the entire globe canvas.
+    // Upload with the boot budget rather than drawing an invisible full scene.
+    // Never use this path for orbit animation, skip, map, user interaction or
+    // a timeout which makes the canvas visible before the data is ready.
+    const hidden=!!(F?.ok&&!F.ready&&!globe.interacting&&!globe.mapMode&&
+      introRunning&&document.documentElement.classList.contains('still-wait-surface')&&
+      globe.canvas.style.visibility==='hidden');
+    if(hidden){
+      F.lastG=globe;
+      F.setLut(globe,globe.styles,globe.selected,globe.plans||0,globe.isoOf||(()=>null),null);
+      if(F.ids&&F.lutKey&&F.jobs.length){
+        const n=(F.m3HiddenPumps||0)+1;F.m3HiddenPumps=n;
+        performance.mark('w-m3-pump-start-'+n);
+        F.pump(null);
+        performance.mark('w-m3-pump-end-'+n);
+      }
+      globe.dirty=true;
+    }else{
+      globe.render(); loop.drawn=t; globe._msR=performance.now()-_t0;globe._nR=(globe._nR||0)+1;stepProbe(t,moving&&!onlyAuto);
+    }
+  }   // v241: время кадра JS (bench)
   // r12-02: в покое цикл кадров спит (раньше вызывался 60 раз/с и будил процессор). Будят: globe.dirty = true, касание, таймер-сторож
   if (!globe.dirty && !moving && !loopBusy() && !(pathRoutes.busy && t < pathRoutes.busy)) { loop.sleeping = true; loop.n0 = 0; return; }
   requestAnimationFrame(loop);
@@ -7807,7 +7880,9 @@ async function shareCanvas(canvas, filename, title) {
 // снимок спутниковой Земли для карточек: рисуем тем же WebGL, что и глобус (новые контексты iOS отбирает у глобуса)
 async function earthSnapshot() {
   try {
+    if(!earth && !MAP_MODES_ON)m5EnsureEarth();
     if (!earth || !earth.ok) return null;
+    if(!MAP_MODES_ON)drawMask();
     await earth.load('day', 'img/earth-day.jpg'); if (!earth.ready.day) return null;
     return (w, hh, R, lon, lat, cx = w / 2, cy = hh / 2) => {
       const prevMode = earth.mode, prevLight = earth.light, prevBaked = earth.baked;
@@ -8327,7 +8402,7 @@ function profileContent() {
     // v213 (Роман, п.5): строки «Все поездки» в Настройках больше нет — они в «Пути» (переключатель «Первые / Все поездки»)
     // v354 (Роман 20.12: «удалить старую заставку и удалить блок заставки из оформления»): строки «Показать заставку» в этом блоке больше нет
     h('div',{class:'list prof-rows'},lookTile(),profTile('data','Данные',backupOverdue()?'Обновить копию':null,()=>openProfPage('data'),{cls:'prof-data',dot:backupOverdue()})),
-    !earth || !earth.ok ? h('div',{class:'note prof-foot',style:'text-align:center'},'Глобус показан схематично') : null,
+    ((MAP_MODES_ON && (!earth || !earth.ok)) || (!MAP_MODES_ON && !fields().ok)) ? h('div',{class:'note prof-foot',style:'text-align:center'},'Глобус показан схематично') : null,
     h('div',{class:'set-foot'},h('div',{class:'v'},'Travel Lights · Версия '+VERSION),
       h('div',null,[['Natural Earth','https://www.naturalearthdata.com/'],['NASA','https://earthobservatory.nasa.gov/'],['© OpenStreetMap','https://www.openstreetmap.org/copyright']].map(([name,href],i)=>[i?' · ':null,h('a',{href,target:'_blank',rel:'noopener noreferrer'},name)]))),
   ];

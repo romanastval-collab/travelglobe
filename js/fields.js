@@ -1,6 +1,10 @@
 // v236: огни городов выключены — лицензия файла огней (V51 lights16) не выяснена; огни — после выяснения лицензии у Codex (с v246 включены, см. LIGHTS).
 // img/hl2.webp: 2048×2048, сверху высоты ETOPO1, снизу крупный рельеф (полосы 1 и 2 из hl.webp pO, без полосы огней)
 import { ownSeam, ownGL, fillAmount, PASS, SKIN_GLOW } from './pass.js';   // v286: толщина «шва» своих — одна с вектором geo10
+const M8_PERF_DEFAULT=typeof location!=='undefined'&&new URLSearchParams(location.search).get('m8perf')==='1';
+const m8Perf=()=>typeof window==='undefined'?M8_PERF_DEFAULT:(window.__m8Perf??M8_PERF_DEFAULT);
+const M8_OCEAN_DEFAULT=typeof location!=='undefined'&&new URLSearchParams(location.search).get('m8ocean')==='1';
+const m8Ocean=()=>typeof window==='undefined'?M8_OCEAN_DEFAULT:(window.__m8Ocean??M8_OCEAN_DEFAULT);
 const LIGHTS = true;   // v246: огни городов из img/hl3.webp (канал B; сейчас — img/hl6-2048.webp, см. HLW ниже); показ — по uLt (см. lightsOn)
 // pJ (консилиум «Глобус», круг 7): шар «Паспорт» по образцу атласа Codex — весь шар одним проходом во фрагментном шейдере.
 // Данные — «поля» (img/fields/): R = id территории NE 10m «как у ООН» (0 — вода), G = отмывка суши (128 — ровно) или тон глубины
@@ -292,7 +296,7 @@ ${SK ? `  float hh=mix(max(hm,0.),hp,pw);
   float snowM=max(ice*.94,snow*.855);
   vec3 snowC=mix(vec3(195.,218.,235.),vec3(213.,217.,225.),uOcean)/255.*(1.+clamp(slope*.0044+bro*.217,-.46,.18));
   // SK: вблизи (k 7 → 28) снег и лёд получают фактуру — склоны, гребни, перепад высот на ледниках
-  float closeSnow=smoothstep(7.,28.,uK), relief=slope/(54.+abs(slope));
+  float closeSnow=smoothstep(${M7_SNOW?'3.5,19.':'7.,28.'},uK), relief=slope/(54.+abs(slope));
   float detail=clamp(.69*relief+.39*ridges+.17*snowSlope+.14*crest+ice*(1.-pw)*smoothstep(14.,38.,uK)*(.115*iceSlope+.13*relief+.065*ridges/(.28+abs(ridges))),-.54,.23);
   vec3 frost=mix(vec3(189.,209.,229.),vec3(202.,208.,219.),uOcean)/255.*(1.+min(detail,0.)+.48*max(detail,0.))+min(detail,0.)*vec3(.083,.027,-.046);
   snowC=mix(snowC,frost,closeSnow*.86);
@@ -306,7 +310,7 @@ ${SK ? `  float hh=mix(max(hm,0.),hp,pw);
   float snowM=max(ice*.94,snow*.92);
   vec3 snowC=vec3(.80,.855,.94)*(1.+clamp(slope*.0042,-.42,.20))*(1.+bro*.12);
   // v335: вблизи (k 7 → 28) — фактура снега и льда «Синего» (склоны, гребни, перепад высот ледников) в нашем цвете снега
-  float closeSnow=smoothstep(7.,28.,uK), relief=slope/(54.+abs(slope));
+  float closeSnow=smoothstep(${M7_SNOW?'3.5,19.':'7.,28.'},uK), relief=slope/(54.+abs(slope));
   float detail=clamp(.69*relief+.39*ridges+.17*snowSlope+.14*crest+ice*(1.-pw)*smoothstep(14.,38.,uK)*(.115*iceSlope+.13*relief+.065*ridges/(.28+abs(ridges))),-.54,.23);
   vec3 frost=vec3(.78,.835,.92)*(1.+min(detail,0.)+.48*max(detail,0.))+min(detail,0.)*vec3(.083,.027,-.046);
   snowC=mix(snowC,frost,closeSnow*.86);
@@ -409,6 +413,7 @@ ${SK ? `  col+=limb*limb*uGlow*mix(mix(.15+.85*sun,.206+.806*sun*sun,graphite),.
   float aa=uMap>.5?aaM:uCv>1e-3?clamp((1.-uCv*rho)*uR*uS*1.2/uCv,0.,1.):1.;   // Б3-2: сглаживание края по c·ρ; на карте края нет
   gl_FragColor=vec4(col*aa,aa);
 }`;
+const M7_SNOW = typeof location!=='undefined'&&new URLSearchParams(location.search).get('m7snow')==='1';
 const FS = fsSrc(true);   // v345: все три глобуса — одна программа SK (fsSrc(false) — прежний World, не используется)
 // pL: запись маски «своё» в канал A куска текстуры (один раз при смене таблицы): RGB как есть, A = биты своего по id
 // pN: черновик 2048×1024 — кусок пишется полосами (uOrg — угол полосы в текстуре); uGm = 1 — слияние после загрузки блока:
@@ -482,7 +487,7 @@ export class Fields {
       const dom = document.getElementById('fields');
       const c = this.c = this.c || dom || document.createElement('canvas'); this.dom = !!dom;
       const gl = this.gl = c.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: false, antialias: false, alpha: true });   // v238: без preserveDrawingBuffer — буфер не копируется каждый кадр (холст никто не читает: снимки идут через кадровый буфер)
-      if (!gl || !gl.getExtension('OES_standard_derivatives')) return;
+      if (!gl || !gl.getExtension('OES_standard_derivatives')) {window.__m3Early?.cancel();return;}
       // Start critical transfers immediately, in parallel with shader compilation.
       // Both decoders share the same base bytes; no duplicate download per half.
       const epoch=this.initEpoch=(this.initEpoch||0)+1;
@@ -491,45 +496,111 @@ export class Fields {
       const read=(url,priority)=>fetch(url,{priority}).then(r=>{if(!r.ok)throw new Error('fields '+url);return r.arrayBuffer();});
       const json=url=>fetch(url,{priority:'high'}).then(r=>{if(!r.ok)throw new Error('fields '+url);return r.json();});
       mark('w-fstart');
-      const baseBytes=this.bin('base'), metadata=Promise.all([json(BASE+'blocks.json'),json('img/fields_ids.json')]);
+      const early=epoch===1?window.__m3Early?.claim():null;
+      this.m3EarlyClaim=!!early;this.m3EarlyRelease=early?.release||null;
+      const m10cpu=!!early&&new URLSearchParams(location.search).get('m10cpu')==='1';
+      this.m10Pump=new URLSearchParams(location.search).get('m10pump')==='1';
+      if(early){
+        const p=early.bytes.catch(()=>fetch(BASE+'base.webp').then(r=>{if(!r.ok)throw Error('fields base');return r.arrayBuffer();}));
+        this.bins.set('base',p);p.then(()=>mark('w-fb'),()=>this.bins.delete('base'));
+        this.wkEarly=early.worker;
+      }
+      const baseBytes=this.bin('base'), metadata=Promise.all([
+        early?early.blocks.catch(()=>json(BASE+'blocks.json')):json(BASE+'blocks.json'),
+        early?early.ids.catch(()=>json('img/fields_ids.json')):json('img/fields_ids.json')]);
       metadata.catch(()=>{});
       this.ensureWorker(); // Worker startup overlaps network and shader setup.
       // Begin secondary transfers only once the critical base download is done.
       // Decode waits until both base halves are queued; GPU uploads stay FIFO.
-      const heightBytes=baseBytes.then(()=>{mark('w-hl-download-start');return read(HLURL,'low');});
-      const iceBytes=baseBytes.then(()=>read('img/ice6.webp','low'));
+      const packedHL=HLW===2048&&new URLSearchParams(location.search).get('packedhl')!=='0';
+      const heightStart=()=>{mark('w-hl-download-start');return read(packedHL?'img/hl6-2048-packed-experiment.webp':HLURL,'low');};
+      const earlyHeight=packedHL&&early?.height;
+      const heightBytes=earlyHeight?Promise.resolve(null):packedHL?heightStart():baseBytes.then(heightStart);
+      const iceBytes=packedHL?Promise.resolve(null):baseBytes.then(()=>read('img/ice6.webp','low'));
       heightBytes.catch(()=>{});iceBytes.catch(()=>{});
       const closeParts=parts=>{for(const p of parts||[])p?.close?.();};
       const failBase=e=>{
         if(this.initEpoch!==epoch)return;
-        console.warn('fields base',e);this.ok=false;this.ready=false;
+        early?.release();this.m3EarlyRelease=null;console.warn('fields base',e);this.ok=false;this.ready=false;
         for(const j of this.jobs){closeParts(j.parts?.slice(j.i));closeParts(j.gi?.slice(j.i));}
         this.jobs=[];if(this.fbBase){gl.deleteFramebuffer(this.fbBase);this.fbBase=null;}if(this.tBootG){gl.deleteTexture(this.tBootG);this.tBootG=null;}for(const g of this.wait)g.dirty=true;this.wait.clear();if(this.lastG)this.lastG.dirty=true;
       };
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       const prog = (fs) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); return pr; };
-      const pr = this.pr = prog(FS); this.prA = prog(FS_A); this.prB = null; this.prH = null;
+      // M9: queue both independent startup links before querying link status.
+      // Shared vertex shader, identical fragment sources and attribute binding.
+      // A linked executable does not need its source shader objects attached.
+      const m9= new URLSearchParams(location.search).get('m9shader')==='1';
+      const batch = sources => {
+        const shaders=[], programs=[], attachments=[];
+        const compile=(type,source)=>{
+          const shader=gl.createShader(type);
+          if(!shader)throw Error('M9 createShader');
+          shaders.push(shader);gl.shaderSource(shader,source);gl.compileShader(shader);
+          return shader;
+        };
+        let success=false;
+        try{
+          const vs=compile(gl.VERTEX_SHADER,VS);
+          for(const source of sources){
+            const fs=compile(gl.FRAGMENT_SHADER,source), p=gl.createProgram();
+            if(!p)throw Error('M9 createProgram');
+            programs.push(p);
+            gl.attachShader(p,vs);attachments.push([p,vs]);
+            gl.attachShader(p,fs);attachments.push([p,fs]);
+            gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);
+          }
+          // Linking validates compilation. Avoid separate synchronous status
+          // round trips for each successfully linked vertex/fragment object.
+          for(const p of programs)if(!gl.getProgramParameter(p,gl.LINK_STATUS)){
+            throw Error(gl.getProgramInfoLog(p)||'M9 link failed');
+          }
+          if(gl.isContextLost())throw Error('M9 context lost');
+          success=true;return programs;
+        }finally{
+          for(const [p,sh] of attachments)gl.detachShader(p,sh);
+          for(const sh of shaders)gl.deleteShader(sh);
+          if(!success)for(const p of programs)gl.deleteProgram(p);
+        }
+      };
+      let make=prog, initial=null;
+      mark('w-m9-shaders-start');
+      if(m9){
+        try{
+          initial=batch([FS,FS_A]);
+          make=fs=>{try{return batch([fs])[0];}catch(e){if(gl.isContextLost())throw e;mark('w-m9-lazy-fallback');return prog(fs);}};
+          mark('w-m9-shaders-batched');
+        }catch(e){
+          if(gl.isContextLost())throw e;
+          mark('w-m9-shaders-fallback');
+        }
+      }
+      const pr = this.pr = initial?initial[0]:prog(FS); this.prA = initial?initial[1]:prog(FS_A); this.prB = null; this.prH = null;
+      mark('w-m9-shaders-end');
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.useProgram(pr);
       this.u = Object.fromEntries(U.map(n => [n, gl.getUniformLocation(pr, n)]));
       units(gl, this.u);
       // v334: наш «World» — эта программа; «Синий» и «Чёрный» — программа fsSrc(true), собирается при первом выборе (skin)
-      this._prog = prog; this.prW = pr; this.uW = this.u; this.prSK = null; this.uSK = null; this.skinNow = 'g';
+      this._prog = make; this.prW = pr; this.uW = this.u; this.prSK = null; this.uSK = null; this.skinNow = 'g';
       this.uA = Object.fromEntries(['uSrc', 'uLut', 'uOrg', 'uSz', 'uG', 'uGo', 'uGs', 'uGm'].map(n => [n, gl.getUniformLocation(this.prA, n)]));
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       // pN (память iPhone): атласы 4096² (по 64 МБ) заводятся при первом блоке своего уровня; до того — 1×1
       const px1 = new Uint8Array(4);
       this.tBase = this.mk(0); this.tAt = this.mk(1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px1);
+      this.m8Tables=null;
       this.tTab = this.mk(2); this.tLut = this.mk(3); this.tAt2 = this.mk(5); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px1);
       this.tTab2 = this.mk(6);
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tTab2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 18, 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.tab2);
       // размытое поле «своё» (линейная выборка, по долготе — по кругу) и черновик 2048² для проходов
       this.tOB = this.mk(7, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px1);
       this.fbOB = null; this.fbBase = null; this.tBootG = null;
+      if(m10cpu){this.tScr=this.fbScr=null;}else{
       this.tScr = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2048, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);   // pN: 2048×1024 (полосы), было 2048²
       this.fbScr = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbScr); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tScr, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
       this.ok = true;
       // текстура высот tHL (TEXTURE3): RGBA HLW×HLH — R высоты, G крупный рельеф, B огни городов, A маска льда; в шейдере одна выборка.
       // Мипмапы, трилинейно — огни не мерцают при вращении
@@ -544,14 +615,15 @@ export class Fields {
       // are already queued, so heights cannot delay either base upload.
       const hlGo = () => {
       mark('w-hl-decode-start');
-      const iceP=iceBytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:2048,h:1024}],BOOT_STRIP):[null]).then(([parts])=>parts).catch(e=>{console.warn('ice6',e&&e.message);return null;});
-      const heightP=heightBytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:HLW,h:HLH}],BOOT_STRIP):[null]).then(([parts])=>parts).catch(e=>{console.warn('fields hl',e);return null;});
+      const originalHL=(heightSrc,iceSrc)=>{
+      const iceP=iceSrc.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:2048,h:1024}],BOOT_STRIP):[null]).then(([parts])=>parts).catch(e=>{console.warn('ice6',e&&e.message);return null;});
+      const heightP=heightSrc.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:HLW,h:HLH}],BOOT_STRIP):[null]).then(([parts])=>parts).catch(e=>{console.warn('fields hl',e);return null;});
       Promise.all([heightP,iceP]).then(([parts,ice])=>{
         if(!current()||!parts){closeParts(parts);closeParts(ice);if(current())this.hlSettled=true;return;}
 
         if (ice) this.addJob({ type: 'ice', parts: ice, i: 0, y: 0 });   // очередь по порядку: маска записана раньше запекания высот
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
-          if(!this.prH){this.prH=prog(FS_H);this.uH=gl.getUniformLocation(this.prH,'uSrc');this.uHi=gl.getUniformLocation(this.prH,'uIs');this.uHio=gl.getUniformLocation(this.prH,'uIo');}
+          if(!this.prH){this.prH=make(FS_H);this.uH=gl.getUniformLocation(this.prH,'uSrc');this.uHi=gl.getUniformLocation(this.prH,'uIs');this.uHio=gl.getUniformLocation(this.prH,'uIo');}
           const W = HLW, H = HLH, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (≈10 км); рельеф 2c: из ETOPO 2022 (hl6); v346: 2048×1024 (≈20 км) с мипами
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -571,11 +643,31 @@ export class Fields {
         } });
       }).catch(e => console.warn('fields hl', e));
       };
+      if(!packedHL){originalHL(heightBytes,iceBytes);return;}
+      const decodePacked=bytes=>bytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:2048,h:1024}],1024):[null]);
+      const retryPacked=m10cpu||new URLSearchParams(location.search).get('m10relief')==='1';
+      // A failure in the early BASE worker must not unnecessarily switch valid
+      // packed relief to the heavier legacy two-texture path. One bounded retry.
+      const packedDecode=earlyHeight?(retryPacked?earlyHeight().catch(e=>{if(!current())throw e;mark('w-m10-height-retry');return decodePacked(heightStart());}):earlyHeight()):decodePacked(heightBytes);
+      packedDecode.then(([parts])=>{
+        if(!current()){closeParts(parts);return;}
+        if(!parts||parts.length!==1||parts[0].width!==2048||parts[0].height!==1024){closeParts(parts);throw Error('packed HL dimensions');}
+        this.m3EarlyRelease=null;mark('w-hl-decoded');
+        this.addJob({type:'hl-direct',parts,i:0,y:0,done:()=>{
+          if(!current())return;
+          const t=this.tHLLoading;this.tHLLoading=null;gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,t);
+          gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+          this.tHL=t;this.iceOn=true;this.hlSettled=true;this.hlT0=performance.now();mark('w-hl');
+          for(const g of this.wait)g.dirty=true;if(this.lastG)this.lastG.dirty=true;
+        }});
+      }).catch(e=>{if(current()){this.m3EarlyRelease=null;console.warn('packed HL fallback',e);originalHL(read(HLURL,'low'),read('img/ice6.webp','low'));}});
+      };
       // pO: подробный рельеф мест (img/pk/<id>.webp: сверху отмывка, снизу высота); в GPU — одно место (1024×2048, мипмапы)
       // места: [id, lon, lat, полуширина°, hmax м] — из pOw/pk/bake.py (Copernicus GLO-30 через V51 engine/peaks)
       this.peaks = [["alps", 7.72, 45.98, 0.64, 4600.0], ["himalaya", 86.925, 27.99, 0.64, 8800.0], ["andes", -70.01, -32.65, 0.64, 7000.0]].map(([id, lon, lat, half, hmax]) => ({ id, lon, lat, half, hmax })); this.pkP = null;
       metadata.then(([bj, ids]) => {
-        if(!current())return;
+        if(!current()){early?.release();return;}
         this.have = new Set(bj.blocks.map(([x, y]) => x + '_' + y)); this.ids = ids; this.bb = bj.bb || null;
         this.l2deg = (bj.l2 && bj.l2.deg) || 20;
         // pM: файлы уровня 2 — атласы 4096×4096 (до 4 блоков 2048², bj.l2.files: [имя, [[bx, by] по слотам 0…3]]) или прежние пары
@@ -590,37 +682,41 @@ export class Fields {
         gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.tBase,0);
         const direct=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-        if(direct){this.tBootG=this.mk(5);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,2048,BOOT_STRIP,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,null);}
+        if(direct){if(!m10cpu){this.tBootG=this.mk(5);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,2048,BOOT_STRIP,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,null);}}
         else {gl.deleteFramebuffer(this.fbBase);this.fbBase=null;}
         try { performance.mark('w-fj'); } catch { }
         // Merge each decoded half as soon as the Worker delivers it. The
         // second half may still be decoding while the first is uploaded.
         let left=2, decoded=0;
-        Promise.all([0,1].map(i=>this.decode('base','b'+i,baseBytes,direct?BOOT_STRIP:STRIP).then(([rb,gi])=>{
+        Promise.all([0,1].map(i=>(early?early.take(i).then(([rb,gi])=>{
+          if(m10cpu&&rb.length===4&&gi.length===0&&rb.every(p=>p.width===2048&&p.height===512&&p.rgba instanceof ArrayBuffer&&p.rgba.byteLength===2048*512*4))return [rb,gi];
+          if(direct&&rb.length===gi.length&&rb.every((p,i)=>p.width===2048&&p.height<=BOOT_STRIP&&p.height===gi[i].height))return [rb,gi];
+          closeParts(rb);closeParts(gi);throw Error('early fallback strips');
+        }).catch(e=>{mark('w-m3-fallback-'+i);if(!current())throw e;return this.decode('base','b'+i,baseBytes,direct?BOOT_STRIP:STRIP);}):this.decode('base','b'+i,baseBytes,direct?BOOT_STRIP:STRIP)).then(([rb,gi])=>{
           if(!current()){closeParts(rb);closeParts(gi);return;}
           mark('w-fhalf'+i);if(++decoded===2)mark('w-fd');
           const g0=this.gen;
-          this.merge(this.tBase,0,i*2048,0,4096,2048,rb,gi,()=>{
+          this.merge(this.tBase,0,i*2048,0,4096,2048,rb,gi,(j)=>{
             if(!current())return;
-            this.baseGen[i]=g0;mark('w-fmerge'+i);
+            this.baseGen[i]=j.m4Mixed?0:(j.m4Gen??g0);mark('w-fmerge'+i);
             if(--left)return;
             if(this.fbBase){gl.deleteFramebuffer(this.fbBase);this.fbBase=null;}if(this.tBootG){gl.deleteTexture(this.tBootG);this.tBootG=null;}
-            this.ready=true;mark('w-fields');this._readyRes&&this._readyRes();
+            this.m4DropScratch();this.ready=true;mark('w-fields');this._readyRes&&this._readyRes();
             for(const g of this.wait)g.dirty=true;this.wait.clear();
             // L1 is allocated on actual tile placement, not at idle overview.
-          },direct&&rb.length===gi.length&&rb.every((p,i)=>p.height<=BOOT_STRIP&&p.height===gi[i].height)?'boot':'merge');
-          if(decoded===2)hlGo();
+          },m10cpu&&rb[0]?.rgba?'boot-cpu':direct&&rb.length===gi.length&&rb.every((p,i)=>p.height<=BOOT_STRIP&&p.height===gi[i].height)?'boot':'merge');
+          if(decoded===2){if(!earlyHeight)this.m3EarlyRelease=null;hlGo();}
         }))).catch(failBase);
       }).catch(failBase);
       if (!this._ctxL) {
         this._ctxL = true;
         // v28x (план глобуса п. 3): пока контекст потерян (lost), шар — тёмный с берегами (как при загрузке), не 2D-подмена;
         // не вернулся за 4 с — lost снимается, globe рисует запасной 2D-стиль. restored — заново init(), блоки поднимаются как при первом заходе
-        c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ok = false; this.ready = false; this.lost = true; this.lostN = (this.lostN || 0) + 1;
+        c.addEventListener('webglcontextlost', (e) => { e.preventDefault();this.m3EarlyRelease?.();this.m3EarlyRelease=null; this.ok = false; this.ready = false; this.lost = true; this.lostN = (this.lostN || 0) + 1;
           clearTimeout(this._lostT); this._lostT = setTimeout(() => { this.lost = false; if (this.lastG) this.lastG.dirty = true; }, 4000); });
         c.addEventListener('webglcontextrestored', () => { clearTimeout(this._lostT); this.restore(); });
       }
-    } catch (e) { console.warn('fields', e); this.ok = false; }
+    } catch (e) { this.m3EarlyRelease?.();this.m3EarlyRelease=null;window.__m3Early?.cancel();console.warn('fields', e); this.ok = false; }
   }
   // v28x (план глобуса п. 3): после потери контекста все объекты GPU недействительны — сбрасываем их и заводим заново (init).
   // Сжатые байты блоков (bins) и Worker остаются; блоки, что ещё раскодируются, по готовности лягут в новый атлас
@@ -678,7 +774,25 @@ export class Fields {
   ownFi(fi) { return (this.lut[fi * 4] & 1) ? 1 - (this.plans || 0) : (this.lut[fi * 4] & 2) ? (this.plans || 0) : 0; }
   // маска «своё» в канал A куска: src (текстура, её размер) → черновик 2048² → copyTexSubImage2D обратно
   // pM: r — рамка в текселях куска [x0, y0, x1, y1) (по умолчанию весь кусок 2048²): проход и копия — только по ней
+  m4EnsureScratch(){
+    if(this.tScr&&this.fbScr)return;
+    const gl=this.gl;
+    this.tScr=this.mk(4);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,2048,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    this.fbScr=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbScr);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.tScr,0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    this.m4ScratchCreates=(this.m4ScratchCreates||0)+1;
+  }
+  m4DropScratch(){
+    const gl=this.gl;
+    if(this.fbScr)gl.deleteFramebuffer(this.fbScr);
+    if(this.tScr)gl.deleteTexture(this.tScr);
+    this.fbScr=this.tScr=null;
+    this.m4ScratchDrops=(this.m4ScratchDrops||0)+1;
+    performance.mark('w-m4-scratch-drop');
+  }
   bakeA(tex, unit, ox, oy, tw, th, r, gm) {
+    this.m4EnsureScratch();
     const gl = this.gl, x0 = r ? r[0] : 0, y0 = r ? r[1] : 0, w = r ? r[2] - r[0] : 2048, h = r ? r[3] - r[1] : 2048;
     if (w <= 0 || h <= 0) return 0;
     gl.useProgram(this.prA); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbScr); gl.disable(gl.BLEND);
@@ -727,7 +841,7 @@ export class Fields {
       this.wk = null; this.wkQ = new Map(); this.wkId = 0;
       try {
         if (typeof Worker === 'function' && typeof createImageBitmap === 'function') {
-          const w = new Worker('js/fields-worker.js');
+          const w = this.wkEarly || new Worker('js/fields-worker.js');this.wkEarly=null;
           w.onmessage = (ev) => { const m = ev.data, q = this.wkQ.get(m.id); if (!q) return; this.wkQ.delete(m.id); if (m.err) q.rej(new Error(m.err)); else q.res(m.out); };
           w.onerror = (e) => { console.warn('fields worker', e && e.message); this.wk = null; for (const q of this.wkQ.values()) q.rej(new Error('worker')); this.wkQ.clear(); };
           this.wk = w;
@@ -749,25 +863,63 @@ export class Fields {
     const ps = []; for (let y = 0; y < h; y += strip) ps.push(createImageBitmap(im, 0, y, w, Math.min(strip, h - y), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
     return Promise.all(ps).then(a => { if (im.close) im.close(); return a; }, () => [im]);
   }
-  addJob(j) { this.jobs.push(j); if (this.lastG) this.lastG.dirty = true; }
+  addJob(j) { this.jobs.push(j); if (this.lastG) this.lastG.dirty = true; if(this.m10Pump)this.m10Schedule(); }
+  m10Schedule(){
+    // Only during existing splash, never during a gesture or after handoff.
+    // Yield to the browser between individual uploads; normal renderer remains fallback.
+    const eligible=()=>this.ok&&!document.hidden&&this.lastG&&this.lutKey&&
+      !this.lastG.moving&&!this.lastG.interacting&&document.querySelector('#splash')&&
+      ['boot','boot-cpu','hl-direct'].includes(this.jobs[0]?.type);
+    if(this.m10Task||!eligible())return;
+    const epoch=this.initEpoch;
+    this.m10Task=setTimeout(()=>{
+      this.m10Task=0;if(this.initEpoch!==epoch||!eligible())return;
+      performance.mark('w-m10-boot-task');this.pump(this.lastG,true);
+    },0);
+  }
   // v238: ступень разрешения буфера шара — одна на сеанс (app.js: первый замер кадров); меняет только размер буфера, не картинку
   setStep(v) { if (this.step === v) return; this.step = v; try { sessionStorage.setItem('world-gstep', String(v)); } catch { } if (this.lastG) this.lastG.dirty = true; }
   // v238: очередь записи в GPU — по полосе за шаг; в жесте ≤ ~2,5 мс процессорного времени на кадр (минимум одна полоса), в покое больше
-  pump(g) {
+  pump(g,single=false) {
     if (!this.jobs.length) return;
     // v298 (Роман 18.12: «бесит контурный шар»): пока основа не готова (запуск, заставка ждёт поля и стоит), шаг — до 30 мс и 32 полос:
     // основа ложится за 1–2 кадра, а не за 4–8
-    const boot = !this.ready && !(g && (g.moving || g.interacting)), t0 = performance.now(), lim = g && (g.moving || g.interacting) ? 2.5 : boot ? 30 : 8, nMax = boot ? 32 : 8; let n = 0;
+    const boot = !this.ready && !(g && (g.moving || g.interacting)), t0 = performance.now(), lim = g && (g.moving || g.interacting) ? 2.5 : boot ? 30 : 8, nMax = single ? 1 : boot ? 32 : 8; let n = 0;
     while (this.jobs.length && n < nMax && (n === 0 || performance.now() - t0 < lim)) {
-      const j = this.jobs[0]; this.strip(j); n++;
-      if (j.i >= j.parts.length) { this.jobs.shift(); if (j.done) j.done(); }
+      const j = this.jobs[0], bootType=j.type==='boot'||j.type==='boot-cpu'||j.type==='hl-direct';
+      const q=bootType?(this.m3JobN=(this.m3JobN||0)+1):0;
+      if(q)performance.mark('w-m3-job-start-'+q+'-'+j.type);
+      if(j.tex===this.tBase&&(j.type==='boot'||j.type==='boot-cpu'||j.type==='merge')){
+        if(j.m4Gen==null)j.m4Gen=this.lutKey?this.gen:0;
+        else if(j.m4Gen!==this.gen||!this.lutKey)j.m4Mixed=true;
+      }
+      this.strip(j);
+      if(q)performance.mark('w-m3-job-end-'+q+'-'+j.type);
+      n++;
+      if (j.i >= j.parts.length) { this.jobs.shift(); if (j.done) j.done(j); }
     }
     this.pumped = n; this.pumpN = (this.pumpN || 0) + n; this.pumpMs = performance.now() - t0;
     if (this.jobs.length && g) g.dirty = g._fAgain = true;
+    if(this.m10Pump)this.m10Schedule();
   }
   strip(j) {
     const gl = this.gl, p = j.parts[j.i], h = p.height || STRIP, y = j.y;
-    if(j.type==='boot'){
+    if(j.type==='hl-direct'){
+      this.tHLLoading=this.mk(3,gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,p);
+      try{performance.mark('w-hl-uploaded');}catch{}
+    }else if(j.type==='boot-cpu'){
+      // Current LUT, same generation bookkeeping as the original GPU merge.
+      // No user state leaves the main document and no retained decoded asset.
+      const bytes=new Uint8Array(p.rgba),L=this.lut;
+      for(let i=0;i<bytes.length;i+=4)bytes[i+3]=L[bytes[i]*4];
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.tBase);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,j.ox,y,2048,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+      p.rgba=null;this.m10CPUUploads=(this.m10CPUUploads||0)+1;
+    }else if(j.type==='boot'){
+      // Lazy scratch is only needed if the candidate is unavailable or fails.
+      if(!this.tScr)this.m4EnsureScratch();
+      if(!this.tBootG){this.tBootG=this.mk(5);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,2048,BOOT_STRIP,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,null);}
       // Both source strips are written at the origin of the reusable scratch textures.
       // gl_FragCoord in the destination is translated back to that origin.
       gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,this.tScr);
@@ -838,6 +990,7 @@ export class Fields {
     return n;
   }
   bakeOB(r) {
+    this.m4EnsureScratch();
     // pM: r — рамка в текселях поля 2048×1024 (выход); проход по x пишет рамку шире на 6 по y (его читает проход по y)
     const gl = this.gl;
     if(!this.prB){
@@ -882,7 +1035,9 @@ export class Fields {
   }
   stream(g) {
     this.lastG = g; this.streamPeak(g);
-    if (!this.at2 && g.k >= 6 && !g.moving && !g.interacting && this.have2 && this.have2.size) this.alloc(2);   // v241
+    const prewarm2=!this.at2&&g.k>=6&&!g.moving&&!g.interacting&&this.have2&&this.have2.size;
+    const selective2=m8Ocean()&&prewarm2;
+    if(prewarm2&&!selective2)this.alloc(2);   // v241
     // v29x (план глобуса п. 7): атлас L2 (4096², 64 МБ GPU) — после 60 с на k < 4 (шар, общий вид карты) освобождается; при приближении
     // заводится снова (строка выше: с k 6 в спокойном кадре), блоки L2 раскодируются из сжатых байтов в памяти (this.bins) — без сети.
     // L2 виден только с k 16 (uDw2), поэтому на k < 4 освобождение на экране не видно. window._fl2idle — задержка для автотеста (мс)
@@ -902,13 +1057,18 @@ export class Fields {
       if (isPre && ld) { const dx = x - g.w / 2, dy = y - g.h * 0.45, L = Math.hypot(dx, dy) || 1; d *= 1 - 0.6 * (dx * ld[0] + dy * ld[1]) / L; }
       const bx = Math.min(5, Math.floor((ll[0] + 180) / 60)), by = Math.min(2, Math.floor((90 - ll[1]) / 60)), key = bx + '_' + by, W = isPre ? pre : want;
       if (this.have.has(key) && (!W.has(key) || W.get(key) > d)) W.set(key, d);
-      if (L2) { const k2 = Math.min(17, Math.floor((ll[0] + 180) / 20)) + '_' + Math.min(8, Math.floor((90 - ll[1]) / 20)), W2 = isPre ? pre2 : want2; if (this.have2.has(k2) && (!W2.has(k2) || W2.get(k2) > d)) W2.set(k2, d); }
+      if (L2 || selective2) { const k2 = Math.min(17, Math.floor((ll[0] + 180) / 20)) + '_' + Math.min(8, Math.floor((90 - ll[1]) / 20)), W2 = isPre ? pre2 : want2; if (this.have2.has(k2) && (!W2.has(k2) || W2.get(k2) > d)) W2.set(k2, d); }
     };
     for (let i = 0; i <= 6; i++) for (let j = 0; j <= 8; j++) look(g.w * i / 6, g.h * j / 8, false);
     // v238: предзагрузка — кольцо точек за краем экрана (35 % ширины/высоты): соседние блоки готовы до того, как палец их привезёт
     const mw = g.w * 0.35, mh = g.h * 0.35;
     for (let j = -1; j <= 9; j++) { look(-mw, g.h * j / 8, true); look(g.w + mw, g.h * j / 8, true); }
     for (let i = 0; i <= 6; i++) { look(g.w * i / 6, -mh, true); look(g.w * i / 6, g.h + mh, true); }
+    // Reuse the exact current viewport and 35% prefetch-ring samples.
+    // Allocate before queuing eligible blocks, as in the original path.
+    if(selective2&&(want2.size||pre2.size))this.alloc(2);
+    // Keep original bandwidth/decode threshold (L2 starts at k8).
+    if(!L2){want2.clear();pre2.clear();}
     for (const k of want.keys()) pre.delete(k); for (const k of want2.keys()) pre2.delete(k);
     const now = performance.now();
     for (const [key] of want) { const b = this.blocks.get(key); if (b) b.seen = now; }
@@ -1081,8 +1241,24 @@ export class Fields {
     if (this.tG && now - this.gUse > 2000 && !this.loading && !this.loading2 && !this.jobs.length) { gl.deleteTexture(this.tG); this.tG = null; }
     if (this.skinNow !== PASS.skin) this.skin(PASS.skin);
     gl.useProgram(this.pr);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tTab); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 6, 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, T);
-    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tTab2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 18, 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, T2);
+    if(m8Perf()){
+      // Upload only changed table bytes, without re-specifying texture storage.
+      // First call per context (and after an A control) defines both textures.
+      const prev=this.m8Tables;
+      const put=(unit,tex,w,h,data,old)=>{
+        gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+        if(!old){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);return data.slice();}
+        let changed=false;
+        for(let i=0;i<data.length;i++)if(data[i]!==old[i]){changed=true;break;}
+        if(changed){gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data);old.set(data);}
+        return old;
+      };
+      this.m8Tables=[put(gl.TEXTURE2,this.tTab,6,3,T,prev?.[0]),put(gl.TEXTURE6,this.tTab2,18,9,T2,prev?.[1])];
+    }else{
+      this.m8Tables=null;
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tTab); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 6, 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, T);
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tTab2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 18, 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, T2);
+    }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tAt);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.tOB);
     const u = this.u;
