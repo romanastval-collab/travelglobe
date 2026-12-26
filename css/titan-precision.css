@@ -391,6 +391,14 @@ html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-sign
    Left and right outer arcs share their center with the active endcap. */
 html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature {
   --tp-menu-inset:8px;
+  /* DS3.3.2: 6px shorter, without losing the common endcap centers.
+     Re-space the grid by 3.75px per side; glyph dimensions stay fixed. */
+  --tb-pad:6.25px;
+}
+@media(max-width:359px){
+  html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature {
+    --tb-pad:3.5px; /* 4px shorter; avoid a too-small, nearly circular endcap. */
+  }
 }
 html[data-ds-theme="blue"] #tiles.tbx.round-titan-signature .silk-slider{height:46px;border-radius:23px}
 html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature .silk-slider {
