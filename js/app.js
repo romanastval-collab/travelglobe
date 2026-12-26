@@ -23,7 +23,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '405';   // v405 E1: approved Electric Sapphire × Titan Precision Satin
+const VERSION = '406';   // v406 E2.1.2: approved empty Countries Satin Finish
+// VERSION = '405';   // v405 E1: approved Electric Sapphire × Titan Precision Satin
 // VERSION = '402';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
@@ -4390,10 +4391,10 @@ function summaryView() {
     return main;
   }
   if (!store.all.length) {
-    main.append(h('div', { class: 'empty' },
+    main.append(h('div', { class: 'empty countries-empty' },
       h('h2', null, 'Где вы уже были?'),
-      captionHome('Добавьте город и год поездки — страна загорится на вашем глобусе.','Добавьте город и год поездки — страна загорится на глобусе.'),
-      h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город'),
+      captionHome('Добавьте город и год поездки. На глобусе загорится страна.','Добавьте город и год поездки. На глобусе загорится страна.'),
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, 'Добавить первый город'),
       // v212 (Роман): страна без города появиться не может — «Отметить страны» (флагами, без городов) убрано
       store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null));
     // W-198 (Роман 20.12: «тут в стрранах нужно удалить коммментарий снизу плитки»): строки «Есть копия? Восстановить из копии» (v58)
