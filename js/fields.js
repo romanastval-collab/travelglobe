@@ -483,6 +483,28 @@ export class Fields {
       const c = this.c = this.c || dom || document.createElement('canvas'); this.dom = !!dom;
       const gl = this.gl = c.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: false, antialias: false, alpha: true });   // v238: без preserveDrawingBuffer — буфер не копируется каждый кадр (холст никто не читает: снимки идут через кадровый буфер)
       if (!gl || !gl.getExtension('OES_standard_derivatives')) return;
+      // Start critical transfers immediately, in parallel with shader compilation.
+      // Both decoders share the same base bytes; no duplicate download per half.
+      const epoch=this.initEpoch=(this.initEpoch||0)+1;
+      const current=()=>this.initEpoch===epoch&&this.ok;
+      const mark=n=>{try{performance.mark(n);}catch{}};
+      const read=(url,priority)=>fetch(url,{priority}).then(r=>{if(!r.ok)throw new Error('fields '+url);return r.arrayBuffer();});
+      const json=url=>fetch(url,{priority:'high'}).then(r=>{if(!r.ok)throw new Error('fields '+url);return r.json();});
+      mark('w-fstart');
+      const baseBytes=this.bin('base'), metadata=Promise.all([json(BASE+'blocks.json'),json('img/fields_ids.json')]);
+      metadata.catch(()=>{});
+      // Begin secondary transfers only once the critical base download is done.
+      // Decode waits until both base halves are queued; GPU uploads stay FIFO.
+      const heightBytes=baseBytes.then(()=>{mark('w-hl-download-start');return read(HLURL,'low');});
+      const iceBytes=baseBytes.then(()=>read('img/ice6.webp','low'));
+      heightBytes.catch(()=>{});iceBytes.catch(()=>{});
+      const closeParts=parts=>{for(const p of parts||[])p?.close?.();};
+      const failBase=e=>{
+        if(this.initEpoch!==epoch)return;
+        console.warn('fields base',e);this.ok=false;this.ready=false;
+        for(const j of this.jobs){closeParts(j.parts?.slice(j.i));closeParts(j.gi?.slice(j.i));}
+        this.jobs=[];for(const g of this.wait)g.dirty=true;this.wait.clear();if(this.lastG)this.lastG.dirty=true;
+      };
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       const prog = (fs) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); return pr; };
       const pr = this.pr = prog(FS); this.prA = prog(FS_A); this.prB = prog(FS_B); this.prH = prog(FS_H);
@@ -512,19 +534,22 @@ export class Fields {
       this.ok = true;
       // текстура высот tHL (TEXTURE3): RGBA HLW×HLH — R высоты, G крупный рельеф, B огни городов, A маска льда; в шейдере одна выборка.
       // Мипмапы, трилинейно — огни не мерцают при вращении
-      this.tHL = null; this.hlT0 = 0; this.vecBorders = true;   // pO: вблизи границы — вектор (geo10.drawBorders)
+      this.tHL = null; this.hlSettled = false; this.hlT0 = 0; this.vecBorders = true;   // pO: вблизи границы — вектор (geo10.drawBorders)
       // История: pO (V51) — один серый WebP 2048×3072 (три полосы), v238 — раскладка полос проходом FS_H, с v249 — цветной
       // hl4…hl6 4096×2048 (R/G/B сразу), v346 — img/hl6-2048.webp 2048×1024 (?hl=4096 — прежний). Файл грузится полосами
       // в черновик tHs (RGBA HLW×HLH), затем один проход (FS_H) записывает его с маской льда в tHL и строит мипмапы;
       // главный поток не трогает пиксели
       // рельеф 4 (В8): маска ледников и шельфовых льдов (Natural Earth 10m) — серый img/ice6.webp 2048×1024, грузится рядом с высотами
       // и при запекании (FS_H) ложится в A текстуры высот; не загрузилась — A = 0 и лёд Гренландии/Антарктиды по id (uIce), как раньше
-      // v298 (Роман 18.12: «бесит контурный шар»): высоты (4,9 МБ) и лёд качаются и раскодируются ПОСЛЕ раскодирования основы —
-      // раньше они шли одновременно и занимали Worker: основа (заливка, берега, отмывка суши) была готова на 1–2 с позже, а заставка
-      // её ждёт. Рельеф высот потом проявляется за 400 мс (hlT0), как и раньше
+      // Secondary decoding overlaps the GPU merge of the base. Both base jobs
+      // are already queued, so heights cannot delay either base upload.
       const hlGo = () => {
-      const iceP = fetch('img/ice6.webp').then(r => { if (!r.ok) throw new Error('ice'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 2048, h: 1024 }])).then(([parts]) => parts).catch(e => { console.warn('ice6', e && e.message); return null; });
-      fetch(HLURL).then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: HLW, h: HLH }])).then(([parts]) => Promise.all([parts, iceP])).then(([parts, ice]) => {   // v240: раскодирование — в Worker
+      mark('w-hl-decode-start');
+      const iceP=iceBytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:2048,h:1024}]):[null]).then(([parts])=>parts).catch(e=>{console.warn('ice6',e&&e.message);return null;});
+      const heightP=heightBytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:HLW,h:HLH}]):[null]).then(([parts])=>parts).catch(e=>{console.warn('fields hl',e);return null;});
+      Promise.all([heightP,iceP]).then(([parts,ice])=>{
+        if(!current()||!parts){closeParts(parts);closeParts(ice);if(current())this.hlSettled=true;return;}
+
         if (ice) this.addJob({ type: 'ice', parts: ice, i: 0, y: 0 });   // очередь по порядку: маска записана раньше запекания высот
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
           const W = HLW, H = HLH, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (≈10 км); рельеф 2c: из ETOPO 2022 (hl6); v346: 2048×1024 (≈20 км) с мипами
@@ -542,14 +567,15 @@ export class Fields {
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          this.tHL = t; this.hlT0 = performance.now(); try { performance.mark('w-hl'); } catch { } for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
+          this.tHL = t; this.hlSettled=true; this.hlT0 = performance.now(); try { performance.mark('w-hl'); } catch { } for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
         } });
       }).catch(e => console.warn('fields hl', e));
       };
       // pO: подробный рельеф мест (img/pk/<id>.webp: сверху отмывка, снизу высота); в GPU — одно место (1024×2048, мипмапы)
       // места: [id, lon, lat, полуширина°, hmax м] — из pOw/pk/bake.py (Copernicus GLO-30 через V51 engine/peaks)
       this.peaks = [["alps", 7.72, 45.98, 0.64, 4600.0], ["himalaya", 86.925, 27.99, 0.64, 8800.0], ["andes", -70.01, -32.65, 0.64, 7000.0]].map(([id, lon, lat, half, hmax]) => ({ id, lon, lat, half, hmax })); this.pkP = null;
-      Promise.all([fetch(BASE + 'blocks.json').then(r => r.json()), fetch('img/fields_ids.json').then(r => r.json())]).then(([bj, ids]) => {
+      metadata.then(([bj, ids]) => {
+        if(!current())return;
         this.have = new Set(bj.blocks.map(([x, y]) => x + '_' + y)); this.ids = ids; this.bb = bj.bb || null;
         this.l2deg = (bj.l2 && bj.l2.deg) || 20;
         // pM: файлы уровня 2 — атласы 4096×4096 (до 4 блоков 2048², bj.l2.files: [имя, [[bx, by] по слотам 0…3]]) или прежние пары
@@ -559,16 +585,33 @@ export class Fields {
         // pN: основа — две половины 2048² (RB без потерь + G с потерями), сливаются проходом прямо в текстуру 4096×2048
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         try { performance.mark('w-fj'); } catch { }
-        Promise.all([0, 1].map(i => this.decode('base', 'b' + i))).then(ims => {
-          try { performance.mark('w-fd'); } catch { }
-          hlGo();
-          let left = 2; const g0 = this.gen;
-          ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi, () => {
-            if (--left) return; this.baseGen = [g0, g0]; this.ready = true; try { performance.mark('w-fields'); } catch { } this._readyRes && this._readyRes(); for (const g of this.wait) g.dirty = true; this.wait.clear();
-            setTimeout(() => this.alloc(1), 1500);   // v241: атлас уровня 1 (64 МБ) заводится заранее в покое, а не в кадре первого щипка
-          }));
-        }).catch((e) => { console.warn('fields base', e); this.ok = false; });
-      }).catch(() => { this.ok = false; });
+        // Merge each decoded half as soon as the Worker delivers it. The
+        // second half may still be decoding while the first is uploaded.
+        let left=2, decoded=0;
+        Promise.all([0,1].map(i=>this.decode('base','b'+i,baseBytes).then(([rb,gi])=>{
+          if(!current()){closeParts(rb);closeParts(gi);return;}
+          mark('w-fhalf'+i);if(++decoded===2)mark('w-fd');
+          const g0=this.gen;
+          this.merge(this.tBase,0,i*2048,0,4096,2048,rb,gi,()=>{
+            if(!current())return;
+            this.baseGen[i]=g0;mark('w-fmerge'+i);
+            if(--left)return;
+            this.ready=true;mark('w-fields');this._readyRes&&this._readyRes();
+            for(const g of this.wait)g.dirty=true;this.wait.clear();
+            // Keep the 64 MiB warm-up out of the intro/gesture. stream() still
+            // allocates immediately if the user zooms before this idle task.
+            let attempts=0;
+            const warm=()=>{
+              if(!current()||this.at1)return;
+              const g=this.lastG;
+              if(!this.hlSettled||(g&&(g.orbitActive||g.interacting||g.moving))){if(++attempts<20)setTimeout(warm,300);return;}
+              this.alloc(1);
+            };
+            setTimeout(warm,1500);
+          });
+          if(decoded===2)hlGo();
+        }))).catch(failBase);
+      }).catch(failBase);
       if (!this._ctxL) {
         this._ctxL = true;
         // v28x (план глобуса п. 3): пока контекст потерян (lost), шар — тёмный с берегами (как при загрузке), не 2D-подмена;
@@ -668,10 +711,10 @@ export class Fields {
   picImg(blob) {
     return new Promise((res, rej) => { const u = URL.createObjectURL(blob), im = new Image(); im.decoding = 'async'; im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = (e) => { URL.revokeObjectURL(u); rej(e); }; im.src = u; });
   }
-  decode(fn, key) {
+  decode(fn, key, bytes) {
     const e = this.pk && this.pk[fn] && this.pk[fn][key];
     if (!e) return Promise.reject(new Error('fields pk ' + fn + ' ' + key));
-    return this.bin(fn).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }]));
+    return (bytes||this.bin(fn)).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }]));
   }
   // v240: сжатые байты → полосы ImageBitmap. Раскодирует Worker (js/fields-worker.js): в Safari createImageBitmap(blob) декодирует
   // синхронно в вызвавшем потоке — в главном это был рывок 150–250 мс на блок при каждом щипке. Без Worker (или если он сломался) —

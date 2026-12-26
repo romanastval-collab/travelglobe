@@ -28,3 +28,26 @@ The 401d still-intro previously ended on an independent CSS clock even if `#glob
 - `MODE=skip ...`: **PASS** with deliberately aborted base texture, surface released at 6066 ms, end 6126 ms, center hit globe, all controls visible, no JavaScript errors. Two 404s (`img/relief/hb0.webp`, `img/relief/shade0.webp`) are absent in the original repository tree; investigate separately as pre-existing fallback asset references. This is not a clean offline/fallback release gate.
 - Existing deterministic sky and comet regression checks: 10/10 and 63/63 respectively.
 - No physical-device measurement, full 34-test browser QA, or confirmed startup speed improvement yet. The gate fixes ordering, not texture transfer/decode time.
+
+## Experiment 3 — repair reserve textures and overlap globe startup
+
+The old fallback requested `img/relief/hb0.webp`, `shade0.webp`, `base.webp` and higher tiles that are not in the 401d tree. The reserve renderer now reuses the already-shipped 2048 × 1024 packed HL6 (signed quadratic elevation R and relief G), whose URL is already in GLOBE_SHELL. The ocean shader stays below the vector land fill; the retired RGB base is not replaced with a new dataset. If HL6 or WebGL is unavailable, the vector path remains. This is intentionally a simplified emergency rendering, not pixel-equivalence to the primary globe.
+
+Fields now starts base and metadata transfers before shader compilation finishes; both decoders share one downloaded buffer. Secondary (height/ice) transfer begins as soon as the base bytes arrive. Each base half enters the GPU merge queue upon decode; secondary decode begins after both halves are queued and overlaps their upload. FIFO keeps both base merges ahead of secondary GPU jobs. The optional 64 MiB warm-up waits for settled height loading and an inactive gesture/intro (bounded retries; real zoom still allocates on demand). Stale initialization completions are guarded by generation and unused decoded strips are closed. No assets, primary texture resolution or shader palette changed.
+
+Controlled local Chromium 158, 393 × 852 CSS px, DPR 1, SwiftShader, service workers blocked, fresh browser contexts; original 401d fields.js served by MODE=before, other visual-branch files held constant:
+
+| Stage (relative to w-fields0) | 401d loader | New loader |
+| --- | ---: | ---: |
+| Base bytes available | 4630 ms | 2575 ms |
+| Both base halves ready | 7909 ms | 7060 ms |
+| Full heights ready | 9213 ms | 7854 ms |
+| Still-intro ends | 8617 ms | 7557 ms |
+
+The first proposed schedule (secondary decode after ready) delayed full heights in a trial; it was discarded. Final primary trial: both halves ready at 7790 ms, heights decode begins at 5537 ms after both halves queued, full heights at 8584 ms (document clock); zero page/HTTP errors, center canvas globe. One comparison each is diagnostic, not a statistically established speedup or a physical-device measurement.
+
+- `MODE=primary`: PASS, actual browser and pipeline-order assertions.
+- `MODE=noheight`: PASS with deliberately aborted HL6 transfer. Base ready, heights absent, center globe; zero page/HTTP errors. Bounded intro timeout was exercised under slow cloud rendering.
+- `MODE=fallback`: PASS with deliberately aborted primary base transfer, fallback HL6 loaded and rendered, nonzero sampled alpha, no WebGL/page/HTTP errors and no obsolete relief requests.
+- Regression checks: still-intro 8/8, sky 10/10, comets 63/63.
+- Reproduce: `CHROME_PATH=/path/to/chromium MODE=primary python tests/fields_startup401_browser.py` (also fallback/noheight; before needs the original fields.js in .baseline-out). Full browser suite, real iPhone/Mac, PWA warm/cold cache verification and visual screenshots of fallback still outstanding. Branch-only engineering iteration; no Main release and no service-worker version bump.
