@@ -1,0 +1,353 @@
+{
+  "status": "failed or timed out",
+  "events": [
+    "initial full frame",
+    "restore requested"
+  ],
+  "samples": [
+    {
+      "phase": "initial",
+      "t": 2.59,
+      "ok": true,
+      "ready": true,
+      "lost": null,
+      "ice": true,
+      "height": true,
+      "epoch": 1,
+      "restored": 0,
+      "jobs": [],
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "splash": true,
+      "dirty": true,
+      "frames": 1,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2368
+        ],
+        [
+          "w-fhalf0",
+          2849
+        ],
+        [
+          "w-fhalf1",
+          2873
+        ],
+        [
+          "w-fields",
+          5935
+        ],
+        [
+          "w-hl",
+          6185
+        ]
+      ]
+    },
+    {
+      "phase": "initial",
+      "t": 3.33,
+      "ok": true,
+      "ready": true,
+      "lost": null,
+      "ice": true,
+      "height": true,
+      "epoch": 1,
+      "restored": 0,
+      "jobs": [],
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 2,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2368
+        ],
+        [
+          "w-fhalf0",
+          2849
+        ],
+        [
+          "w-fhalf1",
+          2873
+        ],
+        [
+          "w-fields",
+          5935
+        ],
+        [
+          "w-hl",
+          6185
+        ]
+      ]
+    },
+    {
+      "phase": "lost",
+      "t": 0.18,
+      "ok": false,
+      "ready": false,
+      "lost": true,
+      "ice": true,
+      "height": true,
+      "epoch": 1,
+      "restored": 0,
+      "jobs": [],
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "splash": false,
+      "dirty": false,
+      "frames": 3,
+      "glLost": true,
+      "marks": [
+        [
+          "w-fstart",
+          2368
+        ],
+        [
+          "w-fhalf0",
+          2849
+        ],
+        [
+          "w-fhalf1",
+          2873
+        ],
+        [
+          "w-fields",
+          5935
+        ],
+        [
+          "w-hl",
+          6185
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 0.82,
+      "ok": true,
+      "ready": false,
+      "lost": false,
+      "ice": false,
+      "height": false,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [],
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 6,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2368
+        ],
+        [
+          "w-fhalf0",
+          2849
+        ],
+        [
+          "w-fhalf1",
+          2873
+        ],
+        [
+          "w-fields",
+          5935
+        ],
+        [
+          "w-hl",
+          6185
+        ],
+        [
+          "w-fstart",
+          19729
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 1.4,
+      "ok": true,
+      "ready": false,
+      "lost": false,
+      "ice": false,
+      "height": false,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [],
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 13,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2368
+        ],
+        [
+          "w-fhalf0",
+          2849
+        ],
+        [
+          "w-fhalf1",
+          2873
+        ],
+        [
+          "w-fields",
+          5935
+        ],
+        [
+          "w-hl",
+          6185
+        ],
+        [
+          "w-fstart",
+          19729
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 2.16,
+      "ok": true,
+      "ready": false,
+      "lost": false,
+      "ice": false,
+      "height": false,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [],
+      "gen": 4,
+      "baseGen": [
+        4,
+        0
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 20,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2368
+        ],
+        [
+          "w-fhalf0",
+          2849
+        ],
+        [
+          "w-fhalf1",
+          2873
+        ],
+        [
+          "w-fields",
+          5935
+        ],
+        [
+          "w-hl",
+          6185
+        ],
+        [
+          "w-fstart",
+          19729
+        ],
+        [
+          "w-fhalf0",
+          20616
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 2.69,
+      "ok": true,
+      "ready": true,
+      "lost": false,
+      "ice": true,
+      "height": true,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [],
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 23,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2368
+        ],
+        [
+          "w-fhalf0",
+          2849
+        ],
+        [
+          "w-fhalf1",
+          2873
+        ],
+        [
+          "w-fields",
+          5935
+        ],
+        [
+          "w-hl",
+          6185
+        ],
+        [
+          "w-fstart",
+          19729
+        ],
+        [
+          "w-fhalf0",
+          20616
+        ],
+        [
+          "w-fhalf1",
+          21183
+        ],
+        [
+          "w-fields",
+          21348
+        ],
+        [
+          "w-hl",
+          21433
+        ]
+      ]
+    }
+  ],
+  "console": [
+    "M12C EVENT LOST fields",
+    "The resource http://127.0.0.1:37963/img/hl6-2048-packed-experiment.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.",
+    "M12C EVENT RESTORED fields"
+  ],
+  "errors": [],
+  "failure": "TimeoutError()"
+}

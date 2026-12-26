@@ -1,0 +1,50 @@
+{
+  "promotion": "BLOCKED",
+  "metrics": {
+    "base": {
+      "m12bMedian": 5383.0,
+      "m12cMedian": 7249.5,
+      "deltaPct": 34.7
+    },
+    "relief": {
+      "m12bMedian": 5604.0,
+      "m12cMedian": 7944.0,
+      "deltaPct": 41.8
+    },
+    "end": {
+      "m12bMedian": 7492.0,
+      "m12cMedian": 11188.0,
+      "deltaPct": 49.3
+    },
+    "p95": {
+      "m12bMedian": 983.3,
+      "m12cMedian": 3441.5,
+      "deltaPct": 250.0
+    },
+    "peak": {
+      "m12bMedian": 44741000.0,
+      "m12cMedian": 44741000.0,
+      "deltaPct": 0.0
+    },
+    "movingP95": {
+      "m12bMedian": 449.95000000000005,
+      "m12cMedian": 591.65,
+      "deltaPct": 31.5
+    }
+  },
+  "reasons": [
+    "base median regressed",
+    "relief median regressed",
+    "end median regressed",
+    "p95 median regressed",
+    "movement p95 regressed in software test",
+    "1\u20132s startup target not met",
+    "nominal splash deadline missed",
+    "fewer than three independent runs per route",
+    "software GPU; no device certification"
+  ],
+  "runs": [
+    2,
+    2
+  ]
+}

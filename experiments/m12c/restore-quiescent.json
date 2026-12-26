@@ -1,0 +1,430 @@
+{
+  "status": "failed or timed out",
+  "events": [
+    "initial full frame",
+    "restore requested"
+  ],
+  "samples": [
+    {
+      "phase": "initial",
+      "t": 4.39,
+      "ok": true,
+      "ready": true,
+      "lost": null,
+      "ice": true,
+      "height": true,
+      "epoch": 1,
+      "restored": 0,
+      "jobs": [],
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "splash": true,
+      "dirty": true,
+      "frames": 1,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2278
+        ],
+        [
+          "w-fhalf1",
+          2438
+        ],
+        [
+          "w-fhalf0",
+          2543
+        ],
+        [
+          "w-fields",
+          5478
+        ],
+        [
+          "w-hl",
+          5782
+        ]
+      ]
+    },
+    {
+      "phase": "initial",
+      "t": 5.12,
+      "ok": true,
+      "ready": true,
+      "lost": null,
+      "ice": true,
+      "height": true,
+      "epoch": 1,
+      "restored": 0,
+      "jobs": [],
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 1,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2278
+        ],
+        [
+          "w-fhalf1",
+          2438
+        ],
+        [
+          "w-fhalf0",
+          2543
+        ],
+        [
+          "w-fields",
+          5478
+        ],
+        [
+          "w-hl",
+          5782
+        ]
+      ]
+    },
+    {
+      "phase": "lost",
+      "t": 0.18,
+      "ok": false,
+      "ready": false,
+      "lost": true,
+      "ice": true,
+      "height": true,
+      "epoch": 1,
+      "restored": 0,
+      "jobs": [],
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "splash": false,
+      "dirty": false,
+      "frames": 3,
+      "glLost": true,
+      "marks": [
+        [
+          "w-fstart",
+          2278
+        ],
+        [
+          "w-fhalf1",
+          2438
+        ],
+        [
+          "w-fhalf0",
+          2543
+        ],
+        [
+          "w-fields",
+          5478
+        ],
+        [
+          "w-hl",
+          5782
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 0.25,
+      "ok": true,
+      "ready": false,
+      "lost": false,
+      "ice": false,
+      "height": false,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [],
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 6,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2278
+        ],
+        [
+          "w-fhalf1",
+          2438
+        ],
+        [
+          "w-fhalf0",
+          2543
+        ],
+        [
+          "w-fields",
+          5478
+        ],
+        [
+          "w-hl",
+          5782
+        ],
+        [
+          "w-fstart",
+          21907
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 0.81,
+      "ok": true,
+      "ready": false,
+      "lost": false,
+      "ice": false,
+      "height": false,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [],
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 12,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2278
+        ],
+        [
+          "w-fhalf1",
+          2438
+        ],
+        [
+          "w-fhalf0",
+          2543
+        ],
+        [
+          "w-fields",
+          5478
+        ],
+        [
+          "w-hl",
+          5782
+        ],
+        [
+          "w-fstart",
+          21907
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 1.85,
+      "ok": true,
+      "ready": false,
+      "lost": false,
+      "ice": false,
+      "height": false,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [
+        "boot"
+      ],
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 22,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2278
+        ],
+        [
+          "w-fhalf1",
+          2438
+        ],
+        [
+          "w-fhalf0",
+          2543
+        ],
+        [
+          "w-fields",
+          5478
+        ],
+        [
+          "w-hl",
+          5782
+        ],
+        [
+          "w-fstart",
+          21907
+        ],
+        [
+          "w-fhalf0",
+          22956
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 2.41,
+      "ok": true,
+      "ready": true,
+      "lost": false,
+      "ice": false,
+      "height": false,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [
+        "hl-direct"
+      ],
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 25,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2278
+        ],
+        [
+          "w-fhalf1",
+          2438
+        ],
+        [
+          "w-fhalf0",
+          2543
+        ],
+        [
+          "w-fields",
+          5478
+        ],
+        [
+          "w-hl",
+          5782
+        ],
+        [
+          "w-fstart",
+          21907
+        ],
+        [
+          "w-fhalf0",
+          22956
+        ],
+        [
+          "w-fhalf1",
+          23768
+        ],
+        [
+          "w-fields",
+          24078
+        ]
+      ]
+    },
+    {
+      "phase": "restore",
+      "t": 2.94,
+      "ok": true,
+      "ready": true,
+      "lost": false,
+      "ice": true,
+      "height": true,
+      "epoch": 2,
+      "restored": 1,
+      "jobs": [],
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "splash": false,
+      "dirty": true,
+      "frames": 26,
+      "glLost": false,
+      "marks": [
+        [
+          "w-fstart",
+          2278
+        ],
+        [
+          "w-fhalf1",
+          2438
+        ],
+        [
+          "w-fhalf0",
+          2543
+        ],
+        [
+          "w-fields",
+          5478
+        ],
+        [
+          "w-hl",
+          5782
+        ],
+        [
+          "w-fstart",
+          21907
+        ],
+        [
+          "w-fhalf0",
+          22956
+        ],
+        [
+          "w-fhalf1",
+          23768
+        ],
+        [
+          "w-fields",
+          24078
+        ],
+        [
+          "w-hl",
+          24200
+        ]
+      ]
+    }
+  ],
+  "console": [
+    "[.WebGL-0x263c00c54000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x263c00c54000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x263c00c54000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x263c00c54000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "M12C EVENT LOST fields",
+    "M12C EVENT RESTORED fields"
+  ],
+  "errors": [],
+  "beforeSample": {
+    "base": "11b57a4c924c9861b3d10ba9180779dc83a1a1934acbef148168ab9842f896ad",
+    "height": "d002ed61e86ae30a2ed2510cc97ca4841cd1e4857aa7c32cced42527367666c3"
+  },
+  "beforeGL": 0,
+  "contextReady": true,
+  "beforePause": {
+    "n": 26,
+    "err": 0,
+    "lost": false
+  },
+  "failure": "TimeoutError()"
+}

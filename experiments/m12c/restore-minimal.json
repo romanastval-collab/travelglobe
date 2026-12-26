@@ -1,0 +1,35 @@
+{
+  "initial": {
+    "rgba": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "err": 0
+  },
+  "lost": {
+    "events": [
+      "lost"
+    ],
+    "lost": true
+  },
+  "restored": {
+    "events": [
+      "lost",
+      "restored"
+    ],
+    "lost": false
+  },
+  "after": {
+    "rgba": [
+      51,
+      102,
+      153,
+      255
+    ],
+    "err": 0
+  },
+  "exact": true,
+  "status": "complete"
+}
