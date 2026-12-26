@@ -287,6 +287,75 @@ def('s2', { k: 'profile', n: 'Сонар', ms: 600,
     const s = 1 + .16 * prof(SON, t);
     if (!end) { phT(els, `scale(${f3(base * s)})`); rgS(els, .8 * s); }
     const q = c => ovq(els, c); wave(q, '.w0', t, 120, 470, 13, 18.5, 2.6, end); wave(q, '.w1', t, 230, 590, 13, 17.5, 2, end); } });
+// 2.2b: the exact S-shaped route artwork from the empty Path sheet, sized to a 22 px glyph.
+// The path is traced once when the lens lands; the two endpoint rings remain legible.
+VAR.yroute = { k: 'years', n: 'Маршрут', ms: 560,
+  f: () => `<g transform="translate(1.5 1.5) scale(1.25)" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <circle class="yr-start" cx="4" cy="16" r="2"/><circle class="yr-end" cx="16" cy="4" r="2"/>
+    <path class="yr-base" d="M6 16h7a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h7"/>
+    <path class="yr-trace" d="M6 16h7a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h7" pathLength="1" visibility="hidden"/>
+    <circle class="yr-traveler" r="1.55" fill="currentColor" stroke="none" visibility="hidden"/>
+  </g>`,
+  move: (q,t) => {
+    const line=q('.yr-base')[0], trace=q('.yr-trace')[0], traveler=q('.yr-traveler')[0];
+    const start=q('.yr-start'), end=q('.yr-end');
+    if(!line||!trace||!traveler)return;
+    if(t<=0||t>=560){line.removeAttribute('opacity');trace.setAttribute('visibility','hidden');traveler.setAttribute('visibility','hidden');setT(start,'');setT(end,'');return;}
+    const amount=seg(t,55,460), strength=seg(t,0,65)*(1-seg(t,460,560));
+    line.setAttribute('opacity',f3(1-.72*strength));dash(trace,amount);trace.setAttribute('opacity',f3(strength));
+    const pos=line.getPointAtLength(line.getTotalLength()*amount);
+    traveler.setAttribute('cx',f3(pos.x));traveler.setAttribute('cy',f3(pos.y));
+    traveler.setAttribute('opacity',f3(strength*Math.sin(Math.PI*amount)));
+    traveler.setAttribute('visibility',amount>0&&amount<1?'visible':'hidden');
+    const a=1+.14*bump(t,0,160),b=1+.18*bump(t,400,560);
+    setT(start,T(4,16,{sx:a,sy:a}));setT(end,T(16,4,{sx:b,sy:b}));
+  }
+};
+// 2.2c: five transient effects, all share the same 22 px resting route.
+const routeEffects = [
+  '<g class="yr-fx" fill="currentColor" stroke="none">'+[1.35,1.05,.75].map((r,i)=>`<circle class="yr-tail${i}" r="${r}" opacity="0"/>`).join('')+'</g>',
+  '<g class="yr-fx">'+[0,1,2].map(i=>`<path class="yr-spark${i}" stroke-width="1.25" opacity="0"/>`).join('')+'</g>',
+  '<g class="yr-flag" opacity="0"><path d="M16 4V-3.6" stroke-width="1.15"/><path d="M16-3.6H21L19.6-1.6 21 .4H16Z" fill="currentColor" stroke="none"/></g>',
+  '<g class="yr-fx" fill="currentColor" stroke="none">'+[0,1,2].map(i=>`<circle class="yr-check${i}" r="1.8" opacity="0"/>`).join('')+'</g>',
+  '<g class="yr-fx" stroke-width="1.05">'+[0,1].map(i=>`<circle class="yr-wave${i}" cx="16" cy="4" r="2.8" opacity="0"/>`).join('')+'</g>'
+];
+const routeNames=['Световой след','Искры','Флажок','Контрольные точки','Пульс цели'];
+for(let id=1;id<=5;id++){
+  const fx=routeEffects[id-1];
+  VAR['yroute'+id]={k:'years',n:routeNames[id-1],ms:560,
+    f:()=>VAR.yroute.f().replace('</g>',fx+'</g>'),
+    move:(q,t)=>{
+      VAR.yroute.move(q,t);
+      const done=t<=0||t>=560, line=q('.yr-base')[0];
+      if(!line)return;
+      const atPath=(f)=>line.getPointAtLength(line.getTotalLength()*Math.max(0,Math.min(1,f)));
+      const put=(el,p,a)=>{if(!el)return;el.setAttribute('cx',f3(p.x));el.setAttribute('cy',f3(p.y));el.setAttribute('opacity',f3(done?0:Math.max(0,Math.min(1,a))));};
+      if(id===1){
+        const u=seg(t,55,460), env=seg(t,60,130)*(1-seg(t,430,560));
+        for(let i=0;i<3;i++){const pos=u-.07*(i+1);put(q('.yr-tail'+i)[0],atPath(pos),pos>0?env*(.95-i*.22):0)}
+      }else if(id===2){
+        [-100,-44,14].forEach((angle,i)=>{
+          const a=angle*Math.PI/180,u=seg(t,315+18*i,535+8*i),alpha=bump(t,315+18*i,550);
+          const r=3+3.6*u,l=1.9*(1-u)+.45,el=q('.yr-spark'+i)[0];if(!el)return;
+          el.setAttribute('d',`M${f3(16+r*Math.cos(a))} ${f3(4+r*Math.sin(a))}L${f3(16+(r+l)*Math.cos(a))} ${f3(4+(r+l)*Math.sin(a))}`);
+          el.setAttribute('opacity',f3(done?0:Math.min(1,alpha*1.35)));
+        });
+      }else if(id===3){
+        const e=q('.yr-flag')[0],show=seg(t,260,370)*(1-seg(t,465,560));
+        if(e){e.setAttribute('opacity',f3(done?0:show));e.setAttribute('transform',done?'':T(16,4,{sx:.65+.35*show,sy:.18+.82*show,r:8*bump(t,260,390)}))}
+      }else if(id===4){
+        [.22,.50,.78].forEach((fraction,i)=>{
+          const a=110+i*90,b=a+230,e=q('.yr-check'+i)[0],pulse=bump(t,a,b);
+          put(e,atPath(fraction),pulse);if(e)e.setAttribute('r',f3(1.25+1.05*pulse));
+        });
+      }else{
+        [310,380].forEach((a,i)=>{
+          const el=q('.yr-wave'+i)[0],u=seg(t,a,560);
+          if(el){el.setAttribute('r',f3(2.6+4*u));el.setAttribute('opacity',f3(done||t<a?0:Math.sin(Math.PI*u)*(.9-i*.2)));el.setAttribute('stroke-width',f3(1.15-.55*u))}
+        });
+      }
+    }};
+}
 // Планы — без варианта: MOVES.plans (v214, не трогать)
 const DEF_VARS = { countries: 'c3', years: 'y5', add: 'n6', profile: 's2', photo: 's2' };
 
@@ -410,6 +479,11 @@ function rrPath(x, y, w, h) { const r = Math.min(h / 2, w / 2); return `M${r2(x 
  */
 export function mountTabbar(el, opts) {
   const tabs = opts.tabs, A = opts.action || null;
+  const roundMode = ['orbit','titan','satellite','hybrid','cushion','soft-square','tray33','tray22','tray16','contour','cushioned','pebble','air','micro','silk','silk-motion','titan-dark','titan-natural','titan-relief','titan-soft','titan-signature'].includes(opts.roundNav) ? opts.roundNav : '';
+  const titanium = ['titan-dark','titan-natural','titan-relief','titan-soft','titan-signature'].includes(roundMode);
+  const silkMotion = roundMode==='silk-motion' || titanium;
+  const compactFamily = ['air','micro','silk'].includes(roundMode) || silkMotion;
+  const hybridFamily = ['hybrid','cushion','soft-square','tray33','tray22','tray16','contour','cushioned','pebble'].includes(roundMode);
   const N = tabs.length + (A ? 1 : 0), S = i => (A && i >= A.at ? i + 1 : i);   // S — ячейка вкладки i
   el.style.setProperty('--tb-n', N);
   const st = { sel: opts.sel || 0, photo: opts.photo || '', vars: Object.assign({}, DEF_VARS, opts.vars || {}) };
@@ -417,6 +491,23 @@ export function mountTabbar(el, opts) {
   el.innerHTML = `<div class="cap"></div><div class="lens"><i class="dk"></i><i class="gl"></i></div><div class="tbr base"></div><div class="tbr acc"></div><div class="hits"></div>`;
   const cap = el.querySelector('.cap'), lensEl = el.querySelector('.lens'), dk = lensEl.querySelector('.dk'), gl = lensEl.querySelector('.gl');
   const rowB = el.querySelector('.tbr.base'), rowA = el.querySelector('.tbr.acc'), hits = el.querySelector('.hits');
+  // Tactile navigation: existing icon art and timing. Q1.1 is the production mode.
+  let pucks = null, silkSlider = null;
+  if (roundMode) {
+    el.classList.add('round-nav','round-'+roundMode);
+    if(hybridFamily)el.classList.add('hybrid-family');
+    if(compactFamily)el.classList.add('compact-family');
+    if(titanium)el.classList.add('round-silk-motion');
+    pucks=document.createElement('div');pucks.className='pucks';pucks.setAttribute('aria-hidden','true');
+    pucks.innerHTML=Array.from({length:N},()=>'<div class="puck-slot"><div class="puck"><i class="well"></i><i class="disc"></i><i class="rim"></i><i class="flare"></i><i class="sheen"></i></div></div>').join('');
+    if(silkMotion){
+      silkSlider=document.createElement('div');silkSlider.className='silk-slider';
+      silkSlider.innerHTML='<i class="silk-face"></i>';pucks.append(silkSlider);
+    }
+    el.insertBefore(pucks,lensEl);
+    rowB.setAttribute('aria-hidden','true');rowA.setAttribute('aria-hidden','true');
+  }
+
   let G = { W: 0, pad: 10, slot: 0, pw: 0 };
   const PH = 53;   // высота плашки (Telegram 52,7), отступ от капсулы 4,5 сверху и снизу
   const geom = () => { const W = el.clientWidth, pad = parseFloat(getComputedStyle(el).getPropertyValue('--tb-pad')) || 10; G = { W, pad, slot: (W - 2 * pad) / N, pw: (W - 2 * pad) / N + 2 * (pad - 4) }; };
@@ -428,7 +519,7 @@ export function mountTabbar(el, opts) {
     if (isPhoto(i)) return `<span class="ph" data-st="transform:scale(${sel ? .8 : 1})"><img src="${st.photo}" alt=""></span>` +
       (st.vars.photo && VAR[st.vars.photo] && VAR[st.vars.photo].pf ? `<svg class="phx" viewBox="0 0 28 28">${VAR[st.vars.photo].pf()}</svg>` : '') +
       (layer === 'A' ? `<svg class="ring" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.5" pathLength="1" fill="none" stroke="currentColor" stroke-width="2" data-st="stroke-dasharray:1;stroke-dashoffset:${sel ? 0 : 1};transform:rotate(-90deg);transform-origin:14px 14px"/></svg>` : '');
-    if(k==='years' && el.id==='tiles')return footsteps();
+    if(k==='years' && el.id==='tiles'){const v=st.vars.years;return iconSVG(k,'',/^yroute[1-5]$/.test(v)?v:'yroute2');}
     return iconSVG(k, '', st.vars[k]);
   }
   function itemHTML(i, layer) { return `<div class="ti" data-i="${i}"><span class="ic">${icHTML(i, layer)}<i class="dot"></i></span><span class="lb">${tabs[i][1]}</span></div>`; }
@@ -443,16 +534,74 @@ export function mountTabbar(el, opts) {
     hits.append(b);
   });
   // действие: своя кнопка .tb-act (не .tile — вкладки и их порядок не меняются); значок играет в обоих слоях (белом и акцентном)
-  const actIcs = () => A ? [rowB, rowA].map(r => r.children[A.at].querySelector('.ic')) : [];
+  const actIcs = () => A ? (silkMotion?[rowB]:[rowB,rowA]).map(r => r.children[A.at].querySelector('.ic')) : [];
   let actBtn = null, actIsOpen = false;
   if (A) {
     actBtn = document.createElement('button'); actBtn.className = 'tb-act'; actBtn.type = 'button'; actBtn.dataset.k = A.key; actBtn.setAttribute('aria-label',A.label);
     actBtn.addEventListener('click', () => { if (A.onTap) A.onTap(); else api.actOpen(!actIsOpen); });
     hits.insertBefore(actBtn, hits.children[A.at] || null);
   }
-  const icsOf = i => [kid(rowB, i), kid(rowA, i)].map(n => n && n.querySelector('.ic')).filter(Boolean);
+  const icsOf = i => (silkMotion?[kid(rowB,i)]:[kid(rowB,i),kid(rowA,i)]).map(n => n && n.querySelector('.ic')).filter(Boolean);
+
+
+  function roundState(feedback=false,delay=0){
+    if(!roundMode)return;
+    const active=actIsOpen&&A?A.at:S(st.sel);
+    if(!A?.onTap)el.classList.toggle('ac-open',!!actIsOpen);
+    Array.from(pucks.querySelectorAll(':scope > .puck-slot')).forEach((slot,j)=>{
+      const on=j===active;slot.classList.toggle('is-selected',on);
+      rowB.children[j]?.classList.toggle('is-selected',on);
+      const b=hits.children[j];if(b?.classList.contains('tb-act'))b.setAttribute('aria-pressed',String(on));
+      else if(b){if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+    });
+    if(silkMotion){
+      // A single, compositor-friendly translated layer; no animated width/blur.
+      if(G.W){
+        silkSlider.style.setProperty('--silk-x',(G.pad+G.slot*(active+.5))+'px');
+        silkSlider.dataset.slot=String(active);
+        silkSlider.classList.add('ready');
+      }
+      if(feedback&&!RM.matches){
+        const face=silkSlider.firstElementChild;
+        stopOwner(face);
+        if(roundMode==='titan-signature'){
+          play(face,[{transform:'translateY(.8px) scale(.95)'},{transform:'translateY(-.1px) scale(1.012)',offset:.60},{transform:'none'}],205,{delay:Math.max(0,delay-30),easing:'cubic-bezier(.2,.78,.26,1)'});
+        }else{
+          play(face,[{transform:'scale(.965)'},{transform:'scale(1.025)',offset:.52},{transform:'none'}],190,{delay:Math.max(0,delay-30),easing:'cubic-bezier(.2,.8,.25,1)'});
+        }
+      }
+      return;
+    }
+    if(!feedback||RM.matches)return;
+    const slot=pucks.children[active],flare=slot.querySelector('.flare'),sheen=slot.querySelector('.sheen'),disc=slot.querySelector('.disc');
+    [flare,sheen,disc].forEach(stopOwner);
+    // Quiet capsule: brief, local release and tint; no large pulse or sweep.
+    if(compactFamily){
+      play(disc,[{transform:'translateY(1px) scale(.93)'},{transform:'scale(1.025)',offset:.52},{transform:'none'}],220,{easing:'cubic-bezier(.18,.75,.22,1)'});
+      play(flare,[{transform:'scale(.95)',opacity:0},{transform:'scale(1.04)',opacity:.43,offset:.24},{transform:'scale(1.15)',opacity:0}],300,{easing:'cubic-bezier(.14,.66,.2,1)'});
+      return;
+    }
+    // Hybrid: immediate physical release, then a short reflected light sweep.
+    if(hybridFamily){
+      play(disc,[{transform:'translateY(1.5px) scale(.91)'},{transform:'scale(1.045)',offset:.43},{transform:'scale(.989)',offset:.71},{transform:'none'}],280,{easing:'cubic-bezier(.18,.75,.22,1)'});
+      play(flare,[{transform:'scale(.90)',opacity:0},{transform:'scale(1.04)',opacity:.80,offset:.24},{transform:'scale(1.34)',opacity:0}],440,{easing:'cubic-bezier(.14,.66,.2,1)'});
+      const shine=!['cushion','soft-square','contour','cushioned','pebble'].includes(roundMode)?[{transform:'rotate(-60deg)',opacity:0},{transform:'rotate(5deg)',opacity:.85,offset:.22},{transform:'rotate(132deg)',opacity:0}]:[{opacity:0},{opacity:.85,offset:.22},{opacity:0}];
+      play(sheen,shine,390,{easing:'cubic-bezier(.2,.7,.25,1)'});
+      return;
+    }
+    play(flare,[{transform:'scale(.84)',opacity:0},{transform:'scale(1.06)',opacity:.82,offset:.29},{transform:'scale(1.36)',opacity:0}],440,{delay,easing:'cubic-bezier(.15,.7,.25,1)'});
+    play(sheen,[{transform:'rotate(-85deg)',opacity:0},{transform:'rotate(-15deg)',opacity:.9,offset:.25},{transform:'rotate(100deg)',opacity:0}],400,{delay,easing:'cubic-bezier(.18,.7,.3,1)'});
+    play(disc,[{transform:'scale(.91) translateY(1px)'},{transform:'scale(1.035)',offset:.52},{transform:'none'}],260,{delay:Math.max(0,delay-30),easing:'cubic-bezier(.2,.8,.2,1)'});
+  }
+  if(roundMode){
+    const unpress=()=>{silkSlider?.classList.remove('is-pressed');Array.from(pucks.querySelectorAll(':scope > .puck-slot')).forEach((s,j)=>{s.classList.remove('is-pressed');rowB.children[j]?.classList.remove('is-pressed')});};
+    hits.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;unpress();const j=Array.from(hits.children).indexOf(b);pucks.children[j]?.classList.add('is-pressed');rowB.children[j]?.classList.add('is-pressed');if(silkSlider?.dataset.slot===String(j))silkSlider.classList.add('is-pressed')});
+    ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>hits.addEventListener(ev,unpress));
+    addEventListener('blur',unpress);
+  }
 
   function applyLens(cx, w, h, g, m) {
+    if(roundMode)return;
     const H = 62, y = (H - h) / 2, x = cx - w / 2, gg = Math.max(0, Math.min(1, g));
     lensEl.style.width = r2(w) + 'px'; lensEl.style.height = r2(h) + 'px'; lensEl.style.borderRadius = r2(Math.min(h, w) / 2) + 'px';
     lensEl.style.transform = `translate(${r2(x)}px, ${r2(y)}px)`;
@@ -468,9 +617,13 @@ export function mountTabbar(el, opts) {
     else { const mk = `linear-gradient(90deg, #000 ${r2(X0)}px, transparent ${r2(X0)}px, transparent ${r2(X0 + w)}px, #000 ${r2(X0 + w)}px)`; rowB.style.webkitMaskImage = mk; rowB.style.maskImage = mk; }
   }
   const L = { cx: 0, active: null, press: null };
-  const rest = () => { geom(); if (!L.active && G.W) { L.cx = actIsOpen ? actCx() : plateCx(st.sel); applyLens(L.cx, G.pw, PH, 0, 1); } };
+  const rest = () => { geom(); if(roundMode){el.style.setProperty('--puck-d',(compactFamily?Math.max(34,Math.min(roundMode==='micro'?40:42,G.slot-8)):Math.max(42,Math.min(52,G.slot-6)))+'px');if(compactFamily)el.style.setProperty('--puck-w',Math.max(34,Math.min((roundMode==='silk'||silkMotion)?56:42,G.slot-6))+'px');roundState();} if (!L.active && G.W) { L.cx = actIsOpen ? actCx() : plateCx(st.sel); applyLens(L.cx, G.pw, PH, 0, 1); } };
   // перелёт линзы в точку toCx — одно движение для вкладок и для «+» (v209); дальность — в ячейках от того места, где линза сейчас
   function launch(toCx, same) {
+    // Silk Motion already moves the selection with one CSS transform.
+    // Avoid running the old hidden lens physics on requestAnimationFrame.
+    if(silkMotion){L.cx=toCx;L.active=null;L.press=null;return {tland:same?45:130,tarr:80}}
+
     const n = Math.max(1, Math.round(Math.abs(toCx - L.cx) / (G.slot || 1)));
     SPR.lens.k = 640 - 120 * Math.max(0, Math.min(3, n) - 1); SPR.lens.c = 2 * 0.8 * Math.sqrt(SPR.lens.k);
     const tab = table('lens', 'step');
@@ -540,6 +693,7 @@ export function mountTabbar(el, opts) {
       const prev = st.sel; geom();
       const wasAct = actReset();   // v209: линза была на «+» — летит оттуда прямо на вкладку i
       if (i !== prev) st.sel = i;
+      roundState();
       if (opt.instant) {
         L.active = null; L.press = null;
         icsOf(prev).concat(icsOf(i)).forEach(s => stopOwner(s));
@@ -554,6 +708,7 @@ export function mountTabbar(el, opts) {
         photoSel(i, true); return;
       }
       const { tland, tarr } = launch(plateCx(i), same);
+      roundState(true, tland-30);
       if (i !== prev) { icsOf(prev).forEach(s => stopOwner(s)); photoSel(prev, false); }
       photoSel(i, true, tland - 30, same);   // v214: фото стартует вместе со значками (было — на подлёте линзы, tarr)
       icsOf(i).forEach(s => iconPulse(s, tland - 30));   // своя анимация значка — когда линза садится в плашку (как у Telegram)
@@ -573,6 +728,7 @@ export function mountTabbar(el, opts) {
     actOpen(on, opt = {}) {
       if (!actBtn) return; on = !!on; if (on === actIsOpen && !opt.instant) return;
       geom(); actIsOpen = on;
+      roundState();
       const to = on ? actCx() : plateCx(st.sel);
       if (!on) actIcs().forEach(s => stopOwner(s));
       if (opt.instant || RM.matches || !G.W) {
@@ -581,13 +737,14 @@ export function mountTabbar(el, opts) {
         return;
       }
       const { tland, tarr } = launch(to, false);
+      if(on)roundState(true,tland-30);
       if (on) { icsOf(st.sel).forEach(s => stopOwner(s)); photoSel(st.sel, false); actIcs().forEach(s => iconPulse(s, tland - 30)); }
       else photoSel(st.sel, true, tarr, 'calm');   // фото снова сжимается в кольцо, без «покачивания» (вкладка не выбиралась заново)
     },
     get isActOpen() { return actIsOpen; },
   };
   // палец на вкладке или на «+» — линза на месте набухает в каплю (дальше select/actOpen уносят её, сохраняя «стеклянность»)
-  hits.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || RM.matches) return;
+  hits.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || RM.matches || roundMode) return;
     L.press = { t0: now(), up: true, g0: 0 }; kick(); });
   ['pointercancel', 'pointerleave'].forEach(ev => hits.addEventListener(ev, () => { if (L.press && L.press.up && !L.active) { const g = Math.min(0.5, 0.5 * (1 - Math.exp(-((now() - L.press.t0) / SPD) / 45))); L.press = { t0: now(), up: false, g0: g }; kick(); } }));
   addEventListener('resize', rest);
