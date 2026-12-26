@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "originalFiles": 253,
+  "derivedFiles": 254,
+  "changed": [
+    "js/app.js",
+    "js/globe.js",
+    "js/sky401.js",
+    "sw.js"
+  ],
+  "added": [
+    "M13B-PREVIEW.txt"
+  ],
+  "identical": 249,
+  "fieldsShaderSHA256": "df9d0cd0e6813ea4a44c5a2530fd6a2e24de6175d8d0f1060abba5ef0d2e067f",
+  "splashExactFromM13": true,
+  "visualFlagsPreserved": true
+}

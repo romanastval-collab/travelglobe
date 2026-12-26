@@ -1,0 +1,150 @@
+{
+  "M13": {
+    "comets": {
+      "0": {
+        "hashes": [
+          "3fe2d011a98f512d163d4df8faa18d22660a7027697f4af015146edef6f95f42",
+          "808819c6515593d1eae0747a3672845398663698cd96d2dc6bc396a56c5cf288",
+          "c4fdb43c85296e9fa1bb3ca30fafa318189f740f97272efa95fe18ca6bebb5c4",
+          "2f1a4e2f7909a6490e4637ec4b316878137e2553d5bb08f45f3649133ac89fc0"
+        ],
+        "clear": 58308,
+        "full": 58308,
+        "rect": [
+          339,
+          43
+        ]
+      },
+      "1": {
+        "hashes": [
+          "c4a9834539daa8e89437bdf1403cc1f6f960b1d54ddaea34e6e1b7ab52228939",
+          "58046a6df529f46494bc9ea651063aaca054fcb0859b33ab60c986dcaf30ea64",
+          "10e590ab4ba133f2fd0197a1902e8f38fa410f88aebddd7a219548656f43c533",
+          "5f648c34dea8e892bb603b42363a2a1f549f6147ca24a0b124bf25ef66b03473"
+        ],
+        "clear": 141312,
+        "full": 141312,
+        "rect": [
+          184,
+          192
+        ]
+      },
+      "2": {
+        "hashes": [
+          "d1dea05114015c916afc7efe552ec231ae4d95dabd799401938ad73e294ccb2c",
+          "353eb0de9a9bfc9f69a6e2f82a30c08ddf58359abe216d4c68110afb2c42aba2",
+          "138c0f5568fb4cb7a08fd5035301198d12ca827d0ed3772f9f08e56804f6831d",
+          "fbcba03a65a7cda9d7820eda217d3b33a46ad6f18b12ec31075aa79f31a402f8"
+        ],
+        "clear": 60984,
+        "full": 60984,
+        "rect": [
+          126,
+          121
+        ]
+      }
+    },
+    "errors": [],
+    "pose": {
+      "pose": [
+        196.5,
+        426,
+        172.92,
+        1,
+        15,
+        45
+      ],
+      "variant": "D",
+      "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb",
+      "nonzero": true,
+      "gl": 0,
+      "canvas": [
+        393,
+        852
+      ],
+      "sky": true
+    },
+    "halo": {
+      "g": "b5e7e2dc33d82be92c9c3263700430fc65cc6badc0162e1e8498f4c63ba61f1a",
+      "b": "c0019a579b30bb0e68956ee2d5b91ab647c2aefa990ee5da7647186f799ebc4e"
+    },
+    "glError": 0
+  },
+  "M13b": {
+    "comets": {
+      "0": {
+        "hashes": [
+          "3fe2d011a98f512d163d4df8faa18d22660a7027697f4af015146edef6f95f42",
+          "808819c6515593d1eae0747a3672845398663698cd96d2dc6bc396a56c5cf288",
+          "c4fdb43c85296e9fa1bb3ca30fafa318189f740f97272efa95fe18ca6bebb5c4",
+          "2f1a4e2f7909a6490e4637ec4b316878137e2553d5bb08f45f3649133ac89fc0"
+        ],
+        "clear": 58308,
+        "full": 58308,
+        "rect": [
+          339,
+          43
+        ]
+      },
+      "1": {
+        "hashes": [
+          "c4a9834539daa8e89437bdf1403cc1f6f960b1d54ddaea34e6e1b7ab52228939",
+          "58046a6df529f46494bc9ea651063aaca054fcb0859b33ab60c986dcaf30ea64",
+          "10e590ab4ba133f2fd0197a1902e8f38fa410f88aebddd7a219548656f43c533",
+          "5f648c34dea8e892bb603b42363a2a1f549f6147ca24a0b124bf25ef66b03473"
+        ],
+        "clear": 141312,
+        "full": 141312,
+        "rect": [
+          184,
+          192
+        ]
+      },
+      "2": {
+        "hashes": [
+          "d1dea05114015c916afc7efe552ec231ae4d95dabd799401938ad73e294ccb2c",
+          "353eb0de9a9bfc9f69a6e2f82a30c08ddf58359abe216d4c68110afb2c42aba2",
+          "138c0f5568fb4cb7a08fd5035301198d12ca827d0ed3772f9f08e56804f6831d",
+          "fbcba03a65a7cda9d7820eda217d3b33a46ad6f18b12ec31075aa79f31a402f8"
+        ],
+        "clear": 60984,
+        "full": 60984,
+        "rect": [
+          126,
+          121
+        ]
+      }
+    },
+    "errors": [],
+    "pose": {
+      "pose": [
+        196.5,
+        426,
+        172.92,
+        1,
+        15,
+        45
+      ],
+      "variant": "D",
+      "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb",
+      "nonzero": true,
+      "gl": 0,
+      "canvas": [
+        393,
+        852
+      ],
+      "sky": true
+    },
+    "halo": {
+      "g": "b5e7e2dc33d82be92c9c3263700430fc65cc6badc0162e1e8498f4c63ba61f1a",
+      "b": "c0019a579b30bb0e68956ee2d5b91ab647c2aefa990ee5da7647186f799ebc4e"
+    },
+    "glError": 0
+  },
+  "comparison": {
+    "haloEqual": true,
+    "cometsEqual": true,
+    "fieldEqual": true,
+    "noErrors": true
+  }
+}
