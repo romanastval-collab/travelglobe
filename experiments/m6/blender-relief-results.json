@@ -1,0 +1,20 @@
+{
+  "asset": "img/pk/alps.webp",
+  "grid": 129,
+  "vertices": 16641,
+  "quads": 16384,
+  "extent_m": [
+    98906,
+    142330
+  ],
+  "height_range_m": [
+    740,
+    4474
+  ],
+  "slope_degrees": {
+    "median": 8.39,
+    "p95": 16.04,
+    "max": 27.47
+  },
+  "mode": "Blender CLI background; not live MCP. Sampling reduces slopes; no device-performance claim."
+}

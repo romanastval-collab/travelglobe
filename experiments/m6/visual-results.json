@@ -1,0 +1,889 @@
+{
+  "mcpTools": 38,
+  "ready": {
+    "ready": true,
+    "ice": true,
+    "canvas": "globe",
+    "earth": false,
+    "view": [
+      393,
+      852,
+      1
+    ]
+  },
+  "europe": {
+    "A": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "k": 1,
+      "lon": 15,
+      "lat": 45,
+      "variant": "A",
+      "gl": 0,
+      "field": true
+    },
+    "C": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "k": 1,
+      "lon": 15,
+      "lat": 45,
+      "variant": "C",
+      "gl": 0,
+      "field": true
+    },
+    "A-repeat": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "k": 1,
+      "lon": 15,
+      "lat": 45,
+      "variant": "A",
+      "gl": 0,
+      "field": true
+    },
+    "pixels": {
+      "inside": {
+        "pixels": 90680,
+        "mean_AB": 0.09283561240993972,
+        "mean_AA": 0.09283561240993972
+      },
+      "halo": {
+        "pixels": 31283,
+        "mean_AB": 6.3810802459269675,
+        "mean_AA": 0.0
+      }
+    }
+  },
+  "americas": {
+    "A": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "k": 1,
+      "lon": -75,
+      "lat": 25,
+      "variant": "A",
+      "gl": 0,
+      "field": true
+    },
+    "C": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "k": 1,
+      "lon": -75,
+      "lat": 25,
+      "variant": "C",
+      "gl": 0,
+      "field": true
+    },
+    "A-repeat": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "k": 1,
+      "lon": -75,
+      "lat": 25,
+      "variant": "A",
+      "gl": 0,
+      "field": true
+    },
+    "pixels": {
+      "inside": {
+        "pixels": 90680,
+        "mean_AB": 0.0,
+        "mean_AA": 0.0
+      },
+      "halo": {
+        "pixels": 31283,
+        "mean_AB": 6.47022344404309,
+        "mean_AA": 0.0
+      }
+    }
+  },
+  "alps": {
+    "A": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 951.06,
+      "k": 5.5,
+      "lon": 8.2,
+      "lat": 46.2,
+      "variant": "A",
+      "gl": 0,
+      "field": false
+    },
+    "C": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 951.06,
+      "k": 5.5,
+      "lon": 8.2,
+      "lat": 46.2,
+      "variant": "C",
+      "gl": 0,
+      "field": false
+    },
+    "A-repeat": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 951.06,
+      "k": 5.5,
+      "lon": 8.2,
+      "lat": 46.2,
+      "variant": "A",
+      "gl": 0,
+      "field": false
+    },
+    "pixels": {
+      "inside": {
+        "pixels": 334836,
+        "mean_AB": 7.360212163566642,
+        "mean_AA": 7.360212163566642
+      }
+    }
+  },
+  "greenland": {
+    "A": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 657.0959999999999,
+      "k": 3.8,
+      "lon": -42,
+      "lat": 71,
+      "variant": "A",
+      "gl": 0,
+      "field": false
+    },
+    "C": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 657.0959999999999,
+      "k": 3.8,
+      "lon": -42,
+      "lat": 71,
+      "variant": "C",
+      "gl": 0,
+      "field": false
+    },
+    "A-repeat": {
+      "cx": 196.5,
+      "cy": 426,
+      "R": 657.0959999999999,
+      "k": 3.8,
+      "lon": -42,
+      "lat": 71,
+      "variant": "A",
+      "gl": 0,
+      "field": false
+    },
+    "pixels": {
+      "inside": {
+        "pixels": 334836,
+        "mean_AB": 1.2209818139825666,
+        "mean_AA": 1.2209818139825666
+      }
+    }
+  },
+  "A": {
+    "path0": {
+      "0.18": {
+        "drawn": 131,
+        "inside": 0,
+        "opacity": 4679,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.45": {
+        "drawn": 164,
+        "inside": 0,
+        "opacity": 5411,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.82": {
+        "drawn": 137,
+        "inside": 0,
+        "opacity": 1532,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.98": {
+        "drawn": 2,
+        "inside": 0,
+        "opacity": 2,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      }
+    },
+    "path1": {
+      "0.18": {
+        "drawn": 175,
+        "inside": 0,
+        "opacity": 5456,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.45": {
+        "drawn": 218,
+        "inside": 0,
+        "opacity": 6217,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.82": {
+        "drawn": 182,
+        "inside": 0,
+        "opacity": 1850,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.98": {
+        "drawn": 2,
+        "inside": 0,
+        "opacity": 2,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      }
+    },
+    "path2": {
+      "0.18": {
+        "drawn": 147,
+        "inside": 0,
+        "opacity": 4898,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.45": {
+        "drawn": 176,
+        "inside": 0,
+        "opacity": 5551,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.82": {
+        "drawn": 167,
+        "inside": 0,
+        "opacity": 4669,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.98": {
+        "drawn": 1,
+        "inside": 0,
+        "opacity": 1,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      }
+    },
+    "gate": {
+      "stop": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "map": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": false,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "restore": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      }
+    }
+  },
+  "B": {
+    "path0": {
+      "0.18": {
+        "drawn": 77,
+        "inside": 0,
+        "opacity": 3176,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.45": {
+        "drawn": 96,
+        "inside": 0,
+        "opacity": 3712,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.82": {
+        "drawn": 87,
+        "inside": 0,
+        "opacity": 1056,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.98": {
+        "drawn": 4,
+        "inside": 0,
+        "opacity": 4,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      }
+    },
+    "path1": {
+      "0.18": {
+        "drawn": 109,
+        "inside": 0,
+        "opacity": 3812,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.45": {
+        "drawn": 132,
+        "inside": 0,
+        "opacity": 4542,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.82": {
+        "drawn": 113,
+        "inside": 0,
+        "opacity": 1348,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.98": {
+        "drawn": 6,
+        "inside": 0,
+        "opacity": 6,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      }
+    },
+    "path2": {
+      "0.18": {
+        "drawn": 92,
+        "inside": 0,
+        "opacity": 3360,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.45": {
+        "drawn": 104,
+        "inside": 0,
+        "opacity": 3965,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.82": {
+        "drawn": 103,
+        "inside": 0,
+        "opacity": 3452,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.98": {
+        "drawn": 2,
+        "inside": 0,
+        "opacity": 2,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      }
+    },
+    "gate": {
+      "stop": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "map": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": false,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "restore": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      }
+    }
+  },
+  "C": {
+    "path0": {
+      "0.18": {
+        "drawn": 80,
+        "inside": 0,
+        "opacity": 2981,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.45": {
+        "drawn": 100,
+        "inside": 0,
+        "opacity": 3562,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.82": {
+        "drawn": 84,
+        "inside": 0,
+        "opacity": 1387,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      },
+      "0.98": {
+        "drawn": 9,
+        "inside": 0,
+        "opacity": 10,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "46px",
+          "205px"
+        ],
+        "rect": [
+          46,
+          205
+        ]
+      }
+    },
+    "path1": {
+      "0.18": {
+        "drawn": 108,
+        "inside": 0,
+        "opacity": 3498,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.45": {
+        "drawn": 131,
+        "inside": 0,
+        "opacity": 4272,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.82": {
+        "drawn": 107,
+        "inside": 0,
+        "opacity": 1716,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      },
+      "0.98": {
+        "drawn": 10,
+        "inside": 0,
+        "opacity": 12,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "1px",
+          "213px"
+        ],
+        "rect": [
+          1,
+          213
+        ]
+      }
+    },
+    "path2": {
+      "0.18": {
+        "drawn": 92,
+        "inside": 0,
+        "opacity": 3151,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.45": {
+        "drawn": 105,
+        "inside": 0,
+        "opacity": 3833,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.82": {
+        "drawn": 92,
+        "inside": 0,
+        "opacity": 2696,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      },
+      "0.98": {
+        "drawn": 0,
+        "inside": 0,
+        "opacity": 0,
+        "visible": true,
+        "gl": 0,
+        "style": [
+          "271px",
+          "269px"
+        ],
+        "rect": [
+          271,
+          269
+        ]
+      }
+    },
+    "gate": {
+      "stop": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "C",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "map": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": false,
+        "variant": "C",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "restore": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "C",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      }
+    }
+  },
+  "console": "Emulating viewport: {\"deviceScaleFactor\":1,\"isMobile\":true,\"hasTouch\":true,\"isLandscape\":false,\"width\":393,\"height\":852}\nEmulating color scheme: dark\nEmulating prefers-reduced-motion: reduce\n## Console messages\nShowing 1-1 of 1 (Page 1 of 1).\nmsgid=1 [warn] Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently (0 args)"
+}

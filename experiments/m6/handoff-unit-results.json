@@ -1,0 +1,395 @@
+[
+  {
+    "variant": "A",
+    "name": "ready",
+    "marks": {
+      "intro-surface-visible": 100,
+      "go": 100
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 2900
+  },
+  {
+    "variant": "A",
+    "name": "early",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 1536
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 2900
+  },
+  {
+    "variant": "A",
+    "name": "late",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 4240
+    },
+    "animations": [
+      {
+        "name": "globe",
+        "t": 4240,
+        "duration": 360
+      },
+      {
+        "name": "fields",
+        "t": 4240,
+        "duration": 360
+      },
+      {
+        "name": "earth",
+        "t": 4240,
+        "duration": 360
+      }
+    ],
+    "veils": 0,
+    "prepared": 4240
+  },
+  {
+    "variant": "A",
+    "name": "fallback",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 5600,
+      "intro-surface-timeout": 5600
+    },
+    "animations": [
+      {
+        "name": "globe",
+        "t": 5600,
+        "duration": 360
+      },
+      {
+        "name": "fields",
+        "t": 5600,
+        "duration": 360
+      },
+      {
+        "name": "earth",
+        "t": 5600,
+        "duration": 360
+      }
+    ],
+    "veils": 0,
+    "prepared": 5600
+  },
+  {
+    "variant": "A",
+    "name": "skip",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 1200,
+      "intro-surface-skipped": 1200
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 1250
+  },
+  {
+    "variant": "A",
+    "name": "starved",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 5600,
+      "intro-surface-timeout": 5600
+    },
+    "animations": [
+      {
+        "name": "globe",
+        "t": 5600,
+        "duration": 360
+      },
+      {
+        "name": "fields",
+        "t": 5600,
+        "duration": 360
+      },
+      {
+        "name": "earth",
+        "t": 5600,
+        "duration": 360
+      }
+    ],
+    "veils": 0,
+    "prepared": 5600
+  },
+  {
+    "variant": "A",
+    "name": "watchdog",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 2000,
+      "intro-surface-cancel": 2000
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": null
+  },
+  {
+    "variant": "A",
+    "name": "late app",
+    "marks": {
+      "intro-surface-visible": 4300,
+      "go": 4300
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 4300
+  },
+  {
+    "variant": "C",
+    "name": "ready",
+    "marks": {
+      "intro-surface-visible": 100,
+      "go": 100
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 2900
+  },
+  {
+    "variant": "C",
+    "name": "early",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 1536
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 2900
+  },
+  {
+    "variant": "C",
+    "name": "late",
+    "marks": {
+      "go": 100,
+      "m6-composite-reveal": 4240,
+      "intro-surface-visible": 4240
+    },
+    "animations": [
+      {
+        "name": "veil",
+        "t": 4240,
+        "duration": 360
+      }
+    ],
+    "veils": 1,
+    "prepared": 4240
+  },
+  {
+    "variant": "C",
+    "name": "fallback",
+    "marks": {
+      "go": 100,
+      "m6-composite-reveal": 5600,
+      "intro-surface-visible": 5600,
+      "intro-surface-timeout": 5600
+    },
+    "animations": [
+      {
+        "name": "veil",
+        "t": 5600,
+        "duration": 360
+      }
+    ],
+    "veils": 1,
+    "prepared": 5600
+  },
+  {
+    "variant": "C",
+    "name": "skip",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 1200,
+      "intro-surface-skipped": 1200
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 1250
+  },
+  {
+    "variant": "C",
+    "name": "starved",
+    "marks": {
+      "go": 100,
+      "m6-composite-reveal": 5600,
+      "intro-surface-visible": 5600,
+      "intro-surface-timeout": 5600
+    },
+    "animations": [
+      {
+        "name": "veil",
+        "t": 5600,
+        "duration": 360
+      }
+    ],
+    "veils": 1,
+    "prepared": 5600
+  },
+  {
+    "variant": "C",
+    "name": "watchdog",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 2000,
+      "intro-surface-cancel": 2000
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": null
+  },
+  {
+    "variant": "C",
+    "name": "late app",
+    "marks": {
+      "intro-surface-visible": 4300,
+      "go": 4300
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 4300
+  },
+  {
+    "variant": "C-light",
+    "name": "ready",
+    "marks": {
+      "intro-surface-visible": 100,
+      "go": 100
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 2900
+  },
+  {
+    "variant": "C-light",
+    "name": "early",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 1536
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 2900
+  },
+  {
+    "variant": "C-light",
+    "name": "late",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 4240
+    },
+    "animations": [
+      {
+        "name": "globe",
+        "t": 4240,
+        "duration": 360
+      },
+      {
+        "name": "fields",
+        "t": 4240,
+        "duration": 360
+      },
+      {
+        "name": "earth",
+        "t": 4240,
+        "duration": 360
+      }
+    ],
+    "veils": 0,
+    "prepared": 4240
+  },
+  {
+    "variant": "C-light",
+    "name": "fallback",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 5600,
+      "intro-surface-timeout": 5600
+    },
+    "animations": [
+      {
+        "name": "globe",
+        "t": 5600,
+        "duration": 360
+      },
+      {
+        "name": "fields",
+        "t": 5600,
+        "duration": 360
+      },
+      {
+        "name": "earth",
+        "t": 5600,
+        "duration": 360
+      }
+    ],
+    "veils": 0,
+    "prepared": 5600
+  },
+  {
+    "variant": "C-light",
+    "name": "skip",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 1200,
+      "intro-surface-skipped": 1200
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 1250
+  },
+  {
+    "variant": "C-light",
+    "name": "starved",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 5600,
+      "intro-surface-timeout": 5600
+    },
+    "animations": [
+      {
+        "name": "globe",
+        "t": 5600,
+        "duration": 360
+      },
+      {
+        "name": "fields",
+        "t": 5600,
+        "duration": 360
+      },
+      {
+        "name": "earth",
+        "t": 5600,
+        "duration": 360
+      }
+    ],
+    "veils": 0,
+    "prepared": 5600
+  },
+  {
+    "variant": "C-light",
+    "name": "watchdog",
+    "marks": {
+      "go": 100,
+      "intro-surface-visible": 2000,
+      "intro-surface-cancel": 2000
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": null
+  },
+  {
+    "variant": "C-light",
+    "name": "late app",
+    "marks": {
+      "intro-surface-visible": 4300,
+      "go": 4300
+    },
+    "animations": [],
+    "veils": 0,
+    "prepared": 4300
+  }
+]

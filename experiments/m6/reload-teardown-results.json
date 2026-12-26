@@ -1,0 +1,2070 @@
+{
+  "first": {
+    "nav": {
+      "name": "http://127.0.0.1:42907/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 3618.1999999997206,
+      "navigationId": 3623,
+      "initiatorType": "navigation",
+      "deliveryType": "cache-storage",
+      "nextHopProtocol": "",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "",
+      "workerStart": 0.8999999999068677,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0,
+      "redirectEnd": 0,
+      "fetchStart": 1.6999999997206032,
+      "domainLookupStart": 1.6999999997206032,
+      "domainLookupEnd": 1.6999999997206032,
+      "connectStart": 1.6999999997206032,
+      "secureConnectionStart": 0,
+      "connectEnd": 1.6999999997206032,
+      "requestStart": 1.6999999997206032,
+      "responseStart": 4.599999999627471,
+      "firstInterimResponseStart": 4.599999999627471,
+      "finalResponseHeadersStart": 0,
+      "responseEnd": 30,
+      "transferSize": 0,
+      "encodedBodySize": 14328,
+      "decodedBodySize": 14328,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 53.39999999990687,
+      "unloadEventEnd": 53.39999999990687,
+      "domInteractive": 849.3999999999069,
+      "domContentLoadedEventStart": 3599.6999999997206,
+      "domContentLoadedEventEnd": 3599.6999999997206,
+      "domComplete": 3618.1999999997206,
+      "loadEventStart": 3618.1999999997206,
+      "loadEventEnd": 3618.1999999997206,
+      "type": "navigate",
+      "redirectCount": 0,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "high"
+      }
+    },
+    "marks": {
+      "m6-init-script": 74,
+      "w-m3-early": 258,
+      "w-m3-bytes": 301,
+      "w-m3-post-0": 322,
+      "w-m3-post-1": 328,
+      "w-m3-decode-0": 3284,
+      "w-m3-decode-1": 3284,
+      "w-app": 3339,
+      "w-fields0": 3348,
+      "w-fstart": 3398,
+      "w-m3-claim": 3398,
+      "w-hl-download-start": 3398,
+      "w-fb": 3579,
+      "w-fj": 3593,
+      "w-m3-take-0": 3599,
+      "w-m3-take-1": 3599,
+      "w-fhalf0": 3599,
+      "w-fhalf1": 3599,
+      "w-fd": 3599,
+      "w-hl-decode-start": 3600,
+      "m6-pageshow-false": 3620,
+      "w-json": 3659,
+      "w-photos": 3664,
+      "w-m5-globe": 3664,
+      "w-m5-rings": 3665,
+      "w-m5-pass": 3788,
+      "w-m5-earth": 3790,
+      "w-m5-sheet": 3790,
+      "w-m5-layout": 3792,
+      "w-m5-sync": 3796,
+      "w-m5-gestures": 3858,
+      "w-m5-pages": 3858,
+      "w-m5-flags": 3859,
+      "w-m5-render-sheet": 3859,
+      "w-m5-debug": 3929,
+      "w-m5-worldup": 3929,
+      "w-m5-loop": 3929,
+      "w-m5-intro-call": 3929,
+      "w-intro": 3930,
+      "w-go": 3943,
+      "w-m3-pump-start-1": 3951,
+      "w-m3-job-start-1-boot": 3951,
+      "w-m3-job-end-1-boot": 4009,
+      "w-m3-pump-end-1": 4009,
+      "w-m3-pump-start-2": 4847,
+      "w-m3-job-start-2-boot": 4847,
+      "w-m3-job-end-2-boot": 5359,
+      "w-fmerge0": 5361,
+      "w-m3-pump-end-2": 5361,
+      "w-hl-decoded": 5393,
+      "w-m3-pump-start-3": 5408,
+      "w-m3-job-start-3-boot": 5408,
+      "w-m3-job-end-3-boot": 5677,
+      "w-m3-pump-end-3": 5677,
+      "w-m3-pump-start-4": 5694,
+      "w-m3-job-start-4-boot": 5694,
+      "w-m3-job-end-4-boot": 5791,
+      "w-fmerge1": 5791,
+      "w-m4-scratch-drop": 5791,
+      "w-fields": 5791,
+      "w-m3-pump-end-4": 5791,
+      "w-m3-job-start-5-hl-direct": 5831,
+      "w-hl-uploaded": 6491,
+      "w-m3-job-end-5-hl-direct": 6493,
+      "w-hl": 6493,
+      "w-intro-surface-visible": 7441,
+      "w-end": 7857
+    },
+    "fcp": 1012,
+    "ready": true,
+    "ice": true,
+    "gen": 2,
+    "baseGen": [
+      2,
+      2
+    ],
+    "contexts": [
+      {
+        "id": "fields",
+        "type": "webgl",
+        "t": 3388
+      }
+    ],
+    "gl": 0,
+    "sw": true,
+    "canvas": "globe",
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 80.79999999981374,
+        "end": 192.59999999962747,
+        "transfer": 0
+      },
+      {
+        "url": "fields-early-m3.js",
+        "start": 81.29999999981374,
+        "end": 191.1999999997206,
+        "transfer": 0
+      },
+      {
+        "url": "fields-worker.js",
+        "start": 343.39999999990687,
+        "end": 273.1999999997206,
+        "transfer": 0
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 561.7999999998137,
+        "end": 818.5999999996275,
+        "transfer": 0
+      }
+    ],
+    "cdp": [
+      {
+        "event": "Page.frameStartedNavigating",
+        "wall": 12,
+        "name": null,
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": null
+      },
+      {
+        "event": "Network.responseReceived",
+        "wall": 29,
+        "name": null,
+        "url": "http://127.0.0.1:42907/",
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3033.750478
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 74,
+        "name": "init",
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3033.803119
+      },
+      {
+        "event": "Page.frameNavigated",
+        "wall": 79,
+        "name": null,
+        "url": "http://127.0.0.1:42907/",
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": null
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 768,
+        "name": "firstMeaningfulPaintCandidate",
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3034.35854
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 768,
+        "name": "firstPaint",
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3034.35854
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 1269,
+        "name": "firstMeaningfulPaintCandidate",
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3034.751638
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 1269,
+        "name": "firstContentfulPaint",
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3034.751638
+      },
+      {
+        "event": "Page.domContentEventFired",
+        "wall": 3613,
+        "name": null,
+        "url": null,
+        "id": null,
+        "timestamp": 3037.341417
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 3613,
+        "name": "DOMContentLoaded",
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3037.341417
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 3632,
+        "name": "load",
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3037.359948
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 5434,
+        "name": "firstMeaningfulPaintCandidate",
+        "url": null,
+        "id": "23CBBCC59EC44C5133760C7A47AB3573",
+        "timestamp": 3038.603346
+      }
+    ]
+  },
+  "same-tab": {
+    "nav": {
+      "name": "http://127.0.0.1:42907/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 11133.600000000093,
+      "navigationId": 7497,
+      "initiatorType": "navigation",
+      "deliveryType": "cache-storage",
+      "nextHopProtocol": "",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "",
+      "workerStart": 14.600000000093132,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0,
+      "redirectEnd": 0,
+      "fetchStart": 18.800000000279397,
+      "domainLookupStart": 18.800000000279397,
+      "domainLookupEnd": 18.800000000279397,
+      "connectStart": 18.800000000279397,
+      "secureConnectionStart": 0,
+      "connectEnd": 18.800000000279397,
+      "requestStart": 18.800000000279397,
+      "responseStart": 30.700000000186265,
+      "firstInterimResponseStart": 30.700000000186265,
+      "finalResponseHeadersStart": 0,
+      "responseEnd": 86,
+      "transferSize": 0,
+      "encodedBodySize": 14328,
+      "decodedBodySize": 14328,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 4569.300000000279,
+      "unloadEventEnd": 4569.300000000279,
+      "domInteractive": 5063,
+      "domContentLoadedEventStart": 11130.30000000028,
+      "domContentLoadedEventEnd": 11130.5,
+      "domComplete": 11133.600000000093,
+      "loadEventStart": 11133.600000000093,
+      "loadEventEnd": 11133.600000000093,
+      "type": "navigate",
+      "redirectCount": 0,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "high"
+      }
+    },
+    "marks": {
+      "m6-init-script": 4631,
+      "w-m3-early": 4730,
+      "w-m3-bytes": 4789,
+      "w-m3-post-0": 4791,
+      "w-m3-post-1": 4791,
+      "w-m3-decode-1": 11009,
+      "w-m3-decode-0": 11039,
+      "w-app": 11098,
+      "w-fields0": 11099,
+      "w-fstart": 11118,
+      "w-m3-claim": 11118,
+      "w-hl-download-start": 11118,
+      "w-fb": 11128,
+      "w-fj": 11130,
+      "w-m3-take-0": 11130,
+      "w-m3-take-1": 11130,
+      "w-fhalf0": 11130,
+      "w-fhalf1": 11130,
+      "w-fd": 11130,
+      "w-hl-decode-start": 11130,
+      "m6-pageshow-false": 11134,
+      "w-json": 11152,
+      "w-photos": 11155,
+      "w-m5-globe": 11155,
+      "w-m5-rings": 11156,
+      "w-m5-pass": 11197,
+      "w-m5-earth": 11202,
+      "w-m5-sheet": 11202,
+      "w-m5-layout": 11208,
+      "w-m5-sync": 11216,
+      "w-m5-gestures": 11239,
+      "w-m5-pages": 11239,
+      "w-m5-flags": 11240,
+      "w-m5-render-sheet": 11240,
+      "w-m5-debug": 11259,
+      "w-m5-worldup": 11259,
+      "w-m5-loop": 11259,
+      "w-m5-intro-call": 11259,
+      "w-intro": 11259,
+      "w-go": 11271,
+      "w-m3-pump-start-1": 11280,
+      "w-m3-job-start-1-boot": 11280,
+      "w-m3-job-end-1-boot": 11316,
+      "w-m3-pump-end-1": 11317,
+      "w-m3-pump-start-2": 11354,
+      "w-m3-job-start-2-boot": 11354,
+      "w-m3-job-end-2-boot": 11411,
+      "w-fmerge0": 11411,
+      "w-m3-pump-end-2": 11411,
+      "w-hl-decoded": 11484,
+      "w-m3-pump-start-3": 11492,
+      "w-m3-job-start-3-boot": 11492,
+      "w-m3-job-end-3-boot": 11522,
+      "w-m3-pump-end-3": 11522,
+      "w-m3-pump-start-4": 11600,
+      "w-m3-job-start-4-boot": 11600,
+      "w-m3-job-end-4-boot": 11659,
+      "w-fmerge1": 11659,
+      "w-m4-scratch-drop": 11659,
+      "w-fields": 11659,
+      "w-m3-pump-end-4": 11659,
+      "w-m3-job-start-5-hl-direct": 11672,
+      "w-hl-uploaded": 11696,
+      "w-m3-job-end-5-hl-direct": 11696,
+      "w-hl": 11696,
+      "w-intro-surface-visible": 11770,
+      "w-end": 12200
+    },
+    "fcp": 5244,
+    "ready": true,
+    "ice": true,
+    "gen": 2,
+    "baseGen": [
+      2,
+      2
+    ],
+    "contexts": [
+      {
+        "id": "fields",
+        "type": "webgl",
+        "t": 11116
+      }
+    ],
+    "gl": 0,
+    "sw": true,
+    "canvas": "globe",
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 4656.600000000093,
+        "end": 4713.5,
+        "transfer": 0
+      },
+      {
+        "url": "fields-early-m3.js",
+        "start": 4656.899999999907,
+        "end": 4729.100000000093,
+        "transfer": 0
+      },
+      {
+        "url": "fields-worker.js",
+        "start": 4786,
+        "end": 4736.700000000186,
+        "transfer": 0
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 5017.600000000093,
+        "end": 5117.399999999907,
+        "transfer": 0
+      }
+    ],
+    "cdp": [
+      {
+        "event": "Page.frameStartedNavigating",
+        "wall": 32,
+        "name": null,
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": null
+      },
+      {
+        "event": "Network.responseReceived",
+        "wall": 101,
+        "name": null,
+        "url": "http://127.0.0.1:42907/",
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3043.643628
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 4636,
+        "name": "init",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3048.201299
+      },
+      {
+        "event": "Page.frameNavigated",
+        "wall": 4654,
+        "name": null,
+        "url": "http://127.0.0.1:42907/",
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": null
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 5287,
+        "name": "firstMeaningfulPaintCandidate",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3048.682174
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 5287,
+        "name": "firstPaint",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3048.682174
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 5470,
+        "name": "firstMeaningfulPaintCandidate",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3048.841529
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 5470,
+        "name": "firstContentfulPaint",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3048.841529
+      },
+      {
+        "event": "Page.domContentEventFired",
+        "wall": 11169,
+        "name": null,
+        "url": null,
+        "id": null,
+        "timestamp": 3054.731349
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 11170,
+        "name": "DOMContentLoaded",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3054.731349
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 11170,
+        "name": "load",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3054.734603
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 11517,
+        "name": "firstMeaningfulPaintCandidate",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3054.967472
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 12847,
+        "name": "firstImagePaint",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3056.397766
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 12951,
+        "name": "networkAlmostIdle",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3055.44341
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 12951,
+        "name": "firstMeaningfulPaint",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3054.967472
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 15073,
+        "name": "networkIdle",
+        "url": null,
+        "id": "E4E4327B88BD1417DF22A41460BA485B",
+        "timestamp": 3057.019664
+      }
+    ],
+    "trace": {
+      "bytes": 12411701,
+      "count": 61484,
+      "markers": [
+        {
+          "name": "navigationStart",
+          "ms": 0.0,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 2.56,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "m6-pagehide-false",
+          "ms": 100.39,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "m6-release-start",
+          "ms": 100.61,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "m6-release-end",
+          "ms": 4568.95,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "m6-visibility-hidden",
+          "ms": 4569.1,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "m6-init-script",
+          "ms": 4630.93,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "w-m3-early",
+          "ms": 4730.06,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "firstContentfulPaint",
+          "ms": 5240.63,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "w-app",
+          "ms": 11097.82,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "m6-pageshow-false",
+          "ms": 11133.82,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11321.85,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11324.6,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11327.22,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11329.21,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11331.81,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11337.27,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11340.88,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11343.92,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11345.82,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "w-fields",
+          "ms": 11658.75,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "w-hl",
+          "ms": 11695.84,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11828.47,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11833.06,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11838.56,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11841.72,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11892.15,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "navigationStart",
+          "ms": 11895.75,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "w-end",
+          "ms": 12200.16,
+          "pid": 47,
+          "thread": "CrRendererMain"
+        }
+      ],
+      "slowTasks": [
+        {
+          "name": "RunTask",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 5748.4,
+          "ms": 5231.9,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{}"
+        },
+        {
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "t": 5748.4,
+          "ms": 5231.7,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{'chrome_task_annotator': {'delay_policy': 'FLEXIBLE_NO_SOONER', 'task_delay_us': 1000000}, 'src_file': 'third_party/blink/renderer/platform/widget/widget_base.cc', 'src_func': 'Shutdown', 'src_line': 364}"
+        },
+        {
+          "name": "RunTask",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 5748.5,
+          "ms": 5213.1,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "Compositor",
+          "details": "{}"
+        },
+        {
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "t": 5748.5,
+          "ms": 5213.1,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "Compositor",
+          "details": "{'src_file': 'cc/trees/proxy_main.cc', 'src_func': 'Stop', 'src_line': 936}"
+        },
+        {
+          "name": "RasterImplementation::Finish",
+          "cat": "gpu",
+          "t": 5748.5,
+          "ms": 5213.1,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "Compositor",
+          "details": "{}"
+        },
+        {
+          "name": "CommandBufferHelper::Finish",
+          "cat": "gpu",
+          "t": 5751.2,
+          "ms": 5208.1,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "Compositor",
+          "details": "{}"
+        },
+        {
+          "name": "CommandBufferProxyImpl::WaitForGetOffset",
+          "cat": "gpu",
+          "t": 5751.3,
+          "ms": 5208.0,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "Compositor",
+          "details": "{'end': 1, 'start': 1}"
+        },
+        {
+          "name": "RunTask",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 5753.8,
+          "ms": 5205.1,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "t": 5753.8,
+          "ms": 5205.1,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'src_file': 'gpu/command_buffer/service/scheduler.cc', 'src_func': 'RunNextTask', 'src_line': 654}"
+        },
+        {
+          "name": "Scheduler::RunTask",
+          "cat": "gpu,toplevel.flow",
+          "t": 5753.8,
+          "ms": 5205.1,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "GpuChannel::ExecuteDeferredRequest",
+          "cat": "gpu",
+          "t": 5753.8,
+          "ms": 5205.0,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "GPUTask",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 5753.8,
+          "ms": 5205.0,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'data': {'renderer_pid': 47, 'used_bytes': 10014576}}"
+        },
+        {
+          "name": "RendererCompositor",
+          "cat": "gpu",
+          "t": 5753.8,
+          "ms": 5205.0,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "CommandBuffer::Flush",
+          "cat": "gpu,toplevel.flow",
+          "t": 5753.9,
+          "ms": 5205.0,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "CommandBufferStub::OnAsyncFlush",
+          "cat": "gpu",
+          "t": 5753.9,
+          "ms": 5205.0,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'put_offset': 1}"
+        },
+        {
+          "name": "CommandBufferService:PutChanged",
+          "cat": "gpu",
+          "t": 5753.9,
+          "ms": 5204.9,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'handler': '.RendererCompositor-0x340c0025c700', 'put_offset': 1}"
+        },
+        {
+          "name": "RunTask",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 99.6,
+          "ms": 4534.2,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{}"
+        },
+        {
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "t": 99.6,
+          "ms": 4534.1,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{'src_file': 'ipc/ipc_mojo_bootstrap.cc', 'src_func': 'Accept', 'src_line': 1136}"
+        },
+        {
+          "name": "Receive mojo message",
+          "cat": "toplevel,mojom",
+          "t": 99.7,
+          "ms": 4534.0,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{'chrome_mojo_event_info': {'data_num_bytes': 6152, 'ipc_hash': 1138358817, 'mojo_interface_tag': 'content.mojom.NavigationClient', 'payload_size': 6064}}"
+        },
+        {
+          "name": "RenderFrameImpl::CommitNavigation",
+          "cat": "navigation",
+          "t": 99.8,
+          "ms": 4533.9,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{}"
+        },
+        {
+          "name": "RenderFrameImpl::CommitNavigationWithParams",
+          "cat": "navigation",
+          "t": 99.9,
+          "ms": 4533.8,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{}"
+        },
+        {
+          "name": "FrameLoader::CommitNavigation",
+          "cat": "navigation",
+          "t": 100.0,
+          "ms": 4533.6,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{}"
+        },
+        {
+          "name": "LocalFrame::SwapIn",
+          "cat": "navigation",
+          "t": 100.2,
+          "ms": 4500.1,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{}"
+        },
+        {
+          "name": "Frame::SwapImpl",
+          "cat": "navigation",
+          "t": 100.2,
+          "ms": 4500.1,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{}"
+        },
+        {
+          "name": "LocalFrame::DetachImpl",
+          "cat": "navigation",
+          "t": 100.2,
+          "ms": 4485.6,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{'detach_type': 1}"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "cat": "navigation",
+          "t": 100.2,
+          "ms": 4469.1,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{}"
+        },
+        {
+          "name": "EventDispatch",
+          "cat": "devtools.timeline",
+          "t": 100.2,
+          "ms": 4468.8,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{'data': {'type': 'pagehide'}}"
+        },
+        {
+          "name": "FunctionCall",
+          "cat": "devtools.timeline",
+          "t": 100.5,
+          "ms": 4468.5,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "details": "{'data': {'columnNumber': 31, 'frame': '895BE6CA16A03F3E170B37AA004E2D70', 'functionName': 'addEventListener.once', 'isolate': '9730612713719878272', 'lineNumber': 365, 'sampleTraceId': 3717865327018861, 'scriptId': '17', 'url': 'http://127.0.0.1:42907/js/app.js?v=401-visual-m1'}}"
+        },
+        {
+          "name": "RunTask",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 673.4,
+          "ms": 3894.8,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "t": 673.4,
+          "ms": 3894.8,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'src_file': 'gpu/ipc/service/gpu_channel.cc', 'src_func': 'DestroyCommandBuffer', 'src_line': 554}"
+        },
+        {
+          "name": "GpuChannel::OnDestroyCommandBuffer",
+          "cat": "gpu",
+          "t": 673.4,
+          "ms": 3894.8,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'route_id': 5}"
+        },
+        {
+          "name": "RunTask",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 11807.0,
+          "ms": 873.5,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "t": 11807.0,
+          "ms": 873.5,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'src_file': 'gpu/command_buffer/service/scheduler.cc', 'src_func': 'RunNextTask', 'src_line': 654}"
+        },
+        {
+          "name": "Scheduler::RunTask",
+          "cat": "gpu,toplevel.flow",
+          "t": 11807.0,
+          "ms": 873.5,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "GpuChannel::ExecuteDeferredRequest",
+          "cat": "gpu",
+          "t": 11807.0,
+          "ms": 873.5,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "GPUTask",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 11807.1,
+          "ms": 873.5,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'data': {'renderer_pid': 47, 'used_bytes': 9535696}}"
+        },
+        {
+          "name": "WebGL",
+          "cat": "gpu",
+          "t": 11807.1,
+          "ms": 873.4,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "CommandBuffer::Flush",
+          "cat": "gpu,toplevel.flow",
+          "t": 11807.1,
+          "ms": 873.4,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        },
+        {
+          "name": "CommandBufferStub::OnAsyncFlush",
+          "cat": "gpu",
+          "t": 11807.1,
+          "ms": 873.4,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'put_offset': 2111}"
+        },
+        {
+          "name": "CommandBufferService:PutChanged",
+          "cat": "gpu",
+          "t": 11807.1,
+          "ms": 873.4,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{'handler': '.WebGL-0x340c03ab5e00', 'put_offset': 2111}"
+        },
+        {
+          "name": "ThreadPool_RunTask",
+          "cat": "toplevel",
+          "t": 4801.3,
+          "ms": 833.4,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "ThreadPoolForegroundWorker",
+          "details": "{'src_file': 'third_party/blink/renderer/modules/canvas/imagebitmap/image_bitmap_factories.cc', 'src_func': 'ScheduleAsyncImageBitmapDecoding', 'src_line': 458}"
+        },
+        {
+          "name": "Decode Image",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 4801.3,
+          "ms": 833.3,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "ThreadPoolForegroundWorker",
+          "details": "{'imageType': 'webp'}"
+        },
+        {
+          "name": "ThreadPool_RunTask",
+          "cat": "toplevel",
+          "t": 5495.2,
+          "ms": 786.6,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "ThreadPoolForegroundWorker",
+          "details": "{'src_file': 'third_party/blink/renderer/modules/canvas/imagebitmap/image_bitmap_factories.cc', 'src_func': 'ScheduleAsyncImageBitmapDecoding', 'src_line': 458}"
+        },
+        {
+          "name": "Decode Image",
+          "cat": "disabled-by-default-devtools.timeline",
+          "t": 5495.3,
+          "ms": 786.4,
+          "pid": 47,
+          "process": "Renderer",
+          "thread": "ThreadPoolForegroundWorker",
+          "details": "{'imageType': 'webp'}"
+        },
+        {
+          "name": "RasterDecoderImpl::DoEndRasterCHROMIUM",
+          "cat": "gpu",
+          "t": -489.3,
+          "ms": 599.8,
+          "pid": 44,
+          "process": "GPU Process",
+          "thread": "CrGpuMain",
+          "details": "{}"
+        }
+      ],
+      "navEvents": [
+        {
+          "name": "NavigationRequest::Create",
+          "t": -30.0,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::NavigationRequest",
+          "t": -30.0,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameHostManager::DidCreateNavigationRequest",
+          "t": -16.6,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameHostManager::GetSiteInstanceForNavigationRequest",
+          "t": -16.5,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameHostImpl::DispatchBeforeUnload",
+          "t": -0.0,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameHostImpl::ProcessBeforeUnloadCompleted",
+          "t": 0.1,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::BeginNavigation",
+          "t": 0.1,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::BeginNavigationImpl",
+          "t": 0.1,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::StartNavigation",
+          "t": 0.1,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::WillStartRequest",
+          "t": 0.3,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::OnStartChecksComplete",
+          "t": 0.3,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 2.6,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 4.6,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 5.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "NavigationRequest::OnResponseStarted",
+          "t": 38.3,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::SelectFrameHostForOnResponseStarted",
+          "t": 38.4,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameHostManager::GetSiteInstanceForNavigationRequest",
+          "t": 38.5,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::WillProcessResponse",
+          "t": 42.8,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::CommitNavigation",
+          "t": 42.9,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::ReadyToCommitNavigation",
+          "t": 52.7,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "WebContentsImpl::ReadyToCommitNavigation",
+          "t": 55.2,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameHostImpl::CommitNavigation",
+          "t": 64.8,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameHostImpl::SendCommitNavigation",
+          "t": 75.5,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameImpl::CommitNavigation",
+          "t": 99.8,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "RenderFrameImpl::CommitNavigationWithParams",
+          "t": 99.9,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::CommitNavigation",
+          "t": 100.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 100.1,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 100.2,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 4600.6,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 4602.5,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "RenderFrameImpl::DidCommitNavigation",
+          "t": 4604.9,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "RenderFrameHostImpl::DidCommitNavigation",
+          "t": 4612.6,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "RenderFrameHostManager::UnloadOldFrame",
+          "t": 4614.6,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::DidCommitNavigation",
+          "t": 4616.8,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "BeforeUnloadExecutionMode",
+          "t": 4616.9,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::~NavigationRequest",
+          "t": 4616.9,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 4653.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 4749.9,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 4973.1,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 5054.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 5063.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 5063.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "WidgetBase::DidCommitAndDrawCompositorFrame",
+          "t": 5215.7,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "WidgetBase::DidCommitAndDrawCompositorFrame",
+          "t": 5404.6,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "WidgetBase::DidCommitAndDrawCompositorFrame",
+          "t": 5748.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "WidgetBase::DidCommitAndDrawCompositorFrame",
+          "t": 10989.6,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "WidgetBase::DidCommitAndDrawCompositorFrame",
+          "t": 11061.8,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "WidgetBase::DidCommitAndDrawCompositorFrame",
+          "t": 11076.7,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "WidgetBase::DidCommitAndDrawCompositorFrame",
+          "t": 11144.2,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "RenderFrameHostImpl::DidCommitSameDocumentNavigation",
+          "t": 11239.8,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::CreateForSynchronousRendererCommit",
+          "t": 11240.1,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::NavigationRequest",
+          "t": 11240.5,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::StartNavigation",
+          "t": 11240.6,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::DidCommitNavigation",
+          "t": 11240.8,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "BeforeUnloadExecutionMode",
+          "t": 11240.8,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "NavigationRequest::~NavigationRequest",
+          "t": 11240.8,
+          "proc": "Browser",
+          "thread": "CrBrowserMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11241.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11241.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11241.7,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11242.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11242.6,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11243.2,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11255.1,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11255.2,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11270.7,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11270.8,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11270.8,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11270.8,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11270.8,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11270.9,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 11321.9,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 11322.2,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11322.3,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 11324.6,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 11324.7,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11324.8,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 11327.2,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 11327.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11327.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 11329.2,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 11329.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11329.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11330.9,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11331.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11331.3,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11331.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11331.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11331.5,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11331.5,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11331.7,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "FrameLoader::DispatchUnloadEventAndFillOldDocInfo",
+          "t": 11331.7,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 11331.8,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 11331.9,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11332.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 11337.3,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 11337.4,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11337.6,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::CommitNavigation",
+          "t": 11340.9,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "DocumentLoader::DidCommitNavigation",
+          "t": 11341.0,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        },
+        {
+          "name": "ParseHTML",
+          "t": 11341.1,
+          "proc": "Renderer",
+          "thread": "CrRendererMain"
+        }
+      ]
+    },
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+  },
+  "fresh-tab": {
+    "nav": {
+      "name": "http://127.0.0.1:42907/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 6344.799999999814,
+      "navigationId": 8600,
+      "initiatorType": "navigation",
+      "deliveryType": "cache-storage",
+      "nextHopProtocol": "",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "",
+      "workerStart": 0.6999999997206032,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0,
+      "redirectEnd": 0,
+      "fetchStart": 1,
+      "domainLookupStart": 1,
+      "domainLookupEnd": 1,
+      "connectStart": 1,
+      "secureConnectionStart": 0,
+      "connectEnd": 1,
+      "requestStart": 1,
+      "responseStart": 2,
+      "firstInterimResponseStart": 2,
+      "finalResponseHeadersStart": 0,
+      "responseEnd": 4.2999999998137355,
+      "transferSize": 0,
+      "encodedBodySize": 14328,
+      "decodedBodySize": 14328,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 0,
+      "unloadEventEnd": 0,
+      "domInteractive": 612.7999999998137,
+      "domContentLoadedEventStart": 6324.5999999996275,
+      "domContentLoadedEventEnd": 6324.699999999721,
+      "domComplete": 6344.799999999814,
+      "loadEventStart": 6344.799999999814,
+      "loadEventEnd": 6344.799999999814,
+      "type": "navigate",
+      "redirectCount": 0,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "low"
+      }
+    },
+    "marks": {
+      "m6-init-script": 98,
+      "w-m3-early": 291,
+      "w-m3-bytes": 417,
+      "w-m3-post-0": 425,
+      "w-m3-post-1": 435,
+      "w-m3-decode-1": 967,
+      "w-app": 6188,
+      "w-fields0": 6199,
+      "w-fstart": 6261,
+      "w-m3-claim": 6261,
+      "w-hl-download-start": 6265,
+      "w-fb": 6314,
+      "w-fj": 6319,
+      "w-m3-take-1": 6323,
+      "w-fhalf1": 6325,
+      "m6-pageshow-false": 6345,
+      "w-m3-decode-0": 6362,
+      "w-m3-take-0": 6362,
+      "w-fhalf0": 6362,
+      "w-fd": 6362,
+      "w-hl-decode-start": 6362,
+      "w-json": 6431,
+      "w-photos": 6452,
+      "w-m5-globe": 6452,
+      "w-m5-rings": 6462,
+      "w-m5-pass": 6554,
+      "w-m5-earth": 6560,
+      "w-m5-sheet": 6562,
+      "w-m5-layout": 6564,
+      "w-m5-sync": 6598,
+      "w-m5-gestures": 6673,
+      "w-m5-pages": 6676,
+      "w-m5-flags": 6679,
+      "w-m5-render-sheet": 6679,
+      "w-m5-debug": 6823,
+      "w-m5-worldup": 6823,
+      "w-m5-loop": 6823,
+      "w-m5-intro-call": 6823,
+      "w-intro": 6824,
+      "w-go": 6837,
+      "w-m3-pump-start-1": 6873,
+      "w-m3-job-start-1-boot": 6874,
+      "w-m3-job-end-1-boot": 7037,
+      "w-m3-pump-end-1": 7038,
+      "w-m3-pump-start-2": 7189,
+      "w-m3-job-start-2-boot": 7189,
+      "w-m3-job-end-2-boot": 7248,
+      "w-fmerge1": 7249,
+      "w-m3-pump-end-2": 7249,
+      "w-hl-decoded": 7301,
+      "w-m3-pump-start-3": 7307,
+      "w-m3-job-start-3-boot": 7307,
+      "w-m3-job-end-3-boot": 7367,
+      "w-m3-pump-end-3": 7367,
+      "w-m3-pump-start-4": 7531,
+      "w-m3-job-start-4-boot": 7531,
+      "w-m3-job-end-4-boot": 7730,
+      "w-fmerge0": 7730,
+      "w-m4-scratch-drop": 7730,
+      "w-fields": 7730,
+      "w-m3-pump-end-4": 7730,
+      "w-m3-job-start-5-hl-direct": 7972,
+      "w-hl-uploaded": 7993,
+      "w-m3-job-end-5-hl-direct": 7993,
+      "w-hl": 7997,
+      "w-intro-surface-visible": 8368,
+      "w-end": 8834
+    },
+    "fcp": 684,
+    "ready": true,
+    "ice": true,
+    "gen": 2,
+    "baseGen": [
+      2,
+      2
+    ],
+    "contexts": [
+      {
+        "id": "fields",
+        "type": "webgl",
+        "t": 6235
+      }
+    ],
+    "gl": 0,
+    "sw": true,
+    "canvas": "globe",
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 138.5,
+        "end": 182.1999999997206,
+        "transfer": 0
+      },
+      {
+        "url": "fields-early-m3.js",
+        "start": 143.89999999990687,
+        "end": 200,
+        "transfer": 0
+      },
+      {
+        "url": "fields-worker.js",
+        "start": 432.1999999997206,
+        "end": 314.6999999997206,
+        "transfer": 0
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 511.09999999962747,
+        "end": 577.5,
+        "transfer": 0
+      }
+    ],
+    "cdp": [
+      {
+        "event": "Page.frameStartedNavigating",
+        "wall": 2,
+        "name": null,
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": null
+      },
+      {
+        "event": "Network.responseReceived",
+        "wall": 6,
+        "name": null,
+        "url": "http://127.0.0.1:42907/",
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3070.664695
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 48,
+        "name": "init",
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3070.699877
+      },
+      {
+        "event": "Page.frameNavigated",
+        "wall": 48,
+        "name": null,
+        "url": "http://127.0.0.1:42907/",
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": null
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 970,
+        "name": "firstMeaningfulPaintCandidate",
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3071.343025
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 970,
+        "name": "firstContentfulPaint",
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3071.343025
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 971,
+        "name": "firstPaint",
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3071.343025
+      },
+      {
+        "event": "Page.domContentEventFired",
+        "wall": 6339,
+        "name": null,
+        "url": null,
+        "id": null,
+        "timestamp": 3076.986855
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 6350,
+        "name": "DOMContentLoaded",
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3076.986855
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 6350,
+        "name": "load",
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3077.00704
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 7310,
+        "name": "firstMeaningfulPaintCandidate",
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3077.827196
+      },
+      {
+        "event": "Page.lifecycleEvent",
+        "wall": 9181,
+        "name": "firstImagePaint",
+        "url": null,
+        "id": "5F82E4D190F1CB31022E64857534D6EA",
+        "timestamp": 3079.761413
+      }
+    ],
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+  }
+}

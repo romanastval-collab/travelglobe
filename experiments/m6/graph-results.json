@@ -1,0 +1,152 @@
+{
+  "320-cold-nav": {
+    "n": 5,
+    "w": 320,
+    "targets": 5
+  },
+  "320-cold-fcp": {
+    "n": 5,
+    "w": 320,
+    "targets": 0
+  },
+  "320-m6-repeat-nav": {
+    "n": 3,
+    "w": 320,
+    "targets": 3
+  },
+  "320-m6-repeat-fcp": {
+    "n": 3,
+    "w": 320,
+    "targets": 0
+  },
+  "320-reload-nav": {
+    "n": 3,
+    "w": 320,
+    "targets": 3
+  },
+  "320-reload-fcp": {
+    "n": 3,
+    "w": 320,
+    "targets": 0
+  },
+  "320-no-sw-nav": {
+    "n": 3,
+    "w": 320,
+    "targets": 3
+  },
+  "320-no-sw-fcp": {
+    "n": 3,
+    "w": 320,
+    "targets": 0
+  },
+  "320-release-nav": {
+    "n": 3,
+    "w": 320,
+    "targets": 3
+  },
+  "320-release-fcp": {
+    "n": 3,
+    "w": 320,
+    "targets": 0
+  },
+  "393-cold-nav": {
+    "n": 5,
+    "w": 393,
+    "targets": 5
+  },
+  "393-cold-fcp": {
+    "n": 5,
+    "w": 393,
+    "targets": 0
+  },
+  "393-m6-repeat-nav": {
+    "n": 3,
+    "w": 393,
+    "targets": 3
+  },
+  "393-m6-repeat-fcp": {
+    "n": 3,
+    "w": 393,
+    "targets": 0
+  },
+  "393-reload-nav": {
+    "n": 3,
+    "w": 393,
+    "targets": 3
+  },
+  "393-reload-fcp": {
+    "n": 3,
+    "w": 393,
+    "targets": 0
+  },
+  "393-no-sw-nav": {
+    "n": 3,
+    "w": 393,
+    "targets": 3
+  },
+  "393-no-sw-fcp": {
+    "n": 3,
+    "w": 393,
+    "targets": 0
+  },
+  "393-release-nav": {
+    "n": 3,
+    "w": 393,
+    "targets": 3
+  },
+  "393-release-fcp": {
+    "n": 3,
+    "w": 393,
+    "targets": 0
+  },
+  "1000-cold-nav": {
+    "n": 5,
+    "w": 1000,
+    "targets": 5
+  },
+  "1000-cold-fcp": {
+    "n": 5,
+    "w": 1000,
+    "targets": 0
+  },
+  "1000-m6-repeat-nav": {
+    "n": 3,
+    "w": 1000,
+    "targets": 3
+  },
+  "1000-m6-repeat-fcp": {
+    "n": 3,
+    "w": 1000,
+    "targets": 0
+  },
+  "1000-reload-nav": {
+    "n": 3,
+    "w": 1000,
+    "targets": 3
+  },
+  "1000-reload-fcp": {
+    "n": 3,
+    "w": 1000,
+    "targets": 0
+  },
+  "1000-no-sw-nav": {
+    "n": 3,
+    "w": 1000,
+    "targets": 3
+  },
+  "1000-no-sw-fcp": {
+    "n": 3,
+    "w": 1000,
+    "targets": 0
+  },
+  "1000-release-nav": {
+    "n": 3,
+    "w": 1000,
+    "targets": 3
+  },
+  "1000-release-fcp": {
+    "n": 3,
+    "w": 1000,
+    "targets": 0
+  }
+}

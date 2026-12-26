@@ -1,0 +1,9 @@
+{
+  "asset": "img/pk/alps.webp",
+  "grid": 129,
+  "heightEncoding": "lower half byte / 255 \u00d7 4600 m; area averaged; top half is hillshade",
+  "threeTools": 69,
+  "bridge": "Bridge: connected\nProxy: http://localhost:19322 \u2192 http://localhost:46017\n\nThree.js app is accessible.\n\nPlaywright:\n  Same browser: restart with CDP_PORT=9229, then npx @playwright/mcp --cdp-endpoint http://localhost:9229\n  Or navigate any Playwright browser to http://localhost:19322 \u2014 the bridge is injected automatically.",
+  "scene": "\"TravelLightsAlpsReference [Scene]\\n  NorthWestKey [DirectionalLight] intensity=2.4\\n  SkyFill [HemisphereLight] intensity=1.3\\n  AlpsSoftReference [Mesh]\\n  AlpsContrastCandidate [Mesh]\\n\"",
+  "browser": "Script ran on page and returned:\n```json\n{\"vertices\":33282,\"triangles\":65536,\"asset\":\"img/pk/alps.webp\",\"grid\":129,\"hmax\":4600}\n```"
+}
