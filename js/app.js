@@ -756,71 +756,102 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   window.addEventListener('resize',matchCamera,{passive:true});
   const splashClock=sp.querySelector('.wm')?.getAnimations?.()[0];
   let origin=splashClock?.startTime ?? performance.now();
-  const layers=[...sp.getAnimations({subtree:true}),
-    ...['.lights','#sheet','#tiles','#topbar'].flatMap(sel=>$(sel)?.getAnimations?.() || [])]
+  const controls=['#sheet','#tiles','#topbar'].map(sel=>$(sel)).filter(Boolean);
+  const controlEffects=controls.flatMap(el=>el.getAnimations?.() || []).filter(a=>a.animationName==='tlSoftIn');
+  const layers=[...sp.getAnimations({subtree:true}),...($('.lights')?.getAnimations?.() || []),...controlEffects]
     .filter(a=>a.animationName==='tlSoftIn'||a.animationName==='tlDarkOut');
-  const sky=$('.lights');
-  sky?.classList.add('settle');
+  $('.lights')?.classList.add('settle');
   globe.lon0=endLon; globe.lat0=finalLat; globe.k=1;
   introLayout=L; applyGlobeLayout();
   globe.pinIntro=null; globe.haloK=null; globe.starK=null;
   day.done(); drawMask(); globe.dirty=true;
   const canvases=['#globe','#fields','#earth'].map(sel=>$(sel)).filter(Boolean);
-  if (!surfOk()) {
-    // Don't expose the outline-only loader while the selected relief is pending.
-    for(const el of canvases) el.style.visibility='hidden';
-    const readyBy=performance.now()+5500;
-    const revealOriginal=()=>{
-      if (!surfOk() && performance.now()<readyBy) {
-        requestAnimationFrame(revealOriginal);
-        return;
-      }
-      globe.dirty=true;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        for(const el of canvases) {
-          el.style.visibility='';
-          if(!isOver() && performance.now()-origin<1800) continue;
-          el.animate?.([{opacity:0},{opacity:1}],{duration:Math.min(620,Math.max(360,3100-(performance.now()-origin))),easing:'cubic-bezier(.32,0,.28,1)'});
-        }
-      }));
-    };
-    revealOriginal();
-  }
-  MARK('go');
+  const priorVisibility=canvases.map(el=>el.style.visibility);
+  let surfaceVisible=surfOk(), surfaceShownAt=-Infinity, surfaceFrame=0, surfaceTimer=0;
+  let timer=0, headerTimer=0, raf=0, stopped=false, synced=false, prepared=false, resume=()=>{};
+  const showSurface=(reason,animate=true)=>{
+    if(surfaceVisible)return;
+    surfaceVisible=true;surfaceShownAt=performance.now();
+    clearTimeout(surfaceTimer);cancelAnimationFrame(surfaceFrame);
+    globe.dirty=true;
+    canvases.forEach((el,i)=>{
+      el.style.visibility=priorVisibility[i];
+      if(animate && !isOver() && surfaceShownAt-origin>=1800)
+        el.animate?.([{opacity:0},{opacity:1}],{duration:Math.min(620,Math.max(360,3100-(surfaceShownAt-origin))),easing:'cubic-bezier(.32,0,.28,1)'});
+    });
+    MARK('intro-surface-visible');
+    if(reason!=='ready')MARK('intro-surface-'+reason);
+    resume();
+  };
+  try {
+    // Hold the controls and the handoff while the selected relief is pending. The
+    // normal 3.5 s CSS clock stays unchanged if the surface arrives on time.
+    if(!surfaceVisible){
+      root.classList.add('still-wait-surface');
+      for(const el of canvases)el.style.visibility='hidden';
+      surfaceTimer=setTimeout(()=>showSurface('timeout'),5500);
+      const poll=()=>{
+        if(surfaceVisible)return;
+        if(isOver()){showSurface('cancel',false);return;}
+        if(!surfOk()){surfaceFrame=requestAnimationFrame(poll);return;}
+        globe.dirty=true;
+        // Let the existing render loop submit the newly ready surface before revealing it.
+        surfaceFrame=requestAnimationFrame(()=>{surfaceFrame=requestAnimationFrame(()=>showSurface('ready'));});
+      };
+      poll();
+    } else MARK('intro-surface-visible');
+    MARK('go');
 
-  let timer=0, headerTimer=0, raf=0, stopped=false;
-  await new Promise(resolve=>{
-    const finish=()=>{
-      if(stopped)return;
-      stopped=true; clearTimeout(timer);clearTimeout(headerTimer);cancelAnimationFrame(raf);
-      resolve();
-    };
-    skipped.then(finish);
-    const sync=()=>{
-      if(stopped||isOver())return finish();
-      const fcp=performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
-      const now=performance.now();
-      if(fcp==null && now-origin<240){ raf=requestAnimationFrame(sync);return; }
-      origin=fcp ?? splashClock?.startTime ?? origin;
-      for(const effect of layers) effect.startTime=origin;
+    await new Promise(resolve=>{
+      const finish=()=>{
+        if(stopped)return;
+        stopped=true;clearTimeout(timer);clearTimeout(headerTimer);cancelAnimationFrame(raf);
+        resolve();
+      };
       const prepare=()=>{
-        if(stopped || isOver())return;
-        statsShown=true; renderStats();
+        if(prepared||stopped||isOver())return;
+        prepared=true;statsShown=true;renderStats();
         $('#sheet').style.transform='translateY('+(appH()-sheet.snaps[target])+'px)';
         document.body.classList.remove('intro');
       };
-      // Prepare under zero opacity before all three controls appear together.
-      if(now-origin>=2900)prepare();
-      else headerTimer=setTimeout(prepare,2900-(now-origin));
-      const tick=()=>{
-        const left=origin+3500-performance.now();
-        if(left>0)timer=setTimeout(tick,Math.ceil(left));else finish();
+      resume=()=>{
+        if(stopped||!synced||!surfaceVisible)return;
+        if(isOver()){finish();return;}
+        // If the globe is late, start the original 400 ms controls fade only
+        // after visibility is restored; otherwise keep all original keyframes.
+        const controlAt=Math.max(origin+3100,surfaceShownAt);
+        if(surfaceShownAt>origin+3100)for(const effect of controlEffects)effect.startTime=controlAt-3100;
+        root.classList.remove('still-wait-surface');
+        const prepareAt=Math.max(origin+2900,surfaceShownAt), now=performance.now();
+        if(now>=prepareAt)prepare();
+        else headerTimer=setTimeout(prepare,Math.ceil(prepareAt-now));
+        const endAt=controlAt+400;
+        const tick=()=>{
+          const left=endAt-performance.now();
+          if(left>0)timer=setTimeout(tick,Math.ceil(left));else finish();
+        };
+        tick();
       };
-      tick();
-    };
-    sync();
-  });
-  window.removeEventListener('resize',matchCamera);
+      skipped.then(()=>{showSurface('skipped',false);finish();});
+      const sync=()=>{
+        if(stopped||isOver()){finish();return;}
+        const fcp=performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
+        const now=performance.now();
+        if(fcp==null && now-origin<240){raf=requestAnimationFrame(sync);return;}
+        origin=fcp ?? splashClock?.startTime ?? origin;
+        for(const effect of layers)effect.startTime=origin;
+        synced=true;resume();
+      };
+      sync();
+    });
+  } finally {
+    // Never leave hidden canvases or a blocked UI on skip, timeout or failure.
+    stopped=true;clearTimeout(timer);clearTimeout(headerTimer);cancelAnimationFrame(raf);
+    if(!surfaceVisible)showSurface('cancel',false);
+    clearTimeout(surfaceTimer);cancelAnimationFrame(surfaceFrame);
+    root.classList.remove('still-wait-surface');
+    window.removeEventListener('resize',matchCamera);
+  }
   if(isOver())return true;
   if(!statsShown){statsShown=true;renderStats();}
   document.body.classList.remove('intro');
@@ -840,7 +871,7 @@ async function runIntro() {
   let day = null, over = false;
   const fail = (e) => {
     if (over) return; over = true;
-    document.documentElement.classList.remove('still388');
+    document.documentElement.classList.remove('still388','still-wait-surface');
     console.warn('intro', e);
     globe.orbitActive=false;introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (surfVeil) { surfVeil = false; globe.arcA = null; }   // W-199: покров «ждём поля» снят вместе с заставкой

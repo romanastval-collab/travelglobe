@@ -18,3 +18,13 @@ Base: `91b0c729d6951ffe24e05b57a8251186eff9443e` (published Main, merge #57). Al
 `node tests/comets401.mjs` passed 63/63 after the experiment.
 
 `CHROME_PATH=/path/to/chromium python tests/visual_probe401.py` is an isolated diagnostic; it starts a local loopback server unless `BASE` is supplied, uses fixture data and writes `.baseline-out/report.json`. Optional `DPR` and `SCREENSHOTS=1`. The strict early cold-hit check failed in the reference run; it is not a passing release gate yet. Full browser suite and physical device checks are still outstanding.
+
+## Experiment 2 — wait for visible surface before still-intro handoff
+
+The 401d still-intro previously ended on an independent CSS clock even if `#globe` was still hidden. The new bounded gate preserves the original 3500 ms first-paint clock on fast loads; only the slow path delays the controls fade until the surface is visible. Pending surfaces get a render-frame opportunity and a hard 5500 ms fallback from `stillIntro` entry; the late controls fade remains 400 ms. A skip immediately restores visibility, and cancellation clears timers/listeners. No design, camera, textures, pins, routes, or normal startup duration were changed.
+
+- `node tests/still401_handoff.mjs`: 8/8 deterministic cases passing (ready, early async, late, timeout, skip, frame starvation, watchdog cancellation, already-late app startup). The actual function is extracted from app.js, fake clock / DOM.
+- `MODE=slow CHROME_PATH=/path/to/chromium python tests/visual_handoff_browser.py`: **PASS**, real Chromium 158 / SwiftShader, 393 × 852 CSS px, DPR 1, service worker blocked, 4.5 s delayed base request. `w-fields` 6666 ms, `w-intro-surface-visible` 6709 ms, `w-end` 7139 ms; center hit `CANVAS#globe`, visibility `visible`, pointer events `auto`, control opacities `[1,1,1]`, no JavaScript or HTTP errors. Absolute cloud times are diagnostic only.
+- `MODE=skip ...`: **PASS** with deliberately aborted base texture, surface released at 6066 ms, end 6126 ms, center hit globe, all controls visible, no JavaScript errors. Two 404s (`img/relief/hb0.webp`, `img/relief/shade0.webp`) are absent in the original repository tree; investigate separately as pre-existing fallback asset references. This is not a clean offline/fallback release gate.
+- Existing deterministic sky and comet regression checks: 10/10 and 63/63 respectively.
+- No physical-device measurement, full 34-test browser QA, or confirmed startup speed improvement yet. The gate fixes ordering, not texture transfer/decode time.
