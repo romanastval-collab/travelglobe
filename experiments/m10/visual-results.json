@@ -1,0 +1,969 @@
+{
+  "dark": {
+    "textureHashes": {
+      "base": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "height": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+    },
+    "scenes": {
+      "overview": [
+        {
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            15,
+            45
+          ],
+          "variant": "C",
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb",
+          "nonzero": true,
+          "gl": 0,
+          "canvas": [
+            393,
+            852
+          ],
+          "sky": true
+        },
+        {
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            15,
+            45
+          ],
+          "variant": "D",
+          "hash": "052c65513822e2bc3f31ebf174f03113f0006c31855d0905771113ced4c5c30c",
+          "nonzero": true,
+          "gl": 0,
+          "canvas": [
+            393,
+            852
+          ],
+          "sky": true
+        },
+        {
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            15,
+            45
+          ],
+          "variant": "C",
+          "hash": "052c65513822e2bc3f31ebf174f03113f0006c31855d0905771113ced4c5c30c",
+          "nonzero": true,
+          "gl": 0,
+          "canvas": [
+            393,
+            852
+          ],
+          "sky": true
+        }
+      ],
+      "pacific": [
+        {
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            -145,
+            -15
+          ],
+          "variant": "C",
+          "hash": "725a65a2984c44b82e38c2a9c98caa3108ecef7c19b79fce28c8225e5e97e0bf",
+          "nonzero": true,
+          "gl": 0,
+          "canvas": [
+            393,
+            852
+          ],
+          "sky": true
+        },
+        {
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            -145,
+            -15
+          ],
+          "variant": "D",
+          "hash": "725a65a2984c44b82e38c2a9c98caa3108ecef7c19b79fce28c8225e5e97e0bf",
+          "nonzero": true,
+          "gl": 0,
+          "canvas": [
+            393,
+            852
+          ],
+          "sky": true
+        },
+        {
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            -145,
+            -15
+          ],
+          "variant": "C",
+          "hash": "725a65a2984c44b82e38c2a9c98caa3108ecef7c19b79fce28c8225e5e97e0bf",
+          "nonzero": true,
+          "gl": 0,
+          "canvas": [
+            393,
+            852
+          ],
+          "sky": true
+        }
+      ]
+    },
+    "theme": null,
+    "handoff": {
+      "animations": [
+        {
+          "id": "m6-handoff-veil",
+          "t": 5946,
+          "duration": 300
+        }
+      ],
+      "veil": false,
+      "wait": false,
+      "marks": {
+        "w-m6-composite-reveal": 5947,
+        "w-intro-surface-visible": 5947,
+        "w-end": 6359
+      }
+    },
+    "zoomNote": "Zoom probe did not finish in software renderer; native required",
+    "comets": {
+      "0": {
+        "C": {
+          "0.18": {
+            "drawn": 80,
+            "inside": 0,
+            "opacity": 2981,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              339,
+              43
+            ]
+          },
+          "0.45": {
+            "drawn": 100,
+            "inside": 0,
+            "opacity": 3592,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              339,
+              43
+            ]
+          },
+          "0.82": {
+            "drawn": 84,
+            "inside": 0,
+            "opacity": 1387,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              339,
+              43
+            ]
+          },
+          "0.98": {
+            "drawn": 9,
+            "inside": 0,
+            "opacity": 10,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              339,
+              43
+            ]
+          }
+        },
+        "D": {
+          "0.18": {
+            "drawn": 72,
+            "inside": 0,
+            "opacity": 2642,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              339,
+              43
+            ]
+          },
+          "0.45": {
+            "drawn": 91,
+            "inside": 0,
+            "opacity": 3216,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              339,
+              43
+            ]
+          },
+          "0.82": {
+            "drawn": 78,
+            "inside": 0,
+            "opacity": 1239,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              339,
+              43
+            ]
+          },
+          "0.98": {
+            "drawn": 7,
+            "inside": 0,
+            "opacity": 9,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              339,
+              43
+            ]
+          }
+        }
+      },
+      "1": {
+        "C": {
+          "0.18": {
+            "drawn": 108,
+            "inside": 0,
+            "opacity": 3498,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              184,
+              192
+            ]
+          },
+          "0.45": {
+            "drawn": 131,
+            "inside": 0,
+            "opacity": 4272,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              184,
+              192
+            ]
+          },
+          "0.82": {
+            "drawn": 107,
+            "inside": 0,
+            "opacity": 1716,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              184,
+              192
+            ]
+          },
+          "0.98": {
+            "drawn": 10,
+            "inside": 0,
+            "opacity": 12,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              184,
+              192
+            ]
+          }
+        },
+        "D": {
+          "0.18": {
+            "drawn": 94,
+            "inside": 0,
+            "opacity": 3002,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              184,
+              192
+            ]
+          },
+          "0.45": {
+            "drawn": 119,
+            "inside": 0,
+            "opacity": 3791,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              184,
+              192
+            ]
+          },
+          "0.82": {
+            "drawn": 98,
+            "inside": 0,
+            "opacity": 1520,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              184,
+              192
+            ]
+          },
+          "0.98": {
+            "drawn": 8,
+            "inside": 0,
+            "opacity": 10,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              184,
+              192
+            ]
+          }
+        }
+      },
+      "2": {
+        "C": {
+          "0.18": {
+            "drawn": 92,
+            "inside": 0,
+            "opacity": 3151,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              126,
+              121
+            ]
+          },
+          "0.45": {
+            "drawn": 105,
+            "inside": 0,
+            "opacity": 3833,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              126,
+              121
+            ]
+          },
+          "0.82": {
+            "drawn": 92,
+            "inside": 0,
+            "opacity": 2696,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              126,
+              121
+            ]
+          },
+          "0.98": {
+            "drawn": 0,
+            "inside": 0,
+            "opacity": 0,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 214,
+              "pow": 34,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              126,
+              121
+            ]
+          }
+        },
+        "D": {
+          "0.18": {
+            "drawn": 79,
+            "inside": 0,
+            "opacity": 2831,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              126,
+              121
+            ]
+          },
+          "0.45": {
+            "drawn": 99,
+            "inside": 0,
+            "opacity": 3383,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              126,
+              121
+            ]
+          },
+          "0.82": {
+            "drawn": 86,
+            "inside": 0,
+            "opacity": 2443,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              126,
+              121
+            ]
+          },
+          "0.98": {
+            "drawn": 0,
+            "inside": 0,
+            "opacity": 0,
+            "visible": true,
+            "gl": 0,
+            "counts": {
+              "hypot": 197,
+              "pow": 0,
+              "fill": 2,
+              "stroke": 1,
+              "fillRect": 1,
+              "clearRect": 1,
+              "arc": 2,
+              "lineTo": 49,
+              "moveTo": 3,
+              "createLinearGradient": 1,
+              "createRadialGradient": 1,
+              "clip": 1
+            },
+            "rect": [
+              126,
+              121
+            ]
+          }
+        }
+      }
+    },
+    "visibility": {
+      "stop": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "D",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          339,
+          43
+        ]
+      },
+      "map": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": false,
+        "variant": "D",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          339,
+          43
+        ]
+      },
+      "restored": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "D",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          339,
+          43
+        ]
+      }
+    },
+    "perf": [
+      {
+        "variant": "C",
+        "frame": {
+          "n": 11,
+          "p95": 533.3,
+          "max": 533.3,
+          "over50": 9
+        },
+        "js": {
+          "n": 12,
+          "p95": 118.3,
+          "max": 118.3,
+          "over50": 4
+        },
+        "draws": 12,
+        "raw": {
+          "frames": [
+            16.69999999999709,
+            33.39999999999418,
+            116.60000000000582,
+            533.3000000000029,
+            133.3000000000029,
+            200,
+            216.6999999999971,
+            100,
+            150,
+            183.3000000000029,
+            150
+          ],
+          "js": [
+            3.7000000001862645,
+            18.699999999720603,
+            118.3000000002794,
+            23.899999999906868,
+            98.70000000018626,
+            29.600000000093132,
+            61,
+            20.399999999906868,
+            37.200000000186265,
+            44,
+            52.700000000186265,
+            44.8000000002794
+          ],
+          "draws": 12,
+          "gl": 0,
+          "step": 1
+        }
+      },
+      {
+        "variant": "D",
+        "frame": {
+          "n": 7,
+          "p95": 1049.9,
+          "max": 1049.9,
+          "over50": 6
+        },
+        "js": {
+          "n": 8,
+          "p95": 50.5,
+          "max": 50.5,
+          "over50": 1
+        },
+        "draws": 8,
+        "raw": {
+          "frames": [
+            83.29999999998836,
+            66.70000000001164,
+            50,
+            83.29999999998836,
+            1049.9000000000087,
+            50.09999999999127,
+            816.5
+          ],
+          "js": [
+            36,
+            17.5,
+            13.600000000093132,
+            31.399999999906868,
+            14.5,
+            50.5,
+            14.600000000093132,
+            10.599999999627471
+          ],
+          "draws": 8,
+          "gl": 0,
+          "step": 1
+        }
+      },
+      {
+        "variant": "D",
+        "frame": {
+          "n": 2,
+          "p95": 950,
+          "max": 950,
+          "over50": 2
+        },
+        "js": {
+          "n": 3,
+          "p95": 82,
+          "max": 82,
+          "over50": 1
+        },
+        "draws": 3,
+        "raw": {
+          "frames": [
+            950,
+            899.8999999999942
+          ],
+          "js": [
+            22.199999999720603,
+            82,
+            37.200000000186265
+          ],
+          "draws": 3,
+          "gl": 0,
+          "step": 1
+        }
+      },
+      {
+        "variant": "C",
+        "frame": {
+          "n": 4,
+          "p95": 1449.9,
+          "max": 1449.9,
+          "over50": 4
+        },
+        "js": {
+          "n": 5,
+          "p95": 55.8,
+          "max": 55.8,
+          "over50": 1
+        },
+        "draws": 5,
+        "raw": {
+          "frames": [
+            533.3000000000029,
+            183.3000000000029,
+            816.6999999999971,
+            1449.8999999999942
+          ],
+          "js": [
+            13.100000000093132,
+            55.8000000002794,
+            39.10000000009313,
+            39.700000000186265,
+            38.8000000002794
+          ],
+          "draws": 5,
+          "gl": 0,
+          "step": 1
+        }
+      }
+    ],
+    "errors": [],
+    "httpErrors": [],
+    "overviewNote": "C first differs during progressive state, D equals C-repeat; Pacific all exact. Loader pose tests separately exact.",
+    "completion": "dark overview, Pacific, all three 4-phase comets, visibility and four software-frame samples; zoom terminated after C screenshot; no native gate"
+  },
+  "lightNote": "LIGHT_OFF=true in current confirmed source; no live light theme was tested or enabled. Unit handoff light fixtures pass."
+}

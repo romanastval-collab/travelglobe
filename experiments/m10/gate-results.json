@@ -1,0 +1,267 @@
+{
+  "promotion": "BLOCKED",
+  "timings": {
+    "installed-first": {
+      "w-fields": {
+        "control": [
+          5166,
+          4162
+        ],
+        "candidate": [
+          4770,
+          4256
+        ],
+        "controlMedian": 4664.0,
+        "candidateMedian": 4513.0
+      },
+      "w-hl": {
+        "control": [
+          5663,
+          4617
+        ],
+        "candidate": [
+          4860,
+          4395
+        ],
+        "controlMedian": 5140.0,
+        "candidateMedian": 4627.5
+      },
+      "w-end": {
+        "control": [
+          6253,
+          5491
+        ],
+        "candidate": [
+          5942,
+          6029
+        ],
+        "controlMedian": 5872.0,
+        "candidateMedian": 5985.5
+      },
+      "m10-init-script": {
+        "control": [
+          22,
+          65
+        ],
+        "candidate": [
+          22,
+          29
+        ],
+        "controlMedian": 43.5,
+        "candidateMedian": 25.5
+      },
+      "estimatedGPUTexturePeakBytes": {
+        "control": [
+          44741000,
+          44741000
+        ],
+        "candidate": [
+          44741000,
+          44741000
+        ]
+      }
+    },
+    "same-tab": {
+      "w-fields": {
+        "control": [
+          10613,
+          10383
+        ],
+        "candidate": [
+          13980,
+          7587
+        ],
+        "controlMedian": 10498.0,
+        "candidateMedian": 10783.5
+      },
+      "w-hl": {
+        "control": [
+          10776,
+          10566
+        ],
+        "candidate": [
+          14093,
+          7656
+        ],
+        "controlMedian": 10671.0,
+        "candidateMedian": 10874.5
+      },
+      "w-end": {
+        "control": [
+          11598,
+          11699
+        ],
+        "candidate": [
+          14699,
+          8254
+        ],
+        "controlMedian": 11648.5,
+        "candidateMedian": 11476.5
+      },
+      "m10-init-script": {
+        "control": [
+          6536,
+          7790
+        ],
+        "candidate": [
+          9011,
+          3595
+        ],
+        "controlMedian": 7163.0,
+        "candidateMedian": 6303.0
+      },
+      "estimatedGPUTexturePeakBytes": {
+        "control": [
+          44741000,
+          44741000
+        ],
+        "candidate": [
+          44741000,
+          44741000
+        ]
+      }
+    },
+    "offline": {
+      "w-fields": {
+        "control": [
+          2052,
+          1338
+        ],
+        "candidate": [
+          2455,
+          2042
+        ],
+        "controlMedian": 1695.0,
+        "candidateMedian": 2248.5
+      },
+      "w-hl": {
+        "control": [
+          2111,
+          1418
+        ],
+        "candidate": [
+          2465,
+          2100
+        ],
+        "controlMedian": 1764.5,
+        "candidateMedian": 2282.5
+      },
+      "w-end": {
+        "control": [
+          4247,
+          3845
+        ],
+        "candidate": [
+          3828,
+          4205
+        ],
+        "controlMedian": 4046.0,
+        "candidateMedian": 4016.5
+      },
+      "m10-init-script": {
+        "control": [
+          55,
+          31
+        ],
+        "candidate": [
+          31,
+          164
+        ],
+        "controlMedian": 43.0,
+        "candidateMedian": 97.5
+      },
+      "samePoseHashes": true,
+      "estimatedGPUTexturePeakBytes": {
+        "control": [
+          44741000,
+          44741000
+        ],
+        "candidate": [
+          44741000,
+          44741000
+        ]
+      }
+    },
+    "cold": {
+      "w-fields": {
+        "control": [
+          4142,
+          4276
+        ],
+        "candidate": [
+          2463,
+          5553
+        ],
+        "controlMedian": 4209.0,
+        "candidateMedian": 4008.0
+      },
+      "w-hl": {
+        "control": [
+          4667,
+          4716
+        ],
+        "candidate": [
+          2497,
+          5688
+        ],
+        "controlMedian": 4691.5,
+        "candidateMedian": 4092.5
+      },
+      "w-end": {
+        "control": [
+          5526,
+          5585
+        ],
+        "candidate": [
+          3978,
+          7158
+        ],
+        "controlMedian": 5555.5,
+        "candidateMedian": 5568.0
+      },
+      "m10-init-script": {
+        "control": [
+          175,
+          73
+        ],
+        "candidate": [
+          60,
+          64
+        ],
+        "controlMedian": 124.0,
+        "candidateMedian": 62.0
+      },
+      "samePoseHashes": true,
+      "estimatedGPUTexturePeakBytes": {
+        "control": [
+          44741000,
+          44741000
+        ],
+        "candidate": [
+          44741000,
+          44741000
+        ]
+      }
+    }
+  },
+  "reasons": [
+    "installed-first w-fields: candidate exceeds 3000ms",
+    "installed-first w-hl: candidate exceeds 3000ms",
+    "installed-first w-end: candidate median regresses by >100ms",
+    "installed-first: software renderer is not device certification",
+    "same-tab w-fields: candidate exceeds 3000ms",
+    "same-tab w-fields: candidate median regresses by >100ms",
+    "same-tab w-hl: candidate exceeds 3000ms",
+    "same-tab w-hl: candidate median regresses by >100ms",
+    "same-tab: software renderer is not device certification",
+    "offline w-fields: candidate median regresses by >100ms",
+    "offline w-hl: candidate median regresses by >100ms",
+    "offline: software renderer is not device certification",
+    "cold w-fields: candidate exceeds 3000ms",
+    "cold w-hl: candidate exceeds 3000ms",
+    "cold: software renderer is not device certification",
+    "Visual native fixed-quality timing samples insufficient",
+    "Visual deep-zoom scenario incomplete",
+    "Physical iPhone/Mac interaction/thermal and worker CPU memory/ICC exactness still require verification. Release QA required."
+  ]
+}

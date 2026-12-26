@@ -1,0 +1,1365 @@
+{
+  "A1": {
+    "variant": "control",
+    "fault": false,
+    "cold": {
+      "marks": {
+        "m10-init-script": 209,
+        "w-m3-early": 360,
+        "w-m3-bytes": 438,
+        "w-m3-post-0": 450,
+        "w-m3-post-1": 459,
+        "w-m6-geo-borders-lo.json": 715,
+        "w-m6-geo-capitals.json": 749,
+        "w-m6-geo-catalog.json": 749,
+        "w-m6-geo-population.json": 749,
+        "w-m6-geo-area.json": 749,
+        "w-m3-decode-0": 2723,
+        "w-m3-decode-1": 2723,
+        "w-m3-hl-post": 2723,
+        "w-app": 2733,
+        "w-fields0": 2736,
+        "w-fstart": 4007,
+        "w-m3-claim": 4008,
+        "w-m9-shaders-start": 4008,
+        "w-m9-shaders-end": 4058,
+        "w-m6-geo-claimed": 4060,
+        "w-fb": 4060,
+        "w-fj": 4070,
+        "w-m3-take-0": 4071,
+        "w-m3-take-1": 4071,
+        "w-json": 4071,
+        "w-photos": 4106,
+        "w-m5-globe": 4106,
+        "w-m5-rings": 4121,
+        "w-m5-pass": 4389,
+        "w-m5-earth": 4408,
+        "w-m5-sheet": 4408,
+        "w-m5-layout": 4549,
+        "w-m5-sync": 4649,
+        "w-m5-gestures": 4832,
+        "w-m5-pages": 4840,
+        "w-m5-flags": 4841,
+        "w-m5-render-sheet": 4845,
+        "w-m5-debug": 5140,
+        "w-m5-worldup": 5140,
+        "w-m5-loop": 5140,
+        "w-m5-intro-call": 5144,
+        "w-intro": 5144,
+        "w-go": 5169,
+        "w-fhalf0": 5213,
+        "w-fhalf1": 5213,
+        "w-fd": 5213,
+        "w-hl-decode-start": 5214,
+        "w-m3-pump-start-1": 5265,
+        "w-m3-job-start-1-boot": 5265,
+        "w-m3-job-end-1-boot": 5590,
+        "w-m3-pump-end-1": 5590,
+        "w-m3-decode-2": 5733,
+        "w-m3-hl-take": 5733,
+        "w-hl-decoded": 5733,
+        "w-m3-pump-start-2": 5761,
+        "w-m3-job-start-2-boot": 5761,
+        "w-m3-job-end-2-boot": 6068,
+        "w-fmerge0": 6070,
+        "w-m3-pump-end-2": 6072,
+        "w-m3-pump-start-3": 6162,
+        "w-m3-job-start-3-boot": 6162,
+        "w-m3-job-end-3-boot": 6207,
+        "w-m3-pump-end-3": 6207,
+        "w-m3-pump-start-4": 6297,
+        "w-m3-job-start-4-boot": 6297,
+        "w-m3-job-end-4-boot": 6392,
+        "w-fmerge1": 6392,
+        "w-m4-scratch-drop": 6392,
+        "w-fields": 6392,
+        "w-m3-pump-end-4": 6392,
+        "w-m3-job-start-5-hl-direct": 6622,
+        "w-hl-uploaded": 7082,
+        "w-m3-job-end-5-hl-direct": 7082,
+        "w-hl": 7094,
+        "w-m6-composite-reveal": 8887,
+        "w-intro-surface-visible": 8887,
+        "w-end": 9414
+      },
+      "nav": {
+        "name": "http://127.0.0.1:38121/?demo=1&m4visual=1&m6visual=C&m7early=1&m8perf=1&m8ocean=1&m9shader=0",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 6220.600000000093,
+        "navigationId": 870,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.0",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.2999999998137355,
+        "domainLookupStart": 88.10000000009313,
+        "domainLookupEnd": 88.29999999981374,
+        "connectStart": 88.29999999981374,
+        "secureConnectionStart": 0,
+        "connectEnd": 88.5,
+        "requestStart": 88.89999999990687,
+        "responseStart": 145.60000000009313,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 145.60000000009313,
+        "responseEnd": 149.39999999990687,
+        "transferSize": 14279,
+        "encodedBodySize": 13979,
+        "decodedBodySize": 13979,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 1007.1000000000931,
+        "domContentLoadedEventStart": 5213.700000000186,
+        "domContentLoadedEventEnd": 5217.100000000093,
+        "domComplete": 6220.600000000093,
+        "loadEventStart": 6220.600000000093,
+        "loadEventEnd": 6220.600000000093,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "fcp": 1472,
+      "sw": false,
+      "ready": true,
+      "ice": true,
+      "step": 1,
+      "gl": 0,
+      "worldStarted": true,
+      "canvas": "globe",
+      "cpuUploads": 0,
+      "bootStrips": 4,
+      "bootTasks": 0,
+      "estimatedPeakTextureBytes": 44741000,
+      "estimatedFinalTextureBytes": 44741000,
+      "long": [
+        [
+          468,
+          70
+        ],
+        [
+          548,
+          51
+        ],
+        [
+          753,
+          253
+        ],
+        [
+          2725,
+          2492
+        ],
+        [
+          5217,
+          426
+        ],
+        [
+          5756,
+          329
+        ],
+        [
+          6154,
+          65
+        ],
+        [
+          6296,
+          99
+        ],
+        [
+          6398,
+          116
+        ],
+        [
+          6514,
+          917
+        ],
+        [
+          7436,
+          181
+        ],
+        [
+          8839,
+          122
+        ],
+        [
+          9283,
+          159
+        ],
+        [
+          9456,
+          54
+        ]
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resources": [
+        {
+          "path": "base.webp",
+          "transfer": 894458,
+          "start": 261.89999999990687,
+          "end": 316.60000000009313
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 373.70000000018626,
+          "end": 494.89999999990687
+        },
+        {
+          "path": "borders-lo.json",
+          "transfer": 207074,
+          "start": 382.60000000009313,
+          "end": 478.70000000018626
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 746.8999999999069,
+          "end": 1031.7999999998137
+        }
+      ],
+      "splashFrames": {
+        "n": 5,
+        "p95": 2783.2,
+        "max": 2783.2,
+        "over50": 5
+      },
+      "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+      "poses": [
+        {
+          "lon": 15,
+          "lat": 45,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb"
+        },
+        {
+          "lon": -75,
+          "lat": 25,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "30936b86dca81f6004fccc4d8897701f2c05d1ca9cf3dfe422e27c539df29a80"
+        },
+        {
+          "lon": 150,
+          "lat": -10,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "f1587507d75d27b6133b0483e46e65202ffad43c39f554dba7cdcf115cf78620"
+        }
+      ]
+    },
+    "pageErrors": [],
+    "httpErrors": []
+  },
+  "CPU": {
+    "variant": "cpu",
+    "fault": false,
+    "cold": {
+      "marks": {
+        "m10-init-script": 58,
+        "w-m3-early": 146,
+        "w-m3-bytes": 166,
+        "w-m3-post-0": 171,
+        "w-m3-post-1": 171,
+        "w-m6-geo-catalog.json": 241,
+        "w-m6-geo-capitals.json": 294,
+        "w-m6-geo-borders-lo.json": 348,
+        "w-m6-geo-population.json": 348,
+        "w-m6-geo-area.json": 390,
+        "w-app": 978,
+        "w-fields0": 990,
+        "w-fstart": 1963,
+        "w-m3-claim": 1964,
+        "w-m9-shaders-start": 1965,
+        "w-m9-shaders-end": 2129,
+        "w-m6-geo-claimed": 2133,
+        "w-fb": 2133,
+        "w-fj": 2151,
+        "w-json": 2156,
+        "w-photos": 2191,
+        "w-m5-globe": 2191,
+        "w-m5-rings": 2192,
+        "w-m5-pass": 2285,
+        "w-m5-earth": 2289,
+        "w-m5-sheet": 2289,
+        "w-m5-layout": 2313,
+        "w-m5-sync": 2349,
+        "w-m5-gestures": 2425,
+        "w-m5-pages": 2430,
+        "w-m5-flags": 2432,
+        "w-m5-render-sheet": 2434,
+        "w-m5-debug": 2581,
+        "w-m5-worldup": 2581,
+        "w-m5-loop": 2581,
+        "w-m5-intro-call": 2583,
+        "w-intro": 2588,
+        "w-go": 2608,
+        "w-m3-decode-0": 2708,
+        "w-m3-take-0": 2708,
+        "w-fhalf0": 2708,
+        "w-m3-decode-1": 2708,
+        "w-m3-take-1": 2708,
+        "w-m3-hl-post": 2709,
+        "w-fhalf1": 2709,
+        "w-fd": 2709,
+        "w-hl-decode-start": 2715,
+        "w-m3-pump-start-1": 3707,
+        "w-m3-job-start-1-boot-cpu": 3708,
+        "w-m3-job-end-1-boot-cpu": 3746,
+        "w-m3-pump-end-1": 3746,
+        "w-m3-decode-2": 3797,
+        "w-m3-hl-take": 3797,
+        "w-hl-decoded": 3800,
+        "w-m3-pump-start-2": 3813,
+        "w-m3-job-start-2-boot-cpu": 3813,
+        "w-m3-job-end-2-boot-cpu": 3842,
+        "w-m3-job-start-3-boot-cpu": 3842,
+        "w-m3-job-end-3-boot-cpu": 3874,
+        "w-m3-pump-end-2": 3874,
+        "w-m3-pump-start-3": 4009,
+        "w-m3-job-start-4-boot-cpu": 4009,
+        "w-m3-job-end-4-boot-cpu": 4055,
+        "w-fmerge0": 4056,
+        "w-m3-pump-end-3": 4056,
+        "w-m3-pump-start-4": 4279,
+        "w-m3-job-start-5-boot-cpu": 4279,
+        "w-m3-job-end-5-boot-cpu": 4333,
+        "w-m3-pump-end-4": 4333,
+        "w-m3-pump-start-5": 4357,
+        "w-m3-job-start-6-boot-cpu": 4357,
+        "w-m3-job-end-6-boot-cpu": 4373,
+        "w-m3-job-start-7-boot-cpu": 4373,
+        "w-m3-job-end-7-boot-cpu": 4399,
+        "w-m3-pump-end-5": 4399,
+        "w-m3-pump-start-6": 4412,
+        "w-m3-job-start-8-boot-cpu": 4412,
+        "w-m3-job-end-8-boot-cpu": 4486,
+        "w-fmerge1": 4486,
+        "w-m4-scratch-drop": 4486,
+        "w-fields": 4486,
+        "w-m3-pump-end-6": 4486,
+        "w-m3-job-start-9-hl-direct": 4582,
+        "w-hl-uploaded": 4632,
+        "w-m3-job-end-9-hl-direct": 4632,
+        "w-hl": 4633,
+        "w-m6-composite-reveal": 5706,
+        "w-intro-surface-visible": 5706,
+        "w-end": 6114
+      },
+      "nav": {
+        "name": "http://127.0.0.1:38121/?demo=1&m4visual=1&m6visual=C&m7early=1&m8perf=1&m8ocean=1&m9shader=0&m10cpu=1",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 3810,
+        "navigationId": 6618,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.0",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.7999999998137355,
+        "domainLookupStart": 19.59999999962747,
+        "domainLookupEnd": 19.799999999813735,
+        "connectStart": 19.799999999813735,
+        "secureConnectionStart": 0,
+        "connectEnd": 20,
+        "requestStart": 20.199999999720603,
+        "responseStart": 23.899999999906868,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 23.899999999906868,
+        "responseEnd": 27.59999999962747,
+        "transferSize": 14279,
+        "encodedBodySize": 13979,
+        "decodedBodySize": 13979,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 390.29999999981374,
+        "domContentLoadedEventStart": 2621.5999999996275,
+        "domContentLoadedEventEnd": 2622,
+        "domComplete": 3809.7999999998137,
+        "loadEventStart": 3810,
+        "loadEventEnd": 3810,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "fcp": 700,
+      "sw": false,
+      "ready": true,
+      "ice": true,
+      "step": 1,
+      "gl": 0,
+      "worldStarted": true,
+      "canvas": "globe",
+      "cpuUploads": 8,
+      "bootStrips": 0,
+      "bootTasks": 0,
+      "estimatedPeakTextureBytes": 44741000,
+      "estimatedFinalTextureBytes": 44741000,
+      "long": [
+        [
+          723,
+          69
+        ],
+        [
+          923,
+          1699
+        ],
+        [
+          2622,
+          79
+        ],
+        [
+          3692,
+          81
+        ],
+        [
+          3813,
+          75
+        ],
+        [
+          3888,
+          58
+        ],
+        [
+          3947,
+          59
+        ],
+        [
+          4008,
+          57
+        ],
+        [
+          4073,
+          79
+        ],
+        [
+          4153,
+          125
+        ],
+        [
+          4278,
+          63
+        ],
+        [
+          4410,
+          78
+        ],
+        [
+          4498,
+          1202
+        ]
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resources": [
+        {
+          "path": "base.webp",
+          "transfer": 894458,
+          "start": 63.1999999997206,
+          "end": 126.79999999981374
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 148.89999999990687,
+          "end": 294.59999999962747
+        },
+        {
+          "path": "borders-lo.json",
+          "transfer": 207074,
+          "start": 149.29999999981374,
+          "end": 285.5
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 389.5,
+          "end": 674.3999999999069
+        }
+      ],
+      "splashFrames": {
+        "n": 10,
+        "p95": 1349.9,
+        "max": 1349.9,
+        "over50": 9
+      },
+      "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+      "poses": [
+        {
+          "lon": 15,
+          "lat": 45,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb"
+        },
+        {
+          "lon": -75,
+          "lat": 25,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "30936b86dca81f6004fccc4d8897701f2c05d1ca9cf3dfe422e27c539df29a80"
+        },
+        {
+          "lon": 150,
+          "lat": -10,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "f1587507d75d27b6133b0483e46e65202ffad43c39f554dba7cdcf115cf78620"
+        }
+      ]
+    },
+    "pageErrors": [],
+    "httpErrors": []
+  },
+  "EARLY": {
+    "variant": "early",
+    "fault": false,
+    "cold": {
+      "marks": {
+        "m10-init-script": 121,
+        "w-m3-early": 172,
+        "w-m3-bytes": 207,
+        "w-m3-post-0": 208,
+        "w-m3-post-1": 209,
+        "w-m6-geo-catalog.json": 222,
+        "w-m6-geo-borders-lo.json": 253,
+        "w-m6-geo-capitals.json": 387,
+        "w-m6-geo-population.json": 387,
+        "w-m6-geo-area.json": 387,
+        "w-m3-hl-post": 388,
+        "w-m3-decode-0": 780,
+        "w-app": 866,
+        "w-fields0": 867,
+        "w-fstart": 1003,
+        "w-m3-claim": 1003,
+        "w-m9-shaders-start": 1003,
+        "w-m9-shaders-end": 1078,
+        "w-m6-geo-claimed": 1079,
+        "w-fb": 1079,
+        "w-fj": 1083,
+        "w-m3-take-0": 1084,
+        "w-json": 1084,
+        "w-photos": 1103,
+        "w-m5-globe": 1103,
+        "w-m5-rings": 1104,
+        "w-m5-pass": 1192,
+        "w-m5-earth": 1202,
+        "w-m5-sheet": 1204,
+        "w-m5-layout": 1224,
+        "w-m5-sync": 1250,
+        "w-m5-gestures": 1360,
+        "w-m5-pages": 1361,
+        "w-m5-flags": 1365,
+        "w-m5-render-sheet": 1369,
+        "w-m5-debug": 1601,
+        "w-m5-worldup": 1601,
+        "w-m5-loop": 1601,
+        "w-m5-intro-call": 1603,
+        "w-intro": 1606,
+        "w-go": 1625,
+        "w-fhalf0": 1639,
+        "w-m3-pump-start-1": 1668,
+        "w-m3-job-start-1-boot": 1669,
+        "w-m3-job-end-1-boot": 1776,
+        "w-m3-pump-end-1": 1776,
+        "w-m3-decode-1": 1888,
+        "w-m3-take-1": 1888,
+        "w-fhalf1": 1888,
+        "w-fd": 1888,
+        "w-hl-decode-start": 1894,
+        "w-m3-decode-2": 1904,
+        "w-m3-hl-take": 1905,
+        "w-hl-decoded": 1905,
+        "w-m3-pump-start-2": 1914,
+        "w-m3-job-start-2-boot": 1914,
+        "w-m3-job-end-2-boot": 1994,
+        "w-fmerge0": 2000,
+        "w-m3-pump-end-2": 2000,
+        "w-m3-pump-start-3": 3913,
+        "w-m3-job-start-3-boot": 3913,
+        "w-m3-job-end-3-boot": 3956,
+        "w-m3-pump-end-3": 3957,
+        "w-m3-pump-start-4": 3981,
+        "w-m3-job-start-4-boot": 3981,
+        "w-m3-job-end-4-boot": 4030,
+        "w-fmerge1": 4030,
+        "w-m4-scratch-drop": 4030,
+        "w-fields": 4030,
+        "w-m3-pump-end-4": 4030,
+        "w-m3-job-start-5-hl-direct": 4228,
+        "w-hl-uploaded": 4591,
+        "w-m3-job-end-5-hl-direct": 4591,
+        "w-hl": 4593,
+        "w-m6-composite-reveal": 5123,
+        "w-intro-surface-visible": 5124,
+        "w-end": 5576
+      },
+      "nav": {
+        "name": "http://127.0.0.1:38121/?demo=1&m4visual=1&m6visual=C&m7early=1&m8perf=1&m8ocean=1&m9shader=0&m10relief=1",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 3970.600000000093,
+        "navigationId": 7934,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.0",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 1.7000000001862645,
+        "domainLookupStart": 75.5,
+        "domainLookupEnd": 75.60000000009313,
+        "connectStart": 75.60000000009313,
+        "secureConnectionStart": 0,
+        "connectEnd": 75.90000000037253,
+        "requestStart": 76.10000000009313,
+        "responseStart": 83.60000000009313,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 83.60000000009313,
+        "responseEnd": 87.70000000018626,
+        "transferSize": 14279,
+        "encodedBodySize": 13979,
+        "decodedBodySize": 13979,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 415.5,
+        "domContentLoadedEventStart": 1639.6000000000931,
+        "domContentLoadedEventEnd": 1639.8000000002794,
+        "domComplete": 3970.5,
+        "loadEventStart": 3970.600000000093,
+        "loadEventEnd": 3970.600000000093,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "fcp": 644,
+      "sw": false,
+      "ready": true,
+      "ice": true,
+      "step": 1,
+      "gl": 0,
+      "worldStarted": true,
+      "canvas": "globe",
+      "cpuUploads": 0,
+      "bootStrips": 4,
+      "bootTasks": 0,
+      "estimatedPeakTextureBytes": 44741000,
+      "estimatedFinalTextureBytes": 44741000,
+      "long": [
+        [
+          425,
+          66
+        ],
+        [
+          537,
+          112
+        ],
+        [
+          861,
+          778
+        ],
+        [
+          1640,
+          165
+        ],
+        [
+          1912,
+          116
+        ],
+        [
+          3912,
+          52
+        ],
+        [
+          3978,
+          76
+        ],
+        [
+          4113,
+          84
+        ],
+        [
+          4197,
+          657
+        ],
+        [
+          4923,
+          118
+        ],
+        [
+          5089,
+          78
+        ],
+        [
+          5518,
+          75
+        ]
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resources": [
+        {
+          "path": "base.webp",
+          "transfer": 894458,
+          "start": 131.10000000009313,
+          "end": 153
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 180.60000000009313,
+          "end": 299.40000000037253
+        },
+        {
+          "path": "borders-lo.json",
+          "transfer": 207074,
+          "start": 181.10000000009313,
+          "end": 223.10000000009313
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 400.5,
+          "end": 614
+        }
+      ],
+      "splashFrames": {
+        "n": 8,
+        "p95": 1933.4,
+        "max": 1933.4,
+        "over50": 7
+      },
+      "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+      "poses": [
+        {
+          "lon": 15,
+          "lat": 45,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb"
+        },
+        {
+          "lon": -75,
+          "lat": 25,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "30936b86dca81f6004fccc4d8897701f2c05d1ca9cf3dfe422e27c539df29a80"
+        },
+        {
+          "lon": 150,
+          "lat": -10,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "f1587507d75d27b6133b0483e46e65202ffad43c39f554dba7cdcf115cf78620"
+        }
+      ]
+    },
+    "pageErrors": [],
+    "httpErrors": []
+  },
+  "PUMP": {
+    "variant": "pump",
+    "fault": false,
+    "cold": {
+      "marks": {
+        "m10-init-script": 68,
+        "w-m3-early": 139,
+        "w-m3-bytes": 157,
+        "w-m3-post-0": 160,
+        "w-m3-post-1": 161,
+        "w-m6-geo-catalog.json": 202,
+        "w-m6-geo-borders-lo.json": 318,
+        "w-m6-geo-population.json": 321,
+        "w-m6-geo-capitals.json": 355,
+        "w-m6-geo-area.json": 366,
+        "w-app": 928,
+        "w-fields0": 930,
+        "w-fstart": 2163,
+        "w-m3-claim": 2163,
+        "w-m9-shaders-start": 2163,
+        "w-m9-shaders-end": 2350,
+        "w-m6-geo-claimed": 2352,
+        "w-fb": 2352,
+        "w-fj": 2361,
+        "w-json": 2362,
+        "w-photos": 2368,
+        "w-m5-globe": 2368,
+        "w-m5-rings": 2369,
+        "w-m5-pass": 2408,
+        "w-m5-earth": 2410,
+        "w-m5-sheet": 2410,
+        "w-m5-layout": 2426,
+        "w-m5-sync": 2464,
+        "w-m5-gestures": 2545,
+        "w-m5-pages": 2546,
+        "w-m5-flags": 2560,
+        "w-m5-render-sheet": 2560,
+        "w-m5-debug": 2674,
+        "w-m5-worldup": 2675,
+        "w-m5-loop": 2675,
+        "w-m5-intro-call": 2675,
+        "w-intro": 2681,
+        "w-go": 2698,
+        "w-m3-decode-0": 2809,
+        "w-m3-take-0": 2809,
+        "w-fhalf0": 2810,
+        "w-m3-decode-1": 2810,
+        "w-m3-take-1": 2810,
+        "w-m3-hl-post": 2812,
+        "w-fhalf1": 2812,
+        "w-fd": 2812,
+        "w-hl-decode-start": 2818,
+        "w-m3-pump-start-1": 2971,
+        "w-m3-job-start-1-boot": 2972,
+        "w-m3-job-end-1-boot": 3088,
+        "w-m3-pump-end-1": 3088,
+        "w-m3-pump-start-2": 4049,
+        "w-m3-job-start-2-boot": 4049,
+        "w-m3-job-end-2-boot": 4179,
+        "w-fmerge0": 4181,
+        "w-m3-pump-end-2": 4181,
+        "w-m3-decode-2": 4203,
+        "w-m3-hl-take": 4203,
+        "w-hl-decoded": 4203,
+        "w-m3-pump-start-3": 4213,
+        "w-m3-job-start-3-boot": 4213,
+        "w-m3-job-end-3-boot": 4328,
+        "w-m3-pump-end-3": 4328,
+        "w-m3-pump-start-4": 4473,
+        "w-m3-job-start-4-boot": 4473,
+        "w-m3-job-end-4-boot": 4566,
+        "w-fmerge1": 4568,
+        "w-m4-scratch-drop": 4572,
+        "w-fields": 4572,
+        "w-m3-pump-end-4": 4572,
+        "w-m3-job-start-5-hl-direct": 4727,
+        "w-hl-uploaded": 5003,
+        "w-m3-job-end-5-hl-direct": 5003,
+        "w-hl": 5003,
+        "w-m6-composite-reveal": 5768,
+        "w-intro-surface-visible": 5768,
+        "w-end": 6190
+      },
+      "nav": {
+        "name": "http://127.0.0.1:38121/?demo=1&m4visual=1&m6visual=C&m7early=1&m8perf=1&m8ocean=1&m9shader=0&m10pump=1",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 4199.5,
+        "navigationId": 8139,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.0",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.10000000009313226,
+        "domainLookupStart": 20.200000000186265,
+        "domainLookupEnd": 20.300000000279397,
+        "connectStart": 20.300000000279397,
+        "secureConnectionStart": 0,
+        "connectEnd": 22.600000000093132,
+        "requestStart": 22.800000000279397,
+        "responseStart": 25.399999999906868,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 25.399999999906868,
+        "responseEnd": 26.399999999906868,
+        "transferSize": 14279,
+        "encodedBodySize": 13979,
+        "decodedBodySize": 13979,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 451.3000000002794,
+        "domContentLoadedEventStart": 2711.899999999907,
+        "domContentLoadedEventEnd": 2712.2000000001863,
+        "domComplete": 4199.399999999907,
+        "loadEventStart": 4199.5,
+        "loadEventEnd": 4199.5,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "fcp": 1108,
+      "sw": false,
+      "ready": true,
+      "ice": true,
+      "step": 1,
+      "gl": 0,
+      "worldStarted": true,
+      "canvas": "globe",
+      "cpuUploads": 0,
+      "bootStrips": 4,
+      "bootTasks": 0,
+      "estimatedPeakTextureBytes": 44741000,
+      "estimatedFinalTextureBytes": 44741000,
+      "long": [
+        [
+          506,
+          96
+        ],
+        [
+          920,
+          1795
+        ],
+        [
+          2715,
+          85
+        ],
+        [
+          2954,
+          179
+        ],
+        [
+          4048,
+          149
+        ],
+        [
+          4207,
+          134
+        ],
+        [
+          4347,
+          54
+        ],
+        [
+          4407,
+          60
+        ],
+        [
+          4468,
+          105
+        ],
+        [
+          4582,
+          83
+        ],
+        [
+          4674,
+          649
+        ],
+        [
+          5323,
+          176
+        ],
+        [
+          5747,
+          51
+        ]
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resources": [
+        {
+          "path": "base.webp",
+          "transfer": 894458,
+          "start": 73.3000000002794,
+          "end": 119.89999999990687
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 139.70000000018626,
+          "end": 235.10000000009313
+        },
+        {
+          "path": "borders-lo.json",
+          "transfer": 207074,
+          "start": 140.10000000009313,
+          "end": 233.39999999990687
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 446.39999999990687,
+          "end": 744.8000000002794
+        }
+      ],
+      "splashFrames": {
+        "n": 5,
+        "p95": 1150.0,
+        "max": 1150.0,
+        "over50": 5
+      },
+      "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+      "poses": [
+        {
+          "lon": 15,
+          "lat": 45,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb"
+        },
+        {
+          "lon": -75,
+          "lat": 25,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "30936b86dca81f6004fccc4d8897701f2c05d1ca9cf3dfe422e27c539df29a80"
+        },
+        {
+          "lon": 150,
+          "lat": -10,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "f1587507d75d27b6133b0483e46e65202ffad43c39f554dba7cdcf115cf78620"
+        }
+      ]
+    },
+    "pageErrors": [],
+    "httpErrors": []
+  },
+  "A2": {
+    "variant": "control",
+    "fault": false,
+    "cold": {
+      "marks": {
+        "m10-init-script": 52,
+        "w-m3-early": 152,
+        "w-m3-bytes": 193,
+        "w-m3-post-0": 195,
+        "w-m3-post-1": 196,
+        "w-m6-geo-catalog.json": 249,
+        "w-m6-geo-borders-lo.json": 302,
+        "w-m6-geo-capitals.json": 619,
+        "w-m6-geo-population.json": 619,
+        "w-m6-geo-area.json": 633,
+        "w-m3-decode-1": 1998,
+        "w-m3-decode-0": 1998,
+        "w-m3-hl-post": 1999,
+        "w-app": 2024,
+        "w-fields0": 2032,
+        "w-fstart": 2132,
+        "w-m3-claim": 2134,
+        "w-m9-shaders-start": 2136,
+        "w-m9-shaders-end": 2187,
+        "w-m6-geo-claimed": 2192,
+        "w-fb": 2192,
+        "w-fj": 2195,
+        "w-m3-take-0": 2195,
+        "w-m3-take-1": 2195,
+        "w-json": 2195,
+        "w-photos": 2219,
+        "w-m5-globe": 2219,
+        "w-m5-rings": 2219,
+        "w-m5-pass": 2365,
+        "w-m5-earth": 2377,
+        "w-m5-sheet": 2378,
+        "w-m5-layout": 2436,
+        "w-m5-sync": 2601,
+        "w-m5-gestures": 2675,
+        "w-m5-pages": 2683,
+        "w-m5-flags": 2684,
+        "w-m5-render-sheet": 2684,
+        "w-m5-debug": 2976,
+        "w-m5-worldup": 2976,
+        "w-m5-loop": 2976,
+        "w-m5-intro-call": 2978,
+        "w-intro": 2978,
+        "w-go": 3017,
+        "w-fhalf0": 3050,
+        "w-fhalf1": 3051,
+        "w-fd": 3051,
+        "w-hl-decode-start": 3051,
+        "w-m3-pump-start-1": 3098,
+        "w-m3-job-start-1-boot": 3098,
+        "w-m3-job-end-1-boot": 3465,
+        "w-m3-pump-end-1": 3465,
+        "w-m3-pump-start-2": 3633,
+        "w-m3-job-start-2-boot": 3633,
+        "w-m3-job-end-2-boot": 3760,
+        "w-fmerge0": 3764,
+        "w-m3-pump-end-2": 3764,
+        "w-m3-decode-2": 3787,
+        "w-m3-hl-take": 3787,
+        "w-hl-decoded": 3787,
+        "w-m3-pump-start-3": 3812,
+        "w-m3-job-start-3-boot": 3812,
+        "w-m3-job-end-3-boot": 3869,
+        "w-m3-pump-end-3": 3869,
+        "w-m3-pump-start-4": 3965,
+        "w-m3-job-start-4-boot": 3965,
+        "w-m3-job-end-4-boot": 4147,
+        "w-fmerge1": 4147,
+        "w-m4-scratch-drop": 4154,
+        "w-fields": 4154,
+        "w-m3-pump-end-4": 4154,
+        "w-m3-job-start-5-hl-direct": 4372,
+        "w-hl-uploaded": 4697,
+        "w-m3-job-end-5-hl-direct": 4697,
+        "w-hl": 4712,
+        "w-m6-composite-reveal": 5591,
+        "w-intro-surface-visible": 5591,
+        "w-end": 6048
+      },
+      "nav": {
+        "name": "http://127.0.0.1:38121/?demo=1&m4visual=1&m6visual=C&m7early=1&m8perf=1&m8ocean=1&m9shader=0",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 3806,
+        "navigationId": 1679,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.0",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 2.5,
+        "domainLookupStart": 19.899999999906868,
+        "domainLookupEnd": 20,
+        "connectStart": 20,
+        "secureConnectionStart": 0,
+        "connectEnd": 20.199999999720603,
+        "requestStart": 20.399999999906868,
+        "responseStart": 21.199999999720603,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 21.199999999720603,
+        "responseEnd": 24.100000000093132,
+        "transferSize": 14279,
+        "encodedBodySize": 13979,
+        "decodedBodySize": 13979,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 660.2999999998137,
+        "domContentLoadedEventStart": 3051.1999999997206,
+        "domContentLoadedEventEnd": 3051.399999999907,
+        "domComplete": 3805.899999999907,
+        "loadEventStart": 3806,
+        "loadEventEnd": 3806,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "fcp": 920,
+      "sw": false,
+      "ready": true,
+      "ice": true,
+      "step": 1,
+      "gl": 0,
+      "worldStarted": true,
+      "canvas": "globe",
+      "cpuUploads": 0,
+      "bootStrips": 4,
+      "bootTasks": 0,
+      "estimatedPeakTextureBytes": 44741000,
+      "estimatedFinalTextureBytes": 44741000,
+      "long": [
+        [
+          706,
+          58
+        ],
+        [
+          1999,
+          1052
+        ],
+        [
+          3052,
+          462
+        ],
+        [
+          3627,
+          155
+        ],
+        [
+          3806,
+          65
+        ],
+        [
+          3964,
+          212
+        ],
+        [
+          4176,
+          99
+        ],
+        [
+          4276,
+          924
+        ],
+        [
+          5205,
+          260
+        ],
+        [
+          5557,
+          81
+        ],
+        [
+          5823,
+          72
+        ],
+        [
+          5989,
+          82
+        ]
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resources": [
+        {
+          "path": "base.webp",
+          "transfer": 894458,
+          "start": 55.60000000009313,
+          "end": 120.60000000009313
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 153.60000000009313,
+          "end": 428
+        },
+        {
+          "path": "borders-lo.json",
+          "transfer": 207074,
+          "start": 159,
+          "end": 203.60000000009313
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 628.1999999997206,
+          "end": 778.1999999997206
+        }
+      ],
+      "splashFrames": {
+        "n": 9,
+        "p95": 1466.6,
+        "max": 1466.6,
+        "over50": 9
+      },
+      "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+      "poses": [
+        {
+          "lon": 15,
+          "lat": 45,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb"
+        },
+        {
+          "lon": -75,
+          "lat": 25,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "30936b86dca81f6004fccc4d8897701f2c05d1ca9cf3dfe422e27c539df29a80"
+        },
+        {
+          "lon": 150,
+          "lat": -10,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "f1587507d75d27b6133b0483e46e65202ffad43c39f554dba7cdcf115cf78620"
+        }
+      ]
+    },
+    "pageErrors": [],
+    "httpErrors": []
+  }
+}

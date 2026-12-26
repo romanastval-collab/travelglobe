@@ -1,0 +1,271 @@
+{
+  "mask": {
+    "variant": "cpu-early",
+    "fault": false,
+    "cold": {
+      "marks": {
+        "m10-init-script": 68,
+        "w-m3-early": 142,
+        "w-m3-bytes": 150,
+        "w-m3-post-0": 151,
+        "w-m3-post-1": 151,
+        "w-m6-geo-catalog.json": 234,
+        "w-m6-geo-borders-lo.json": 242,
+        "w-m3-hl-post": 305,
+        "w-m6-geo-population.json": 323,
+        "w-m6-geo-capitals.json": 323,
+        "w-m6-geo-area.json": 333,
+        "w-app": 711,
+        "w-fields0": 713,
+        "w-fstart": 1026,
+        "w-m3-claim": 1026,
+        "w-m9-shaders-start": 1029,
+        "w-m9-shaders-end": 1182,
+        "w-m6-geo-claimed": 1199,
+        "w-fb": 1199,
+        "w-fj": 1206,
+        "w-json": 1206,
+        "w-photos": 1223,
+        "w-m5-globe": 1223,
+        "w-m5-rings": 1224,
+        "w-m5-pass": 1252,
+        "w-m5-earth": 1255,
+        "w-m5-sheet": 1255,
+        "w-m5-layout": 1266,
+        "w-m5-sync": 1271,
+        "w-m5-gestures": 1296,
+        "w-m5-pages": 1297,
+        "w-m5-flags": 1297,
+        "w-m5-render-sheet": 1297,
+        "w-m5-debug": 1330,
+        "w-m5-worldup": 1330,
+        "w-m5-loop": 1330,
+        "w-m5-intro-call": 1331,
+        "w-intro": 1331,
+        "w-go": 1335,
+        "w-m3-decode-1": 1925,
+        "w-m3-take-1": 1925,
+        "w-fhalf1": 1926,
+        "w-m3-decode-2": 1931,
+        "w-m3-pump-start-1": 1933,
+        "w-m3-job-start-1-boot-cpu": 1933,
+        "w-m3-job-end-1-boot-cpu": 1968,
+        "w-m3-pump-end-1": 1968,
+        "w-m3-pump-start-2": 1983,
+        "w-m3-job-start-2-boot-cpu": 1983,
+        "w-m3-job-end-2-boot-cpu": 2003,
+        "w-m3-job-start-3-boot-cpu": 2003,
+        "w-m3-job-end-3-boot-cpu": 2033,
+        "w-m3-pump-end-2": 2037,
+        "w-m3-decode-0": 2046,
+        "w-m3-take-0": 2046,
+        "w-fhalf0": 2046,
+        "w-fd": 2046,
+        "w-hl-decode-start": 2047,
+        "w-m3-hl-take": 2047,
+        "w-hl-decoded": 2047,
+        "w-m3-pump-start-3": 2068,
+        "w-m3-job-start-4-boot-cpu": 2068,
+        "w-m3-job-end-4-boot-cpu": 2093,
+        "w-fmerge1": 2093,
+        "w-m3-job-start-5-boot-cpu": 2093,
+        "w-m3-job-end-5-boot-cpu": 2135,
+        "w-m3-pump-end-3": 2135,
+        "w-m3-pump-start-4": 2167,
+        "w-m3-job-start-6-boot-cpu": 2167,
+        "w-m3-job-end-6-boot-cpu": 2191,
+        "w-m3-job-start-7-boot-cpu": 2191,
+        "w-m3-job-end-7-boot-cpu": 2220,
+        "w-m3-pump-end-4": 2220,
+        "w-m3-pump-start-5": 2235,
+        "w-m3-job-start-8-boot-cpu": 2235,
+        "w-m3-job-end-8-boot-cpu": 2342,
+        "w-fmerge0": 2342,
+        "w-m4-scratch-drop": 2342,
+        "w-fields": 2342,
+        "w-m3-pump-end-5": 2342,
+        "w-m3-job-start-9-hl-direct": 2374,
+        "w-hl-uploaded": 2390,
+        "w-m3-job-end-9-hl-direct": 2390,
+        "w-hl": 2390,
+        "w-m6-composite-reveal": 3319,
+        "w-intro-surface-visible": 3319,
+        "w-end": 3887
+      },
+      "nav": {
+        "name": "http://127.0.0.1:44799/?demo=1&m4visual=1&m6visual=C&m7early=1&m8perf=1&m8ocean=1&m9shader=0&m10cpu=1&m10relief=1",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 1930.7999999998137,
+        "navigationId": 8982,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.0",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.19999999972060323,
+        "domainLookupStart": 36.299999999813735,
+        "domainLookupEnd": 36.39999999990687,
+        "connectStart": 36.39999999990687,
+        "secureConnectionStart": 0,
+        "connectEnd": 36.60000000009313,
+        "requestStart": 36.799999999813735,
+        "responseStart": 50.799999999813735,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 50.799999999813735,
+        "responseEnd": 52,
+        "transferSize": 14279,
+        "encodedBodySize": 13979,
+        "decodedBodySize": 13979,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 360,
+        "domContentLoadedEventStart": 1337.1999999997206,
+        "domContentLoadedEventEnd": 1337.2999999998137,
+        "domComplete": 1930.7999999998137,
+        "loadEventStart": 1930.7999999998137,
+        "loadEventEnd": 1930.7999999998137,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "fcp": 980,
+      "sw": false,
+      "ready": true,
+      "ice": true,
+      "step": 1,
+      "gl": 0,
+      "worldStarted": true,
+      "canvas": "globe",
+      "cpuUploads": 8,
+      "bootStrips": 0,
+      "bootTasks": 0,
+      "estimatedPeakTextureBytes": 44741000,
+      "estimatedFinalTextureBytes": 44741000,
+      "long": [
+        [
+          705,
+          633
+        ],
+        [
+          1493,
+          197
+        ],
+        [
+          1979,
+          63
+        ],
+        [
+          2065,
+          72
+        ],
+        [
+          2161,
+          66
+        ],
+        [
+          2230,
+          112
+        ],
+        [
+          2349,
+          739
+        ]
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resources": [
+        {
+          "path": "base.webp",
+          "transfer": 894458,
+          "start": 74.39999999990687,
+          "end": 120.60000000009313
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 142.60000000009313,
+          "end": 286.89999999990687
+        },
+        {
+          "path": "borders-lo.json",
+          "transfer": 207074,
+          "start": 143.1999999997206,
+          "end": 232.29999999981374
+        },
+        {
+          "path": "hl6-2048-packed-experiment.webp",
+          "transfer": 1774162,
+          "start": 339.5,
+          "end": 648.1000000000931
+        }
+      ],
+      "splashFrames": {
+        "n": 13,
+        "p95": 949.9,
+        "max": 949.9,
+        "over50": 9
+      },
+      "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+      "poses": [
+        {
+          "lon": 15,
+          "lat": 45,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb"
+        },
+        {
+          "lon": -75,
+          "lat": 25,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "30936b86dca81f6004fccc4d8897701f2c05d1ca9cf3dfe422e27c539df29a80"
+        },
+        {
+          "lon": 150,
+          "lat": -10,
+          "w": 393,
+          "h": 852,
+          "nonzero": true,
+          "error": 0,
+          "hash": "f1587507d75d27b6133b0483e46e65202ffad43c39f554dba7cdcf115cf78620"
+        }
+      ]
+    },
+    "mask": {
+      "change": {
+        "gen": 2,
+        "key": "858",
+        "from": "visited",
+        "to": "wish"
+      },
+      "before": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "changed": "a77e08f80224bfaa026e9ca4eadb54046c3b594acc3364a1eb5b304f79e2c061",
+      "reverted": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "scratch": true
+    },
+    "pageErrors": [],
+    "httpErrors": []
+  }
+}
