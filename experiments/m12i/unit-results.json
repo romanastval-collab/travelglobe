@@ -1,0 +1,81 @@
+{
+  "arm": [
+    "existing jobs: real LUT, existing schedule, identity-guarded disarm",
+    "late metadata, stale epoch rejected, recovery rearmed"
+  ],
+  "rejected": [
+    "flag off",
+    "pump off",
+    "lost",
+    "hard lost",
+    "driver lost",
+    "not ok",
+    "visible",
+    "map",
+    "touch",
+    "ignite",
+    "stale gate",
+    "styles absent",
+    "document hidden",
+    "scene class removed"
+  ],
+  "handoff": [
+    {
+      "name": "zero",
+      "expected": true
+    },
+    {
+      "name": "budget limit",
+      "expected": true
+    },
+    {
+      "name": "over budget",
+      "expected": false
+    },
+    {
+      "name": "negative",
+      "expected": false
+    },
+    {
+      "name": "flag off",
+      "expected": false
+    },
+    {
+      "name": "partial base",
+      "expected": false
+    },
+    {
+      "name": "partial relief",
+      "expected": false
+    },
+    {
+      "name": "ice missing",
+      "expected": false
+    },
+    {
+      "name": "old LUT",
+      "expected": false
+    },
+    {
+      "name": "pending jobs",
+      "expected": false
+    },
+    {
+      "name": "gate false",
+      "expected": false
+    },
+    {
+      "name": "visible",
+      "expected": false
+    },
+    {
+      "name": "touch",
+      "expected": false
+    },
+    {
+      "name": "context lost",
+      "expected": false
+    }
+  ],
+  "status": "PASS"
+}

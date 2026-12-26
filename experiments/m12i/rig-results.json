@@ -1,0 +1,7573 @@
+{
+  "status": "complete",
+  "cases": {
+    "control": {
+      "errors": [],
+      "console": [
+        "[.WebGL-0x171c003ace00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "[.WebGL-0x171c003ace00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "[.WebGL-0x171c003ace00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "[.WebGL-0x171c003ace00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+      ],
+      "samples": [
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              443
+            ],
+            [
+              "w-m12h-context-end",
+              468
+            ],
+            [
+              "w-fstart",
+              468
+            ],
+            [
+              "w-m9-shaders-start",
+              469
+            ],
+            [
+              "w-m9-shaders-end",
+              499
+            ],
+            [
+              "w-m12h-state-start",
+              499
+            ],
+            [
+              "w-m12h-state-end",
+              504
+            ],
+            [
+              "w-m12h-scratch-start",
+              504
+            ],
+            [
+              "w-m12h-scratch-end",
+              505
+            ],
+            [
+              "w-m12h-metadata-ready",
+              513
+            ],
+            [
+              "w-m12h-basealloc-start",
+              513
+            ],
+            [
+              "w-m12h-basealloc-end",
+              531
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 1,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              443
+            ],
+            [
+              "w-m12h-context-end",
+              468
+            ],
+            [
+              "w-fstart",
+              468
+            ],
+            [
+              "w-m9-shaders-start",
+              469
+            ],
+            [
+              "w-m9-shaders-end",
+              499
+            ],
+            [
+              "w-m12h-state-start",
+              499
+            ],
+            [
+              "w-m12h-state-end",
+              504
+            ],
+            [
+              "w-m12h-scratch-start",
+              504
+            ],
+            [
+              "w-m12h-scratch-end",
+              505
+            ],
+            [
+              "w-m12h-metadata-ready",
+              513
+            ],
+            [
+              "w-m12h-basealloc-start",
+              513
+            ],
+            [
+              "w-m12h-basealloc-end",
+              531
+            ],
+            [
+              "w-hl-decoded",
+              825
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            2,
+            2
+          ],
+          "jobs": 1,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              443
+            ],
+            [
+              "w-m12h-context-end",
+              468
+            ],
+            [
+              "w-fstart",
+              468
+            ],
+            [
+              "w-m9-shaders-start",
+              469
+            ],
+            [
+              "w-m9-shaders-end",
+              499
+            ],
+            [
+              "w-m12h-state-start",
+              499
+            ],
+            [
+              "w-m12h-state-end",
+              504
+            ],
+            [
+              "w-m12h-scratch-start",
+              504
+            ],
+            [
+              "w-m12h-scratch-end",
+              505
+            ],
+            [
+              "w-m12h-metadata-ready",
+              513
+            ],
+            [
+              "w-m12h-basealloc-start",
+              513
+            ],
+            [
+              "w-m12h-basealloc-end",
+              531
+            ],
+            [
+              "w-hl-decoded",
+              825
+            ],
+            [
+              "w-fd",
+              1075
+            ],
+            [
+              "w-fields",
+              1281
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            2,
+            2
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              443
+            ],
+            [
+              "w-m12h-context-end",
+              468
+            ],
+            [
+              "w-fstart",
+              468
+            ],
+            [
+              "w-m9-shaders-start",
+              469
+            ],
+            [
+              "w-m9-shaders-end",
+              499
+            ],
+            [
+              "w-m12h-state-start",
+              499
+            ],
+            [
+              "w-m12h-state-end",
+              504
+            ],
+            [
+              "w-m12h-scratch-start",
+              504
+            ],
+            [
+              "w-m12h-scratch-end",
+              505
+            ],
+            [
+              "w-m12h-metadata-ready",
+              513
+            ],
+            [
+              "w-m12h-basealloc-start",
+              513
+            ],
+            [
+              "w-m12h-basealloc-end",
+              531
+            ],
+            [
+              "w-hl-decoded",
+              825
+            ],
+            [
+              "w-fd",
+              1075
+            ],
+            [
+              "w-fields",
+              1281
+            ],
+            [
+              "w-hl-uploaded",
+              1333
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1344
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1344
+            ],
+            [
+              "w-hl",
+              1344
+            ]
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "stage": "initial",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            2,
+            2
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              443
+            ],
+            [
+              "w-m12h-context-end",
+              468
+            ],
+            [
+              "w-fstart",
+              468
+            ],
+            [
+              "w-m9-shaders-start",
+              469
+            ],
+            [
+              "w-m9-shaders-end",
+              499
+            ],
+            [
+              "w-m12h-state-start",
+              499
+            ],
+            [
+              "w-m12h-state-end",
+              504
+            ],
+            [
+              "w-m12h-scratch-start",
+              504
+            ],
+            [
+              "w-m12h-scratch-end",
+              505
+            ],
+            [
+              "w-m12h-metadata-ready",
+              513
+            ],
+            [
+              "w-m12h-basealloc-start",
+              513
+            ],
+            [
+              "w-m12h-basealloc-end",
+              531
+            ],
+            [
+              "w-hl-decoded",
+              825
+            ],
+            [
+              "w-fd",
+              1075
+            ],
+            [
+              "w-fields",
+              1281
+            ],
+            [
+              "w-hl-uploaded",
+              1333
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1344
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1344
+            ],
+            [
+              "w-hl",
+              1344
+            ]
+          ]
+        }
+      ],
+      "init": {
+        "ok": true,
+        "epoch": 1,
+        "lifecycle": true,
+        "retain": true
+      },
+      "initialPixels": {
+        "base": [
+          [
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0
+          ],
+          [
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0
+          ],
+          [
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0
+          ]
+        ],
+        "height": [
+          [
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            50,
+            151,
+            0,
+            0,
+            50,
+            151,
+            0,
+            0,
+            50,
+            152,
+            0,
+            0,
+            50,
+            152,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            53,
+            158,
+            0,
+            0,
+            53,
+            158,
+            0,
+            0,
+            54,
+            158,
+            0,
+            0,
+            54,
+            158,
+            0,
+            0
+          ],
+          [
+            44,
+            136,
+            0,
+            0,
+            44,
+            137,
+            0,
+            0,
+            44,
+            135,
+            0,
+            0,
+            45,
+            135,
+            0,
+            0,
+            45,
+            137,
+            0,
+            0,
+            46,
+            137,
+            0,
+            0,
+            45,
+            137,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0,
+            46,
+            137,
+            0,
+            0,
+            48,
+            137,
+            0,
+            0,
+            46,
+            136,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0,
+            45,
+            134,
+            0,
+            0,
+            47,
+            134,
+            0,
+            0,
+            47,
+            134,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0
+          ],
+          [
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255
+          ]
+        ],
+        "error": 0
+      },
+      "status": "PASS",
+      "requests": {
+        "/img/fields_ids.json": 1,
+        "/img/fv4/base.webp": 1,
+        "/img/fv4/blocks.json": 1,
+        "/img/hl6-2048-packed-experiment.webp": 1
+      }
+    },
+    "candidate": {
+      "errors": [],
+      "console": [],
+      "samples": [
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 1,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            2,
+            0
+          ],
+          "jobs": 1,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            2,
+            2
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ]
+          ]
+        },
+        {
+          "phase": "lost-1",
+          "ready": false,
+          "ok": false,
+          "lost": true,
+          "hardLost": true,
+          "glLost": true,
+          "height": true,
+          "ice": true,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 1,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            2,
+            2
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ]
+          ]
+        },
+        {
+          "phase": "restored-1",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 0,
+          "gen": 3,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 3,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ]
+          ]
+        },
+        {
+          "phase": "restored-1",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 0,
+          "gen": 4,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 2,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ]
+          ]
+        },
+        {
+          "phase": "restored-1",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 0,
+          "gen": 4,
+          "baseGen": [
+            4,
+            4
+          ],
+          "jobs": 1,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ]
+          ]
+        },
+        {
+          "phase": "restored-1",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 0,
+          "gen": 4,
+          "baseGen": [
+            4,
+            4
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ]
+          ]
+        },
+        {
+          "phase": "lost-2",
+          "ready": false,
+          "ok": false,
+          "lost": true,
+          "hardLost": true,
+          "glLost": true,
+          "height": true,
+          "ice": true,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 2,
+          "retired": 0,
+          "gen": 4,
+          "baseGen": [
+            4,
+            4
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            },
+            {
+              "event": "lost",
+              "t": 4571.4000000003725,
+              "prevented": false
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ],
+            [
+              "w-m12h-context-lost",
+              4571
+            ]
+          ]
+        },
+        {
+          "phase": "restored-2",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 3,
+          "restored": 2,
+          "lostN": 2,
+          "retired": 0,
+          "gen": 5,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 3,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            },
+            {
+              "event": "lost",
+              "t": 4571.4000000003725,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 5273.700000001118
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ],
+            [
+              "w-m12h-context-lost",
+              4571
+            ],
+            [
+              "w-m12h-context-restored",
+              5274
+            ],
+            [
+              "w-m12h-context-start",
+              5274
+            ],
+            [
+              "w-m12h-context-end",
+              5275
+            ],
+            [
+              "w-fstart",
+              5275
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              5276
+            ],
+            [
+              "w-m12h-reuse-height",
+              5276
+            ],
+            [
+              "w-m9-shaders-start",
+              5276
+            ],
+            [
+              "w-m9-shaders-end",
+              5281
+            ],
+            [
+              "w-m12h-state-start",
+              5281
+            ],
+            [
+              "w-m12h-state-end",
+              5282
+            ],
+            [
+              "w-m12h-scratch-start",
+              5282
+            ],
+            [
+              "w-m12h-scratch-end",
+              5282
+            ],
+            [
+              "w-m12h-metadata-ready",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-start",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-end",
+              5283
+            ]
+          ]
+        },
+        {
+          "phase": "restored-2",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 3,
+          "restored": 2,
+          "lostN": 2,
+          "retired": 0,
+          "gen": 6,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 3,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            },
+            {
+              "event": "lost",
+              "t": 4571.4000000003725,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 5273.700000001118
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ],
+            [
+              "w-m12h-context-lost",
+              4571
+            ],
+            [
+              "w-m12h-context-restored",
+              5274
+            ],
+            [
+              "w-m12h-context-start",
+              5274
+            ],
+            [
+              "w-m12h-context-end",
+              5275
+            ],
+            [
+              "w-fstart",
+              5275
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              5276
+            ],
+            [
+              "w-m12h-reuse-height",
+              5276
+            ],
+            [
+              "w-m9-shaders-start",
+              5276
+            ],
+            [
+              "w-m9-shaders-end",
+              5281
+            ],
+            [
+              "w-m12h-state-start",
+              5281
+            ],
+            [
+              "w-m12h-state-end",
+              5282
+            ],
+            [
+              "w-m12h-scratch-start",
+              5282
+            ],
+            [
+              "w-m12h-scratch-end",
+              5282
+            ],
+            [
+              "w-m12h-metadata-ready",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-start",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-end",
+              5283
+            ],
+            [
+              "w-m12i-arm",
+              5288
+            ],
+            [
+              "w-m12i-lut",
+              5292
+            ]
+          ]
+        },
+        {
+          "phase": "restored-2",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 3,
+          "restored": 2,
+          "lostN": 2,
+          "retired": 0,
+          "gen": 6,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 2,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            },
+            {
+              "event": "lost",
+              "t": 4571.4000000003725,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 5273.700000001118
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ],
+            [
+              "w-m12h-context-lost",
+              4571
+            ],
+            [
+              "w-m12h-context-restored",
+              5274
+            ],
+            [
+              "w-m12h-context-start",
+              5274
+            ],
+            [
+              "w-m12h-context-end",
+              5275
+            ],
+            [
+              "w-fstart",
+              5275
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              5276
+            ],
+            [
+              "w-m12h-reuse-height",
+              5276
+            ],
+            [
+              "w-m9-shaders-start",
+              5276
+            ],
+            [
+              "w-m9-shaders-end",
+              5281
+            ],
+            [
+              "w-m12h-state-start",
+              5281
+            ],
+            [
+              "w-m12h-state-end",
+              5282
+            ],
+            [
+              "w-m12h-scratch-start",
+              5282
+            ],
+            [
+              "w-m12h-scratch-end",
+              5282
+            ],
+            [
+              "w-m12h-metadata-ready",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-start",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-end",
+              5283
+            ],
+            [
+              "w-m12i-arm",
+              5288
+            ],
+            [
+              "w-m12i-lut",
+              5292
+            ],
+            [
+              "w-hl-decoded",
+              5925
+            ]
+          ]
+        },
+        {
+          "phase": "restored-2",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 3,
+          "restored": 2,
+          "lostN": 2,
+          "retired": 0,
+          "gen": 6,
+          "baseGen": [
+            0,
+            6
+          ],
+          "jobs": 0,
+          "workerPending": 1,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            },
+            {
+              "event": "lost",
+              "t": 4571.4000000003725,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 5273.700000001118
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ],
+            [
+              "w-m12h-context-lost",
+              4571
+            ],
+            [
+              "w-m12h-context-restored",
+              5274
+            ],
+            [
+              "w-m12h-context-start",
+              5274
+            ],
+            [
+              "w-m12h-context-end",
+              5275
+            ],
+            [
+              "w-fstart",
+              5275
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              5276
+            ],
+            [
+              "w-m12h-reuse-height",
+              5276
+            ],
+            [
+              "w-m9-shaders-start",
+              5276
+            ],
+            [
+              "w-m9-shaders-end",
+              5281
+            ],
+            [
+              "w-m12h-state-start",
+              5281
+            ],
+            [
+              "w-m12h-state-end",
+              5282
+            ],
+            [
+              "w-m12h-scratch-start",
+              5282
+            ],
+            [
+              "w-m12h-scratch-end",
+              5282
+            ],
+            [
+              "w-m12h-metadata-ready",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-start",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-end",
+              5283
+            ],
+            [
+              "w-m12i-arm",
+              5288
+            ],
+            [
+              "w-m12i-lut",
+              5292
+            ],
+            [
+              "w-hl-decoded",
+              5925
+            ],
+            [
+              "w-m11-boot-task",
+              6421
+            ],
+            [
+              "w-m11-boot-task",
+              6495
+            ]
+          ]
+        },
+        {
+          "phase": "restored-2",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 3,
+          "restored": 2,
+          "lostN": 2,
+          "retired": 0,
+          "gen": 6,
+          "baseGen": [
+            6,
+            6
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            },
+            {
+              "event": "lost",
+              "t": 4571.4000000003725,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 5273.700000001118
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ],
+            [
+              "w-m12h-context-lost",
+              4571
+            ],
+            [
+              "w-m12h-context-restored",
+              5274
+            ],
+            [
+              "w-m12h-context-start",
+              5274
+            ],
+            [
+              "w-m12h-context-end",
+              5275
+            ],
+            [
+              "w-fstart",
+              5275
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              5276
+            ],
+            [
+              "w-m12h-reuse-height",
+              5276
+            ],
+            [
+              "w-m9-shaders-start",
+              5276
+            ],
+            [
+              "w-m9-shaders-end",
+              5281
+            ],
+            [
+              "w-m12h-state-start",
+              5281
+            ],
+            [
+              "w-m12h-state-end",
+              5282
+            ],
+            [
+              "w-m12h-scratch-start",
+              5282
+            ],
+            [
+              "w-m12h-scratch-end",
+              5282
+            ],
+            [
+              "w-m12h-metadata-ready",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-start",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-end",
+              5283
+            ],
+            [
+              "w-m12i-arm",
+              5288
+            ],
+            [
+              "w-m12i-lut",
+              5292
+            ],
+            [
+              "w-hl-decoded",
+              5925
+            ],
+            [
+              "w-m11-boot-task",
+              6421
+            ],
+            [
+              "w-m11-boot-task",
+              6495
+            ],
+            [
+              "w-fd",
+              6610
+            ],
+            [
+              "w-m11-boot-task",
+              6611
+            ],
+            [
+              "w-m11-boot-task",
+              6658
+            ],
+            [
+              "w-fields",
+              6767
+            ],
+            [
+              "w-m11-boot-task",
+              6768
+            ],
+            [
+              "w-hl-uploaded",
+              6807
+            ],
+            [
+              "w-m12h-mipmap-start",
+              6807
+            ],
+            [
+              "w-m12h-mipmap-end",
+              6807
+            ],
+            [
+              "w-hl",
+              6807
+            ]
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "stage": "initial",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 0,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            2,
+            2
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ]
+          ]
+        },
+        {
+          "stage": "lost-1",
+          "ready": false,
+          "ok": false,
+          "lost": true,
+          "hardLost": true,
+          "glLost": true,
+          "height": true,
+          "ice": true,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 1,
+          "retired": 0,
+          "gen": 2,
+          "baseGen": [
+            2,
+            2
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ]
+          ]
+        },
+        {
+          "stage": "restored-1",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 0,
+          "gen": 4,
+          "baseGen": [
+            4,
+            4
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ]
+          ]
+        },
+        {
+          "stage": "lost-2",
+          "ready": false,
+          "ok": false,
+          "lost": true,
+          "hardLost": true,
+          "glLost": true,
+          "height": true,
+          "ice": true,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 2,
+          "retired": 0,
+          "gen": 4,
+          "baseGen": [
+            4,
+            4
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            },
+            {
+              "event": "lost",
+              "t": 4571.4000000003725,
+              "prevented": false
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ],
+            [
+              "w-m12h-context-lost",
+              4571
+            ]
+          ]
+        },
+        {
+          "stage": "restored-2",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 3,
+          "restored": 2,
+          "lostN": 2,
+          "retired": 0,
+          "gen": 6,
+          "baseGen": [
+            6,
+            6
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": false,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 1982.800000000745,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 2664
+            },
+            {
+              "event": "lost",
+              "t": 4571.4000000003725,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 5273.700000001118
+            }
+          ],
+          "times": [],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              384
+            ],
+            [
+              "w-m12h-context-end",
+              702
+            ],
+            [
+              "w-fstart",
+              702
+            ],
+            [
+              "w-m9-shaders-start",
+              706
+            ],
+            [
+              "w-m9-shaders-end",
+              714
+            ],
+            [
+              "w-m12h-state-start",
+              714
+            ],
+            [
+              "w-m12h-state-end",
+              717
+            ],
+            [
+              "w-m12h-scratch-start",
+              717
+            ],
+            [
+              "w-m12h-scratch-end",
+              717
+            ],
+            [
+              "w-m12i-arm",
+              718
+            ],
+            [
+              "w-m12h-metadata-ready",
+              719
+            ],
+            [
+              "w-m12h-basealloc-start",
+              722
+            ],
+            [
+              "w-m12h-basealloc-end",
+              730
+            ],
+            [
+              "w-m12i-lut",
+              730
+            ],
+            [
+              "w-hl-decoded",
+              747
+            ],
+            [
+              "w-m11-boot-task",
+              752
+            ],
+            [
+              "w-m11-boot-task",
+              830
+            ],
+            [
+              "w-fd",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              986
+            ],
+            [
+              "w-m11-boot-task",
+              1024
+            ],
+            [
+              "w-fields",
+              1063
+            ],
+            [
+              "w-m11-boot-task",
+              1063
+            ],
+            [
+              "w-hl-uploaded",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-start",
+              1091
+            ],
+            [
+              "w-m12h-mipmap-end",
+              1091
+            ],
+            [
+              "w-hl",
+              1092
+            ],
+            [
+              "w-m12h-context-lost",
+              1983
+            ],
+            [
+              "w-m12h-context-restored",
+              2664
+            ],
+            [
+              "w-m12h-context-start",
+              2664
+            ],
+            [
+              "w-m12h-context-end",
+              2667
+            ],
+            [
+              "w-fstart",
+              2667
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              2667
+            ],
+            [
+              "w-m12h-reuse-height",
+              2667
+            ],
+            [
+              "w-m9-shaders-start",
+              2667
+            ],
+            [
+              "w-m9-shaders-end",
+              2674
+            ],
+            [
+              "w-m12h-state-start",
+              2674
+            ],
+            [
+              "w-m12h-state-end",
+              2676
+            ],
+            [
+              "w-m12h-scratch-start",
+              2676
+            ],
+            [
+              "w-m12h-scratch-end",
+              2676
+            ],
+            [
+              "w-m12h-metadata-ready",
+              2676
+            ],
+            [
+              "w-m12h-basealloc-start",
+              2677
+            ],
+            [
+              "w-m12h-basealloc-end",
+              2678
+            ],
+            [
+              "w-m12i-arm",
+              2689
+            ],
+            [
+              "w-m12i-lut",
+              2689
+            ],
+            [
+              "w-hl-decoded",
+              2818
+            ],
+            [
+              "w-m11-boot-task",
+              3045
+            ],
+            [
+              "w-m11-boot-task",
+              3094
+            ],
+            [
+              "w-fd",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3155
+            ],
+            [
+              "w-m11-boot-task",
+              3239
+            ],
+            [
+              "w-fields",
+              3554
+            ],
+            [
+              "w-m11-boot-task",
+              3569
+            ],
+            [
+              "w-hl-uploaded",
+              3603
+            ],
+            [
+              "w-m12h-mipmap-start",
+              3606
+            ],
+            [
+              "w-m12h-mipmap-end",
+              3606
+            ],
+            [
+              "w-hl",
+              3606
+            ],
+            [
+              "w-m12h-context-lost",
+              4571
+            ],
+            [
+              "w-m12h-context-restored",
+              5274
+            ],
+            [
+              "w-m12h-context-start",
+              5274
+            ],
+            [
+              "w-m12h-context-end",
+              5275
+            ],
+            [
+              "w-fstart",
+              5275
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              5276
+            ],
+            [
+              "w-m12h-reuse-height",
+              5276
+            ],
+            [
+              "w-m9-shaders-start",
+              5276
+            ],
+            [
+              "w-m9-shaders-end",
+              5281
+            ],
+            [
+              "w-m12h-state-start",
+              5281
+            ],
+            [
+              "w-m12h-state-end",
+              5282
+            ],
+            [
+              "w-m12h-scratch-start",
+              5282
+            ],
+            [
+              "w-m12h-scratch-end",
+              5282
+            ],
+            [
+              "w-m12h-metadata-ready",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-start",
+              5282
+            ],
+            [
+              "w-m12h-basealloc-end",
+              5283
+            ],
+            [
+              "w-m12i-arm",
+              5288
+            ],
+            [
+              "w-m12i-lut",
+              5292
+            ],
+            [
+              "w-hl-decoded",
+              5925
+            ],
+            [
+              "w-m11-boot-task",
+              6421
+            ],
+            [
+              "w-m11-boot-task",
+              6495
+            ],
+            [
+              "w-fd",
+              6610
+            ],
+            [
+              "w-m11-boot-task",
+              6611
+            ],
+            [
+              "w-m11-boot-task",
+              6658
+            ],
+            [
+              "w-fields",
+              6767
+            ],
+            [
+              "w-m11-boot-task",
+              6768
+            ],
+            [
+              "w-hl-uploaded",
+              6807
+            ],
+            [
+              "w-m12h-mipmap-start",
+              6807
+            ],
+            [
+              "w-m12h-mipmap-end",
+              6807
+            ],
+            [
+              "w-hl",
+              6807
+            ]
+          ]
+        }
+      ],
+      "init": {
+        "ok": true,
+        "epoch": 1,
+        "lifecycle": true,
+        "retain": true
+      },
+      "initialPixels": {
+        "base": [
+          [
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0
+          ],
+          [
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0
+          ],
+          [
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0
+          ]
+        ],
+        "height": [
+          [
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            50,
+            151,
+            0,
+            0,
+            50,
+            151,
+            0,
+            0,
+            50,
+            152,
+            0,
+            0,
+            50,
+            152,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            53,
+            158,
+            0,
+            0,
+            53,
+            158,
+            0,
+            0,
+            54,
+            158,
+            0,
+            0,
+            54,
+            158,
+            0,
+            0
+          ],
+          [
+            44,
+            136,
+            0,
+            0,
+            44,
+            137,
+            0,
+            0,
+            44,
+            135,
+            0,
+            0,
+            45,
+            135,
+            0,
+            0,
+            45,
+            137,
+            0,
+            0,
+            46,
+            137,
+            0,
+            0,
+            45,
+            137,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0,
+            46,
+            137,
+            0,
+            0,
+            48,
+            137,
+            0,
+            0,
+            46,
+            136,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0,
+            45,
+            134,
+            0,
+            0,
+            47,
+            134,
+            0,
+            0,
+            47,
+            134,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0
+          ],
+          [
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255
+          ]
+        ],
+        "error": 0
+      },
+      "restoredPixels": [
+        {
+          "exact": true,
+          "error": 0
+        },
+        {
+          "exact": true,
+          "error": 0
+        }
+      ],
+      "offlineCriticalRequests": [],
+      "status": "PASS",
+      "requests": {
+        "/img/fields_ids.json": 1,
+        "/img/fv4/base.webp": 1,
+        "/img/fv4/blocks.json": 1,
+        "/img/hl6-2048-packed-experiment.webp": 1
+      }
+    },
+    "loss-during-compile": {
+      "errors": [],
+      "console": [
+        "fields Error: null\n    at sh (http://127.0.0.1:35541/js/fields.js:570:160)\n    at prog (http://127.0.0.1:35541/js/fields.js:571:81)\n    at Fields.init (http://127.0.0.1:35541/js/fields.js:620:47)\n    at new Fields (http://127.0.0.1:35541/js/fields.js:499:10)\n    at eval (eval at evaluate (:311:30), "
+      ],
+      "samples": [
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": false,
+          "lost": true,
+          "hardLost": true,
+          "glLost": true,
+          "height": false,
+          "ice": false,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 1,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": false,
+          "lost": true,
+          "hardLost": true,
+          "glLost": true,
+          "height": false,
+          "ice": false,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 1,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": false,
+          "lost": true,
+          "hardLost": true,
+          "glLost": true,
+          "height": false,
+          "ice": false,
+          "epoch": 1,
+          "restored": 0,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 1,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 3,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 3,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 1371
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ],
+            [
+              "w-m12h-context-restored",
+              1371
+            ],
+            [
+              "w-m12h-context-start",
+              1372
+            ],
+            [
+              "w-m12h-context-end",
+              1375
+            ],
+            [
+              "w-fstart",
+              1375
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              1375
+            ],
+            [
+              "w-m12h-reuse-height",
+              1376
+            ],
+            [
+              "w-m9-shaders-start",
+              1376
+            ],
+            [
+              "w-m9-shaders-end",
+              1394
+            ],
+            [
+              "w-m12h-state-start",
+              1394
+            ],
+            [
+              "w-m12h-state-end",
+              1397
+            ],
+            [
+              "w-m12h-scratch-start",
+              1397
+            ],
+            [
+              "w-m12h-scratch-end",
+              1399
+            ],
+            [
+              "w-m12h-metadata-ready",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-start",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-end",
+              1402
+            ],
+            [
+              "w-m12i-arm",
+              1407
+            ],
+            [
+              "w-m12i-lut",
+              1409
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 3,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 0,
+          "workerPending": 3,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 1371
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ],
+            [
+              "w-m12h-context-restored",
+              1371
+            ],
+            [
+              "w-m12h-context-start",
+              1372
+            ],
+            [
+              "w-m12h-context-end",
+              1375
+            ],
+            [
+              "w-fstart",
+              1375
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              1375
+            ],
+            [
+              "w-m12h-reuse-height",
+              1376
+            ],
+            [
+              "w-m9-shaders-start",
+              1376
+            ],
+            [
+              "w-m9-shaders-end",
+              1394
+            ],
+            [
+              "w-m12h-state-start",
+              1394
+            ],
+            [
+              "w-m12h-state-end",
+              1397
+            ],
+            [
+              "w-m12h-scratch-start",
+              1397
+            ],
+            [
+              "w-m12h-scratch-end",
+              1399
+            ],
+            [
+              "w-m12h-metadata-ready",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-start",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-end",
+              1402
+            ],
+            [
+              "w-m12i-arm",
+              1407
+            ],
+            [
+              "w-m12i-lut",
+              1409
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 3,
+          "baseGen": [
+            0,
+            0
+          ],
+          "jobs": 1,
+          "workerPending": 1,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 1371
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ],
+            [
+              "w-m12h-context-restored",
+              1371
+            ],
+            [
+              "w-m12h-context-start",
+              1372
+            ],
+            [
+              "w-m12h-context-end",
+              1375
+            ],
+            [
+              "w-fstart",
+              1375
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              1375
+            ],
+            [
+              "w-m12h-reuse-height",
+              1376
+            ],
+            [
+              "w-m9-shaders-start",
+              1376
+            ],
+            [
+              "w-m9-shaders-end",
+              1394
+            ],
+            [
+              "w-m12h-state-start",
+              1394
+            ],
+            [
+              "w-m12h-state-end",
+              1397
+            ],
+            [
+              "w-m12h-scratch-start",
+              1397
+            ],
+            [
+              "w-m12h-scratch-end",
+              1399
+            ],
+            [
+              "w-m12h-metadata-ready",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-start",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-end",
+              1402
+            ],
+            [
+              "w-m12i-arm",
+              1407
+            ],
+            [
+              "w-m12i-lut",
+              1409
+            ],
+            [
+              "w-hl-decoded",
+              1917
+            ],
+            [
+              "w-m11-boot-task",
+              2063
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": false,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": false,
+          "ice": false,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 3,
+          "baseGen": [
+            3,
+            0
+          ],
+          "jobs": 1,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 1371
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ],
+            [
+              "w-m12h-context-restored",
+              1371
+            ],
+            [
+              "w-m12h-context-start",
+              1372
+            ],
+            [
+              "w-m12h-context-end",
+              1375
+            ],
+            [
+              "w-fstart",
+              1375
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              1375
+            ],
+            [
+              "w-m12h-reuse-height",
+              1376
+            ],
+            [
+              "w-m9-shaders-start",
+              1376
+            ],
+            [
+              "w-m9-shaders-end",
+              1394
+            ],
+            [
+              "w-m12h-state-start",
+              1394
+            ],
+            [
+              "w-m12h-state-end",
+              1397
+            ],
+            [
+              "w-m12h-scratch-start",
+              1397
+            ],
+            [
+              "w-m12h-scratch-end",
+              1399
+            ],
+            [
+              "w-m12h-metadata-ready",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-start",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-end",
+              1402
+            ],
+            [
+              "w-m12i-arm",
+              1407
+            ],
+            [
+              "w-m12i-lut",
+              1409
+            ],
+            [
+              "w-hl-decoded",
+              1917
+            ],
+            [
+              "w-m11-boot-task",
+              2063
+            ],
+            [
+              "w-m11-boot-task",
+              2216
+            ],
+            [
+              "w-fd",
+              2396
+            ],
+            [
+              "w-m11-boot-task",
+              2396
+            ]
+          ]
+        },
+        {
+          "phase": "initial",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 3,
+          "baseGen": [
+            3,
+            3
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 1371
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ],
+            [
+              "w-m12h-context-restored",
+              1371
+            ],
+            [
+              "w-m12h-context-start",
+              1372
+            ],
+            [
+              "w-m12h-context-end",
+              1375
+            ],
+            [
+              "w-fstart",
+              1375
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              1375
+            ],
+            [
+              "w-m12h-reuse-height",
+              1376
+            ],
+            [
+              "w-m9-shaders-start",
+              1376
+            ],
+            [
+              "w-m9-shaders-end",
+              1394
+            ],
+            [
+              "w-m12h-state-start",
+              1394
+            ],
+            [
+              "w-m12h-state-end",
+              1397
+            ],
+            [
+              "w-m12h-scratch-start",
+              1397
+            ],
+            [
+              "w-m12h-scratch-end",
+              1399
+            ],
+            [
+              "w-m12h-metadata-ready",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-start",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-end",
+              1402
+            ],
+            [
+              "w-m12i-arm",
+              1407
+            ],
+            [
+              "w-m12i-lut",
+              1409
+            ],
+            [
+              "w-hl-decoded",
+              1917
+            ],
+            [
+              "w-m11-boot-task",
+              2063
+            ],
+            [
+              "w-m11-boot-task",
+              2216
+            ],
+            [
+              "w-fd",
+              2396
+            ],
+            [
+              "w-m11-boot-task",
+              2396
+            ],
+            [
+              "w-m11-boot-task",
+              2589
+            ],
+            [
+              "w-fields",
+              2683
+            ],
+            [
+              "w-m11-boot-task",
+              2684
+            ],
+            [
+              "w-hl-uploaded",
+              2711
+            ],
+            [
+              "w-m12h-mipmap-start",
+              2711
+            ],
+            [
+              "w-m12h-mipmap-end",
+              2711
+            ],
+            [
+              "w-hl",
+              2711
+            ]
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "stage": "initial",
+          "ready": true,
+          "ok": true,
+          "lost": false,
+          "hardLost": false,
+          "glLost": false,
+          "height": true,
+          "ice": true,
+          "epoch": 2,
+          "restored": 1,
+          "lostN": 1,
+          "retired": 1,
+          "gen": 3,
+          "baseGen": [
+            3,
+            3
+          ],
+          "jobs": 0,
+          "workerPending": 0,
+          "metadataRetained": true,
+          "retained": {
+            "size": 1773862,
+            "type": "image/webp"
+          },
+          "readySame": true,
+          "hooks": [
+            {
+              "event": "lost",
+              "t": 653.1999999992549,
+              "prevented": false
+            },
+            {
+              "event": "restored",
+              "t": 1371
+            }
+          ],
+          "times": [
+            "loss-inside-compile"
+          ],
+          "loopError": null,
+          "marks": [
+            [
+              "w-m12h-context-start",
+              558
+            ],
+            [
+              "w-m12h-context-end",
+              611
+            ],
+            [
+              "w-fstart",
+              611
+            ],
+            [
+              "w-m9-shaders-start",
+              612
+            ],
+            [
+              "w-m12h-context-lost",
+              658
+            ],
+            [
+              "w-m12h-context-restored",
+              1371
+            ],
+            [
+              "w-m12h-context-start",
+              1372
+            ],
+            [
+              "w-m12h-context-end",
+              1375
+            ],
+            [
+              "w-fstart",
+              1375
+            ],
+            [
+              "w-m12h-reuse-metadata",
+              1375
+            ],
+            [
+              "w-m12h-reuse-height",
+              1376
+            ],
+            [
+              "w-m9-shaders-start",
+              1376
+            ],
+            [
+              "w-m9-shaders-end",
+              1394
+            ],
+            [
+              "w-m12h-state-start",
+              1394
+            ],
+            [
+              "w-m12h-state-end",
+              1397
+            ],
+            [
+              "w-m12h-scratch-start",
+              1397
+            ],
+            [
+              "w-m12h-scratch-end",
+              1399
+            ],
+            [
+              "w-m12h-metadata-ready",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-start",
+              1400
+            ],
+            [
+              "w-m12h-basealloc-end",
+              1402
+            ],
+            [
+              "w-m12i-arm",
+              1407
+            ],
+            [
+              "w-m12i-lut",
+              1409
+            ],
+            [
+              "w-hl-decoded",
+              1917
+            ],
+            [
+              "w-m11-boot-task",
+              2063
+            ],
+            [
+              "w-m11-boot-task",
+              2216
+            ],
+            [
+              "w-fd",
+              2396
+            ],
+            [
+              "w-m11-boot-task",
+              2396
+            ],
+            [
+              "w-m11-boot-task",
+              2589
+            ],
+            [
+              "w-fields",
+              2683
+            ],
+            [
+              "w-m11-boot-task",
+              2684
+            ],
+            [
+              "w-hl-uploaded",
+              2711
+            ],
+            [
+              "w-m12h-mipmap-start",
+              2711
+            ],
+            [
+              "w-m12h-mipmap-end",
+              2711
+            ],
+            [
+              "w-hl",
+              2711
+            ]
+          ]
+        }
+      ],
+      "init": {
+        "ok": false,
+        "epoch": 1,
+        "lifecycle": true,
+        "retain": true
+      },
+      "initialPixels": {
+        "base": [
+          [
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            104,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            78,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            63,
+            0,
+            0
+          ],
+          [
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0
+          ],
+          [
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0,
+            165,
+            125,
+            0,
+            0
+          ]
+        ],
+        "height": [
+          [
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            51,
+            136,
+            0,
+            0,
+            50,
+            151,
+            0,
+            0,
+            50,
+            151,
+            0,
+            0,
+            50,
+            152,
+            0,
+            0,
+            50,
+            152,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            50,
+            159,
+            0,
+            0,
+            53,
+            158,
+            0,
+            0,
+            53,
+            158,
+            0,
+            0,
+            54,
+            158,
+            0,
+            0,
+            54,
+            158,
+            0,
+            0
+          ],
+          [
+            44,
+            136,
+            0,
+            0,
+            44,
+            137,
+            0,
+            0,
+            44,
+            135,
+            0,
+            0,
+            45,
+            135,
+            0,
+            0,
+            45,
+            137,
+            0,
+            0,
+            46,
+            137,
+            0,
+            0,
+            45,
+            137,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0,
+            46,
+            137,
+            0,
+            0,
+            48,
+            137,
+            0,
+            0,
+            46,
+            136,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0,
+            45,
+            134,
+            0,
+            0,
+            47,
+            134,
+            0,
+            0,
+            47,
+            134,
+            0,
+            0,
+            45,
+            136,
+            0,
+            0
+          ],
+          [
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            201,
+            108,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            200,
+            101,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            108,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255,
+            199,
+            119,
+            0,
+            255
+          ]
+        ],
+        "error": 0
+      },
+      "status": "PASS",
+      "requests": {
+        "/img/fields_ids.json": 1,
+        "/img/fv4/base.webp": 1,
+        "/img/fv4/blocks.json": 1,
+        "/img/hl6-2048-packed-experiment.webp": 1
+      }
+    }
+  }
+}

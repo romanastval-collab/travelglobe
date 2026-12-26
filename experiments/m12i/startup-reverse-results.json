@@ -1,0 +1,631 @@
+{
+  "status": "complete",
+  "rows": {
+    "candidate-1": {
+      "name": "candidate",
+      "events": [
+        {
+          "type": "ready",
+          "t": 7712,
+          "fcp": 1260,
+          "clock": {
+            "origin": 1260,
+            "plannedEnd": 4760
+          },
+          "hand": {
+            "base": true,
+            "relief": true,
+            "reliefFullyFaded": true,
+            "plannedEnd": 4760,
+            "lateBy": 2802.89999999851
+          },
+          "marks": {
+            "w-m3-early": 185,
+            "w-m3-m12b-cold-native": 197,
+            "w-m3-m11-route-original": 197,
+            "w-m12b-prewarm-start": 205,
+            "w-m3-pack-half-0": 224,
+            "w-m3-pack-eof": 225,
+            "w-m3-post-0": 226,
+            "w-m3-post-1": 226,
+            "w-m3-bytes": 226,
+            "w-m6-geo-catalog.json": 252,
+            "w-m6-geo-population.json": 293,
+            "w-m6-geo-capitals.json": 293,
+            "w-m6-geo-borders-lo.json": 464,
+            "w-m6-geo-area.json": 767,
+            "w-m12b-prewarm-init": 1832,
+            "w-fields0": 1833,
+            "w-m12h-context-start": 1858,
+            "w-m12h-context-end": 3387,
+            "w-fstart": 3387,
+            "w-m3-claim": 3393,
+            "w-m9-shaders-start": 3405,
+            "w-m9-shaders-end": 3513,
+            "w-m12h-state-start": 3513,
+            "w-m12h-state-end": 3531,
+            "w-m12h-scratch-start": 3531,
+            "w-m12h-scratch-end": 3535,
+            "w-m12b-prewarm-done": 3535,
+            "w-fb": 3535,
+            "w-m12h-metadata-ready": 3555,
+            "w-m12h-basealloc-start": 3555,
+            "w-m12h-basealloc-end": 3560,
+            "w-fj": 3560,
+            "w-m12-relief-parallel": 3566,
+            "w-hl-decode-start": 3566,
+            "w-m3-m12h-hl-blob-post": 3680,
+            "w-m3-hl-post": 3680,
+            "w-m3-decode-1": 3718,
+            "w-m3-take-1": 3719,
+            "w-fhalf1": 3720,
+            "w-m3-decode-0": 3726,
+            "w-m3-take-0": 3726,
+            "w-fhalf0": 3726,
+            "w-fd": 3727,
+            "w-app": 3763,
+            "w-m6-geo-claimed": 3765,
+            "w-json": 3765,
+            "w-photos": 3769,
+            "w-m5-globe": 3769,
+            "w-m5-rings": 3770,
+            "w-m5-pass": 3821,
+            "w-m5-earth": 3825,
+            "w-m5-sheet": 3826,
+            "w-m5-layout": 3830,
+            "w-m5-sync": 3839,
+            "w-m5-gestures": 3880,
+            "w-m5-pages": 3881,
+            "w-m5-flags": 3881,
+            "w-m5-render-sheet": 3882,
+            "w-m5-debug": 3946,
+            "w-m5-worldup": 3946,
+            "w-m5-loop": 3947,
+            "w-m5-intro-call": 3947,
+            "w-intro": 3948,
+            "w-m12i-arm": 3960,
+            "w-m12i-lut": 3960,
+            "w-m12i-queue": 3960,
+            "w-go": 3961,
+            "w-m12-splash-clock": 3962,
+            "w-m3-pump-start-1": 3980,
+            "w-m3-job-start-1-boot": 3981,
+            "w-m3-job-end-1-boot": 4012,
+            "w-m3-pump-end-1": 4012,
+            "w-m11-boot-task": 5039,
+            "w-m3-job-start-2-boot": 4050,
+            "w-m3-job-end-2-boot": 4262,
+            "w-fmerge1": 4265,
+            "w-m3-pump-start-2": 4416,
+            "w-m3-job-start-3-boot": 4416,
+            "w-m3-job-end-3-boot": 4615,
+            "w-m3-pump-end-2": 4615,
+            "w-m3-pump-start-3": 4805,
+            "w-m3-job-start-4-boot": 4805,
+            "w-m3-job-end-4-boot": 4997,
+            "w-fmerge0": 4997,
+            "w-m4-scratch-drop": 4997,
+            "w-fields": 4997,
+            "w-m3-pump-end-3": 4997,
+            "w-m3-decode-2": 5037,
+            "w-m3-hl-take": 5037,
+            "w-hl-decoded": 5037,
+            "w-m3-job-start-5-hl-direct": 5039,
+            "w-hl-uploaded": 5388,
+            "w-m3-job-end-5-hl-direct": 5388,
+            "w-m12h-mipmap-start": 5397,
+            "w-m12h-mipmap-end": 5397,
+            "w-hl": 5397,
+            "w-m12b-hidden-relief-full": 5420,
+            "w-m12b-ready-frame": 6970,
+            "w-m6-composite-reveal": 6979,
+            "w-intro-surface-visible": 6979,
+            "w-intro-surface-frame-ready": 6979,
+            "w-m12-handoff": 7563,
+            "w-end": 7672
+          },
+          "m": [
+            [
+              "w-m3-post-0",
+              226
+            ],
+            [
+              "w-m3-post-1",
+              226
+            ],
+            [
+              "w-m12h-context-start",
+              1858
+            ],
+            [
+              "w-m12h-context-end",
+              3387
+            ],
+            [
+              "w-m12h-state-start",
+              3513
+            ],
+            [
+              "w-m12h-state-end",
+              3531
+            ],
+            [
+              "w-m12h-scratch-start",
+              3531
+            ],
+            [
+              "w-m12h-scratch-end",
+              3535
+            ],
+            [
+              "w-m12h-metadata-ready",
+              3555
+            ],
+            [
+              "w-m12h-basealloc-start",
+              3555
+            ],
+            [
+              "w-m12h-basealloc-end",
+              3560
+            ],
+            [
+              "w-m3-decode-1",
+              3718
+            ],
+            [
+              "w-fhalf1",
+              3720
+            ],
+            [
+              "w-m3-decode-0",
+              3726
+            ],
+            [
+              "w-fhalf0",
+              3726
+            ],
+            [
+              "w-m12i-arm",
+              3960
+            ],
+            [
+              "w-m12i-lut",
+              3960
+            ],
+            [
+              "w-m12i-queue",
+              3960
+            ],
+            [
+              "w-m3-pump-start-1",
+              3980
+            ],
+            [
+              "w-m3-job-start-1-boot",
+              3981
+            ],
+            [
+              "w-m3-job-end-1-boot",
+              4012
+            ],
+            [
+              "w-m3-pump-end-1",
+              4012
+            ],
+            [
+              "w-m3-job-start-2-boot",
+              4050
+            ],
+            [
+              "w-m3-job-end-2-boot",
+              4262
+            ],
+            [
+              "w-m3-pump-start-2",
+              4416
+            ],
+            [
+              "w-m3-job-start-3-boot",
+              4416
+            ],
+            [
+              "w-m3-job-end-3-boot",
+              4615
+            ],
+            [
+              "w-m3-pump-end-2",
+              4615
+            ],
+            [
+              "w-m3-pump-start-3",
+              4805
+            ],
+            [
+              "w-m3-job-start-4-boot",
+              4805
+            ],
+            [
+              "w-m3-job-end-4-boot",
+              4997
+            ],
+            [
+              "w-m3-pump-end-3",
+              4997
+            ],
+            [
+              "w-m3-decode-2",
+              5037
+            ],
+            [
+              "w-m3-job-start-5-hl-direct",
+              5039
+            ],
+            [
+              "w-m3-job-end-5-hl-direct",
+              5388
+            ],
+            [
+              "w-m12h-mipmap-start",
+              5397
+            ],
+            [
+              "w-m12h-mipmap-end",
+              5397
+            ]
+          ],
+          "splashFrames": {
+            "n": 5,
+            "p95": 1849.9,
+            "p99": 1849.9,
+            "max": 1849.9,
+            "over50": 5
+          },
+          "step": 1,
+          "baseGen": [
+            2,
+            2
+          ],
+          "gen": 2,
+          "fg": true,
+          "visible": "globe"
+        },
+        {
+          "type": "motion",
+          "t": 9758,
+          "frameStats": {
+            "n": 1,
+            "p95": 1933.2999999999993,
+            "p99": 1933.2999999999993,
+            "max": 1933.2999999999993,
+            "over50": 1
+          },
+          "rendered": 2,
+          "draw": [
+            33,
+            6.300000000745058
+          ],
+          "step": 1,
+          "fg": true
+        }
+      ],
+      "requests": [
+        "/img/fv4/base.webp",
+        "/img/fv4/blocks.json",
+        "/img/fields_ids.json",
+        "/img/hl6-2048-packed-experiment.webp"
+      ],
+      "errors": [],
+      "status": "complete"
+    },
+    "control-2": {
+      "name": "control",
+      "events": [
+        {
+          "type": "ready",
+          "t": 4131,
+          "fcp": 532,
+          "clock": {
+            "origin": 532,
+            "plannedEnd": 4032
+          },
+          "hand": {
+            "base": true,
+            "relief": true,
+            "reliefFullyFaded": true,
+            "plannedEnd": 4032,
+            "lateBy": 2.199999999254942
+          },
+          "marks": {
+            "w-m3-early": 124,
+            "w-m3-m12b-cold-native": 126,
+            "w-m3-m11-route-original": 126,
+            "w-m12b-prewarm-start": 138,
+            "w-m3-pack-half-0": 176,
+            "w-m3-post-0": 179,
+            "w-m3-pack-eof": 179,
+            "w-m3-post-1": 195,
+            "w-m3-bytes": 195,
+            "w-m6-geo-catalog.json": 314,
+            "w-m6-geo-borders-lo.json": 318,
+            "w-m6-geo-capitals.json": 331,
+            "w-m6-geo-population.json": 331,
+            "w-m6-geo-area.json": 479,
+            "w-m12b-prewarm-init": 680,
+            "w-fields0": 687,
+            "w-m12h-context-start": 692,
+            "w-m12h-context-end": 809,
+            "w-fstart": 809,
+            "w-m3-claim": 809,
+            "w-m9-shaders-start": 819,
+            "w-m9-shaders-end": 885,
+            "w-m12h-state-start": 885,
+            "w-m12h-state-end": 888,
+            "w-m12h-scratch-start": 888,
+            "w-m12h-scratch-end": 891,
+            "w-m12b-prewarm-done": 891,
+            "w-fb": 891,
+            "w-m12h-metadata-ready": 892,
+            "w-m12h-basealloc-start": 898,
+            "w-m12h-basealloc-end": 905,
+            "w-fj": 905,
+            "w-m12-relief-parallel": 905,
+            "w-hl-decode-start": 905,
+            "w-m3-decode-1": 995,
+            "w-m3-take-1": 996,
+            "w-fhalf1": 996,
+            "w-m3-m12h-hl-blob-post": 1002,
+            "w-m3-hl-post": 1002,
+            "w-m3-decode-0": 1547,
+            "w-m3-take-0": 1547,
+            "w-fhalf0": 1547,
+            "w-fd": 1547,
+            "w-app": 1568,
+            "w-m6-geo-claimed": 1595,
+            "w-json": 1595,
+            "w-photos": 1620,
+            "w-m5-globe": 1620,
+            "w-m5-rings": 1622,
+            "w-m5-pass": 1649,
+            "w-m5-earth": 1650,
+            "w-m5-sheet": 1651,
+            "w-m5-layout": 1656,
+            "w-m5-sync": 1666,
+            "w-m5-gestures": 1752,
+            "w-m5-pages": 1754,
+            "w-m5-flags": 1756,
+            "w-m5-render-sheet": 1757,
+            "w-m5-debug": 1814,
+            "w-m5-worldup": 1814,
+            "w-m5-loop": 1814,
+            "w-m5-intro-call": 1816,
+            "w-intro": 1817,
+            "w-go": 1825,
+            "w-m12-splash-clock": 1825,
+            "w-m3-pump-start-1": 1836,
+            "w-m3-job-start-1-boot": 1836,
+            "w-m3-job-end-1-boot": 1888,
+            "w-m3-pump-end-1": 1888,
+            "w-m3-decode-2": 1940,
+            "w-m3-hl-take": 1940,
+            "w-hl-decoded": 1940,
+            "w-m11-boot-task": 2065,
+            "w-m3-job-start-2-boot": 1941,
+            "w-m3-job-end-2-boot": 1972,
+            "w-fmerge1": 1972,
+            "w-m3-pump-start-2": 1975,
+            "w-m3-job-start-3-boot": 1975,
+            "w-m3-job-end-3-boot": 2025,
+            "w-m3-pump-end-2": 2025,
+            "w-m3-job-start-4-boot": 2065,
+            "w-m3-job-end-4-boot": 2101,
+            "w-fmerge0": 2101,
+            "w-m4-scratch-drop": 2101,
+            "w-fields": 2101,
+            "w-m3-pump-start-3": 2134,
+            "w-m3-job-start-5-hl-direct": 2134,
+            "w-hl-uploaded": 2183,
+            "w-m3-job-end-5-hl-direct": 2183,
+            "w-m12h-mipmap-start": 2183,
+            "w-m12h-mipmap-end": 2183,
+            "w-hl": 2183,
+            "w-m3-pump-end-3": 2183,
+            "w-m12b-hidden-relief-full": 2223,
+            "w-m12b-ready-frame": 2296,
+            "w-intro-surface-visible": 2296,
+            "w-intro-surface-frame-ready": 2296,
+            "w-m12-handoff": 4035,
+            "w-end": 4058
+          },
+          "m": [
+            [
+              "w-m3-post-0",
+              179
+            ],
+            [
+              "w-m3-post-1",
+              195
+            ],
+            [
+              "w-m12h-context-start",
+              692
+            ],
+            [
+              "w-m12h-context-end",
+              809
+            ],
+            [
+              "w-m12h-state-start",
+              885
+            ],
+            [
+              "w-m12h-state-end",
+              888
+            ],
+            [
+              "w-m12h-scratch-start",
+              888
+            ],
+            [
+              "w-m12h-scratch-end",
+              891
+            ],
+            [
+              "w-m12h-metadata-ready",
+              892
+            ],
+            [
+              "w-m12h-basealloc-start",
+              898
+            ],
+            [
+              "w-m12h-basealloc-end",
+              905
+            ],
+            [
+              "w-m3-decode-1",
+              995
+            ],
+            [
+              "w-fhalf1",
+              996
+            ],
+            [
+              "w-m3-decode-0",
+              1547
+            ],
+            [
+              "w-fhalf0",
+              1547
+            ],
+            [
+              "w-m3-pump-start-1",
+              1836
+            ],
+            [
+              "w-m3-job-start-1-boot",
+              1836
+            ],
+            [
+              "w-m3-job-end-1-boot",
+              1888
+            ],
+            [
+              "w-m3-pump-end-1",
+              1888
+            ],
+            [
+              "w-m3-decode-2",
+              1940
+            ],
+            [
+              "w-m3-job-start-2-boot",
+              1941
+            ],
+            [
+              "w-m3-job-end-2-boot",
+              1972
+            ],
+            [
+              "w-m3-pump-start-2",
+              1975
+            ],
+            [
+              "w-m3-job-start-3-boot",
+              1975
+            ],
+            [
+              "w-m3-job-end-3-boot",
+              2025
+            ],
+            [
+              "w-m3-pump-end-2",
+              2025
+            ],
+            [
+              "w-m3-job-start-4-boot",
+              2065
+            ],
+            [
+              "w-m3-job-end-4-boot",
+              2101
+            ],
+            [
+              "w-m3-pump-start-3",
+              2134
+            ],
+            [
+              "w-m3-job-start-5-hl-direct",
+              2134
+            ],
+            [
+              "w-m3-job-end-5-hl-direct",
+              2183
+            ],
+            [
+              "w-m12h-mipmap-start",
+              2183
+            ],
+            [
+              "w-m12h-mipmap-end",
+              2183
+            ],
+            [
+              "w-m3-pump-end-3",
+              2183
+            ]
+          ],
+          "splashFrames": {
+            "n": 9,
+            "p95": 483.4000000000001,
+            "p99": 483.4000000000001,
+            "max": 483.4000000000001,
+            "over50": 6
+          },
+          "step": 1,
+          "baseGen": [
+            2,
+            2
+          ],
+          "gen": 2,
+          "fg": true,
+          "visible": "globe"
+        },
+        {
+          "type": "motion",
+          "t": 5375,
+          "frameStats": {
+            "n": 9,
+            "p95": 266.6999999999998,
+            "p99": 266.6999999999998,
+            "max": 266.6999999999998,
+            "over50": 2
+          },
+          "rendered": 10,
+          "draw": [
+            4.200000001117587,
+            3.5,
+            3,
+            4,
+            4.700000001117587,
+            7.800000000745058,
+            6.400000000372529,
+            11,
+            4.5,
+            11.099999999627471
+          ],
+          "step": 1,
+          "fg": true
+        }
+      ],
+      "requests": [
+        "/img/fv4/base.webp",
+        "/img/fv4/blocks.json",
+        "/img/fields_ids.json",
+        "/img/hl6-2048-packed-experiment.webp"
+      ],
+      "errors": [],
+      "status": "complete"
+    }
+  }
+}
