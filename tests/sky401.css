@@ -1,0 +1,7 @@
+.lights.b.home i:nth-child(2){opacity:1}
+.lights.b.home i:nth-child(2) b{
+ width:2.55px;height:2.55px;background:#f5f7ff;
+ box-shadow:0 0 3px 1px #dce5ff99,0 0 8px 2px #a9bbff45;
+ animation:guide401 8.7s ease-in-out infinite
+}
+@keyframes guide401{0%,100%{opacity:.83}31%{opacity:1}72%{opacity:.89}}
