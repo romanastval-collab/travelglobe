@@ -1,0 +1,863 @@
+{
+  "m4": {
+    "fcp": 604,
+    "marks": {
+      "w-m3-early": 168,
+      "w-m3-bytes": 187,
+      "w-m3-post-0": 189,
+      "w-m3-post-1": 189,
+      "w-m3-decode-0": 680,
+      "w-app": 744,
+      "w-fields0": 747,
+      "w-fstart": 1097,
+      "w-m3-claim": 1097,
+      "w-hl-download-start": 1097,
+      "w-fb": 1141,
+      "w-fj": 1144,
+      "w-m3-take-0": 1144,
+      "w-fhalf0": 1144,
+      "w-m3-decode-1": 1173,
+      "w-m3-take-1": 1173,
+      "w-fhalf1": 1173,
+      "w-fd": 1173,
+      "w-hl-decode-start": 1173,
+      "w-json": 2654,
+      "w-photos": 2660,
+      "w-m5-globe": 2660,
+      "w-m5-rings": 2662,
+      "w-m5-pass": 2774,
+      "w-m5-earth": 2775,
+      "w-m5-sheet": 2826,
+      "w-m5-layout": 2829,
+      "w-m5-sync": 2873,
+      "w-m5-gestures": 2943,
+      "w-m5-pages": 2944,
+      "w-m5-flags": 2948,
+      "w-m5-render-sheet": 2950,
+      "w-m5-debug": 3106,
+      "w-m5-worldup": 3106,
+      "w-m5-loop": 3106,
+      "w-m5-intro-call": 3107,
+      "w-intro": 3107,
+      "w-go": 3126,
+      "w-m3-pump-start-1": 3148,
+      "w-m3-job-start-1-boot": 3148,
+      "w-m3-job-end-1-boot": 3375,
+      "w-m3-pump-end-1": 3375,
+      "w-hl-decoded": 3466,
+      "w-m3-pump-start-2": 3468,
+      "w-m3-job-start-2-boot": 3468,
+      "w-m3-job-end-2-boot": 3527,
+      "w-fmerge0": 3527,
+      "w-m3-pump-end-2": 3527,
+      "w-m3-pump-start-3": 3596,
+      "w-m3-job-start-3-boot": 3596,
+      "w-m3-job-end-3-boot": 3758,
+      "w-m3-pump-end-3": 3758,
+      "w-m3-pump-start-4": 3975,
+      "w-m3-job-start-4-boot": 3975,
+      "w-m3-job-end-4-boot": 4084,
+      "w-fmerge1": 4084,
+      "w-m4-scratch-drop": 4084,
+      "w-fields": 4084,
+      "w-m3-pump-end-4": 4084,
+      "w-m3-job-start-5-hl-direct": 4147,
+      "w-hl-uploaded": 4376,
+      "w-m3-job-end-5-hl-direct": 4376,
+      "w-hl": 4379,
+      "w-intro-surface-visible": 4693,
+      "w-end": 5115
+    },
+    "claimed": true,
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 86,
+        "end": 133,
+        "transfer": 894458,
+        "bytes": 894158
+      },
+      {
+        "url": "blocks.json",
+        "start": 86,
+        "end": 124,
+        "transfer": 12016,
+        "bytes": 11716
+      },
+      {
+        "url": "fields_ids.json",
+        "start": 86,
+        "end": 136,
+        "transfer": 2954,
+        "bytes": 2654
+      },
+      {
+        "url": "fields-worker.js",
+        "start": 205,
+        "end": 185,
+        "transfer": 2086,
+        "bytes": 1786
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 318,
+        "end": 439,
+        "transfer": 1774162,
+        "bytes": 1773862
+      }
+    ],
+    "canvas": "globe",
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+    "sw": false,
+    "bootStrips": 4,
+    "ready": true,
+    "ice": true,
+    "glErrors": [],
+    "gen": 2,
+    "baseGen": [
+      2,
+      2
+    ],
+    "state": {
+      "stages": {
+        "globe": 2,
+        "rings": 112,
+        "pass": 1,
+        "earth": 51,
+        "sheet": 3,
+        "layout": 44,
+        "sync": 70,
+        "gestures": 1,
+        "pages": 4,
+        "flags": 2,
+        "render-sheet": 156,
+        "debug": 0,
+        "worldup": 0,
+        "loop": 1
+      },
+      "longTasks": [
+        [
+          340,
+          117
+        ],
+        [
+          509,
+          60
+        ],
+        [
+          601,
+          65
+        ],
+        [
+          721,
+          439
+        ],
+        [
+          2654,
+          483
+        ],
+        [
+          3137,
+          256
+        ],
+        [
+          3467,
+          68
+        ],
+        [
+          3591,
+          197
+        ],
+        [
+          3802,
+          167
+        ],
+        [
+          3972,
+          128
+        ],
+        [
+          4126,
+          543
+        ]
+      ],
+      "contexts": [
+        {
+          "id": "fields",
+          "type": "webgl",
+          "t": 1090
+        },
+        {
+          "id": "earth",
+          "type": "webgl",
+          "t": 2808
+        }
+      ],
+      "earthCreated": true,
+      "earthMask": true,
+      "earthCanvas": [
+        393,
+        852
+      ],
+      "earthMaskCanvas": [
+        2048,
+        1024
+      ],
+      "maskMs": [
+        7.900000000139698
+      ],
+      "scratch": false,
+      "step": 1,
+      "pins": 28,
+      "labels": 10,
+      "styles": 11,
+      "earthInitMs": null,
+      "nav": {
+        "responseStart": 37.5999999998603,
+        "domInteractive": 336.5999999998603,
+        "domContentLoadedEventEnd": 1146.5,
+        "workerStart": 0,
+        "transferSize": 14628
+      },
+      "modules": [
+        {
+          "url": "fields-early-m3.js",
+          "start": 87,
+          "end": 137,
+          "transfer": 3723
+        },
+        {
+          "url": "dawn.css",
+          "start": 179,
+          "end": 221,
+          "transfer": 9552
+        },
+        {
+          "url": "app.css",
+          "start": 180,
+          "end": 215,
+          "transfer": 290802
+        },
+        {
+          "url": "tabbar.css",
+          "start": 181,
+          "end": 229,
+          "transfer": 7814
+        },
+        {
+          "url": "light.css",
+          "start": 181,
+          "end": 231,
+          "transfer": 13206
+        },
+        {
+          "url": "art.css",
+          "start": 183,
+          "end": 231,
+          "transfer": 21317
+        },
+        {
+          "url": "home382.css",
+          "start": 183,
+          "end": 306,
+          "transfer": 1625
+        },
+        {
+          "url": "still388.css",
+          "start": 183,
+          "end": 233,
+          "transfer": 1632
+        },
+        {
+          "url": "rim395.css",
+          "start": 183,
+          "end": 236,
+          "transfer": 1134
+        },
+        {
+          "url": "sky396.css",
+          "start": 184,
+          "end": 234,
+          "transfer": 1445
+        },
+        {
+          "url": "sky401.css",
+          "start": 184,
+          "end": 233,
+          "transfer": 1695
+        },
+        {
+          "url": "surfaces390.css",
+          "start": 185,
+          "end": 235,
+          "transfer": 1161
+        },
+        {
+          "url": "still396.js",
+          "start": 185,
+          "end": 235,
+          "transfer": 715
+        },
+        {
+          "url": "fields-worker.js",
+          "start": 205,
+          "end": 185,
+          "transfer": 2086
+        },
+        {
+          "url": "boot.js",
+          "start": 301,
+          "end": 365,
+          "transfer": 6451
+        },
+        {
+          "url": "app.js",
+          "start": 301,
+          "end": 390,
+          "transfer": 866764
+        },
+        {
+          "url": "theme.js",
+          "start": 301,
+          "end": 371,
+          "transfer": 53327
+        },
+        {
+          "url": "navicons.js",
+          "start": 301,
+          "end": 368,
+          "transfer": 17105
+        },
+        {
+          "url": "tabbar.js",
+          "start": 302,
+          "end": 373,
+          "transfer": 55582
+        },
+        {
+          "url": "globe.js",
+          "start": 304,
+          "end": 375,
+          "transfer": 259106
+        },
+        {
+          "url": "store.js",
+          "start": 304,
+          "end": 381,
+          "transfer": 91828
+        },
+        {
+          "url": "cards.js",
+          "start": 304,
+          "end": 389,
+          "transfer": 75358
+        },
+        {
+          "url": "earth.js",
+          "start": 304,
+          "end": 396,
+          "transfer": 27254
+        },
+        {
+          "url": "geo.js",
+          "start": 305,
+          "end": 396,
+          "transfer": 46166
+        },
+        {
+          "url": "sky401.js",
+          "start": 669,
+          "end": 707,
+          "transfer": 9324
+        },
+        {
+          "url": "pass.js",
+          "start": 670,
+          "end": 705,
+          "transfer": 8498
+        },
+        {
+          "url": "fields.js",
+          "start": 670,
+          "end": 703,
+          "transfer": 123952
+        },
+        {
+          "url": "geo10.js",
+          "start": 671,
+          "end": 709,
+          "transfer": 121259
+        },
+        {
+          "url": "relief.js",
+          "start": 680,
+          "end": 712,
+          "transfer": 10808
+        }
+      ],
+      "gl": 0,
+      "view": "globe",
+      "splashFrames": {
+        "n": 10,
+        "p95": 1466.6,
+        "peak": 1466.6,
+        "over25": 9
+      }
+    },
+    "pageErrors": [],
+    "httpErrors": [],
+    "card": {
+      "hash": "6891acd9ee2bd42f29bec73ea2b30f973afb5a7c701f3ff2cb63d788963420ac",
+      "earthCreated": true,
+      "mode": "scheme",
+      "mask": true,
+      "gl": 0,
+      "pixels": 589824,
+      "contexts": [
+        {
+          "id": "fields",
+          "type": "webgl",
+          "t": 1090
+        },
+        {
+          "id": "earth",
+          "type": "webgl",
+          "t": 2808
+        }
+      ],
+      "maskMs": [
+        7.900000000139698,
+        11.699999999953434
+      ]
+    }
+  },
+  "m5": {
+    "fcp": 492,
+    "marks": {
+      "w-m3-early": 303,
+      "w-m3-bytes": 321,
+      "w-m3-post-0": 321,
+      "w-m3-post-1": 322,
+      "w-app": 730,
+      "w-fields0": 738,
+      "w-fstart": 802,
+      "w-m3-claim": 802,
+      "w-hl-download-start": 802,
+      "w-fb": 842,
+      "w-fj": 852,
+      "w-m3-decode-1": 934,
+      "w-m3-take-1": 934,
+      "w-fhalf1": 934,
+      "w-json": 1072,
+      "w-photos": 1104,
+      "w-m5-globe": 1104,
+      "w-m5-rings": 1105,
+      "w-m5-pass": 1207,
+      "w-m5-earth": 1215,
+      "w-m5-sheet": 1220,
+      "w-m5-layout": 1222,
+      "w-m5-sync": 1268,
+      "w-m5-gestures": 1355,
+      "w-m5-pages": 1356,
+      "w-m5-flags": 1363,
+      "w-m5-render-sheet": 1363,
+      "w-m5-debug": 1528,
+      "w-m5-worldup": 1529,
+      "w-m5-loop": 1529,
+      "w-m5-intro-call": 1541,
+      "w-intro": 1544,
+      "w-go": 1559,
+      "w-m3-pump-start-1": 1597,
+      "w-m3-job-start-1-boot": 1597,
+      "w-m3-job-end-1-boot": 1689,
+      "w-m3-pump-end-1": 1689,
+      "w-m3-pump-start-2": 1853,
+      "w-m3-job-start-2-boot": 1853,
+      "w-m3-job-end-2-boot": 1899,
+      "w-fmerge1": 1899,
+      "w-m3-pump-end-2": 1899,
+      "w-m3-decode-0": 1936,
+      "w-m3-take-0": 1936,
+      "w-fhalf0": 1936,
+      "w-fd": 1936,
+      "w-hl-decode-start": 1936,
+      "w-m3-pump-start-3": 1953,
+      "w-m3-job-start-3-boot": 1953,
+      "w-m3-job-end-3-boot": 2052,
+      "w-m3-pump-end-3": 2052,
+      "w-m3-pump-start-4": 2174,
+      "w-m3-job-start-4-boot": 2174,
+      "w-m3-job-end-4-boot": 2226,
+      "w-fmerge0": 2226,
+      "w-m4-scratch-drop": 2226,
+      "w-fields": 2226,
+      "w-m3-pump-end-4": 2226,
+      "w-hl-decoded": 2235,
+      "w-m3-job-start-5-hl-direct": 2597,
+      "w-hl-uploaded": 2620,
+      "w-m3-job-end-5-hl-direct": 2620,
+      "w-hl": 2620,
+      "w-intro-surface-visible": 2952,
+      "w-end": 4011
+    },
+    "claimed": true,
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 36,
+        "end": 280,
+        "transfer": 894458,
+        "bytes": 894158
+      },
+      {
+        "url": "blocks.json",
+        "start": 38,
+        "end": 288,
+        "transfer": 12016,
+        "bytes": 11716
+      },
+      {
+        "url": "fields_ids.json",
+        "start": 38,
+        "end": 288,
+        "transfer": 2954,
+        "bytes": 2654
+      },
+      {
+        "url": "fields-worker.js",
+        "start": 342,
+        "end": 323,
+        "transfer": 2086,
+        "bytes": 1786
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 442,
+        "end": 585,
+        "transfer": 1774162,
+        "bytes": 1773862
+      }
+    ],
+    "canvas": "globe",
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+    "sw": false,
+    "bootStrips": 4,
+    "ready": true,
+    "ice": true,
+    "glErrors": [],
+    "gen": 2,
+    "baseGen": [
+      2,
+      2
+    ],
+    "state": {
+      "stages": {
+        "globe": 1,
+        "rings": 102,
+        "pass": 8,
+        "earth": 5,
+        "sheet": 2,
+        "layout": 46,
+        "sync": 87,
+        "gestures": 1,
+        "pages": 7,
+        "flags": 0,
+        "render-sheet": 165,
+        "debug": 1,
+        "worldup": 0,
+        "loop": 12
+      },
+      "longTasks": [
+        [
+          521,
+          85
+        ],
+        [
+          713,
+          189
+        ],
+        [
+          1001,
+          66
+        ],
+        [
+          1070,
+          506
+        ],
+        [
+          1576,
+          140
+        ],
+        [
+          1852,
+          68
+        ],
+        [
+          1952,
+          117
+        ],
+        [
+          2171,
+          62
+        ],
+        [
+          2235,
+          71
+        ],
+        [
+          2307,
+          241
+        ],
+        [
+          2549,
+          343
+        ],
+        [
+          2906,
+          60
+        ],
+        [
+          3039,
+          99
+        ]
+      ],
+      "contexts": [
+        {
+          "id": "fields",
+          "type": "webgl",
+          "t": 788
+        }
+      ],
+      "earthCreated": false,
+      "earthMask": false,
+      "earthCanvas": null,
+      "earthMaskCanvas": null,
+      "maskMs": [],
+      "scratch": false,
+      "step": 1,
+      "pins": 28,
+      "labels": 10,
+      "styles": 11,
+      "earthInitMs": null,
+      "nav": {
+        "responseStart": 8.199999999953434,
+        "domInteractive": 443.19999999995343,
+        "domContentLoadedEventEnd": 868,
+        "workerStart": 0,
+        "transferSize": 14628
+      },
+      "modules": [
+        {
+          "url": "fields-early-m3.js",
+          "start": 38,
+          "end": 288,
+          "transfer": 3723
+        },
+        {
+          "url": "dawn.css",
+          "start": 315,
+          "end": 339,
+          "transfer": 9552
+        },
+        {
+          "url": "app.css",
+          "start": 315,
+          "end": 345,
+          "transfer": 290802
+        },
+        {
+          "url": "tabbar.css",
+          "start": 315,
+          "end": 353,
+          "transfer": 7814
+        },
+        {
+          "url": "light.css",
+          "start": 315,
+          "end": 353,
+          "transfer": 13206
+        },
+        {
+          "url": "art.css",
+          "start": 317,
+          "end": 352,
+          "transfer": 21317
+        },
+        {
+          "url": "home382.css",
+          "start": 318,
+          "end": 456,
+          "transfer": 1625
+        },
+        {
+          "url": "still388.css",
+          "start": 318,
+          "end": 353,
+          "transfer": 1632
+        },
+        {
+          "url": "rim395.css",
+          "start": 318,
+          "end": 353,
+          "transfer": 1134
+        },
+        {
+          "url": "sky396.css",
+          "start": 318,
+          "end": 363,
+          "transfer": 1445
+        },
+        {
+          "url": "sky401.css",
+          "start": 318,
+          "end": 369,
+          "transfer": 1695
+        },
+        {
+          "url": "surfaces390.css",
+          "start": 318,
+          "end": 370,
+          "transfer": 1161
+        },
+        {
+          "url": "still396.js",
+          "start": 318,
+          "end": 370,
+          "transfer": 715
+        },
+        {
+          "url": "fields-worker.js",
+          "start": 342,
+          "end": 323,
+          "transfer": 2086
+        },
+        {
+          "url": "boot.js",
+          "start": 438,
+          "end": 494,
+          "transfer": 6451
+        },
+        {
+          "url": "app.js",
+          "start": 438,
+          "end": 476,
+          "transfer": 867494
+        },
+        {
+          "url": "theme.js",
+          "start": 438,
+          "end": 495,
+          "transfer": 53327
+        },
+        {
+          "url": "navicons.js",
+          "start": 438,
+          "end": 502,
+          "transfer": 17105
+        },
+        {
+          "url": "tabbar.js",
+          "start": 438,
+          "end": 512,
+          "transfer": 55582
+        },
+        {
+          "url": "store.js",
+          "start": 438,
+          "end": 526,
+          "transfer": 91828
+        },
+        {
+          "url": "globe.js",
+          "start": 438,
+          "end": 528,
+          "transfer": 259106
+        },
+        {
+          "url": "cards.js",
+          "start": 439,
+          "end": 526,
+          "transfer": 75358
+        },
+        {
+          "url": "earth.js",
+          "start": 439,
+          "end": 538,
+          "transfer": 27254
+        },
+        {
+          "url": "geo.js",
+          "start": 439,
+          "end": 542,
+          "transfer": 46166
+        },
+        {
+          "url": "sky401.js",
+          "start": 629,
+          "end": 664,
+          "transfer": 9324
+        },
+        {
+          "url": "pass.js",
+          "start": 629,
+          "end": 665,
+          "transfer": 8498
+        },
+        {
+          "url": "fields.js",
+          "start": 629,
+          "end": 678,
+          "transfer": 123952
+        },
+        {
+          "url": "geo10.js",
+          "start": 629,
+          "end": 678,
+          "transfer": 121259
+        },
+        {
+          "url": "relief.js",
+          "start": 665,
+          "end": 702,
+          "transfer": 10808
+        }
+      ],
+      "gl": 0,
+      "view": "globe",
+      "splashFrames": {
+        "n": 14,
+        "p95": 649.9,
+        "peak": 649.9,
+        "over25": 11
+      }
+    },
+    "pageErrors": [],
+    "httpErrors": [],
+    "card": {
+      "hash": "6891acd9ee2bd42f29bec73ea2b30f973afb5a7c701f3ff2cb63d788963420ac",
+      "earthCreated": true,
+      "mode": "scheme",
+      "mask": true,
+      "gl": 0,
+      "pixels": 589824,
+      "contexts": [
+        {
+          "id": "fields",
+          "type": "webgl",
+          "t": 788
+        },
+        {
+          "id": "earth",
+          "type": "webgl",
+          "t": 6601
+        }
+      ],
+      "maskMs": [
+        1.9000000001396984,
+        2.300000000046566
+      ]
+    }
+  }
+}
