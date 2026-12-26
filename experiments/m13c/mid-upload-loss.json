@@ -1,0 +1,157 @@
+{
+  "status": "complete",
+  "errors": [],
+  "test": {
+    "injected": true,
+    "events": [
+      {
+        "name": "lost",
+        "at": 3172.8000000002794
+      },
+      {
+        "name": "request",
+        "at": 3873.100000000093
+      },
+      {
+        "name": "restored",
+        "at": 4846.9000000003725
+      }
+    ],
+    "after": true,
+    "error": null,
+    "at": 1572.7000000001863,
+    "epoch": 1
+  },
+  "marks": [
+    {
+      "name": "w-m12h-context-start",
+      "t": 741.4000000003725,
+      "detail": null
+    },
+    {
+      "name": "w-m12h-context-end",
+      "t": 904,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-start-1-boot",
+      "t": 1518.6000000000931,
+      "detail": null
+    },
+    {
+      "name": "w-m12h-context-lost",
+      "t": 3172.2000000001863,
+      "detail": null
+    },
+    {
+      "name": "w-m12h-context-restored",
+      "t": 4759.100000000093,
+      "detail": null
+    },
+    {
+      "name": "w-m12h-context-start",
+      "t": 4760.5,
+      "detail": null
+    },
+    {
+      "name": "w-m12h-context-end",
+      "t": 4766.700000000186,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-start-2-boot",
+      "t": 5199,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-end-2-boot",
+      "t": 5250.100000000093,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-start-3-boot",
+      "t": 5317.100000000093,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-end-3-boot",
+      "t": 5484.800000000279,
+      "detail": null
+    },
+    {
+      "name": "w-fmerge0",
+      "t": 5487.5,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-start-4-boot",
+      "t": 5502.300000000279,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-end-4-boot",
+      "t": 5537.100000000093,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-start-5-boot",
+      "t": 5621.700000000186,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-end-5-boot",
+      "t": 5672.600000000093,
+      "detail": null
+    },
+    {
+      "name": "w-fmerge1",
+      "t": 5672.800000000279,
+      "detail": null
+    },
+    {
+      "name": "w-fields",
+      "t": 5672.9000000003725,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-start-6-hl-direct",
+      "t": 5815.200000000186,
+      "detail": null
+    },
+    {
+      "name": "w-m3-job-end-6-hl-direct",
+      "t": 5852.600000000093,
+      "detail": null
+    },
+    {
+      "name": "w-hl",
+      "t": 5852.800000000279,
+      "detail": null
+    },
+    {
+      "name": "w-m12k-full-submitted",
+      "t": 6986.300000000279,
+      "detail": {
+        "epoch": 2,
+        "gen": 4,
+        "step": 1,
+        "buffer": [
+          160,
+          320
+        ],
+        "hidden": false,
+        "height": true,
+        "ice": true,
+        "hw": 1
+      }
+    }
+  ],
+  "epoch": 2,
+  "ready": true,
+  "full": true,
+  "jobs": 0,
+  "glError": 0,
+  "step": 1,
+  "staleReadyBeforeRestored": false,
+  "pass": true
+}

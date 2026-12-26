@@ -1,0 +1,36 @@
+{
+  "sourceFiles": 254,
+  "unchanged": 251,
+  "changed": [
+    "index.html",
+    "js/fields-early-m3.js",
+    "js/fields.js"
+  ],
+  "newFiles": [
+    "M13C-PREVIEW.txt"
+  ],
+  "shadersAndPreludeEqual": true,
+  "syntax": "passed",
+  "unit": {
+    "checks": [
+      "entry loss skips upload",
+      "entry loss skips done",
+      "loss after actual strip never publishes done",
+      "old job retained for loss cleanup",
+      "consumed index stays advanced",
+      "healthy upload completes once",
+      "healthy queue drained",
+      "uniform cache skips exact repeats",
+      "changed uniform still sent",
+      "new epoch resends uniform",
+      "blob route uses original bounded byte lengths",
+      "blob snapshots exact original channel bytes",
+      "no raw buffer duplicate exposed to Worker"
+    ],
+    "passed": 13
+  },
+  "assetHashes": {
+    "img/hl6-2048-packed-experiment.webp": "049ec026c95dfe991243f065756ed900ca62d73778b13426c5c6a2ef0fd9f142",
+    "img/fv4/base.webp": "975d0716fbbe9090be08294d71a59a2a8c98fa47bc388878c791e0f8a9e9d244"
+  }
+}

@@ -1,0 +1,639 @@
+{
+  "diagnostic": {
+    "coldThreePairs": false,
+    "coldMedianNonRegression": false,
+    "coldAllPairsNonRegression": false,
+    "textureSamplesAvailableEqual": true,
+    "restoreAllObservedPassed": true
+  },
+  "memoryDiagnostics": {
+    "m12k": {
+      "cold": {
+        "n": 1,
+        "heapMedianBytes": 19300000,
+        "rssMedianKiB": 551960,
+        "counters": [
+          {
+            "jobs": 0,
+            "blocks": [
+              0,
+              0
+            ],
+            "bins": 1,
+            "retainedSources": 2,
+            "buffer": [
+              393,
+              852
+            ],
+            "step": 1
+          }
+        ]
+      },
+      "warm": {
+        "n": 0,
+        "heapMedianBytes": null,
+        "rssMedianKiB": null,
+        "counters": []
+      },
+      "offline": {
+        "n": 0,
+        "heapMedianBytes": null,
+        "rssMedianKiB": null,
+        "counters": []
+      },
+      "restore": [
+        {
+          "row": "m12k-1",
+          "cycle": 1,
+          "memory": {
+            "heap": 19300000,
+            "heapTotal": 27600000,
+            "jobs": 0,
+            "blocks": [
+              0,
+              0
+            ],
+            "bins": 5,
+            "retainedSources": 2,
+            "buffer": [
+              393,
+              852
+            ]
+          },
+          "rss": null
+        },
+        {
+          "row": "m12k-1",
+          "cycle": 2,
+          "memory": {
+            "heap": 19300000,
+            "heapTotal": 27600000,
+            "jobs": 0,
+            "blocks": [
+              0,
+              0
+            ],
+            "bins": 5,
+            "retainedSources": 2,
+            "buffer": [
+              393,
+              852
+            ]
+          },
+          "rss": {
+            "available": true,
+            "rssKiBByType": {
+              "browser": 96204,
+              "GPU": 260808,
+              "network.mojom.NetworkService": 76908,
+              "renderer": 196816
+            },
+            "rssKiBSum": 630736,
+            "sampledProcesses": 4,
+            "reportedProcesses": 4,
+            "partial": false
+          }
+        }
+      ]
+    },
+    "m13c": {
+      "cold": {
+        "n": 1,
+        "heapMedianBytes": 14300000,
+        "rssMedianKiB": 573988,
+        "counters": [
+          {
+            "jobs": 0,
+            "blocks": [
+              0,
+              0
+            ],
+            "bins": 1,
+            "retainedSources": 2,
+            "buffer": [
+              393,
+              852
+            ],
+            "step": 1
+          }
+        ]
+      },
+      "warm": {
+        "n": 0,
+        "heapMedianBytes": null,
+        "rssMedianKiB": null,
+        "counters": []
+      },
+      "offline": {
+        "n": 0,
+        "heapMedianBytes": null,
+        "rssMedianKiB": null,
+        "counters": []
+      },
+      "restore": [
+        {
+          "row": "m13c-1",
+          "cycle": 1,
+          "memory": {
+            "heap": 14300000,
+            "heapTotal": 26000000,
+            "jobs": 0,
+            "blocks": [
+              0,
+              0
+            ],
+            "bins": 4,
+            "retainedSources": 2,
+            "buffer": [
+              393,
+              852
+            ]
+          },
+          "rss": null
+        },
+        {
+          "row": "m13c-1",
+          "cycle": 2,
+          "memory": {
+            "heap": 14300000,
+            "heapTotal": 26000000,
+            "jobs": 0,
+            "blocks": [
+              0,
+              0
+            ],
+            "bins": 4,
+            "retainedSources": 2,
+            "buffer": [
+              393,
+              852
+            ]
+          },
+          "rss": {
+            "available": true,
+            "rssKiBByType": {
+              "browser": 96912,
+              "GPU": 260512,
+              "network.mojom.NetworkService": 76536,
+              "renderer": 197156
+            },
+            "rssKiBSum": 631116,
+            "sampledProcesses": 4,
+            "reportedProcesses": 4,
+            "partial": false
+          }
+        }
+      ]
+    }
+  },
+  "coldPairs": [
+    {
+      "pair": 1,
+      "candidateMinusReferenceMs": {
+        "baseMs": 5576.9,
+        "reliefMs": 5470.4,
+        "fullSubmitMs": 5334.8
+      },
+      "referenceFCP": 856,
+      "candidateFCP": 1536,
+      "referenceClockToFull": 588.0,
+      "candidateClockToFull": 795.1000000000931
+    }
+  ],
+  "candidate": "m13c",
+  "noSplash": false,
+  "decision": "DO NOT PROMOTE AUTOMATICALLY \u2014 full iPhone / memory / scene gates remain open",
+  "startup": {
+    "cold": {
+      "m12k": {
+        "n": 1,
+        "samples": [
+          {
+            "baseMs": 3081.5,
+            "reliefMs": 3233,
+            "baseSubmitMs": 3380.5,
+            "fullSubmitMs": 3380.5,
+            "beforeNominal": true,
+            "beforeHandoff": true,
+            "handoffLateByMs": 1.1000000000931323,
+            "controlled": false,
+            "serverCritical": [
+              "/img/fv4/blocks.json",
+              "/img/fields_ids.json",
+              "/img/fv4/base.webp",
+              "/img/hl6-2048-packed-experiment.webp",
+              "/img/hl6-2048-packed-experiment.webp"
+            ],
+            "heap": 19300000,
+            "heapTotal": 27600000,
+            "browserRSS": {
+              "available": true,
+              "rssKiBByType": {
+                "browser": 96628,
+                "GPU": 185708,
+                "network.mojom.NetworkService": 74288,
+                "renderer": 195336
+              },
+              "rssKiBSum": 551960,
+              "sampledProcesses": 4,
+              "reportedProcesses": 4,
+              "partial": false
+            },
+            "step": 1,
+            "buffer": [
+              393,
+              852
+            ],
+            "firstBuffer": {
+              "before": [
+                393,
+                852
+              ],
+              "target": [
+                393,
+                852
+              ],
+              "exact": true,
+              "initial": true,
+              "epoch": 1
+            }
+          }
+        ],
+        "median": {
+          "baseMs": 3081.5,
+          "reliefMs": 3233,
+          "baseSubmitMs": 3380.5,
+          "fullSubmitMs": 3380.5
+        },
+        "firstExact": 1,
+        "cacheOK": null
+      },
+      "m13c": {
+        "n": 1,
+        "samples": [
+          {
+            "baseMs": 8658.399999999907,
+            "reliefMs": 8703.399999999907,
+            "baseSubmitMs": 8715.299999999814,
+            "fullSubmitMs": 8715.299999999814,
+            "beforeNominal": false,
+            "beforeHandoff": true,
+            "handoffLateByMs": 4172.699999999721,
+            "controlled": false,
+            "serverCritical": [
+              "/img/fv4/base.webp",
+              "/img/fields_ids.json",
+              "/img/fv4/blocks.json",
+              "/img/hl6-2048-packed-experiment.webp"
+            ],
+            "heap": 14300000,
+            "heapTotal": 26000000,
+            "browserRSS": {
+              "available": true,
+              "rssKiBByType": {
+                "browser": 97408,
+                "GPU": 197328,
+                "network.mojom.NetworkService": 75580,
+                "renderer": 203672
+              },
+              "rssKiBSum": 573988,
+              "sampledProcesses": 4,
+              "reportedProcesses": 4,
+              "partial": false
+            },
+            "step": 1,
+            "buffer": [
+              393,
+              852
+            ],
+            "firstBuffer": {
+              "before": [
+                393,
+                852
+              ],
+              "target": [
+                393,
+                852
+              ],
+              "exact": true,
+              "initial": true,
+              "epoch": 1
+            }
+          }
+        ],
+        "median": {
+          "baseMs": 8658.4,
+          "reliefMs": 8703.4,
+          "baseSubmitMs": 8715.3,
+          "fullSubmitMs": 8715.3
+        },
+        "firstExact": 1,
+        "cacheOK": null
+      }
+    },
+    "warm": {
+      "m12k": {
+        "n": 0,
+        "samples": [],
+        "median": {
+          "baseMs": null,
+          "reliefMs": null,
+          "baseSubmitMs": null,
+          "fullSubmitMs": null
+        },
+        "firstExact": 0,
+        "cacheOK": false
+      },
+      "m13c": {
+        "n": 0,
+        "samples": [],
+        "median": {
+          "baseMs": null,
+          "reliefMs": null,
+          "baseSubmitMs": null,
+          "fullSubmitMs": null
+        },
+        "firstExact": 0,
+        "cacheOK": false
+      }
+    },
+    "offline": {
+      "m12k": {
+        "n": 0,
+        "samples": [],
+        "median": {
+          "baseMs": null,
+          "reliefMs": null,
+          "baseSubmitMs": null,
+          "fullSubmitMs": null
+        },
+        "firstExact": 0,
+        "cacheOK": false
+      },
+      "m13c": {
+        "n": 0,
+        "samples": [],
+        "median": {
+          "baseMs": null,
+          "reliefMs": null,
+          "baseSubmitMs": null,
+          "fullSubmitMs": null
+        },
+        "firstExact": 0,
+        "cacheOK": false
+      }
+    }
+  },
+  "motion": {
+    "rotation": {
+      "m12k": {
+        "n": 1,
+        "samples": [
+          {
+            "n": 29,
+            "fps": 7.63,
+            "median": 16.7,
+            "p95": 666.6,
+            "p99": 683.3,
+            "max": 683.3,
+            "over50": 6,
+            "renderedFPS": 7.89,
+            "stepUnchanged": true
+          }
+        ],
+        "p95": 666.6,
+        "p99": 683.3,
+        "fps": 7.89
+      },
+      "m13c": {
+        "n": 1,
+        "samples": [
+          {
+            "n": 26,
+            "fps": 7.03,
+            "median": 33.3,
+            "p95": 716.6,
+            "p99": 1033.2,
+            "max": 1033.2,
+            "over50": 7,
+            "renderedFPS": 7.3,
+            "stepUnchanged": true
+          }
+        ],
+        "p95": 716.6,
+        "p99": 1033.2,
+        "fps": 7.3
+      }
+    },
+    "zoom": {
+      "m12k": {
+        "n": 1,
+        "samples": [
+          {
+            "n": 6,
+            "fps": 1.54,
+            "median": 649.9,
+            "p95": 1150.0,
+            "p99": 1150.0,
+            "max": 1150.0,
+            "over50": 5,
+            "renderedFPS": 1.54,
+            "stepUnchanged": true
+          }
+        ],
+        "p95": 1150.0,
+        "p99": 1150.0,
+        "fps": 1.54
+      },
+      "m13c": {
+        "n": 1,
+        "samples": [
+          {
+            "n": 3,
+            "fps": 0.92,
+            "median": 999.9,
+            "p95": 1500.0,
+            "p99": 1500.0,
+            "max": 1500.0,
+            "over50": 3,
+            "renderedFPS": 1.23,
+            "stepUnchanged": true
+          }
+        ],
+        "p95": 1500.0,
+        "p99": 1500.0,
+        "fps": 1.23
+      }
+    }
+  },
+  "restore": {
+    "m12k": [
+      {
+        "row": "m12k-1",
+        "cycle": 1,
+        "status": "complete",
+        "phase": "validated",
+        "classification": null,
+        "triggerToSubmitMs": 12763,
+        "restoreToSubmitMs": 4018.7999999998137,
+        "pixelsEqual": true,
+        "glError": 0,
+        "serverCritical": [],
+        "pageCritical": [],
+        "memory": {
+          "heap": 19300000,
+          "heapTotal": 27600000,
+          "jobs": 0,
+          "blocks": [
+            0,
+            0
+          ],
+          "bins": 5,
+          "retainedSources": 2,
+          "buffer": [
+            393,
+            852
+          ]
+        },
+        "browserRSS": null
+      },
+      {
+        "row": "m12k-1",
+        "cycle": 2,
+        "status": "complete",
+        "phase": "validated",
+        "classification": null,
+        "triggerToSubmitMs": 4547.5,
+        "restoreToSubmitMs": 3629.7999999998137,
+        "pixelsEqual": true,
+        "glError": 0,
+        "serverCritical": [],
+        "pageCritical": [],
+        "memory": {
+          "heap": 19300000,
+          "heapTotal": 27600000,
+          "jobs": 0,
+          "blocks": [
+            0,
+            0
+          ],
+          "bins": 5,
+          "retainedSources": 2,
+          "buffer": [
+            393,
+            852
+          ]
+        },
+        "browserRSS": {
+          "available": true,
+          "rssKiBByType": {
+            "browser": 96204,
+            "GPU": 260808,
+            "network.mojom.NetworkService": 76908,
+            "renderer": 196816
+          },
+          "rssKiBSum": 630736,
+          "sampledProcesses": 4,
+          "reportedProcesses": 4,
+          "partial": false
+        }
+      }
+    ],
+    "m13c": [
+      {
+        "row": "m13c-1",
+        "cycle": 1,
+        "status": "complete",
+        "phase": "validated",
+        "classification": null,
+        "triggerToSubmitMs": 18848.899999999907,
+        "restoreToSubmitMs": 7903.0,
+        "pixelsEqual": true,
+        "glError": 0,
+        "serverCritical": [],
+        "pageCritical": [],
+        "memory": {
+          "heap": 14300000,
+          "heapTotal": 26000000,
+          "jobs": 0,
+          "blocks": [
+            0,
+            0
+          ],
+          "bins": 4,
+          "retainedSources": 2,
+          "buffer": [
+            393,
+            852
+          ]
+        },
+        "browserRSS": null
+      },
+      {
+        "row": "m13c-1",
+        "cycle": 2,
+        "status": "complete",
+        "phase": "validated",
+        "classification": null,
+        "triggerToSubmitMs": 6728.399999999907,
+        "restoreToSubmitMs": 5846.200000000186,
+        "pixelsEqual": true,
+        "glError": 0,
+        "serverCritical": [],
+        "pageCritical": [],
+        "memory": {
+          "heap": 14300000,
+          "heapTotal": 26000000,
+          "jobs": 0,
+          "blocks": [
+            0,
+            0
+          ],
+          "bins": 4,
+          "retainedSources": 2,
+          "buffer": [
+            393,
+            852
+          ]
+        },
+        "browserRSS": {
+          "available": true,
+          "rssKiBByType": {
+            "browser": 96912,
+            "GPU": 260512,
+            "network.mojom.NetworkService": 76536,
+            "renderer": 197156
+          },
+          "rssKiBSum": 631116,
+          "sampledProcesses": 4,
+          "reportedProcesses": 4,
+          "partial": false
+        }
+      }
+    ]
+  },
+  "legacyDiagnostic": [],
+  "gates": {
+    "nativeMacEvidence": false,
+    "threeCompletePairs": false,
+    "allCandidateStartupWithinTargetAndHandoff": false,
+    "handoffSchedulingWithin50ms": false,
+    "controlledCacheBehaviorUnchanged": false,
+    "coldLatencyMedianNonRegression": false,
+    "cachedLatencyMedianNonRegression": false,
+    "fpsSamplesSufficient": false,
+    "fpsNonRegression": false,
+    "textureSamplesEqual": false,
+    "fixedFieldPosesEqual": false,
+    "repeatedOfflineRestoreCandidate": false,
+    "repeatedOfflineRestoreM12kReference": false,
+    "modernRowsClean": false,
+    "physicalIPhoneEvidence": false,
+    "nativeGPUAndSystemMemoryEvidence": false,
+    "wholeScenePixelEquality": false
+  },
+  "memoryNote": "JS heap, app queue/cache counters, and own isolated browser process RSS diagnostics. RSS is a double-counted sum of resident pages, not GPU-resident or whole-device system memory; no forced GC; full native memory gate remains open.",
+  "failedModernRows": [],
+  "referenceBuild": "m13b",
+  "legacyRowLabelNote": "m12k identifies control row in inherited schema; actual reference is M13b-derived with all six M13 visual flags enabled."
+}
