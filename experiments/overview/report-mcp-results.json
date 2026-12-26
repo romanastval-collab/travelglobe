@@ -1,0 +1,6 @@
+{
+  "cold": "Script ran on page and returned:\n```json\n{\"runs\":4,\"viewport\":393,\"scrollWidth\":393,\"clock\":\"fcp\"}\n```",
+  "cache": "Script ran on page and returned:\n```json\n{\"runs\":5,\"viewport\":393,\"scrollWidth\":393,\"clock\":\"fields0\"}\n```",
+  "narrow": "Script ran on page and returned:\n```json\n{\"viewport\":320,\"scrollWidth\":320}\n```",
+  "console": "Emulating viewport: {\"deviceScaleFactor\":1,\"isMobile\":true,\"hasTouch\":true,\"isLandscape\":false,\"width\":320,\"height\":700}\nEmulating color scheme: dark\n## Console messages\n<no console messages found>"
+}

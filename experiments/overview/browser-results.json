@@ -1,0 +1,355 @@
+{
+  "baseline": {
+    "marks": {
+      "w-app": 659,
+      "w-fields0": 663,
+      "w-fstart": 757,
+      "w-fb": 1051,
+      "w-hl-download-start": 1051,
+      "w-fj": 1525,
+      "w-json": 1562,
+      "w-photos": 1592,
+      "w-intro": 2605,
+      "w-go": 2644,
+      "w-intro-surface-visible": 11762,
+      "w-intro-surface-timeout": 11762,
+      "w-fhalf1": 12257,
+      "w-fhalf0": 12516,
+      "w-fd": 12516,
+      "w-hl-decode-start": 12518,
+      "w-fmerge1": 13878,
+      "w-fmerge0": 14232,
+      "w-fields": 14242,
+      "w-hl": 14413
+    },
+    "fcp": 744,
+    "baseW": 4096,
+    "fullReady": true,
+    "ice": true,
+    "ready": true,
+    "height": true,
+    "ctxError": 0,
+    "center": "globe",
+    "zoom": 1,
+    "globe": [
+      196.5,
+      426,
+      172.92
+    ],
+    "jobs": 0,
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 296,
+        "end": 531,
+        "transfer": 894458,
+        "bytes": 894158
+      },
+      {
+        "url": "hl6-2048.webp",
+        "start": 1051,
+        "end": 1097,
+        "transfer": 1739556,
+        "bytes": 1739256
+      },
+      {
+        "url": "ice6.webp",
+        "start": 1052,
+        "end": 1085,
+        "transfer": 15322,
+        "bytes": 15022
+      }
+    ],
+    "mode": "baseline",
+    "errors": [],
+    "httpErrors": [],
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+    "cameras": {
+      "americas": {
+        "lon": -75,
+        "lat": 25,
+        "k": 1,
+        "cx": 196.5,
+        "cy": 426,
+        "R": 172.92,
+        "baseW": 4096
+      },
+      "europe": {
+        "lon": 15,
+        "lat": 45,
+        "k": 1,
+        "cx": 196.5,
+        "cy": 426,
+        "R": 172.92,
+        "baseW": 4096
+      },
+      "pacific": {
+        "lon": 179,
+        "lat": -8,
+        "k": 1,
+        "cx": 196.5,
+        "cy": 426,
+        "R": 172.92,
+        "baseW": 4096
+      }
+    }
+  },
+  "overview_hold": {
+    "marks": {
+      "w-app": 826,
+      "w-fields0": 829,
+      "w-fstart": 1311,
+      "w-hl-download-start": 3507,
+      "w-json": 3518,
+      "w-photos": 3548,
+      "w-intro": 4138,
+      "w-go": 4169,
+      "w-overview-decoded": 5320,
+      "w-hl-decode-start": 7472,
+      "w-overview-ready": 7540,
+      "w-fields": 7540,
+      "w-intro-surface-visible": 7600,
+      "w-hl-decoded": 7670,
+      "w-hl": 8834,
+      "w-end": 8845
+    },
+    "fcp": 652,
+    "baseW": 2048,
+    "fullReady": false,
+    "ice": true,
+    "ready": true,
+    "height": true,
+    "ctxError": 0,
+    "center": "globe",
+    "zoom": 1,
+    "globe": [
+      196.5,
+      426,
+      172.92
+    ],
+    "jobs": 0,
+    "resources": [
+      {
+        "url": "overview2048.webp",
+        "start": 286,
+        "end": 621,
+        "transfer": 854442,
+        "bytes": 854142
+      },
+      {
+        "url": "hl6-2048.webp",
+        "start": 3507,
+        "end": 3645,
+        "transfer": 1739556,
+        "bytes": 1739256
+      },
+      {
+        "url": "ice6.webp",
+        "start": 3507,
+        "end": 3639,
+        "transfer": 15322,
+        "bytes": 15022
+      }
+    ],
+    "mode": "hold",
+    "errors": [],
+    "httpErrors": [],
+    "cameras": {
+      "americas": {
+        "lon": -75,
+        "lat": 25,
+        "k": 1,
+        "cx": 196.5,
+        "cy": 426,
+        "R": 172.92,
+        "baseW": 2048
+      },
+      "europe": {
+        "lon": 15,
+        "lat": 45,
+        "k": 1,
+        "cx": 196.5,
+        "cy": 426,
+        "R": 172.92,
+        "baseW": 2048
+      },
+      "pacific": {
+        "lon": 179,
+        "lat": -8,
+        "k": 1,
+        "cx": 196.5,
+        "cy": 426,
+        "R": 172.92,
+        "baseW": 2048
+      }
+    }
+  },
+  "direct_progressive_packed": {
+    "marks": {
+      "w-app": 920,
+      "w-fields0": 925,
+      "w-fstart": 1354,
+      "w-hl-download-start": 1360,
+      "w-json": 4357,
+      "w-photos": 4375,
+      "w-intro": 4754,
+      "w-go": 4777,
+      "w-overview-decoded": 6211,
+      "w-hl-decode-start": 6218,
+      "w-overview-uploaded": 6720,
+      "w-overview-ready": 6720,
+      "w-fields": 6720,
+      "w-hl-decoded": 8117,
+      "w-hl-uploaded": 8191,
+      "w-hl": 8191,
+      "w-full-start": 8204,
+      "w-fj": 8383,
+      "w-intro-surface-visible": 8436,
+      "w-fb": 8529,
+      "w-end": 8848,
+      "w-fhalf1": 9427,
+      "w-fmerge1": 9552,
+      "w-fhalf0": 9665,
+      "w-fd": 9665,
+      "w-fmerge0": 9738,
+      "w-full-swap": 9738
+    },
+    "fcp": 612,
+    "baseW": 4096,
+    "fullReady": true,
+    "ice": true,
+    "ready": true,
+    "height": true,
+    "ctxError": 0,
+    "center": "globe",
+    "zoom": 1,
+    "globe": [
+      196.5,
+      426,
+      172.92
+    ],
+    "jobs": 0,
+    "resources": [
+      {
+        "url": "overview2048.webp",
+        "start": 275,
+        "end": 632,
+        "transfer": 854442,
+        "bytes": 854142
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 275,
+        "end": 697,
+        "transfer": 1774162,
+        "bytes": 1773862
+      },
+      {
+        "url": "base.webp",
+        "start": 8192,
+        "end": 8475,
+        "transfer": 894458,
+        "bytes": 894158
+      }
+    ],
+    "mode": "progressive",
+    "errors": [],
+    "httpErrors": [],
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+  },
+  "full_base_packed_height": {
+    "marks": {
+      "w-app": 917,
+      "w-fields0": 923,
+      "w-fstart": 1514,
+      "w-hl-download-start": 1519,
+      "w-fb": 3420,
+      "w-fj": 3446,
+      "w-json": 3458,
+      "w-photos": 3480,
+      "w-intro": 4055,
+      "w-go": 4097,
+      "w-fhalf1": 5925,
+      "w-fhalf0": 6039,
+      "w-fd": 6039,
+      "w-hl-decode-start": 6039,
+      "w-hl-decoded": 6225,
+      "w-fmerge1": 7490,
+      "w-fmerge0": 7570,
+      "w-fields": 7570,
+      "w-hl-uploaded": 7648,
+      "w-hl": 7648,
+      "w-intro-surface-visible": 7672,
+      "w-end": 8079
+    },
+    "fcp": 780,
+    "baseW": 4096,
+    "fullReady": true,
+    "ice": true,
+    "ready": true,
+    "height": true,
+    "ctxError": 0,
+    "center": "globe",
+    "zoom": 1,
+    "globe": [
+      196.5,
+      426,
+      172.92
+    ],
+    "jobs": 0,
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 305,
+        "end": 665,
+        "transfer": 894458,
+        "bytes": 894158
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 305,
+        "end": 761,
+        "transfer": 1774162,
+        "bytes": 1773862
+      }
+    ],
+    "mode": "height",
+    "errors": [],
+    "httpErrors": [],
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+  },
+  "visual_diff": {
+    "americas": {
+      "mean_abs_rgb": 1.347,
+      "p95_abs_rgb": 6.0,
+      "pct_pixels_any_channel_gt_12": 3.828,
+      "pct_pixels_any_channel_gt_30": 1.662
+    },
+    "europe": {
+      "mean_abs_rgb": 1.478,
+      "p95_abs_rgb": 7.0,
+      "pct_pixels_any_channel_gt_12": 3.566,
+      "pct_pixels_any_channel_gt_30": 1.368
+    },
+    "pacific": {
+      "mean_abs_rgb": 0.794,
+      "p95_abs_rgb": 2.0,
+      "pct_pixels_any_channel_gt_12": 2.071,
+      "pct_pixels_any_channel_gt_30": 0.936
+    }
+  },
+  "metadata": {
+    "browser": "Chromium 158 SwiftShader",
+    "viewport_css": [
+      393,
+      852
+    ],
+    "dpr": 1,
+    "experimental_only": true,
+    "baseline_commit": "bd0d611fe69425c177454dd8e7b6b7e7af7a4568",
+    "note": "Single runs, host variation; do not infer device FPS or percentage speedup."
+  }
+}

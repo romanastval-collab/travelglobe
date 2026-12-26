@@ -1,0 +1,8 @@
+{
+  "original_bytes": 1754278,
+  "packed_bytes": 1773862,
+  "exact_rgba_sha256": "5b09d9e870c584c15b7892ea7883f35ef23ec56ee4576264b27898fe5035ce66",
+  "packed_sha256": "049ec026c95dfe991243f065756ed900ca62d73778b13426c5c6a2ef0fd9f142",
+  "nonzero_ice_texels": 247369,
+  "warning": "Browser WebGL readback and Safari/iOS need independent verification; alpha preservation is not assumed."
+}
