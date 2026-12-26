@@ -1,0 +1,246 @@
+{
+  "sourceBytes": 894158,
+  "sourceSha256": "975d0716fbbe9090be08294d71a59a2a8c98fa47bc388878c791e0f8a9e9d244",
+  "stripCount": 8,
+  "totals": {
+    "rgba": {
+      "bytes": 4830321,
+      "encodeMs": 3195.64,
+      "decodeMs": 284.58
+    },
+    "rgb": {
+      "bytes": 4287159,
+      "encodeMs": 2199.15,
+      "decodeMs": 207.67999999999998
+    },
+    "planar": {
+      "bytes": 3311112,
+      "encodeMs": 1240.33,
+      "decodeMs": 343.09
+    },
+    "planar_delta": {
+      "bytes": 2957283,
+      "encodeMs": 1680.3000000000002,
+      "decodeMs": 436.79999999999995
+    }
+  },
+  "strips": [
+    {
+      "half": 0,
+      "stripe": 0,
+      "rgbaSha256": "b7d0da05ebe9a2c8f2e343b7d0bfc79acedd8ba870406063d2a1537b2eac6880",
+      "formats": {
+        "rgba": {
+          "bytes": 770524,
+          "encodeMs": 459.17,
+          "decodeMs": 33.0
+        },
+        "rgb": {
+          "bytes": 681426,
+          "encodeMs": 346.38,
+          "decodeMs": 18.72
+        },
+        "planar": {
+          "bytes": 533523,
+          "encodeMs": 142.33,
+          "decodeMs": 33.97
+        },
+        "planar_delta": {
+          "bytes": 477148,
+          "encodeMs": 235.23,
+          "decodeMs": 41.53
+        }
+      }
+    },
+    {
+      "half": 0,
+      "stripe": 1,
+      "rgbaSha256": "5e11d624b995d15a0bf71498dad9561f8ac63702b8f6145701490a96d5e81a50",
+      "formats": {
+        "rgba": {
+          "bytes": 545850,
+          "encodeMs": 323.41,
+          "decodeMs": 30.56
+        },
+        "rgb": {
+          "bytes": 484732,
+          "encodeMs": 187.71,
+          "decodeMs": 17.4
+        },
+        "planar": {
+          "bytes": 375470,
+          "encodeMs": 106.13,
+          "decodeMs": 28.52
+        },
+        "planar_delta": {
+          "bytes": 336043,
+          "encodeMs": 164.13,
+          "decodeMs": 47.56
+        }
+      }
+    },
+    {
+      "half": 0,
+      "stripe": 2,
+      "rgbaSha256": "09f14f65768b6dbf69cf04977e8c8e7eb00cd073b62a180d7c81162d67325dc0",
+      "formats": {
+        "rgba": {
+          "bytes": 441074,
+          "encodeMs": 248.22,
+          "decodeMs": 31.35
+        },
+        "rgb": {
+          "bytes": 394081,
+          "encodeMs": 194.57,
+          "decodeMs": 18.04
+        },
+        "planar": {
+          "bytes": 304253,
+          "encodeMs": 144.17,
+          "decodeMs": 30.61
+        },
+        "planar_delta": {
+          "bytes": 274546,
+          "encodeMs": 184.56,
+          "decodeMs": 46.48
+        }
+      }
+    },
+    {
+      "half": 0,
+      "stripe": 3,
+      "rgbaSha256": "a000af85f709b882b479503a268d4ac911f78affe73c0c562b7afc94f1fcf037",
+      "formats": {
+        "rgba": {
+          "bytes": 419413,
+          "encodeMs": 316.57,
+          "decodeMs": 51.34
+        },
+        "rgb": {
+          "bytes": 377814,
+          "encodeMs": 289.32,
+          "decodeMs": 32.75
+        },
+        "planar": {
+          "bytes": 298723,
+          "encodeMs": 147.87,
+          "decodeMs": 38.25
+        },
+        "planar_delta": {
+          "bytes": 259087,
+          "encodeMs": 211.27,
+          "decodeMs": 49.53
+        }
+      }
+    },
+    {
+      "half": 1,
+      "stripe": 0,
+      "rgbaSha256": "a38e46f42fd8326854186e8d2eb6ab4281813f6716e1a9b6b46763f69c69bd13",
+      "formats": {
+        "rgba": {
+          "bytes": 712035,
+          "encodeMs": 505.71,
+          "decodeMs": 44.79
+        },
+        "rgb": {
+          "bytes": 636342,
+          "encodeMs": 519.05,
+          "decodeMs": 49.36
+        },
+        "planar": {
+          "bytes": 490825,
+          "encodeMs": 242.0,
+          "decodeMs": 35.83
+        },
+        "planar_delta": {
+          "bytes": 456615,
+          "encodeMs": 243.65,
+          "decodeMs": 61.62
+        }
+      }
+    },
+    {
+      "half": 1,
+      "stripe": 1,
+      "rgbaSha256": "9d97f501e1a179a2be8906596788365b3bd64726d293948e68c98cbf8fb297fa",
+      "formats": {
+        "rgba": {
+          "bytes": 919895,
+          "encodeMs": 747.5,
+          "decodeMs": 48.36
+        },
+        "rgb": {
+          "bytes": 808142,
+          "encodeMs": 376.83,
+          "decodeMs": 34.51
+        },
+        "planar": {
+          "bytes": 605979,
+          "encodeMs": 206.27,
+          "decodeMs": 32.7
+        },
+        "planar_delta": {
+          "bytes": 549422,
+          "encodeMs": 392.74,
+          "decodeMs": 128.17
+        }
+      }
+    },
+    {
+      "half": 1,
+      "stripe": 2,
+      "rgbaSha256": "08211333b8fea2c2eeadd9ec6f76c7abec304afe7742e42eb562644202b5ec32",
+      "formats": {
+        "rgba": {
+          "bytes": 667533,
+          "encodeMs": 477.41,
+          "decodeMs": 30.08
+        },
+        "rgb": {
+          "bytes": 585830,
+          "encodeMs": 178.22,
+          "decodeMs": 29.03
+        },
+        "planar": {
+          "bytes": 456261,
+          "encodeMs": 186.6,
+          "decodeMs": 124.37
+        },
+        "planar_delta": {
+          "bytes": 395289,
+          "encodeMs": 133.01,
+          "decodeMs": 28.83
+        }
+      }
+    },
+    {
+      "half": 1,
+      "stripe": 3,
+      "rgbaSha256": "1fcea25d46ae778e7e2fda9c0d5e545ce962e937408e05b0aef822cde2a2b860",
+      "formats": {
+        "rgba": {
+          "bytes": 353997,
+          "encodeMs": 117.65,
+          "decodeMs": 15.1
+        },
+        "rgb": {
+          "bytes": 318792,
+          "encodeMs": 107.07,
+          "decodeMs": 7.87
+        },
+        "planar": {
+          "bytes": 246078,
+          "encodeMs": 64.96,
+          "decodeMs": 18.84
+        },
+        "planar_delta": {
+          "bytes": 209133,
+          "encodeMs": 115.71,
+          "decodeMs": 33.08
+        }
+      }
+    }
+  ],
+  "scope": "Pillow + Python gzip, exact relative to this decode. Not browser performance."
+}

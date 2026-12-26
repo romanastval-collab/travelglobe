@@ -1,0 +1,116 @@
+{
+  "promotion": "BLOCKED",
+  "exactRows": 13,
+  "timings": {
+    "parallel": {
+      "cold": {
+        "baseControl": 5596,
+        "baseCandidate": 6565,
+        "hlControl": 5765,
+        "hlCandidate": 6670,
+        "endControl": 9707,
+        "endCandidate": 10598
+      },
+      "installed-miss": {
+        "baseControl": 2897,
+        "baseCandidate": 3820,
+        "hlControl": 3651,
+        "hlCandidate": 3946,
+        "endControl": 4372,
+        "endCandidate": 5130
+      },
+      "repeat-new-document": {
+        "baseControl": 3538,
+        "baseCandidate": 5454,
+        "hlControl": 7064,
+        "hlCandidate": 6191,
+        "endControl": 4490,
+        "endCandidate": 8587
+      },
+      "offline": {
+        "baseControl": 2412,
+        "baseCandidate": 3364,
+        "hlControl": 3331,
+        "hlCandidate": 4025,
+        "endControl": 4032,
+        "endCandidate": 4955
+      },
+      "hard-navigation": {
+        "baseControl": 3878,
+        "baseCandidate": 4708,
+        "hlControl": 4030,
+        "hlCandidate": 5155,
+        "endControl": 4857,
+        "endCandidate": 6830
+      }
+    },
+    "cache": {
+      "installed-miss": {
+        "baseControl": 2897,
+        "baseCandidate": 6656,
+        "hlControl": 3651,
+        "hlCandidate": 8007,
+        "endControl": 4372,
+        "endCandidate": 9552
+      },
+      "repeat-new-document": {
+        "baseControl": 3538,
+        "baseCandidate": 2925,
+        "hlControl": 7064,
+        "hlCandidate": 2961,
+        "endControl": 4490,
+        "endCandidate": 4182
+      },
+      "offline": {
+        "baseControl": 2412,
+        "baseCandidate": 2271,
+        "hlControl": 3331,
+        "hlCandidate": 2522,
+        "endControl": 4032,
+        "endCandidate": 4179
+      }
+    }
+  },
+  "reasons": [
+    "Software GPU: cannot certify iPhone/Mac frame time or energy.",
+    "Fewer than three independent runs per configuration.",
+    "Native physical iPhone and full release regression gate not verified.",
+    "parallel cold: base median slower",
+    "parallel cold: hl median slower",
+    "parallel cold: end median slower",
+    "parallel cold: startup target missed",
+    "parallel cold: full relief after nominal splash deadline",
+    "parallel installed-miss: base median slower",
+    "parallel installed-miss: hl median slower",
+    "parallel installed-miss: end median slower",
+    "parallel installed-miss: startup target missed",
+    "parallel installed-miss: full relief after nominal splash deadline",
+    "parallel installed-miss: splash frame p95 slower",
+    "parallel repeat-new-document: base median slower",
+    "parallel repeat-new-document: end median slower",
+    "parallel repeat-new-document: startup target missed",
+    "parallel repeat-new-document: full relief after nominal splash deadline",
+    "parallel repeat-new-document: splash frame p95 slower",
+    "parallel offline: base median slower",
+    "parallel offline: hl median slower",
+    "parallel offline: end median slower",
+    "parallel offline: startup target missed",
+    "parallel offline: splash frame p95 slower",
+    "parallel hard-navigation: base median slower",
+    "parallel hard-navigation: hl median slower",
+    "parallel hard-navigation: end median slower",
+    "parallel hard-navigation: startup target missed",
+    "parallel hard-navigation: splash frame p95 slower",
+    "cache cold: missing paired baseline or candidate",
+    "cache installed-miss: base median slower",
+    "cache installed-miss: hl median slower",
+    "cache installed-miss: end median slower",
+    "cache installed-miss: startup target missed",
+    "cache installed-miss: full relief after nominal splash deadline",
+    "cache installed-miss: splash frame p95 slower",
+    "cache repeat-new-document: startup target missed",
+    "cache offline: end median slower",
+    "cache offline: startup target missed",
+    "cache hard-navigation: missing paired baseline or candidate"
+  ]
+}

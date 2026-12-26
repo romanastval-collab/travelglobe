@@ -1,0 +1,109 @@
+{
+  "scope": "Node native streams/crypto, Pillow-decoded real data, mocked worker/canvas/cache; no GPU or native browser timing",
+  "checks": [
+    {
+      "name": "build eight exact strips",
+      "pass": true
+    },
+    {
+      "name": "marker after all eight strips",
+      "pass": true
+    },
+    {
+      "name": "idempotent hydrate",
+      "pass": true
+    },
+    {
+      "name": "cache complete half 0",
+      "pass": true
+    },
+    {
+      "name": "ACK one outstanding half 0",
+      "pass": true
+    },
+    {
+      "name": "RGBA byte exact 0/0",
+      "pass": true
+    },
+    {
+      "name": "RGBA byte exact 0/1",
+      "pass": true
+    },
+    {
+      "name": "RGBA byte exact 0/2",
+      "pass": true
+    },
+    {
+      "name": "RGBA byte exact 0/3",
+      "pass": true
+    },
+    {
+      "name": "cache complete half 1",
+      "pass": true
+    },
+    {
+      "name": "ACK one outstanding half 1",
+      "pass": true
+    },
+    {
+      "name": "RGBA byte exact 1/0",
+      "pass": true
+    },
+    {
+      "name": "RGBA byte exact 1/1",
+      "pass": true
+    },
+    {
+      "name": "RGBA byte exact 1/2",
+      "pass": true
+    },
+    {
+      "name": "RGBA byte exact 1/3",
+      "pass": true
+    },
+    {
+      "name": "explicit hydration repairs corrupt strip",
+      "pass": true
+    },
+    {
+      "name": "repaired strip exact compressed bytes",
+      "pass": true
+    },
+    {
+      "name": "missing strip after partial returns error",
+      "pass": true
+    },
+    {
+      "name": "corrupt stripe rejected",
+      "pass": true
+    },
+    {
+      "name": "missing marker rejects without strip",
+      "pass": true
+    },
+    {
+      "name": "browser mismatch rejected",
+      "pass": true
+    },
+    {
+      "name": "short output rejected",
+      "pass": true
+    },
+    {
+      "name": "oversized gzip bounded",
+      "pass": true
+    },
+    {
+      "name": "cancel during ACK stops further stripes",
+      "pass": true
+    },
+    {
+      "name": "quota error leaves no marker/no partial cache",
+      "pass": true
+    }
+  ],
+  "hydrationMs": 7788.3,
+  "cacheBytes": 3333141,
+  "readHalf0Ms": 935.2,
+  "readHalf1Ms": 608.2
+}
