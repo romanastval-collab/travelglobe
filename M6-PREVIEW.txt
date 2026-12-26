@@ -1,0 +1,4 @@
+M6 independent experimental preview. New test origin only.
+Use ?demo=1 (existing A); ?demo=1&m4sky=B (previous sky); ?demo=1&m6visual=C (halo/comet/late dark handoff C).
+Early exact geography selected; failed pagehide release NOT applied. ?packedhl=0 tests original relief pair.
+Three.js material lab separate; no change to terrain renderer. Native Safari/iPhone test pending.
