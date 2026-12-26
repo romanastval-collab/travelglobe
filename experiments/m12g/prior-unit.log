@@ -1,7 +1,0 @@
-fields placement Error: test placement
-    at file:///workspace/scratch/6282b56a7304/visual-m7-source/experiments/m12f/unit.mjs:47:77
-    at file:///workspace/scratch/6282b56a7304/visual-m12g-final-preview/js/fields.js:1153:11
-fields placement Error: test placement
-    at file:///workspace/scratch/6282b56a7304/visual-m7-source/experiments/m12f/unit.mjs:47:77
-    at file:///workspace/scratch/6282b56a7304/visual-m12g-final-preview/js/fields.js:1153:11
-{"status":"PASS","geometry":[{"name":"borders-lo.json","groups":236,"xyzBytes":387984,"xyzSHA256":"b799f3bf27cf7744c79424da6ea36c0a9916ae64f6332d4f655361586a7c0671","exact":true,"transfer":true},{"name":"borders-hi.json","groups":237,"xyzBytes":1405248,"xyzSHA256":"1c03c050f4ae7f22d5d13ae480a2e1d0d9d96db4688a519ae838b375c3296a0e","exact":true,"transfer":true},{"name":"synthetic-antimeridian","groups":2,"xyzBytes":192,"xyzSHA256":"1d275739d85a38fa946617d7b9c5b22ace49a00cee4d9688c1c7827a0ac2240a","exact":true,"transfer":true}],"uniform":[{"sent":13,"skipped":4,"reset":true,"signedZero":true}],"recoveryCases":20}

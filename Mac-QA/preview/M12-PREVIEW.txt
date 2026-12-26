@@ -1,0 +1,1 @@
+M12 opt-in: m12relief=1 overlaps packed relief, m12cache=1 tries local exact planar cache on controlled launch, m12hydrate=1 exposes explicit post-start test hydration. Splash timing unchanged. No default activation.

@@ -1,0 +1,1 @@
+Opt-ins: m12kbuffer=1 initial exact buffer before GL creation (ordinary cold browser only), m12ktrace=1 symmetric real full-GL-frame receipt, m12kreliefwake=1 independently keep render loop awake at exact zero relief blend. No default changes.

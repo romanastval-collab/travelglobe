@@ -1,0 +1,1 @@
+Opt-ins: m12jorder=1 defer GL only, m12jsize=1 exact hidden buffer, m12jverify=1 actual frame receipt, m12jprofile=1 one-shot first-render marks, m12jcomet=1 cumulative dirty clear for C/D. No promotion.

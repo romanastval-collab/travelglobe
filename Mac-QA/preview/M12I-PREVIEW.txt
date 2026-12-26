@@ -1,0 +1,1 @@
+M12i opt-ins: m12ikick=1&m11pump=1, early hidden real LUT and queue; m12ifast=1, same existing full draw only after <=8ms hidden work, exact generation. No runtime promotion.

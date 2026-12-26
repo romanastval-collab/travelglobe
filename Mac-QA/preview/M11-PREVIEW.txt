@@ -1,0 +1,1 @@
+M11 experiments: m11stream=1 bounded progressive CPU texture, m11pump=1 hidden-only timed uploads, m11sky=1 exact bounded comet path cache, m11adaptive=1 original path when service worker controlled. All opt-in; M10 retained.

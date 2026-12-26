@@ -1,0 +1,1 @@
+M12f isolated flags: m12frings=1 cold worker / 2 all-documents, m12funiform=1 stable uniform dedup; m12frecovery=1 generation-safe L1/L2 and peak jobs; m12fsky=1 sky DPR/array reuse; m12fqueue=1 bounded hidden postTask. No production promotion.

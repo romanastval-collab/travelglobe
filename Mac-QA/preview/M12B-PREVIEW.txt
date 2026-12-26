@@ -1,0 +1,1 @@
+M12b opt-in: m12coldnative=1 original cold bitmap path; m12prewarm=1 cold singleton pre-init; m12frame=1 cold first rendered hidden frame signal. Mode 2 for prewarm/frame extends to controlled navigation for lab only. No default activation, no added splash time or visual assets.
