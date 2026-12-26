@@ -1,0 +1,40 @@
+{
+  "promotion": "BLOCKED",
+  "summary": {
+    "base": {
+      "controlMedian": 4317,
+      "candidateMedian": 3074,
+      "deltaPct": -28.8
+    },
+    "relief": {
+      "controlMedian": 4477,
+      "candidateMedian": 3211,
+      "deltaPct": -28.3
+    },
+    "end": {
+      "controlMedian": 7357,
+      "candidateMedian": 4795,
+      "deltaPct": -34.8
+    },
+    "p95": {
+      "controlMedian": 1216.6,
+      "candidateMedian": 983.2,
+      "deltaPct": -19.2
+    },
+    "peak": {
+      "controlMedian": 44741000,
+      "candidateMedian": 44741000,
+      "deltaPct": 0.0
+    }
+  },
+  "completeBeforeNominal": 2,
+  "candidateRuns": 3,
+  "reasons": [
+    "Worst sampled splash frame p95 regressed",
+    "Absolute base/relief targets not achieved",
+    "At least one cold run did not render the complete globe before nominal splash deadline",
+    "At least one cold run exceeded nominal splash deadline by >100ms",
+    "Software GPU: no physical Mac/iPhone performance certification",
+    "Context restoration after loss, skip/fallback, native full graphics interaction, memory/thermal and release QA not verified"
+  ]
+}

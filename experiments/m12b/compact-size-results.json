@@ -1,0 +1,135 @@
+{
+  "tool": "terser@5.44.1",
+  "settings": {
+    "compress": false,
+    "mangle": false,
+    "comments": "some",
+    "module": true
+  },
+  "modules": [
+    {
+      "name": "app",
+      "rawBefore": 871348,
+      "rawAfter": 454067,
+      "gzipBefore": 277036,
+      "gzipAfter": 153817,
+      "shaBefore": "83585e4b87fe940077f3f95485c9fea665f48073c87e23987fa16dd02f72ca38",
+      "shaAfter": "0ca5e44ca7da9422e51dbb33ccb17971c91bfb21d011891d3db6fb2de7182dfd"
+    },
+    {
+      "name": "globe",
+      "rawBefore": 261071,
+      "rawAfter": 107471,
+      "gzipBefore": 81672,
+      "gzipAfter": 35655,
+      "shaBefore": "5e060fd8645110a2a7dcf48e11feaf953589809262e6400e1308163cf88a2158",
+      "shaAfter": "a580980b15ae9449dbeb22fa39a60229e09deb5f3723d69d4f0cd4f7ac5fa84f"
+    },
+    {
+      "name": "fields",
+      "rawBefore": 133963,
+      "rawAfter": 93137,
+      "gzipBefore": 44167,
+      "gzipAfter": 30440,
+      "shaBefore": "68880219903d21d5bd95130d4de47c24484aca2cc5396dd908d696e2a530800c",
+      "shaAfter": "e98bd104cb8156745a821a29862aa9d5c37476b7ecc261250a760f9aa75e09b0"
+    },
+    {
+      "name": "geo10",
+      "rawBefore": 120959,
+      "rawAfter": 53845,
+      "gzipBefore": 38307,
+      "gzipAfter": 18593,
+      "shaBefore": "b71bba61d82fe708132e4049bfbc63cf5643b5485cf8f9ac1133562a9c8f64d9",
+      "shaAfter": "2b16f6e0ee0f78fde66ca4e6e8d7f481ebb96985b8585e5181bb82f9c3eafc5b"
+    },
+    {
+      "name": "theme",
+      "rawBefore": 53027,
+      "rawAfter": 21526,
+      "gzipBefore": 19060,
+      "gzipAfter": 8722,
+      "shaBefore": "b4b25a8b0d918c9b1cb9be9099778b58a3ed7b436eee84f947682186b94d04ed",
+      "shaAfter": "3475db475365e4f7e860fc563cb24794b340d36883d8b9b3d55c87e625fe21aa"
+    },
+    {
+      "name": "pass",
+      "rawBefore": 8198,
+      "rawAfter": 3419,
+      "gzipBefore": 3646,
+      "gzipAfter": 1675,
+      "shaBefore": "bf35c6b225619a0c471d5332999df61bf39b94cbb72eacf90d3d4edd94575ac0",
+      "shaAfter": "cc2b2a602e5d55c858dae3aa1f87477d94f59902b85ff5f295ef313a16c37ff5"
+    },
+    {
+      "name": "store",
+      "rawBefore": 91528,
+      "rawAfter": 46695,
+      "gzipBefore": 28249,
+      "gzipAfter": 15283,
+      "shaBefore": "81b108f2644afa145c3b65a87bd8f1b2289213e2f8648a3d2fe375f5d5da07ea",
+      "shaAfter": "824ba11100f8dbf8d574293d37f6269b2cba09ea907265e508722b0c75bd7e93"
+    },
+    {
+      "name": "cards",
+      "rawBefore": 75058,
+      "rawAfter": 43640,
+      "gzipBefore": 24999,
+      "gzipAfter": 14907,
+      "shaBefore": "88c5386b9fc0b8ab1937dc326e420d36feca6f872def005bd7ce37d1b78cf47f",
+      "shaAfter": "698a7415eec887f93f0e48b5fea5abab8c3a3414d869e0f345b8f32765918b2d"
+    },
+    {
+      "name": "earth",
+      "rawBefore": 26954,
+      "rawAfter": 20124,
+      "gzipBefore": 9472,
+      "gzipAfter": 7348,
+      "shaBefore": "af749a4eadf3ddc680d08684d5fd13347c5bc2db8f07a2e97dcaa37d0991bdaa",
+      "shaAfter": "bd42795f7d3b906a5b6fcb74a077be95dda71d4a3a3deaf4fbfc708ef6620779"
+    },
+    {
+      "name": "sky401",
+      "rawBefore": 14175,
+      "rawAfter": 11785,
+      "gzipBefore": 5862,
+      "gzipAfter": 4974,
+      "shaBefore": "8c4de63e0799ba8710267ec2f616ebfae693f0477ffcfac7e3b8029055e6c355",
+      "shaAfter": "9a80be159351077c2fab052f4a9ef30d8d9d525b70fec966f575c68b28dfef55"
+    },
+    {
+      "name": "navicons",
+      "rawBefore": 16805,
+      "rawAfter": 10982,
+      "gzipBefore": 5928,
+      "gzipAfter": 3365,
+      "shaBefore": "a760b09df137fb770341796bba8aeb07ad9d0218759077f137919b9e8b23939b",
+      "shaAfter": "e36f09120a4782a31cd3f5c28db48fc829ae54ef645784ec9cd26586fa6b505e"
+    },
+    {
+      "name": "tabbar",
+      "rawBefore": 55282,
+      "rawAfter": 28893,
+      "gzipBefore": 19352,
+      "gzipAfter": 11094,
+      "shaBefore": "c15f7f2bf1642fdc80b49618e47e2a2558718f1cbedcb7edda4e13181423ff18",
+      "shaAfter": "c42e9289cb688b0305a96520942478d9746b27fb26f40fc873875b62bce324ab"
+    },
+    {
+      "name": "geo",
+      "rawBefore": 45866,
+      "rawAfter": 23505,
+      "gzipBefore": 15668,
+      "gzipAfter": 8875,
+      "shaBefore": "372fe8c0b60feeeaa4e0800df23c53db5ec7340023f9fc8a6fa4c0d4267edc53",
+      "shaAfter": "6adaf040a23b019ee477f1a1e91f45fac92396583f478bb408e77f90b2503f0b"
+    }
+  ],
+  "status": "isolated lab, not a release",
+  "total": {
+    "rawBefore": 1774234,
+    "rawAfter": 919089,
+    "gzipBefore": 573418,
+    "gzipAfter": 314748
+  }
+}

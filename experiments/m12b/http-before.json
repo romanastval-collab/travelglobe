@@ -1,0 +1,200 @@
+{
+  "gpu": "swiftshader",
+  "rounds": 1,
+  "dpr": 1,
+  "variants": [
+    "full"
+  ],
+  "scenarios": [
+    "cold"
+  ],
+  "rows": {
+    "full-1": {
+      "cold": {
+        "marks": {
+          "w-m3-early": 817,
+          "w-m3-m12b-cold-native": 818,
+          "w-m3-m11-route-original": 818,
+          "w-m12b-prewarm-start": 836,
+          "w-m3-bytes": 1043,
+          "w-m3-post-0": 1056,
+          "w-m3-post-1": 1060,
+          "w-m6-geo-population.json": 1336,
+          "w-m6-geo-catalog.json": 1406,
+          "w-m6-geo-capitals.json": 1492,
+          "w-m6-geo-borders-lo.json": 1492,
+          "w-m6-geo-area.json": 1812,
+          "w-m3-hl-post": 3579,
+          "w-m12b-prewarm-init": 4031,
+          "w-fields0": 4259,
+          "w-fstart": 7646,
+          "w-m3-claim": 7646,
+          "w-m9-shaders-start": 7647,
+          "w-m9-shaders-end": 8613,
+          "w-m12b-prewarm-done": 8615,
+          "w-fb": 8615,
+          "w-fj": 8688,
+          "w-m12-relief-parallel": 8688,
+          "w-hl-decode-start": 8688,
+          "w-m3-decode-1": 8754,
+          "w-m3-take-1": 8754,
+          "w-fhalf1": 8754,
+          "w-m3-decode-2": 8754,
+          "w-m3-hl-take": 8754,
+          "w-hl-decoded": 8754,
+          "w-m3-decode-0": 8769,
+          "w-m3-take-0": 8769,
+          "w-fhalf0": 8769,
+          "w-fd": 8769,
+          "w-app": 8949,
+          "w-m6-geo-claimed": 8951,
+          "w-json": 8951,
+          "w-photos": 8971,
+          "w-m5-globe": 8971,
+          "w-m5-rings": 9000,
+          "w-m5-pass": 9351,
+          "w-m5-earth": 9393,
+          "w-m5-sheet": 9399,
+          "w-m5-layout": 9428,
+          "w-m5-sync": 9501,
+          "w-m5-gestures": 9779,
+          "w-m5-pages": 9786,
+          "w-m5-flags": 9790,
+          "w-m5-render-sheet": 9791,
+          "w-m5-debug": 10283,
+          "w-m5-worldup": 10283,
+          "w-m5-loop": 10288,
+          "w-m5-intro-call": 10305,
+          "w-intro": 10328,
+          "w-go": 10445,
+          "w-m12-splash-clock": 10445,
+          "w-m3-pump-start-1": 10585,
+          "w-m3-job-start-1-boot": 10585,
+          "w-m3-job-end-1-boot": 11304,
+          "w-m3-pump-end-1": 11305,
+          "w-m3-pump-start-2": 11452,
+          "w-m3-job-start-2-boot": 11452,
+          "w-m3-job-end-2-boot": 11741,
+          "w-fmerge1": 11741,
+          "w-m3-pump-end-2": 11741,
+          "w-m11-boot-task": 12521,
+          "w-m3-job-start-3-boot": 11827,
+          "w-m3-job-end-3-boot": 12069,
+          "w-m3-pump-start-3": 12077,
+          "w-m3-job-start-4-boot": 12077,
+          "w-m3-job-end-4-boot": 12422,
+          "w-fmerge0": 12422,
+          "w-m4-scratch-drop": 12425,
+          "w-fields": 12425,
+          "w-m3-pump-end-3": 12425,
+          "w-m3-job-start-5-hl-direct": 12521,
+          "w-hl-uploaded": 12721,
+          "w-m3-job-end-5-hl-direct": 12721,
+          "w-hl": 12723,
+          "w-m12b-hidden-relief-full": 12726,
+          "w-m12b-ready-frame": 17012,
+          "w-m6-composite-reveal": 17014,
+          "w-intro-surface-visible": 17014,
+          "w-intro-surface-frame-ready": 17014,
+          "w-m12-handoff": 17430,
+          "w-end": 17484
+        },
+        "handoff": {
+          "base": true,
+          "relief": true,
+          "reliefFullyFaded": true,
+          "plannedEnd": 6680,
+          "lateBy": 10749.399999999907
+        },
+        "fcp": 3180,
+        "sw": false,
+        "ready": true,
+        "relief": true,
+        "ice": true,
+        "gl": 0,
+        "step": 1,
+        "cpu": 0,
+        "stream": {
+          "held": 0,
+          "peak": 0
+        },
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "peakTexture": 44741000,
+        "assets": [
+          {
+            "name": "base.webp",
+            "transfer": 894458,
+            "end": 1010.7000000001863
+          },
+          {
+            "name": "hl6-2048-packed-experiment.webp",
+            "transfer": 1774162,
+            "end": 2798.600000000093
+          },
+          {
+            "name": "hl6-2048-packed-experiment.webp",
+            "transfer": 0,
+            "end": 3319.2000000001863
+          }
+        ],
+        "visible": "globe",
+        "frameDetail": {
+          "base": true,
+          "relief": true,
+          "full": true
+        },
+        "splashFrames": {
+          "count": 7,
+          "p95": 4899.9,
+          "over50": 7
+        },
+        "longCount": 17,
+        "pageErrors": [],
+        "nominalEnd": 6680,
+        "httpAssetRequests": {
+          "base.webp": 1,
+          "hl6-2048-packed-experiment.webp": 1
+        },
+        "heightResourceEntries": [
+          {
+            "name": "http://127.0.0.1:33343/img/hl6-2048-packed-experiment.webp",
+            "initiator": "fetch",
+            "transfer": 1774162,
+            "start": 827.7000000001863,
+            "end": 2798.600000000093
+          },
+          {
+            "name": "http://127.0.0.1:33343/img/hl6-2048-packed-experiment.webp",
+            "initiator": "link",
+            "transfer": 0,
+            "start": 1918.6000000000931,
+            "end": 3319.2000000001863
+          }
+        ],
+        "phases": {
+          "fcp": 3180,
+          "app": 8949,
+          "prewarm": 4031,
+          "fieldsInit": 7646,
+          "base": 12425,
+          "relief": 12723,
+          "reveal": 17014,
+          "end": 17484,
+          "deadline": 6680,
+          "readyFrame": 17012,
+          "firstFrameFull": true,
+          "fullAtHandoff": true,
+          "hit": 0,
+          "peak": 44741000,
+          "timeout": null,
+          "p95": 4899.9
+        },
+        "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+        "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+      }
+    }
+  },
+  "status": "diagnostic only; native performance gate remains blocked",
+  "exactHashes": true,
+  "allNominalFull": false
+}

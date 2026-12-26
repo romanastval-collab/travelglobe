@@ -1,0 +1,24 @@
+{
+  "first": {
+    "initCount": 1,
+    "gate": false,
+    "hidden": false,
+    "visible": true,
+    "firstFrame": {
+      "base": true,
+      "relief": true,
+      "full": true
+    },
+    "gl": 0,
+    "hashes": {
+      "base": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+      "height": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+    }
+  },
+  "contextRestore": {
+    "status": "NOT VERIFIED",
+    "lostConfirmed": true,
+    "restoreRequested": true,
+    "reason": "Dedicated software-Chromium test did not complete within the practical test window; manually interrupted. No native certification. Not evidence of success or a proven new regression."
+  }
+}
