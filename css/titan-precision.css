@@ -385,9 +385,22 @@ html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-sign
   -webkit-backdrop-filter:blur(2px) saturate(1.6) brightness(.82);
   backdrop-filter:blur(2px) saturate(1.6) brightness(.82);
 }
+/* DS3.3.1 — concentric endcaps. Keep the existing five equally spaced
+   icon/touch centers. Derive width from each cell plus the difference
+   between grid padding and the equal 8px vertical/horizontal inset.
+   Left and right outer arcs share their center with the active endcap. */
+html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature {
+  --tp-menu-inset:8px;
+}
 html[data-ds-theme="blue"] #tiles.tbx.round-titan-signature .silk-slider{height:46px;border-radius:23px}
+html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature .silk-slider {
+  width:calc((100% - 2 * var(--tb-pad)) / var(--tb-n) + 2 * (var(--tb-pad) - var(--tp-menu-inset)));
+}
 html[data-ds-theme="blue"] #tiles.tbx.round-titan-signature .silk-face{inset:2px;border-radius:21px}
 html[data-ds-theme="blue"] #tiles.tbx.round-titan-signature .puck{height:46px}
+html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature .puck {
+  width:calc(100% + 2 * (var(--tb-pad) - var(--tp-menu-inset)));
+}
 html[data-ds-theme="blue"] #tiles.tbx.round-titan-signature .puck i{border-radius:23px}
 html[data-ds-theme="blue"] #tiles.tbx.round-titan-signature .ti .ic{scale:1.10;translate:0 0}
 html[data-ds-theme="blue"] #tiles.tbx.round-titan-signature .ti[data-k="add"] .ic{scale:1.125}
