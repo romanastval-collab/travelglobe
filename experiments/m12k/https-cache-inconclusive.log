@@ -1,0 +1,4 @@
+control-1 cold 5813 5888 6532 ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+control-1 FAIL TimeoutError('Page.wait_for_function: Timeout 45000ms exceeded.')
+candidate-1 cold 6636 6741 6987 ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+candidate-1 FAIL TimeoutError('Page.wait_for_function: Timeout 45000ms exceeded.')

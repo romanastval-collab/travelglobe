@@ -1,0 +1,47 @@
+# M12k — initial GL allocation / native acceptance kit
+**Experimental. DO NOT PROMOTE. Local investigation completed; native device acceptance remains open.** Parent `bf9c25e9322f9550bc53b17a4f8ae72b98d11082` (M12j); Main on entry `31fae0fb96388cea9e6bd0296e5b7c3ff1643a16`; published M12b preview unchanged. Only additional `experiments/m12k` files in feature branch. No Main/preview update.
+
+## Candidate (all opt-in)
+- `m12kbuffer=1` sets the exact existing ordinary still-scene canvas width/height **before** the first WebGL `getContext`. Same scale `min(2, dpr, 3000/max(w,h))*step` as initial orbit draw. Real connected main canvas; only the known ordinary browser viewport, visual viewport scale 1, no standalone/safe-area ambiguity, map, reduced motion, theme reload, debug step/hold/at, SW controller or hidden page. Assign only changed dimensions. The normal authoritative draw sizing remains in place for viewport/scene changes, later zoom and restoration. Does not reduce DPR, LOD, texture resolution, opacity/animation or shader quality. This experiment deliberately does **not** pre-size installed standalone/PWA or controlled launches; it cannot yet fix the process-cold installed mobile case. Context creation/peak memory may move earlier, native memory and frame times not established.
+- `m12ktrace=1` records base and full frame GL submissions per actual context epoch with current base generations, real packed relief/ice, completed blend, no height disable or context loss. Measures submission, not display presentation. No GPU readback/finish in startup path. Both control and candidate use same receipt; flags off on normal production runtime.
+- `m12kreliefwake=1` is an independent opt-in recovery/relief-fade guard: when the real height texture exists and the first actual fade sample is **exactly zero**, keep the already-existing render loop awake for the following sample. The 400ms blend, GLSL, height/ice content and all nonzero/complete/absent cases stay unchanged. Seven deterministic boundary cases pass. The original balanced cold and loopback tests were done before this added independent flag, with equivalent flag-off logic.
+- 248 common preview files byte-identical to M12j; only fields.js and app/SW version literals differ; new marker file. Original asset bytes, shaders, sky/comet implementation, CSS and UI unchanged. Unit: 8 target sizes, 14 guard cases, previous M12j tests pass. No claim of whole-scene or native equality from samples alone.
+
+## Cold screening (actual app, 4 separate browser processes, A/B then B/A)
+Chromium SwiftShader 160×320 DPR1, no physical GPU. Same existing M12h baseline and M12j verification, no M12j sizing/order, M12k candidate differs only by `m12kbuffer=1`.
+
+| Metric | Control median | Candidate median | Difference |
+|---|---:|---:|---:|
+| Base ready | 6255.05 ms | 5509.90 ms | -11.9% |
+| Relief ready | 6471.45 ms | 5662.10 ms | -12.5% |
+| Real full-frame submission | 6961.45 ms | 5848.40 ms | -16.0% |
+| Buffer resize in real first field draw | 373.50 ms | 0.05 ms | nearly eliminated |
+| Full frame by nominal splash end | 0/2 | 1/2 | not gate pass |
+
+Both candidates had exact initial drawing buffer matching final first draw. Both controls allocated at first draw. Both candidate/control pairs had 4 critical network requests only, exact sampled GPU base/height texels across all four cold tests and GL error=0; step=1. Variance remains high: context creation and GPU upload dominated; candidate second cold was slower than first. No native FPS or quality/memory conclusion. Full target 1–2s not met. On 10 Mbps link alone original base+height payload (894158+1773862=2,668,020 bytes) takes approximately 2.13s with no other data or overhead; target requires locally cached assets or sufficient bandwidth and native pipeline performance. Do not mask delay with longer splash or poorer textures.
+
+## Actual cache, repeat / offline / interaction evidence
+Initial self-signed HTTPS test did not obtain SW controller in either branch within timeout; saved as inconclusive. Explicit real unchanged SW registration on trustworthy HTTP loopback *after* cold timing (production auto-registers on HTTPS), separate pair, both warm and offline controlled successfully. No critical HTTP server requests on any of four launches. All reported full relief/ice + actual full frame, step 1. This is cache correctness, not a speedup attributable to M12k (candidate pre-sizing intentionally skipped on controlled launches). Software timings are very slow and highly variable:
+- Control repeat full submission 33778ms; offline 15127ms.
+- Candidate repeat 22188ms; offline 13399ms.
+- Cold of those runs 9606ms / 7971ms, kept separate from balanced screening.
+- Actual production loop under synthetic rotation and zoom, 1.8sec per phase: control rotation rAF p95/p99 600ms (18 intervals), candidate 700ms (13); zoom 949.9 vs 1066.6ms (3 vs 2 intervals). Rendered FPS rotation 9.05 vs 6.56; zoom 1.94 vs 2.0. Step 1, no JS errors. Sample insufficient and candidate rotation worse: cannot assert no regression; do not activate. Not a real device or physical presentation benchmark.
+- Direct CDP loss attempts after offline reload timed out in **both variants**, despite trigger receipts. Record as incomplete, not pass or specific app regression. Native kit now schedules loss/restore inside the page to avoid holding a CDP call through driver stalls. Separate self-driven app recovery test denies critical source requests after initial ready and verifies actual current-epoch full frame; see final evidence below.
+
+## Native acceptance and remaining roadmap
+`native_qa.py` uses a full isolated preview and synthetic fixtures, no personal data. Native mode doesn't force SwiftShader; explicit renderer captured, software/headless never qualify. Three alternating cold pairs, actual controlled warm + offline reload, actual render loop synthetic camera movement p95/p99 + render count, quality step, exact samples and optional three fixed real field framebuffer hashes, two forced losses in each variant of last pair. Physical iPhone is still separately required; Mac mobile viewport emulation is not a physical iPhone test. Timed sections have no forced GL readback. `summarize.py` deliberately fails closed; sufficient samples, absolute target, cache, restored generations and exact samples required. Mac launcher runs the unchanged complete preview and packages results; does not deploy. The launcher includes an optional full field-pose capture (based on prior pipeline), unmeasured on this machine, and explicitly opts the native candidate into both M12k experiments. Native memory and whole composited visual scenes still require verification. After native results close M12k only when evidence warrants; M12l final startup gate, M13 visual scenarios, M14 isolated latest-Main semantic integration, M15 approval. No new indefinite M12 letter extension.
+
+## Reproduction
+```
+python experiments/m12k/build_preview.py /new/preview
+node experiments/m12k/unit.mjs /new/preview
+python experiments/m12k/native_qa.py /new/preview --chrome /path/to/chrome --software --small --pairs 2 --cold-only --out cold-results.json
+python experiments/m12k/native_qa.py /new/preview --chrome /path/to/chrome --software --small --pairs 1 --cache --motion-ms 1800 --out lifecycle-results.json
+CHROME_PATH=/path/to/chrome python experiments/m12k/self_driven_restore.py /new/preview
+python experiments/m12k/summarize.py cold-results.json --out cold-summary.json
+```
+Local lifecycle logs use the original direct CDP force-loss calls; final Mac runner switches to scheduled in-page loss/restore. Local HTTPS inconclusive report uses old HTTPS test harness; raw reports preserved. No Main edits or older runtime tree merge.
+
+## Self-driven recovery results (critical source requests denied after initial ready)
+- Initial candidate (buffer flag only): first forced loss restored full current-generation frame (epoch 2, baseGen [4,4], no pending jobs), 6.735 s from restored event to observed full frame. Second restored event delivered, but complete frame not confirmed within 115 s. No extra critical requests or JS errors; incomplete, not pass.
+- Retry with independent zero-fade wake flag and heartbeat: 2/2 full current-generation frames after restoration, epochs 2 and 3, 19.720 s and 7.445 s from restored event to observed full frame. Driver-trigger-to-lost-event 15.042 and 26.084 s. No extra critical network requests (server would reject) and zero JS errors. In epoch 3 the exact-zero guard **actually activated** (`w-m12k-relief-zero-wake` at 81250ms). In epoch 2 heartbeats at 36123 and 44152ms showed ready real height/ice, current base generation, no jobs, dirty=true and unchanged frame count 9; next full submission at 50491ms. This is prolonged software-driver/frame scheduling delay, not proved to be missing uploads. Wake guard addresses the zero-edge case and the retry succeeds, but software timing remains unacceptable and the earlier failure must stay visible; cannot attribute the entire recovery difference to the guard. The two self-driven tests leave network available for telemetry and explicitly deny critical source requests after initial ready, rather than a blanket offline browser reload. Actual offline reload was independently tested above. No sampled pixel readback performed on these restored full-app frames; original textures and generations are verified, full visual/native parity remains pending.

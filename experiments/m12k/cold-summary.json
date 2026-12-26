@@ -1,0 +1,123 @@
+{
+  "decision": "DO NOT PROMOTE \u2014 physical-device and complete release gates remain open",
+  "reportFiles": [
+    "cold-results.json"
+  ],
+  "startup": {
+    "cold": {
+      "control": {
+        "n": 2,
+        "baseMs": 6255.05,
+        "reliefMs": 6471.45,
+        "fullSubmitMs": 6961.45,
+        "beforeNominal": 0,
+        "allStep1": true,
+        "allControlled": false,
+        "allNoServerCritical": false,
+        "renderers": [
+          "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        ],
+        "bufferTrace": [
+          {
+            "before": [
+              300,
+              150
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "exact": false,
+            "initial": false,
+            "epoch": 1
+          },
+          {
+            "before": [
+              300,
+              150
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "exact": false,
+            "initial": false,
+            "epoch": 1
+          }
+        ],
+        "bufferResizeMs": [
+          570.2,
+          176.8
+        ]
+      },
+      "candidate": {
+        "n": 2,
+        "baseMs": 5509.9,
+        "reliefMs": 5662.1,
+        "fullSubmitMs": 5848.4,
+        "beforeNominal": 1,
+        "allStep1": true,
+        "allControlled": false,
+        "allNoServerCritical": false,
+        "renderers": [
+          "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        ],
+        "bufferTrace": [
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "exact": true,
+            "initial": true,
+            "epoch": 1
+          },
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "exact": true,
+            "initial": true,
+            "epoch": 1
+          }
+        ],
+        "bufferResizeMs": [
+          0.0,
+          0.1
+        ]
+      }
+    },
+    "warm": {},
+    "offline": {}
+  },
+  "motion": {
+    "rotation": {},
+    "zoom": {}
+  },
+  "restore": [],
+  "textureSamplesExact": true,
+  "gates": {
+    "nativeRendererEvidence": false,
+    "threePairsCold": false,
+    "candidateAllColdBaseBy1500ReliefAndFullBy2000": false,
+    "fpsSampleSufficient": false,
+    "sampledFPSNonRegression": false,
+    "sampledGPUTextureEquality": true,
+    "threeFixedFieldFramebufferHashesExact": false,
+    "actualSWControlledNoCriticalServerRequests": false,
+    "repeatedOfflineWebGLRestore": false,
+    "allTestRowsClean": true,
+    "physicalIPhoneEvidence": false,
+    "fullScenePixelEqualityAndDeviceMemoryEvidence": false
+  },
+  "failedRows": []
+}
