@@ -1,0 +1,179 @@
+{
+  "candidate": {
+    "status": "PASS",
+    "stages": [
+      {
+        "stage": "initial",
+        "epoch": 1,
+        "restored": 0,
+        "base": 2101,
+        "relief": 2240,
+        "restoreEvent": null,
+        "ready": true,
+        "height": true,
+        "ice": true,
+        "gen": 2,
+        "baseGen": [
+          2,
+          2
+        ],
+        "jobs": 0,
+        "retired": 0,
+        "retained": {
+          "size": 1773862,
+          "type": "image/webp"
+        },
+        "readySame": true
+      },
+      {
+        "stage": "lost-1",
+        "epoch": 1,
+        "restored": 0,
+        "base": 2101,
+        "relief": 2240,
+        "restoreEvent": null,
+        "ready": false,
+        "height": true,
+        "ice": true,
+        "gen": 2,
+        "baseGen": [
+          2,
+          2
+        ],
+        "jobs": 0,
+        "retired": 0,
+        "retained": {
+          "size": 1773862,
+          "type": "image/webp"
+        },
+        "readySame": false
+      },
+      {
+        "stage": "restored-1",
+        "epoch": 2,
+        "restored": 1,
+        "base": 5063,
+        "relief": 5104,
+        "restoreEvent": 4094,
+        "ready": true,
+        "height": true,
+        "ice": true,
+        "gen": 4,
+        "baseGen": [
+          4,
+          4
+        ],
+        "jobs": 0,
+        "retired": 0,
+        "retained": {
+          "size": 1773862,
+          "type": "image/webp"
+        },
+        "readySame": false
+      },
+      {
+        "stage": "lost-2",
+        "epoch": 2,
+        "restored": 1,
+        "base": 5063,
+        "relief": 5104,
+        "restoreEvent": 4094,
+        "ready": false,
+        "height": true,
+        "ice": true,
+        "gen": 4,
+        "baseGen": [
+          4,
+          4
+        ],
+        "jobs": 0,
+        "retired": 0,
+        "retained": {
+          "size": 1773862,
+          "type": "image/webp"
+        },
+        "readySame": false
+      },
+      {
+        "stage": "restored-2",
+        "epoch": 3,
+        "restored": 2,
+        "base": 7552,
+        "relief": 7710,
+        "restoreEvent": 6902,
+        "ready": true,
+        "height": true,
+        "ice": true,
+        "gen": 6,
+        "baseGen": [
+          6,
+          6
+        ],
+        "jobs": 0,
+        "retired": 0,
+        "retained": {
+          "size": 1773862,
+          "type": "image/webp"
+        },
+        "readySame": false
+      }
+    ],
+    "requests": {
+      "/img/fields_ids.json": 1,
+      "/img/fv4/base.webp": 1,
+      "/img/fv4/blocks.json": 1,
+      "/img/hl6-2048-packed-experiment.webp": 1
+    },
+    "offlineCriticalRequests": [],
+    "pixelChecks": [
+      {
+        "exact": true,
+        "error": 0
+      },
+      {
+        "exact": true,
+        "error": 0
+      }
+    ],
+    "initialPixelError": 0,
+    "errors": []
+  },
+  "loss-during-compile": {
+    "status": "PASS",
+    "stages": [
+      {
+        "stage": "initial",
+        "epoch": 2,
+        "restored": 1,
+        "base": 2081,
+        "relief": 2207,
+        "restoreEvent": 1146,
+        "ready": true,
+        "height": true,
+        "ice": true,
+        "gen": 3,
+        "baseGen": [
+          3,
+          3
+        ],
+        "jobs": 0,
+        "retired": 1,
+        "retained": {
+          "size": 1773862,
+          "type": "image/webp"
+        },
+        "readySame": true
+      }
+    ],
+    "requests": {
+      "/img/fields_ids.json": 1,
+      "/img/fv4/base.webp": 1,
+      "/img/fv4/blocks.json": 1,
+      "/img/hl6-2048-packed-experiment.webp": 1
+    },
+    "offlineCriticalRequests": null,
+    "pixelChecks": null,
+    "initialPixelError": 0,
+    "errors": []
+  }
+}

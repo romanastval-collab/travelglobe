@@ -1,0 +1,77 @@
+{
+  "rows": [
+    {
+      "kind": "buffer",
+      "ms": 283.30000000074506,
+      "width": 2048,
+      "height": 1024,
+      "hash": "95c39005e8f290c901749bebac3391ad8e7776aed138b08d44e75b765bd7191a",
+      "nonzero": true
+    },
+    {
+      "kind": "blob",
+      "ms": 137.2999999988824,
+      "width": 2048,
+      "height": 1024,
+      "hash": "95c39005e8f290c901749bebac3391ad8e7776aed138b08d44e75b765bd7191a",
+      "nonzero": true
+    },
+    {
+      "kind": "blob",
+      "ms": 276.5,
+      "width": 2048,
+      "height": 1024,
+      "hash": "95c39005e8f290c901749bebac3391ad8e7776aed138b08d44e75b765bd7191a",
+      "nonzero": true
+    },
+    {
+      "kind": "buffer",
+      "ms": 186.09999999962747,
+      "width": 2048,
+      "height": 1024,
+      "hash": "95c39005e8f290c901749bebac3391ad8e7776aed138b08d44e75b765bd7191a",
+      "nonzero": true
+    },
+    {
+      "kind": "buffer",
+      "ms": 161.7999999988824,
+      "width": 2048,
+      "height": 1024,
+      "hash": "95c39005e8f290c901749bebac3391ad8e7776aed138b08d44e75b765bd7191a",
+      "nonzero": true
+    },
+    {
+      "kind": "blob",
+      "ms": 93.29999999888241,
+      "width": 2048,
+      "height": 1024,
+      "hash": "95c39005e8f290c901749bebac3391ad8e7776aed138b08d44e75b765bd7191a",
+      "nonzero": true
+    },
+    {
+      "kind": "blob",
+      "ms": 108.09999999962747,
+      "width": 2048,
+      "height": 1024,
+      "hash": "95c39005e8f290c901749bebac3391ad8e7776aed138b08d44e75b765bd7191a",
+      "nonzero": true
+    },
+    {
+      "kind": "buffer",
+      "ms": 184.90000000037253,
+      "width": 2048,
+      "height": 1024,
+      "hash": "95c39005e8f290c901749bebac3391ad8e7776aed138b08d44e75b765bd7191a",
+      "nonzero": true
+    }
+  ],
+  "retainedBytes": 1773862,
+  "sourceSHA256": "049ec026c95dfe991243f065756ed900ca62d73778b13426c5c6a2ef0fd9f142",
+  "sameBlobSHA256": "049ec026c95dfe991243f065756ed900ca62d73778b13426c5c6a2ef0fd9f142",
+  "exact": true,
+  "medianMs": {
+    "buffer": 185.5,
+    "blob": 122.69999999925494
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,4 @@
+READY candidate 1 0 {'size': 1773862, 'type': 'image/webp'}
+OFFLINE RESTORED 1 2
+OFFLINE RESTORED 2 3
+READY loss-during-compile 2 1 {'size': 1773862, 'type': 'image/webp'}

@@ -1,0 +1,189 @@
+{
+  "status": "EXPERIMENTAL / DO NOT PROMOTE",
+  "unit": "PASS",
+  "previousM12gPackCases": 9,
+  "previousM12gWorkerCases": 6,
+  "previousSkyPointsExact": 141525,
+  "retainedOriginalReliefBytes": 1773862,
+  "reliefDecoderFullCanvasExact": true,
+  "decoderMedianMs": {
+    "buffer": 185.5,
+    "blob": 122.69999999925494
+  },
+  "decoderReductionPct": 33.85,
+  "assetIntegrity": true,
+  "realFieldsOfflineCycles": [
+    {
+      "cycle": 1,
+      "restoreEventToBaseMs": 969,
+      "restoreEventToFullMs": 1010
+    },
+    {
+      "cycle": 2,
+      "restoreEventToBaseMs": 650,
+      "restoreEventToFullMs": 808
+    }
+  ],
+  "realFieldsOfflineNoCriticalRequests": true,
+  "realFieldsSampledGPUPixelsExact": true,
+  "compileLossRestored": true,
+  "fullApplicationCycles": [
+    {
+      "cycle": 1,
+      "triggerToLostMs": 17983,
+      "restoreEventToFullMs": 2321
+    },
+    {
+      "cycle": 2,
+      "triggerToLostMs": 47182,
+      "restoreEventToFullMs": 2353
+    }
+  ],
+  "fullApplicationPageErrors": [],
+  "fullApplicationCriticalRequests": [
+    {
+      "path": "/img/fv4/base.webp",
+      "phase": 0
+    },
+    {
+      "path": "/img/fv4/blocks.json",
+      "phase": 0
+    },
+    {
+      "path": "/img/fields_ids.json",
+      "phase": 0
+    },
+    {
+      "path": "/img/hl6-2048-packed-experiment.webp",
+      "phase": 0
+    }
+  ],
+  "startupRows": [
+    {
+      "name": "control",
+      "order": "control-1",
+      "source": "startup-results.json",
+      "fcp": 1268,
+      "base": 4943,
+      "relief": 5432,
+      "fullFrame": 6570,
+      "deadline": 4768,
+      "end": 7448,
+      "fullAtActualHandoff": true,
+      "fullBeforeNominalEnd": false,
+      "splashP95": 1116.7000000000003,
+      "splashFrames": 4,
+      "motionP95": 2166.5999999999995,
+      "motionFrames": 1,
+      "rendered": 2,
+      "step": 1,
+      "requests": [
+        "/img/fv4/base.webp",
+        "/img/fv4/blocks.json",
+        "/img/fields_ids.json",
+        "/img/hl6-2048-packed-experiment.webp"
+      ],
+      "pageErrors": []
+    },
+    {
+      "name": "candidate",
+      "order": "candidate-2",
+      "source": "startup-results.json",
+      "fcp": 452,
+      "base": 2423,
+      "relief": 2531,
+      "fullFrame": 3077,
+      "deadline": 3952,
+      "end": 4432,
+      "fullAtActualHandoff": true,
+      "fullBeforeNominalEnd": true,
+      "splashP95": 816.5999999999999,
+      "splashFrames": 10,
+      "motionP95": 533.1999999999998,
+      "motionFrames": 7,
+      "rendered": 8,
+      "step": 1,
+      "requests": [
+        "/img/fv4/base.webp",
+        "/img/fv4/blocks.json",
+        "/img/fields_ids.json",
+        "/img/hl6-2048-packed-experiment.webp"
+      ],
+      "pageErrors": []
+    },
+    {
+      "name": "candidate",
+      "order": "candidate-1",
+      "source": "startup-reverse-results.json",
+      "fcp": 1260,
+      "base": 5091,
+      "relief": 5389,
+      "fullFrame": 6037,
+      "deadline": 4760,
+      "end": 6471,
+      "fullAtActualHandoff": true,
+      "fullBeforeNominalEnd": false,
+      "splashP95": 1066.6999999999998,
+      "splashFrames": 5,
+      "motionP95": 2166.699999999999,
+      "motionFrames": 1,
+      "rendered": 2,
+      "step": 1,
+      "requests": [
+        "/img/fv4/base.webp",
+        "/img/fv4/blocks.json",
+        "/img/fields_ids.json",
+        "/img/hl6-2048-packed-experiment.webp"
+      ],
+      "pageErrors": []
+    },
+    {
+      "name": "control",
+      "order": "control-2",
+      "source": "startup-reverse-results.json",
+      "fcp": 844,
+      "base": 2406,
+      "relief": 2434,
+      "fullFrame": 3367,
+      "deadline": 4344,
+      "end": 4374,
+      "fullAtActualHandoff": true,
+      "fullBeforeNominalEnd": true,
+      "splashP95": 966.5999999999999,
+      "splashFrames": 9,
+      "motionP95": 833.3999999999996,
+      "motionFrames": 3,
+      "rendered": 4,
+      "step": 1,
+      "requests": [
+        "/img/fv4/base.webp",
+        "/img/fv4/blocks.json",
+        "/img/fields_ids.json",
+        "/img/hl6-2048-packed-experiment.webp"
+      ],
+      "pageErrors": []
+    }
+  ],
+  "startupMedians": {
+    "control": {
+      "base": 3674.5,
+      "relief": 3933.0,
+      "fullFrame": 4968.5,
+      "end": 5911.0,
+      "splashP95": 1041.65,
+      "motionP95": 1500.0
+    },
+    "candidate": {
+      "base": 3757.0,
+      "relief": 3960.0,
+      "fullFrame": 4557.0,
+      "end": 5451.5,
+      "splashP95": 941.65,
+      "motionP95": 1349.95
+    }
+  },
+  "nativeHardwareVerified": false,
+  "nativeFrameStabilityVerified": false,
+  "targetFull2SecondsVerified": false,
+  "promotion": false
+}
