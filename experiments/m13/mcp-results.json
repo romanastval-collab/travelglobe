@@ -1,0 +1,55 @@
+{
+  "blender-handshake": {
+    "server": "MCP for Blender",
+    "tools": 14
+  },
+  "blender-scene": {
+    "tool": "get_scene_info",
+    "error": false,
+    "text": [
+      "Error getting scene info: Could not connect to Blender at localhost:9876. Make sure Blender is open and the addon's server is started (3D Viewport sidebar \u2192 MCP for Blender \u2192 Connect to MCP server)."
+    ]
+  },
+  "chrome-reference-page": {
+    "tool": "new_page",
+    "error": false,
+    "text": [
+      "Loopback reference/preview opened; bridge connected"
+    ]
+  },
+  "three-bridge": {
+    "tool": "bridge_status",
+    "error": false,
+    "text": [
+      "Loopback reference/preview opened; bridge connected"
+    ]
+  },
+  "three-scene": {
+    "tool": "scene_tree",
+    "error": false,
+    "text": [
+      "\"M13_reference_not_app [Scene]\\n  Blue approved hue [Mesh]\\n  Seven-stop falloff study (continuous analytical reference) [Mesh]\\n  Graphite approved hue [Mesh]\\n  Seven-stop falloff study (continuous analytical reference) [Mesh]\\n  Fixed upper-left light [DirectionalLight] intensity=3\\n  (unnamed) [AmbientLight] intensity=0.45\\n\""
+    ]
+  },
+  "chrome-reference-stats": {
+    "tool": "evaluate_script",
+    "error": false,
+    "text": [
+      "Script ran on page and returned:\n```json\n{\"meshes\":4,\"draws\":4,\"triangles\":11904}\n```"
+    ]
+  },
+  "chrome-app-page": {
+    "tool": "new_page",
+    "error": false,
+    "text": [
+      "Loopback reference/preview opened; bridge connected"
+    ]
+  },
+  "chrome-app": {
+    "tool": "evaluate_script",
+    "error": false,
+    "text": [
+      "Script ran on page and returned:\n```json\n{\"ready\":true,\"relief\":true,\"full\":true,\"gl\":0,\"sky\":{\"sx\":0,\"sy\":0,\"active\":false,\"valid\":true,\"m11Cache\":0,\"variant\":\"D\",\"trailHidden\":true,\"fieldHidden\":false,\"guide\":\"translate3d(-137.66px, -7.505px, 0px)\",\"rect\":[300,150]},\"m13\":true}\n```"
+    ]
+  }
+}

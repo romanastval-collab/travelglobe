@@ -1,0 +1,2469 @@
+{
+  "B": {
+    "scenes": {
+      "overview": {
+        "field": {
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            15,
+            45
+          ],
+          "variant": "D",
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb",
+          "nonzero": true,
+          "gl": 0,
+          "canvas": [
+            393,
+            852
+          ],
+          "sky": true
+        },
+        "audit": {
+          "counts": {
+            "fill": 3,
+            "stroke": 21,
+            "fillRect": 0,
+            "clearRect": 1,
+            "arc": 36,
+            "lineTo": 804,
+            "moveTo": 49,
+            "createLinearGradient": 10,
+            "createRadialGradient": 0,
+            "createConicGradient": 0,
+            "clip": 3,
+            "drawImage": 5,
+            "strokeText": 0,
+            "fillText": 0
+          },
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            15,
+            45
+          ],
+          "routes": 9,
+          "gl": 0,
+          "map": false,
+          "canvas": [
+            393,
+            852
+          ]
+        }
+      }
+    },
+    "comets": {
+      "0": {
+        "0.18": {
+          "drawn": 74,
+          "inside": 0,
+          "opacity": 2767,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            339,
+            43
+          ]
+        },
+        "0.45": {
+          "drawn": 95,
+          "inside": 0,
+          "opacity": 3340,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            339,
+            43
+          ]
+        },
+        "0.82": {
+          "drawn": 76,
+          "inside": 0,
+          "opacity": 1319,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            339,
+            43
+          ]
+        },
+        "0.98": {
+          "drawn": 7,
+          "inside": 0,
+          "opacity": 9,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            339,
+            43
+          ]
+        }
+      },
+      "1": {
+        "0.18": {
+          "drawn": 101,
+          "inside": 0,
+          "opacity": 3267,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            184,
+            192
+          ]
+        },
+        "0.45": {
+          "drawn": 117,
+          "inside": 0,
+          "opacity": 3980,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            184,
+            192
+          ]
+        },
+        "0.82": {
+          "drawn": 98,
+          "inside": 0,
+          "opacity": 1605,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            184,
+            192
+          ]
+        },
+        "0.98": {
+          "drawn": 8,
+          "inside": 0,
+          "opacity": 10,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            184,
+            192
+          ]
+        }
+      },
+      "2": {
+        "0.18": {
+          "drawn": 83,
+          "inside": 0,
+          "opacity": 2970,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            126,
+            121
+          ]
+        },
+        "0.45": {
+          "drawn": 96,
+          "inside": 0,
+          "opacity": 3535,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            126,
+            121
+          ]
+        },
+        "0.82": {
+          "drawn": 86,
+          "inside": 0,
+          "opacity": 2563,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            126,
+            121
+          ]
+        },
+        "0.98": {
+          "drawn": 0,
+          "inside": 0,
+          "opacity": 0,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            126,
+            121
+          ]
+        }
+      }
+    },
+    "splash": {
+      "class": "m13-splash still388 still-wait-surface",
+      "rules": [
+        [
+          "html.still388 #splash::before",
+          "ease-in-out"
+        ],
+        [
+          "html.still388 #splash .wm",
+          "ease-in-out"
+        ],
+        [
+          "html.still388 body .lights",
+          "ease-in-out"
+        ],
+        [
+          "html.still388 #sheet, html.still388 #tiles, html.still388 #topbar",
+          "ease-in-out"
+        ],
+        [
+          "html.still388.m13-splash #splash::before",
+          "cubic-bezier(0.36, 0, 0.24, 1)"
+        ],
+        [
+          "html.still388.m13-splash #splash .wm, html.still388.m13-splash body .lights",
+          "cubic-bezier(0.4, 0, 0.2, 1)"
+        ],
+        [
+          "html.still388 #splash::before",
+          "cubic-bezier(0.36, 0.02, 0.4, 1)"
+        ],
+        [
+          "html.still388 #splash::after",
+          "cubic-bezier(0.38, 0, 0.36, 1)"
+        ],
+        [
+          "html.still388 body .lights",
+          "ease-in-out"
+        ],
+        [
+          "html.still388 #splash .wm",
+          "cubic-bezier(0.42, 0, 0.35, 1)"
+        ],
+        [
+          "html.still388 #topbar, html.still388 #tiles, html.still388 #sheet",
+          "cubic-bezier(0.26, 0.01, 0.3, 1)"
+        ]
+      ],
+      "animations": [
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlSoftIn",
+          "timing": {
+            "delay": 3100,
+            "direction": "normal",
+            "duration": 400,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlSoftIn",
+          "timing": {
+            "delay": 3100,
+            "direction": "normal",
+            "duration": 400,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlSoftIn",
+          "timing": {
+            "delay": 3100,
+            "direction": "normal",
+            "duration": 400,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlSoftIn",
+          "timing": {
+            "delay": 1300,
+            "direction": "normal",
+            "duration": 900,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -230,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -960,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -1690,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -610,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -1340,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -260,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -990,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -1720,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlDarkOut",
+          "timing": {
+            "delay": 1800,
+            "direction": "normal",
+            "duration": 975,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlDarkOut",
+          "timing": {
+            "delay": 1980,
+            "direction": "normal",
+            "duration": 1120,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlDarkOut",
+          "timing": {
+            "delay": 1500,
+            "direction": "normal",
+            "duration": 700,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        }
+      ]
+    },
+    "splashCapture": "No startup screenshot in timed pass; document animation properties captured.",
+    "startup": {
+      "marks": {
+        "w-m12-splash-clock": 4511,
+        "w-fields": 5575,
+        "w-m12k-full-submitted": 5998,
+        "w-end": 6579
+      },
+      "full": true,
+      "base": [
+        2,
+        2
+      ],
+      "gen": 2,
+      "renderer": "WebKit WebGL",
+      "splashRemoved": true,
+      "wait": false
+    },
+    "pixels": {
+      "base": [
+        [
+          0,
+          127,
+          0,
+          0,
+          0,
+          127,
+          0,
+          0,
+          0,
+          127,
+          0,
+          0,
+          0,
+          127,
+          0,
+          0,
+          0,
+          104,
+          0,
+          0,
+          0,
+          104,
+          0,
+          0,
+          0,
+          104,
+          0,
+          0,
+          0,
+          104,
+          0,
+          0,
+          0,
+          78,
+          0,
+          0,
+          0,
+          78,
+          0,
+          0,
+          0,
+          78,
+          0,
+          0,
+          0,
+          78,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0
+        ],
+        [
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0
+        ],
+        [
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0
+        ]
+      ],
+      "height": [
+        [
+          51,
+          136,
+          0,
+          0,
+          51,
+          136,
+          0,
+          0,
+          51,
+          136,
+          0,
+          0,
+          51,
+          136,
+          0,
+          0,
+          50,
+          151,
+          0,
+          0,
+          50,
+          151,
+          0,
+          0,
+          50,
+          152,
+          0,
+          0,
+          50,
+          152,
+          0,
+          0,
+          50,
+          159,
+          0,
+          0,
+          50,
+          159,
+          0,
+          0,
+          50,
+          159,
+          0,
+          0,
+          50,
+          159,
+          0,
+          0,
+          53,
+          158,
+          0,
+          0,
+          53,
+          158,
+          0,
+          0,
+          54,
+          158,
+          0,
+          0,
+          54,
+          158,
+          0,
+          0
+        ],
+        [
+          44,
+          136,
+          0,
+          0,
+          44,
+          137,
+          0,
+          0,
+          44,
+          135,
+          0,
+          0,
+          45,
+          135,
+          0,
+          0,
+          45,
+          137,
+          0,
+          0,
+          46,
+          137,
+          0,
+          0,
+          45,
+          137,
+          0,
+          0,
+          45,
+          136,
+          0,
+          0,
+          46,
+          137,
+          0,
+          0,
+          48,
+          137,
+          0,
+          0,
+          46,
+          136,
+          0,
+          0,
+          45,
+          136,
+          0,
+          0,
+          45,
+          134,
+          0,
+          0,
+          47,
+          134,
+          0,
+          0,
+          47,
+          134,
+          0,
+          0,
+          45,
+          136,
+          0,
+          0
+        ],
+        [
+          201,
+          108,
+          0,
+          255,
+          201,
+          108,
+          0,
+          255,
+          201,
+          108,
+          0,
+          255,
+          201,
+          108,
+          0,
+          255,
+          200,
+          101,
+          0,
+          255,
+          200,
+          101,
+          0,
+          255,
+          200,
+          101,
+          0,
+          255,
+          200,
+          101,
+          0,
+          255,
+          199,
+          108,
+          0,
+          255,
+          199,
+          108,
+          0,
+          255,
+          199,
+          108,
+          0,
+          255,
+          199,
+          108,
+          0,
+          255,
+          199,
+          119,
+          0,
+          255,
+          199,
+          119,
+          0,
+          255,
+          199,
+          119,
+          0,
+          255,
+          199,
+          119,
+          0,
+          255
+        ]
+      ],
+      "error": 0
+    },
+    "map": {
+      "sky": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": false,
+        "m11Cache": 3,
+        "variant": "D",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "rect": [
+        -358.81629502894134,
+        139.03673226543475,
+        727.6721082885526,
+        638.9632677345652
+      ],
+      "gl": 0
+    },
+    "mapAudit": {
+      "counts": {
+        "fill": 1,
+        "stroke": 22,
+        "fillRect": 0,
+        "clearRect": 1,
+        "arc": 2,
+        "lineTo": 820,
+        "moveTo": 20,
+        "createLinearGradient": 10,
+        "createRadialGradient": 0,
+        "createConicGradient": 0,
+        "clip": 3,
+        "drawImage": 4,
+        "strokeText": 0,
+        "fillText": 0
+      },
+      "pose": [
+        196.5,
+        426,
+        172.92,
+        1,
+        14.999999999999998,
+        2.2975499276607985
+      ],
+      "routes": 9,
+      "gl": 0,
+      "map": true,
+      "canvas": [
+        393,
+        852
+      ]
+    },
+    "blueAudit": {
+      "counts": {
+        "fill": 3,
+        "stroke": 21,
+        "fillRect": 0,
+        "clearRect": 1,
+        "arc": 36,
+        "lineTo": 804,
+        "moveTo": 49,
+        "createLinearGradient": 10,
+        "createRadialGradient": 0,
+        "createConicGradient": 0,
+        "clip": 3,
+        "drawImage": 5,
+        "strokeText": 0,
+        "fillText": 0
+      },
+      "pose": [
+        196.5,
+        426,
+        172.92,
+        1,
+        15,
+        45
+      ],
+      "routes": 9,
+      "gl": 0,
+      "map": false,
+      "canvas": [
+        393,
+        852
+      ]
+    },
+    "errors": [],
+    "httpErrors": []
+  },
+  "A": {
+    "scenes": {
+      "overview": {
+        "field": {
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            15,
+            45
+          ],
+          "variant": "D",
+          "hash": "6aea651e0b69f758a67c5126422f4a2312cd4f79fb823999b3e6c3834114dceb",
+          "nonzero": true,
+          "gl": 0,
+          "canvas": [
+            393,
+            852
+          ],
+          "sky": true
+        },
+        "audit": {
+          "counts": {
+            "fill": 3,
+            "stroke": 21,
+            "fillRect": 0,
+            "clearRect": 1,
+            "arc": 36,
+            "lineTo": 804,
+            "moveTo": 49,
+            "createLinearGradient": 10,
+            "createRadialGradient": 0,
+            "createConicGradient": 0,
+            "clip": 3,
+            "drawImage": 5,
+            "strokeText": 0,
+            "fillText": 0
+          },
+          "pose": [
+            196.5,
+            426,
+            172.92,
+            1,
+            15,
+            45
+          ],
+          "routes": 9,
+          "gl": 0,
+          "map": false,
+          "canvas": [
+            393,
+            852
+          ]
+        }
+      }
+    },
+    "comets": {
+      "0": {
+        "0.18": {
+          "drawn": 75,
+          "inside": 0,
+          "opacity": 2671,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            339,
+            43
+          ]
+        },
+        "0.45": {
+          "drawn": 96,
+          "inside": 0,
+          "opacity": 3211,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            339,
+            43
+          ]
+        },
+        "0.82": {
+          "drawn": 78,
+          "inside": 0,
+          "opacity": 1239,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            339,
+            43
+          ]
+        },
+        "0.98": {
+          "drawn": 7,
+          "inside": 0,
+          "opacity": 9,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            339,
+            43
+          ]
+        }
+      },
+      "1": {
+        "0.18": {
+          "drawn": 102,
+          "inside": 0,
+          "opacity": 3131,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            184,
+            192
+          ]
+        },
+        "0.45": {
+          "drawn": 119,
+          "inside": 0,
+          "opacity": 3791,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            184,
+            192
+          ]
+        },
+        "0.82": {
+          "drawn": 98,
+          "inside": 0,
+          "opacity": 1520,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            184,
+            192
+          ]
+        },
+        "0.98": {
+          "drawn": 8,
+          "inside": 0,
+          "opacity": 10,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            184,
+            192
+          ]
+        }
+      },
+      "2": {
+        "0.18": {
+          "drawn": 85,
+          "inside": 0,
+          "opacity": 2836,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            126,
+            121
+          ]
+        },
+        "0.45": {
+          "drawn": 99,
+          "inside": 0,
+          "opacity": 3383,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            126,
+            121
+          ]
+        },
+        "0.82": {
+          "drawn": 86,
+          "inside": 0,
+          "opacity": 2443,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            126,
+            121
+          ]
+        },
+        "0.98": {
+          "drawn": 0,
+          "inside": 0,
+          "opacity": 0,
+          "visible": true,
+          "gl": 0,
+          "counts": {
+            "hypot": 17,
+            "pow": 0,
+            "fill": 2,
+            "stroke": 1,
+            "fillRect": 1,
+            "clearRect": 1,
+            "arc": 2,
+            "lineTo": 49,
+            "moveTo": 3,
+            "createLinearGradient": 1,
+            "createRadialGradient": 1,
+            "clip": 1
+          },
+          "rect": [
+            126,
+            121
+          ]
+        }
+      }
+    },
+    "splash": {
+      "class": "still388 still-wait-surface",
+      "rules": [
+        [
+          "html.still388 #splash::before",
+          "ease-in-out"
+        ],
+        [
+          "html.still388 #splash .wm",
+          "ease-in-out"
+        ],
+        [
+          "html.still388 body .lights",
+          "ease-in-out"
+        ],
+        [
+          "html.still388 #sheet, html.still388 #tiles, html.still388 #topbar",
+          "ease-in-out"
+        ],
+        [
+          "html.still388.m13-splash #splash::before",
+          "cubic-bezier(0.36, 0, 0.24, 1)"
+        ],
+        [
+          "html.still388.m13-splash #splash .wm, html.still388.m13-splash body .lights",
+          "cubic-bezier(0.4, 0, 0.2, 1)"
+        ],
+        [
+          "html.still388 #splash::before",
+          "cubic-bezier(0.36, 0.02, 0.4, 1)"
+        ],
+        [
+          "html.still388 #splash::after",
+          "cubic-bezier(0.38, 0, 0.36, 1)"
+        ],
+        [
+          "html.still388 body .lights",
+          "ease-in-out"
+        ],
+        [
+          "html.still388 #splash .wm",
+          "cubic-bezier(0.42, 0, 0.35, 1)"
+        ],
+        [
+          "html.still388 #topbar, html.still388 #tiles, html.still388 #sheet",
+          "cubic-bezier(0.26, 0.01, 0.3, 1)"
+        ]
+      ],
+      "animations": [
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": null,
+          "timing": {
+            "delay": 0,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "ease",
+            "endDelay": 0,
+            "fill": "backwards",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlSoftIn",
+          "timing": {
+            "delay": 3100,
+            "direction": "normal",
+            "duration": 400,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlSoftIn",
+          "timing": {
+            "delay": 3100,
+            "direction": "normal",
+            "duration": 400,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlSoftIn",
+          "timing": {
+            "delay": 3100,
+            "direction": "normal",
+            "duration": 400,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlSoftIn",
+          "timing": {
+            "delay": 1300,
+            "direction": "normal",
+            "duration": 900,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -230,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -960,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -1690,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -610,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -1340,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -260,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -990,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlglint",
+          "timing": {
+            "delay": -1720,
+            "direction": "normal",
+            "duration": 1550,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "none",
+            "iterationStart": 0,
+            "iterations": Infinity
+          }
+        },
+        {
+          "type": "tlDarkOut",
+          "timing": {
+            "delay": 1800,
+            "direction": "normal",
+            "duration": 975,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlDarkOut",
+          "timing": {
+            "delay": 1980,
+            "direction": "normal",
+            "duration": 1120,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        },
+        {
+          "type": "tlDarkOut",
+          "timing": {
+            "delay": 1500,
+            "direction": "normal",
+            "duration": 700,
+            "easing": "linear",
+            "endDelay": 0,
+            "fill": "both",
+            "iterationStart": 0,
+            "iterations": 1
+          }
+        }
+      ]
+    },
+    "splashCapture": "No startup screenshot in timed pass; document animation properties captured.",
+    "startup": {
+      "marks": {
+        "w-m12-splash-clock": 1711,
+        "w-fields": 2158,
+        "w-m12k-full-submitted": 2479,
+        "w-end": 4039
+      },
+      "full": true,
+      "base": [
+        2,
+        2
+      ],
+      "gen": 2,
+      "renderer": "WebKit WebGL",
+      "splashRemoved": true,
+      "wait": false
+    },
+    "pixels": {
+      "base": [
+        [
+          0,
+          127,
+          0,
+          0,
+          0,
+          127,
+          0,
+          0,
+          0,
+          127,
+          0,
+          0,
+          0,
+          127,
+          0,
+          0,
+          0,
+          104,
+          0,
+          0,
+          0,
+          104,
+          0,
+          0,
+          0,
+          104,
+          0,
+          0,
+          0,
+          104,
+          0,
+          0,
+          0,
+          78,
+          0,
+          0,
+          0,
+          78,
+          0,
+          0,
+          0,
+          78,
+          0,
+          0,
+          0,
+          78,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0
+        ],
+        [
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0
+        ],
+        [
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0,
+          165,
+          125,
+          0,
+          0
+        ]
+      ],
+      "height": [
+        [
+          51,
+          136,
+          0,
+          0,
+          51,
+          136,
+          0,
+          0,
+          51,
+          136,
+          0,
+          0,
+          51,
+          136,
+          0,
+          0,
+          50,
+          151,
+          0,
+          0,
+          50,
+          151,
+          0,
+          0,
+          50,
+          152,
+          0,
+          0,
+          50,
+          152,
+          0,
+          0,
+          50,
+          159,
+          0,
+          0,
+          50,
+          159,
+          0,
+          0,
+          50,
+          159,
+          0,
+          0,
+          50,
+          159,
+          0,
+          0,
+          53,
+          158,
+          0,
+          0,
+          53,
+          158,
+          0,
+          0,
+          54,
+          158,
+          0,
+          0,
+          54,
+          158,
+          0,
+          0
+        ],
+        [
+          44,
+          136,
+          0,
+          0,
+          44,
+          137,
+          0,
+          0,
+          44,
+          135,
+          0,
+          0,
+          45,
+          135,
+          0,
+          0,
+          45,
+          137,
+          0,
+          0,
+          46,
+          137,
+          0,
+          0,
+          45,
+          137,
+          0,
+          0,
+          45,
+          136,
+          0,
+          0,
+          46,
+          137,
+          0,
+          0,
+          48,
+          137,
+          0,
+          0,
+          46,
+          136,
+          0,
+          0,
+          45,
+          136,
+          0,
+          0,
+          45,
+          134,
+          0,
+          0,
+          47,
+          134,
+          0,
+          0,
+          47,
+          134,
+          0,
+          0,
+          45,
+          136,
+          0,
+          0
+        ],
+        [
+          201,
+          108,
+          0,
+          255,
+          201,
+          108,
+          0,
+          255,
+          201,
+          108,
+          0,
+          255,
+          201,
+          108,
+          0,
+          255,
+          200,
+          101,
+          0,
+          255,
+          200,
+          101,
+          0,
+          255,
+          200,
+          101,
+          0,
+          255,
+          200,
+          101,
+          0,
+          255,
+          199,
+          108,
+          0,
+          255,
+          199,
+          108,
+          0,
+          255,
+          199,
+          108,
+          0,
+          255,
+          199,
+          108,
+          0,
+          255,
+          199,
+          119,
+          0,
+          255,
+          199,
+          119,
+          0,
+          255,
+          199,
+          119,
+          0,
+          255,
+          199,
+          119,
+          0,
+          255
+        ]
+      ],
+      "error": 0
+    },
+    "map": {
+      "sky": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": false,
+        "m11Cache": 3,
+        "variant": "D",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "rect": [
+        -358.81629502894134,
+        139.03673226543475,
+        727.6721082885526,
+        638.9632677345652
+      ],
+      "gl": 0
+    },
+    "mapAudit": {
+      "counts": {
+        "fill": 1,
+        "stroke": 22,
+        "fillRect": 0,
+        "clearRect": 1,
+        "arc": 2,
+        "lineTo": 820,
+        "moveTo": 20,
+        "createLinearGradient": 10,
+        "createRadialGradient": 0,
+        "createConicGradient": 0,
+        "clip": 3,
+        "drawImage": 4,
+        "strokeText": 0,
+        "fillText": 0
+      },
+      "pose": [
+        196.5,
+        426,
+        172.92,
+        1,
+        14.999999999999998,
+        2.2975499276607985
+      ],
+      "routes": 9,
+      "gl": 0,
+      "map": true,
+      "canvas": [
+        393,
+        852
+      ]
+    },
+    "blueAudit": {
+      "counts": {
+        "fill": 3,
+        "stroke": 21,
+        "fillRect": 0,
+        "clearRect": 1,
+        "arc": 36,
+        "lineTo": 804,
+        "moveTo": 49,
+        "createLinearGradient": 10,
+        "createRadialGradient": 0,
+        "createConicGradient": 0,
+        "clip": 3,
+        "drawImage": 5,
+        "strokeText": 0,
+        "fillText": 0
+      },
+      "pose": [
+        196.5,
+        426,
+        172.92,
+        1,
+        15,
+        45
+      ],
+      "routes": 9,
+      "gl": 0,
+      "map": false,
+      "canvas": [
+        393,
+        852
+      ]
+    },
+    "errors": [],
+    "httpErrors": []
+  },
+  "comparison": {
+    "pixelsEqual": true,
+    "fieldHashesEqual": {
+      "overview": true
+    },
+    "cometCountsEqual": true,
+    "cometsNoInsidePixels": true,
+    "noErrors": true
+  }
+}

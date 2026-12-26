@@ -1,0 +1,23 @@
+{
+  "blender": "4.3.2",
+  "method": "offline bpy mesh study (not live MCP)",
+  "A": {
+    "vertices": 34,
+    "edges": 49,
+    "quads": 16,
+    "head": 0.61,
+    "tail": 0.0,
+    "middle": 0.21867817532241365,
+    "monotone": true
+  },
+  "B": {
+    "vertices": 34,
+    "edges": 49,
+    "quads": 16,
+    "head": 0.61,
+    "tail": 0.0,
+    "middle": 0.24602573656274848,
+    "monotone": true
+  },
+  "sameTopology": true
+}
