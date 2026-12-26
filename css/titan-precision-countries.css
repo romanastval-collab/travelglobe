@@ -1,0 +1,29 @@
+/* E2.1: only the empty Countries sheet. E1 navigation is unchanged. */
+html[data-ds-theme="blue"] #sheet:has(#summary-main>.countries-empty),
+html[data-ds-theme="blue"] body.is-new #sheet:has(#summary-main>.countries-empty) {
+  --ink:var(--ds-ink);--lived:var(--ds-ink);--ink-2:var(--ds-secondary);--ink-3:var(--ds-tertiary);
+  --accent-ink:var(--ds-accent-text);--sheet:var(--ds-base);--tl-surface:var(--ds-base);
+  background:var(--ds-base);color:var(--ds-ink);
+  box-shadow:inset 0 .85px 0 color-mix(in srgb,var(--ds-ink) 8%,transparent);
+}
+html[data-ds-theme="blue"] #sheet:has(#summary-main>.countries-empty) #grab .handle {
+  background:color-mix(in srgb,var(--ds-ink) 36%,var(--ds-base));
+}
+html[data-ds-theme="blue"] #sheet #summary-main>.countries-empty h2 {color:var(--ds-ink)}
+html[data-ds-theme="blue"] #sheet #summary-main>.countries-empty p {color:var(--ds-secondary)}
+html[data-ds-theme="blue"] #sheet #summary-main>.countries-empty>.btn,
+html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.countries-empty>.btn {
+  border-radius:16px;gap:0;min-height:44px;
+  background:linear-gradient(174deg,var(--ds-ink),color-mix(in srgb,var(--ds-ink) 93%,var(--ds-raised)));
+  color:var(--ds-base);box-shadow:var(--tp-main-shadow);
+  transition:transform .16s var(--ease),box-shadow .15s,background-color .15s;
+}
+html[data-ds-theme="blue"] #sheet #summary-main>.countries-empty>.btn:active,
+html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.countries-empty>.btn:active {
+  transform:translateY(1px) scale(.98);box-shadow:var(--tp-pressed);background:var(--ds-cta-pressed);
+  transition-duration:65ms;
+}
+html[data-ds-theme="blue"] #sheet #summary-main>.countries-empty>.btn:focus-visible {
+  outline:2px solid var(--ds-accent-text);outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] #sheet #summary-main>.countries-empty>.btn{transition:none;transform:none!important}}

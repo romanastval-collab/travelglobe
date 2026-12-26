@@ -4390,10 +4390,10 @@ function summaryView() {
     return main;
   }
   if (!store.all.length) {
-    main.append(h('div', { class: 'empty' },
+    main.append(h('div', { class: 'empty countries-empty' },
       h('h2', null, 'Где вы уже были?'),
       captionHome('Добавьте город и год поездки — страна загорится на вашем глобусе.','Добавьте город и год поездки — страна загорится на глобусе.'),
-      h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город'),
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, 'Добавить первый город'),
       // v212 (Роман): страна без города появиться не может — «Отметить страны» (флагами, без городов) убрано
       store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null));
     // W-198 (Роман 20.12: «тут в стрранах нужно удалить коммментарий снизу плитки»): строки «Есть копия? Восстановить из копии» (v58)
