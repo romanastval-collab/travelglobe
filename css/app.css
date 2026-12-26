@@ -2663,8 +2663,8 @@ body:not(.intro) .lights{z-index:1}
 .lights i:nth-child(11){left:calc(48% - 1.25px);top:calc(7% - 1.25px);--delay:-0.29s}
 .lights i:nth-child(12){left:calc(57% - 1.25px);top:calc(61% - 1.25px);--delay:-1.02s}
 /* Travel Lights · empty state, 340 ms */
-body.is-new #topbar{padding-inline:20px}
-body.is-new #stats.is-empty .n{font-size:clamp(20px,6.45vw,27px);font-weight:650;letter-spacing:-.033em}
+body.is-new #topbar{padding-inline:16px}
+body.is-new #stats.is-empty .n{font-size:clamp(36px,12.7vw,52px);font-weight:700;letter-spacing:-.033em;line-height:1}
 body.is-new #sheet,#addcard .ac-card.tl-choices,.modal.look .panel{background:linear-gradient(166deg,#191c26 0,#0f1119 115px,#06070b 295px);box-shadow:inset 0 1px #e1e4ff26,0 -10px 24px #02030842;border-radius:26px 26px 0 0}
 body.is-new #grab .handle{background:#ffffff47}
 #sheet-body #summary-main>.empty{padding:16px 4px 0;display:block;height:auto}
