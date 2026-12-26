@@ -1,6 +1,7 @@
-/* E2.3B — shared empty-state rhythm; no changes to snap heights or nav. */
+/* E2.3C — shared empty-state rhythm; no changes to snap heights or nav. */
 html[data-ds-theme="blue"] body.is-new #sheet {
   --empty-actions-down:8px;
+  --empty-upper-up:4px;
   --empty-note-top-margin:8px;
   --empty-add-title-gap:calc(20px + clamp(42px,11.2vw,44.8px) - 62px);
 }
@@ -24,9 +25,14 @@ html[data-ds-theme="blue"] body.is-new #sheet #sheet-body #summary-main>.add-she
   --add-heading-gap-local:var(--empty-add-title-gap);
 }
 html[data-ds-theme="blue"] body.is-new #sheet #sheet-body #summary-main>:is(.countries-empty,.path-empty,.plans-empty)>p {
-  top:calc(var(--empty-add-title-gap) - var(--empty-note-top-margin) + var(--empty-actions-down));
+  top:calc(var(--empty-add-title-gap) - var(--empty-note-top-margin) + var(--empty-actions-down) - var(--empty-upper-up));
 }
 html[data-ds-theme="blue"] body.is-new #sheet #sheet-body #summary-main>:is(.countries-empty,.path-empty,.plans-empty)>.btn,
 html[data-ds-theme="blue"] body.is-new #sheet #sheet-body #summary-main>.add-sheet>.add-sheet-options {
   position:relative;top:var(--empty-actions-down);
+}
+
+/* Upper content only: leave the lower CTA baseline unchanged. */
+html[data-ds-theme="blue"] body.is-new #sheet #sheet-body #summary-main>.add-sheet>.add-sheet-options>.add-sheet-action:first-child {
+  position:relative;top:calc(-1 * var(--empty-upper-up));
 }
