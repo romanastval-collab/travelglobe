@@ -1,4 +1,6 @@
 // The same travel camera drives the occultation mask and the three projected paths.
+const M8_PERF_DEFAULT=typeof location!=='undefined'&&new URLSearchParams(location.search).get('m8perf')==='1';
+const m8Perf=()=>typeof window==='undefined'?M8_PERF_DEFAULT:(window.__m8Perf??M8_PERF_DEFAULT);
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 export function arc(n,cx,cy,r){
@@ -53,18 +55,44 @@ export function attachSky(g){
  const stars=g.stars;
  g.stars=[];
  const offsets=[.036,.04,.018,.035,.021,.029,.022,.03];
+ let m4TestMotion=false;
+ const defaultSkyB=typeof location!=='undefined'&&new URLSearchParams(location.search).get('m4sky')==='B';
+ const m6Default=typeof location!=='undefined'?new URLSearchParams(location.search).get('m6visual'):null;
+ const m10Default=typeof location!=='undefined'&&new URLSearchParams(location.search).get('m10visual')==='1';
+ const visual=()=>window.__m6Visual??(m10Default?'D':m6Default);
+ const m10D=()=>visual()==='D';
+ const m6C=()=>visual()==='C'||m10D();
+ let dWidths=null;
+ const m11Sky=typeof location!=='undefined'&&new URLSearchParams(location.search).get('m11sky')==='1';
+ let m11CurveKey='',m11Curves=[];
+ function cometGeometry(n,x,y,r){
+   const key=m11Sky?[x,y,r].join('/'):'';
+   if(m11Sky&&key!==m11CurveKey){m11CurveKey=key;m11Curves=[];}
+   if(m11Sky&&m11Curves[n])return m11Curves[n];
+   const curve=arc(n,x,y,r);
+   const xs=curve.points.map(p=>p.x),ys=curve.points.map(p=>p.y);
+   const left=Math.floor(Math.min(...xs)-10),top=Math.floor(Math.min(...ys)-10);
+   const w=Math.ceil(Math.max(...xs)+10-left),h=Math.ceil(Math.max(...ys)+10-top);
+   const geometry={curve,left,top,w,h};
+   if(m11Sky)m11Curves[n]=geometry;
+   return geometry;
+ }
+ const polished=()=>m6C()||window.__m4Sky==='B'||(window.__m4Sky==null&&defaultSkyB);
+ const nearOffsets=[.026,.037,.020,.027,.023,.025,.022,.025];
+ // B: separate depth tiers, far field almost fixed, medium points quieter.
+ const tiers=()=>m10D()?[.0018,.019,nearOffsets]:polished()?[.0025,.022,nearOffsets]:[.006,.04,offsets];
  const wrap=(v,m)=>((v%m)+m)%m;
  // The procedural star positions and appearance depend only on viewport dimensions.
  // Keep the exact seed and arithmetic, but regenerate only on resize, not on every camera frame.
- let fineW=0,fineH=0,fineStars=[];
- function fineStarsFor(w,h){
-   if(w===fineW&&h===fineH)return fineStars;
-   fineW=w;fineH=h;fineStars=[];
+ let fineW=0,fineH=0,fineD=false,fineStars=[];
+ function fineStarsFor(w,h,d){
+   if(w===fineW&&h===fineH&&d===fineD)return fineStars;
+   fineW=w;fineH=h;fineD=d;fineStars=[];
    let seed=147;
    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    for(let i=0;i<Math.min(660,Math.round(w*h/1580));i++){
      const x=rand()*w,y=rand()*h,p=rand(),cool=rand();
-     fineStars.push([x,y,.31+.45*p**3,.16+.41*p*p,cool<.16?'#ffebd4':cool<.65?'#b9d1ff':'#e3ebff']);
+     fineStars.push([x,y,.31+.45*p**3,d?.14+.37*p*p:.16+.41*p*p,d?(cool<.16?'#ffe9cc':cool<.65?'#b9d4ff':'#e9efff'):(cool<.16?'#ffebd4':cool<.65?'#b9d1ff':'#e3ebff')]);
    }
    return fineStars;
  }
@@ -74,12 +102,12 @@ export function attachSky(g){
  function sky(x,y,r,off){
    const w=innerWidth,h=innerHeight,key=[w,h,x,y,r,off].join('/');
    const delta=((lon-g.lon0+540)%360+360)%360-180;
-   if(!off&&!reduced.matches&&Number.isFinite(delta+lat+g.lat0)){
+   if(!off&&(!reduced.matches||m4TestMotion)&&Number.isFinite(delta+lat+g.lat0)){
      sx+=delta*r*Math.PI/180*Math.max(.25,Math.cos(lat*Math.PI/180));
      sy+=(g.lat0-lat)*r*Math.PI/180;
    }
    lon=g.lon0;lat=g.lat0;
-   const state=[key,sx,sy,g.textured].join('/');
+   const d=m10D(),state=[key,sx,sy,g.textured,polished(),m6C(),d].join('/');
    if(state===lastKey)return;
    lastKey=state;
    if(geometry!==key){
@@ -96,22 +124,31 @@ export function attachSky(g){
      lights.forEach(el=>el.hidden=true);
      return;
    }
-   const ctx=context;
+   const ctx=context,[far,middle,near]=tiers();
    ctx.clearRect(0,0,w,h);
+   const fast=m8Perf(), inner2=(r+4)**2,outer2=(r+22)**2;
    const dot=(a,b,radius,alpha,color)=>{
-     const k=smooth((Math.hypot(a-x,b-y)-r-4)/18);
+     let k;
+     if(fast){
+       if(b>y+r+45)return;
+       const dx=a-x,dy=b-y,d2=dx*dx+dy*dy;
+       // Conservative epsilon: retain original arithmetic at both boundaries.
+       if(d2<inner2-.000001)return;
+       k=d2>outer2+.000001?1:smooth((Math.hypot(dx,dy)-r-4)/18);
+     }else k=smooth((Math.hypot(a-x,b-y)-r-4)/18);
      if(!k||b>y+r+45)return;
      ctx.fillStyle=color;ctx.globalAlpha=k*alpha;
      ctx.beginPath();ctx.arc(a,b,radius,0,Math.PI*2);ctx.fill()
    };
-   for(const [x0,y0,radius,alpha,color] of fineStarsFor(w,h)){
-     const a=wrap(x0+sx*.006,w),b=wrap(y0+sy*.006,h);
+   const fx=sx*far,fy=sy*far,mx=sx*middle,my=sy*middle;
+   for(const [x0,y0,radius,alpha,color] of fineStarsFor(w,h,d)){
+     const a=wrap(x0+fx,w),b=wrap(y0+fy,h);
      dot(a,b,radius,alpha*(a<w*.5&&b<105?.45:1),color)
    }
    const detailed=g.textured;
    stars.forEach(([a,b,rad,o],i)=>{
      if(!detailed&&i%2)return;
-     dot(wrap(a*w+sx*.04,w),wrap(b*h+sy*.04,h),rad,detailed?Math.min(.67,o):.25+.35*o,'#d0dbf5')
+     dot(wrap(a*w+mx,w),wrap(b*h+my,h),rad,detailed?Math.min(.67,o):.25+.35*o,d?'#d8e1f7':'#d0dbf5')
    });
    const pts=[[7,21],[87,18],[5,51],[95,53],[21,59],[78,59],[30,8],[69,9]];
    lights.forEach((el,i)=>{
@@ -124,7 +161,7 @@ export function attachSky(g){
        }
        a=guide.a;b=guide.b;
      }
-     a=wrap(a+sx*offsets[i],w);b=wrap(b+sy*offsets[i],h);
+     a=wrap(a+sx*near[i],w);b=wrap(b+sy*near[i],h);
      const gap=Math.hypot(a-x,b-y)-r;
      el.hidden=gap<=2;
      el.style.opacity=String((i===1?1:.65)*smooth((gap-2)/14));
@@ -157,47 +194,74 @@ export function attachSky(g){
    deadline=index<3?Math.max(now+12000,started+times[index]):now+44000+Math.random()*31000;
    schedule()
  }
- function play(n){
+ function play(n,fixedPhase=null){
    stop();
    active=true;
-   const r=g.R,x=g.cx,y=g.cy,curve=arc(n,x,y,r);
-   const xs=curve.points.map(p=>p.x),ys=curve.points.map(p=>p.y);
-   const left=Math.floor(Math.min(...xs)-10),top=Math.floor(Math.min(...ys)-10);
-   const w=Math.ceil(Math.max(...xs)+10-left),h=Math.ceil(Math.max(...ys)+10-top);
+   const r=g.R,x=g.cx,y=g.cy,{curve,left,top,w,h}=cometGeometry(n,x,y,r);
    const ctx=size(trail,w,h,left,top);
    if(!ctx){stop();schedule();return}
    last=n;trail.hidden=false;
    ctx.beginPath();ctx.rect(left,top,w,h);ctx.moveTo(x+r+1,y);ctx.arc(x,y,r+1,0,Math.PI*2);ctx.clip('evenodd');
-   const duration=[6000,5600,5200][n],color=['205,220,255','237,233,255','198,222,255'][n];
+   const d=m10D(),duration=[6000,5600,5200][n],color=(d?['211,227,255','244,234,216','194,223,255']:['205,220,255','237,233,255','198,222,255'])[n];
+   if(d)dWidths??=Array.from({length:17},(_,j)=>.61*Math.pow(1-j/16,1.48));
    const start=performance.now();
    function frame(now){
      const u=clamp((now-start)/duration);
      ctx.clearRect(left,top,w,h);
      const progress=n===1?u*(.87+.13*u):u;
-     const length=Math.min([31,46,36][n],curve.len*.24)*(.25+.75*smooth(u/.29));
-     const [a,b]=curve.at(progress),alpha=smooth(u/.17)*smooth((1-u)/(n===2?.22:.57));
-     const glow=ctx.createRadialGradient(a,b,0,a,b,4.2);
-     glow.addColorStop(0,'rgba('+color+',.68)');glow.addColorStop(1,'rgba('+color+',0)');
+     const length=Math.min((d?[28,38,31]:m6C()?[29,40,32]:polished()?[26,38,30]:[31,46,36])[n],curve.len*.24)*(.25+.75*smooth(u/.29))*(m6C()?(.55+.45*smooth((1-u)/.28)):1);
+     const [a,b]=curve.at(progress),alpha=m6C()?smooth(u/.20)*smooth((1-u)/(n===2?.30:.49)):smooth(u/.17)*smooth((1-u)/(n===2?.22:.57));
+     const glow=ctx.createRadialGradient(a,b,0,a,b,polished()?3.4:4.2);
+     glow.addColorStop(0,'rgba('+color+','+(d?.60:.68)+')');glow.addColorStop(1,'rgba('+color+',0)');
      ctx.globalAlpha=alpha;ctx.fillStyle=glow;ctx.fillRect(a-5,b-5,10,10);
      ctx.fillStyle='#f0f5ff';ctx.globalAlpha=alpha*[.57,.72,.68][n];
      ctx.beginPath();ctx.arc(a,b,n===0?.81:.94,0,Math.PI*2);ctx.fill();
      const far=Math.min(length,progress*curve.len);
      if(far>1){
-       const end=curve.at(progress-far/curve.len);
+       const m6Points=m6C()?Array.from({length:17},(_,j)=>curve.at(progress-far*j/(16*curve.len))):null;
+       const end=m6Points?m6Points[16]:curve.at(progress-far/curve.len);
        const grad=ctx.createLinearGradient(a,b,...end);
-       for(const [t,o] of [[0,.83],[.27,.45],[.72,.1],[1,0]])grad.addColorStop(t,'rgba('+color+','+o+')');
+       for(const [t,o] of (d?[[0,.84],[.16,.49],[.42,.22],[.72,.045],[1,0]]:m6C()?[[0,.78],[.16,.52],[.42,.26],[.72,.055],[1,0]]:[[0,.83],[.27,.45],[.72,.1],[1,0]]))grad.addColorStop(t,'rgba('+color+','+o+')');
        ctx.lineCap='round';ctx.strokeStyle=grad;
        ctx.beginPath();ctx.moveTo(a,b);
-       for(let j=1;j<=16;j++)ctx.lineTo(...curve.at(progress-far*j/(16*curve.len)));
-       const brightness=smooth(u/.24)*smooth((1-u)/(n===2?.23:.49));
-       for(const [width,opacity] of [[3.5,.075],[1.7,.15],[.78,.6]]){
-         ctx.lineWidth=width;ctx.globalAlpha=brightness*opacity;ctx.stroke()
-       }
+       for(let j=1;j<=16;j++)ctx.lineTo(...(m6Points?m6Points[j]:curve.at(progress-far*j/(16*curve.len))));
+       const brightness=m6C()?smooth(u/.25)*smooth((1-u)/(n===2?.21:.35)):smooth(u/.24)*smooth((1-u)/(n===2?.23:.49));
+       if(!polished()){
+        for(const [width,opacity] of [[3.5,.075],[1.7,.15],[.78,.6]]){
+          ctx.lineWidth=width;ctx.globalAlpha=brightness*opacity;ctx.stroke()
+        }
+      }else{
+        // One thin outer trace and a continuous tapered ribbon. Same 16
+        // samples and two raster passes instead of the original three.
+        ctx.lineWidth=2.2;ctx.globalAlpha=brightness*.10;ctx.stroke();
+        const pts=m6Points||Array.from({length:17},(_,j)=>curve.at(progress-far*j/(16*curve.len)));
+        const edge=(q,j,side)=>{
+          const p=pts[Math.max(0,j-1)],n=pts[Math.min(16,j+1)],dx=n[0]-p[0],dy=n[1]-p[1],d=Math.hypot(dx,dy)||1;
+          const half=m6C()?.60*Math.pow(1-j/16,1.30):.56*Math.pow(1-j/16,.82);
+          return [q[0]-side*dy/d*half,q[1]+side*dx/d*half];
+        };
+        if(d){
+          // Reuse each normal for both sides; no extra segments, fill or stroke.
+          const normals=pts.map((q,j)=>{
+            const p=pts[Math.max(0,j-1)],n=pts[Math.min(16,j+1)],dx=n[0]-p[0],dy=n[1]-p[1],len=Math.hypot(dx,dy)||1;
+            return [dy/len*dWidths[j],dx/len*dWidths[j]];
+          });
+          ctx.beginPath();ctx.moveTo(pts[0][0]-normals[0][0],pts[0][1]+normals[0][1]);
+          for(let j=1;j<=16;j++)ctx.lineTo(pts[j][0]-normals[j][0],pts[j][1]+normals[j][1]);
+          for(let j=16;j>=0;j--)ctx.lineTo(pts[j][0]+normals[j][0],pts[j][1]-normals[j][1]);
+        }else{
+        ctx.beginPath();ctx.moveTo(...edge(pts[0],0,1));
+        for(let j=1;j<=16;j++)ctx.lineTo(...edge(pts[j],j,1));
+        for(let j=16;j>=0;j--)ctx.lineTo(...edge(pts[j],j,-1));
+        }
+        ctx.closePath();ctx.fillStyle=grad;ctx.globalAlpha=brightness*.75;ctx.fill();
+      }
      }
+     if(fixedPhase!=null)return;
      if(u<1)raf=requestAnimationFrame(frame);
      else stop()
    }
-   raf=requestAnimationFrame(frame);
+   if(fixedPhase==null)raf=requestAnimationFrame(frame);else frame(start+duration*fixedPhase);
  }
  const restart=()=>{stop();schedule()};
  document.addEventListener('visibilitychange',restart);
@@ -206,4 +270,13 @@ export function attachSky(g){
  window.addEventListener('resize',restart);
  sky(g.cx,g.cy,g.R,g.mapMode);
  restart();
+ // Test-only hook: no synthetic event or runtime selection required in production.
+ if(typeof location!=='undefined'&&new URLSearchParams(location.search).has('m4visual')){
+   window.__m4SkyProbe={
+     reset(variant,motion=false){stop();clearTimeout(timer);m4TestMotion=motion;window.__m4Sky=variant;window.__m6Visual=variant==='D'?'D':variant==='C'?'C':'A';sx=sy=0;lon=g.lon0;lat=g.lat0;lastKey='';sky(g.cx,g.cy,g.R,g.mapMode);},
+     sample(n,u){if(!valid||g.mapMode||g.k>1.06||g.interacting)throw Error('not a valid overview');play(n,u);},
+     state(){return {sx,sy,active,valid,m11Cache:m11Curves.filter(Boolean).length,variant:m10D()?'D':m6C()?'C':polished()?'B':'A',trailHidden:trail.hidden,fieldHidden:field.hidden,guide:lights[1]?.style.transform,rect:[trail.width,trail.height]};},
+     stop
+   };
+ }
 }

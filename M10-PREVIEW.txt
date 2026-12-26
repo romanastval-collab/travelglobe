@@ -1,0 +1,1 @@
+M10 isolated opt-in: m10cpu=1 worker RGB merge, m10relief=1 earlier relief decode, m10pump=1 single-strip splash tasks, m10visual=1 D visual candidate. No default promotion.

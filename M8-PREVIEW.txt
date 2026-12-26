@@ -1,0 +1,1 @@
+M8 isolated preview. Default M7 design and performance. ?m8perf=1 opts in to exact work avoidance. ?m8ocean=1 opts in to selective L2 prewarm. ?m6visual=C, ?m7early=1, ?m7snow=1 remain optional. No production origin.

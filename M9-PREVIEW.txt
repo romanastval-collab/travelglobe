@@ -1,0 +1,1 @@
+M9 isolated; only ?m9shader=1 opts in to batched startup link. Other M8/M7/M6 flags remain optional. No promotion without hardware gate.
