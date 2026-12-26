@@ -372,7 +372,7 @@ async function boot() {
   $('#btn-overview').innerHTML = uiSvg('overview');
   // v132 (Роман, «4 — да»): на «Планах» «+» добавляет в «Хочу поехать» (город или страну), на остальных вкладках — «был здесь»
   // v198: сама кнопка в шапке скрыта (css/app.css) — «+» теперь посередине нижнего меню; действие общее (addAction)
-  $('#btn-add').onclick = addAction;
+  $('#btn-add').onclick = () => openTab('add');
   // v50: «настройки карты» — меню: Глобус / Карта и снимок Земли (Ночь, Спутник, Схема), как до v48
   $('#btn-map').innerHTML = uiSvg('layers');
   $('#btn-map').onclick = () => openLook('map');   // v119: слои → шторка «Вид глобуса»
@@ -1906,7 +1906,7 @@ function routeEnd(c, ps) {
 // без дома — цепочкой от предыдущей страны
 // v115: вкладка, на которой сейчас рисуются дуги «Маршрутов» из pathRoutes.map: «Путь» или «Страны» (как у капель — globe.dropMode)
 // v131: «Оформление» из Настроек — над глобусом «Стран» (капли или флаги, дуги из дома): пины и маршруты меняются на глазах
-const globeTab = () => ui.tab === 'profile' && lookUI.root ? 'countries' : ui.tab;
+const globeTab = () => (ui.tab === 'profile' && lookUI.root) || ui.tab === 'add' ? 'countries' : ui.tab;
 const countriesRoutes = () => globeTab() === 'countries' && !pathState;
 function pathRouteWant() {
   const want = [], seen = new Set();
@@ -3222,7 +3222,7 @@ function pathView() {
     const n = P.undated.length;
     wrap.append(h('div', { class: 'empty' }, h('h2', null, 'Здесь появится ваш путь'),
       h('p', null, `Отметьте, в\u00A0каком году вы впервые побывали в\u00A0${n === 1 ? 'стране' : `${n} ${plural(n, 'стране', 'странах', 'странах')}`},\u00A0— и\u00A0путь можно будет проиграть: страны загорятся по\u00A0порядку, а\u00A0от\u00A0дома к\u00A0ним протянутся маршруты.`),
-      h('button', { class: 'btn', onclick: openQuickYears }, ico('calendar', 18), 'Отметить годы')));
+      h('button', { class: 'btn', onclick: openQuickYears }, 'Отметить годы')));
     return wrap;
   }
   // v216 (Роман, консилиум «Путь», вариант 1): переключателя «Первые / Все поездки» нет — сразу все поездки по годам, свежие сверху.
@@ -3447,7 +3447,7 @@ function select(id, city = null, opts = {}) {
   if (!id && changed) curvBack();   // Б3-2: страна закрыта — карта сворачивается в шар, гашение уходит
   // v54: в «Планах» закрыли страну — глобус возвращается к дому и маршрутам (раньше оставался на стране)
   if (changed && id) haptic();
-  if (id && ui.tab === 'profile') { ui.tab = 'countries'; ui.profPage = null; }   // v74: в Профиле глобуса нет — страна открывается в «Странах»
+  if (id && (ui.tab === 'profile' || ui.tab === 'add')) { ui.tab = 'countries'; ui.profPage = null; }   // v74: в Профиле глобуса нет — страна открывается в «Странах»
   ui.selected = id; ui.focusCity = city; ui.cityView = city || null;
   ui.query = '';
   if (store.ghost && store.ghost.id !== id) { const g = store.ghost; setTimeout(() => { if (store.ghost === g && ui.selected !== g.id) store.ghost = null; }, 1600); }   // v260: после обратного полёта
@@ -3789,7 +3789,7 @@ function fitFull() {
     let tall = base.height;
     // пустые экраны других вкладок — той же ширины рядом с настоящим (до отрисовки кадра убираются, на экране их нет)
     const tab0 = ui.tab;
-    for (const t of ['countries', 'years', 'plans']) {
+    for (const t of ['countries', 'years', 'add', 'plans']) {
       if (t === tab0) continue;
       ui.tab = t; const e = summaryView().querySelector('.empty'); ui.tab = tab0;
       if (!e) continue;
@@ -3818,7 +3818,6 @@ function fitFull() {
 // v158: пружина доводки после броска — Apple-style { duration: .5, bounce: .2 }: k = (2π/0,5)² ≈ 158, c = 2·0,8·√158 ≈ 20, масса 1
 const SHEET_SPR = { k: 158, c: 20 };
 function snapTo(name, animate = true, v0 = 0, spring = false) {
-  if(name==='peek' && $('#sheet > #addcard.inline-actions'))closeAddCard();
   sheet.snap = name;
   fitFull();
   if(name==='full' && sheet.snaps.full===sheet.snaps.mid) sheet.snap='mid';
@@ -3946,7 +3945,7 @@ function renderStats() {
   document.body.classList.toggle('is-new', !store.all.length);
   el.classList.toggle('is-empty', n === 0);
   if (n === 0) {
-    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Travel Lights')));
+    el.replaceChildren(h('div', { class: 'big', 'aria-hidden': 'true' }, h('span', { class: 'n' }, '\u00a0')));
     el.onclick = null; el.classList.remove('tap');
     return;
   }
@@ -4071,7 +4070,7 @@ function sheetMotion(depth, key) {
 // ——— плитки разделов внизу
 // v108: меню «как Telegram» (DESIGN.md, v108): капсула-стекло 62, плашка 96×54 (нейтральная, темнее капсулы),
 // значки 28 (контур → заливка у выбранной) со своей короткой анимацией при нажатии, подписи 10/600; последняя вкладка — «Настройки»
-const TABS = [['countries', 'Страны'], ['years', 'Путь'], ['plans', 'Планы'], ['profile', 'Профиль']];   // v342 (Роман 19.12: «иконку Настройки переименуем в Профиль»)
+const TABS = [['countries', 'Страны'], ['years', 'Путь'], ['add', 'Добавить'], ['plans', 'Планы'], ['profile', 'Профиль']];   // v342 (Роман 19.12: «иконку Настройки переименуем в Профиль»)
 function backupOverdue() {
   if(!optOn(tlHint))return false;
   const lastB = +localStorage.getItem('moy-globus-last-backup') || 0;
@@ -4080,82 +4079,16 @@ function backupOverdue() {
 // итог 7 дек.: меню с линзой Liquid Glass (js/tabbar.js) — строится один раз; при смене вкладки меняются только состояния,
 // при смене фото — только значок «Настроек». Повторное касание — линза «вздрагивает» на месте и значок проигрывает деталь
 const TB = { bar: null, cur: null };
-// v198 (Роман: «плюс — в нижнее меню, посередине»): «+» — не вкладка, а действие между «Путём» и «Планами»; то же, что было у «+» в шапке:
-// на «Планах» без выбранной страны — в «Хочу поехать», с выбранной страной — в неё, иначе — «Был здесь»
-const ADD_AT = 2;
-function addAction() {
-  return ui.tab === 'plans' && !ui.selected ? openAdd({ wish: true }) : openAdd(ui.selected ? { country: store.country(ui.selected), wish: store.country(ui.selected)?.status === 'wish' } : {});
-}
-// v198 (Роман, прототип liquid): касание «+» открывает не окно сразу, а стеклянную карточку с действиями над меню —
-// она вырастает из «+», плюс поворачивается в крестик. Тап мимо, по «+»/крестику, свайп вниз или Esc — закрывают
-function tapAdd() { haptic(); if (AC.open) closeAddCard(); else openAddCard(); }
-const AC = { el: null, open: false, t: 0 };
-// v231 (итог консилиума plus233, правки Романа): вопрос «Где вы были или куда хотите?», ОДНО поле «Страна или город» и строка «Фото».
-// Строк «Страна или город» (глобус) и «Хочу поехать» (самолёт) больше нет: «Был» и «Хочу» — кнопками у найденной страны и города (openAdd plus).
-// Значки — в формате строк окна (плашка 36×36 r10 --accent-soft, знак --accent-ink): лупа в поле, нынешний фотоаппарат у «Фото»
-const acIco = (k) => lineSvg(k, 22);
-function buildAddCard() {
-  // действие — после закрытия карточки (окно «Добавить» открывается поверх уже закрывающейся карточки)
-  const go = (fn) => () => { if (AC.drag) return; closeAddCard(true); fn(); };
-  const act=(k,t,fn,cls)=>h('button',{class:'tl-action '+cls,type:'button',onclick:go(fn)},h('i',{html:lineSvg(k,28)}),h('span',null,t),ico('chev',16));
-  const card=h('div',{class:'ac-card tl-choices'},h('h2',null,'Что хотите добавить?'),
-    h('div',{class:'tl-options'},act('search','Страна или город',()=>openAdd({plus:true}),'ac-srch'),act('camera','Выбрать фото',importPhotos,'photo-pick')));
-  const root = h('div', { id: 'addcard' }, h('div', { class: 'ac-scrim', onclick: () => { haptic(); closeAddCard(); } }), card);
-  root.inert = true;
-  // свайп вниз: карточка идёт за пальцем, дальше 60 px — закрывается; иначе пружиной на место
-  let y0 = null, dy = 0;
-  card.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; AC.drag = false; });
-  card.addEventListener('pointermove', (e) => {
-    if (y0 == null) return; dy = Math.max(0, e.clientY - y0);
-    if (!AC.drag && dy > 8) { AC.drag = true; card.classList.add('drag'); try { card.setPointerCapture(e.pointerId); } catch { } }
-    if (AC.drag) card.style.transform = `translateY(${dy.toFixed(1)}px)`;
-  });
-  const up = () => { if (y0 == null) return; y0 = null; card.classList.remove('drag'); card.style.transform = '';
-    if (AC.drag) { if (dy > 60) { haptic(); closeAddCard(); } setTimeout(() => { AC.drag = false; }, 0); } };
-  card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
-  document.body.append(root);
-  return root;
-}
-const acKey = (e) => { if (e.key === 'Escape' && AC.open && !$('.modal')) { e.preventDefault(); closeAddCard(); } };
-function openAddCard() {
-  const el = AC.el || (AC.el = buildAddCard());
-  AC.open = true; clearTimeout(AC.t);
-  const inline=!store.all.length && ui.tab!=='profile' && !ui.selected && !!$('#summary-main > .empty');
-  el.classList.toggle('inline-actions',inline);
-  if(inline){
-    $('#sheet').append(el);
-    $('#sheet-body').scrollTop=0;
-    $('#sheet-body').classList.add('show-actions');
-    if(sheet.snap!=='mid')snapTo('mid');
-  }else document.body.append(el);
-  el.inert = false; el.classList.add('on');
-  void el.offsetWidth; el.classList.add('open');   // кадр в исходном виде, затем рост из «+»
-  if (TB.bar) TB.bar.actOpen(true);
-  acPlusX(true);
-  addEventListener('keydown', acKey);
-  try { el.querySelector('.ac-srch').focus({ preventScroll: true }); } catch { }
-}
-// v231: пока окно открыто, «+» в меню повёрнут в «×» (css: #tiles.ac-open) и подписан «Закрыть»
-function acPlusX(on) {
-  const t = $('#tiles'); if (!t) return;
-  t.classList.toggle('ac-open', on);
-  t.querySelector('.tb-act')?.setAttribute('aria-label',on?'Закрыть':'Добавить');
-  t.querySelectorAll('.ti-act .lb').forEach(l => { l.textContent = on ? 'Закрыть' : 'Добавить'; });
-}
-// viaAction — закрыта выбором пункта (фокус уходит в открывшееся окно, а не на «+»)
-function closeAddCard(viaAction) {
-  const el = AC.el; if (!el || !AC.open) return;
-  AC.open = false; removeEventListener('keydown', acKey);
-  const back = el.contains(document.activeElement) && !viaAction;
-  el.classList.remove('open'); el.inert = true;
-  if(el.classList.contains('inline-actions')){
-    $('#sheet-body').classList.remove('show-actions');
-    el.classList.remove('on','inline-actions');
-    document.body.append(el);
-  }else AC.t = setTimeout(() => el.classList.remove('on'), rm() ? 0 : 320);
-  if (TB.bar) TB.bar.actOpen(false);
-  acPlusX(false);
-  if (back && TB.bar && TB.bar.action) try { TB.bar.action.focus({ preventScroll: true }); } catch { }
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.tab==='add'&&sheet.snap!=='peek'&&!$('.modal')&&!$('.viewer')){e.preventDefault();snapTo('peek');}});
+// DS3.3 — «Добавить» является самостоятельной вкладкой. Поиск и импорт фото
+// сохраняют существующие обработчики, но корневой экран живёт в #sheet-body.
+function addSummary() {
+  const action=(k,t,fn)=>h('button',{class:'add-sheet-action',type:'button',onclick:fn},
+    h('i',{class:'add-sheet-symbol',html:lineSvg(k,22)}),h('span',null,t),h('span',{class:'add-sheet-chevron',html:svg.chev}));
+  return h('div',{class:'empty add-sheet'},h('h2',null,'Что хотите добавить?'),
+    h('div',{class:'add-sheet-options'},
+      action('search','Страна или город',()=>openAdd({plus:true})),
+      action('camera','Выбрать фото',importPhotos)));
 }
 function renderTiles() {
   syncPlans();
@@ -4163,7 +4096,7 @@ function renderTiles() {
   const av = (photos && photos.avatarURL()) || '';
   const i = TABS.findIndex(t => t[0] === ui.tab);
   if (!TB.bar) {
-    TB.bar = mountTabbar(el, { tabs: TABS, sel: i, photo: av, roundNav: 'titan-signature', vars: { years: 'yroute2' }, onTap: (k) => openTab(k), action: { at: ADD_AT, key: 'add', label: 'Добавить', onTap: tapAdd } });
+    TB.bar = mountTabbar(el, { tabs: TABS, sel: i, photo: av, roundNav: 'titan-signature', silkWidth: 60, vars: { years: 'yroute2' }, onTap: (k) => openTab(k) });
     TB.bar.select(i, { instant: true }); TB.cur = ui.tab;
   }
   el.classList.toggle('q1-custom-accent', look.accent !== 'violet' || look.contrast !== 'n');
@@ -4188,7 +4121,6 @@ function setScreen() {
 function openTab(k) {
   haptic();
   if (k === 'profile') preloadSkins();   // W-200: в «Профиле» — строка «Оформление»; превью шаров готовы до её нажатия
-  closeAddCard();   // v198: карточка «+» закрывается при переходе на вкладку
   tabAnim(k);   // v108: линза летит сразу, повторное касание — значок играет свою анимацию
   if (k !== 'years' && pathState) stopPath();
   // с экрана страны или города повторное касание вкладки — к корню вкладки (ниже)
@@ -4206,7 +4138,7 @@ function openTab(k) {
   if (ui.tab === k && ui.pathHomes) { closePathHomes(); return; }   // v181: повторное касание «Пути» — из «Где я жил» назад
   if (ui.tab !== k) { dataBody=null;dataStep='';ui.profPage = null; ui.pathHomes = false; }   // v91: вложенный экран «Данные» — только пока открыт Профиль
   ui.tab = k;
-  if (globe && globe.dropMode !== (k === 'countries' && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
+  if (globe && globe.dropMode !== ((k === 'countries' || k === 'add') && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
   else if (globe) { syncHomes(); globe.dirty = true; }   // v96: бывшие дома — на «Странах», в «Планах» — нет
   // W-165: страна или город открыты — закрываем, как «назад» (Б3-2: «вкладка — всё через select(null)»): карта сворачивается в шар,
   // гашение соседей и контур фокуса уходят, дуги возвращаются (curvBack); раскладка «страна открыта» (просвет без шапки) — плавно
@@ -4221,7 +4153,7 @@ function openTab(k) {
   // из Профиля — шторка там же, где была; между вкладками с глобусом свёрнутая шторка раскрывается до середины
   // v308 (Роман 18.12: «когда ты на вкладке Настройки и потом нажимаешь снова… хочется, чтобы сразу открывался наш глобус, а не шторка стран»):
   // из Настроек — шторка свёрнута, на экране глобус
-  if (fromProfile) { snapTo(!store.all.length?'mid':'peek',false); }   // v309 (Роман 18.12 13:02: «сначала появляются страны — так быть не должно»): без съезда шторки — сразу глобус
+  if (fromProfile) { snapTo(k==='add'||!store.all.length?'mid':'peek',false); }   // v309 (Роман 18.12 13:02: «сначала появляются страны — так быть не должно»): без съезда шторки — сразу глобус
   else if (sheet.snap === 'peek') snapTo('mid');
 }
 
@@ -4432,19 +4364,15 @@ async function openWishCities(ids) {
 function captionHome(long,short) {
   return h('p',null,h('span',{class:'regular-note'},long),h('span',{class:'compact-note'},short));
 }
-function journeySymbol(){
-  const marks = ['<circle cx="3.5" cy="15.5" r="2"/><circle cx="16.5" cy="4.5" r="2"/><path d="M3.5 10.9C4 4 15.5 16 16.5 9" pathLength="12" stroke-dasharray="1 2.67"/>','<path d="M5 13.5L9 6.5M11.5 6.5L15 12"/><circle cx="4" cy="15" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="16" cy="14" r="2"/>','<circle cx="4" cy="16" r="2"/><circle cx="16" cy="4" r="2"/><path d="M6 16h7a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h7"/>','<path d="M2.5 4v4h4M2.8 7.7a7.5 7.5 0 1 1 .6 6M10 5.7V10l3 1.8"/>'];
-  const variant = marks[2];
-  return h('span',{style:'display:inline-flex',html:'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+variant+'</svg>'});
-}
 function summaryView() {
   const main = h('div', { id: 'summary-main' });
+  if (ui.tab === 'add') { main.append(addSummary()); return main; }
   // v58: пустые «Планы» — про планы, с кнопкой «+ Страны» (раньше — «Где вы уже были?»)
   if (!store.all.length && ui.tab === 'plans') {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Куда хотите поехать?'),
       captionHome('Выберите страны мечты — на глобусе появятся маршруты из дома.','Выберите страны мечты — увидите маршруты из дома.'),
-      h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, ico('flag', 19), 'Выбрать страны')));
+      h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, 'Выбрать страны')));
     return main;
   }
   // v76: пустой «Путь» — про путь по годам, а не тот же экран, что у «Стран» (newbie.md: «решила, что вкладка не нажалась»)
@@ -4453,14 +4381,14 @@ function summaryView() {
       h('h2', null, 'Здесь появится ваш путь'),
       // W-198 (Роман 20.12: «текст под заголовком сделай чтобы не превышал 3 строчки»): было 4–5 строк — сокращено до ≤ 3 на 320–440
       captionHome('Оживите историю путешествий — посмотрите, как открывался ваш мир.','Посмотрите, как год за годом вы открывали мир.'),
-      h('button', { class: 'btn', onclick: () => openAdd({}) }, journeySymbol(), 'Начать свой путь')));
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, 'Начать свой путь')));
     return main;
   }
   if (!store.all.length) {
     main.append(h('div', { class: 'empty' },
       h('h2', null, 'Где вы уже были?'),
       captionHome('Добавьте город и год поездки — страна загорится на вашем глобусе.','Добавьте город и год поездки — страна загорится на глобусе.'),
-      h('button', { class: 'btn', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить первый город'),
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, 'Добавить первый город'),
       // v212 (Роман): страна без города появиться не может — «Отметить страны» (флагами, без городов) убрано
       store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null));
     // W-198 (Роман 20.12: «тут в стрранах нужно удалить коммментарий снизу плитки»): строки «Есть копия? Восстановить из копии» (v58)
@@ -4479,7 +4407,7 @@ function summaryView() {
     // страны по континентам — штампы-флаги. Есть только планы — карточка-подсказка с выбором стран флагами
     if (!store.countries.length) main.append(h('div', { class: 'cont-block tab-blk only-wish' },
       h('div', { class: 'note' }, 'Пока только планы. Отметьте страны, где вы уже ' + gw('были', 'были', 'были') + '.'),
-      h('button', { class: 'btn secondary', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить город')));   // v212: страна — только с городом
+      h('button', { class: 'btn secondary', onclick: () => openAdd({}) }, 'Добавить город')));   // v212: страна — только с городом
     else {
       // v72: флажок «Показывать все страны» убран — на подсчёт он не влиял (только показывал непосещённые флаги);
       // добавить страны — «+ Страны» вверху. Континенты, где ещё не были, — одной строкой в конце (v60).
@@ -4519,9 +4447,9 @@ function summaryView() {
     const wb = h('div', { class: 'cont-block tab-blk' }, tabHead('Хочу поехать', { id: 'wish-sec' }));
     main.append(wb);
     wb.append(...(wl.length ? [h('div', { class: 'list ux-list' }, wl.map(c => wishRow(c)),
-      h('button', { type: 'button', class: 'row ux-row ux-more', onclick: () => openManyCountries('wish') }, h('span', { class: 'lead' }, ico('plus', 18, 2.4)), h('span', { class: 'main' }, 'Добавить ещё')))]
+      h('button', { type: 'button', class: 'btn secondary sheet-more', onclick: () => openManyCountries('wish') }, 'Добавить ещё'))]
       : [h('div', { class: 'note' }, 'Отметьте страны мечты — здесь на глобусе к ним протянутся маршруты от дома.'),
-        h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, ico('plus', 18, 2.3), 'Выбрать страны')]));
+        h('button', { class: 'btn secondary', onclick: () => openManyCountries('wish') }, 'Выбрать страны')]));
     const ideas = ideasBlock(); if (ideas) main.append(ideas);
   }
   return main;
@@ -7271,7 +7199,7 @@ function commitVisit(cat, city, t) {
   const nm = store.addCity(cat.id, { name: city.name, lat: city.lat, lon: city.lon, hint: city.hint, trips: t?[t]:[] }, 'visited');
   if(!nm)return;
   haptic();
-  if (ui.tab === 'plans') ui.tab = 'countries';   // в «Планах» глобус показывает только «Хочу» — загорание видно в «Странах»
+  if (ui.tab === 'plans' || ui.tab === 'add') ui.tab = 'countries';   // в «Планах» глобус показывает только «Хочу» — загорание видно в «Странах»
   if (ui.selected !== cat.id) select(cat.id);
   ui.focusCity = nm; ui.cityView = null; syncGlobe(); renderSheet();
   if (lit) igniteAfterFlight(cat.id);

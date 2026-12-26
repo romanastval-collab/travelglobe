@@ -45,7 +45,7 @@
 .tbx .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tbx .ring { position: absolute; inset: 0; width: 28px; height: 28px; }
 .tbx .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--tb-sel); top: -1px; right: -3px; display: none; box-shadow: 0 0 0 2px var(--tb-cap); }
-.tbx.has-dot .ti[data-i="3"] .dot { display: block; }
+.tbx.has-dot .ti[data-k="profile"] .dot { display: block; }
 .tbx .hits { position: absolute; inset: 0; padding: 0 var(--tb-pad); display: grid; grid-template-columns: repeat(var(--tb-n, 4), minmax(0, 1fr)); }
 /* v198: «+» посередине (.tb-act) — та же ячейка, что у вкладок, но не вкладка (номера вкладок от неё не сдвигаются); v209: линза на неё встаёт, пока открыто окно «Добавить» */
 .tbx .hits .tile, .tbx .hits .tb-act { height: 100%; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 26.5px; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }

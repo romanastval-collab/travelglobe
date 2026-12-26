@@ -522,7 +522,7 @@ export function mountTabbar(el, opts) {
     if(k==='years' && el.id==='tiles'){const v=st.vars.years;return iconSVG(k,'',/^yroute[1-5]$/.test(v)?v:'yroute2');}
     return iconSVG(k, '', st.vars[k]);
   }
-  function itemHTML(i, layer) { return `<div class="ti" data-i="${i}"><span class="ic">${icHTML(i, layer)}<i class="dot"></i></span><span class="lb">${tabs[i][1]}</span></div>`; }
+  function itemHTML(i, layer) { return `<div class="ti" data-i="${i}" data-k="${tabs[i][0]}"><span class="ic">${icHTML(i, layer)}<i class="dot"></i></span><span class="lb">${tabs[i][1]}</span></div>`; }
   const actHTML = () => `<div class="ti ti-act" data-a="${A.key}"><span class="ic">${iconSVG(A.key, '', st.vars[A.key])}</span><span class="lb">${A.label}</span></div>`;
   const rowHTML = layer => tabs.map((_, i) => itemHTML(i, layer)).map((x, i) => A && i === A.at ? actHTML() + x : x).join('') + (A && A.at >= tabs.length ? actHTML() : '');
   rowB.innerHTML = rowHTML('B'); rowA.innerHTML = rowHTML('A');
@@ -617,7 +617,7 @@ export function mountTabbar(el, opts) {
     else { const mk = `linear-gradient(90deg, #000 ${r2(X0)}px, transparent ${r2(X0)}px, transparent ${r2(X0 + w)}px, #000 ${r2(X0 + w)}px)`; rowB.style.webkitMaskImage = mk; rowB.style.maskImage = mk; }
   }
   const L = { cx: 0, active: null, press: null };
-  const rest = () => { geom(); if(roundMode){el.style.setProperty('--puck-d',(compactFamily?Math.max(34,Math.min(roundMode==='micro'?40:42,G.slot-8)):Math.max(42,Math.min(52,G.slot-6)))+'px');if(compactFamily)el.style.setProperty('--puck-w',Math.max(34,Math.min((roundMode==='silk'||silkMotion)?56:42,G.slot-6))+'px');roundState();} if (!L.active && G.W) { L.cx = actIsOpen ? actCx() : plateCx(st.sel); applyLens(L.cx, G.pw, PH, 0, 1); } };
+  const rest = () => { geom(); if(roundMode){el.style.setProperty('--puck-d',(compactFamily?Math.max(34,Math.min(roundMode==='micro'?40:42,G.slot-8)):Math.max(42,Math.min(52,G.slot-6)))+'px');if(compactFamily)el.style.setProperty('--puck-w',Math.max(34,Math.min((roundMode==='silk'||silkMotion)?(opts.silkWidth||56):42,G.slot-6))+'px');roundState();} if (!L.active && G.W) { L.cx = actIsOpen ? actCx() : plateCx(st.sel); applyLens(L.cx, G.pw, PH, 0, 1); } };
   // перелёт линзы в точку toCx — одно движение для вкладок и для «+» (v209); дальность — в ячейках от того места, где линза сейчас
   function launch(toCx, same) {
     // Silk Motion already moves the selection with one CSS transform.
