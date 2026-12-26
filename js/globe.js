@@ -4,6 +4,10 @@ import { mix, fillAmount, PASS } from './pass.js';
 import { relief, OLD as OLDR } from './relief.js';
 import { fields, DISPUTED_AS } from './fields.js';   // pJ: шар одним проходом по «полям»   // pD: отмывка рельефа шара «Паспорт»
 import { textW, haloText } from './geo10.js';   // v238: кэш ширин подписей
+const M6_VISUAL_DEFAULT=typeof location!=='undefined'?new URLSearchParams(location.search).get('m6visual'):null;
+const m6Visual=()=> (typeof window==='undefined'?null:window.__m6Visual) ?? M6_VISUAL_DEFAULT;
+const M8_PERF_DEFAULT=typeof location!=='undefined'&&new URLSearchParams(location.search).get('m8perf')==='1';
+const m8Perf=()=>typeof window==='undefined'?M8_PERF_DEFAULT:(window.__m8Perf??M8_PERF_DEFAULT);
 const D2R = Math.PI / 180;
 // W-114: анклавы внутри одной страны (Ватикан и Сан-Марино в Италии) — тап открывает их с k 60 (Ватикан 3,6 км от центра Рима —
 // 5 pt; зона отметки 4,4 pt ≈ 3 км) или когда они нарисованы своей фигурой; мельче — страну вокруг (Globe.hitTest)
@@ -1169,12 +1173,20 @@ export class Globe {
     // лимба (линия 1,2 pt, #7A6BFF + 40 % белого) — по тому же закону (конусный градиент; нет его на iOS < 16,1 — кромки нет)
     // v301 (Роман 18.12: «ореол — тоже в цвет палитры конечно же»): цвет ореола — от акцента; для Фиолета прежний #7A6BFF
     const HC = HALO[PASS.skin] || '#6F8DFF';   // v336 (Роман 19.12: «у World ореол подобрать правильный»): барвинок — продолжает голубую кромку шара. v334: «Синий» #308EDF, «Чёрный» #95A3B5 (как у Codex); «World» — прежний. v308 (Роман 18.12: «плохо в цвет акцента ореол красить — верни как было, и он по умолчанию для всех»): отмена v301
-    const lx = -0.69 / 0.9967, ly = -0.72 / 0.9967, s0 = 7, e0 = 2, RO = R + 28;
+    const m6C = m6Visual() === 'C';
+    const lx = -0.69 / 0.9967, ly = -0.72 / 0.9967, s0 = m6C ? Math.min(5.5,R*.035) : 7, e0 = m6C ? 1.6 : 2, RO = R + (m6C?Math.max(14,Math.min(24,R*.13)):28);
     const g = ctx.createRadialGradient(cx + lx * s0, cy + ly * s0, Math.max(0, R - s0), cx + lx * e0, cy + ly * e0, RO);
-    for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba(HC, al));   // v304 (разбор Команды дизайна п. 5): свечение ×1,0 вместо ×1,2 — без «неона»
+    if(m6C){
+      // Two smoothly decaying density scales, taper both to zero at the outer edge.
+      // Keep the approved accent; only the narrow, lit limb is slightly desaturated.
+      for(const t of [0,.08,.2,.4,.65,.82,1]){
+        const al=.43*(.72*Math.exp(-7.3*t)+.28*Math.exp(-2.2*t))*(1-t*t);
+        g.addColorStop(t,rgba(mix(HC,'#D6E4FF',.17*Math.exp(-13*t)),al));
+      }
+    }else for (const [t, al] of [[0, 0.45], [0.18, 0.26], [0.45, 0.1], [0.75, 0.03], [1, 0]]) g.addColorStop(t, rgba(HC, al));   // v304 (разбор Команды дизайна п. 5): свечение ×1,0 вместо ×1,2 — без «неона»
     ctx.save(); ctx.beginPath(); ctx.arc(cx + lx * e0, cy + ly * e0, RO, 0, 7); ctx.arc(cx, cy, R, 2 * Math.PI, 0, true); ctx.fillStyle = g; ctx.fill('evenodd');
     if (typeof ctx.createConicGradient === 'function') {
-      ctx.lineWidth = 0.75; ctx.strokeStyle = haloMask(ctx, cx, cy, 0.5, mix(HC, '#FFFFFF', 0.4));   // v304: кромка 1,2 → 0,75 pt — край шара резче
+      ctx.lineWidth = m6C?.66:0.75; ctx.strokeStyle = haloMask(ctx, cx, cy, 0.5, mix(HC, '#FFFFFF', 0.4));   // v304: кромка 1,2 → 0,75 pt — край шара резче
       ctx.beginPath(); ctx.arc(cx, cy, R + 0.4, 0, 7); ctx.stroke();
     }
     ctx.restore();
@@ -1312,14 +1324,28 @@ export class Globe {
       if (bgA < 1) { if (!useF) ctx.save(); ctx.globalAlpha = bgA; }
       // pH: фон (небо, звёзды, ореол в 3 слоя) не зависит от поворота — рисуется один раз в offscreen и кладётся одним drawImage;
       // пересобирается при смене центра, радиуса, размера или темы (во время щипка — каждый кадр, как раньше)
-      const ckey = [cx, cy, R, this.w, this.h, dpr, G.scheme.halo, G.scheme.pass, this.textured, this.flat, TH.night.atm, this.stars && this.stars.length, PASS.skin].join('|');
+      const ckey = [cx, cy, R, this.w, this.h, dpr, G.scheme.halo, G.scheme.pass, this.textured, this.flat, TH.night.atm, this.stars && this.stars.length, PASS.skin, m6Visual()].join('|');
       const cacheOk = LIT && this.nightK == null && this.starK == null && this.haloK == null;   // v286: + haloK заставки
       if (cacheOk) {
         const bc = this._bgc || (this._bgc = { cv: document.createElement('canvas'), key: '' });
         if (bc.key !== ckey) {
-          bc.cv.width = ctx.canvas.width; bc.cv.height = ctx.canvas.height;
-          const c2 = bc.cv.getContext('2d'); c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, this.w, this.h);
-          this.drawBack(c2, R, cx, cy); bc.key = ckey;
+          if(m8Perf()){
+            // Preserve a same-size backing store during zoom/layout. Save/restore
+            // keeps the context pristine; clear the entire physical pixel area.
+            if(bc.cv.width!==ctx.canvas.width)bc.cv.width=ctx.canvas.width;
+            if(bc.cv.height!==ctx.canvas.height)bc.cv.height=ctx.canvas.height;
+            const c2=bc.cv.getContext('2d');
+            c2.save();
+            try{
+              c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,bc.cv.width,bc.cv.height);
+              c2.setTransform(dpr,0,0,dpr,0,0);this.drawBack(c2,R,cx,cy);
+            }finally{c2.restore();}
+            bc.key=ckey;
+          }else{
+            bc.cv.width = ctx.canvas.width; bc.cv.height = ctx.canvas.height;
+            const c2 = bc.cv.getContext('2d'); c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, this.w, this.h);
+            this.drawBack(c2, R, cx, cy); bc.key = ckey;
+          }
         }
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bc.cv, 0, 0); ctx.restore();
       } else this.drawBack(ctx, R, cx, cy);

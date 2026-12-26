@@ -44,6 +44,10 @@
 <link rel="apple-touch-startup-image" href="icons/launch-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="icon" type="image/png" href="icons/favicon-32-11.png">
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/fv4/base.webp" as="fetch" crossorigin>
+<link rel="preload" href="img/fv4/blocks.json" as="fetch" crossorigin>
+<link rel="preload" href="img/fields_ids.json" as="fetch" crossorigin>
+<script src="js/fields-early-m3.js"></script>
 <link rel="stylesheet" href="css/dawn.css" fetchpriority="high">
 <link rel="preload" href="css/app.css" as="style"><link rel="stylesheet" href="css/app.css" media="print" data-layer>
 <link rel="preload" href="css/tabbar.css" as="style"><link rel="stylesheet" href="css/tabbar.css" media="print" data-layer>
@@ -67,15 +71,11 @@
 <link rel="modulepreload" href="js/cards.js">
 <link rel="modulepreload" href="js/earth.js">
 <link rel="modulepreload" href="js/geo.js">
-<link rel="preload" href="data/catalog.json" as="fetch" crossorigin>
-<link rel="preload" href="data/borders-lo.json" as="fetch" crossorigin>
-<link rel="preload" href="data/capitals.json" as="fetch" crossorigin>
-<link rel="preload" href="data/population.json" as="fetch" crossorigin>
-<link rel="preload" href="data/area.json" as="fetch" crossorigin>
 <!-- v298 (Роман 18.12: «бесит контурный шар»): поля шара (основа и её оглавление) качаются сразу, вместе с модулями: заставка ждёт их -->
-<link rel="preload" href="img/fv4/blocks.json" as="fetch" crossorigin>
-<link rel="preload" href="img/fields_ids.json" as="fetch" crossorigin>
-<link rel="preload" href="img/fv4/base.webp" as="fetch" crossorigin>
+
+
+
+<link rel="preload" href="img/hl6-2048-packed-experiment.webp" as="fetch" crossorigin fetchpriority="low">
 </head>
 <body class="intro">
 <div id="edge"></div>
