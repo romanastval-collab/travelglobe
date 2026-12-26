@@ -1,0 +1,11 @@
+{
+  "server": "chrome-devtools-mcp",
+  "result": [
+    {
+      "type": "text",
+      "text": "Script ran on page and returned:\n```json\n{\"ready\":true,\"relief\":true,\"canvas\":true,\"cpuUploads\":8,\"stream\":{\"held\":0,\"peak\":1},\"streamMarks\":8,\"visual\":\"D\",\"gl\":0,\"skyLayers\":2,\"worldStarted\":true}\n```",
+      "annotations": null,
+      "meta": null
+    }
+  ]
+}

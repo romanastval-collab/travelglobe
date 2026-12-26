@@ -1,0 +1,255 @@
+{
+  "promotion": "BLOCKED",
+  "timings": {
+    "cold M10 CPU vs M11 stream": {
+      "w-fields": {
+        "control": [
+          2377,
+          2571
+        ],
+        "candidate": [
+          2694,
+          3825
+        ],
+        "controlMedian": 2474.0,
+        "candidateMedian": 3259.5
+      },
+      "w-hl": {
+        "control": [
+          2467,
+          2853
+        ],
+        "candidate": [
+          2837,
+          3866
+        ],
+        "controlMedian": 2660.0,
+        "candidateMedian": 3351.5
+      },
+      "w-end": {
+        "control": [
+          4718,
+          4186
+        ],
+        "candidate": [
+          3986,
+          5190
+        ],
+        "controlMedian": 4452.0,
+        "candidateMedian": 4588.0
+      },
+      "m10-init-script": {
+        "control": [
+          73,
+          343
+        ],
+        "candidate": [
+          53,
+          64
+        ],
+        "controlMedian": 208.0,
+        "candidateMedian": 58.5
+      }
+    },
+    "installed-first": {
+      "w-fields": {
+        "control": [
+          5570,
+          2972
+        ],
+        "candidate": [
+          4656,
+          2761
+        ],
+        "controlMedian": 4271.0,
+        "candidateMedian": 3708.5
+      },
+      "w-hl": {
+        "control": [
+          6347,
+          3534
+        ],
+        "candidate": [
+          4735,
+          2795
+        ],
+        "controlMedian": 4940.5,
+        "candidateMedian": 3765.0
+      },
+      "w-end": {
+        "control": [
+          7996,
+          4139
+        ],
+        "candidate": [
+          6270,
+          4022
+        ],
+        "controlMedian": 6067.5,
+        "candidateMedian": 5146.0
+      },
+      "m10-init-script": {
+        "control": [
+          33,
+          37
+        ],
+        "candidate": [
+          47,
+          67
+        ],
+        "controlMedian": 35.0,
+        "candidateMedian": 57.0
+      }
+    },
+    "same-tab": {
+      "w-fields": {
+        "control": [
+          10735,
+          8470
+        ],
+        "candidate": [
+          14578,
+          11367
+        ],
+        "controlMedian": 9602.5,
+        "candidateMedian": 12972.5
+      },
+      "w-hl": {
+        "control": [
+          10853,
+          8541
+        ],
+        "candidate": [
+          14613,
+          11387
+        ],
+        "controlMedian": 9697.0,
+        "candidateMedian": 13000.0
+      },
+      "w-end": {
+        "control": [
+          11700,
+          10575
+        ],
+        "candidate": [
+          15272,
+          12097
+        ],
+        "controlMedian": 11137.5,
+        "candidateMedian": 13684.5
+      },
+      "m10-init-script": {
+        "control": [
+          6115,
+          6831
+        ],
+        "candidate": [
+          10960,
+          8276
+        ],
+        "controlMedian": 6473.0,
+        "candidateMedian": 9618.0
+      }
+    },
+    "offline": {
+      "w-fields": {
+        "control": [
+          2813,
+          1576
+        ],
+        "candidate": [
+          4336,
+          2774
+        ],
+        "controlMedian": 2194.5,
+        "candidateMedian": 3555.0
+      },
+      "w-hl": {
+        "control": [
+          2975,
+          1671
+        ],
+        "candidate": [
+          4411,
+          2853
+        ],
+        "controlMedian": 2323.0,
+        "candidateMedian": 3632.0
+      },
+      "w-end": {
+        "control": [
+          3975,
+          3731
+        ],
+        "candidate": [
+          5224,
+          3904
+        ],
+        "controlMedian": 3853.0,
+        "candidateMedian": 4564.0
+      },
+      "m10-init-script": {
+        "control": [
+          48,
+          21
+        ],
+        "candidate": [
+          158,
+          59
+        ],
+        "controlMedian": 34.5,
+        "candidateMedian": 108.5
+      }
+    },
+    "adaptive": {
+      "cold": {
+        "w-fields": 4765,
+        "w-hl": 4817,
+        "w-end": 5736
+      },
+      "offline": {
+        "w-fields": 1535,
+        "w-hl": 1671,
+        "w-end": 3850
+      },
+      "resume": {
+        "origin": 1798286454686.6,
+        "n": 1,
+        "token": true,
+        "ready": true,
+        "relief": true,
+        "gl": 0,
+        "elapsedMs": 25,
+        "before": {
+          "origin": 1798286454686.6,
+          "n": 1
+        }
+      }
+    }
+  },
+  "exactTestRows": 16,
+  "samePoseHashes": true,
+  "reasons": [
+    "cold M10 CPU vs M11 stream: w-fields exceeds 3000ms",
+    "cold M10 CPU vs M11 stream: w-fields slower median >100ms",
+    "cold M10 CPU vs M11 stream: w-hl exceeds 3000ms",
+    "cold M10 CPU vs M11 stream: w-hl slower median >100ms",
+    "cold M10 CPU vs M11 stream: w-end slower median >100ms",
+    "installed-first: w-fields exceeds 3000ms",
+    "installed-first: w-hl exceeds 3000ms",
+    "same-tab: w-fields exceeds 3000ms",
+    "same-tab: w-fields slower median >100ms",
+    "same-tab: w-hl exceeds 3000ms",
+    "same-tab: w-hl slower median >100ms",
+    "same-tab: w-end slower median >100ms",
+    "offline: w-fields exceeds 3000ms",
+    "offline: w-fields slower median >100ms",
+    "offline: w-hl exceeds 3000ms",
+    "offline: w-hl slower median >100ms",
+    "offline: w-end slower median >100ms",
+    "Only one adaptive installed/offline run; route parity verified but speed not statistically established",
+    "Software SwiftShader; no physical iPhone/Mac, CPU memory, thermal/ICC or native FPS certification",
+    "Hard navigation new document init remains slow; retained resume is a separate scenario",
+    "Full deep zoom and release QA still required."
+  ]
+}

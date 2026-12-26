@@ -1,0 +1,1 @@
+{"passed":true,"checks":["RGB lake/gray/alpha","one outstanding strip","ignore wrong ACK","4 contiguous ACKs","cancel during strip","cancel before decode completes","reuse after cancel"],"closed":7}

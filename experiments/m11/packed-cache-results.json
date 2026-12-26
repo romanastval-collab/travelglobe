@@ -1,0 +1,77 @@
+{
+  "sourceBytes": 894158,
+  "sourceSha256": "975d0716fbbe9090be08294d71a59a2a8c98fa47bc388878c791e0f8a9e9d244",
+  "strips": [
+    {
+      "file": "base-0-0.rgba.gz",
+      "rawBytes": 4194304,
+      "gzipBytes": 770524,
+      "sha256": "b7d0da05ebe9a2c8f2e343b7d0bfc79acedd8ba870406063d2a1537b2eac6880",
+      "gzipSha256": "84aa01a9e887dc47c2b0fde1cd052ade573a9bf60c1fd7679369421821f83b99",
+      "encodeMs": 331.0
+    },
+    {
+      "file": "base-0-1.rgba.gz",
+      "rawBytes": 4194304,
+      "gzipBytes": 545850,
+      "sha256": "5e11d624b995d15a0bf71498dad9561f8ac63702b8f6145701490a96d5e81a50",
+      "gzipSha256": "e1f0c3a61b12162fc7e2024e798eb198c7432a84b3a41bb88a9540805e089478",
+      "encodeMs": 207.6
+    },
+    {
+      "file": "base-0-2.rgba.gz",
+      "rawBytes": 4194304,
+      "gzipBytes": 441074,
+      "sha256": "09f14f65768b6dbf69cf04977e8c8e7eb00cd073b62a180d7c81162d67325dc0",
+      "gzipSha256": "b44ba81fea15e21eb809296254f86724fe4ca450f31fcb37738047a76d2ab071",
+      "encodeMs": 162.2
+    },
+    {
+      "file": "base-0-3.rgba.gz",
+      "rawBytes": 4194304,
+      "gzipBytes": 419413,
+      "sha256": "a000af85f709b882b479503a268d4ac911f78affe73c0c562b7afc94f1fcf037",
+      "gzipSha256": "09f64a85344bf63b42ed6f51d37b448904a122b58b8e0e01fc1d662f382d14b4",
+      "encodeMs": 144.0
+    },
+    {
+      "file": "base-1-0.rgba.gz",
+      "rawBytes": 4194304,
+      "gzipBytes": 712035,
+      "sha256": "a38e46f42fd8326854186e8d2eb6ab4281813f6716e1a9b6b46763f69c69bd13",
+      "gzipSha256": "2147a115f4e2a33a850cd1247be80e179726bb03a2dab5d6aa673f4a4c9fe4a5",
+      "encodeMs": 283.2
+    },
+    {
+      "file": "base-1-1.rgba.gz",
+      "rawBytes": 4194304,
+      "gzipBytes": 919895,
+      "sha256": "9d97f501e1a179a2be8906596788365b3bd64726d293948e68c98cbf8fb297fa",
+      "gzipSha256": "471a4526e8a40bf3bbf1f1638b19f4455a414d3775e5502ecfdfd868bbba7975",
+      "encodeMs": 371.0
+    },
+    {
+      "file": "base-1-2.rgba.gz",
+      "rawBytes": 4194304,
+      "gzipBytes": 667533,
+      "sha256": "08211333b8fea2c2eeadd9ec6f76c7abec304afe7742e42eb562644202b5ec32",
+      "gzipSha256": "971028f78ece4194af8b2c224b5fa350dbf5997570b961485917a95471349b29",
+      "encodeMs": 268.2
+    },
+    {
+      "file": "base-1-3.rgba.gz",
+      "rawBytes": 4194304,
+      "gzipBytes": 353997,
+      "sha256": "1fcea25d46ae778e7e2fda9c0d5e545ce962e937408e05b0aef822cde2a2b860",
+      "gzipSha256": "0064dc061072f20c7e19fc24afbb09fd3fe665d98f503d77c8987833bfbd15f9",
+      "encodeMs": 127.5
+    }
+  ],
+  "rgbHashes": [
+    "1254faf469b0e490d046b40ab8ec9b85edd69e65e1569e22baa5d850c63a906a",
+    "07f44cfe189b6904c2a0ddc6725eece8f08b10f37daf96172e1b373db417be65"
+  ],
+  "gzipBytes": 4830321,
+  "ratio": 5.402088892567085,
+  "note": "No runtime integration, no extra cache download, no user alpha. Lab only; browser decode parity and native memory/energy require validation."
+}
