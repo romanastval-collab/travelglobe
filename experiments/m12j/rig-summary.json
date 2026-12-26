@@ -1,0 +1,118 @@
+{
+  "control": {
+    "status": "PASS",
+    "pixelSamplesEqualControl": true,
+    "glError": 0,
+    "restoredPixels": null,
+    "offlineCriticalRequests": null,
+    "errors": [],
+    "stages": [
+      {
+        "stage": "initial",
+        "epoch": 1,
+        "base": 1651,
+        "relief": 1684,
+        "restoredEvent": null,
+        "currentGeneration": true,
+        "jobs": 0,
+        "restored": 0,
+        "readySame": true
+      }
+    ]
+  },
+  "candidate": {
+    "status": "PASS",
+    "pixelSamplesEqualControl": true,
+    "glError": 0,
+    "restoredPixels": [
+      {
+        "exact": true,
+        "error": 0
+      },
+      {
+        "exact": true,
+        "error": 0
+      }
+    ],
+    "offlineCriticalRequests": [],
+    "errors": [],
+    "stages": [
+      {
+        "stage": "initial",
+        "epoch": 1,
+        "base": 1612,
+        "relief": 1669,
+        "restoredEvent": null,
+        "currentGeneration": true,
+        "jobs": 0,
+        "restored": 0,
+        "readySame": true
+      },
+      {
+        "stage": "lost-1",
+        "epoch": 1,
+        "base": 1612,
+        "relief": 1669,
+        "restoredEvent": null,
+        "currentGeneration": true,
+        "jobs": 0,
+        "restored": 0,
+        "readySame": false
+      },
+      {
+        "stage": "restored-1",
+        "epoch": 2,
+        "base": 4756,
+        "relief": 4783,
+        "restoredEvent": 3406,
+        "currentGeneration": true,
+        "jobs": 0,
+        "restored": 1,
+        "readySame": false
+      },
+      {
+        "stage": "lost-2",
+        "epoch": 2,
+        "base": 4756,
+        "relief": 4783,
+        "restoredEvent": 3406,
+        "currentGeneration": true,
+        "jobs": 0,
+        "restored": 1,
+        "readySame": false
+      },
+      {
+        "stage": "restored-2",
+        "epoch": 3,
+        "base": 7668,
+        "relief": 7691,
+        "restoredEvent": 6524,
+        "currentGeneration": true,
+        "jobs": 0,
+        "restored": 2,
+        "readySame": false
+      }
+    ]
+  },
+  "loss-during-compile": {
+    "status": "PASS",
+    "pixelSamplesEqualControl": true,
+    "glError": 0,
+    "restoredPixels": null,
+    "offlineCriticalRequests": null,
+    "errors": [],
+    "stages": [
+      {
+        "stage": "initial",
+        "epoch": 2,
+        "base": 3245,
+        "relief": 3278,
+        "restoredEvent": 1590,
+        "currentGeneration": true,
+        "jobs": 0,
+        "restored": 1,
+        "readySame": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,3545 @@
+{
+  "status": "complete",
+  "events": [
+    {
+      "type": "initial-ready",
+      "cycle": 0,
+      "t": 7222,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "hardLost": false,
+      "height": true,
+      "ice": true,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "epoch": 1,
+      "restored": 0,
+      "lostN": 0,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 2,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "loss-trigger",
+      "cycle": 1,
+      "t": 8242,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "hardLost": false,
+      "height": true,
+      "ice": true,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "epoch": 1,
+      "restored": 0,
+      "lostN": 0,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 2,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "lost-event",
+      "cycle": 1,
+      "t": 25579,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "hardLost": false,
+      "height": true,
+      "ice": true,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "epoch": 1,
+      "restored": 0,
+      "lostN": 0,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 3,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "restoring",
+      "cycle": 1,
+      "t": 26321,
+      "ready": false,
+      "ok": false,
+      "lost": true,
+      "hardLost": true,
+      "height": true,
+      "ice": true,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "epoch": 1,
+      "restored": 0,
+      "lostN": 1,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 3,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "restored-event",
+      "cycle": 1,
+      "t": 26954,
+      "ready": false,
+      "ok": false,
+      "lost": true,
+      "hardLost": true,
+      "height": true,
+      "ice": true,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "epoch": 1,
+      "restored": 0,
+      "lostN": 1,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 3,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "fully-restored",
+      "cycle": 1,
+      "t": 29339,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "hardLost": false,
+      "height": true,
+      "ice": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "epoch": 2,
+      "restored": 1,
+      "lostN": 1,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 9,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          26955,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          26956,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          26962,
+          null
+        ],
+        [
+          "w-fstart",
+          26962,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          26963,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          26983,
+          null
+        ],
+        [
+          "w-fd",
+          27571,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          27986,
+          null
+        ],
+        [
+          "w-fields",
+          29232,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          29284,
+          null
+        ],
+        [
+          "w-hl",
+          29284,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "loss-trigger",
+      "cycle": 2,
+      "t": 30248,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "hardLost": false,
+      "height": true,
+      "ice": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "epoch": 2,
+      "restored": 1,
+      "lostN": 1,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 9,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          26955,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          26956,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          26962,
+          null
+        ],
+        [
+          "w-fstart",
+          26962,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          26963,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          26983,
+          null
+        ],
+        [
+          "w-fd",
+          27571,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          27986,
+          null
+        ],
+        [
+          "w-fields",
+          29232,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          29284,
+          null
+        ],
+        [
+          "w-hl",
+          29284,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "lost-event",
+      "cycle": 2,
+      "t": 42042,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "hardLost": false,
+      "height": true,
+      "ice": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "epoch": 2,
+      "restored": 1,
+      "lostN": 1,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 10,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          26955,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          26956,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          26962,
+          null
+        ],
+        [
+          "w-fstart",
+          26962,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          26963,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          26983,
+          null
+        ],
+        [
+          "w-fd",
+          27571,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          27986,
+          null
+        ],
+        [
+          "w-fields",
+          29232,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          29284,
+          null
+        ],
+        [
+          "w-hl",
+          29284,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "restoring",
+      "cycle": 2,
+      "t": 42749,
+      "ready": false,
+      "ok": false,
+      "lost": true,
+      "hardLost": true,
+      "height": true,
+      "ice": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "epoch": 2,
+      "restored": 1,
+      "lostN": 2,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 11,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          26955,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          26956,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          26962,
+          null
+        ],
+        [
+          "w-fstart",
+          26962,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          26963,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          26983,
+          null
+        ],
+        [
+          "w-fd",
+          27571,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          27986,
+          null
+        ],
+        [
+          "w-fields",
+          29232,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          29284,
+          null
+        ],
+        [
+          "w-hl",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          42042,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "restored-event",
+      "cycle": 2,
+      "t": 42885,
+      "ready": false,
+      "ok": false,
+      "lost": true,
+      "hardLost": true,
+      "height": true,
+      "ice": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "epoch": 2,
+      "restored": 1,
+      "lostN": 2,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 11,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          26955,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          26956,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          26962,
+          null
+        ],
+        [
+          "w-fstart",
+          26962,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          26963,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          26983,
+          null
+        ],
+        [
+          "w-fd",
+          27571,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          27986,
+          null
+        ],
+        [
+          "w-fields",
+          29232,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          29284,
+          null
+        ],
+        [
+          "w-hl",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          42042,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "fully-restored",
+      "cycle": 2,
+      "t": 44538,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "hardLost": false,
+      "height": true,
+      "ice": true,
+      "gen": 6,
+      "baseGen": [
+        6,
+        6
+      ],
+      "epoch": 3,
+      "restored": 2,
+      "lostN": 2,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 25,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          26955,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          26956,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          26962,
+          null
+        ],
+        [
+          "w-fstart",
+          26962,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          26963,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          26983,
+          null
+        ],
+        [
+          "w-fd",
+          27571,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          27986,
+          null
+        ],
+        [
+          "w-fields",
+          29232,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          29284,
+          null
+        ],
+        [
+          "w-hl",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          42042,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          42912,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          42913,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          42930,
+          null
+        ],
+        [
+          "w-fstart",
+          42930,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          42930,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          42931,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          42931,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          42959,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          42959,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          42961,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          42961,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          42966,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          42967,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          42967,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          42973,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          43829,
+          null
+        ],
+        [
+          "w-fd",
+          43952,
+          null
+        ],
+        [
+          "w-fields",
+          44396,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          44498,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          44498,
+          null
+        ],
+        [
+          "w-hl",
+          44498,
+          null
+        ]
+      ],
+      "fcp": 3024
+    },
+    {
+      "type": "done",
+      "cycle": 2,
+      "t": 44540,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "hardLost": false,
+      "height": true,
+      "ice": true,
+      "gen": 6,
+      "baseGen": [
+        6,
+        6
+      ],
+      "epoch": 3,
+      "restored": 2,
+      "lostN": 2,
+      "retired": 0,
+      "jobs": 0,
+      "fg": true,
+      "frames": 25,
+      "splash": false,
+      "renderer": "fields",
+      "marks": [
+        [
+          "w-m12j-prewarm-deferred",
+          482,
+          null
+        ],
+        [
+          "w-m12j-catalog-dispatched",
+          3140,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          3144,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          4470,
+          null
+        ],
+        [
+          "w-fstart",
+          4471,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          4480,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          4602,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          4619,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          4628,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          4653,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          4670,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          4678,
+          null
+        ],
+        [
+          "w-m12j-buffer-prepared",
+          5859,
+          {
+            "w": 160,
+            "h": 320,
+            "ms": 205.19999999925494
+          }
+        ],
+        [
+          "w-hl-decoded",
+          5888,
+          null
+        ],
+        [
+          "w-fd",
+          5891,
+          null
+        ],
+        [
+          "w-fields",
+          6446,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          6576,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          6576,
+          null
+        ],
+        [
+          "w-hl",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-render-start",
+          6577,
+          null
+        ],
+        [
+          "w-m12j-field-start",
+          6600,
+          null
+        ],
+        [
+          "w-m12j-buffer-start",
+          6602,
+          {
+            "before": [
+              160,
+              320
+            ],
+            "target": [
+              160,
+              320
+            ],
+            "prepared": true
+          }
+        ],
+        [
+          "w-m12j-buffer-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-start",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-gl-submit-end",
+          6602,
+          null
+        ],
+        [
+          "w-m12j-field-end",
+          6603,
+          null
+        ],
+        [
+          "w-m12j-render-end",
+          6787,
+          {
+            "fields": 3.399999998509884,
+            "render": 225.69999999925494
+          }
+        ],
+        [
+          "w-m12b-ready-frame",
+          6787,
+          {
+            "base": true,
+            "relief": true,
+            "full": true
+          }
+        ],
+        [
+          "w-intro-surface-visible",
+          6788,
+          null
+        ],
+        [
+          "w-end",
+          7197,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          25589,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          26955,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          26956,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          26962,
+          null
+        ],
+        [
+          "w-fstart",
+          26962,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          26963,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          26963,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          26981,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          26982,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          26983,
+          null
+        ],
+        [
+          "w-fd",
+          27571,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          27986,
+          null
+        ],
+        [
+          "w-fields",
+          29232,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          29284,
+          null
+        ],
+        [
+          "w-hl",
+          29284,
+          null
+        ],
+        [
+          "w-m12h-context-lost",
+          42042,
+          null
+        ],
+        [
+          "w-m12h-context-restored",
+          42912,
+          null
+        ],
+        [
+          "w-m12h-context-start",
+          42913,
+          null
+        ],
+        [
+          "w-m12h-context-end",
+          42930,
+          null
+        ],
+        [
+          "w-fstart",
+          42930,
+          null
+        ],
+        [
+          "w-m12h-reuse-metadata",
+          42930,
+          null
+        ],
+        [
+          "w-m12h-reuse-height",
+          42931,
+          null
+        ],
+        [
+          "w-m9-shaders-start",
+          42931,
+          null
+        ],
+        [
+          "w-m9-shaders-end",
+          42959,
+          null
+        ],
+        [
+          "w-m12h-state-start",
+          42959,
+          null
+        ],
+        [
+          "w-m12h-state-end",
+          42961,
+          null
+        ],
+        [
+          "w-m12h-scratch-start",
+          42961,
+          null
+        ],
+        [
+          "w-m12h-scratch-end",
+          42966,
+          null
+        ],
+        [
+          "w-m12h-metadata-ready",
+          42967,
+          null
+        ],
+        [
+          "w-m12h-basealloc-start",
+          42967,
+          null
+        ],
+        [
+          "w-m12h-basealloc-end",
+          42973,
+          null
+        ],
+        [
+          "w-hl-decoded",
+          43829,
+          null
+        ],
+        [
+          "w-fd",
+          43952,
+          null
+        ],
+        [
+          "w-fields",
+          44396,
+          null
+        ],
+        [
+          "w-m12h-mipmap-start",
+          44498,
+          null
+        ],
+        [
+          "w-m12h-mipmap-end",
+          44498,
+          null
+        ],
+        [
+          "w-hl",
+          44498,
+          null
+        ]
+      ],
+      "fcp": 3024
+    }
+  ],
+  "errors": [],
+  "console": [
+    "The resource http://127.0.0.1:36099/img/hl6-2048-packed-experiment.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally."
+  ],
+  "requests": [
+    {
+      "path": "/img/fv4/blocks.json",
+      "phase": 0
+    },
+    {
+      "path": "/img/fv4/base.webp",
+      "phase": 0
+    },
+    {
+      "path": "/img/fields_ids.json",
+      "phase": 0
+    },
+    {
+      "path": "/img/hl6-2048-packed-experiment.webp",
+      "phase": 0
+    }
+  ]
+}

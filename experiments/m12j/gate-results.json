@@ -1,0 +1,551 @@
+{
+  "status": "DO NOT PROMOTE",
+  "environment": "isolated Chromium SwiftShader 160x320 DPR1; Canvas2D pixels separately tested at DPR1 and 2.5; no native GPU",
+  "unit": "PASS",
+  "assets": {
+    "changed": {
+      "js/app.js": {
+        "before": "e740284d68595fb0c0d57fe9c80437ebba528556235ca7763d2d56c5c5467654",
+        "after": "415c565d4654d133b142309881266f9d819bf80943b00f6cc964844835640a71"
+      },
+      "js/fields-early-m3.js": {
+        "before": "7df10e28306f5e705d07e4873c60b3f4fc5d49445f01a33e8a3840905c656dee",
+        "after": "ffc48b7295aa1355531eead1794fe177dfa0bb0e88a925cb4f972b52edb53d0d"
+      },
+      "js/fields.js": {
+        "before": "b27d296311cf0e64af2072b151bbeaf5f1453b82e3c21d9ec194266dc2ee1f1f",
+        "after": "a261f4663020403156adf9a3286040fc681b63697bf6825d4eeb67f51f2c6931"
+      },
+      "js/sky401.js": {
+        "before": "b76075024eadb3514536384334b46cb0fc6cc27ea77b1f601a13edacd2ec55b6",
+        "after": "bdda130677dc961afd4663ca88af3b6b4da55513d76992905f3866d2be8e55e9"
+      },
+      "sw.js": {
+        "before": "efe735b672add718d40ca5067d21ef044f933b00566fdfd9bc78c79090f3c34e",
+        "after": "8c89060d4c0a8c4487cdc168fed3539f3db1d4dce65cb733635fe43848bebc51"
+      }
+    },
+    "added": [
+      "M12J-PREVIEW.txt"
+    ],
+    "removed": [],
+    "same": 245
+  },
+  "startup": [
+    {
+      "name": "control-1",
+      "file": "startup-results.json",
+      "base": 6361,
+      "relief": 6593,
+      "submittedFrame": 6927,
+      "fullFrame": 6927,
+      "frameDetail": {
+        "base": true,
+        "relief": true,
+        "full": true
+      },
+      "plannedEnd": 4672,
+      "fcp": 1172,
+      "handoff": {
+        "base": true,
+        "relief": true,
+        "reliefFullyFaded": true,
+        "plannedEnd": 4672,
+        "lateBy": 2800.800000000745
+      },
+      "bufferReallocMs": 174,
+      "preparedMs": null,
+      "fieldDrawMs": 183,
+      "renderMs": 423.90000000037253,
+      "motion": {
+        "n": 3,
+        "p95": 533.2999999999993,
+        "p99": 533.2999999999993,
+        "max": 533.2999999999993,
+        "over50": 3
+      },
+      "step": 1,
+      "errors": []
+    },
+    {
+      "name": "order-2",
+      "file": "startup-results.json",
+      "base": 3763,
+      "relief": 3992,
+      "submittedFrame": 4531,
+      "fullFrame": 4531,
+      "frameDetail": {
+        "base": true,
+        "relief": true,
+        "full": true
+      },
+      "plannedEnd": 4216,
+      "fcp": 716,
+      "handoff": {
+        "base": true,
+        "relief": true,
+        "reliefFullyFaded": true,
+        "plannedEnd": 4216,
+        "lateBy": 1011.1000000014901
+      },
+      "bufferReallocMs": 210,
+      "preparedMs": null,
+      "fieldDrawMs": 221.7000000011176,
+      "renderMs": 526.2999999988824,
+      "motion": {
+        "n": 5,
+        "p95": 266.60000000000036,
+        "p99": 266.60000000000036,
+        "max": 266.60000000000036,
+        "over50": 3
+      },
+      "step": 1,
+      "errors": []
+    },
+    {
+      "name": "size-3",
+      "file": "startup-results.json",
+      "base": 3042,
+      "relief": 3266,
+      "submittedFrame": 3530,
+      "fullFrame": 3530,
+      "frameDetail": {
+        "base": true,
+        "relief": true,
+        "full": true
+      },
+      "plannedEnd": 4128,
+      "fcp": 628,
+      "handoff": {
+        "base": true,
+        "relief": true,
+        "reliefFullyFaded": true,
+        "plannedEnd": 4128,
+        "lateBy": 207.19999999925494
+      },
+      "bufferReallocMs": 3,
+      "preparedMs": 20.90000000037253,
+      "fieldDrawMs": 27.199999999254942,
+      "renderMs": 251.09999999962747,
+      "motion": {
+        "n": 8,
+        "p95": 133.39999999999964,
+        "p99": 133.39999999999964,
+        "max": 133.39999999999964,
+        "over50": 4
+      },
+      "step": 1,
+      "errors": []
+    },
+    {
+      "name": "candidate-4",
+      "file": "startup-results.json",
+      "base": 4478,
+      "relief": 4585,
+      "submittedFrame": 4887,
+      "fullFrame": 4887,
+      "frameDetail": {
+        "base": true,
+        "relief": true,
+        "full": true
+      },
+      "plannedEnd": 4188,
+      "fcp": 688,
+      "handoff": {
+        "base": true,
+        "relief": true,
+        "reliefFullyFaded": true,
+        "plannedEnd": 4188,
+        "lateBy": 1106.300000000745
+      },
+      "bufferReallocMs": 0,
+      "preparedMs": 33.09999999962747,
+      "fieldDrawMs": 17.5,
+      "renderMs": 255.2999999988824,
+      "motion": {
+        "n": 0,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "over50": 0
+      },
+      "step": 1,
+      "errors": []
+    },
+    {
+      "name": "candidate-1",
+      "file": "startup-reverse-results.json",
+      "base": 6028,
+      "relief": 6193,
+      "submittedFrame": 6427,
+      "fullFrame": 6427,
+      "frameDetail": {
+        "base": true,
+        "relief": true,
+        "full": true
+      },
+      "plannedEnd": 5076,
+      "fcp": 1576,
+      "handoff": {
+        "base": true,
+        "relief": true,
+        "reliefFullyFaded": true,
+        "plannedEnd": 5076,
+        "lateBy": 1957.2999999988824
+      },
+      "bufferReallocMs": 0,
+      "preparedMs": 479.09999999962747,
+      "fieldDrawMs": 13.200000001117587,
+      "renderMs": 395.5,
+      "motion": {
+        "n": 2,
+        "p95": 2983.199999999999,
+        "p99": 2983.199999999999,
+        "max": 2983.199999999999,
+        "over50": 2
+      },
+      "step": 1,
+      "errors": []
+    },
+    {
+      "name": "size-2",
+      "file": "startup-reverse-results.json",
+      "base": 3713,
+      "relief": 10440,
+      "submittedFrame": 4183,
+      "fullFrame": null,
+      "frameDetail": {
+        "base": true,
+        "relief": false,
+        "full": false
+      },
+      "plannedEnd": 4060,
+      "fcp": 560,
+      "handoff": {
+        "base": true,
+        "relief": false,
+        "reliefFullyFaded": false,
+        "plannedEnd": 4060,
+        "lateBy": 547
+      },
+      "bufferReallocMs": 0,
+      "preparedMs": 35.5,
+      "fieldDrawMs": 3.900000000372529,
+      "renderMs": 206.40000000037253,
+      "motion": {
+        "n": 1,
+        "p95": 1533.2999999999993,
+        "p99": 1533.2999999999993,
+        "max": 1533.2999999999993,
+        "over50": 1
+      },
+      "step": 1,
+      "errors": []
+    },
+    {
+      "name": "order-3",
+      "file": "startup-reverse-results.json",
+      "base": 7324,
+      "relief": 7642,
+      "submittedFrame": 8300,
+      "fullFrame": 8300,
+      "frameDetail": {
+        "base": true,
+        "relief": true,
+        "full": true
+      },
+      "plannedEnd": 5028,
+      "fcp": 1528,
+      "handoff": {
+        "base": true,
+        "relief": true,
+        "reliefFullyFaded": true,
+        "plannedEnd": 5028,
+        "lateBy": 3995.2999999988824
+      },
+      "bufferReallocMs": 29,
+      "preparedMs": null,
+      "fieldDrawMs": 61.90000000037253,
+      "renderMs": 790.2999999988824,
+      "motion": {
+        "n": 0,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "over50": 0
+      },
+      "step": 1,
+      "errors": []
+    },
+    {
+      "name": "control-4",
+      "file": "startup-reverse-results.json",
+      "base": 3154,
+      "relief": 3335,
+      "submittedFrame": 3448,
+      "fullFrame": 3448,
+      "frameDetail": {
+        "base": true,
+        "relief": true,
+        "full": true
+      },
+      "plannedEnd": 4440,
+      "fcp": 940,
+      "handoff": {
+        "base": true,
+        "relief": true,
+        "reliefFullyFaded": true,
+        "plannedEnd": 4440,
+        "lateBy": 0.900000000372529
+      },
+      "bufferReallocMs": 36,
+      "preparedMs": null,
+      "fieldDrawMs": 38.90000000037253,
+      "renderMs": 104.69999999925494,
+      "motion": {
+        "n": 18,
+        "p95": 600,
+        "p99": 600,
+        "max": 600,
+        "over50": 10
+      },
+      "step": 1,
+      "errors": []
+    }
+  ],
+  "median": {
+    "control": {
+      "samples": 2,
+      "base": 4757.5,
+      "relief": 4964.0,
+      "fullFrame": 5187.5,
+      "bufferReallocMs": 105.0,
+      "fieldDrawMs": 110.95000000018626,
+      "renderMs": 264.29999999981374,
+      "fullBeforeDeadline": 1,
+      "fullSubmissions": 2
+    },
+    "order": {
+      "samples": 2,
+      "base": 5543.5,
+      "relief": 5817.0,
+      "fullFrame": 6415.5,
+      "bufferReallocMs": 119.5,
+      "fieldDrawMs": 141.80000000074506,
+      "renderMs": 658.2999999988824,
+      "fullBeforeDeadline": 0,
+      "fullSubmissions": 2
+    },
+    "size": {
+      "samples": 2,
+      "base": 3377.5,
+      "relief": 6853.0,
+      "fullFrame": 3530,
+      "bufferReallocMs": 1.5,
+      "fieldDrawMs": 15.549999999813735,
+      "renderMs": 228.75,
+      "fullBeforeDeadline": 1,
+      "fullSubmissions": 1
+    },
+    "candidate": {
+      "samples": 2,
+      "base": 5253.0,
+      "relief": 5389.0,
+      "fullFrame": 5657.0,
+      "bufferReallocMs": 0.0,
+      "fieldDrawMs": 15.350000000558794,
+      "renderMs": 325.3999999994412,
+      "fullBeforeDeadline": 0,
+      "fullSubmissions": 2
+    }
+  },
+  "rig": {
+    "control": {
+      "status": "PASS",
+      "pixelSamplesEqualControl": true,
+      "glError": 0,
+      "restoredPixels": null,
+      "offlineCriticalRequests": null,
+      "errors": [],
+      "stages": [
+        {
+          "stage": "initial",
+          "epoch": 1,
+          "base": 1651,
+          "relief": 1684,
+          "restoredEvent": null,
+          "currentGeneration": true,
+          "jobs": 0,
+          "restored": 0,
+          "readySame": true
+        }
+      ]
+    },
+    "candidate": {
+      "status": "PASS",
+      "pixelSamplesEqualControl": true,
+      "glError": 0,
+      "restoredPixels": [
+        {
+          "exact": true,
+          "error": 0
+        },
+        {
+          "exact": true,
+          "error": 0
+        }
+      ],
+      "offlineCriticalRequests": [],
+      "errors": [],
+      "stages": [
+        {
+          "stage": "initial",
+          "epoch": 1,
+          "base": 1612,
+          "relief": 1669,
+          "restoredEvent": null,
+          "currentGeneration": true,
+          "jobs": 0,
+          "restored": 0,
+          "readySame": true
+        },
+        {
+          "stage": "lost-1",
+          "epoch": 1,
+          "base": 1612,
+          "relief": 1669,
+          "restoredEvent": null,
+          "currentGeneration": true,
+          "jobs": 0,
+          "restored": 0,
+          "readySame": false
+        },
+        {
+          "stage": "restored-1",
+          "epoch": 2,
+          "base": 4756,
+          "relief": 4783,
+          "restoredEvent": 3406,
+          "currentGeneration": true,
+          "jobs": 0,
+          "restored": 1,
+          "readySame": false
+        },
+        {
+          "stage": "lost-2",
+          "epoch": 2,
+          "base": 4756,
+          "relief": 4783,
+          "restoredEvent": 3406,
+          "currentGeneration": true,
+          "jobs": 0,
+          "restored": 1,
+          "readySame": false
+        },
+        {
+          "stage": "restored-2",
+          "epoch": 3,
+          "base": 7668,
+          "relief": 7691,
+          "restoredEvent": 6524,
+          "currentGeneration": true,
+          "jobs": 0,
+          "restored": 2,
+          "readySame": false
+        }
+      ]
+    },
+    "loss-during-compile": {
+      "status": "PASS",
+      "pixelSamplesEqualControl": true,
+      "glError": 0,
+      "restoredPixels": null,
+      "offlineCriticalRequests": null,
+      "errors": [],
+      "stages": [
+        {
+          "stage": "initial",
+          "epoch": 2,
+          "base": 3245,
+          "relief": 3278,
+          "restoredEvent": 1590,
+          "currentGeneration": true,
+          "jobs": 0,
+          "restored": 1,
+          "readySame": true
+        }
+      ]
+    }
+  },
+  "sky": {
+    "status": "PASS",
+    "rows": 48,
+    "exactFrames": 1488,
+    "frames": 1488,
+    "allSkyExact": true,
+    "meanClearAreaRatioCD": 0.3970136328460133,
+    "minClearAreaRatioCD": 0.3431687137858246,
+    "maxClearAreaRatioCD": 0.4567184653306184
+  },
+  "fullAppLifecycle": {
+    "status": "complete",
+    "cycles": [
+      {
+        "cycle": 1,
+        "events": {
+          "loss-trigger": 8242,
+          "lost-event": 25579,
+          "restoring": 26321,
+          "restored-event": 26954,
+          "fully-restored": 29339
+        },
+        "lossDispatchMs": 17337,
+        "restoreToFullMs": 2385,
+        "currentGeneration": true
+      },
+      {
+        "cycle": 2,
+        "events": {
+          "loss-trigger": 30248,
+          "lost-event": 42042,
+          "restoring": 42749,
+          "restored-event": 42885,
+          "fully-restored": 44538,
+          "done": 44540
+        },
+        "lossDispatchMs": 11794,
+        "restoreToFullMs": 1653,
+        "currentGeneration": true
+      }
+    ],
+    "errors": [],
+    "criticalRequests": [
+      {
+        "path": "/img/fv4/blocks.json",
+        "phase": 0
+      },
+      {
+        "path": "/img/fv4/base.webp",
+        "phase": 0
+      },
+      {
+        "path": "/img/fields_ids.json",
+        "phase": 0
+      },
+      {
+        "path": "/img/hl6-2048-packed-experiment.webp",
+        "phase": 0
+      }
+    ]
+  },
+  "gates": {
+    "1to2Seconds": false,
+    "fullBeforeNominalDeadlineAllCandidateRuns": false,
+    "nativeFrameNonRegressionProven": false,
+    "nativeWebGLRecoveryProven": false,
+    "sampledTextureEquality": true,
+    "consecutiveCometFramesExact": true,
+    "offlineContextRestores": true
+  },
+  "next": "M12k: native paired timings on physical devices; consider one exact initial buffer allocation before context creation if final viewport is known, compare native prewarm vs deferred; verify all scenario budgets, no promotion yet."
+}
