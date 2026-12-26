@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '407';   // v407 E2.2: approved empty Path Satin Finish
+const VERSION = '408';   // v408 E2.4: approved empty Plans Satin Finish
 // VERSION = '406';   // v406 E2.1.2: approved empty Countries Satin Finish
 // VERSION = '405';   // v405 E1: approved Electric Sapphire × Titan Precision Satin
 // VERSION = '402';
