@@ -1,4 +1,4 @@
-import {attachSky} from './sky400.js';
+import {attachSky} from './sky401.js';
 import { T as TH, BRAND, rgba, look, setLook, resetLook, onLook, isDefaultGlobe, SWATCH, SWATCH_ORDER, CONTRASTS, SHAPES, PIN_SIZES, HOME_STYLES, HOME_SIZES, ROUTE_STYLES, PIN_LIGHT, themePref, setTheme, onTheme, LIGHT_OFF, isLight, wantsLight, endNight, darkGlobe, darkSky, EARTH, ICONS, iconPref, setIcon } from './theme.js';
 import { PASS, applyPass, fillAmount, setAmount, setOwnFill, fillStyle, FILL_LEVELS, setOwnLevel, GLOBE_SKINS, setGlobeSkin } from './pass.js';   // v236: шар «Паспорт» (pO) — схема поверх темы, theme.js не трогаем
 import { uiSvg, lineSvg, NAV } from './navicons.js';
@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '400';
+const VERSION = '401';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -972,7 +972,7 @@ function setupEarth() {
     const pts = [[7, 21], [87, 18], [5, 51], [95, 53], [21, 59], [78, 59], [30, 8], [69, 9], [14, 26], [93, 29], [48, 7], [57, 61]];
     let prev='';
     globe.checkSky=(x,y,r,map)=>{
-      const off=map||globe.k>1.06;
+      const off=!!map;
       const key=off?'off':[x,y,r,globe.w,globe.h].join('/');
       if(key===prev)return;
       prev=key;
@@ -2322,6 +2322,7 @@ const PGF = { in: { r: [0, 0.55], z: [0.02, 0.86], m0: [0, 0.5], m: [0.34, 1] },
 // v59 (решение Романа, вариант Б): крутим только от БЫСТРОГО смахивания и с силой по скорости пальца:
 // скорость у отпускания > 1,2 px/мс → от 0,3 до 2 оборотов за 1,2–1,8 с; медленно стянули — вращения нет.
 // Пик скорости не больше 20°/кадр (1200°/с, motion.md п.3–4): при «потолке» число оборотов урезается.
+const GLOBE_SPEED_401 = 0.68;
 const SPIN = { vMin: 1.2, vMax: 4, tMin: 0.3, tMax: 2, dMin: 1200, dMax: 1800, ramp: 0.07, peak: 1200 };
 function spinFor(v) {   // v — скорость пальца вниз, px/мс → { total°, dur } или null
   if (!(v > SPIN.vMin)) return null;
@@ -2331,7 +2332,7 @@ function spinFor(v) {   // v — скорость пальца вниз, px/мс
   const qa = (SPIN.ramp / 2) / (1 - SPIN.ramp / 2), k = 3 * (1 - qa) ** 2 / (1 - SPIN.ramp / 2);
   const cap = SPIN.peak * (dur / 1000) / k;
   const deg = Math.min(cap, 360 * (SPIN.tMin + (SPIN.tMax - SPIN.tMin) * f));
-  return { total: -deg, dur };
+  return { total: -deg * GLOBE_SPEED_401, dur };
 }
 function startSpin(v) {
   if (rm() || ui.selected || anim || globe.k > 1.35 || globe.mapMode) return;
@@ -2402,7 +2403,7 @@ function loop(t) {
     zin.v *= Math.pow(0.90, dt / 16); globe.dirty = true;
     if (Math.abs(zin.v) < 0.00015 || k1 === KZ || k1 === minK()) { zin = null; globe.interacting = false; }
   } else if (GA ? spinA > 0 : autoSpin()) {
-    globe.lon0 -= 0.0012 * dt * (GA ? spinA : 1);   // медленное вращение до первого касания
+    globe.lon0 -= 0.0012 * GLOBE_SPEED_401 * dt * (GA ? spinA : 1);   // медленное вращение до первого касания
     globe.dirty = true;
   }
   // v259: шар в покое — долгота в пределах ±180 (после оборотов пальцем и самовращения набегали сотни градусов)
@@ -2924,7 +2925,8 @@ function maxK() { const c = globe && globe.invert ? globe.invert(globe.cx, globe
 function degPerPx() {
   const d = 180 / Math.PI / globe.R;
   if (globe.mapMode) { const p = globe.lat0 * Math.PI / 180, p2 = p * p; return { x: d, y: d / (1.0148 + p2 * p2 * (1.15925 + p2 * (-1.01493 + 0.21654 * p2))) }; }   // v28x: карта — сдвиг ровно за пальцем (Паттерсон: dy/dφ)
-  return { x: d / Math.max(0.25, Math.cos(globe.lat0 * Math.PI / 180)), y: d };
+  const speed = GLOBE_SPEED_401 + (1 - GLOBE_SPEED_401) * Math.min(1, Math.max(0, globe.k - 1));
+  return { x: d * speed / Math.max(0.25, Math.cos(globe.lat0 * Math.PI / 180)), y: d * speed };
 }
 // pJ: повернуть шар так, чтобы точка ll [lon, lat] оказалась в (x, y) экрана — 3 шага Ньютона по численному якобиану
 function pinTo(ll, x, y) {
