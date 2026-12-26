@@ -1,0 +1,24 @@
+START full-1 cold
+TIMINGS full-1 cold {"fcp": 1840, "app": 7978, "prewarm": 3646, "fieldsInit": 7692, "base": 12082, "relief": 12308, "reveal": 16402, "end": 17827, "deadline": 5340, "readyFrame": 16381, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 4316.6}
+RESULT full-1 cold {"fcp": 1840, "app": 7978, "prewarm": 3646, "fieldsInit": 7692, "base": 12082, "relief": 12308, "reveal": 16402, "end": 17827, "deadline": 5340, "readyFrame": 16381, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 4316.6}
+START partial-1 cold
+Traceback (most recent call last):
+  File "/workspace/scratch/6282b56a7304/visual-m7-source/experiments/m12g/probe.py", line 118, in <module>
+    try:asyncio.run(main())
+        ^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/workspace/scratch/6282b56a7304/visual-m7-source/experiments/m12g/probe.py", line 102, in main
+    if 'cold'in SCENARIOS:await launch('cold',False)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/6282b56a7304/visual-m7-source/experiments/m12g/probe.py", line 75, in launch
+    r=await pg.evaluate(METRIC);r['frameDetail']=await pg.evaluate("performance.getEntriesByName('w-m12b-ready-frame').at(-1)?.detail??null");m=r['marks'];r['splashFrames']=frames([x for x in r.pop('frames') if (r.get('fcp') or 0)<=x<=m['w-end']]);r['longCount']=len(r.pop('long'));r['pageErrors']=errors[:];r['nominalEnd']=(r.get('handoff') or {}).get('plannedEnd') or (r['fcp']+3500 if r['fcp'] is not None else None)
+                                                                                                                                                                                                                                           ~^^^^^^^^^
+KeyError: 'w-end'

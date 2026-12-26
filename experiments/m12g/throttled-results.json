@@ -1,0 +1,17 @@
+{
+  "gpu": "swiftshader",
+  "rounds": 1,
+  "dpr": 1,
+  "variants": [
+    "full",
+    "partial"
+  ],
+  "scenarios": [
+    "cold"
+  ],
+  "rows": {
+    "full-1": {}
+  },
+  "packDelayMs": 75.0,
+  "status": "diagnostic only; native performance gate remains blocked"
+}

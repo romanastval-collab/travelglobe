@@ -1,0 +1,19 @@
+[.WebGL-0x1e3c0039fe00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+CYCLE {"i": 1, "before": {"pix": [64, 128, 191, 255], "error": 0, "lost": false}, "after": {"pix": [64, 128, 191, 255], "error": 0, "lost": false}, "loss": {"lost": true, "pending": 1, "retired": 1, "status": "stale"}, "dimensions": [[2048, 256], [2048, 256], [2048, 256], [2048, 256], [2048, 256], [2048, 256], [2048, 256], [2048, 256]], "newWorker": true, "epoch": 2, "pendingAfter": 0}
+Traceback (most recent call last):
+  File "/workspace/scratch/6282b56a7304/visual-m7-source/experiments/m12g/gpu_worker.py", line 50, in <module>
+    try:asyncio.run(run())
+        ^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/workspace/scratch/6282b56a7304/visual-m7-source/experiments/m12g/gpu_worker.py", line 47, in run
+    assert r['dimensions']==[[2048,1024],[2048,1024]]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

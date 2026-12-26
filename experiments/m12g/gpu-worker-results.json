@@ -1,0 +1,203 @@
+{
+  "cycles": [
+    {
+      "i": 1,
+      "before": {
+        "pix": [
+          64,
+          128,
+          191,
+          255
+        ],
+        "error": 0,
+        "lost": false
+      },
+      "after": {
+        "pix": [
+          64,
+          128,
+          191,
+          255
+        ],
+        "error": 0,
+        "lost": false
+      },
+      "loss": {
+        "lost": true,
+        "pending": 1,
+        "retired": 1,
+        "status": "stale"
+      },
+      "dimensions": [
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ]
+      ],
+      "newWorker": true,
+      "epoch": 2,
+      "pendingAfter": 0
+    },
+    {
+      "i": 2,
+      "before": {
+        "pix": [
+          64,
+          128,
+          191,
+          255
+        ],
+        "error": 0,
+        "lost": false
+      },
+      "after": {
+        "pix": [
+          64,
+          128,
+          191,
+          255
+        ],
+        "error": 0,
+        "lost": false
+      },
+      "loss": {
+        "lost": true,
+        "pending": 1,
+        "retired": 2,
+        "status": "stale"
+      },
+      "dimensions": [
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ]
+      ],
+      "newWorker": true,
+      "epoch": 3,
+      "pendingAfter": 0
+    },
+    {
+      "i": 3,
+      "before": {
+        "pix": [
+          64,
+          128,
+          191,
+          255
+        ],
+        "error": 0,
+        "lost": false
+      },
+      "after": {
+        "pix": [
+          64,
+          128,
+          191,
+          255
+        ],
+        "error": 0,
+        "lost": false
+      },
+      "loss": {
+        "lost": true,
+        "pending": 1,
+        "retired": 3,
+        "status": "stale"
+      },
+      "dimensions": [
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ],
+        [
+          2048,
+          256
+        ]
+      ],
+      "newWorker": true,
+      "epoch": 4,
+      "pendingAfter": 0
+    }
+  ],
+  "status": "PASS"
+}
