@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '403-visual-m12-preview';
+const VERSION = '403-visual-m12b-preview';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -797,7 +797,17 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   day.done(); drawMask(); globe.dirty=true;
   const canvases=['#globe','#fields','#earth'].map(sel=>$(sel)).filter(Boolean);
   const priorVisibility=canvases.map(el=>el.style.visibility);
-  let surfaceVisible=surfOk(), surfaceShownAt=-Infinity, surfaceFrame=0, surfaceTimer=0;
+  const m12FrameMode=new URLSearchParams(location.search).get('m12frame');
+  const m12Frame=m12FrameMode==='2'||m12FrameMode==='1'&&!navigator.serviceWorker?.controller;
+  // Only the hidden still-scene path; don't hold base-ready fallback beyond
+  // the original controls fade deadline if height is unexpectedly late.
+  const fullOrDeadline=()=>{
+    if(!surfOk())return false;
+    const f=fields();
+    return !f.ok||!!f.tHL||f.hlSettled||performance.now()>=origin+3100;
+  };
+  let surfaceVisible=m12Frame?fullOrDeadline():surfOk(), surfaceShownAt=-Infinity, surfaceFrame=0, surfaceTimer=0;
+  let frameGate=null;
   let timer=0, headerTimer=0, raf=0, stopped=false, synced=false, prepared=false, resume=()=>{};
   const m10Variant=window.__m6Visual ?? (new URLSearchParams(location.search).get('m10visual')==='1'?'D':new URLSearchParams(location.search).get('m6visual'));
   const m10Handoff=m10Variant==='D';
@@ -806,6 +816,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   const showSurface=(reason,animate=true)=>{
     if(surfaceVisible)return;
     surfaceVisible=true;surfaceShownAt=performance.now();
+    if(globe._m12FrameGate===frameGate)globe._m12FrameGate=null;
     clearTimeout(surfaceTimer);cancelAnimationFrame(surfaceFrame);
     globe.dirty=true;
     const late=animate&&!isOver()&&surfaceShownAt-origin>=1800;
@@ -841,7 +852,20 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
         // Let the existing render loop submit the newly ready surface before revealing it.
         surfaceFrame=requestAnimationFrame(()=>{surfaceFrame=requestAnimationFrame(()=>showSurface('ready'));});
       };
-      poll();
+      if(m12Frame){
+        // Existing render loop calls this after its real render, rather than
+        // waiting two additional animation frames while the canvas is hidden.
+        frameGate={canRender:fullOrDeadline,afterRender:full=>{
+          if(surfaceVisible)return;
+          if(isOver()){showSurface('cancel',false);return;}
+          const f=fields();
+          if(!fullOrDeadline())return;
+          if(f.ok&&passMode()&&(!globe._FG||!f.baseGen.every(x=>x===f.gen))){globe.dirty=true;return;}
+          performance.mark('w-m12b-ready-frame',{detail:{base:!!f.ready,relief:!!f.tHL,full:!!full}});
+          showSurface('frame-ready');
+        }};
+        globe._m12FrameGate=frameGate;globe.dirty=true;
+      }else poll();
     } else MARK('intro-surface-visible');
     MARK('go');
     const m12Observe=new URLSearchParams(location.search).get('m12relief')==='1'||new URLSearchParams(location.search).get('m12cache')==='1';
@@ -896,6 +920,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
     if(!surfaceVisible)showSurface('cancel',false);
     clearTimeout(surfaceTimer);cancelAnimationFrame(surfaceFrame);
     root.classList.remove('still-wait-surface');
+    if(globe._m12FrameGate===frameGate)globe._m12FrameGate=null;
     m6Veil?.remove();m6Veil=null;
     window.removeEventListener('resize',matchCamera);
   }
@@ -2555,9 +2580,10 @@ function loop(t) {
     // Upload with the boot budget rather than drawing an invisible full scene.
     // Never use this path for orbit animation, skip, map, user interaction or
     // a timeout which makes the canvas visible before the data is ready.
-    const hidden=!!(F?.ok&&!F.ready&&!globe.interacting&&!globe.mapMode&&
-      introRunning&&document.documentElement.classList.contains('still-wait-surface')&&
-      globe.canvas.style.visibility==='hidden');
+    const m12Gate=globe._m12FrameGate;
+    const stillHidden=introRunning&&document.documentElement.classList.contains('still-wait-surface')&&globe.canvas.style.visibility==='hidden'&&!globe.interacting&&!globe.mapMode;
+    const canRender=m12Gate&&stillHidden?m12Gate.canRender():false;
+    const hidden=!!(F?.ok&&stillHidden&&(!F.ready||m12Gate&&!canRender));
     if(hidden){
       F.lastG=globe;
       F.setLut(globe,globe.styles,globe.selected,globe.plans||0,globe.isoOf||(()=>null),null);
@@ -2569,7 +2595,17 @@ function loop(t) {
       }
       globe.dirty=true;
     }else{
+      // If the single packed-height upload would occur in fields.draw anyway,
+      // do it just before that same render, while still hidden, not in a new pass.
+      if(m12Gate&&stillHidden&&canRender&&F?.ready&&!F.tHL&&F.ids&&F.lutKey&&F.jobs.length===1&&F.jobs[0].type==='hl-direct')F.pump(null,true);
+      if(m12Gate&&stillHidden&&canRender&&F?.tHL&&performance.now()-F.hlT0<400){
+        // The entire scene is still invisible: finish relief's otherwise
+        // invisible 400ms blend before the first visible frame.
+        F.hlT0=performance.now()-400;performance.mark('w-m12b-hidden-relief-full');
+      }
+      const m12Full=!!(m12Gate&&stillHidden&&canRender&&F?.tHL&&performance.now()-F.hlT0>=400);
       globe.render(); loop.drawn=t; globe._msR=performance.now()-_t0;globe._nR=(globe._nR||0)+1;stepProbe(t,moving&&!onlyAuto);
+      if(m12Gate&&stillHidden&&canRender&&globe._m12FrameGate===m12Gate)m12Gate.afterRender(m12Full);
     }
   }   // v241: время кадра JS (bench)
   // r12-02: в покое цикл кадров спит (раньше вызывался 60 раз/с и будил процессор). Будят: globe.dirty = true, касание, таймер-сторож

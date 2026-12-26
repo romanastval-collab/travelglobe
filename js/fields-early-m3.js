@@ -24,9 +24,13 @@
   const m12Eligible=params.get('m12cache')==='1'&&!!navigator.serviceWorker?.controller&&!!window.DecompressionStream&&!!window.caches;
   let m12Installed=false;if(m12Eligible)try{m12Installed=localStorage.getItem(m12Hint)==='1';}catch{}
   const m12cache=m12Eligible&&m12Installed;
-  const stream=m12cache||params.get('m11stream')==='1'&&!warm;
+  // Only uncontrolled cold documents change route. Existing native bitmap/GPU
+  // decode path, no new format or network bytes.
+  const coldNative=params.get('m12coldnative')==='1'&&!navigator.serviceWorker?.controller&&params.get('m10cpu')!=='1';
+  const stream=m12cache||params.get('m11stream')==='1'&&!warm&&!coldNative;
+  if(coldNative)mark('m12b-cold-native');
   if(m12cache)mark('m12-cache-attempt');
-  if(params.get('m11adaptive')==='1')mark(warm?'m11-route-original':'m11-route-stream');
+  if(params.get('m11adaptive')==='1')mark(warm||coldNative?'m11-route-original':'m11-route-stream');
   const readers=new Map(),waiting=new Map(),counts=new Map();
   let held=0,peak=0;
   const cancelStream=id=>{
@@ -179,4 +183,28 @@
       }finally{clearTimeout(timer);wk?.terminate();for(const n of ['pointerdown','keydown','wheel','pagehide','visibilitychange'])window.removeEventListener(n,stop,true);document.removeEventListener('visibilitychange',stop);}
     });
   };
+})();
+
+// M12b: experiment only. Start the existing ES module and singleton earlier,
+// on the real canvas after parsing it. No second context, assets or pixel data.
+(()=>{
+  if(window.top!==window.self||document.hidden)return;
+  const mode=new URLSearchParams(location.search).get('m12prewarm');
+  if(mode!=='1'&&mode!=='2'||mode==='1'&&navigator.serviceWorker?.controller)return;
+  const mark=n=>performance.mark('w-m12b-'+n);
+  mark('prewarm-start');
+  const canvases=()=>document.getElementById('fields')?.isConnected&&document.getElementById('globe')?.isConnected;
+  const dom=canvases()?Promise.resolve(true):new Promise(resolve=>{
+    let timer;const done=v=>{clearTimeout(timer);ob.disconnect();resolve(v);};
+    const ob=new MutationObserver(()=>{if(canvases())done(true);});
+    ob.observe(document.documentElement,{childList:true,subtree:true});
+    timer=setTimeout(()=>done(false),2000);
+  });
+  // Same resolved ES-module URL the app imports; browser module map deduplicates.
+  Promise.all([import('./fields.js'),dom]).then(([mod,ok])=>{
+    if(!ok||document.hidden||window._fields||!canvases())return;
+    mark('prewarm-init');
+    const f=mod.fields();
+    performance.mark('w-m12b-prewarm-done',{detail:{ok:!!f.ok}});
+  }).catch(()=>mark('prewarm-fallback'));
 })();
