@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '408';   // v408 E2.4: approved empty Plans Satin Finish
+const VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
 // VERSION = '406';   // v406 E2.1.2: approved empty Countries Satin Finish
 // VERSION = '405';   // v405 E1: approved Electric Sapphire × Titan Precision Satin
 // VERSION = '402';
@@ -4089,7 +4089,7 @@ function addSummary() {
     h('i',{class:'add-sheet-symbol',html:lineSvg(k,22)}),h('span',null,t),h('span',{class:'add-sheet-chevron',html:svg.chev}));
   return h('div',{class:'empty add-sheet'},h('h2',null,'Что хотите добавить?'),
     h('div',{class:'add-sheet-options'},
-      action('search','Страна или город',()=>openAdd({plus:true})),
+      action('search','Добавить страну или город',()=>openAdd({plus:true})),
       action('camera','Выбрать фото',importPhotos)));
 }
 function renderTiles() {
