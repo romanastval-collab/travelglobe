@@ -1,0 +1,22 @@
+{
+  "originalBytes": 894158,
+  "originalSha256": "975d0716fbbe9090be08294d71a59a2a8c98fa47bc388878c791e0f8a9e9d244",
+  "halves": [
+    {
+      "file": "b0.webp",
+      "bytes": 1081632,
+      "rgbSha256": "1254faf469b0e490d046b40ab8ec9b85edd69e65e1569e22baa5d850c63a906a",
+      "packedSha256": "f2f59ac0649df1eb3ee63f7429c69dd155a052abbc7a29effcaabadc7eeffa57"
+    },
+    {
+      "file": "b1.webp",
+      "bytes": 1305046,
+      "rgbSha256": "07f44cfe189b6904c2a0ddc6725eece8f08b10f37daf96172e1b373db417be65",
+      "packedSha256": "55edd30b219988d8bc317c62304bd8f817e8fa6fdd43e655d68933983d8ecf8c"
+    }
+  ],
+  "candidateBytes": 2386678,
+  "sizeDelta": 1492520,
+  "sizeRatio": 2.669190456272829,
+  "warning": "Pillow-only exact roundtrip; browser lossy-source decode may differ. No user alpha, no runtime integration."
+}

@@ -1,0 +1,262 @@
+{
+  "promotion": "BLOCKED",
+  "timings": {
+    "installed-first": {
+      "w-fields": {
+        "control": [
+          6380,
+          4882
+        ],
+        "candidate": [
+          6285,
+          3814
+        ],
+        "controlMedian": 5631.0,
+        "candidateMedian": 5049.5
+      },
+      "w-hl": {
+        "control": [
+          7622,
+          5535
+        ],
+        "candidate": [
+          6427,
+          4045
+        ],
+        "controlMedian": 6578.5,
+        "candidateMedian": 5236.0
+      },
+      "w-end": {
+        "control": [
+          8440,
+          6317
+        ],
+        "candidate": [
+          8051,
+          5405
+        ],
+        "controlMedian": 7378.5,
+        "candidateMedian": 6728.0
+      },
+      "m9-init-script": {
+        "control": [
+          34,
+          34
+        ],
+        "candidate": [
+          49,
+          41
+        ],
+        "controlMedian": 34.0,
+        "candidateMedian": 45.0
+      },
+      "shaderMs": {
+        "control": [
+          235,
+          72
+        ],
+        "candidate": [
+          23,
+          77
+        ]
+      }
+    },
+    "same-tab": {
+      "w-fields": {
+        "control": [
+          17767,
+          6503
+        ],
+        "candidate": [
+          11914,
+          9169
+        ],
+        "controlMedian": 12135.0,
+        "candidateMedian": 10541.5
+      },
+      "w-hl": {
+        "control": [
+          17965,
+          6633
+        ],
+        "candidate": [
+          11966,
+          9231
+        ],
+        "controlMedian": 12299.0,
+        "candidateMedian": 10598.5
+      },
+      "w-end": {
+        "control": [
+          18717,
+          7372
+        ],
+        "candidate": [
+          12556,
+          10379
+        ],
+        "controlMedian": 13044.5,
+        "candidateMedian": 11467.5
+      },
+      "m9-init-script": {
+        "control": [
+          12963,
+          2644
+        ],
+        "candidate": [
+          7795,
+          6327
+        ],
+        "controlMedian": 7803.5,
+        "candidateMedian": 7061.0
+      },
+      "shaderMs": {
+        "control": [
+          55,
+          17
+        ],
+        "candidate": [
+          13,
+          27
+        ]
+      }
+    },
+    "offline": {
+      "w-fields": {
+        "control": [
+          5482,
+          2598
+        ],
+        "candidate": [
+          2163,
+          2238
+        ],
+        "controlMedian": 4040.0,
+        "candidateMedian": 2200.5
+      },
+      "w-hl": {
+        "control": [
+          5877,
+          2816
+        ],
+        "candidate": [
+          2325,
+          2370
+        ],
+        "controlMedian": 4346.5,
+        "candidateMedian": 2347.5
+      },
+      "w-end": {
+        "control": [
+          6542,
+          3913
+        ],
+        "candidate": [
+          4154,
+          3971
+        ],
+        "controlMedian": 5227.5,
+        "candidateMedian": 4062.5
+      },
+      "m9-init-script": {
+        "control": [
+          111,
+          49
+        ],
+        "candidate": [
+          83,
+          44
+        ],
+        "controlMedian": 80.0,
+        "candidateMedian": 63.5
+      },
+      "shaderMs": {
+        "control": [
+          64,
+          44
+        ],
+        "candidate": [
+          28,
+          12
+        ]
+      },
+      "samePoseHashes": true
+    },
+    "cold": {
+      "w-fields": {
+        "control": [
+          3997,
+          4685
+        ],
+        "candidate": [
+          5040,
+          4317
+        ],
+        "controlMedian": 4341.0,
+        "candidateMedian": 4678.5
+      },
+      "w-hl": {
+        "control": [
+          4733,
+          5286
+        ],
+        "candidate": [
+          5213,
+          4430
+        ],
+        "controlMedian": 5009.5,
+        "candidateMedian": 4821.5
+      },
+      "w-end": {
+        "control": [
+          6263,
+          6229
+        ],
+        "candidate": [
+          6848,
+          6462
+        ],
+        "controlMedian": 6246.0,
+        "candidateMedian": 6655.0
+      },
+      "m9-init-script": {
+        "control": [
+          145,
+          59
+        ],
+        "candidate": [
+          102,
+          84
+        ],
+        "controlMedian": 102.0,
+        "candidateMedian": 93.0
+      },
+      "shaderMs": {
+        "control": [
+          274,
+          45
+        ],
+        "candidate": [
+          56,
+          144
+        ]
+      },
+      "samePoseHashes": true
+    }
+  },
+  "reasons": [
+    "installed-first w-fields: candidate exceeds 3000ms",
+    "installed-first w-hl: candidate exceeds 3000ms",
+    "installed-first: software renderer is not device certification",
+    "same-tab w-fields: candidate exceeds 3000ms",
+    "same-tab w-hl: candidate exceeds 3000ms",
+    "same-tab: software renderer is not device certification",
+    "offline: software renderer is not device certification",
+    "cold w-fields: candidate exceeds 3000ms",
+    "cold w-fields: candidate median regresses by >100ms",
+    "cold w-hl: candidate exceeds 3000ms",
+    "cold w-end: candidate median regresses by >100ms",
+    "cold: software renderer is not device certification",
+    "Physical iPhone/Mac interaction/thermal and release QA still required."
+  ]
+}

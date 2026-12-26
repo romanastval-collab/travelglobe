@@ -1,0 +1,44 @@
+[
+  {
+    "name": "threejs-devtools",
+    "status": "MCP handshake OK",
+    "server": "threejs-devtools-mcp",
+    "version": "0.5.0",
+    "tools": 69,
+    "sample": [
+      "scene_tree",
+      "object_details",
+      "find_objects",
+      "raycast",
+      "click_inspect"
+    ]
+  },
+  {
+    "name": "blender",
+    "status": "MCP handshake OK",
+    "server": "MCP for Blender",
+    "version": "1.30.0",
+    "tools": 14,
+    "sample": [
+      "get_addon_status",
+      "disable_telemetry",
+      "get_scene_info",
+      "execute_blender_code",
+      "record_trajectory_feedback"
+    ]
+  },
+  {
+    "name": "chrome-devtools",
+    "status": "MCP handshake OK",
+    "server": "chrome_devtools",
+    "version": "1.17.0",
+    "tools": 38,
+    "sample": [
+      "click",
+      "close_page",
+      "drag",
+      "emulate",
+      "evaluate_script"
+    ]
+  }
+]

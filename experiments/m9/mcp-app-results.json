@@ -1,0 +1,13 @@
+{
+  "server": "chrome-devtools-mcp",
+  "scope": "isolated M9 preview, read-only MCP smoke, no physical device timing",
+  "result": {
+    "ready": true,
+    "relief": true,
+    "canvas": true,
+    "shaderMode": true,
+    "gl": 0,
+    "skyLayers": 2,
+    "worldStarted": true
+  }
+}
