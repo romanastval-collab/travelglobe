@@ -4089,7 +4089,7 @@ function addSummary() {
     h('i',{class:'add-sheet-symbol',html:lineSvg(k,22)}),h('span',null,t),h('span',{class:'add-sheet-chevron',html:svg.chev}));
   return h('div',{class:'empty add-sheet'},h('h2',null,'Что хотите добавить?'),
     h('div',{class:'add-sheet-options'},
-      action('search','Страна или город',()=>openAdd({plus:true})),
+      action('search','Добавить страну или город',()=>openAdd({plus:true})),
       action('camera','Выбрать фото',importPhotos)));
 }
 function renderTiles() {
