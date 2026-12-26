@@ -1,0 +1,36 @@
+restore mock 1 ms 1200
+restore mock 2 ms 1200
+restore FAILED mock-failure 1 no-restore-event
+{
+  "status": "PASS",
+  "cases": 27,
+  "tests": [
+    "no diagnostics",
+    "extension error",
+    "no loss",
+    "no restore",
+    "no epoch",
+    "no textures",
+    "ready no frame",
+    "full gate incomplete",
+    "isolated process RSS parser (mock CDP, real own process ps)",
+    "RSS unavailable explicit",
+    "both rapid/settled cycles succeed",
+    "cycles count",
+    "restore event timer",
+    "rapid second cycle",
+    "offline restored flag",
+    "timeout not pass",
+    "classification preserved",
+    "failed cycle stops future invalid cycles",
+    "offline flag cleaned on timeout",
+    "strict synthetic speed gate",
+    "18 synthetic cycles gate both variants",
+    "physical phone never fabricated",
+    "native GPU memory never inferred from RSS",
+    "explicit no automatic promotion",
+    "offline regression blocks gate",
+    "missing cycle blocks gate",
+    "missing browser fail closed"
+  ]
+}

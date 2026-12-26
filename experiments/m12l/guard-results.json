@@ -1,0 +1,161 @@
+{
+  "status": "PASS",
+  "cases": 26,
+  "results": [
+    {
+      "label": "old cold exact",
+      "expected": true,
+      "actual": true,
+      "writes": 2
+    },
+    {
+      "label": "old controlled skips",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "new cold exact",
+      "expected": true,
+      "actual": true,
+      "writes": 2
+    },
+    {
+      "label": "new controlled exact",
+      "expected": true,
+      "actual": true,
+      "writes": 2
+    },
+    {
+      "label": "controlled flag omitted",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "main M12k opt-in absent",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "no flags",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "standalone",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "displayStandalone",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "hidden",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "map",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "reduced",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "layout",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "scaled",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "embedded",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "noIntro",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "themeReload",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "disconnected",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "postRestore",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "wrongCanvas",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "otherCanvas",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "debugStep",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "debugHold",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "debugAt",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "differentIntro",
+      "expected": false,
+      "actual": false,
+      "writes": 0
+    },
+    {
+      "label": "correct pre-sized dimensions not rewritten",
+      "writes": 0
+    }
+  ],
+  "exactReversibleDelta": true
+}
