@@ -19,3 +19,37 @@ body.is-new #sheet-body #summary-main>.empty>.btn{height:52px;font-weight:600;bo
  body.is-new #sheet-body #summary-main>.empty p{font-size:clamp(12px,4vw,14px)}
  body.is-new #sheet-body #summary-main>.empty h2,#sheet #addcard.inline-actions .tl-choices h2{font-size:6.25vw}
 }
+
+/* 402d · empty Countries, Journey, Plans and inline Add */
+:root body.is-new #sheet {
+  --heading-shift: -12px;
+  --note-shift: -6px;
+  --note-size: clamp(15px,4vw,16px);
+}
+@media (max-height:700px) {
+  :root body.is-new #sheet {--heading-shift:-7px;--note-shift:-3px}
+}
+@media (max-width:350px) {
+  :root body.is-new #sheet {--note-size:clamp(12px,4vw,14px)}
+}
+:root body.is-new #sheet:has(#summary-main > .empty:first-child) #sheet-body {
+  margin-top:calc(var(--empty-heading) - 44px - 18px);
+  padding-top:18px;
+}
+:root body.is-new #sheet #summary-main > .empty > h2,
+:root body.is-new #sheet #addcard.inline-actions .tl-choices h2 {
+  position:relative;
+  top:var(--heading-shift);
+}
+:root body.is-new #sheet #summary-main > .empty > p {
+  position:relative;
+  top:var(--note-shift);
+}
+:root body.is-new #sheet #addcard.inline-actions .tl-options {
+  margin-top:calc(2.8 * var(--note-size) - 42px);
+}
+@media (max-height:700px) {
+ :root body.is-new #sheet #addcard.inline-actions .tl-options {
+  margin-top:calc(2.8 * var(--note-size) - 30px);
+ }
+}
