@@ -1,0 +1,65 @@
+/* E2.4 — Satin Finish: empty Plans only; match approved Countries/Path material. */
+html[data-ds-theme="blue"] #sheet:has(#summary-main>.plans-empty),
+html[data-ds-theme="blue"] body.is-new #sheet:has(#summary-main>.plans-empty) {
+  --ink:var(--ds-ink);--lived:var(--ds-ink);--ink-2:var(--ds-secondary);--ink-3:var(--ds-tertiary);
+  --accent-ink:var(--ds-accent-text);--sheet:var(--ds-base);--tl-surface:var(--ds-base);
+  background:var(--ds-base);color:var(--ds-ink);
+  box-shadow:inset 0 .85px 0 color-mix(in srgb,var(--ds-ink) 15%,transparent),
+    0 -4px 10px color-mix(in srgb,var(--ds-base) 22%,transparent);
+}
+html[data-ds-theme="blue"] #sheet:has(#summary-main>.plans-empty) #grab .handle {
+  background:color-mix(in srgb,var(--ds-secondary) 55%,var(--ds-base));
+  box-shadow:inset 0 .6px 0 color-mix(in srgb,var(--ds-ink) 18%,transparent);
+}
+html[data-ds-theme="blue"] #sheet #summary-main>.plans-empty h2 {color:var(--ds-ink);letter-spacing:-.032em}
+html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty h2 {
+  top:calc(var(--heading-shift) - 1.5px);
+  font-size:clamp(23px,7.2vw,29px);
+  line-height:clamp(24.86px,7.345vw,29.38px);
+}
+@media(max-height:700px){
+  html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty h2 {font-size:23px;line-height:24.86px}
+}
+@media(max-width:350px){
+  html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty h2 {font-size:6.8vw;line-height:7.0625vw}
+}
+html[data-ds-theme="blue"] #sheet #summary-main>.plans-empty p {color:var(--ds-secondary);text-wrap:balance}
+html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty p {top:calc(var(--note-shift) - 2.5px);text-wrap:balance}
+@media(min-width:351px){
+  html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty p {
+    font-size:16px;
+    line-height:clamp(21px,5.6vw,22.4px);
+    min-height:clamp(42px,11.2vw,44.8px);
+  }
+}
+@media(max-width:350px){
+  html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty p {
+    font-size:clamp(14px,4.2vw,14.7px);
+    line-height:clamp(16.8px,5.6vw,19.6px);
+  }
+}
+html[data-ds-theme="blue"] #sheet #summary-main>.plans-empty>.btn,
+html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty>.btn {
+  border-radius:16px;gap:0;min-height:44px;
+  background:linear-gradient(176deg,var(--ds-ink) 0%,color-mix(in srgb,var(--ds-ink) 98%,var(--ds-raised)) 45%,color-mix(in srgb,var(--ds-ink) 93%,var(--ds-raised)) 100%);
+  color:var(--ds-base);font-size:17px;font-weight:650;letter-spacing:-.014em;
+  box-shadow:inset 0 .9px 0 color-mix(in srgb,var(--ds-ink) 88%,transparent),
+    inset 0 -1.15px 1.8px color-mix(in srgb,var(--ds-base) 15%,transparent),
+    inset 0 0 0 .6px color-mix(in srgb,var(--ds-ink) 50%,transparent),
+    0 1px 0 color-mix(in srgb,var(--ds-base) 78%,var(--ds-raised)),
+    0 3px 7px color-mix(in srgb,var(--ds-base) 45%,transparent);
+  transition:transform .16s var(--ease),box-shadow .15s,background-color .15s;
+}
+@media(max-width:350px){
+  html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty>.btn {font-size:16px}
+}
+html[data-ds-theme="blue"] #sheet #summary-main>.plans-empty>.btn:active,
+html[data-ds-theme="blue"] body.is-new #sheet #summary-main>.plans-empty>.btn:active {
+  transform:translateY(1px) scale(.985);box-shadow:inset 0 1.6px 3px color-mix(in srgb,var(--ds-base) 24%,transparent),inset 0 .5px 0 color-mix(in srgb,var(--ds-ink) 45%,transparent);
+  background:var(--ds-cta-pressed);
+  transition-duration:65ms;
+}
+html[data-ds-theme="blue"] #sheet #summary-main>.plans-empty>.btn:focus-visible {
+  outline:2px solid var(--ds-accent-text);outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] #sheet #summary-main>.plans-empty>.btn{transition:none;transform:none!important}}

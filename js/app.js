@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '407';   // v407 E2.2: approved empty Path Satin Finish
+const VERSION = '408';   // v408 E2.4: approved empty Plans Satin Finish
 // VERSION = '406';   // v406 E2.1.2: approved empty Countries Satin Finish
 // VERSION = '405';   // v405 E1: approved Electric Sapphire × Titan Precision Satin
 // VERSION = '402';
@@ -4376,10 +4376,10 @@ function summaryView() {
   if (ui.tab === 'add') { main.append(addSummary()); return main; }
   // v58: пустые «Планы» — про планы, с кнопкой «+ Страны» (раньше — «Где вы уже были?»)
   if (!store.all.length && ui.tab === 'plans') {
-    main.append(h('div', { class: 'empty' },
+    main.append(h('div', { class: 'empty plans-empty' },
       h('h2', null, 'Куда хотите поехать?'),
-      captionHome('Выберите страны мечты — на глобусе появятся маршруты из дома.','Выберите страны мечты — увидите маршруты из дома.'),
-      h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, ico('flag', 19), 'Выбрать страны')));
+      captionHome('Выберите страны мечты. На глобусе появятся ваши планы.','Выберите страны мечты. На глобусе появятся ваши планы.'),
+      h('button', { class: 'btn', onclick: () => openManyCountries('wish') }, 'Выбрать страны')));
     return main;
   }
   // v76: пустой «Путь» — про путь по годам, а не тот же экран, что у «Стран» (newbie.md: «решила, что вкладка не нажалась»)
