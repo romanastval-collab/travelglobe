@@ -1,0 +1,137 @@
+{
+  "install-only-offline": {
+    "fcp": 436,
+    "marks": {
+      "w-m3-early": 108,
+      "w-m3-bytes": 116,
+      "w-m3-post-0": 117,
+      "w-m3-post-1": 118,
+      "w-app": 562,
+      "w-fields0": 578,
+      "w-fstart": 773,
+      "w-m3-claim": 773,
+      "w-hl-download-start": 774,
+      "w-fb": 816,
+      "w-fj": 820,
+      "w-json": 900,
+      "w-photos": 921,
+      "w-intro": 1326,
+      "w-go": 1365,
+      "w-m3-decode-1": 1551,
+      "w-m3-take-1": 1551,
+      "w-fhalf1": 1552,
+      "w-m3-decode-0": 1573,
+      "w-m3-take-0": 1573,
+      "w-fhalf0": 1574,
+      "w-fd": 1574,
+      "w-hl-decode-start": 1574,
+      "w-m3-pump-start-1": 1631,
+      "w-m3-job-start-1-boot": 1631,
+      "w-m3-job-end-1-boot": 1977,
+      "w-m3-pump-end-1": 1977,
+      "w-m3-pump-start-2": 4000,
+      "w-m3-job-start-2-boot": 4000,
+      "w-m3-job-end-2-boot": 4092,
+      "w-fmerge1": 4092,
+      "w-m3-pump-end-2": 4092,
+      "w-hl-decoded": 4105,
+      "w-m3-pump-start-3": 4106,
+      "w-m3-job-start-3-boot": 4106,
+      "w-m3-job-end-3-boot": 4203,
+      "w-m3-pump-end-3": 4203,
+      "w-m3-pump-start-4": 4375,
+      "w-m3-job-start-4-boot": 4375,
+      "w-m3-job-end-4-boot": 4416,
+      "w-fmerge0": 4416,
+      "w-m4-scratch-drop": 4424,
+      "w-fields": 4424,
+      "w-m3-pump-end-4": 4424,
+      "w-m3-job-start-5-hl-direct": 4500,
+      "w-hl-uploaded": 4601,
+      "w-m3-job-end-5-hl-direct": 4601,
+      "w-hl": 4602,
+      "w-intro-surface-visible": 4971,
+      "w-end": 5377
+    },
+    "claimed": true,
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 70,
+        "end": 88,
+        "transfer": 0,
+        "bytes": 894158
+      },
+      {
+        "url": "blocks.json",
+        "start": 70,
+        "end": 92,
+        "transfer": 0,
+        "bytes": 11716
+      },
+      {
+        "url": "fields_ids.json",
+        "start": 70,
+        "end": 93,
+        "transfer": 0,
+        "bytes": 2654
+      },
+      {
+        "url": "fields-worker.js",
+        "start": 149,
+        "end": 126,
+        "transfer": 0,
+        "bytes": 0
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 163,
+        "end": 360,
+        "transfer": 0,
+        "bytes": 1773862
+      }
+    ],
+    "canvas": "globe",
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+    "sw": true,
+    "bootStrips": 4,
+    "ready": true,
+    "ice": true,
+    "glErrors": [],
+    "gen": 2,
+    "baseGen": [
+      2,
+      2
+    ],
+    "state": {
+      "bakes": 0,
+      "bakePx": 0,
+      "scratch": false,
+      "scratchCreates": 0,
+      "scratchDrops": 1,
+      "baseGen": [
+        2,
+        2
+      ],
+      "gen": 2,
+      "radius": 172.92,
+      "k": 1,
+      "lon": -75.7,
+      "lat": 33,
+      "gl": 0,
+      "fieldStep": 1,
+      "at1": false,
+      "at2": false,
+      "ob": false,
+      "splashFrames": {
+        "n": 12,
+        "p95": 2099.9,
+        "peak": 2099.9,
+        "over25": 10
+      }
+    },
+    "pageErrors": [],
+    "httpErrors": []
+  }
+}

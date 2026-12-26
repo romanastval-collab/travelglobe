@@ -1,0 +1,141 @@
+{
+  "mixed": {
+    "fcp": 1036,
+    "marks": {
+      "w-m3-early": 301,
+      "w-m3-bytes": 334,
+      "w-m3-post-0": 335,
+      "w-m3-post-1": 357,
+      "w-m3-decode-0": 1565,
+      "w-app": 1629,
+      "w-fields0": 1641,
+      "w-fstart": 2090,
+      "w-m3-claim": 2090,
+      "w-hl-download-start": 2090,
+      "w-fb": 2256,
+      "w-fj": 2274,
+      "w-m3-take-0": 2274,
+      "w-fhalf0": 2274,
+      "w-m3-decode-1": 2339,
+      "w-m3-take-1": 2339,
+      "w-fhalf1": 2339,
+      "w-fd": 2339,
+      "w-hl-decode-start": 2350,
+      "w-json": 2473,
+      "w-photos": 2523,
+      "w-intro": 2924,
+      "w-go": 2938,
+      "w-m3-pump-start-1": 2947,
+      "w-m3-job-start-1-boot": 2947,
+      "w-m3-job-end-1-boot": 2992,
+      "w-m3-pump-end-1": 2992,
+      "w-hl-decoded": 3147,
+      "w-m3-pump-start-2": 3219,
+      "w-m3-job-start-2-boot": 3219,
+      "w-m3-job-end-2-boot": 3255,
+      "w-fmerge0": 3255,
+      "w-m3-pump-end-2": 3255,
+      "w-m3-pump-start-3": 3264,
+      "w-m3-job-start-3-boot": 3264,
+      "w-m3-job-end-3-boot": 3352,
+      "w-m3-pump-end-3": 3352,
+      "w-m3-pump-start-4": 3355,
+      "w-m3-job-start-4-boot": 3355,
+      "w-m3-job-end-4-boot": 3411,
+      "w-fmerge1": 3411,
+      "w-m4-scratch-drop": 3412,
+      "w-fields": 3412,
+      "w-m3-pump-end-4": 3412,
+      "w-m3-job-start-5-hl-direct": 3424,
+      "w-hl-uploaded": 3811,
+      "w-m3-job-end-5-hl-direct": 3811,
+      "w-hl": 3812,
+      "w-intro-surface-visible": 3947,
+      "w-end": 4545
+    },
+    "claimed": true,
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 97,
+        "end": 204,
+        "transfer": 894458,
+        "bytes": 894158
+      },
+      {
+        "url": "blocks.json",
+        "start": 104,
+        "end": 163,
+        "transfer": 12016,
+        "bytes": 11716
+      },
+      {
+        "url": "fields_ids.json",
+        "start": 104,
+        "end": 202,
+        "transfer": 2954,
+        "bytes": 2654
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 555,
+        "end": 778,
+        "transfer": 1774162,
+        "bytes": 1773862
+      },
+      {
+        "url": "fields-worker.js",
+        "start": 583,
+        "end": 523,
+        "transfer": 2086,
+        "bytes": 1786
+      }
+    ],
+    "canvas": "globe",
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+    "sw": false,
+    "bootStrips": 4,
+    "ready": true,
+    "ice": true,
+    "glErrors": [],
+    "gen": 4,
+    "baseGen": [
+      4,
+      4
+    ],
+    "state": {
+      "bakes": 1,
+      "bakePx": 4194304,
+      "scratch": true,
+      "scratchCreates": 1,
+      "scratchDrops": 1,
+      "baseGen": [
+        4,
+        4
+      ],
+      "gen": 4,
+      "radius": 172.92,
+      "k": 1,
+      "lon": -75.7,
+      "lat": 33,
+      "gl": 0,
+      "fieldStep": 1,
+      "at1": false,
+      "at2": false,
+      "ob": false,
+      "splashFrames": {
+        "n": 13,
+        "p95": 766.6,
+        "peak": 766.6,
+        "over25": 11
+      }
+    },
+    "pageErrors": [],
+    "httpErrors": []
+  },
+  "injection": {
+    "old": 2,
+    "changed": 3
+  }
+}

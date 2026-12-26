@@ -1,0 +1,480 @@
+{
+  "mcpTools": 38,
+  "ready": {
+    "ready": true,
+    "height": true,
+    "canvas": "globe",
+    "viewport": [
+      393,
+      852,
+      1
+    ],
+    "cx": 196.5,
+    "cy": 426,
+    "R": 172.92,
+    "lon": 15,
+    "lat": 45,
+    "k": 1
+  },
+  "A": {
+    "parallax": {
+      "a": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          300,
+          150
+        ]
+      },
+      "b": {
+        "sx": -64.02194313886206,
+        "sy": 24.144186740388754,
+        "active": false,
+        "valid": true,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-6.49088px, 78.2062px, 0px)",
+        "rect": [
+          300,
+          150
+        ]
+      },
+      "c": {
+        "sx": -64.02194313886206,
+        "sy": 24.144186740388754,
+        "active": false,
+        "valid": true,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-6.49088px, 78.2062px, 0px)",
+        "rect": [
+          300,
+          150
+        ]
+      },
+      "lon": 45,
+      "lat": 53,
+      "k": 1,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92
+    },
+    "comet0": {
+      "phase": 0.45,
+      "drawn": 164,
+      "inside": 0,
+      "insideLogical": 0,
+      "opacity": 5411,
+      "rect": {
+        "x": 46,
+        "y": 205,
+        "width": 339,
+        "height": 43,
+        "top": 205,
+        "right": 385,
+        "bottom": 248,
+        "left": 46
+      },
+      "style": [
+        "46px",
+        "205px",
+        "339px",
+        "43px"
+      ],
+      "transform": [
+        1,
+        1,
+        -46,
+        -205
+      ],
+      "centroid": [
+        243.1890243902439,
+        235.28658536585365
+      ],
+      "width": 339,
+      "height": 43,
+      "visible": true,
+      "gl": 0,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92
+    },
+    "comet1": {
+      "phase": 0.42,
+      "drawn": 227,
+      "inside": 0,
+      "insideLogical": 0,
+      "opacity": 6667,
+      "rect": {
+        "x": 1,
+        "y": 213,
+        "width": 184,
+        "height": 192,
+        "top": 213,
+        "right": 185,
+        "bottom": 405,
+        "left": 1
+      },
+      "style": [
+        "1px",
+        "213px",
+        "184px",
+        "192px"
+      ],
+      "transform": [
+        1,
+        1,
+        -1,
+        -213
+      ],
+      "centroid": [
+        103.81718061674009,
+        256.7114537444934
+      ],
+      "width": 184,
+      "height": 192,
+      "visible": true,
+      "gl": 0,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92
+    },
+    "comet2": {
+      "phase": 0.42,
+      "drawn": 182,
+      "inside": 0,
+      "insideLogical": 0,
+      "opacity": 5829,
+      "rect": {
+        "x": 271,
+        "y": 269,
+        "width": 126,
+        "height": 121,
+        "top": 269,
+        "right": 397,
+        "bottom": 390,
+        "left": 271
+      },
+      "style": [
+        "271px",
+        "269px",
+        "126px",
+        "121px"
+      ],
+      "transform": [
+        1,
+        1,
+        -271,
+        -269
+      ],
+      "centroid": [
+        360.1263736263736,
+        337.75824175824175
+      ],
+      "width": 126,
+      "height": 121,
+      "visible": true,
+      "gl": 0,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92
+    },
+    "gates": {
+      "stop": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "map": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": false,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "restored": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "zoom": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "A",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      }
+    }
+  },
+  "B": {
+    "parallax": {
+      "a": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "b": {
+        "sx": -64.02194313886206,
+        "sy": 24.144186740388754,
+        "active": false,
+        "valid": true,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-6.29881px, 78.1337px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "c": {
+        "sx": -64.02194313886206,
+        "sy": 24.144186740388754,
+        "active": false,
+        "valid": true,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-6.29881px, 78.1337px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "lon": 45,
+      "lat": 53,
+      "k": 1,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92
+    },
+    "comet0": {
+      "phase": 0.45,
+      "drawn": 96,
+      "inside": 0,
+      "insideLogical": 0,
+      "opacity": 3724,
+      "rect": {
+        "x": 46,
+        "y": 205,
+        "width": 339,
+        "height": 43,
+        "top": 205,
+        "right": 385,
+        "bottom": 248,
+        "left": 46
+      },
+      "style": [
+        "46px",
+        "205px",
+        "339px",
+        "43px"
+      ],
+      "transform": [
+        1,
+        1,
+        -46,
+        -205
+      ],
+      "centroid": [
+        241.11458333333334,
+        235.41666666666666
+      ],
+      "width": 339,
+      "height": 43,
+      "visible": true,
+      "gl": 0,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92
+    },
+    "comet1": {
+      "phase": 0.42,
+      "drawn": 132,
+      "inside": 0,
+      "insideLogical": 0,
+      "opacity": 4586,
+      "rect": {
+        "x": 1,
+        "y": 213,
+        "width": 184,
+        "height": 192,
+        "top": 213,
+        "right": 185,
+        "bottom": 405,
+        "left": 1
+      },
+      "style": [
+        "1px",
+        "213px",
+        "184px",
+        "192px"
+      ],
+      "transform": [
+        1,
+        1,
+        -1,
+        -213
+      ],
+      "centroid": [
+        100.46212121212122,
+        258.92424242424244
+      ],
+      "width": 184,
+      "height": 192,
+      "visible": true,
+      "gl": 0,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92
+    },
+    "comet2": {
+      "phase": 0.42,
+      "drawn": 111,
+      "inside": 0,
+      "insideLogical": 0,
+      "opacity": 3960,
+      "rect": {
+        "x": 271,
+        "y": 269,
+        "width": 126,
+        "height": 121,
+        "top": 269,
+        "right": 397,
+        "bottom": 390,
+        "left": 271
+      },
+      "style": [
+        "271px",
+        "269px",
+        "126px",
+        "121px"
+      ],
+      "transform": [
+        1,
+        1,
+        -271,
+        -269
+      ],
+      "centroid": [
+        358.44594594594594,
+        335.509009009009
+      ],
+      "width": 126,
+      "height": 121,
+      "visible": true,
+      "gl": 0,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92
+    },
+    "gates": {
+      "stop": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "map": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": false,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "restored": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      },
+      "zoom": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "variant": "B",
+        "trailHidden": true,
+        "fieldHidden": true,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          126,
+          121
+        ]
+      }
+    }
+  },
+  "console": "Emulating viewport: {\"deviceScaleFactor\":1,\"isMobile\":true,\"hasTouch\":true,\"isLandscape\":false,\"width\":393,\"height\":852}\nEmulating color scheme: dark\nEmulating prefers-reduced-motion: reduce\n## Console messages\nShowing 1-1 of 1 (Page 1 of 1).\nmsgid=1 [warn] Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently (0 args)"
+}
