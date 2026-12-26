@@ -4392,7 +4392,7 @@ function summaryView() {
   if (!store.all.length) {
     main.append(h('div', { class: 'empty countries-empty' },
       h('h2', null, 'Где вы уже были?'),
-      captionHome('Добавьте город и год поездки — страна загорится на вашем глобусе.','Добавьте город и год поездки — страна загорится на глобусе.'),
+      captionHome('Добавьте город и год поездки. На глобусе загорится страна.','Добавьте город и год поездки. На глобусе загорится страна.'),
       h('button', { class: 'btn', onclick: () => openAdd({}) }, 'Добавить первый город'),
       // v212 (Роман): страна без города появиться не может — «Отметить страны» (флагами, без городов) убрано
       store.data.home ? h('div', { class: 'home' }, 'Дом: ', h('span', { style: 'color:var(--ink)' }, store.data.home.name), '  ', h('button', { class: 'link', onclick: () => openAdd({ mode: 'home' }) }, 'Изменить')) : null));
