@@ -1,0 +1,1139 @@
+{
+  "status": "partial or failed",
+  "events": [
+    {
+      "lost": 1,
+      "token": 1
+    },
+    {
+      "restored": 1,
+      "epoch": 2,
+      "frames": 65,
+      "gl": {
+        "error": 0,
+        "lost": false,
+        "fg": true
+      }
+    }
+  ],
+  "samples": [
+    {
+      "phase": "initial",
+      "elapsed": 4.06,
+      "ready": false,
+      "ok": true,
+      "lost": null,
+      "glLost": false,
+      "height": false,
+      "ice": null,
+      "epoch": 1,
+      "restored": 0,
+      "token": 0,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 2,
+      "baseGen": [
+        0,
+        2
+      ],
+      "frames": 2,
+      "fg": true,
+      "splash": true,
+      "jobs": [
+        "boot"
+      ],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ]
+      ]
+    },
+    {
+      "phase": "initial",
+      "elapsed": 4.5,
+      "ready": false,
+      "ok": true,
+      "lost": null,
+      "glLost": false,
+      "height": false,
+      "ice": null,
+      "epoch": 1,
+      "restored": 0,
+      "token": 0,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 2,
+      "baseGen": [
+        0,
+        2
+      ],
+      "frames": 2,
+      "fg": true,
+      "splash": true,
+      "jobs": [
+        "boot"
+      ],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ]
+      ]
+    },
+    {
+      "phase": "initial",
+      "elapsed": 6.43,
+      "ready": false,
+      "ok": true,
+      "lost": null,
+      "glLost": false,
+      "height": false,
+      "ice": null,
+      "epoch": 1,
+      "restored": 0,
+      "token": 0,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 2,
+      "baseGen": [
+        0,
+        2
+      ],
+      "frames": 3,
+      "fg": true,
+      "splash": false,
+      "jobs": [
+        "boot"
+      ],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ]
+      ]
+    },
+    {
+      "phase": "initial",
+      "elapsed": 8.24,
+      "ready": true,
+      "ok": true,
+      "lost": null,
+      "glLost": false,
+      "height": false,
+      "ice": null,
+      "epoch": 1,
+      "restored": 0,
+      "token": 0,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "frames": 4,
+      "fg": true,
+      "splash": false,
+      "jobs": [
+        "hl-direct"
+      ],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ]
+      ]
+    },
+    {
+      "phase": "initial",
+      "elapsed": 8.67,
+      "ready": true,
+      "ok": true,
+      "lost": null,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 1,
+      "restored": 0,
+      "token": 0,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "frames": 6,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ]
+      ]
+    },
+    {
+      "phase": "lost-1",
+      "elapsed": 0.04,
+      "ready": false,
+      "ok": false,
+      "lost": true,
+      "glLost": true,
+      "height": true,
+      "ice": true,
+      "epoch": 1,
+      "restored": 0,
+      "token": 1,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ],
+      "frames": 10,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ]
+      ]
+    },
+    {
+      "phase": "restored-1",
+      "elapsed": 0.26,
+      "ready": false,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": false,
+      "ice": false,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "frames": 27,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ]
+      ]
+    },
+    {
+      "phase": "restored-1",
+      "elapsed": 1.04,
+      "ready": false,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": false,
+      "ice": false,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "frames": 31,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ]
+      ]
+    },
+    {
+      "phase": "restored-1",
+      "elapsed": 1.44,
+      "ready": false,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": false,
+      "ice": false,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "frames": 42,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ]
+      ]
+    },
+    {
+      "phase": "restored-1",
+      "elapsed": 1.89,
+      "ready": false,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": false,
+      "ice": false,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        0,
+        0
+      ],
+      "frames": 54,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ]
+      ]
+    },
+    {
+      "phase": "restored-1",
+      "elapsed": 2.38,
+      "ready": false,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": false,
+      "ice": false,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        0
+      ],
+      "frames": 57,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ]
+      ]
+    },
+    {
+      "phase": "restored-1",
+      "elapsed": 2.79,
+      "ready": false,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": false,
+      "ice": false,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        0
+      ],
+      "frames": 62,
+      "fg": true,
+      "splash": false,
+      "jobs": [
+        "boot"
+      ],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ]
+      ]
+    },
+    {
+      "phase": "restored-1",
+      "elapsed": 3.24,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 0.1,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 0.52,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 0.95,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 1.34,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 1.84,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 2.22,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 2.62,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 3.01,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 3.41,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 3.83,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 64,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    },
+    {
+      "phase": "frame-1",
+      "elapsed": 4.3,
+      "ready": true,
+      "ok": true,
+      "lost": false,
+      "glLost": false,
+      "height": true,
+      "ice": true,
+      "epoch": 2,
+      "restored": 1,
+      "token": 2,
+      "loading": 0,
+      "loading2": 0,
+      "discarded": 0,
+      "guard": true,
+      "gen": 4,
+      "baseGen": [
+        4,
+        4
+      ],
+      "frames": 65,
+      "fg": true,
+      "splash": false,
+      "jobs": [],
+      "marks": [
+        [
+          "w-fstart",
+          3053
+        ],
+        [
+          "w-fields",
+          12524
+        ],
+        [
+          "w-hl",
+          14044
+        ],
+        [
+          "w-fstart",
+          26615
+        ],
+        [
+          "w-fields",
+          29532
+        ],
+        [
+          "w-hl",
+          29674
+        ]
+      ]
+    }
+  ],
+  "errors": [],
+  "console": [
+    "M12F LOST fields",
+    "The resource http://127.0.0.1:42843/img/hl6-2048-packed-experiment.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.",
+    "M12F RESTORED fields"
+  ],
+  "initialRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "failure": "TimeoutError()"
+}

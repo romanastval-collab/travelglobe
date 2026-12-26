@@ -1,0 +1,12 @@
+START full-1 cold
+TIMINGS full-1 cold {"fcp": 2740, "app": 3698, "prewarm": 2135, "fieldsInit": 2787, "base": 6384, "relief": 6489, "reveal": 7971, "end": 8772, "deadline": 6240, "readyFrame": 7963, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 1383.2}
+RESULT full-1 cold {"fcp": 2740, "app": 3698, "prewarm": 2135, "fieldsInit": 2787, "base": 6384, "relief": 6489, "reveal": 7971, "end": 8772, "deadline": 6240, "readyFrame": 7963, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 1383.2}
+START candidate-1 cold
+TIMINGS candidate-1 cold {"fcp": 1488, "app": 6033, "prewarm": 3791, "fieldsInit": 5648, "base": 8691, "relief": 9200, "reveal": 11133, "end": 12134, "deadline": 4988, "readyFrame": 11131, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 1733.2}
+RESULT candidate-1 cold {"fcp": 1488, "app": 6033, "prewarm": 3791, "fieldsInit": 5648, "base": 8691, "relief": 9200, "reveal": 11133, "end": 12134, "deadline": 4988, "readyFrame": 11131, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 1733.2}
+START candidate-2 cold
+TIMINGS candidate-2 cold {"fcp": 2532, "app": 7185, "prewarm": 3797, "fieldsInit": 6293, "base": 8920, "relief": 9131, "reveal": 10908, "end": 11614, "deadline": 6032, "readyFrame": 10907, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 3000.0}
+RESULT candidate-2 cold {"fcp": 2532, "app": 7185, "prewarm": 3797, "fieldsInit": 6293, "base": 8920, "relief": 9131, "reveal": 10908, "end": 11614, "deadline": 6032, "readyFrame": 10907, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 3000.0}
+START full-2 cold
+TIMINGS full-2 cold {"fcp": 1660, "app": 4508, "prewarm": 1116, "fieldsInit": 2819, "base": 6310, "relief": 6695, "reveal": 7467, "end": 7895, "deadline": 5160, "readyFrame": 7466, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 1450.0}
+RESULT full-2 cold {"fcp": 1660, "app": 4508, "prewarm": 1116, "fieldsInit": 2819, "base": 6310, "relief": 6695, "reveal": 7467, "end": 7895, "deadline": 5160, "readyFrame": 7466, "firstFrameFull": true, "fullAtHandoff": true, "hit": 0, "peak": 44741000, "timeout": null, "p95": 1450.0}

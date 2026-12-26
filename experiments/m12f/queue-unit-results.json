@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "mode": "live",
+      "calls": [
+        "boot",
+        "boot",
+        "hl-direct"
+      ]
+    },
+    {
+      "mode": "visible",
+      "calls": []
+    },
+    {
+      "mode": "gesture",
+      "calls": []
+    },
+    {
+      "mode": "epoch",
+      "calls": []
+    },
+    {
+      "mode": "abort",
+      "calls": []
+    },
+    {
+      "mode": "schedulerFailure",
+      "calls": [
+        "boot",
+        "boot",
+        "hl-direct"
+      ]
+    }
+  ]
+}
