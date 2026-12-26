@@ -1,0 +1,119 @@
+{
+  "offline-missing-packed": {
+    "fcp": 3724,
+    "marks": {
+      "w-m3-early": 513,
+      "w-m3-bytes": 603,
+      "w-m3-post-0": 610,
+      "w-m3-post-1": 611,
+      "w-m3-decode-0": 3012,
+      "w-m3-decode-1": 3012,
+      "w-app": 3137,
+      "w-fields0": 3141,
+      "w-fstart": 3800,
+      "w-m3-claim": 3800,
+      "w-hl-download-start": 3801,
+      "w-fb": 3918,
+      "w-fj": 3919,
+      "w-m3-take-0": 3919,
+      "w-m3-take-1": 3919,
+      "w-fhalf0": 3920,
+      "w-fhalf1": 3920,
+      "w-fd": 3920,
+      "w-hl-decode-start": 3920,
+      "w-json": 3957,
+      "w-photos": 3968,
+      "w-intro": 5039,
+      "w-go": 5196,
+      "w-m3-pump-start-1": 5334,
+      "w-m3-job-start-1-boot": 5337,
+      "w-m3-job-end-1-boot": 5855,
+      "w-m3-pump-end-1": 5855,
+      "w-m3-pump-start-2": 5971,
+      "w-m3-job-start-2-boot": 5971,
+      "w-m3-job-end-2-boot": 6107,
+      "w-fmerge0": 6107,
+      "w-m3-pump-end-2": 6107,
+      "w-m3-pump-start-3": 6313,
+      "w-m3-job-start-3-boot": 6313,
+      "w-m3-job-end-3-boot": 6554,
+      "w-m3-pump-end-3": 6557,
+      "w-m3-pump-start-4": 6799,
+      "w-m3-job-start-4-boot": 6799,
+      "w-m3-job-end-4-boot": 7022,
+      "w-fmerge1": 7023,
+      "w-fields": 7024,
+      "w-m3-pump-end-4": 7024,
+      "w-intro-surface-visible": 8287,
+      "w-end": 8824,
+      "w-hl": 9273
+    },
+    "claimed": true,
+    "resources": [
+      {
+        "url": "base.webp",
+        "start": 423,
+        "end": 447,
+        "transfer": 0,
+        "bytes": 894158
+      },
+      {
+        "url": "blocks.json",
+        "start": 427,
+        "end": 485,
+        "transfer": 0,
+        "bytes": 11716
+      },
+      {
+        "url": "fields_ids.json",
+        "start": 439,
+        "end": 491,
+        "transfer": 0,
+        "bytes": 2654
+      },
+      {
+        "url": "fields-worker.js",
+        "start": 820,
+        "end": 559,
+        "transfer": 0,
+        "bytes": 0
+      },
+      {
+        "url": "hl6-2048-packed-experiment.webp",
+        "start": 1170,
+        "end": 1604,
+        "transfer": 0,
+        "bytes": 0
+      },
+      {
+        "url": "hl6-2048.webp",
+        "start": 3940,
+        "end": 4012,
+        "transfer": 0,
+        "bytes": 1739256
+      },
+      {
+        "url": "ice6.webp",
+        "start": 3944,
+        "end": 4012,
+        "transfer": 0,
+        "bytes": 15022
+      }
+    ],
+    "canvas": "globe",
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+    "sw": true,
+    "bootStrips": 4,
+    "ready": true,
+    "ice": true,
+    "glErrors": [],
+    "gen": 2,
+    "baseGen": [
+      2,
+      2
+    ],
+    "pageErrors": [],
+    "httpErrors": []
+  }
+}

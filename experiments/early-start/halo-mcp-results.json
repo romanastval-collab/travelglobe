@@ -1,0 +1,160 @@
+{
+  "ready": {
+    "ready": true,
+    "height": true,
+    "canvas": "globe",
+    "viewport": [
+      393,
+      852,
+      1
+    ]
+  },
+  "europe": {
+    "current": {
+      "variant": "current",
+      "lon": 15,
+      "lat": 45,
+      "k": 1,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "glError": 0,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ]
+    },
+    "thin": {
+      "variant": "thin",
+      "lon": 15,
+      "lat": 45,
+      "k": 1,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "glError": 0,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ]
+    },
+    "current-repeat": {
+      "variant": "current",
+      "lon": 15,
+      "lat": 45,
+      "k": 1,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "glError": 0,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ]
+    },
+    "pixel_diff": {
+      "inside": {
+        "mean_abs_rgb_AB": 0.09283561240993972,
+        "mean_abs_rgb_AA": 0.09283561240993972,
+        "p95_abs_rgb_AB": 0.0
+      },
+      "halo": {
+        "mean_abs_rgb_AB": 5.747370776460058,
+        "mean_abs_rgb_AA": 0.0,
+        "p95_abs_rgb_AB": 12.0
+      }
+    }
+  },
+  "americas": {
+    "current": {
+      "variant": "current",
+      "lon": -75,
+      "lat": 25,
+      "k": 1,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "glError": 0,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ]
+    },
+    "thin": {
+      "variant": "thin",
+      "lon": -75,
+      "lat": 25,
+      "k": 1,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "glError": 0,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ]
+    },
+    "current-repeat": {
+      "variant": "current",
+      "lon": -75,
+      "lat": 25,
+      "k": 1,
+      "cx": 196.5,
+      "cy": 426,
+      "R": 172.92,
+      "glError": 0,
+      "gen": 2,
+      "baseGen": [
+        2,
+        2
+      ]
+    },
+    "pixel_diff": {
+      "inside": {
+        "mean_abs_rgb_AB": 0.0,
+        "mean_abs_rgb_AA": 0.0,
+        "p95_abs_rgb_AB": 0.0
+      },
+      "halo": {
+        "mean_abs_rgb_AB": 5.828010953766157,
+        "mean_abs_rgb_AA": 0.0,
+        "p95_abs_rgb_AB": 12.0
+      }
+    }
+  },
+  "console": "Emulating viewport: {\"deviceScaleFactor\":1,\"isMobile\":true,\"hasTouch\":true,\"isLandscape\":false,\"width\":393,\"height\":852}\nEmulating color scheme: dark\nEmulating prefers-reduced-motion: reduce\n## Console messages\n<no console messages found>",
+  "graph": {
+    "cold": {
+      "rows": 4,
+      "width": 393,
+      "scrollWidth": 393,
+      "clock": "fcp"
+    },
+    "cache": {
+      "rows": 4,
+      "width": 393,
+      "scrollWidth": 393,
+      "clock": "fcp"
+    },
+    "early": {
+      "rows": 4,
+      "width": 393,
+      "scrollWidth": 393,
+      "clock": "fcp"
+    },
+    "fields0": {
+      "clock": "fields0",
+      "rows": 4
+    },
+    "narrow": {
+      "width": 320,
+      "scrollWidth": 320
+    }
+  },
+  "graphConsole": "Emulating viewport: {\"deviceScaleFactor\":1,\"isMobile\":true,\"hasTouch\":true,\"isLandscape\":false,\"width\":320,\"height\":700}\nEmulating color scheme: dark\nEmulating prefers-reduced-motion: reduce\n## Console messages\n<no console messages found>"
+}
