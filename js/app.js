@@ -1417,8 +1417,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
 }
 // строка в Настройках: точка и имя акцента → шторка «Оформление» над глобусом (v131; раньше — отдельная страница)
 function lookTile() {
-  const A = SWATCH[look.accent], dot = h('i'); dot.style.background = A.base;
-  return profTile('look', 'Оформление', `акцент ${A.name}`, () => { haptic(); openLook('style'); }, { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, h('span', { class: 'lk-nm' }, A.name==='Фиолет'?'Фиолетовый':A.name)) });
+  return profTile('look', 'Оформление', null, () => { haptic(); openLook('style'); }, { cls: 'prof-look' });
 }
 // перекраска на лету: глобус (токены читаются при рисовании), меню (CSS-переменные), график «Пути» и строки — перерисовкой
 onLook(() => {
@@ -8198,7 +8197,7 @@ function settingsHead() {
     h('button', { class: 'av-btn', onclick: avatarTap }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
     // v176: «+ Указать имя» — капсула-кнопка; v179: рядом с именем — карандаш (видно, что имя можно изменить)
     h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor },
-      nm ? [h('span', { class: 'nm-t' }, nm), h('span', { class: 'nm-ed', html: lineSvg('pencil', 18, 2.2) })] : [ico('plus', 16, 2.4), 'Указать имя']),
+      nm ? [h('span', { class: 'nm-t' }, nm), h('span', { class: 'nm-ed', html: lineSvg('pencil', 18, 2.2) })] : ['Указать имя']),
     sub ? h('div', { class: 'sub' }, sub) : null);
   const ph=head.querySelector('.av-ph');
   head.querySelector('.av-btn').setAttribute('aria-label',hasAv?'Изменить фото':'Добавить фото');
