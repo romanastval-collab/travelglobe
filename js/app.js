@@ -3945,7 +3945,7 @@ function renderStats() {
   document.body.classList.toggle('is-new', !store.all.length);
   el.classList.toggle('is-empty', n === 0);
   if (n === 0) {
-    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Огни путешествий')));
+    el.replaceChildren(h('div', { class: 'big' }, h('span', { class: 'n' }, 'Travel Lights')));
     el.onclick = null; el.classList.remove('tap');
     return;
   }
