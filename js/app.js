@@ -4081,6 +4081,36 @@ function backupOverdue() {
 // итог 7 дек.: меню с линзой Liquid Glass (js/tabbar.js) — строится один раз; при смене вкладки меняются только состояния,
 // при смене фото — только значок «Настроек». Повторное касание — линза «вздрагивает» на месте и значок проигрывает деталь
 const TB = { bar: null, cur: null };
+// E2.3R — independent three-action fan. Root sheets close; the nav itself is unchanged.
+const ADD_FAN = { open: false, from: 'countries', root: null, backdrop: null };
+function ensureAddFan() {
+  if (ADD_FAN.root) return;
+  ADD_FAN.backdrop = h('div', { id: 'tl-add-fan-backdrop', 'aria-hidden': 'true', onclick: () => closeAddFan() });
+  const action = (kind, name, symbol, fn) => h('button', { type:'button', class:'fan-action', 'data-fan':kind,
+    onclick: () => { if (!ADD_FAN.open) return; haptic(); closeAddFan(false); openTab('countries', { closed: true }); fn(); } },
+    h('span', { class:'fan-label' }, name), h('span', { class:'fan-face', 'aria-hidden':'true', html:lineSvg(symbol,27,2) }));
+  ADD_FAN.root = h('div', { id:'tl-add-fan', role:'group', 'aria-label':'Быстро добавить', inert:'' },
+    action('country','Страна','flag',()=>openAdd({plus:true,only:'country',title:'Добавить страну'})),
+    action('city','Город','pin',()=>openAdd({plus:true,only:'city',title:'Добавить город'})),
+    action('photo','Фото','camera',importPhotos));
+  document.body.append(ADD_FAN.backdrop, ADD_FAN.root);
+}
+function setAddFan(open) {
+  ensureAddFan(); ADD_FAN.open = open;
+  ADD_FAN.root.inert = !open;
+  ADD_FAN.root.setAttribute('aria-hidden',String(!open));
+  const sh = $('#sheet');
+  if (sh) { if (open) sh.setAttribute('aria-hidden','true'); else sh.removeAttribute('aria-hidden'); }
+  document.body.classList.toggle('tl-add-fan-open',open);
+  const b = $('#tiles button[data-k="add"]');
+  if (b) { b.setAttribute('aria-expanded',String(open)); b.setAttribute('aria-controls','tl-add-fan'); }
+}
+function closeAddFan(restore = true) {
+  if (!ADD_FAN.open) return;
+  setAddFan(false);
+  if (restore && ui.tab === 'add') openTab(ADD_FAN.from, {closed:true});
+}
+addEventListener('keydown', e => { if(e.key==='Escape' && ADD_FAN.open){e.preventDefault(); closeAddFan();} });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.tab==='add'&&sheet.snap!=='peek'&&!$('.modal')&&!$('.viewer')){e.preventDefault();snapTo('peek');}});
 // DS3.3 — «Добавить» является самостоятельной вкладкой. Поиск и импорт фото
 // сохраняют существующие обработчики, но корневой экран живёт в #sheet-body.
@@ -4120,7 +4150,10 @@ function setScreen() {
   $('#profile').hidden = !prof;
   if (!prof && globe) { globe.dirty = true; placeMapCtl(); }
 }
-function openTab(k) {
+function openTab(k, opts = {}) {
+  if (k === 'add' && ADD_FAN.open) { closeAddFan(); return; }
+  if (k !== 'add' && ADD_FAN.open) closeAddFan(false);
+  if (k === 'add' && ui.tab !== 'add') ADD_FAN.from = ui.tab === 'profile' ? 'countries' : ui.tab;
   haptic();
   if (k === 'profile') preloadSkins();   // W-200: в «Профиле» — строка «Оформление»; превью шаров готовы до её нажатия
   tabAnim(k);   // v108: линза летит сразу, повторное касание — значок играет свою анимацию
@@ -4130,6 +4163,8 @@ function openTab(k) {
   // повторное касание «Профиля» возвращает на «Страны»
   if (ui.tab === k && !ui.selected) {
     if (k === 'profile') { openTab('countries'); return; }
+    if (k === 'add') { snapTo('peek'); setAddFan(true); return; }
+    if (opts.closed) { snapTo('peek',false); return; }
     snapTo(sheet.snap === 'peek' ? 'mid' : 'peek');
     return;
   }
@@ -4148,6 +4183,8 @@ function openTab(k) {
   if (ui.selected) { curvBack(); ui.selected = null; ui.focusCity = null; ui.cityView = null; ui.pathBack = null; syncGlobe(); flyOverview(); tweenLayout(380); }
   if (k === 'years' && !pathState && store.countries.length) { pathState = { year: nowYear(), focus: null, all: true }; syncGlobe(); }
   renderSheet();
+  if (k === 'add') { snapTo('peek'); setAddFan(true); return; }
+  if (opts.closed && k !== 'profile') { snapTo('peek',false); return; }
   if (fromPage) return;
   const keep = REV ? ui.scrollMem[k] || 0 : 0;
   if (k === 'profile') { $('#profile').scrollTop = keep; return; }
@@ -6430,12 +6467,12 @@ function localMatches(query, only) {
   const isCountry = (c) => hit(c.name) || aliasIso.includes(c.iso2) || (latin && en(c).includes(q));
   const mine = [];
   for (const c of store.all) {
-    if (!only && isCountry(c)) mine.push({ type: 'country', c, name: c.name });
-    if (only !== 'place') for (const x of c.cities) if (hit(x.name)) mine.push({ type: 'city', c, x, name: x.name });
-    if (only !== 'city') for (const p of c.places) if (hit(p.name)) mine.push({ type: 'place', c, p, name: p.name });
+    if ((!only || only === 'country') && isCountry(c)) mine.push({ type: 'country', c, name: c.name });
+    if (only !== 'place' && only !== 'country') for (const x of c.cities) if (hit(x.name)) mine.push({ type: 'city', c, x, name: x.name });
+    if (only !== 'city' && only !== 'country') for (const p of c.places) if (hit(p.name)) mine.push({ type: 'place', c, p, name: p.name });
   }
   mine.sort((a, b) => score(a.name) - score(b.name));
-  const countries = only ? [] : store.catalog.filter(c => !store.country(c.id) && isCountry(c)).sort((a, b) => score(a.name) - score(b.name) || byName(a, b));
+  const countries = only && only !== 'country' ? [] : store.catalog.filter(c => !store.country(c.id) && isCountry(c)).sort((a, b) => score(a.name) - score(b.name) || byName(a, b));
   return { mine: mine.slice(0, 8), countries: countries.slice(0, 4) };
 }
 // v176: последние добавленные города — по времени добавления (added), у старых данных без него — по году и порядку добавления
@@ -6502,11 +6539,11 @@ function openAdd(opts = {}) {
   // v231: окно «+» (итог plus233) — у найденной страны и города кнопки «Был» и «Хочу»; «Хочу» сохраняет сразу, «Был» — окно даты
   const plus = !isHome && !tr && !!opts.plus;
   let pc = null;   // v206: справочник городов (столицы и популярные) — для поиска без сети и чипов «+ Город»
-  loadPopCities().then(v => { pc = v || {}; if (m.root.isConnected) { if (S.q && only !== 'place') S.cat = catalogCities(pc, S.q, catIso(), ctx?.iso2); render(); } });
+  loadPopCities().then(v => { pc = v || {}; if (m.root.isConnected) { if (S.q && only !== 'place' && only !== 'country') S.cat = catalogCities(pc, S.q, catIso(), ctx?.iso2); render(); } });
   const catIso = () => only === 'city' && ctx && !isHome ? ctx.iso2 : undefined;
   const title = opts.title || (plus ? 'Где вы\u00A0были или\u00A0куда хотите?' : isHome ? 'Дом' : wishAdd ? (only === 'city' ? 'Хочу в город' : 'Хочу поехать') : only === 'city' ? 'Новый город' : only === 'place' ? 'Новое место' : 'Добавить');
   const input = h('input', { type: 'search',
-    placeholder: tr || plus ? 'Страна или город' : isHome ? 'Город' : only === 'city' ? (ctx ? `Город · ${ctx.name}` : 'Город') : only === 'place' ? 'Место или адрес' : REV && ctx ? `Город или место · ${ctx.name}` : T.ph,
+    placeholder: plus && only === 'country' ? 'Страна' : plus && only === 'city' ? 'Город' : tr || plus ? 'Страна или город' : isHome ? 'Город' : only === 'city' ? (ctx ? `Город · ${ctx.name}` : 'Город') : only === 'place' ? 'Место или адрес' : REV && ctx ? `Город или место · ${ctx.name}` : T.ph,
     enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
   const clear = h('button', { class: 'clear', type: 'button', hidden: true, onclick: () => { input.value = ''; onInput(); input.focus(); } }, icon('close'));
   const findBtn = h('button', { class: 'find', type: 'button', hidden: true, onclick: () => find() }, 'Найти');
@@ -6531,7 +6568,7 @@ function openAdd(opts = {}) {
     return globe.k > 1.6 ? { lat: globe.lat0, lon: globe.lon0 } : null;
   };
   // v212 (Роман, п.6): мест в городах больше нет — места и адреса ищутся только в «+ Место» страны «Хочу» (only: 'place')
-  const onlyKinds = (list) => list.filter(r => tr ? r.kind === 'city' || r.kind === 'country' : only === 'city' ? r.kind === 'city' : only === 'place' ? r.kind === 'place' || r.kind === 'address' : r.kind === 'city' || r.kind === 'country');
+  const onlyKinds = (list) => list.filter(r => tr ? r.kind === 'city' || r.kind === 'country' : only === 'city' ? r.kind === 'city' : only === 'country' ? r.kind === 'country' : only === 'place' ? r.kind === 'place' || r.kind === 'address' : r.kind === 'city' || r.kind === 'country');
 
   const runWorld = async (method, q) => {
     clearTimeout(S.tm); S.ac?.abort();
@@ -6558,7 +6595,7 @@ function openAdd(opts = {}) {
     if (tr || plus) S.local.mine = S.local.mine.filter(it => it.type !== 'place');
     // v231: в окне «+» свои города — только с начала названия или слова («Ар» — Армения, но не Штутгарт)
     if (plus) { const nq = normRu(S.q); S.local.mine = S.local.mine.filter(it => { if (it.type !== 'city') return true; const n = normRu(it.name), at = n.indexOf(nq); return at === 0 || (at > 0 && /[\s(-]/.test(n[at - 1])); }); }
-    S.cat = only === 'place' ? [] : catalogCities(pc, S.q, catIso(), ctx?.iso2);
+    S.cat = only === 'place' || only === 'country' ? [] : catalogCities(pc, S.q, catIso(), ctx?.iso2);
     S.world = null;
     if (S.q.length < 2) S.status = 'idle';
     else if (!navigator.onLine) S.status = 'offline';

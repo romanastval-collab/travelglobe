@@ -1,0 +1,54 @@
+/* E2.3R preview: fan actions only. Existing lower menu dimensions/material remain unchanged. */
+#tl-add-fan-backdrop {
+  position:fixed;inset:0;z-index:19;opacity:0;visibility:hidden;pointer-events:none;
+  transition:visibility 0s linear .18s,opacity .18s;
+  background:radial-gradient(ellipse 75% 34% at 50% 100%,color-mix(in srgb,var(--ds-base) 58%,transparent),transparent 90%);
+}
+#tl-add-fan {
+  position:fixed;left:50%;bottom:calc(max(20px,var(--tb-b)) + var(--tb-h));
+  transform:translateX(-50%);width:min(310px,calc(100vw - 32px));height:178px;
+  pointer-events:none;z-index:21;visibility:hidden;transition:visibility 0s linear .19s;
+  --fan-spread:clamp(72px,23vw,94px);--fan-face:58px;
+  --fan-rise:76px;
+}
+#tl-add-fan .fan-action {
+  position:absolute;bottom:15px;left:calc(50% + var(--dx,0px));
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;
+  width:82px;min-height:84px; padding:0;border:0;background:none;color:var(--ds-ink);
+  transform:translate(calc(-50% - var(--dx,0px)),calc(44px + var(--dy,0px))) scale(.44);
+  transform-origin:center 85%;opacity:0;pointer-events:none;
+  transition:opacity .15s,transform .24s cubic-bezier(.22,.82,.22,1);
+  -webkit-tap-highlight-color:transparent;
+}
+#tl-add-fan .fan-action[data-fan="country"] {--dx:calc(-1 * var(--fan-spread));--dy:0px;--delay:.12s}
+#tl-add-fan .fan-action[data-fan="city"] {--dx:0px;--dy:var(--fan-rise);--delay:.08s;bottom:calc(15px + var(--fan-rise))}
+#tl-add-fan .fan-action[data-fan="photo"] {--dx:var(--fan-spread);--dy:0px;--delay:.16s}
+#tl-add-fan .fan-label {font:600 14px/17px var(--ui);letter-spacing:-.01em;white-space:nowrap;color:var(--ds-ink);text-shadow:0 1px 5px var(--ds-base)}
+#tl-add-fan .fan-face {
+  display:grid;place-items:center;flex:none;width:var(--fan-face);height:var(--fan-face);border-radius:50%;
+  color:var(--ds-ink);
+  background:linear-gradient(164deg,color-mix(in srgb,var(--ds-raised) 92%,var(--ds-ink)) 0%,var(--ds-raised) 39%,color-mix(in srgb,var(--ds-raised) 62%,var(--ds-base)) 100%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ds-ink) 24%,transparent),inset 0 0 0 .7px color-mix(in srgb,var(--ds-ink) 12%,transparent),inset 0 -1.6px 2px color-mix(in srgb,var(--ds-base) 60%,transparent),0 0 0 2px color-mix(in srgb,var(--ds-base) 86%,var(--ds-raised)),0 5px 12px color-mix(in srgb,var(--ds-base) 72%,transparent);
+  transition:transform .16s,background .16s,box-shadow .16s,color .16s;
+}
+#tl-add-fan .fan-face svg {width:27px;height:27px}
+#tl-add-fan .fan-action:active .fan-face {
+  transform:translateY(1px) scale(.93);color:var(--ds-ink);
+  background:linear-gradient(170deg,var(--ds-face30),var(--ds-face62) 55%,var(--ds-face100));
+  box-shadow:inset 0 1.5px 3px color-mix(in srgb,var(--ds-base) 32%,transparent),0 0 0 1px var(--ds-accent);
+  transition-duration:65ms;
+}
+#tl-add-fan .fan-action:focus-visible {outline:none}
+#tl-add-fan .fan-action:focus-visible .fan-face {outline:2px solid var(--ds-accent-text);outline-offset:4px}
+body.tl-add-fan-open #tl-add-fan-backdrop {opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+body.tl-add-fan-open #tl-add-fan {visibility:visible;transition-delay:0s}
+body.tl-add-fan-open #tl-add-fan .fan-action {opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1);transition-delay:var(--delay)}
+#tiles .ti[data-k="add"] .ic {transition:rotate .24s cubic-bezier(.22,.82,.22,1)}
+body.tl-add-fan-open #tiles .ti[data-k="add"] .ic {rotate:45deg}
+/* Avoid disturbing the existing fixed nav, safe-area, icon sizing or global surfaces. */
+@media(max-height:700px){#tl-add-fan{--fan-face:54px;--fan-rise:64px;height:164px}}
+@media(max-width:350px){#tl-add-fan{--fan-face:54px;--fan-spread:74px}}
+@media(prefers-reduced-motion:reduce){
+ #tl-add-fan,#tl-add-fan-backdrop,#tl-add-fan .fan-action,#tl-add-fan .fan-face,#tiles .ti[data-k="add"] .ic{transition:none!important}
+ #tl-add-fan .fan-action{transform:translate(-50%,0)}
+}
