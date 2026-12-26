@@ -23,7 +23,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '406';   // v406 E2.1.2: approved empty Countries Satin Finish
+const VERSION = '407';   // v407 E2.2: approved empty Path Satin Finish
+// VERSION = '406';   // v406 E2.1.2: approved empty Countries Satin Finish
 // VERSION = '405';   // v405 E1: approved Electric Sapphire × Titan Precision Satin
 // VERSION = '402';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
@@ -4383,11 +4384,11 @@ function summaryView() {
   }
   // v76: пустой «Путь» — про путь по годам, а не тот же экран, что у «Стран» (newbie.md: «решила, что вкладка не нажалась»)
   if (!store.countries.length && ui.tab === 'years') {
-    main.append(h('div', { class: 'empty' },
-      h('h2', null, 'Здесь появится ваш путь'),
+    main.append(h('div', { class: 'empty path-empty' },
+      h('h2', null, 'Ваш путь по годам'),
       // W-198 (Роман 20.12: «текст под заголовком сделай чтобы не превышал 3 строчки»): было 4–5 строк — сокращено до ≤ 3 на 320–440
-      captionHome('Оживите историю путешествий — посмотрите, как открывался ваш мир.','Посмотрите, как год за годом вы открывали мир.'),
-      h('button', { class: 'btn', onclick: () => openAdd({}) }, journeySymbol(), 'Начать свой путь')));
+      captionHome('Добавьте город и год поездки. Путешествия сложатся в историю.','Добавьте город и год поездки. Путешествия сложатся в историю.'),
+      h('button', { class: 'btn', onclick: () => openAdd({}) }, 'Начать свой путь')));
     return main;
   }
   if (!store.all.length) {
