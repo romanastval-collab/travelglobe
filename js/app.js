@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '403';   // v403 UI 2.1c: Travel Lights
+const VERSION = '404';   // v404 UI 2.2: Q1.1 Titan Signature
 // VERSION = '402';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
@@ -4163,9 +4163,10 @@ function renderTiles() {
   const av = (photos && photos.avatarURL()) || '';
   const i = TABS.findIndex(t => t[0] === ui.tab);
   if (!TB.bar) {
-    TB.bar = mountTabbar(el, { tabs: TABS, sel: i, photo: av, onTap: (k) => openTab(k), action: { at: ADD_AT, key: 'add', label: 'Добавить', onTap: tapAdd } });
+    TB.bar = mountTabbar(el, { tabs: TABS, sel: i, photo: av, roundNav: 'titan-signature', vars: { years: 'yroute2' }, onTap: (k) => openTab(k), action: { at: ADD_AT, key: 'add', label: 'Добавить', onTap: tapAdd } });
     TB.bar.select(i, { instant: true }); TB.cur = ui.tab;
   }
+  el.classList.toggle('q1-custom-accent', look.accent !== 'violet' || look.contrast !== 'n');
   TB.bar.setPhoto(av);
   TB.bar.setDot(backupOverdue());
   // переключение не по касанию (из кода): без линзы, сразу

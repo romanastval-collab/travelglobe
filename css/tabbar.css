@@ -54,3 +54,258 @@
 /* v217: накладка варианта фото «Сонар» (две волны акцента от кольца) и масштаб кольца вместе с фото — как в прототипе m217 */
 .tbx .phx { position: absolute; inset: 0; width: 28px; height: 28px; overflow: visible; pointer-events: none; transform-origin: 50% 50%; }
 .tbx .ring { transform-origin: 50% 50%; }
+
+/* Travel Lights · 2.2e — original circular tactile navigation, three preview treatments. */
+.tbx.round-nav{--puck-d:52px;--nav-ink:#e7e9f2;--nav-lit:#ceb6ff;--nav-accent:#ab83ff;--tb-pad:10px;isolation:isolate}
+@media(max-width:359px){.tbx.round-nav{--tb-pad:6px}}
+.tbx.round-nav .lens,.tbx.round-nav .tbr.acc,.tbx.round-nav .lb{display:none!important}
+.tbx.round-nav .cap{z-index:0;transform:none!important;border-radius:33px;transition:box-shadow 180ms;pointer-events:none}
+.tbx.round-nav .pucks{position:absolute;inset:0;padding:0 var(--tb-pad);display:grid;grid-template-columns:repeat(var(--tb-n,5),minmax(0,1fr));align-items:center;pointer-events:none;z-index:1}
+.tbx.round-nav .puck-slot{height:62px;display:grid;place-items:center;position:relative}
+.tbx.round-nav .puck{width:var(--puck-d);height:var(--puck-d);position:relative;isolation:isolate}
+.tbx.round-nav .puck i{display:block;position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.tbx.round-nav .well{transition:box-shadow 190ms,background 190ms}
+.tbx.round-nav .disc{inset:3px!important;transition:transform 180ms cubic-bezier(.2,.85,.25,1),box-shadow 180ms,background 180ms;will-change:transform}
+.tbx.round-nav .rim{transition:opacity 180ms,box-shadow 180ms;opacity:0}
+.tbx.round-nav .flare{opacity:0;border:1.5px solid var(--nav-accent);box-shadow:0 0 7px color-mix(in srgb,var(--nav-accent) 70%,transparent)}
+.tbx.round-nav .sheen{inset:-1px!important;opacity:0;border:1.5px solid transparent;border-top-color:#fff;border-right-color:var(--nav-accent);filter:drop-shadow(0 0 3px var(--nav-accent))}
+.tbx.round-nav .tbr.base{z-index:2;color:var(--nav-ink);clip-path:none!important;mask-image:none!important;-webkit-mask-image:none!important}
+.tbx.round-nav .ti{height:62px;justify-content:center;align-items:center;padding-top:0;color:var(--nav-ink);transition:color 180ms}
+.tbx.round-nav .ti .ic{transform:scale(1.08);transition:transform 180ms cubic-bezier(.2,.85,.25,1)}
+.tbx.round-nav .ti.is-selected{color:var(--nav-lit)}
+.tbx.round-nav .ti.is-pressed .ic{transform:translateY(1.4px) scale(.91);transition-duration:65ms}
+.tbx.round-nav .puck-slot.is-pressed .disc{transform:translateY(1.6px) scale(.91);transition-duration:65ms}
+.tbx.round-nav .hits{z-index:3}
+.tbx.round-nav .hits .tile,.tbx.round-nav .hits .tb-act{border-radius:50%;background:none!important}
+.tbx.round-nav .hits button:focus-visible{outline:2px solid var(--nav-accent);outline-offset:-5px}
+.tbx.round-nav .puck-slot.is-selected .rim{opacity:1}
+.tbx.round-nav .dot{top:-3px;right:-4px}
+/* A · Orbit: restrained asymmetric highlights, dark concave wells with a luminous violet ring. */
+.tbx.round-orbit .cap{background:linear-gradient(180deg,#171b26e8,#0b0d13e8);box-shadow:inset 0 1px 0 #ffffff17,inset 0 -1px 0 #ffffff08,0 4px 12px #00000066;backdrop-filter:blur(10px)}
+.tbx.round-orbit .well{background:radial-gradient(circle at 50% 20%,#11141c,#090b10);box-shadow:inset 0 2px 4px #000b,0 1px 1px #ffffff18}
+.tbx.round-orbit .disc{background:radial-gradient(ellipse at 38% 18%,#343946,#20242e 58%,#171a22);box-shadow:inset 0 1px 0 #ffffff20,inset 0 -1px 2px #0008,0 2px 4px #0008}
+.tbx.round-orbit .is-selected .disc{background:radial-gradient(ellipse at 45% 21%,#403554,#241b36 57%,#151023);box-shadow:inset 0 1px 0 #d9c2ff42,inset 0 -2px 4px #0008,0 0 8px #9f78ff38}
+.tbx.round-orbit .rim{inset:1px!important;border:1.5px solid #b38aff;box-shadow:0 0 9px #a579ff75,inset 0 0 7px #b18aff38}
+.tbx.round-orbit .is-pressed .disc{box-shadow:inset 0 2px 7px #000b,inset 0 -1px 1px #ffffff0f}
+/* B · Titan: individual raised graphite controls, embossed purple active face. */
+.tbx.round-titan{--nav-lit:#fff4ff}
+.tbx.round-titan .cap{background:linear-gradient(180deg,#252934ef,#111319f2);box-shadow:inset 0 1px 0 #ffffff18,inset 0 -2px 3px #0008,0 5px 13px #0008}
+.tbx.round-titan .well{background:#090a0f;box-shadow:0 1px 0 #ffffff25,inset 0 2px 6px #000b}
+.tbx.round-titan .disc{inset:3px!important;background:linear-gradient(155deg,#505666,#2c303a 45%,#20232c 90%);box-shadow:inset 0 1.2px 0 #ffffff40,inset -1px -2px 3px #0008,inset 1px 0 1px #ffffff15,0 3px 4px #000c}
+.tbx.round-titan .is-selected .disc{background:linear-gradient(155deg,#b99bf4,#8054ce 52%,#50338c);box-shadow:inset 0 1px 0 #f1e4ffb0,inset 0 -2px 3px #39215e9c,0 3px 6px #000a,0 0 10px #a277ff55}
+.tbx.round-titan .rim{inset:1px!important;border:1px solid #bba0f6;box-shadow:0 0 6px #b998ff44}
+.tbx.round-titan .is-pressed .disc{box-shadow:inset 0 3px 6px #0009,inset 0 -1px 0 #ffffff30}
+/* C · Satellite: separated floating discs, nearly invisible chassis, specular active edge. */
+.tbx.round-satellite{--nav-lit:#e4d4ff}
+.tbx.round-satellite .cap{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.tbx.round-satellite .well{background:radial-gradient(circle at 35% 20%,#444a5c,#191c26 60%,#0d0e16);box-shadow:inset 0 1px 0 #ffffff36,inset 0 -1px 0 #ffffff0b,0 4px 10px #0009}
+.tbx.round-satellite .disc{inset:2px!important;background:radial-gradient(ellipse at 35% 12%,#353b4a,#1e222d 64%,#151720);box-shadow:inset 0 1px 0 #ffffff10,0 1px 2px #0008}
+.tbx.round-satellite .is-selected .disc{background:radial-gradient(ellipse at 38% 10%,#59467a,#282039 64%,#161023);box-shadow:inset 0 1px 1px #ffffff25,0 0 11px #9b6bff55}
+.tbx.round-satellite .rim{inset:-1px!important;border:1.4px solid #bc9aff;box-shadow:0 0 11px #ad83ff99,inset 0 0 8px #a77cff22}
+.tbx.round-satellite .is-selected .well{box-shadow:inset 0 1px 0 #d6c6ff6e,0 0 18px #9865ff59,0 5px 13px #0009}
+.tbx.round-satellite .is-pressed .disc{box-shadow:inset 0 3px 6px #000b}
+@media(prefers-reduced-motion:reduce){.tbx.round-nav .ti,.tbx.round-nav .ti .ic,.tbx.round-nav .puck i{transition:none}.tbx.round-nav .ti.is-pressed .ic,.tbx.round-nav .puck-slot.is-pressed .disc{transform:none}}
+/* Preserve the existing Add → Close glyph rotation with the new tactile geometry. */
+.tbx.round-nav.ac-open .ti-act .ic{transform:rotate(45deg) scale(1.08)}
+.tbx.round-nav.ac-open .ti-act.is-pressed .ic{transform:translateY(1.4px) rotate(45deg) scale(.91)}
+@media(prefers-reduced-motion:reduce){.tbx.round-nav.ac-open .ti-act.is-pressed .ic{transform:rotate(45deg) scale(1.08)}}
+
+/* D · Hybrid: isolated machined graphite controls and faceted violet active face. */
+.tbx.hybrid-family{--nav-lit:#fffaff;--nav-ink:#eff0f5;--nav-accent:#b99aff}
+.tbx.hybrid-family .cap{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.tbx.hybrid-family .well{background:linear-gradient(155deg,#474d5c 0%,#181b23 29%,#08090e 62%,#292d38 100%);box-shadow:inset 0 1px 0 #ffffff38,inset 0 -1px 0 #ffffff15,0 5px 12px #000b}
+.tbx.hybrid-family .disc{inset:2.5px!important;background:radial-gradient(ellipse at 38% 5%,#515765 0%,#353a46 35%,#272b35 66%,#191c24 100%);box-shadow:inset 0 1px 0 #ffffff48,inset 0 -2px 3px #000a,inset 1px 0 1px #ffffff12,0 2px 4px #000b}
+.tbx.hybrid-family .is-selected .well{background:linear-gradient(155deg,#b99af2,#33234f 48%,#100c1e 75%,#7554ba);box-shadow:inset 0 1px 0 #eee1ff73,0 0 13px #a576ff62,0 6px 12px #000c}
+.tbx.hybrid-family .is-selected .disc{background:radial-gradient(ellipse at 38% 0%,#ae8de9 0%,#8d63ca 30%,#6945ae 64%,#4a2d84 100%);box-shadow:inset 0 1px 0 #f7eaffbd,inset 0 -2px 4px #301952b8,inset 1px 0 1px #fff2ff35,0 2px 5px #0009}
+.tbx.hybrid-family .rim{inset:.5px!important;border:1px solid #d5bdff;box-shadow:0 0 6px #b58aff8a,inset 0 0 2px #f4e3ff55}
+.tbx.hybrid-family .is-pressed .disc{box-shadow:inset 0 3px 7px #000c,inset 0 -1px 0 #ffffff21,0 0 1px #0009}
+.tbx.hybrid-family .is-selected.is-pressed .disc{box-shadow:inset 0 3px 8px #2c124fc9,inset 0 -1px 0 #e9c9ff55}
+.tbx.hybrid-family .ti.is-selected .ic{filter:drop-shadow(0 1px 1px #3422558c)}
+
+/* Shape review: same material, glyphs, spacing, motion and hit size; only corner radius changes. */
+.tbx.round-cushion{--puck-r:20px}
+.tbx.round-soft-square{--puck-r:16px}
+.tbx:is(.round-cushion,.round-soft-square,.round-contour,.round-cushioned,.round-pebble) .puck i{border-radius:var(--puck-r)}
+.tbx:is(.round-cushion,.round-soft-square,.round-contour,.round-cushioned,.round-pebble) .puck .disc{border-radius:calc(var(--puck-r) - 2.5px)}
+.tbx:is(.round-cushion,.round-soft-square,.round-contour,.round-cushioned,.round-pebble) .puck .sheen{border-radius:calc(var(--puck-r) + 1px)}
+.tbx:is(.round-cushion,.round-soft-square,.round-contour,.round-cushioned,.round-pebble) .hits button{border-radius:var(--puck-r)}
+
+/* Outer tile review. Every inner button is exactly the round D Hybrid design. */
+.tbx.round-tray33{--tray-r:33px}
+.tbx.round-tray22{--tray-r:22px}
+.tbx.round-tray16{--tray-r:16px}
+.tbx:is(.round-tray33,.round-tray22,.round-tray16,.round-contour,.round-cushioned,.round-pebble) .cap{
+  border-radius:var(--tray-r);
+  background:linear-gradient(180deg,#262a35f0,#181b24eb 46%,#101219f5);
+  box-shadow:inset 0 1px 0 #ffffff25,inset 0 -1px 0 #ffffff12,inset 0 0 0 1px #ffffff0b,0 6px 13px #0009;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
+}
+
+/* One corner system: the edge of the keys follows the outer tile.
+   All three use the exact same glyphs, graphite finish and tactile motion. */
+.tbx.round-contour{--tray-r:19px;--puck-r:calc(var(--puck-d) * .26923077)}
+.tbx.round-cushioned{--tray-r:22px;--puck-r:calc(var(--puck-d) * .32692308)}
+.tbx.round-pebble{--tray-r:26px;--puck-r:calc(var(--puck-d) * .40384615)}
+/* The opaque graphite plate does not need a live backdrop blur. */
+.tbx:is(.round-contour,.round-cushioned,.round-pebble) .cap{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* Air / Micro / Silk · a single light, satin capsule. The 62px input area is
+   unchanged, while the visible control is 54px tall and the pucks are 40–42px. */
+.tbx.compact-family{--nav-ink:#eff0f5;--nav-lit:#decaff;--nav-accent:#ac8ce9}
+.tbx.compact-family .cap{
+  inset:4px 0;border-radius:27px;
+  background:linear-gradient(180deg,#292c35f0,#20232bee 46%,#171a22f2);
+  box-shadow:inset 0 1px 0 #ffffff20,inset 0 0 0 1px #ffffff0f,inset 0 -1px 0 #ffffff0a,0 5px 12px #00000066;
+  backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.tbx.compact-family .ti .ic{transform:scale(1)}
+.tbx.compact-family .ti.is-pressed .ic{transform:translateY(1px) scale(.90);transition-duration:65ms}
+.tbx.compact-family.ac-open .ti-act .ic{transform:rotate(45deg) scale(1)}
+.tbx.compact-family.ac-open .ti-act.is-pressed .ic{transform:translateY(1px) rotate(45deg) scale(.90)}
+.tbx.compact-family .puck .disc{inset:1.5px!important;will-change:auto}
+.tbx.compact-family .puck .sheen{display:none}
+.tbx.compact-family .puck .rim{opacity:0}
+.tbx.compact-family .is-selected .rim{opacity:1}
+.tbx.compact-family .is-pressed .disc{transform:translateY(1px) scale(.93)}
+.tbx.compact-family .flare{border-color:#bca2ff75;box-shadow:none}
+/* M · Air: inactive artwork sits directly on the capsule; one small luminous
+   selection, never a row of individual discs. */
+.tbx.round-air .well,.tbx.round-air .disc{background:none;box-shadow:none}
+.tbx.round-air .is-selected .well{background:#292039;box-shadow:0 0 7px #b18aff18}
+.tbx.round-air .is-selected .disc{background:radial-gradient(ellipse at 42% 12%,#574478,#32263f 70%);box-shadow:inset 0 1px 0 #e7d3ff29,inset 0 -1px 3px #0004}
+.tbx.round-air .rim{inset:.5px!important;border:1px solid #bb9cef88;box-shadow:0 0 5px #b497ef28}
+.tbx.round-air .is-pressed:not(.is-selected) .disc{background:#ffffff12}
+/* N · Micro: low relief micro-controls, no heavy black wells. */
+.tbx.round-micro{--nav-lit:#fffaff}
+.tbx.round-micro .well{background:#1b1e26;box-shadow:inset 0 1px 0 #ffffff19}
+.tbx.round-micro .disc{background:linear-gradient(155deg,#383c48,#2b2e38 56%,#252933);box-shadow:inset 0 1px 0 #ffffff20,inset 0 -1px 1px #0006,0 1px 2px #0005}
+.tbx.round-micro .is-selected .well{background:#624591;box-shadow:0 0 7px #a785e92e}
+.tbx.round-micro .is-selected .disc{background:linear-gradient(155deg,#a584e0,#7657bc 55%,#5f429b);box-shadow:inset 0 1px 0 #efe0ff60,inset 0 -1px 3px #38245f80}
+.tbx.round-micro .rim{inset:.5px!important;border:1px solid #c1a6f677}
+.tbx.round-micro .is-pressed .disc{box-shadow:inset 0 2px 4px #0008}
+/* O · Silk: selected horizontal lens only; the most restrained visual hierarchy. */
+.tbx.round-silk .puck{width:var(--puck-w,56px);height:40px}
+.tbx.round-silk .puck i{border-radius:20px}
+.tbx.round-silk .well,.tbx.round-silk .disc{background:none;box-shadow:none}
+.tbx.round-silk .is-selected .well{background:#100e18;box-shadow:inset 0 1px 2px #0008,0 1px 0 #ffffff16}
+.tbx.round-silk .is-selected .disc{background:linear-gradient(180deg,#453650,#262033);box-shadow:inset 0 1px 0 #c4a4ff28,inset 0 -1px 1px #0005}
+.tbx.round-silk .rim{inset:0!important;border:1px solid #a48bc34d}
+.tbx.round-silk .is-pressed:not(.is-selected) .disc{background:#ffffff12}
+@media(prefers-reduced-motion:reduce){
+  .tbx.compact-family .ti.is-pressed .ic,.tbx.compact-family .puck-slot.is-pressed .disc{transform:none}
+  .tbx.compact-family.ac-open .ti-act.is-pressed .ic{transform:rotate(45deg)}
+}
+
+/* O2 Silk Motion: one travelling selection. Inactive buttons are ink only.
+   The outer capsule and touch geometry stay unchanged. */
+.tbx.round-silk-motion{--nav-lit:#e6d6ff;--nav-accent:#b79ae9}
+.tbx.round-silk-motion .puck{width:var(--puck-w,56px);height:40px}
+.tbx.round-silk-motion .puck i{border-radius:20px}
+.tbx.round-silk-motion .puck .well,.tbx.round-silk-motion .puck .disc{background:none;box-shadow:none}
+.tbx.round-silk-motion .puck .rim,.tbx.round-silk-motion .puck .flare{display:none}
+.tbx.round-silk-motion .is-pressed:not(.is-selected) .disc{background:#ffffff0b}
+.tbx.round-silk-motion .silk-slider{
+  position:absolute;top:50%;left:0;width:var(--puck-w,56px);height:40px;border-radius:20px;
+  transform:translate3d(calc(var(--silk-x,0px) - 50%),-50%,0);pointer-events:none;opacity:0;
+  background:#16111f;box-shadow:inset 0 1px 2px #0007,0 1px 0 #ffffff17
+}
+.tbx.round-silk-motion .silk-slider.ready{opacity:1;transition:transform 245ms cubic-bezier(.23,.82,.22,1.025)}
+.tbx.round-silk-motion .silk-face{
+  display:block;position:absolute;inset:1.5px;border-radius:18.5px;
+  background:linear-gradient(180deg,#58446e 0%,#42314f 52%,#31273e 100%);
+  box-shadow:inset 0 1px 0 #e7ccff35,inset 0 -1px 1px #0007,0 0 0 1px #c7a6fa42;
+  transition:transform 140ms cubic-bezier(.22,.85,.25,1)
+}
+.tbx.round-silk-motion .silk-slider.is-pressed .silk-face{transform:translateY(1px) scale(.94);transition-duration:65ms}
+@media(prefers-reduced-motion:reduce){
+  .tbx.round-silk-motion .silk-slider.ready,.tbx.round-silk-motion .silk-face{transition:none}
+  .tbx.round-silk-motion .silk-slider.is-pressed .silk-face{transform:none}
+}
+/* Once geometry is ready, CSS transitions move only the layer's transform. */
+
+/* P1/P2: machined titanium perimeter only. Same O2 geometry, glyphs,
+   moving selection, press feedback and touch targets. Static CSS finish. */
+.tbx:is(.round-titan-dark,.round-titan-natural) .cap{
+  border:1.5px solid transparent;
+  background:
+    linear-gradient(180deg,var(--ti-face-top),var(--ti-face-mid) 42%,var(--ti-face-bottom)) padding-box,
+    linear-gradient(162deg,var(--ti-rim-top) 0%,var(--ti-rim-hi) 23%,var(--ti-rim-mid) 49%,var(--ti-rim-low) 71%,var(--ti-rim-end) 100%) border-box;
+  box-shadow:inset 0 0 0 .6px #090a0ed9,inset 0 2px 3px #ffffff0a,0 5px 12px #00000066;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  will-change:auto;transition:none;
+}
+.tbx.round-titan-dark{
+  --ti-face-top:#2c2e34;--ti-face-mid:#212329;--ti-face-bottom:#191b20;
+  --ti-rim-top:#757a84;--ti-rim-hi:#9b9da7;--ti-rim-mid:#434750;
+  --ti-rim-low:#282b32;--ti-rim-end:#626670;
+}
+.tbx.round-titan-natural{
+  --ti-face-top:#333537;--ti-face-mid:#26282a;--ti-face-bottom:#202123;
+  --ti-rim-top:#a7a5a1;--ti-rim-hi:#dedbd4;--ti-rim-mid:#777775;
+  --ti-rim-low:#434448;--ti-rim-end:#8c8d8a;
+}
+
+/* Q1/Q2: B Titan's bevel and purple illuminated face, with O2 geometry.
+   The face and its shadow travel together on the existing single slider. */
+.tbx:is(.round-titan-relief,.round-titan-soft,.round-titan-signature){
+  --nav-lit:#fff6ff;--nav-accent:#b99af4;
+}
+.tbx:is(.round-titan-relief,.round-titan-soft,.round-titan-signature) .cap{
+  background:linear-gradient(180deg,#2c303b 0%,#232630 46%,#171a22 100%);
+  box-shadow:inset 0 1px 0 #ffffff26,inset 0 -2px 3px #0006,inset 0 0 0 1px #ffffff0f,0 5px 12px #0007;
+  will-change:auto;transition:none;
+}
+.tbx:is(.round-titan-relief,.round-titan-soft,.round-titan-signature) .silk-slider{
+  background:linear-gradient(180deg,#0b0a10,#1c122c);
+  box-shadow:inset 0 2px 3px #000b,0 0 0 .7px #b08aeb99,0 2px 3px #0008,0 0 6px #9b6bff38;
+}
+.tbx:is(.round-titan-relief,.round-titan-soft,.round-titan-signature) .silk-face{
+  inset:2px;border-radius:18px;
+  background:linear-gradient(157deg,#b99bf4 0%,#8d62d6 44%,#6542a8 77%,#52368c 100%);
+  box-shadow:inset 0 1px 0 #f3e5ffbd,inset 0 -2px 3px #38215f9c,0 0 0 .8px #c5a5f4,0 2px 3px #0006;
+}
+/* Q2 gives inactive icons a shallow 36px horizontal graphite relief,
+   not five separate oversized circular switches. */
+.tbx.round-titan-soft .puck{width:calc(var(--puck-w,56px) - 7px);height:34px}
+.tbx.round-titan-soft .puck i{border-radius:17px}
+.tbx.round-titan-soft .puck .well{background:#15171e;box-shadow:inset 0 1px 2px #0007,0 1px 0 #ffffff13}
+.tbx.round-titan-soft .puck .disc{
+  inset:1.5px!important;border-radius:15.5px;
+  background:linear-gradient(155deg,#3b404c,#2c303a 45%,#23262f);
+  box-shadow:inset 0 .9px 0 #ffffff24,inset 0 -1px 2px #0007;
+}
+.tbx.round-titan-soft .is-pressed:not(.is-selected) .disc{background:linear-gradient(155deg,#363b45,#222630);transform:translateY(.8px) scale(.93)}
+
+/* Q1.1 Titan Signature: satin amethyst, finer bevel, restrained bounce.
+   Same 54px capsule and unchanged 56×40px sliding geometry, no additional
+   animated layers, filters, or geometry. */
+.tbx.round-titan-signature .silk-slider{
+  background:linear-gradient(180deg,#0d0a14,#21172e);
+  box-shadow:inset 0 2px 3px #000b,0 0 0 .6px #b08aeb88,0 2px 3px #0008,0 0 5px #9b6bff2a;
+}
+.tbx.round-titan-signature .silk-face{
+  background:radial-gradient(ellipse at 34% -20%,#eadbff35 0%,#d6baff0d 37%,transparent 69%),
+    linear-gradient(158deg,#b298e7 0%,#9574d5 30%,#7952bb 62%,#61449d 85%,#513888 100%);
+  box-shadow:inset 0 .85px 0 #f4e7ffab,inset 0 -2px 3px #3622559c,0 0 0 .68px #ba9ce4,0 2px 3px #0006;
+  transition:transform 150ms cubic-bezier(.2,.78,.26,1);
+}
+.tbx.round-titan-signature .silk-slider.is-pressed .silk-face{
+  transform:translateY(.8px) scale(.95);
+  transition-duration:65ms;
+}
+@media(prefers-reduced-motion:reduce){
+  .tbx.round-titan-signature .silk-face{transition:none}
+  .tbx.round-titan-signature .silk-slider.is-pressed .silk-face{transform:none}
+}
+
+/* Q1.1 with an existing non-default accent/contrast preference. The default
+   amethyst material above is the approved design; no new palettes are added. */
+.tbx.round-titan-signature.q1-custom-accent{--nav-accent:var(--tb-accent);--nav-lit:var(--ink)}
+.tbx.round-titan-signature.q1-custom-accent .silk-slider{
+  background:linear-gradient(180deg,#0d0a14,color-mix(in srgb,var(--tb-accent) 14%,#0d0a14));
+  box-shadow:inset 0 2px 3px #000b,0 0 0 .6px color-mix(in srgb,var(--tb-accent) 62%,transparent),0 2px 3px #0008,0 0 5px color-mix(in srgb,var(--tb-accent) 24%,transparent)
+}
+.tbx.round-titan-signature.q1-custom-accent .silk-face{
+  background:radial-gradient(ellipse at 34% -20%,#ffffff35 0%,#ffffff0d 37%,transparent 69%),linear-gradient(158deg,color-mix(in srgb,var(--tb-accent) 74%,#fff) 0%,color-mix(in srgb,var(--tb-accent) 71%,#0d0a14) 30%,color-mix(in srgb,var(--tb-accent) 62%,#0d0a14) 62%,color-mix(in srgb,var(--tb-accent) 50%,#0d0a14) 85%,color-mix(in srgb,var(--tb-accent) 43%,#0d0a14) 100%);
+  box-shadow:inset 0 .85px 0 #ffffffab,inset 0 -2px 3px #0009,0 0 0 .68px color-mix(in srgb,var(--tb-accent) 80%,#fff),0 2px 3px #0006
+}
