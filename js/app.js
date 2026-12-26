@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '403-visual-m11-preview';
+const VERSION = '403-visual-m12-preview';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -844,6 +844,8 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
       poll();
     } else MARK('intro-surface-visible');
     MARK('go');
+    const m12Observe=new URLSearchParams(location.search).get('m12relief')==='1'||new URLSearchParams(location.search).get('m12cache')==='1';
+
 
     await new Promise(resolve=>{
       const finish=()=>{
@@ -882,6 +884,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
         const now=performance.now();
         if(fcp==null && now-origin<240){raf=requestAnimationFrame(sync);return;}
         origin=fcp ?? splashClock?.startTime ?? origin;
+        if(m12Observe)performance.mark('w-m12-splash-clock',{detail:{origin,plannedEnd:origin+3500}});
         for(const effect of layers)effect.startTime=origin;
         synced=true;resume();
       };
@@ -900,6 +903,11 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   if(!statsShown){statsShown=true;renderStats();}
   document.body.classList.remove('intro');
   root.classList.remove('still388');
+  if(new URLSearchParams(location.search).get('m12relief')==='1'||new URLSearchParams(location.search).get('m12cache')==='1'){
+    const f=fields(),at=performance.now();
+    performance.mark('w-m12-handoff',{detail:{base:!!f.ready,relief:!!f.tHL,
+      reliefFullyFaded:!!f.tHL&&at-f.hlT0>=400,plannedEnd:origin+3500,lateBy:Math.max(0,at-origin-3500)}});
+  }
   sp.remove();
   return false;
 }

@@ -18,7 +18,14 @@
   // A controlled startup already has the original files in the installed cache.
   // Keep the original loader on that route instead of risking extra CPU work.
   const warm=params.get('m11adaptive')==='1'&&!!navigator.serviceWorker?.controller;
-  const stream=params.get('m11stream')==='1'&&!warm;
+  // Static cache hint is written only after successful explicit hydration.
+  // Missing/evicted/unsupported state takes the prior original route immediately.
+  const m12Hint='world-m12-planar-v1-975d0716';
+  const m12Eligible=params.get('m12cache')==='1'&&!!navigator.serviceWorker?.controller&&!!window.DecompressionStream&&!!window.caches;
+  let m12Installed=false;if(m12Eligible)try{m12Installed=localStorage.getItem(m12Hint)==='1';}catch{}
+  const m12cache=m12Eligible&&m12Installed;
+  const stream=m12cache||params.get('m11stream')==='1'&&!warm;
+  if(m12cache)mark('m12-cache-attempt');
   if(params.get('m11adaptive')==='1')mark(warm?'m11-route-original':'m11-route-stream');
   const readers=new Map(),waiting=new Map(),counts=new Map();
   let held=0,peak=0;
@@ -61,17 +68,22 @@
       waiting.set(m.id,p);peak=Math.max(peak,++held);mark('m11-piece-'+(-m.id-1)+'-'+p.seq);drain(m.id);return;
     }
     pending.delete(m.id);
-    if(m.err){cancelStream(m.id);d.reject(Error(m.err));return;}
+    if(m.err){if(m12cache&&m.id!==-3)try{localStorage.removeItem(m12Hint);}catch{}cancelStream(m.id);d.reject(Error(m.err));return;}
     if(stream&&m.id!==-3){
       readers.delete(m.id);
       if(m.m11done!==4||counts.get(m.id)!==4){cancelStream(m.id);d.reject(Error('M11 incomplete'));return;}
+      if(m.m12hit)mark('m12-cache-hit-'+(-m.id-1));
       mark('decode-'+(-m.id-1));d.resolve(null);return;
     }
     ready.set(m.id,m.out);mark('decode-'+(-m.id-1));d.resolve(m.out);
   };
   wk.addEventListener('message',onmessage);
   wk.addEventListener('error',error);
-  const dec=[0,1].map(i=>Promise.all([bytes,blocks]).then(([buf,bj])=>{
+  const dec=[0,1].map(i=>m12cache?new Promise((resolve,reject)=>{
+    pending.set(-i-1,{resolve,reject});
+    try{wk.postMessage({id:-i-1,m11stream:true,m12cache:true});mark('post-'+i);}
+    catch(e){pending.delete(-i-1);reject(e);}
+  }):Promise.all([bytes,blocks]).then(([buf,bj])=>{
     if(failed||disposed)throw Error('early worker unavailable');
     const e=bj.pk?.base?.['b'+i];
     if(!e||e.length!==4||e.some(x=>!Number.isInteger(x)||x<0)||e[1]===0||e[3]===0||e[0]+e[1]>buf.byteLength||e[2]+e[3]>buf.byteLength)throw Error('invalid base manifest');
@@ -92,7 +104,7 @@
     raw.catch(()=>{});
     // M10: when selected, enqueue height after the base inputs have been
     // posted, not after their decoding. Still one worker; base GPU queue stays first.
-    const gate=(stream||!warm&&qs.get('m10relief')==='1')?Promise.all([bytes,blocks]):Promise.all(dec);
+    const gate=(stream||qs.get('m12relief')==='1'||!warm&&qs.get('m10relief')==='1')?Promise.all([bytes,blocks]):Promise.all(dec);
     height=Promise.all([gate,raw]).then(([,buf])=>{
       if(failed||disposed)throw Error('M7 early worker unavailable');
       return new Promise((resolve,reject)=>{
@@ -133,4 +145,38 @@
     p.catch(()=>{});
   }
   window.__m6Geo=pending;
+})();
+
+// M12 testing utility, never automatic. The caller explicitly opts in and
+// invokes the function only when intro and base/relief are settled.
+(()=>{
+  if(new URLSearchParams(location.search).get('m12hydrate')!=='1')return;
+  window.__m12Hydrate=async()=>{
+    if(!navigator.serviceWorker?.controller||!navigator.locks||document.hidden||
+       document.querySelector('#splash')||!performance.getEntriesByName('w-fields').length||
+       !performance.getEntriesByName('w-hl').length)throw Error('M12 hydrate requires a settled controlled page');
+    return navigator.locks.request('travel-lights-m12-base-planar-v1',{ifAvailable:true},async lock=>{
+      if(!lock)throw Error('M12 hydration busy');
+      const ac=new AbortController();let wk,timer;
+      const stop=()=>ac.abort();
+      // Cancel immediately on navigation, visibility change or interaction.
+      for(const n of ['pointerdown','keydown','wheel','pagehide','visibilitychange'])window.addEventListener(n,stop,{capture:true,once:true});
+      document.addEventListener('visibilitychange',stop,{once:true});
+      try{
+        const get=(u,format)=>fetch(u,{priority:'low',signal:ac.signal}).then(r=>{if(!r.ok)throw Error(u);return r[format]();});
+        const [buf,blocks]=await Promise.all([get('img/fv4/base.webp','arrayBuffer'),get('img/fv4/blocks.json','json')]);
+        if(ac.signal.aborted)throw Error('M12 aborted');
+        wk=new Worker('js/fields-worker.js');
+        const result=await new Promise((resolve,reject)=>{
+          ac.signal.addEventListener('abort',()=>reject(Error('M12 aborted')),{once:true});
+          wk.onmessage=e=>e.data.m12built?resolve(e.data.m12built):reject(Error(e.data.err||'M12 build'));
+          wk.onerror=()=>reject(Error('M12 worker error'));
+          timer=setTimeout(()=>reject(Error('M12 hydration timeout')),30000);
+          wk.postMessage({id:-12,m12build:true,buf,blocks},[buf]);
+        });
+        try{localStorage.setItem('world-m12-planar-v1-975d0716','1');}catch{}
+        return result;
+      }finally{clearTimeout(timer);wk?.terminate();for(const n of ['pointerdown','keydown','wheel','pagehide','visibilitychange'])window.removeEventListener(n,stop,true);document.removeEventListener('visibilitychange',stop);}
+    });
+  };
 })();

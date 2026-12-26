@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v403-visual-m11-preview';
+const VERSION = 'world-v403-visual-m12-preview';
 const SHELL = ['./', 'index.html', 'css/dawn.css', 'css/home382.css', 'css/app.css', 'js/app.js', 'js/still389.js', 'css/still389.css', 'css/surfaces390.css', 'js/still388.js', 'js/still396.js', 'css/still388.css', 'css/rim395.css', 'css/sky396.css', 'css/sky400.css', 'js/sky400.js', 'css/sky401.css', 'js/sky401.js', 'js/approach387.js', 'js/approach386.js', 'js/approach385.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/fields-worker.js', 'js/fields-early-m3.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'js/bench.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -122,7 +122,7 @@ self.addEventListener('install', e => {
   ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== MEDIA && k !== FLAGS && k !== GLOBE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== MEDIA && k !== FLAGS && k !== GLOBE && k !== 'travel-lights-m12-base-planar-v1').map(k => caches.delete(k))))
     // v313: поля переехали в img/fv2 (перепечка рельефа) — старые img/fv из кэша глобуса убираем (≈ 14 МБ места на телефоне)
     // v346: и прежние высоты img/hl6.webp 4096×2048 (≈ 4,9 МБ; теперь грузится img/hl6-2048.webp; ?hl=4096 для сравнения скачает его заново)
     // (hl6.webp — только если hl6-2048.webp уже в кэше, его кладёт install выше)
