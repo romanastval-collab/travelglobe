@@ -414,9 +414,9 @@ const FS = fsSrc(true);   // v345: все три глобуса — одна п�
 // pN: черновик 2048×1024 — кусок пишется полосами (uOrg — угол полосы в текстуре); uGm = 1 — слияние после загрузки блока:
 // RGB из файла «RB без потерь» (G = 255 — озеро), G — из серого файла с потерями (uG, LUMINANCE 2048², uGo — смещение полосы)
 const FS_A = `precision highp float;
-uniform sampler2D uSrc;uniform sampler2D uLut;uniform vec2 uOrg;uniform vec2 uSz;uniform sampler2D uG;uniform vec2 uGo;uniform float uGm;
+uniform sampler2D uSrc;uniform sampler2D uLut;uniform vec2 uOrg;uniform vec2 uSz;uniform sampler2D uG;uniform vec2 uGo;uniform vec2 uGs;uniform float uGm;
 void main(){ vec2 p=floor(gl_FragCoord.xy); vec4 c=texture2D(uSrc,(uOrg+p+.5)/uSz); float a=texture2D(uLut,vec2((c.r*255.+.5)/256.,.5)).r;
-  if(uGm>.5){ float g=texture2D(uG,(uGo+p+.5)/vec2(2048.)).r; c.g=c.g>.5?1.:min(g,254./255.); }
+  if(uGm>.5){ float g=texture2D(uG,(uGo+p+.5)/uGs).r; c.g=c.g>.5?1.:min(g,254./255.); }
   gl_FragColor=vec4(c.rgb,a); }`;
 // pL: размытое поле «своё» (R — был/жил, G — «хочу», B — приглушённая) 2048×1024 из основы: проход по x, затем по y (σ ≈ 2 текселя)
 const FS_B = `precision highp float;
@@ -435,7 +435,7 @@ void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/uOut; vec3 s=vec3(0.); float W=0
 const FS_H = `precision highp float;uniform sampler2D uSrc;uniform sampler2D uIs;uniform float uIo;
 void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(${HLW}.,${HLH}.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,uIo>.5?texture2D(uIs,p).r:0.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; рельеф 4: A — маска льда из img/ice6.webp (2048×1024, билинейно), без неё 0
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
-const STRIP = 256;
+const STRIP = 256, BOOT_STRIP = 1024; // Larger strips only for the initial full-world base and HL6.
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): номера стран (R) перекрашены по контурам data/geo 1:10m
 // (tools/relief/recolor_fv.py): Крым — Украина, Косово — своя заливка (XK = 250 в img/fields_ids.json), Голаны — Сирия, Кашмир по линии
 // контроля, Аруначал — Индия, Южные Курилы — Россия, Халаиб — Египет, Абьей — Судан и др.; новая папка — телефон не возьмёт старые поля
@@ -493,6 +493,7 @@ export class Fields {
       mark('w-fstart');
       const baseBytes=this.bin('base'), metadata=Promise.all([json(BASE+'blocks.json'),json('img/fields_ids.json')]);
       metadata.catch(()=>{});
+      this.ensureWorker(); // Worker startup overlaps network and shader setup.
       // Begin secondary transfers only once the critical base download is done.
       // Decode waits until both base halves are queued; GPU uploads stay FIFO.
       const heightBytes=baseBytes.then(()=>{mark('w-hl-download-start');return read(HLURL,'low');});
@@ -503,11 +504,11 @@ export class Fields {
         if(this.initEpoch!==epoch)return;
         console.warn('fields base',e);this.ok=false;this.ready=false;
         for(const j of this.jobs){closeParts(j.parts?.slice(j.i));closeParts(j.gi?.slice(j.i));}
-        this.jobs=[];for(const g of this.wait)g.dirty=true;this.wait.clear();if(this.lastG)this.lastG.dirty=true;
+        this.jobs=[];if(this.fbBase){gl.deleteFramebuffer(this.fbBase);this.fbBase=null;}if(this.tBootG){gl.deleteTexture(this.tBootG);this.tBootG=null;}for(const g of this.wait)g.dirty=true;this.wait.clear();if(this.lastG)this.lastG.dirty=true;
       };
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       const prog = (fs) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); return pr; };
-      const pr = this.pr = prog(FS); this.prA = prog(FS_A); this.prB = prog(FS_B); this.prH = prog(FS_H);
+      const pr = this.pr = prog(FS); this.prA = prog(FS_A); this.prB = null; this.prH = null;
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.useProgram(pr);
@@ -515,9 +516,7 @@ export class Fields {
       units(gl, this.u);
       // v334: наш «World» — эта программа; «Синий» и «Чёрный» — программа fsSrc(true), собирается при первом выборе (skin)
       this._prog = prog; this.prW = pr; this.uW = this.u; this.prSK = null; this.uSK = null; this.skinNow = 'g';
-      this.uA = Object.fromEntries(['uSrc', 'uLut', 'uOrg', 'uSz', 'uG', 'uGo', 'uGm'].map(n => [n, gl.getUniformLocation(this.prA, n)]));
-      this.uB = Object.fromEntries(['uSrc', 'uOut', 'uDir', 'uFirst', 'uScale'].map(n => [n, gl.getUniformLocation(this.prB, n)]));
-      this.uH = gl.getUniformLocation(this.prH, 'uSrc'); this.uHi = gl.getUniformLocation(this.prH, 'uIs'); this.uHio = gl.getUniformLocation(this.prH, 'uIo');
+      this.uA = Object.fromEntries(['uSrc', 'uLut', 'uOrg', 'uSz', 'uG', 'uGo', 'uGs', 'uGm'].map(n => [n, gl.getUniformLocation(this.prA, n)]));
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       // pN (память iPhone): атласы 4096² (по 64 МБ) заводятся при первом блоке своего уровня; до того — 1×1
       const px1 = new Uint8Array(4);
@@ -526,8 +525,8 @@ export class Fields {
       this.tTab2 = this.mk(6);
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tTab2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 18, 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.tab2);
       // размытое поле «своё» (линейная выборка, по долготе — по кругу) и черновик 2048² для проходов
-      this.tOB = this.mk(7, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2048, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      this.fbOB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbOB); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tOB, 0);
+      this.tOB = this.mk(7, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px1);
+      this.fbOB = null; this.fbBase = null; this.tBootG = null;
       this.tScr = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2048, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);   // pN: 2048×1024 (полосы), было 2048²
       this.fbScr = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbScr); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tScr, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -545,13 +544,14 @@ export class Fields {
       // are already queued, so heights cannot delay either base upload.
       const hlGo = () => {
       mark('w-hl-decode-start');
-      const iceP=iceBytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:2048,h:1024}]):[null]).then(([parts])=>parts).catch(e=>{console.warn('ice6',e&&e.message);return null;});
-      const heightP=heightBytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:HLW,h:HLH}]):[null]).then(([parts])=>parts).catch(e=>{console.warn('fields hl',e);return null;});
+      const iceP=iceBytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:2048,h:1024}],BOOT_STRIP):[null]).then(([parts])=>parts).catch(e=>{console.warn('ice6',e&&e.message);return null;});
+      const heightP=heightBytes.then(buf=>current()?this.bitmaps(()=>[{buf:buf.slice(0),w:HLW,h:HLH}],BOOT_STRIP):[null]).then(([parts])=>parts).catch(e=>{console.warn('fields hl',e);return null;});
       Promise.all([heightP,iceP]).then(([parts,ice])=>{
         if(!current()||!parts){closeParts(parts);closeParts(ice);if(current())this.hlSettled=true;return;}
 
         if (ice) this.addJob({ type: 'ice', parts: ice, i: 0, y: 0 });   // очередь по порядку: маска записана раньше запекания высот
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
+          if(!this.prH){this.prH=prog(FS_H);this.uH=gl.getUniformLocation(this.prH,'uSrc');this.uHi=gl.getUniformLocation(this.prH,'uIs');this.uHio=gl.getUniformLocation(this.prH,'uIo');}
           const W = HLW, H = HLH, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (≈10 км); рельеф 2c: из ETOPO 2022 (hl6); v346: 2048×1024 (≈20 км) с мипами
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -584,11 +584,19 @@ export class Fields {
         this.pk = bj.pk || {};
         // pN: основа — две половины 2048² (RB без потерь + G с потерями), сливаются проходом прямо в текстуру 4096×2048
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        // Reuse tScr for the RB strip; write the final RGBA directly into tBase.
+        // No copyTexSubImage2D pass, no full-size RB or gray texture.
+        this.fbBase=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbBase);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.tBase,0);
+        const direct=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        if(direct){this.tBootG=this.mk(5);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,2048,BOOT_STRIP,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,null);}
+        else {gl.deleteFramebuffer(this.fbBase);this.fbBase=null;}
         try { performance.mark('w-fj'); } catch { }
         // Merge each decoded half as soon as the Worker delivers it. The
         // second half may still be decoding while the first is uploaded.
         let left=2, decoded=0;
-        Promise.all([0,1].map(i=>this.decode('base','b'+i,baseBytes).then(([rb,gi])=>{
+        Promise.all([0,1].map(i=>this.decode('base','b'+i,baseBytes,direct?BOOT_STRIP:STRIP).then(([rb,gi])=>{
           if(!current()){closeParts(rb);closeParts(gi);return;}
           mark('w-fhalf'+i);if(++decoded===2)mark('w-fd');
           const g0=this.gen;
@@ -596,19 +604,11 @@ export class Fields {
             if(!current())return;
             this.baseGen[i]=g0;mark('w-fmerge'+i);
             if(--left)return;
+            if(this.fbBase){gl.deleteFramebuffer(this.fbBase);this.fbBase=null;}if(this.tBootG){gl.deleteTexture(this.tBootG);this.tBootG=null;}
             this.ready=true;mark('w-fields');this._readyRes&&this._readyRes();
             for(const g of this.wait)g.dirty=true;this.wait.clear();
-            // Keep the 64 MiB warm-up out of the intro/gesture. stream() still
-            // allocates immediately if the user zooms before this idle task.
-            let attempts=0;
-            const warm=()=>{
-              if(!current()||this.at1)return;
-              const g=this.lastG;
-              if(!this.hlSettled||(g&&(g.orbitActive||g.interacting||g.moving))){if(++attempts<20)setTimeout(warm,300);return;}
-              this.alloc(1);
-            };
-            setTimeout(warm,1500);
-          });
+            // L1 is allocated on actual tile placement, not at idle overview.
+          },direct&&rb.length===gi.length&&rb.every((p,i)=>p.height<=BOOT_STRIP&&p.height===gi[i].height)?'boot':'merge');
           if(decoded===2)hlGo();
         }))).catch(failBase);
       }).catch(failBase);
@@ -626,8 +626,10 @@ export class Fields {
   // Сжатые байты блоков (bins) и Worker остаются; блоки, что ещё раскодируются, по готовности лягут в новый атлас
   restore() {
     this.ok = false; this.ready = false; this.lost = false; this.restoredN = (this.restoredN || 0) + 1;
+    for(const j of this.jobs){for(const p of j.parts?.slice(j.i)||[])p.close?.();for(const p of j.gi?.slice(j.i)||[])p.close?.();}
+    if(this._l1T){clearTimeout(this._l1T);this._l1T=null;}
     this.jobs = []; this.slots = [null, null, null, null]; this.slots2 = [null, null, null, null];
-    for (const m of [this.blocks, this.blocks2]) for (const [k, b] of m) if (!b.loading) m.delete(k); else b.slot = null;
+    for (const m of [this.blocks, this.blocks2]) for (const [k, b] of m) if (!b.loading) {for(const part of b.img||[])for(const p of part)p.close?.();m.delete(k);} else b.slot = null;
     this.at1 = this.at2 = false; this.tHL = null; this.tHs = this.tIs = this.tG = this.tPK = null; this.pkP = null; this.fb = null; this.iceOn = false;
     this.lutKey = ''; this.lutPrev = null; this._st = null; this.baseGen = [0, 0]; this.obGen = 0; this.shown = false; this.gen++;
     this.init();
@@ -685,7 +687,7 @@ export class Fields {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tLut);   // pO: блок 3 в кадре занят высотами — таблицу привязываем явно
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, gm && this.tG ? this.tG : this.tTab);
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.uniform1i(this.uA.uSrc, unit); gl.uniform1i(this.uA.uLut, 3); gl.uniform2f(this.uA.uSz, tw, th); gl.uniform1i(this.uA.uG, 4); gl.uniform1f(this.uA.uGm, gm ? 1 : 0);
+    gl.uniform1i(this.uA.uSrc, unit); gl.uniform1i(this.uA.uLut, 3); gl.uniform2f(this.uA.uSz, tw, th); gl.uniform1i(this.uA.uG, 4); gl.uniform2f(this.uA.uGs,2048,2048); gl.uniform1f(this.uA.uGm, gm ? 1 : 0);
     // pN: черновик 2048×1024 — кусок идёт полосами по 1024 строки
     for (let ys = y0; ys < y0 + h; ys += 1024) {
       const hs = Math.min(1024, y0 + h - ys);
@@ -711,16 +713,16 @@ export class Fields {
   picImg(blob) {
     return new Promise((res, rej) => { const u = URL.createObjectURL(blob), im = new Image(); im.decoding = 'async'; im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = (e) => { URL.revokeObjectURL(u); rej(e); }; im.src = u; });
   }
-  decode(fn, key, bytes) {
+  decode(fn, key, bytes, strip=STRIP) {
     const e = this.pk && this.pk[fn] && this.pk[fn][key];
     if (!e) return Promise.reject(new Error('fields pk ' + fn + ' ' + key));
-    return (bytes||this.bin(fn)).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }]));
+    return (bytes||this.bin(fn)).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }],strip));
   }
   // v240: сжатые байты → полосы ImageBitmap. Раскодирует Worker (js/fields-worker.js): в Safari createImageBitmap(blob) декодирует
   // синхронно в вызвавшем потоке — в главном это был рывок 150–250 мс на блок при каждом щипке. Без Worker (или если он сломался) —
   // прежний путь в главном потоке. make() → [{ buf: ArrayBuffer (передаётся Worker'у, поэтому при откате берётся заново), w, h, type? }];
   // результат — [[полосы…]…]
-  bitmaps(make) {
+  ensureWorker() {
     if (this.wk === undefined) {
       this.wk = null; this.wkQ = new Map(); this.wkId = 0;
       try {
@@ -732,16 +734,19 @@ export class Fields {
         }
       } catch (e) { console.warn('fields worker', e); this.wk = null; }
     }
-    const slow = () => Promise.all(make().map(p => this.pic(new Blob([p.buf], { type: p.type || 'image/webp' })).then(im => this.strips(im, p.w, p.h))));
+  }
+  bitmaps(make, strip=STRIP) {
+    this.ensureWorker();
+    const slow = () => Promise.all(make().map(p => this.pic(new Blob([p.buf], { type: p.type || 'image/webp' })).then(im => this.strips(im, p.w, p.h,strip))));
     if (!this.wk) return slow();
     const id = ++this.wkId, parts = make();
-    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej }); this.wk.postMessage({ id, strip: STRIP, parts }, parts.map(p => p.buf)); })
+    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej }); this.wk.postMessage({ id, strip, parts }, parts.map(p => p.buf)); })
       .catch(e => { console.warn('fields worker →', e && e.message); this.lastErr = 'worker ' + (e && e.message || e); return slow(); });
   }
   // v238: картинка → полосы по STRIP строк (вырезка из готового ImageBitmap, без повторного декодирования); целиком — если вырезать нельзя
-  strips(im, w, h) {
-    if (typeof createImageBitmap !== 'function' || typeof ImageBitmap === 'undefined' || !(im instanceof ImageBitmap) || h <= STRIP) return Promise.resolve([im]);
-    const ps = []; for (let y = 0; y < h; y += STRIP) ps.push(createImageBitmap(im, 0, y, w, Math.min(STRIP, h - y), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  strips(im, w, h,strip=STRIP) {
+    if (typeof createImageBitmap !== 'function' || typeof ImageBitmap === 'undefined' || !(im instanceof ImageBitmap) || h <= strip) return Promise.resolve([im]);
+    const ps = []; for (let y = 0; y < h; y += strip) ps.push(createImageBitmap(im, 0, y, w, Math.min(strip, h - y), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
     return Promise.all(ps).then(a => { if (im.close) im.close(); return a; }, () => [im]);
   }
   addJob(j) { this.jobs.push(j); if (this.lastG) this.lastG.dirty = true; }
@@ -762,7 +767,22 @@ export class Fields {
   }
   strip(j) {
     const gl = this.gl, p = j.parts[j.i], h = p.height || STRIP, y = j.y;
-    if (j.type === 'merge') {
+    if(j.type==='boot'){
+      // Both source strips are written at the origin of the reusable scratch textures.
+      // gl_FragCoord in the destination is translated back to that origin.
+      gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,this.tScr);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,p);
+      const q=j.gi[j.i];gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,this.tBootG);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,q);q.close?.();
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,this.tLut);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbBase);gl.useProgram(this.prA);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);
+      gl.viewport(j.ox,y,2048,h);
+      const u=this.uA;gl.uniform1i(u.uSrc,4);gl.uniform1i(u.uG,5);gl.uniform1i(u.uLut,3);
+      gl.uniform2f(u.uSz,2048,1024);gl.uniform2f(u.uGs,2048,BOOT_STRIP);
+      gl.uniform2f(u.uOrg,-j.ox,-y);gl.uniform2f(u.uGo,-j.ox,-y);gl.uniform1f(u.uGm,1);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(this.pr);
+      this.bootStrips=(this.bootStrips||0)+1;
+    } else if (j.type === 'merge') {
       gl.activeTexture(gl.TEXTURE0 + j.unit); gl.bindTexture(gl.TEXTURE_2D, j.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, j.ox, j.oy + y, gl.RGBA, gl.UNSIGNED_BYTE, p);
       if (!this.tG) { this.tG = this.mk(4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 2048, 2048, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null); } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tG); }
       const q = j.gi[j.i]; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.LUMINANCE, gl.UNSIGNED_BYTE, q); if (q.close) q.close();
@@ -783,9 +803,9 @@ export class Fields {
   }
   // RB → в кусок текстуры, серый G → черновик LUMINANCE 2048² (4 МБ, удаляется через 2 с простоя), затем один проход: G + маска «своё»
   // v238: rb, gi — массивы полос (strips); запись идёт через очередь (pump), done — когда кусок записан целиком
-  merge(tex, unit, ox, oy, tw, th, rb, gi, done) {
+  merge(tex, unit, ox, oy, tw, th, rb, gi, done,type='merge') {
     this.merges = (this.merges || 0) + 1;
-    this.addJob({ type: 'merge', tex, unit, ox, oy, tw, th, parts: rb, gi, i: 0, y: 0, done });
+    this.addJob({ type, tex, unit, ox, oy, tw, th, parts: rb, gi, i: 0, y: 0, done });
   }
   // pM: рамки изменений после поколения g0, пересечённые с куском (u0, v0 — угол куска, du, dv — его размер в долях карты),
   // в текселях куска 2048²; null — кусок целиком; [] — кусок не задет
@@ -819,7 +839,15 @@ export class Fields {
   }
   bakeOB(r) {
     // pM: r — рамка в текселях поля 2048×1024 (выход); проход по x пишет рамку шире на 6 по y (его читает проход по y)
-    const gl = this.gl; gl.useProgram(this.prB); gl.disable(gl.BLEND);
+    const gl = this.gl;
+    if(!this.prB){
+      this.prB=this._prog(FS_B);this.uB=Object.fromEntries(['uSrc','uOut','uDir','uFirst','uScale'].map(n=>[n,gl.getUniformLocation(this.prB,n)]));
+    }
+    if(!this.fbOB){
+      gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,this.tOB);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,2048,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      this.fbOB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbOB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.tOB,0);
+    }
+    gl.useProgram(this.prB); gl.disable(gl.BLEND);
     if (r) { gl.enable(gl.SCISSOR_TEST); gl.scissor(r[0], Math.max(0, r[1] - 6), r[2] - r[0], Math.min(1024, r[3] + 6) - Math.max(0, r[1] - 6)); } else gl.disable(gl.SCISSOR_TEST);
     // по x: основа → черновик (нижние 2048×1024), по y: черновик → поле
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbScr); gl.viewport(0, 0, 2048, 1024);
@@ -860,6 +888,8 @@ export class Fields {
     // L2 виден только с k 16 (uDw2), поэтому на k < 4 освобождение на экране не видно. window._fl2idle — задержка для автотеста (мс)
     if (this.at2 && g.k < 4) { if (!this._l2T) this._l2T = setTimeout(() => this.dropL2(), window._fl2idle || 60000); }
     else if (this._l2T) { clearTimeout(this._l2T); this._l2T = null; }
+    if((this.at1||this.fbOB)&&g.k<1.3){if(!this._l1T)this._l1T=setTimeout(()=>this.dropL1(),window._fl1idle||60000);}
+    else if(this._l1T){clearTimeout(this._l1T);this._l1T=null;}
     if (!this.have || g.k < 1.3) return;
     const want = new Map(), want2 = new Map(), pre = new Map(), pre2 = new Map(), L2 = g.k >= 8 && this.have2 && this.have2.size;   // уровень 2 грузится заранее (с k 8), виден с k 16
     // v238: направление движения — куда уходит картинка (точка центра прошлого кадра на экране сейчас); блоки впереди — первыми
@@ -943,6 +973,18 @@ export class Fields {
   }
   // v29x (план глобуса п. 7): освободить атлас L2. Только в покое уровня 2: нет загрузки, записи полосами (busy) и заданий в очереди;
   // иначе — повтор через 5 с. Блоки L2 забываются (как при restore), таблица L2 пустеет со следующего кадра
+  dropL1() {
+    this._l1T=null;
+    const g=this.lastG,gl=this.gl;
+    if(!this.ok||this.lost||(!this.at1&&!this.fbOB)||!g||g.k>=1.3)return;
+    if(this.loading||this.jobs.length||[...this.blocks.values()].some(b=>b.busy||b.loading)){this._l1T=setTimeout(()=>this.dropL1(),5000);return;}
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.tAt);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+    for(const b of this.blocks.values())for(const part of b.img||[])for(const p of part)p.close?.();
+    this.at1=false;this.blocks.clear();this.slots=[null,null,null,null];
+    if(this.fbOB){gl.deleteFramebuffer(this.fbOB);this.fbOB=null;gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,this.tOB);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));this.obGen=0;}
+    if(this.tG){gl.deleteTexture(this.tG);this.tG=null;}
+    this.l1Drops=(this.l1Drops||0)+1;g.dirty=true;
+  }
   dropL2() {
     this._l2T = null;
     const g = this.lastG, gl = this.gl;

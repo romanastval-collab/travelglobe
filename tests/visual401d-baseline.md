@@ -51,3 +51,30 @@ The first proposed schedule (secondary decode after ready) delayed full heights 
 - `MODE=fallback`: PASS with deliberately aborted primary base transfer, fallback HL6 loaded and rendered, nonzero sampled alpha, no WebGL/page/HTTP errors and no obsolete relief requests.
 - Regression checks: still-intro 8/8, sky 10/10, comets 63/63.
 - Reproduce: `CHROME_PATH=/path/to/chromium MODE=primary python tests/fields_startup401_browser.py` (also fallback/noheight; before needs the original fields.js in .baseline-out). Full browser suite, real iPhone/Mac, PWA warm/cold cache verification and visual screenshots of fallback still outstanding. Branch-only engineering iteration; no Main release and no service-worker version bump.
+
+## Experiment 4 — memory and startup (401-visual-m1, separate branch)
+
+- Full-world base uses four 1024-row boot strips instead of sixteen 256-row merge strips. Reuse 2048×1024 scratch as RB source and a temporary 2 MiB gray source; write final RGBA into base FBO with the same FS_A math, no copyTexSubImage2D on the boot path. If FBO is unavailable or decoded image is too tall for the scratch, use the existing merge path. Detail tiles keep the original 256-row budget. HL/ice use larger initial strips, and shaders/program/texture for height and own blur are deferred. The worker starts early, and partial/stale decoded bitmaps are closed on errors/context restore.
+- Removed unconditional L1 warm-up at globe overview. L1 (64 MiB) and own-blur texture (8 MiB) allocate on demand, and release after 60s below k=1.3 when no jobs/loaders are busy. Compressed bins remain available for repeat zoom. This avoids ~72 MiB of **allocated texture storage**, not a measurement of total process/driver memory. Actual k=2.2 → k=1 test (shortened 200ms idle configuration): one tile baked, L1/blur allocated, both released, base still ready, zero GL errors.
+- Both full 4096×2048 RGBA base and 2048×1024 RGBA heights were read back, split by 256 rows, hashed and compared against the previous visual commit in the same fixture/environment. Exact sampled-by-all-bytes SHA-256 aggregate: base a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088; heights 6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d. These are aggregate SHA-256 of row-block SHA-256 strings; not hashes of compressed WebP files.
+- Branch-specific shell version 401-visual-m1 prevents mixing cached app/shell versions. GLOBE_SHELL now includes ice6.webp for first installed offline startup. Bulk flag prefetch no longer starts on activation, and is requested after intro/settled primary loading (bounded delay, idle callback); concurrency 3 instead of 8. Visible flag requests still cache on demand. On loopback, the test registers the actual SW explicitly because the production app auto-registers only under HTTPS. Production flag-prefetch timing on HTTPS/iPhone still needs separate validation.
+
+### Actual final browser diagnostics
+
+Fresh Chromium 158, 393 × 852 CSS px @ DPR 1, SwiftShader, fixture data, local server. Cache test uses actual SW and turns off all network for offline cases. Time origin below is w-fields0 (not app launch/FCP). CPU/software GPU contention is variable; do not treat these as iPhone performance figures.
+
+| Scenario | Base (ms) | HL (ms) | Notes |
+| --- | ---: | ---: | --- |
+| Cold (final cache suite) | 6701 | 7009 | Both hashes exact; no SW controller |
+| Warm (installed SW) | 5492 | 9464 | Both hashes exact; SW controller |
+| Offline (repeat SW navigation) | 4715 | 8574 | Both hashes exact; offline |
+| Install-only offline (fresh context, no preceding app visit) | 4281 | 5118 | Both hashes exact; offline |
+| Separate memory/zoom test cold | 5883 | 6032 | Correct GPU memory allocation/release |
+
+The initial direct GPU candidate once measured 5265/5437 ms against the preceding trial 7060/7854 ms; later controlled runs vary and still exceed the target. Previous visual loader had another trial at 5255/25523 ms; no claim that every cold/warm run is faster. A task-driven boot pump experiment did not demonstrate a consistent gain and was not integrated. A precombined lossless RGB experiment would add ~1.49 MB compressed network traffic, so it was not integrated.
+
+`CHROME_PATH=/path/to/chromium MODE=cache python tests/fields_memory401_browser.py`: **PASS**, all four launch scenarios, identical texture hashes, actual ice mask, zero GL/page/nonflag HTTP errors. `MODE=memory`: **PASS**, actual zoom and idle eviction. `MODE=legacy`: comparison-only, prior checked fields.js needed in .baseline-out. The sparse snapshot excludes most flags (not a complete offline flag library test). Existing deterministic tests (intro 8/8, sky 10/10, comets 63/63) pass. Full 34 browser tests, physical iPhone/Mac and a timed 3.5-second performance release gate remain outstanding. No Main updates or production deployment.
+ 
+See `tests/visual401d-proposals.md` for the separate Chrome DevTools MCP/Three.js MCP/Blender visual review and next-step A/B proposals. No visual redesign was applied to the production renderer.
+- Final intentional-failure checks: MODE=fallback **PASS** (base request aborted, new HL6 reserve renderer drew nontransparent pixels, zero GL/JS/HTTP errors); MODE=noheight **PASS** (HL transfer aborted, full base remains ready and center hittable, no JS/HTTP errors).
+- Actual WEBGL_lose_context loss/restore: **PASS**; base and full HL aggregate hashes matched before/after, ice reloaded, zero JS errors. Reproduction: `CHROME_PATH=/path/to/chromium python tests/fields_restore401_browser.py`. SwiftShader restoration took variable time; not a physical iOS background/foreground test.

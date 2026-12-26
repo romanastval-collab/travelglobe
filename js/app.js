@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '401';
+const VERSION = '401-visual-m1';
 // VERSION = '379';   // v379 Travel Lights · профиль и статистика
 // VERSION = '377';   // v377 PC.dotKey: корректный кэш выбранного пина
 // VERSION = '375';   // v375 W-201: чёткие подписи (1B), города формой пина, выбранный пин с ореолом (3C)
@@ -394,7 +394,19 @@ async function boot() {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(reg => {
       // v197: все флаги — в кэш sw.js; каждый запуск докачивает недостающие (скачанные не качаются), установку не задерживает
-      navigator.serviceWorker.ready.then(r => r.active?.postMessage('flags')).catch(() => {});
+      navigator.serviceWorker.ready.then(r => {
+        // Bulk flags are not critical path: the SW caches visible flags on demand.
+        // Wait for the primary globe/height pipeline, including bounded failure.
+        const until=performance.now()+12000;
+        const prefetch=()=>{
+          const f=window._fields,g=window._dbg?.globe;
+          if(document.hidden){document.addEventListener('visibilitychange',prefetch,{once:true});return;}
+          if(performance.now()<until&&((f?.ok&&(!f.ready||!f.hlSettled))||g?.interacting||g?.moving)){setTimeout(prefetch,400);return;}
+          if('requestIdleCallback' in window)requestIdleCallback(()=>r.active?.postMessage('flags'),{timeout:2500});
+          else setTimeout(()=>r.active?.postMessage('flags'),1000);
+        };
+        setTimeout(prefetch,1000);
+      }).catch(() => {});
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {

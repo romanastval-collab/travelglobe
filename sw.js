@@ -2,7 +2,7 @@
 // всегда из одного набора, без смешения «новый index + старый app.js». Сеть нужна только для проверки
 // обновления: браузер сам сверяет sw.js; новая версия скачивается целиком в свой кэш, после активации
 // приложение предлагает «Обновить», и после перезагрузки всё открывается уже из нового набора.
-const VERSION = 'world-v401';
+const VERSION = 'world-v401-visual-m1';
 const SHELL = ['./', 'index.html', 'css/dawn.css', 'css/home382.css', 'css/app.css', 'js/app.js', 'js/still389.js', 'css/still389.css', 'css/surfaces390.css', 'js/still388.js', 'js/still396.js', 'css/still388.css', 'css/rim395.css', 'css/sky396.css', 'css/sky400.css', 'js/sky400.js', 'css/sky401.css', 'js/sky401.js', 'js/approach387.js', 'js/approach386.js', 'js/approach385.js', 'js/globe.js', 'js/store.js', 'js/cards.js', 'js/navicons.js', 'js/earth.js', 'js/geo.js', 'js/theme.js', 'js/tabbar.js', 'js/boot.js', 'js/fields.js', 'js/fields-worker.js', 'js/geo10.js', 'js/relief.js', 'js/pass.js', 'js/bench.js', 'css/tabbar.css', 'css/light.css', 'css/art.css',
   'data/catalog.json', 'data/capitals.json', 'data/population.json', 'data/area.json', 'data/popular-cities.json',
   'manifest.webmanifest', 'manifest-globe.webmanifest', 'manifest-globe-light.webmanifest', 'icons/favicon-32-11.png', 'icons/favicon-32-11-globe.png', 'icons/favicon-32-11-globe-light.png',
@@ -58,13 +58,14 @@ const GLOBE = 'world-globe-3';
 // сети поля бы не загрузились. Основа полей (номера стран, оглавление блоков, весь мир 4096×2048, ≈0,9 МБ) и высоты HL (v346, ≈1,8 МБ)
 // кладутся в GLOBE при установке — как MEDIA_SHELL: только недостающие, по адресу с ?v=NNN и cache: 'reload', ошибка любого файла —
 // установка не удаётся
-const GLOBE_SHELL = ['img/fields_ids.json', 'img/fv4/blocks.json', 'img/fv4/base.webp', HL];
+const GLOBE_SHELL = ['img/fields_ids.json', 'img/fv4/blocks.json', 'img/fv4/base.webp', HL, 'img/ice6.webp'];
 const isGlobe = (p) => /\/(img\/(fv[2-4]?|pk)\/[^/]+|img\/(hl[2-6]|hl6-2048|ice6)\.webp|img\/fields_ids\.json|data\/geo\/[^/]+)$/.test(p);
 const FLAG_RASTER = new Set('ad af as aw bm bn bo br bt bz dm do ec eg es fj fk gs gt hr ht im io ir je kh ky kz li lk md me mp mt mx ni om pn pt py rs sa sm sv sx tc tm va vg vi xk zw'.split(' '));
 const FLAG_CODES = 'ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xc xk ye yt za zm zw'.split(' ');
 const FLAG_FILES = FLAG_CODES.flatMap(k => ['4x3', '1x1'].map(d => `img/flags-svg/${d}/${k}.${FLAG_RASTER.has(k) ? 'webp' : 'svg'}`));
 const isFlag = (p) => /\/img\/flags-svg\/(4x3|1x1)\/[a-z]{2}\.(svg|webp)$/.test(p);
-// недостающие флаги — по одному, 8 запросов одновременно; ошибка одного файла не мешает остальным
+// Bulk flag prefetch is requested after the globe settles; visible flags still cache on demand.
+// Keep enough capacity for startup and avoid a burst of 8 competing fetches.
 let flagsRun = null;
 const cacheFlags = () => flagsRun || (flagsRun = cacheFlags0().catch(() => {}).finally(() => { flagsRun = null; }));
 async function cacheFlags0() {
@@ -78,7 +79,7 @@ async function cacheFlags0() {
       try { const r = await fetch(u); if (r.ok) await c.put(u, r); } catch (_) { /* докачается позже */ }
     }
   };
-  await Promise.all(Array.from({ length: 8 }, worker));
+  await Promise.all(Array.from({ length: 3 }, worker));
 }
 
 // v232 (S-033): набор своей версии качается по адресам с меткой ?v=NNN (мимо кэша браузера и CDN Pages, где после быстрой серии
@@ -127,7 +128,8 @@ self.addEventListener('activate', e => {
     // (hl6.webp — только если hl6-2048.webp уже в кэше, его кладёт install выше)
     .then(() => caches.open(GLOBE)).then(c => c.match(HL, { ignoreSearch: true }).then(hl => c.keys().then(rs => Promise.all(rs.filter(r => /\/img\/fv\//.test(r.url) || (hl && /\/img\/hl6\.webp/.test(r.url))).map(r => c.delete(r)))))).catch(() => { })
     .then(() => self.clients.claim()));
-  cacheFlags();   // v197: не ждём — активация не задерживается; гарантию даёт сигнал 'flags' от приложения
+  // Do not start hundreds of flag requests during activation/repeated navigation.
+  // The app sends 'flags' after the visible globe/height startup settles.
 });
 self.addEventListener('message', e => {
   if (e.data === 'flags') e.waitUntil(cacheFlags());
