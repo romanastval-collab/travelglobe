@@ -1,0 +1,996 @@
+{
+  "startup": {
+    "fcp": 1212,
+    "marks": {
+      "w-m3-early": 293,
+      "w-m3-bytes": 303,
+      "w-m3-post-0": 303,
+      "w-m3-post-1": 304,
+      "w-m6-geo-catalog.json": 414,
+      "w-m6-geo-borders-lo.json": 524,
+      "w-m6-geo-capitals.json": 559,
+      "w-m6-geo-population.json": 559,
+      "w-m6-geo-area.json": 561,
+      "w-app": 1255,
+      "w-fields0": 1283,
+      "w-fstart": 1351,
+      "w-m3-claim": 1351,
+      "w-hl-download-start": 1352,
+      "w-m6-geo-claimed": 1553,
+      "w-fb": 1555,
+      "w-fj": 1575,
+      "w-json": 1575,
+      "w-photos": 1613,
+      "w-m5-globe": 1613,
+      "w-m5-rings": 1615,
+      "w-m5-pass": 1674,
+      "w-m5-earth": 1682,
+      "w-m5-sheet": 1688,
+      "w-m5-layout": 1757,
+      "w-m5-sync": 1779,
+      "w-m5-gestures": 1832,
+      "w-m5-pages": 1833,
+      "w-m5-flags": 1835,
+      "w-m5-render-sheet": 1835,
+      "w-m5-debug": 1954,
+      "w-m5-worldup": 1955,
+      "w-m5-loop": 1955,
+      "w-m5-intro-call": 1955,
+      "w-intro": 1955,
+      "w-go": 1962,
+      "w-m3-decode-0": 2008,
+      "w-m3-take-0": 2008,
+      "w-fhalf0": 2009,
+      "w-m3-decode-1": 2014,
+      "w-m3-take-1": 2014,
+      "w-fhalf1": 2019,
+      "w-fd": 2019,
+      "w-hl-decode-start": 2019,
+      "w-m3-pump-start-1": 2498,
+      "w-m3-job-start-1-boot": 2499,
+      "w-m3-job-end-1-boot": 2578,
+      "w-m3-pump-end-1": 2578,
+      "w-m3-pump-start-2": 2778,
+      "w-m3-job-start-2-boot": 2778,
+      "w-m3-job-end-2-boot": 3021,
+      "w-fmerge0": 3021,
+      "w-m3-pump-end-2": 3022,
+      "w-hl-decoded": 3050,
+      "w-m3-pump-start-3": 3074,
+      "w-m3-job-start-3-boot": 3074,
+      "w-m3-job-end-3-boot": 3259,
+      "w-m3-pump-end-3": 3259,
+      "w-m3-pump-start-4": 3271,
+      "w-m3-job-start-4-boot": 3271,
+      "w-m3-job-end-4-boot": 3379,
+      "w-fmerge1": 3379,
+      "w-m4-scratch-drop": 3380,
+      "w-fields": 3380,
+      "w-m3-pump-end-4": 3380,
+      "w-m3-job-start-5-hl-direct": 3413,
+      "w-hl-uploaded": 3763,
+      "w-m3-job-end-5-hl-direct": 3763,
+      "w-hl": 3764,
+      "w-m6-composite-reveal": 4392,
+      "w-intro-surface-visible": 4392,
+      "w-end": 4833
+    },
+    "stats": {
+      "contexts": 1,
+      "textureBytes": 44741000,
+      "peakBytes": 44741000,
+      "alloc": 13,
+      "tableDefines": 5,
+      "tableUpdates": 0,
+      "bgResets": 2,
+      "canvasResets": 66,
+      "long": [
+        [
+          890,
+          96
+        ],
+        [
+          1148,
+          818
+        ],
+        [
+          2486,
+          104
+        ],
+        [
+          2636,
+          51
+        ],
+        [
+          2688,
+          87
+        ],
+        [
+          2775,
+          259
+        ],
+        [
+          3051,
+          213
+        ],
+        [
+          3265,
+          116
+        ],
+        [
+          3386,
+          692
+        ]
+      ]
+    },
+    "sw": false,
+    "step": 1,
+    "gl": 0,
+    "geo": [
+      {
+        "path": "borders-lo.json",
+        "transfer": 207074
+      },
+      {
+        "path": "hl6-2048-packed-experiment.webp",
+        "transfer": 1774162
+      }
+    ],
+    "splash": {
+      "n": 5,
+      "p50": 416.6,
+      "p95": 983.3,
+      "peak": 983.3,
+      "over25": 5,
+      "over50": 5
+    },
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+  },
+  "exactBuffers": [
+    {
+      "pose": [
+        15,
+        45,
+        1
+      ],
+      "A": {
+        "bg": "56fc868a9dfb624a6df9c1ffd8240b11fc196bd645473e4b3097cd79cf178199",
+        "sky": "1a33151db747705d9ada61cede9b42e8477b9c6bc057a1ec39780c0f5d72a0a2",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          172.92,
+          1,
+          15,
+          45
+        ]
+      },
+      "B": {
+        "bg": "56fc868a9dfb624a6df9c1ffd8240b11fc196bd645473e4b3097cd79cf178199",
+        "sky": "1a33151db747705d9ada61cede9b42e8477b9c6bc057a1ec39780c0f5d72a0a2",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          172.92,
+          1,
+          15,
+          45
+        ]
+      },
+      "AA": {
+        "bg": "56fc868a9dfb624a6df9c1ffd8240b11fc196bd645473e4b3097cd79cf178199",
+        "sky": "1a33151db747705d9ada61cede9b42e8477b9c6bc057a1ec39780c0f5d72a0a2",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          172.92,
+          1,
+          15,
+          45
+        ]
+      },
+      "diff": {
+        "bg": {
+          "AB": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "AA": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "BC": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          }
+        },
+        "sky": {
+          "AB": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "AA": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "BC": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          }
+        }
+      }
+    },
+    {
+      "pose": [
+        -75,
+        25,
+        1.12
+      ],
+      "A": {
+        "bg": "80e7fc324c6d269ead66693dfff0993f627ab5f992b278d8210f4849871d4e43",
+        "sky": "07a8ca936000b8d9ebd808e5ddd69afbf336d42c7562eb84883a1e1d5f145109",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          193.6704,
+          1.12,
+          -75,
+          25
+        ]
+      },
+      "B": {
+        "bg": "80e7fc324c6d269ead66693dfff0993f627ab5f992b278d8210f4849871d4e43",
+        "sky": "07a8ca936000b8d9ebd808e5ddd69afbf336d42c7562eb84883a1e1d5f145109",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          193.6704,
+          1.12,
+          -75,
+          25
+        ]
+      },
+      "AA": {
+        "bg": "80e7fc324c6d269ead66693dfff0993f627ab5f992b278d8210f4849871d4e43",
+        "sky": "07a8ca936000b8d9ebd808e5ddd69afbf336d42c7562eb84883a1e1d5f145109",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          193.6704,
+          1.12,
+          -75,
+          25
+        ]
+      },
+      "diff": {
+        "bg": {
+          "AB": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "AA": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "BC": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          }
+        },
+        "sky": {
+          "AB": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "AA": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "BC": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          }
+        }
+      }
+    },
+    {
+      "pose": [
+        15,
+        45,
+        1.25
+      ],
+      "A": {
+        "bg": "c31cbd155741df9164aad9d73417ccd4cf6c578d695a07faae01f69e6cfdde8a",
+        "sky": "e5fe7c47bed46238b16e5f63d267233eb3344e5317b6ad20ce370c796bf6417c",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          216.14999999999998,
+          1.25,
+          15,
+          45
+        ]
+      },
+      "B": {
+        "bg": "c31cbd155741df9164aad9d73417ccd4cf6c578d695a07faae01f69e6cfdde8a",
+        "sky": "e5fe7c47bed46238b16e5f63d267233eb3344e5317b6ad20ce370c796bf6417c",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          216.14999999999998,
+          1.25,
+          15,
+          45
+        ]
+      },
+      "AA": {
+        "bg": "c31cbd155741df9164aad9d73417ccd4cf6c578d695a07faae01f69e6cfdde8a",
+        "sky": "e5fe7c47bed46238b16e5f63d267233eb3344e5317b6ad20ce370c796bf6417c",
+        "gl": 0,
+        "step": 1,
+        "geometry": [
+          196.5,
+          426,
+          216.14999999999998,
+          1.25,
+          15,
+          45
+        ]
+      },
+      "diff": {
+        "bg": {
+          "AB": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "AA": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "BC": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          }
+        },
+        "sky": {
+          "AB": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "AA": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          },
+          "BC": {
+            "mean": 0,
+            "max": 0,
+            "changed": 0,
+            "bytes": 1339344
+          }
+        }
+      }
+    }
+  ],
+  "orbit": [
+    {
+      "candidate": false,
+      "draws": 12,
+      "loopDraws": 9,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 44741000,
+        "peakBytes": 44741000,
+        "alloc": 42,
+        "tableDefines": 42,
+        "tableUpdates": 0,
+        "bgResets": 0,
+        "canvasResets": 16,
+        "long": [
+          [
+            21745,
+            69
+          ],
+          [
+            22898,
+            55
+          ]
+        ]
+      },
+      "gl": 0,
+      "at1": false,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1,
+      "frames": {
+        "n": 11,
+        "p50": 66.7,
+        "p95": 816.7,
+        "peak": 816.7,
+        "over25": 11,
+        "over50": 7
+      },
+      "jsRender": {
+        "n": 12,
+        "p50": 16.9,
+        "p95": 40.4,
+        "peak": 40.4,
+        "over25": 3,
+        "over50": 0
+      }
+    },
+    {
+      "candidate": true,
+      "draws": 7,
+      "loopDraws": 0,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 44741000,
+        "peakBytes": 44741000,
+        "alloc": 0,
+        "tableDefines": 0,
+        "tableUpdates": 0,
+        "bgResets": 0,
+        "canvasResets": 0,
+        "long": [
+          [
+            27604,
+            116
+          ]
+        ]
+      },
+      "gl": 0,
+      "at1": false,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1,
+      "frames": {
+        "n": 6,
+        "p50": 333.4,
+        "p95": 799.9,
+        "peak": 799.9,
+        "over25": 6,
+        "over50": 4
+      },
+      "jsRender": {
+        "n": 7,
+        "p50": 10.8,
+        "p95": 38.2,
+        "peak": 38.2,
+        "over25": 1,
+        "over50": 0
+      }
+    },
+    {
+      "candidate": true,
+      "draws": 6,
+      "loopDraws": 0,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 44741000,
+        "peakBytes": 44741000,
+        "alloc": 0,
+        "tableDefines": 0,
+        "tableUpdates": 0,
+        "bgResets": 0,
+        "canvasResets": 0,
+        "long": []
+      },
+      "gl": 0,
+      "at1": false,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1,
+      "frames": {
+        "n": 5,
+        "p50": 200,
+        "p95": 966.6,
+        "peak": 966.6,
+        "over25": 4,
+        "over50": 4
+      },
+      "jsRender": {
+        "n": 6,
+        "p50": 19.95,
+        "p95": 35.5,
+        "peak": 35.5,
+        "over25": 2,
+        "over50": 0
+      }
+    },
+    {
+      "candidate": false,
+      "draws": 5,
+      "loopDraws": 0,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 44741000,
+        "peakBytes": 44741000,
+        "alloc": 10,
+        "tableDefines": 10,
+        "tableUpdates": 0,
+        "bgResets": 0,
+        "canvasResets": 0,
+        "long": [
+          [
+            34158,
+            73
+          ]
+        ]
+      },
+      "gl": 0,
+      "at1": false,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1,
+      "frames": {
+        "n": 4,
+        "p50": 691.6,
+        "p95": 1200,
+        "peak": 1200,
+        "over25": 4,
+        "over50": 4
+      },
+      "jsRender": {
+        "n": 5,
+        "p50": 3.8,
+        "p95": 56.4,
+        "peak": 56.4,
+        "over25": 1,
+        "over50": 1
+      }
+    }
+  ],
+  "zoom-halo": [
+    {
+      "candidate": false,
+      "draws": 4,
+      "loopDraws": 1,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 124432772,
+        "peakBytes": 124432772,
+        "alloc": 13,
+        "tableDefines": 10,
+        "tableUpdates": 0,
+        "bgResets": 6,
+        "canvasResets": 6,
+        "long": []
+      },
+      "gl": 0,
+      "at1": true,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1,
+      "frames": {
+        "n": 3,
+        "p50": 716.6,
+        "p95": 933.3,
+        "peak": 933.3,
+        "over25": 3,
+        "over50": 3
+      },
+      "jsRender": {
+        "n": 4,
+        "p50": 20.35,
+        "p95": 25.9,
+        "peak": 25.9,
+        "over25": 1,
+        "over50": 0
+      }
+    },
+    {
+      "candidate": true,
+      "draws": 4,
+      "loopDraws": 4,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 124432772,
+        "peakBytes": 124432772,
+        "alloc": 0,
+        "tableDefines": 0,
+        "tableUpdates": 3,
+        "bgResets": 0,
+        "canvasResets": 0,
+        "long": [
+          [
+            43374,
+            59
+          ],
+          [
+            44313,
+            97
+          ],
+          [
+            44937,
+            188
+          ]
+        ]
+      },
+      "gl": 0,
+      "at1": true,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1,
+      "frames": {
+        "n": 3,
+        "p50": 633.3,
+        "p95": 933.3,
+        "peak": 933.3,
+        "over25": 3,
+        "over50": 3
+      },
+      "jsRender": {
+        "n": 4,
+        "p50": 34.85,
+        "p95": 114.4,
+        "peak": 114.4,
+        "over25": 2,
+        "over50": 1
+      }
+    },
+    {
+      "candidate": true,
+      "draws": 5,
+      "loopDraws": 5,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 120238468,
+        "peakBytes": 124432772,
+        "alloc": 0,
+        "tableDefines": 0,
+        "tableUpdates": 3,
+        "bgResets": 0,
+        "canvasResets": 0,
+        "long": [
+          [
+            49689,
+            126
+          ]
+        ]
+      },
+      "gl": 0,
+      "at1": true,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1,
+      "frames": {
+        "n": 4,
+        "p50": 750.0,
+        "p95": 1533.2,
+        "peak": 1533.2,
+        "over25": 4,
+        "over50": 3
+      },
+      "jsRender": {
+        "n": 5,
+        "p50": 22.4,
+        "p95": 46.5,
+        "peak": 46.5,
+        "over25": 2,
+        "over50": 0
+      }
+    },
+    {
+      "candidate": false,
+      "draws": 5,
+      "loopDraws": 1,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 120238468,
+        "peakBytes": 120238468,
+        "alloc": 12,
+        "tableDefines": 12,
+        "tableUpdates": 0,
+        "bgResets": 8,
+        "canvasResets": 8,
+        "long": [
+          [
+            55610,
+            66
+          ]
+        ]
+      },
+      "gl": 0,
+      "at1": true,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1,
+      "frames": {
+        "n": 4,
+        "p50": 491.7,
+        "p95": 1016.6,
+        "peak": 1016.6,
+        "over25": 3,
+        "over50": 3
+      },
+      "jsRender": {
+        "n": 5,
+        "p50": 14.4,
+        "p95": 39.4,
+        "peak": 39.4,
+        "over25": 2,
+        "over50": 0
+      }
+    }
+  ],
+  "zoom-tiles": [
+    {
+      "candidate": false,
+      "draws": 4,
+      "loopDraws": 0,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 128627072,
+        "peakBytes": 128627072,
+        "alloc": 9,
+        "tableDefines": 8,
+        "tableUpdates": 0,
+        "bgResets": 6,
+        "canvasResets": 6,
+        "long": [
+          [
+            58568,
+            71
+          ],
+          [
+            58836,
+            1604
+          ]
+        ]
+      },
+      "gl": 0,
+      "at1": true,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1.4500000000000002,
+      "frames": {
+        "n": 3,
+        "p50": 266.7,
+        "p95": 1899.9,
+        "peak": 1899.9,
+        "over25": 3,
+        "over50": 2
+      },
+      "jsRender": {
+        "n": 4,
+        "p50": 46.45,
+        "p95": 1585.1,
+        "peak": 1585.1,
+        "over25": 3,
+        "over50": 2
+      }
+    },
+    {
+      "candidate": true,
+      "draws": 5,
+      "loopDraws": 1,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 128627072,
+        "peakBytes": 128627072,
+        "alloc": 0,
+        "tableDefines": 0,
+        "tableUpdates": 0,
+        "bgResets": 0,
+        "canvasResets": 4,
+        "long": [
+          [
+            63138,
+            68
+          ],
+          [
+            64355,
+            225
+          ],
+          [
+            64706,
+            129
+          ]
+        ]
+      },
+      "gl": 0,
+      "at1": true,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1.4500000000000002,
+      "frames": {
+        "n": 4,
+        "p50": 616.65,
+        "p95": 766.6,
+        "peak": 766.6,
+        "over25": 4,
+        "over50": 4
+      },
+      "jsRender": {
+        "n": 5,
+        "p50": 48.3,
+        "p95": 109.1,
+        "peak": 109.1,
+        "over25": 4,
+        "over50": 2
+      }
+    },
+    {
+      "candidate": true,
+      "draws": 3,
+      "loopDraws": 2,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 128627072,
+        "peakBytes": 128627072,
+        "alloc": 0,
+        "tableDefines": 0,
+        "tableUpdates": 0,
+        "bgResets": 0,
+        "canvasResets": 0,
+        "long": []
+      },
+      "gl": 0,
+      "at1": true,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1.4500000000000002,
+      "frames": {
+        "n": 2,
+        "p50": 2849.95,
+        "p95": 5449.9,
+        "peak": 5449.9,
+        "over25": 2,
+        "over50": 2
+      },
+      "jsRender": {
+        "n": 3,
+        "p50": 16.3,
+        "p95": 17,
+        "peak": 17,
+        "over25": 0,
+        "over50": 0
+      }
+    },
+    {
+      "candidate": false,
+      "draws": 3,
+      "loopDraws": 1,
+      "step": 1,
+      "stats": {
+        "contexts": 1,
+        "textureBytes": 128627072,
+        "peakBytes": 128627072,
+        "alloc": 8,
+        "tableDefines": 8,
+        "tableUpdates": 0,
+        "bgResets": 4,
+        "canvasResets": 4,
+        "long": []
+      },
+      "gl": 0,
+      "at1": true,
+      "at2": false,
+      "canvas": [
+        393,
+        852
+      ],
+      "zoom": 1.4500000000000002,
+      "frames": {
+        "n": 2,
+        "p50": 1000.0,
+        "p95": 1666.6,
+        "peak": 1666.6,
+        "over25": 2,
+        "over50": 2
+      },
+      "jsRender": {
+        "n": 3,
+        "p50": 39.3,
+        "p95": 93,
+        "peak": 93,
+        "over25": 2,
+        "over50": 1
+      }
+    }
+  ],
+  "device": {
+    "driver": "direct",
+    "gpuMode": "swiftshader",
+    "durationMs": 1800,
+    "width": 393,
+    "height": 852,
+    "dpr": 1,
+    "renderer": "SwiftShader requested via Chrome flags; physical GPU not tested"
+  }
+}

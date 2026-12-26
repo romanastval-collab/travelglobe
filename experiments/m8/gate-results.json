@@ -1,0 +1,70 @@
+{
+  "status": "BLOCKED",
+  "reasons": [
+    "No actual Apple GPU/iPhone release-device evidence",
+    "Benchmark not driven exclusively by the app render loop",
+    "Software GPU only",
+    "orbit: insufficient frame samples (<120 each)",
+    "orbit: frame budget/non-regression failed",
+    "orbit: visible long frames",
+    "zoom-halo: insufficient frame samples (<120 each)",
+    "zoom-halo: frame budget/non-regression failed",
+    "zoom-halo: visible long frames",
+    "zoom-tiles: insufficient frame samples (<120 each)",
+    "zoom-tiles: frame budget/non-regression failed",
+    "zoom-tiles: visible long frames",
+    "installed-first: startup target not met",
+    "same-tab-repeat: startup target not met"
+  ],
+  "scenes": {
+    "orbit": {
+      "control": {
+        "samples": 15,
+        "worst_p95": 1200,
+        "over25_fraction": 1.0,
+        "over50": 11,
+        "peak_texture_bytes": 44741000
+      },
+      "candidate": {
+        "samples": 11,
+        "worst_p95": 966.6,
+        "over25_fraction": 0.9090909090909091,
+        "over50": 8,
+        "peak_texture_bytes": 44741000
+      }
+    },
+    "zoom-halo": {
+      "control": {
+        "samples": 7,
+        "worst_p95": 1016.6,
+        "over25_fraction": 0.8571428571428571,
+        "over50": 6,
+        "peak_texture_bytes": 124432772
+      },
+      "candidate": {
+        "samples": 7,
+        "worst_p95": 1533.2,
+        "over25_fraction": 1.0,
+        "over50": 6,
+        "peak_texture_bytes": 124432772
+      }
+    },
+    "zoom-tiles": {
+      "control": {
+        "samples": 5,
+        "worst_p95": 1899.9,
+        "over25_fraction": 1.0,
+        "over50": 4,
+        "peak_texture_bytes": 128627072
+      },
+      "candidate": {
+        "samples": 6,
+        "worst_p95": 5449.9,
+        "over25_fraction": 1.0,
+        "over50": 6,
+        "peak_texture_bytes": 128627072
+      }
+    }
+  },
+  "disclaimer": "A pass does not replace full release QA, real-device memory/gesture testing or Roman approval."
+}

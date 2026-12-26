@@ -1,0 +1,454 @@
+{
+  "installed-first": {
+    "fcp": 1872,
+    "marks": {
+      "w-m3-early": 179,
+      "w-m3-bytes": 497,
+      "w-m3-post-0": 516,
+      "w-m3-post-1": 546,
+      "w-m6-geo-catalog.json": 840,
+      "w-m6-geo-borders-lo.json": 842,
+      "w-m6-geo-capitals.json": 893,
+      "w-m6-geo-population.json": 893,
+      "w-m6-geo-area.json": 893,
+      "w-app": 1833,
+      "w-fields0": 1839,
+      "w-fstart": 2169,
+      "w-m3-claim": 2169,
+      "w-m6-geo-claimed": 2228,
+      "w-fb": 2228,
+      "w-fj": 2231,
+      "w-json": 2232,
+      "w-photos": 2246,
+      "w-m5-globe": 2246,
+      "w-m5-rings": 2253,
+      "w-m5-pass": 2295,
+      "w-m5-earth": 2301,
+      "w-m5-sheet": 2302,
+      "w-m5-layout": 2327,
+      "w-m5-sync": 2350,
+      "w-m5-gestures": 2406,
+      "w-m5-pages": 2411,
+      "w-m5-flags": 2417,
+      "w-m5-render-sheet": 2417,
+      "w-m5-debug": 2516,
+      "w-m5-worldup": 2516,
+      "w-m5-loop": 2516,
+      "w-m5-intro-call": 2518,
+      "w-intro": 2521,
+      "w-go": 2539,
+      "w-m3-decode-0": 2602,
+      "w-m3-take-0": 2603,
+      "w-fhalf0": 2603,
+      "w-m3-decode-1": 2612,
+      "w-m3-take-1": 2618,
+      "w-m3-hl-post": 2620,
+      "w-fhalf1": 2620,
+      "w-fd": 2620,
+      "w-hl-decode-start": 2622,
+      "w-m3-pump-start-1": 2635,
+      "w-m3-job-start-1-boot": 2636,
+      "w-m3-job-end-1-boot": 2910,
+      "w-m3-pump-end-1": 2910,
+      "w-m3-pump-start-2": 3050,
+      "w-m3-job-start-2-boot": 3050,
+      "w-m3-job-end-2-boot": 3135,
+      "w-fmerge0": 3135,
+      "w-m3-pump-end-2": 3135,
+      "w-m3-pump-start-3": 3170,
+      "w-m3-job-start-3-boot": 3170,
+      "w-m3-job-end-3-boot": 3208,
+      "w-m3-pump-end-3": 3208,
+      "w-m3-decode-2": 3242,
+      "w-m3-hl-take": 3242,
+      "w-hl-decoded": 3242,
+      "w-m3-pump-start-4": 3243,
+      "w-m3-job-start-4-boot": 3243,
+      "w-m3-job-end-4-boot": 3301,
+      "w-fmerge1": 3301,
+      "w-m4-scratch-drop": 3301,
+      "w-fields": 3301,
+      "w-m3-pump-end-4": 3301,
+      "w-m3-job-start-5-hl-direct": 3373,
+      "w-hl-uploaded": 3812,
+      "w-m3-job-end-5-hl-direct": 3812,
+      "w-hl": 3814,
+      "w-m6-composite-reveal": 4053,
+      "w-intro-surface-visible": 4053,
+      "w-end": 5382
+    },
+    "stats": {
+      "contexts": 1,
+      "textureBytes": 44741000,
+      "peakBytes": 44741000,
+      "alloc": 11,
+      "tableDefines": 3,
+      "tableUpdates": 0,
+      "bgResets": 2,
+      "canvasResets": 66,
+      "long": [
+        [
+          214,
+          50
+        ],
+        [
+          324,
+          80
+        ],
+        [
+          546,
+          193
+        ],
+        [
+          900,
+          65
+        ],
+        [
+          1016,
+          95
+        ],
+        [
+          1111,
+          66
+        ],
+        [
+          1251,
+          185
+        ],
+        [
+          1545,
+          68
+        ],
+        [
+          1816,
+          738
+        ],
+        [
+          2628,
+          302
+        ],
+        [
+          3037,
+          118
+        ],
+        [
+          3242,
+          62
+        ],
+        [
+          3346,
+          659
+        ]
+      ]
+    },
+    "sw": true,
+    "step": 1,
+    "gl": 0,
+    "geo": [
+      {
+        "path": "hl6-2048-packed-experiment.webp",
+        "transfer": 0
+      },
+      {
+        "path": "borders-lo.json",
+        "transfer": 0
+      },
+      {
+        "path": "hl6-2048-packed-experiment.webp",
+        "transfer": 0
+      }
+    ],
+    "splash": {
+      "n": 12,
+      "p50": 150.0,
+      "p95": 699.9,
+      "peak": 699.9,
+      "over25": 9,
+      "over50": 8
+    }
+  },
+  "same-tab-repeat": {
+    "fcp": 7496,
+    "marks": {
+      "w-m3-early": 7348,
+      "w-m3-bytes": 7362,
+      "w-m3-post-0": 7362,
+      "w-m3-post-1": 7362,
+      "w-m6-geo-catalog.json": 7416,
+      "w-m6-geo-capitals.json": 7437,
+      "w-m6-geo-population.json": 7437,
+      "w-m6-geo-borders-lo.json": 7437,
+      "w-m6-geo-area.json": 7437,
+      "w-app": 7620,
+      "w-fields0": 7621,
+      "w-fstart": 7632,
+      "w-m3-claim": 7632,
+      "w-m6-geo-claimed": 7637,
+      "w-fb": 7638,
+      "w-fj": 7639,
+      "w-json": 7639,
+      "w-photos": 7641,
+      "w-m5-globe": 7641,
+      "w-m5-rings": 7642,
+      "w-m5-pass": 7677,
+      "w-m5-earth": 7678,
+      "w-m5-sheet": 7679,
+      "w-m5-layout": 7685,
+      "w-m5-sync": 7691,
+      "w-m5-gestures": 7707,
+      "w-m5-pages": 7707,
+      "w-m5-flags": 7707,
+      "w-m5-render-sheet": 7707,
+      "w-m5-debug": 7732,
+      "w-m5-worldup": 7732,
+      "w-m5-loop": 7732,
+      "w-m5-intro-call": 7733,
+      "w-intro": 7733,
+      "w-go": 7737,
+      "w-m3-decode-1": 7814,
+      "w-m3-take-1": 7815,
+      "w-fhalf1": 7815,
+      "w-m3-pump-start-1": 7854,
+      "w-m3-job-start-1-boot": 7854,
+      "w-m3-job-end-1-boot": 7891,
+      "w-m3-pump-end-1": 7891,
+      "w-m3-pump-start-2": 8001,
+      "w-m3-job-start-2-boot": 8001,
+      "w-m3-job-end-2-boot": 8057,
+      "w-fmerge1": 8057,
+      "w-m3-pump-end-2": 8058,
+      "w-m3-decode-0": 8070,
+      "w-m3-take-0": 8070,
+      "w-m3-hl-post": 8070,
+      "w-fhalf0": 8070,
+      "w-fd": 8070,
+      "w-hl-decode-start": 8070,
+      "w-m3-pump-start-3": 8071,
+      "w-m3-job-start-3-boot": 8071,
+      "w-m3-job-end-3-boot": 8094,
+      "w-m3-job-start-4-boot": 8094,
+      "w-m3-job-end-4-boot": 8135,
+      "w-fmerge0": 8135,
+      "w-m4-scratch-drop": 8135,
+      "w-fields": 8136,
+      "w-m3-pump-end-3": 8136,
+      "w-intro-surface-visible": 8311,
+      "w-m3-decode-2": 11337,
+      "w-m3-hl-take": 11338,
+      "w-hl-decoded": 11338,
+      "w-end": 11374,
+      "w-m3-job-start-5-hl-direct": 11386,
+      "w-hl-uploaded": 11405,
+      "w-m3-job-end-5-hl-direct": 11405,
+      "w-hl": 11416
+    },
+    "stats": {
+      "contexts": 1,
+      "textureBytes": 44741000,
+      "peakBytes": 44741000,
+      "alloc": 11,
+      "tableDefines": 3,
+      "tableUpdates": 0,
+      "bgResets": 2,
+      "canvasResets": 80,
+      "long": [
+        [
+          7474,
+          54
+        ],
+        [
+          7614,
+          128
+        ],
+        [
+          8000,
+          68
+        ],
+        [
+          8070,
+          69
+        ],
+        [
+          8146,
+          159
+        ],
+        [
+          11384,
+          53
+        ],
+        [
+          11484,
+          327
+        ]
+      ]
+    },
+    "sw": true,
+    "step": 1,
+    "gl": 0,
+    "geo": [
+      {
+        "path": "hl6-2048-packed-experiment.webp",
+        "transfer": 0
+      },
+      {
+        "path": "borders-lo.json",
+        "transfer": 0
+      },
+      {
+        "path": "hl6-2048-packed-experiment.webp",
+        "transfer": 0
+      }
+    ],
+    "splash": {
+      "n": 12,
+      "p50": 58.3,
+      "p95": 3016.5,
+      "peak": 3016.5,
+      "over25": 8,
+      "over50": 6
+    },
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+  },
+  "fresh-offline": {
+    "fcp": 276,
+    "marks": {
+      "w-m3-early": 110,
+      "w-m3-bytes": 132,
+      "w-m3-post-0": 135,
+      "w-m3-post-1": 135,
+      "w-m6-geo-catalog.json": 198,
+      "w-m6-geo-capitals.json": 223,
+      "w-m6-geo-population.json": 223,
+      "w-m6-geo-borders-lo.json": 223,
+      "w-m6-geo-area.json": 223,
+      "w-app": 407,
+      "w-fields0": 414,
+      "w-fstart": 447,
+      "w-m3-claim": 449,
+      "w-m6-geo-claimed": 474,
+      "w-fb": 474,
+      "w-fj": 478,
+      "w-json": 478,
+      "w-photos": 501,
+      "w-m5-globe": 501,
+      "w-m5-rings": 507,
+      "w-m5-pass": 579,
+      "w-m5-earth": 584,
+      "w-m5-sheet": 587,
+      "w-m5-layout": 606,
+      "w-m5-sync": 641,
+      "w-m5-gestures": 683,
+      "w-m5-pages": 684,
+      "w-m5-flags": 686,
+      "w-m5-render-sheet": 686,
+      "w-m5-debug": 769,
+      "w-m5-worldup": 769,
+      "w-m5-loop": 769,
+      "w-m5-intro-call": 769,
+      "w-intro": 770,
+      "w-go": 779,
+      "w-m3-decode-0": 856,
+      "w-m3-take-0": 856,
+      "w-fhalf0": 856,
+      "w-m3-decode-1": 856,
+      "w-m3-take-1": 856,
+      "w-m3-hl-post": 857,
+      "w-fhalf1": 857,
+      "w-fd": 857,
+      "w-hl-decode-start": 857,
+      "w-m3-pump-start-1": 867,
+      "w-m3-job-start-1-boot": 868,
+      "w-m3-job-end-1-boot": 969,
+      "w-m3-pump-end-1": 969,
+      "w-m3-pump-start-2": 1073,
+      "w-m3-job-start-2-boot": 1074,
+      "w-m3-job-end-2-boot": 1288,
+      "w-fmerge0": 1292,
+      "w-m3-pump-end-2": 1292,
+      "w-m3-pump-start-3": 1529,
+      "w-m3-job-start-3-boot": 1529,
+      "w-m3-job-end-3-boot": 1568,
+      "w-m3-pump-end-3": 1568,
+      "w-m3-decode-2": 1570,
+      "w-m3-hl-take": 1570,
+      "w-hl-decoded": 1571,
+      "w-m3-pump-start-4": 1637,
+      "w-m3-job-start-4-boot": 1637,
+      "w-m3-job-end-4-boot": 1687,
+      "w-fmerge1": 1687,
+      "w-m4-scratch-drop": 1688,
+      "w-fields": 1688,
+      "w-m3-pump-end-4": 1688,
+      "w-m3-job-start-5-hl-direct": 1728,
+      "w-hl-uploaded": 1756,
+      "w-m3-job-end-5-hl-direct": 1756,
+      "w-hl": 1761,
+      "w-intro-surface-visible": 1920,
+      "w-end": 3797
+    },
+    "stats": {
+      "contexts": 1,
+      "textureBytes": 44741000,
+      "peakBytes": 44741000,
+      "alloc": 11,
+      "tableDefines": 3,
+      "tableUpdates": 0,
+      "bgResets": 2,
+      "canvasResets": 66,
+      "long": [
+        [
+          397,
+          391
+        ],
+        [
+          862,
+          127
+        ],
+        [
+          1070,
+          227
+        ],
+        [
+          1571,
+          57
+        ],
+        [
+          1636,
+          61
+        ],
+        [
+          1698,
+          212
+        ]
+      ]
+    },
+    "sw": true,
+    "step": 1,
+    "gl": 0,
+    "geo": [
+      {
+        "path": "hl6-2048-packed-experiment.webp",
+        "transfer": 0
+      },
+      {
+        "path": "borders-lo.json",
+        "transfer": 0
+      },
+      {
+        "path": "hl6-2048-packed-experiment.webp",
+        "transfer": 0
+      }
+    ],
+    "splash": {
+      "n": 79,
+      "p50": 16.7,
+      "p95": 266.6,
+      "peak": 749.9,
+      "over25": 8,
+      "over50": 8
+    },
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+  }
+}

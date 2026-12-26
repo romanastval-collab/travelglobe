@@ -1,0 +1,205 @@
+{
+  "startup": {
+    "fcp": 508,
+    "marks": {
+      "w-m3-early": 177,
+      "w-m3-bytes": 184,
+      "w-m3-post-0": 185,
+      "w-m3-post-1": 186,
+      "w-m6-geo-catalog.json": 252,
+      "w-m6-geo-borders-lo.json": 306,
+      "w-m6-geo-capitals.json": 308,
+      "w-m6-geo-population.json": 312,
+      "w-m6-geo-area.json": 316,
+      "w-app": 710,
+      "w-fields0": 715,
+      "w-fstart": 1058,
+      "w-m3-claim": 1058,
+      "w-hl-download-start": 1058,
+      "w-m6-geo-claimed": 1141,
+      "w-fb": 1141,
+      "w-fj": 1144,
+      "w-json": 1144,
+      "w-photos": 1177,
+      "w-m5-globe": 1177,
+      "w-m5-rings": 1178,
+      "w-m5-pass": 1217,
+      "w-m5-earth": 1218,
+      "w-m5-sheet": 1219,
+      "w-m5-layout": 1228,
+      "w-m5-sync": 1246,
+      "w-m5-gestures": 1274,
+      "w-m5-pages": 1275,
+      "w-m5-flags": 1275,
+      "w-m5-render-sheet": 1276,
+      "w-m5-debug": 1334,
+      "w-m5-worldup": 1334,
+      "w-m5-loop": 1334,
+      "w-m5-intro-call": 1335,
+      "w-intro": 1335,
+      "w-go": 1341,
+      "w-m3-decode-0": 1427,
+      "w-m3-take-0": 1427,
+      "w-fhalf0": 1428,
+      "w-m3-decode-1": 1428,
+      "w-m3-take-1": 1428,
+      "w-fhalf1": 1428,
+      "w-fd": 1428,
+      "w-hl-decode-start": 1429,
+      "w-m3-pump-start-1": 3544,
+      "w-m3-job-start-1-boot": 3544,
+      "w-m3-job-end-1-boot": 3620,
+      "w-m3-pump-end-1": 3620,
+      "w-m3-pump-start-2": 3640,
+      "w-m3-job-start-2-boot": 3640,
+      "w-m3-job-end-2-boot": 3705,
+      "w-fmerge0": 3705,
+      "w-m3-pump-end-2": 3705,
+      "w-m3-pump-start-3": 3910,
+      "w-m3-job-start-3-boot": 3910,
+      "w-m3-job-end-3-boot": 3954,
+      "w-m3-pump-end-3": 3954,
+      "w-hl-decoded": 3970,
+      "w-m3-pump-start-4": 3972,
+      "w-m3-job-start-4-boot": 3972,
+      "w-m3-job-end-4-boot": 4008,
+      "w-fmerge1": 4008,
+      "w-m4-scratch-drop": 4008,
+      "w-fields": 4008,
+      "w-m3-pump-end-4": 4008,
+      "w-m3-job-start-5-hl-direct": 4020,
+      "w-hl-uploaded": 4661,
+      "w-m3-job-end-5-hl-direct": 4661,
+      "w-hl": 4665,
+      "w-m6-composite-reveal": 4920,
+      "w-intro-surface-visible": 4920,
+      "w-end": 5355
+    },
+    "stats": {
+      "contexts": 1,
+      "textureBytes": 44741000,
+      "peakBytes": 44741000,
+      "alloc": 11,
+      "tableDefines": 3,
+      "tableUpdates": 0,
+      "bgResets": 2,
+      "canvasResets": 66,
+      "long": [
+        [
+          684,
+          662
+        ],
+        [
+          3542,
+          85
+        ],
+        [
+          3639,
+          93
+        ],
+        [
+          3787,
+          119
+        ],
+        [
+          4010,
+          895
+        ],
+        [
+          5320,
+          51
+        ]
+      ]
+    },
+    "sw": false,
+    "step": 1,
+    "gl": 0,
+    "geo": [
+      {
+        "path": "borders-lo.json",
+        "transfer": 207074
+      },
+      {
+        "path": "hl6-2048-packed-experiment.webp",
+        "transfer": 1774162
+      }
+    ],
+    "splash": {
+      "n": 14,
+      "p50": 99.95,
+      "p95": 2249.9,
+      "peak": 2249.9,
+      "over25": 9,
+      "over50": 7
+    },
+    "baseHash": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "heightHash": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d"
+  },
+  "selective-prewarm": {
+    "before": 44741000,
+    "oceanA": {
+      "at2": true,
+      "bytes": 111849860,
+      "blocks": 0,
+      "pose": [
+        -145,
+        -35,
+        6.5
+      ]
+    },
+    "oceanB": {
+      "at2": false,
+      "bytes": 44741000,
+      "blocks": 0,
+      "pose": [
+        -145,
+        -35,
+        6.5
+      ]
+    },
+    "dropped": true,
+    "landB": {
+      "at2": true,
+      "bytes": 111849860,
+      "blocks": 0,
+      "pose": [
+        15,
+        45,
+        6.5
+      ]
+    },
+    "gl": 0,
+    "saved": 67108860
+  },
+  "exact-tables": [
+    {
+      "k": 1,
+      "eq": [
+        true,
+        true
+      ],
+      "error": 0
+    },
+    {
+      "k": 2.1,
+      "eq": [
+        true,
+        true
+      ],
+      "error": 0
+    },
+    {
+      "k": 1.1,
+      "eq": [
+        true,
+        true
+      ],
+      "error": 0
+    }
+  ],
+  "context-restore": {
+    "base": "a372a8f78c0890d05f7e91485caa5e32984e4b1adfa1c409986a53d2a9559088",
+    "height": "6baf6a0d83eba42c071772899d6cae92c00c9229b16dc25dc02442f4d1aaa30d",
+    "errors": []
+  }
+}
