@@ -1,0 +1,328 @@
+{
+  "status": "software-diagnostic-only; native Mac/iPhone unrun",
+  "manifest": 248,
+  "runs": [
+    {
+      "run": "M14-M12k-20261226-232730-software",
+      "reportSHA256": "b28488d1455620cd41ada8453b66abca537e0f9fbccbceeaceb095b02a7d26f6",
+      "matrixSHA256": "27f3d40563ed30ed177ebba8d54b6e3b1a3cd913368861b2d3b8b3e05a9e7aca",
+      "start": {
+        "cold": {
+          "n": 1,
+          "baseMs": 2529.39999999851,
+          "reliefMs": 2805.2999999988824,
+          "fullSubmitMs": 2838,
+          "visibleMs": 7741.5,
+          "visibleSamples": [
+            7741.5
+          ]
+        }
+      },
+      "scenes": [
+        {
+          "name": "static-splash-and-black-passport",
+          "status": "fail",
+          "error": "Page.screenshot: Timeout 20000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+        },
+        {
+          "name": "approved-disabled-modes",
+          "status": "pass"
+        },
+        {
+          "name": "three-comet-paths",
+          "status": "pass"
+        },
+        {
+          "name": "actual-drag-star-parallax",
+          "status": "pass"
+        },
+        {
+          "name": "scripted-zoom-no-comet",
+          "status": "pass"
+        },
+        {
+          "name": "two-passport-skins",
+          "status": "pass"
+        },
+        {
+          "name": "route-styles-and-pin-shapes",
+          "status": "pass"
+        },
+        {
+          "name": "three-country-fill-levels",
+          "status": "pass"
+        },
+        {
+          "name": "visits-path-plans-tabs",
+          "status": "pass"
+        },
+        {
+          "name": "country-flight-and-return",
+          "status": "fail",
+          "error": "Page.screenshot: Timeout 20000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+        },
+        {
+          "name": "skip-splash",
+          "status": "pass"
+        },
+        {
+          "name": "reduced-motion",
+          "status": "pass"
+        }
+      ],
+      "captures": [
+        {
+          "file": "scenes/02-comet-1.png",
+          "sha256": "c9e103ecd89c02af82a6027a22ff66082ede4b0fc205735b53b2c4b1af7ee36d",
+          "error": null
+        },
+        {
+          "file": "scenes/02-comet-2.png",
+          "sha256": "0f31a38e8dbac887d4e9513fb312e69d4ff44eed21d259bde914bf1a73a4c42d",
+          "error": null
+        },
+        {
+          "file": "scenes/02-comet-3.png",
+          "sha256": "b7b6f9da1745afb65d514b52682008fc6ef8f016fbec2bdf2339c1e7074867a3",
+          "error": null
+        },
+        {
+          "file": "scenes/03-rotation.png",
+          "sha256": "9bf696b4976227c98df2b54333fdbd5e2ad28443d66f7641c91704cf799fb98f",
+          "error": null
+        },
+        {
+          "file": "scenes/04-zoom.png",
+          "sha256": "22541a2a9794a108c382417911cb406400f0093411131a64ab8e90fa39b8aeb8",
+          "error": null
+        },
+        {
+          "file": "scenes/05-skin-b.png",
+          "sha256": "95da9460010a71fb21fdea51210365407343b2b4b1ba0368b53db06413010b67",
+          "error": null
+        },
+        {
+          "file": "scenes/05-skin-g.png",
+          "sha256": "40a239d083647ed9f26b40ec04f003388db59bb1ed363948d64acd7ba5e911ac",
+          "error": null
+        },
+        {
+          "file": "scenes/06-route-silk.png",
+          "sha256": "6427aa7984181d8e451fe5eabb103e7dd8ee3120e8c75116ccfefd7b4080b7ff",
+          "error": null
+        },
+        {
+          "file": "scenes/06-route-thread.png",
+          "sha256": "8837421a4363f48f4a37d1abb0c05ff4dcc4429280d5785582839885309e7dbe",
+          "error": null
+        },
+        {
+          "file": "scenes/06-route-glow.png",
+          "sha256": "ecfd46e581f5ff7a3f6c4709f942abbd65225370b5b23b9ec856be6ece7006a1",
+          "error": null
+        },
+        {
+          "file": "scenes/06-route-dash.png",
+          "sha256": "b3bb0fd5b049c1e3ba2f99a822669fc9bcc84e7fd068d22f602715e6726f0e2b",
+          "error": null
+        },
+        {
+          "file": "scenes/07-pin-circle.png",
+          "sha256": "853ec35dfe440ab5f9dcf23235dc123d22ed4a44195c16eabc9322c69e0cd3d4",
+          "error": null
+        },
+        {
+          "file": "scenes/07-pin-drop.png",
+          "sha256": "7b385cdcd4986364ded6cfe9db497e45caa4658c78ca89e362fe12b64d9389f5",
+          "error": null
+        },
+        {
+          "file": "scenes/07-pin-flag.png",
+          "sha256": "62c49eef3b7d2944ec767dde51fee30dc2b73a0551d5d8d56c471126f54193bb",
+          "error": null
+        },
+        {
+          "file": "scenes/07-pin-pin.png",
+          "sha256": "eb72f800a31c5fe96b262702121c359b879d97f149c105d39aab0c9d1ca3bfb5",
+          "error": null
+        },
+        {
+          "file": "scenes/08-fill-s.png",
+          "sha256": "d5495a5734cf49cecf8ee25ef0440a2b5dd48587cefb949caa526918ac16b23f",
+          "error": null
+        },
+        {
+          "file": "scenes/08-fill-m.png",
+          "sha256": "ec02157cebda689569417a81e7df8e3b7cee0c9a4e8ee0be9d006f1d2b045799",
+          "error": null
+        },
+        {
+          "file": "scenes/08-fill-h.png",
+          "sha256": "e5da28a585e734c15fad1e0032a2e0fd4b95453080ca909c4319190ccc196250",
+          "error": null
+        },
+        {
+          "file": "scenes/09-tab-years.png",
+          "sha256": "f4ff48e1ac19f7f99ecd07d4e2ef2b533c19d8bcce061294b06ece2d43dbb489",
+          "error": null
+        },
+        {
+          "file": "scenes/09-tab-plans.png",
+          "sha256": "aaf7ab0322309026d321938b3beca3fda53c0cc7a74d8ed7ad64f03250465c92",
+          "error": null
+        },
+        {
+          "file": "scenes/09-tab-countries.png",
+          "sha256": "e38fff51499b490d906403b6eb151f1fe400599821ab727f7491378497fa4641",
+          "error": null
+        },
+        {
+          "file": "scenes/12-skip.png",
+          "sha256": "1710fc993b9d3abd9036ba0bc1df1d5ad2bbd8bd8f4e03b8279cfc6a4d414e91",
+          "error": null
+        },
+        {
+          "file": "scenes/13-reduced.png",
+          "sha256": "29eef6b71cf898067f6ca01090ebbb98330f53491d84b1054bb88b138ac09632",
+          "error": null
+        }
+      ],
+      "pageErrors": [
+        "HTTP 404 http://127.0.0.1:40113/img/flags-svg/4x3/es.webp",
+        "HTTP 404 http://127.0.0.1:40113/img/flags-svg/4x3/nz.svg"
+      ]
+    },
+    {
+      "run": "M14-M12k-20261226-233056-software",
+      "reportSHA256": "dfa48b5f30bf4bf4bf76195f384579eeeed40d29c31b505e2fb21c882e61f3e1",
+      "matrixSHA256": "aaf8d9918b0010e30592425db035002cd9a41c0fc0fcc095ad8a3d2e1c9cc63a",
+      "start": {},
+      "scenes": [
+        {
+          "name": "static-splash-and-black-passport",
+          "status": "pass"
+        },
+        {
+          "name": "three-country-fill-percentages",
+          "status": "pass"
+        },
+        {
+          "name": "country-flight-and-return",
+          "status": "fail",
+          "error": "{'skin': 'g', 'fill': True, 'fillAmount': 1, 'look': {'accent': 'violet', 'home': 'violet', 'route': 'violet', 'pin': 'light', 'shape': 'flag', 'pinSize': 'm', 'homeStyle': 'beacon', 'homeSize': 'l', 'contrast': 'n', 'routeStyle': 'silk'}, 'lightDisabled': True, 'theme': None, 'tab': 'countries', 'selected': None, 'globeHit': 'globe', 'canvasVisible': 'visible', 'mapMode': False, 'mapButtonHidden': True, 'earthActive': False, 'pose': [-55.766187111752885, -32.52372031669515, 20.214536329458994], 'pinCount': 28, 'home': True, 'oldHomes': 2, 'paths': None, 'sky': {'sx': -3.8779047604292893, 'sy': -15.095379162188857, 'active': False, 'valid': True, 'm11Cache': 2, 'variant': 'D', 'trailHidden': True, 'fieldHidden': True, 'guide': 'translate3d(-2.54348px, 46.5135px, 0px)', 'rect': [120, 125]}, 'ready': False, 'step': 1, 'buffer': [240, 520], 'frame': 81, 'intro': False, 'controls': ['visible', 'visible', 'visible']}"
+        },
+        {
+          "name": "orientation-resize",
+          "status": "fail",
+          "error": "({'skin': 'g', 'fill': True, 'fillAmount': 1, 'look': {'accent': 'violet', 'home': 'violet', 'route': 'violet', 'pin': 'light', 'shape': 'flag', 'pinSize': 'm', 'homeStyle': 'beacon', 'homeSize': 'l', 'contrast': 'n', 'routeStyle': 'silk'}, 'lightDisabled': True, 'theme': None, 'tab': 'countries', 'selected': None, 'globeHit': 'globe', 'canvasVisible': 'visible', 'mapMode': False, 'mapButtonHidden': True, 'earthActive': False, 'pose': [-55.766187111752885, -32.52372031669515, 20.214536329458994], 'pinCount': 28, 'home': True, 'oldHomes': 2, 'paths': None, 'sky': {'sx': -3.8779047604292893, 'sy': -15.095379162188857, 'active': False, 'valid': True, 'm11Cache': 2, 'variant': 'D', 'trailHidden': True, 'fieldHidden': True, 'guide': 'translate3d(-2.54348px, 46.5135px, 0px)', 'rect': [120, 125]}, 'ready': False, 'step': 1, 'buffer': [520, 240], 'frame': 106, 'intro': False, 'controls': ['visible', 'visible', 'visible']}, {'skin': 'g', 'fill': True, 'fillAmount': 1, 'look': {'accent': 'violet', 'home': 'violet', 'route': 'violet', 'pin': 'light', 'shape': 'flag', 'pinSize': 'm', 'homeStyle': 'beacon', 'homeSize': 'l', 'contrast': 'n', 'routeStyle': 'silk'}, 'lightDisabled': True, 'theme': None, 'tab': 'countries', 'selected': None, 'globeHit': 'globe', 'canvasVisible': 'visible', 'mapMode': False, 'mapButtonHidden': True, 'earthActive': False, 'pose': [-55.766187111752885, -32.52372031669515, 20.214536329458994], 'pinCount': 28, 'home': True, 'oldHomes': 2, 'paths': None, 'sky': {'sx': -3.8779047604292893, 'sy': -15.095379162188857, 'active': False, 'valid': True, 'm11Cache': 2, 'variant': 'D', 'trailHidden': True, 'fieldHidden': True, 'guide': 'translate3d(-2.54348px, 46.5135px, 0px)', 'rect': [120, 125]}, 'ready': False, 'step': 1, 'buffer': [240, 520], 'frame': 118, 'intro': False, 'controls': ['visible', 'visible', 'visible']})"
+        },
+        {
+          "name": "skip-splash",
+          "status": "pass"
+        },
+        {
+          "name": "reduced-motion",
+          "status": "pass"
+        }
+      ],
+      "captures": [
+        {
+          "file": "scenes/01-black-overview.png",
+          "sha256": "19bc45af46eb5a4d69460c59c965341f851869a6e6ee7e4f4cf2a771f7badc8b",
+          "error": null
+        },
+        {
+          "file": "scenes/08-fill-25.png",
+          "sha256": "b2219dacfa7ec5244295d894e48d5dc2f2007b8d42134ac85cbb23d49b774141",
+          "error": null
+        },
+        {
+          "file": "scenes/08-fill-60.png",
+          "sha256": "f5663c142d0bb8500d1649d7bfa89489cca7662497fe90783f46719812973ebd",
+          "error": null
+        },
+        {
+          "file": "scenes/08-fill-100.png",
+          "sha256": "95b3ef3ba6b2cc2e04eabd273e8c1b8585810587e019ddd260fa2725356968d7",
+          "error": null
+        },
+        {
+          "file": "scenes/10-country.png",
+          "sha256": "17d6caa51c147cb66500f15ee0e0f6417d1abb541faf12d41a61bb0cf4c19c03",
+          "error": null
+        },
+        {
+          "file": "scenes/11-return-overview.png",
+          "sha256": "94907c9ee06d0a48eb30df152bfa14031b434129fc1e98dae8b0bcd8d1c0a8f4",
+          "error": null
+        },
+        {
+          "file": "scenes/12-landscape.png",
+          "sha256": "03897ca814b1052b76cf13f3274507bd4cf0537c48a1b9958c6e5340ebe6aa5b",
+          "error": null
+        },
+        {
+          "file": "scenes/12-portrait.png",
+          "sha256": "cf777593fe21a97cb06e09a0c86ba302ed03a16a0e7b93faf532400cf0979e26",
+          "error": null
+        },
+        {
+          "file": "scenes/12-skip.png",
+          "sha256": "efd3b17b94f0851a8a4606950c3ff2c846c329ebe774956a73e980c38c74801b",
+          "error": null
+        },
+        {
+          "file": "scenes/13-reduced.png",
+          "sha256": "29eef6b71cf898067f6ca01090ebbb98330f53491d84b1054bb88b138ac09632",
+          "error": null
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "run": "M14-M12k-20261226-233418-software",
+      "reportSHA256": "cc25f18e5b9314e40a38036472b77df37b5dfcb9f46df1db52aa2b2ae8981ad7",
+      "matrixSHA256": "4573c00d3d7d19a828110f5bd6919677235a520b2ac51e526f40ebd45ef7ae48",
+      "start": {},
+      "scenes": [
+        {
+          "name": "static-splash-and-black-passport",
+          "status": "pass"
+        },
+        {
+          "name": "orientation-resize",
+          "status": "pass"
+        },
+        {
+          "name": "primary-texture-fault-fallback",
+          "status": "pass"
+        }
+      ],
+      "captures": [
+        {
+          "file": "scenes/01-black-overview.png",
+          "sha256": "1710fc993b9d3abd9036ba0bc1df1d5ad2bbd8bd8f4e03b8279cfc6a4d414e91",
+          "error": null
+        },
+        {
+          "file": "scenes/12-landscape.png",
+          "sha256": "c8446dd03ef9fe370987545534dc28e29f726d7a9c4b05ae8b5a1b87418091cd",
+          "error": null
+        },
+        {
+          "file": "scenes/12-portrait.png",
+          "sha256": "096cd84adbb7637ed43914409c97187f0ba8468ff2fc74c1acdb4f6efcfbf9b8",
+          "error": null
+        },
+        {
+          "file": "scenes/14-primary-texture-unavailable.png",
+          "sha256": "5f156efd7a264e3ca9fb20cba3cf62e9299a3862a754a165ddfeade4f6122a18",
+          "error": null
+        }
+      ],
+      "pageErrors": []
+    }
+  ],
+  "observed": "Across three incremental software probes (not one final full run), 13 of 14 current scene groups observed pass; country return unresolved. Initial screenshot timeouts; targeted recheck black overview and independent orientation passed. Corrected obsolete fill-level test to live percent slider logic; verified 25/60/100. Fallback primary base deliberately aborted, interactive fallback observed. Final cleanup and report-completeness hardening syntax-checked, not rerun as one suite.",
+  "phoneHarness": "Chromium SwiftShader HTTPS loopback self-signed ephemeral cloud certificate, ignore HTTPS errors only in cloud, 180x390 DPR1; cold/uncontrolled, ready true, hit globe, t2=9046.7 ms, no page errors. No Safari, physical iPhone or standalone/offline hardware claim."
+}
