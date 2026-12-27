@@ -1,0 +1,55 @@
+--- a/js/app.js
++++ b/js/app.js
+@@ -403,7 +403,7 @@
+   if (!MAP_VIEW_ON_()) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; try { localStorage.removeItem('world-view'); } catch { } }   // v297; v353 (Роман 20.12: «кнопку Слои удалим с главного экрана»): снова спрятана — выбор глобуса в «Оформлении» (skinCards)
+   // v272 (Роман 17.12): один глобус «Паспорт» — «Слои» были спрятаны. v28x (Роман 18.12: «нужно вернуть кнопку слои — добавить туда
+   // выбор карта или глобус»): «Слои» снова видны и открывают шторку «Вид» — две карточки «Глобус» / «Карта» (lookContent)
+-  $('#btn-overview').onclick = () => { select(null); flyOverview(); };
++  $('#btn-overview').onclick = () => { select(null, null, {keepCamera:true}); flyOverview(); };
+   // pO (V51): быстрые перелёты; полёт — тот же flyTo (плавный, k по пути — по кадру анимации, не по жесту)
+   const quick = (fn) => () => { if (!globe || introRunning) return; ui.touched = true; spinA = 0; fn(); };
+   const allGlobe = () => flyTo(50, 33, 1, 1450);
+@@ -3142,7 +3142,7 @@
+ }
+ // v204 (Роман): открыта страна или город — тап по свободному месту над шторкой (космос, море, любая другая страна или её метка)
+ // закрывает карточку и шторку: виден весь шар, вкладка без открытой страны
+-function toBall() { select(null); flyOverview(); if (sheet.snap !== 'peek') snapTo('peek'); }
++function toBall() { select(null, null, {keepCamera:true}); flyOverview(); if (sheet.snap !== 'peek') snapTo('peek'); }
+ function onTap(x, y) {
+   if (aim) return;   // в режиме прицела тап по карте ничего не открывает — точку ставит кнопка
+   const pin = globe.pinAt(x, y, 14);
+@@ -3620,7 +3620,7 @@
+ // В «Планах» select(null) сам ведёт камеру к дому и маршрутам
+ function closeCountry() {
+   const back = ui.tab === 'years' && ui.pathBack;
+-  select(null);
++  select(null, null, {keepCamera:true});
+   if (!back && sheet.snap !== 'peek') snapTo('peek'); else tweenLayout(380);   // v262: страна закрыта — шторка уходит, шар возвращается к обзору (v266: раскладка — плавно)
+   if (back && pathState && pathState.sel) flyToCountry(pathState.sel);
+   else flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
+@@ -3656,6 +3656,7 @@
+     flyToCountry(id, PRE_SPIN, eFly);
+     setTimeout(() => { if (ui.selected === id && !ui.cityView) openCountrySheet(id); }, PRE_SPIN - 40);
+   } else if (id && changed) openCountrySheet(id);
++  else if (!id && changed && !opts.keepCamera) flyOverview();
+ }
+ // v262: шторка со страной — до середины экрана; шар едет в просвет над ней (globeLayout по каждому кадру шторки), страна —
+ // в центр шара тем масштабом, что впишет её в просвет (flyToBand). Шторка уже поднята — только перелёт
+@@ -7567,7 +7568,7 @@
+     const lit = wish ? [] : [...picked].filter(id => !store.country(id) || store.country(id).status === 'wish');
+     const fresh = wish ? [...picked].filter(id => !store.country(id)) : [];   // v134: новые страны «Хочу» — для шага «Города»
+     const n = store.addCountries([...picked].map(id => store.byId.get(id)).filter(Boolean), status); if (!n) return;
+-    m.close(); haptic(); select(null); flyOverview(); igniteAfterFlight(lit);
++    m.close(); haptic(); select(null, null, {keepCamera:true}); flyOverview(); igniteAfterFlight(lit);
+     // v134: в «Планах» после «Добавить» — шаг «Города» по каждой новой стране (тост — в конце шага не нужен: страны уже видны)
+     if (fresh.length) setTimeout(() => openWishCities(fresh), 380);
+     else toast(`${wish ? 'В планах' : 'Добавлено'}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
+@@ -8204,7 +8205,7 @@
+         busy.set('Готово', 1);
+         exportState=null;try { localStorage.removeItem('moy-globus-last-backup'); } catch {}
+         busy.close(); restoring = null;
+-        after(); select(null); syncGlobe(); renderSheet(); flyOverview();
++        after(); select(null, null, {keepCamera:true}); syncGlobe(); renderSheet(); flyOverview();
+         if(ui.profPage==='data')dataView('restored','Данные восстановлены',line(pv),[dataBtn('Готово',dataHome),guard?dataBtn('Вернуть прежние данные',()=>restoreFromFile(guard,()=>{},true,true),'secondary'):null]);
+         toast('Копия восстановлена: ' + line({ ...pv, photos: pv.photos }), 6000);
+       } catch (e) { console.warn(e); busy.close(); restoring = null; toast(restoreReason(e) + '. Ваши данные не изменились', 7000, 'error'); }
