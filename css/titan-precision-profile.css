@@ -270,17 +270,25 @@ html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal
 }
 html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal.photo-options) .panel {
   background:var(--ds-sheet);
-  box-shadow:inset 0 .7px 0 color-mix(in srgb,var(--v4-steel) 82%,var(--ds-sheet)),
-    inset 0 0 0 .65px color-mix(in srgb,var(--v4-alloy) 40%,var(--ds-sheet)),
+  border-color:transparent;
+  box-shadow:inset 0 1px 1.5px color-mix(in srgb,var(--v4-steel) 46%,transparent),
     0 12px 40px color-mix(in srgb,var(--ds-base) 70%,transparent);
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input {
-  background:var(--ds-field);color:var(--ds-ink);
-  border-color:var(--v4-edge);
-  box-shadow:inset 0 2px 4px color-mix(in srgb,var(--ds-base) 60%,transparent);
+  /* Sculpted recess, no visible perimeter. Keep the original box and touch target. */
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ds-base) 27%,var(--ds-field)),var(--ds-field) 65%);
+  color:var(--ds-ink);caret-color:var(--ds-accent-text);border-color:transparent;
+  box-shadow:inset 0 3px 6px color-mix(in srgb,var(--ds-base) 80%,transparent),
+    inset 1.2px 0 3px color-mix(in srgb,var(--ds-base) 40%,transparent),
+    inset -1.2px 0 3px color-mix(in srgb,var(--ds-base) 40%,transparent),
+    inset 0 -.8px 0 color-mix(in srgb,var(--v4-alloy) 43%,var(--ds-field));
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input:focus {
-  border-color:var(--v4-focus);
+  border-color:transparent;
+  box-shadow:inset 0 3px 6px color-mix(in srgb,var(--ds-base) 80%,transparent),
+    inset 1.2px 0 3px color-mix(in srgb,var(--ds-base) 40%,transparent),
+    inset -1.2px 0 3px color-mix(in srgb,var(--ds-base) 40%,transparent),
+    inset 0 -1.5px 0 color-mix(in srgb,var(--v4-edge) 80%,var(--ds-field));
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input::placeholder {
   color:var(--ds-tertiary);opacity:1;
@@ -296,15 +304,16 @@ html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .profile
   background:var(--v4-neutral-face);
   box-shadow:var(--v4-neutral-relief),0 0 0 2px var(--ds-base);
 }
-html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .photo-options-rows button:first-child {
-  background:var(--v4-neutral-face);color:var(--ds-ink);box-shadow:var(--v4-neutral-relief);
+/* Identical V4 surfaces for both photo actions; coral is semantic label only. */
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .photo-options-rows button {
+  background:linear-gradient(176deg,var(--ds-raised),var(--ds-sheet));
+  box-shadow:inset 0 .85px 1px color-mix(in srgb,var(--v4-alloy) 46%,transparent),
+    inset 0 -1.15px 2px color-mix(in srgb,var(--ds-base) 30%,transparent),
+    0 3px 7px color-mix(in srgb,var(--ds-base) 45%,transparent);
+  color:var(--ds-ink);
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .photo-options-rows button:last-child {
-  background:linear-gradient(176deg,var(--ds-pressed),var(--ds-sheet));
   color:var(--v4-coral);
-  box-shadow:inset 0 0 0 .7px color-mix(in srgb,var(--v4-edge) 28%,var(--ds-sheet)),
-    inset 0 .6px 0 color-mix(in srgb,var(--v4-edge) 38%,var(--ds-pressed)),
-    0 2px 5px color-mix(in srgb,var(--ds-base) 24%,transparent);
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options :is(.profile-round-action.cancel,.photo-options-rows button):active {
   background:var(--ds-pressed);box-shadow:var(--tp-pressed);
@@ -317,15 +326,14 @@ html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal
 }
 
 /* E3.1f — V4 Precision Balance, profile ROOT only.
-   E3.1g: restore all five original blue relief icons. Existing dimensions,
+   E3.1h: uniform tiles, borderless recessed editor, original blue icons. Existing dimensions,
    contents, click/press behavior, subpages, navigation and graphics stay intact. */
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) {
   --v4-slate:#303A4B; --v4-steel:#3D4A60; --v4-alloy:#56647A; --v4-edge:#6D7B91;
   --v4-mist:#91B9DA; --v4-coral:#FF7185; --v4-mint:#53C9A2; --v4-amber:#F2BB69;
   --root-satin:linear-gradient(176deg,var(--ds-raised),var(--ds-sheet));
   --root-lift:linear-gradient(176deg,var(--v4-slate),var(--ds-raised));
-  --root-satin-edge:inset 0 .85px 0 color-mix(in srgb,var(--v4-alloy) 46%,var(--ds-raised)),
-    inset 0 0 0 .65px color-mix(in srgb,var(--v4-edge) 23%,var(--ds-sheet)),
+  --root-satin-edge:inset 0 .85px 1px color-mix(in srgb,var(--v4-alloy) 46%,transparent),
     inset 0 -1.15px 2px color-mix(in srgb,var(--ds-base) 30%,transparent),
     0 3px 7px color-mix(in srgb,var(--ds-base) 45%,transparent);
   --root-lift-edge:inset 0 .85px 0 color-mix(in srgb,var(--v4-edge) 65%,var(--v4-slate)),
@@ -350,8 +358,7 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-cam {
   background:var(--root-lift);color:var(--ds-ink);box-shadow:var(--root-lift-edge);
 }
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask{
-  background:var(--root-lift);color:var(--ds-ink);box-shadow:var(--root-lift-edge),
-    0 0 0 2px var(--ds-base),0 0 0 3px color-mix(in srgb,var(--v4-edge) 76%,var(--v4-slate));
+  background:var(--root-satin);color:var(--ds-ink);box-shadow:var(--root-satin-edge);
 }
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask:active{
   background:var(--ds-pressed);box-shadow:var(--tp-pressed);
@@ -359,10 +366,6 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask:activ
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows .prof-row {
   background:var(--root-satin);box-shadow:var(--root-satin-edge);
   color:var(--ds-ink);
-}
-/* Passport is the principal travel action. All rows retain the same shape. */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows .prof-row.prof-share {
-  background:var(--root-lift);box-shadow:var(--root-lift-edge);
 }
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-year .val{color:var(--v4-mist)}
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .chev{color:var(--ds-tertiary);opacity:1}
