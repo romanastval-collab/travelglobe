@@ -1,0 +1,11 @@
+--- a/js/globe.js
++++ b/js/globe.js
+@@ -1135,7 +1135,7 @@
+     if(m10D){
+       // Same seven stops, one ring, one limb. Precompute the normalized falloff
+       // once; a cooler narrow rim, softer outer falloff, approved skin hue retained.
+-      m10HaloStops??=[0,.08,.2,.4,.65,.82,1].map(t=>[t,.46*(.76*Math.exp(-8.1*t)+.24*Math.exp(-2.4*t))*(1-t*t),.21*Math.exp(-12*t)]);
++      m10HaloStops??=[0,.08,.2,.4,.65,.82,1].map(t=>[t,.42*(.70*Math.exp(-7.3*t)+.30*Math.exp(-2.2*t))*(1-t*t),.29*Math.exp(-12*t)]);
+       for(const [t,al,tint] of m10HaloStops)g.addColorStop(t,rgba(mix(HC,'#D6E4FF',tint),al));
+     }else if(m6C){
+       // Two smoothly decaying density scales, taper both to zero at the outer edge.
