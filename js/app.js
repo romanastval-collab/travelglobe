@@ -7822,9 +7822,8 @@ function openNameEditor() {
     haptic(); store.setOwnerName(input.value.trim());
     input.blur(); m.close(); renderSheet();
   };
-  const cancel = () => { input.blur(); m.close(); };
   m = modal({ title: 'Имя', left: null, onClose: () => { unfit(); input.blur(); },
-    content: h('div', { class: 'name-editor-row' }, input, profileRoundAction('cancel', cancel), profileRoundAction('confirm', save)) });
+    content: h('div', { class: 'name-editor-row' }, input, profileRoundAction('confirm', save)) });
   m.root.classList.add('name-editor');
   m.root.setAttribute('role','dialog'); m.root.setAttribute('aria-modal','true'); m.root.setAttribute('aria-label','Имя');
   unfit = fitToKeyboard(m.root);
