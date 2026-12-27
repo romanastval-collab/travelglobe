@@ -1,0 +1,167 @@
+{
+  "status": "source-and-fixture-checks-only-not-native",
+  "unchangedTimingASTSymbols": [
+    "INIT",
+    "SNAP",
+    "READY",
+    "MOTION",
+    "PIXELS",
+    "POSES",
+    "RESTORE_TRIGGER",
+    "stats",
+    "startup",
+    "restore",
+    "rss_snapshot"
+  ],
+  "fixtures": [
+    {
+      "variant": "control",
+      "verifiedOriginalFiles": 248,
+      "changed": [],
+      "twoOriginalFlagRepairs": true,
+      "guideCSSExact": true,
+      "recordedChanges": [
+        {
+          "path": "img/flags-svg/4x3/es.webp",
+          "sha256": "1ea30badcbbf21a9b3c3595ee9e8b1184a7bfdb559541a4fa37ad7bac9bd3f03",
+          "gitBlob": "ecdb7ca29d4684d12620d311c980c6ca12a64622"
+        },
+        {
+          "path": "img/flags-svg/4x3/nz.svg",
+          "sha256": "eeb90e0c19a1e3e5ad57cacf69c5c8508b376af525b235ddfc0067f44b0087ba",
+          "gitBlob": "060d454ff163c26d0eed89b32c831bb8ade580be"
+        }
+      ]
+    },
+    {
+      "variant": "sky-safe",
+      "verifiedOriginalFiles": 248,
+      "changed": [
+        "js/sky401.js"
+      ],
+      "twoOriginalFlagRepairs": true,
+      "guideCSSExact": true,
+      "recordedChanges": [
+        {
+          "path": "img/flags-svg/4x3/es.webp",
+          "sha256": "1ea30badcbbf21a9b3c3595ee9e8b1184a7bfdb559541a4fa37ad7bac9bd3f03",
+          "gitBlob": "ecdb7ca29d4684d12620d311c980c6ca12a64622"
+        },
+        {
+          "path": "img/flags-svg/4x3/nz.svg",
+          "sha256": "eeb90e0c19a1e3e5ad57cacf69c5c8508b376af525b235ddfc0067f44b0087ba",
+          "gitBlob": "060d454ff163c26d0eed89b32c831bb8ade580be"
+        },
+        {
+          "path": "js/sky401.js",
+          "before": "bdda130677dc961afd4663ca88af3b6b4da55513d76992905f3866d2be8e55e9",
+          "after": "4fe7766a505d379da9c4730a890b235a372579cef1c6202603a72f99e531d815"
+        }
+      ]
+    },
+    {
+      "variant": "halo-pearl",
+      "verifiedOriginalFiles": 248,
+      "changed": [
+        "js/globe.js"
+      ],
+      "twoOriginalFlagRepairs": true,
+      "guideCSSExact": true,
+      "recordedChanges": [
+        {
+          "path": "img/flags-svg/4x3/es.webp",
+          "sha256": "1ea30badcbbf21a9b3c3595ee9e8b1184a7bfdb559541a4fa37ad7bac9bd3f03",
+          "gitBlob": "ecdb7ca29d4684d12620d311c980c6ca12a64622"
+        },
+        {
+          "path": "img/flags-svg/4x3/nz.svg",
+          "sha256": "eeb90e0c19a1e3e5ad57cacf69c5c8508b376af525b235ddfc0067f44b0087ba",
+          "gitBlob": "060d454ff163c26d0eed89b32c831bb8ade580be"
+        },
+        {
+          "path": "js/globe.js",
+          "before": "f547c8e42007bb3fb7777f96eacf4331207c4f74188d55cce45285c0f7382e81",
+          "after": "e1574fee42d9be2813510233a08b6e8bb45160763705156dc55bb97294ca5b9e"
+        }
+      ]
+    },
+    {
+      "variant": "night-packed-uniform",
+      "verifiedOriginalFiles": 248,
+      "changed": [
+        "js/fields.js"
+      ],
+      "twoOriginalFlagRepairs": true,
+      "guideCSSExact": true,
+      "recordedChanges": [
+        {
+          "path": "img/flags-svg/4x3/es.webp",
+          "sha256": "1ea30badcbbf21a9b3c3595ee9e8b1184a7bfdb559541a4fa37ad7bac9bd3f03",
+          "gitBlob": "ecdb7ca29d4684d12620d311c980c6ca12a64622"
+        },
+        {
+          "path": "img/flags-svg/4x3/nz.svg",
+          "sha256": "eeb90e0c19a1e3e5ad57cacf69c5c8508b376af525b235ddfc0067f44b0087ba",
+          "gitBlob": "060d454ff163c26d0eed89b32c831bb8ade580be"
+        },
+        {
+          "path": "js/fields.js",
+          "before": "df9d0cd0e6813ea4a44c5a2530fd6a2e24de6175d8d0f1060abba5ef0d2e067f",
+          "after": "ed69d11ebf53e066823393cd1596a47ebdd89c16310d7644360e12894fe848ab"
+        }
+      ]
+    },
+    {
+      "variant": "route-clarity",
+      "verifiedOriginalFiles": 248,
+      "changed": [
+        "js/theme.js"
+      ],
+      "twoOriginalFlagRepairs": true,
+      "guideCSSExact": true,
+      "recordedChanges": [
+        {
+          "path": "img/flags-svg/4x3/es.webp",
+          "sha256": "1ea30badcbbf21a9b3c3595ee9e8b1184a7bfdb559541a4fa37ad7bac9bd3f03",
+          "gitBlob": "ecdb7ca29d4684d12620d311c980c6ca12a64622"
+        },
+        {
+          "path": "img/flags-svg/4x3/nz.svg",
+          "sha256": "eeb90e0c19a1e3e5ad57cacf69c5c8508b376af525b235ddfc0067f44b0087ba",
+          "gitBlob": "060d454ff163c26d0eed89b32c831bb8ade580be"
+        },
+        {
+          "path": "js/theme.js",
+          "before": "b4b25a8b0d918c9b1cb9be9099778b58a3ed7b436eee84f947682186b94d04ed",
+          "after": "4f4953b35839ef3374ed71849258e28d2c191d08a283d0e68b8bb1ad34fc906d"
+        }
+      ]
+    },
+    {
+      "variant": "camera-only",
+      "verifiedOriginalFiles": 248,
+      "changed": [
+        "js/app.js"
+      ],
+      "twoOriginalFlagRepairs": true,
+      "guideCSSExact": true,
+      "recordedChanges": [
+        {
+          "path": "img/flags-svg/4x3/es.webp",
+          "sha256": "1ea30badcbbf21a9b3c3595ee9e8b1184a7bfdb559541a4fa37ad7bac9bd3f03",
+          "gitBlob": "ecdb7ca29d4684d12620d311c980c6ca12a64622"
+        },
+        {
+          "path": "img/flags-svg/4x3/nz.svg",
+          "sha256": "eeb90e0c19a1e3e5ad57cacf69c5c8508b376af525b235ddfc0067f44b0087ba",
+          "gitBlob": "060d454ff163c26d0eed89b32c831bb8ade580be"
+        },
+        {
+          "path": "js/app.js",
+          "before": "e337bff4f1acd5e6f51e40ed3679d43ef2b70e142a38f83d69f0052a960489c3",
+          "after": "e3a7a6d284bbc1009da34e775bc420405418500447f6ba757ace9970d4ec86dc"
+        }
+      ]
+    }
+  ]
+}
