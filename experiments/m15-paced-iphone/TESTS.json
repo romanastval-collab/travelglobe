@@ -1,0 +1,33 @@
+{
+  "status": "software-only-not-accepted",
+  "tests": [
+    "250 original+flag files plus one untimed preflight",
+    "exact runtime identities",
+    "only candidate m14fast query",
+    "reject http://a.test",
+    "reject https://github.io",
+    "reject https://127.0.0.1",
+    "reject https://public.example.com",
+    "reject https://a.test/path",
+    "reject https://a.test?x=1",
+    "reject same origin",
+    "synthetic positive only non-native gates",
+    "never accept synthetic or missing native memory",
+    "reject unsupported scheduler",
+    "reject fallback",
+    "reject no pacing mark",
+    "reject late handoff",
+    "reject FCP regression",
+    "reject memory absent",
+    "reject memory up",
+    "reject small buffer",
+    "reject 30fps",
+    "reject pixel mismatch",
+    "reject pose mismatch",
+    "reject restore wrong DPR",
+    "reject foreign origin"
+  ],
+  "count": 25,
+  "hardware": false,
+  "activationAuthorized": false
+}
