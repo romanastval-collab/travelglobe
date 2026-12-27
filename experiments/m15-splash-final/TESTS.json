@@ -1,0 +1,83 @@
+{
+  "status": "software-and-visual-model-only-not-accepted",
+  "checks": {
+    "248-pinned-files": "pass",
+    "sealed-final-css-hash": "pass",
+    "patch-hash": "pass",
+    "only-five-existing-B-easings-changed": "pass",
+    "all-original-duration-and-delay-unchanged": "pass",
+    "no-extra-gradients": "pass",
+    "model-source-agree-base": "pass",
+    "model-source-agree-veil": "pass",
+    "model-source-agree-glints": "pass",
+    "model-source-agree-word": "pass",
+    "model-source-agree-ui": "pass",
+    "lower-optical-peak-base": "pass",
+    "lower-optical-peak-veil": "pass",
+    "lower-optical-peak-glints": "pass",
+    "lower-optical-peak-word": "pass",
+    "lower-optical-peak-ui": "pass",
+    "reduced-logo-surface-overlap-model": "pass",
+    "exact-1.8s-hypothetical-plan": "pass",
+    "unchanged-expression-rate": "pass",
+    "layer-order": "pass",
+    "uniform-retime-base": "pass",
+    "uniform-retime-veil": "pass",
+    "uniform-retime-glints": "pass",
+    "uniform-retime-word": "pass",
+    "uniform-retime-ui": "pass",
+    "fallback-late-proof": "pass",
+    "fallback-origin-after-proof": "pass",
+    "fallback-negative-clock": "pass",
+    "legal-earlier-proof": "pass",
+    "old-guard-proof-deadline": "pass",
+    "old-guard-duration-model": "pass",
+    "old-guard-rate-model": "pass",
+    "old-guard-native-proof": "pass",
+    "old-guard-exact-full-step": "pass",
+    "old-guard-fallback": "pass",
+    "exact-first-frame-from-reference": "pass",
+    "exact-final-frame-from-reference": "pass",
+    "initial-brand-no-change-before-glints": "pass",
+    "preview-exact-108-frames-60fps-1.800s": "pass",
+    "timed-AST-startup": "pass",
+    "timed-AST-restore": "pass",
+    "timed-AST-rss_snapshot": "pass",
+    "timed-AST-stats": "pass",
+    "timed-AST-evaluate": "pass",
+    "actual-fixture-only-css-change": "pass",
+    "actual-fixture-guide-unchanged": "pass"
+  },
+  "passed": 46,
+  "activationAuthorized": false,
+  "publicationAuthorized": false,
+  "opticalMetrics": {
+    "base": {
+      "B_peakAlphaChangePerSecond": 1.8688041239799946,
+      "B_final_peakAlphaChangePerSecond": 1.7575203752444035,
+      "changePercent": -5.954810742743333
+    },
+    "veil": {
+      "B_peakAlphaChangePerSecond": 1.6725282448238898,
+      "B_final_peakAlphaChangePerSecond": 1.5771777243714924,
+      "changePercent": -5.7009811790913805
+    },
+    "glints": {
+      "B_peakAlphaChangePerSecond": 2.0956389841553236,
+      "B_final_peakAlphaChangePerSecond": 1.9429975888349826,
+      "changePercent": -7.283763877005045
+    },
+    "word": {
+      "B_peakAlphaChangePerSecond": 3.0141646085354856,
+      "B_final_peakAlphaChangePerSecond": 2.918927173869601,
+      "changePercent": -3.159662693808829
+    },
+    "ui": {
+      "B_peakAlphaChangePerSecond": 4.9917989881052005,
+      "B_final_peakAlphaChangePerSecond": 4.514195139940003,
+      "changePercent": -9.567770042488988
+    },
+    "silk_logoSurfaceOverlapPeak": 0.0035195849147417655,
+    "silk-final_logoSurfaceOverlapPeak": 0.0034317740723510174
+  }
+}
