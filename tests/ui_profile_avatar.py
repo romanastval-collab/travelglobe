@@ -23,9 +23,16 @@ def photo(color):
     draw.ellipse((215,135,425,345), fill="#365f81")
     buf = io.BytesIO(); img.save(buf, "PNG"); return {"name":"synthetic.png","mimeType":"image/png","buffer":buf.getvalue()}
 async def box(loc):
-    b = await loc.bounding_box()
-    assert b is not None
-    return tuple(round(b[k]) for k in ("width","height"))
+    # Startup may replace the profile DOM when asynchronous photo metadata
+    # arrives. Re-resolve only detached/invisible nodes: never retry a wrong
+    # measured dimension, so the existing exact geometry assertions stay strict.
+    for _ in range(30):
+        await loc.wait_for(state="visible", timeout=5000)
+        b = await loc.bounding_box()
+        if b is not None:
+            return tuple(round(b[k]) for k in ("width","height"))
+        await asyncio.sleep(.05)
+    raise AssertionError("Control kept detaching before geometry could be measured")
 async def geom(loc):
     return await loc.evaluate("(e)=>({bg:getComputedStyle(e).backgroundImage,shadow:getComputedStyle(e).boxShadow,color:getComputedStyle(e).color,radius:getComputedStyle(e).borderRadius})")
 async def shot(pg, name):
@@ -44,6 +51,17 @@ async def profile(pg):
     if not await pg.locator("#profile .av-btn").is_visible():
         await pg.evaluate("document.querySelector('#tiles .tile[data-k=profile]').click()")
     await pg.locator("#profile .av-btn").wait_for(state="visible")
+    # The app intentionally does not block startup on IndexedDB. Let the
+    # real photos cache initialize and wait for the actual profile subtree
+    # to stop being replaced; no app code or expected sizes are changed.
+    await eventually(pg, "window._dbg?.photos?._thumbs instanceof Map")
+    await pg.evaluate("""() => new Promise((resolve,reject)=>{
+      const root=document.querySelector('#profile');let quiet,deadline;
+      const finish=()=>{observer.disconnect();clearTimeout(quiet);clearTimeout(deadline);resolve()};
+      const reset=()=>{clearTimeout(quiet);quiet=setTimeout(finish,450)};
+      const observer=new MutationObserver(reset);observer.observe(root,{childList:true,subtree:true});
+      deadline=setTimeout(()=>{observer.disconnect();clearTimeout(quiet);reject(new Error('Profile DOM did not settle'))},6000);reset();
+    })""")
 async def pick(pg, trigger, payload):
     async with pg.expect_file_chooser() as chooser:
         await trigger.click()
