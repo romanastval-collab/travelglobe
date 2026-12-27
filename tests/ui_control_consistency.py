@@ -24,6 +24,8 @@ async def tab(pg,k,sel):
     await pg.locator(sel).first.wait_for(state='visible')
 async def rows(pg,selector):
     await pg.locator(selector).first.wait_for(state="visible")
+    # Measure after the opening state and panel transform settle, not during entrance.
+    await pg.wait_for_function("""sel=>{const el=document.querySelector(sel);if(!el)return false;const m=el.closest('.modal,.av-crop');return !m||(m.classList.contains('show')&&(!el.closest('.panel')||getComputedStyle(el.closest('.panel')).transform==='none'))}""",arg=selector)
     return await pg.locator(selector).evaluate_all("""xs=>xs.filter(e=>e.getBoundingClientRect().height>0).map(e=>{
       const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {h:Math.round(r.height*100)/100,w:Math.round(r.width*100)/100,
       y:Math.round(r.top*100)/100,b:Math.round(r.bottom*100)/100,bg:s.backgroundImage,shadow:s.boxShadow,
@@ -71,7 +73,9 @@ async def audit(b,w,h):
     ok(tag+' initial avatar unchanged',heights(await rows(pg,'#profile .av-btn .av'))==[96])
     await pg.locator('.modal.name-editor').wait_for(state='detached')
     await pg.locator('#profile .nm:not(.ask)').click()
-    ok(tag+' name edit input and confirm 44',heights(await rows(pg,'.name-editor-row input'))==[44] and heights(await rows(pg,'.name-editor-row .confirm'))==[44])
+    await pg.locator('.modal.name-editor.show').wait_for()
+    edit=(heights(await rows(pg,'.name-editor-row input')),heights(await rows(pg,'.name-editor-row .confirm')))
+    ok(tag+' name edit input and confirm 44',edit==([44],[44]),edit)
     await close(pg,'.modal.name-editor')
     # Portrait upload using the real input, storage and crop.
     out=io.BytesIO();Image.new('RGB',(480,480),'#688ca8').save(out,'PNG')
