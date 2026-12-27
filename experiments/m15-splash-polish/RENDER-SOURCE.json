@@ -1,0 +1,173 @@
+{
+  "status": "approximate-visual-model-only",
+  "nativeHistoricalFrames": {
+    "archiveRoot": "run-2/M14b-control-20261227-092237",
+    "hashes": {
+      "first": "55674dd1f2dac3045b9e44149129c4f9a6bfadccdfc77141f8217219181e07e3",
+      "final": "06f369547f17ff6330e0e149302a8e6898de754042f606b301d66f968ed96ee1"
+    },
+    "finalState": {
+      "pose": [
+        -75.7,
+        33,
+        1
+      ],
+      "step": 1,
+      "ready": true,
+      "buffer": [
+        1179,
+        2556
+      ],
+      "sky": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "m11Cache": 0,
+        "variant": "D",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          300,
+          150
+        ]
+      }
+    }
+  },
+  "modelCurves": {
+    "control": {
+      "base": [
+        0.36,
+        0.02,
+        0.4,
+        1
+      ],
+      "veil": [
+        0.38,
+        0,
+        0.36,
+        1
+      ],
+      "glints": [
+        0.42,
+        0,
+        0.58,
+        1
+      ],
+      "word": [
+        0.42,
+        0,
+        0.35,
+        1
+      ],
+      "ui": [
+        0.26,
+        0.01,
+        0.3,
+        1
+      ],
+      "stops": [
+        0.18,
+        0.57,
+        0.97,
+        1.41
+      ],
+      "a": [
+        1,
+        0.95,
+        0.62,
+        0
+      ]
+    },
+    "silk": {
+      "base": [
+        0.28,
+        0.04,
+        0.42,
+        1
+      ],
+      "veil": [
+        0.3,
+        0.02,
+        0.41,
+        1
+      ],
+      "glints": [
+        0.3,
+        0.04,
+        0.4,
+        1
+      ],
+      "word": [
+        0.3,
+        0.02,
+        0.32,
+        1
+      ],
+      "ui": [
+        0.3,
+        0.02,
+        0.36,
+        1
+      ],
+      "stops": [
+        0.18,
+        0.55,
+        0.96,
+        1.41
+      ],
+      "a": [
+        1,
+        0.87,
+        0.45,
+        0
+      ]
+    },
+    "horizon": {
+      "base": [
+        0.43,
+        0.02,
+        0.3,
+        1
+      ],
+      "veil": [
+        0.38,
+        0.02,
+        0.29,
+        1
+      ],
+      "glints": [
+        0.23,
+        0.04,
+        0.31,
+        1
+      ],
+      "word": [
+        0.36,
+        0.02,
+        0.35,
+        1
+      ],
+      "ui": [
+        0.24,
+        0.02,
+        0.32,
+        1
+      ],
+      "stops": [
+        0.23,
+        0.6,
+        0.99,
+        1.41
+      ],
+      "a": [
+        1,
+        0.97,
+        0.7,
+        0
+      ]
+    }
+  },
+  "limitations": "Intermediate frames recomposite archived app screenshots, estimate CSS layer geometry/glints/UI backdrop. No native timing, no live browser, no new texture or globe. GIF is review artifact only."
+}
