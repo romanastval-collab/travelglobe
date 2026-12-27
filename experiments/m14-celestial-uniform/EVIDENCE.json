@@ -1,0 +1,1074 @@
+{
+  "status": "software-tested-not-accepted",
+  "builds": [
+    {
+      "status": "review-only-not-accepted",
+      "variant": "control",
+      "verified": 248,
+      "changed": [],
+      "sha256": {}
+    },
+    {
+      "status": "review-only-not-accepted",
+      "variant": "night-frost-guard",
+      "verified": 248,
+      "changed": [
+        "js/fields.js"
+      ],
+      "sha256": {
+        "js/fields.js": "09857eb2e7ab2485ad2f14e054ca0b30bd991780208e1d7acc1b03403f574cb7"
+      }
+    },
+    {
+      "status": "review-only-not-accepted",
+      "variant": "night-packed-uniform",
+      "verified": 248,
+      "changed": [
+        "js/fields.js"
+      ],
+      "sha256": {
+        "js/fields.js": "ed69d11ebf53e066823393cd1596a47ebdd89c16310d7644360e12894fe848ab"
+      }
+    },
+    {
+      "status": "review-only-not-accepted",
+      "variant": "sky-optical",
+      "verified": 248,
+      "changed": [
+        "js/sky401.js"
+      ],
+      "sha256": {
+        "js/sky401.js": "17057da95a009b53124ba4057315db57d03ed927f8e41947feb179061d33330f"
+      }
+    },
+    {
+      "status": "review-only-not-accepted",
+      "variant": "sky-safe",
+      "verified": 248,
+      "changed": [
+        "js/sky401.js"
+      ],
+      "sha256": {
+        "js/sky401.js": "4fe7766a505d379da9c4730a890b235a372579cef1c6202603a72f99e531d815"
+      }
+    }
+  ],
+  "lighting": {
+    "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "originalBaseSHA": "06a888bc370ba05788c8b0b757321bc9face0b9aee63dbc5f4359163fa160f63",
+    "syntheticBaseSHA": "7e6365dddaa0b7c5612695678eeaae73d168e545a3093a2329269ed543281584",
+    "reliefSHA": "5b09d9e870c584c15b7892ea7883f35ef23ec56ee4576264b27898fe5035ce66",
+    "pairs": [
+      {
+        "skin": "b",
+        "scene": "visited",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "ac784abd2084c390b2bad7180b54e2720458fb69ae39aee3b20cba1ebc3db41f",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 19,
+        "minDelta": -9,
+        "hashes": [
+          "60c209d328de9814969fac35f051a420aa6d66f8e0caba0190e677319d1a641a",
+          "ac784abd2084c390b2bad7180b54e2720458fb69ae39aee3b20cba1ebc3db41f"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "visited-off",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "f29d507a469cde5559c1ce61fe9410fea02b9fa9d7a1c03c0e3532f2659c0398",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 10,
+        "minDelta": 0,
+        "hashes": [
+          "3872d3b9769c3d3fa6872fef946878432a90c733a841b6f17a987a11ce7e13a0",
+          "f29d507a469cde5559c1ce61fe9410fea02b9fa9d7a1c03c0e3532f2659c0398"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "frost",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "9cafca85180c91af5ed16ecf79425a37abc7f565383249a597a25ae3ba2c8400",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": true,
+        "newClippedChannels": 0,
+        "maxDelta": 0,
+        "minDelta": 0,
+        "hashes": [
+          "9cafca85180c91af5ed16ecf79425a37abc7f565383249a597a25ae3ba2c8400",
+          "9cafca85180c91af5ed16ecf79425a37abc7f565383249a597a25ae3ba2c8400"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "frost-off",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "7a7b65d7b5e6ad73b851803e89480737f8ce606092bd650812ae366015941e0e",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": true,
+        "newClippedChannels": 0,
+        "maxDelta": 0,
+        "minDelta": 0,
+        "hashes": [
+          "7a7b65d7b5e6ad73b851803e89480737f8ce606092bd650812ae366015941e0e",
+          "7a7b65d7b5e6ad73b851803e89480737f8ce606092bd650812ae366015941e0e"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "plan",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "d9856c86e1fdf3ba35b08effe104050c068b6881d9a7276119efc3483c064cdf",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 18,
+        "minDelta": -6,
+        "hashes": [
+          "90d333b22442ceef48459bedcbce3c433c6e10030f6ad1b509eac2d0db493181",
+          "d9856c86e1fdf3ba35b08effe104050c068b6881d9a7276119efc3483c064cdf"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "plan-off",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "04806e8c6de90352b9a4fd1322fc22ba09291edf58ec2b77661e321be51ef156",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 9,
+        "minDelta": 0,
+        "hashes": [
+          "11c17559c2f80153afad801ff23fca3daa631af72226f8d69412c1b1b31ad625",
+          "04806e8c6de90352b9a4fd1322fc22ba09291edf58ec2b77661e321be51ef156"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "selected",
+        "k": 1,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "9dcd4a523c0f4ef198d8638671a1eed9f6c2ddd3302d86d3466e64e8cb4c2ebd",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 18,
+        "minDelta": -5,
+        "hashes": [
+          "0f8b1fb10e4eb3b127599842aec86ae6b5f6edf76b6118a05f85b7276adb7a20",
+          "9dcd4a523c0f4ef198d8638671a1eed9f6c2ddd3302d86d3466e64e8cb4c2ebd"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "selected-off",
+        "k": 1,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "1252b61e810601a992f7214e287520d43544d27818ed227bafd11d8c07e059bc",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 8,
+        "minDelta": 0,
+        "hashes": [
+          "67883d638d2e13cc4d4260c136c3f636f63fcc5c9f7ebac9407acb61b9be3156",
+          "1252b61e810601a992f7214e287520d43544d27818ed227bafd11d8c07e059bc"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "zoom-near",
+        "k": 1.9,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "f489e7c673fe9a530e1f10b01120bf460f7688acc6d11cbd5887bb5abeea0a34",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 11,
+        "minDelta": 0,
+        "hashes": [
+          "3244bff4ac69a4a403dd9e832135d3c325c3a8dedd0b6dc0251ab9fc3f77f7b8",
+          "f489e7c673fe9a530e1f10b01120bf460f7688acc6d11cbd5887bb5abeea0a34"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "zoom-fade",
+        "k": 2.38,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "3f359533e46644e8b313989b86894c661728da29c98e3c019da5fbe11414fde6",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 1,
+        "minDelta": 0,
+        "hashes": [
+          "618e97709f501860f8e0708483fa8307fc73c81348954e7eb9a6b4da931bb249",
+          "3f359533e46644e8b313989b86894c661728da29c98e3c019da5fbe11414fde6"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "zoom-exact",
+        "k": 2.4,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "3f250419ad79a207ea42a9268e48e7dd4a80bac7dfd196d9e66e50426a87c9ce",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": true,
+        "newClippedChannels": 0,
+        "maxDelta": 0,
+        "minDelta": 0,
+        "hashes": [
+          "3f250419ad79a207ea42a9268e48e7dd4a80bac7dfd196d9e66e50426a87c9ce",
+          "3f250419ad79a207ea42a9268e48e7dd4a80bac7dfd196d9e66e50426a87c9ce"
+        ]
+      },
+      {
+        "skin": "b",
+        "scene": "mountains",
+        "k": 4,
+        "selectedId": 87,
+        "packedExact": true,
+        "packedHash": "6217365db94b35879c30e644040dfaeee72532e30261436fb52b81c717898f59",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": true,
+        "newClippedChannels": 0,
+        "maxDelta": 0,
+        "minDelta": 0,
+        "hashes": [
+          "6217365db94b35879c30e644040dfaeee72532e30261436fb52b81c717898f59",
+          "6217365db94b35879c30e644040dfaeee72532e30261436fb52b81c717898f59"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "visited",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "101a8836b36a74f6812ab2b0ddb8f950d012f353a937934c93f721e05af8b827",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 18,
+        "minDelta": -8,
+        "hashes": [
+          "f569cab60b8680069b655c78e4f87ecf0b9a124544f3455434e4679f6426aea3",
+          "101a8836b36a74f6812ab2b0ddb8f950d012f353a937934c93f721e05af8b827"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "visited-off",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "09ca3340dda23c8d92ca6e54149c97af54eb97a5441b1b04ae0b438616f36d21",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 9,
+        "minDelta": 0,
+        "hashes": [
+          "35d545baf6bdedfff0feffc7d2aea01b81427106d8e38ef80c1f6485ee474090",
+          "09ca3340dda23c8d92ca6e54149c97af54eb97a5441b1b04ae0b438616f36d21"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "frost",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "1939c5ae461ebbb4d6123a2e414c7ab4eee65e4de7c022ca6046042b07c99654",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": true,
+        "newClippedChannels": 0,
+        "maxDelta": 0,
+        "minDelta": 0,
+        "hashes": [
+          "1939c5ae461ebbb4d6123a2e414c7ab4eee65e4de7c022ca6046042b07c99654",
+          "1939c5ae461ebbb4d6123a2e414c7ab4eee65e4de7c022ca6046042b07c99654"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "frost-off",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "2a583a045c484b3e54ec5c829575e893bf989dfc9c02d97752b3da84c686f0f8",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": true,
+        "newClippedChannels": 0,
+        "maxDelta": 0,
+        "minDelta": 0,
+        "hashes": [
+          "2a583a045c484b3e54ec5c829575e893bf989dfc9c02d97752b3da84c686f0f8",
+          "2a583a045c484b3e54ec5c829575e893bf989dfc9c02d97752b3da84c686f0f8"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "plan",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "0c03737a8242a3a1dac2bd662749cf9f2818fd122432ebb3b6dc28497293a7d9",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 17,
+        "minDelta": -5,
+        "hashes": [
+          "ac45d2b879dd7e80acfbf5911d2b60974becaaffdedb22214f5960281187c258",
+          "0c03737a8242a3a1dac2bd662749cf9f2818fd122432ebb3b6dc28497293a7d9"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "plan-off",
+        "k": 1,
+        "selectedId": null,
+        "packedExact": true,
+        "packedHash": "91d0274e7b379a06377160e9b55c9c2e1ad9cea606b47ac595c0e679e6ac647e",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 9,
+        "minDelta": 0,
+        "hashes": [
+          "bcbce2c6d60ecbd925fb43019c5a1adc3c18c3cde524edbd6041c709d416bfad",
+          "91d0274e7b379a06377160e9b55c9c2e1ad9cea606b47ac595c0e679e6ac647e"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "selected",
+        "k": 1,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "a2aa5c1adfb1a37571a2223010f62933203edac9ed1313823fcdaf343d67e2ae",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 18,
+        "minDelta": -4,
+        "hashes": [
+          "61601007ab75ed92b7f73f45496fe7123ad85090f60ac436cbcd9bb35a33b872",
+          "a2aa5c1adfb1a37571a2223010f62933203edac9ed1313823fcdaf343d67e2ae"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "selected-off",
+        "k": 1,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "6139f529b9ad33da6422e41f2f2f4b38b2cce51530224cfebc0af842affa9d86",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 8,
+        "minDelta": 0,
+        "hashes": [
+          "d9dc9b8a1047c44328f774d8a745e25a4a5defa2e42d508d23e3e635083bebbd",
+          "6139f529b9ad33da6422e41f2f2f4b38b2cce51530224cfebc0af842affa9d86"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "zoom-near",
+        "k": 1.9,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "3536d5a6eb7b1d2704d5e2baf4011f456da6f79ae61c9696c41e0207d9087141",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 11,
+        "minDelta": 0,
+        "hashes": [
+          "4295fbd5fde3a4cdbeccb8bc2552ec4d2b012eeec48b5c4dca9ec15898c737ae",
+          "3536d5a6eb7b1d2704d5e2baf4011f456da6f79ae61c9696c41e0207d9087141"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "zoom-fade",
+        "k": 2.38,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "bd2a9559d0484553bbcc0b98396e2b0184d62500cf114c4267bbbbf27ac7e804",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": false,
+        "newClippedChannels": 0,
+        "maxDelta": 1,
+        "minDelta": 0,
+        "hashes": [
+          "cbdf7843077460d7c6f48f3f368f4d5ca1bdf6e6c3e2242eee333bc13b93a3b0",
+          "bd2a9559d0484553bbcc0b98396e2b0184d62500cf114c4267bbbbf27ac7e804"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "zoom-exact",
+        "k": 2.4,
+        "selectedId": 84,
+        "packedExact": true,
+        "packedHash": "81b1acb6850a04d8b45c180c6293c6e5e34f2446f85a42d527756c5dac0b0074",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": true,
+        "newClippedChannels": 0,
+        "maxDelta": 0,
+        "minDelta": 0,
+        "hashes": [
+          "81b1acb6850a04d8b45c180c6293c6e5e34f2446f85a42d527756c5dac0b0074",
+          "81b1acb6850a04d8b45c180c6293c6e5e34f2446f85a42d527756c5dac0b0074"
+        ]
+      },
+      {
+        "skin": "g",
+        "scene": "mountains",
+        "k": 4,
+        "selectedId": 87,
+        "packedExact": true,
+        "packedHash": "4c9eb282acc579179b57193462214a67cfcd490b04fbec579d21c6dd0e344614",
+        "alphaExact": true,
+        "dayExact": true,
+        "fullExact": true,
+        "newClippedChannels": 0,
+        "maxDelta": 0,
+        "minDelta": 0,
+        "hashes": [
+          "4c9eb282acc579179b57193462214a67cfcd490b04fbec579d21c6dd0e344614",
+          "4c9eb282acc579179b57193462214a67cfcd490b04fbec579d21c6dd0e344614"
+        ]
+      }
+    ],
+    "cityContrastPairs": [
+      {
+        "skin": "b",
+        "scene": "visited",
+        "pixels": 7539,
+        "relativeContrastGainPercent": 1.8303812246241113
+      },
+      {
+        "skin": "b",
+        "scene": "frost",
+        "pixels": 10234,
+        "relativeContrastGainPercent": 0.0
+      },
+      {
+        "skin": "b",
+        "scene": "plan",
+        "pixels": 1308,
+        "relativeContrastGainPercent": 2.2947195568387313
+      },
+      {
+        "skin": "b",
+        "scene": "selected",
+        "pixels": 10221,
+        "relativeContrastGainPercent": 2.6602934994307326
+      },
+      {
+        "skin": "g",
+        "scene": "visited",
+        "pixels": 7524,
+        "relativeContrastGainPercent": 1.900478759028612
+      },
+      {
+        "skin": "g",
+        "scene": "frost",
+        "pixels": 10232,
+        "relativeContrastGainPercent": 0.0
+      },
+      {
+        "skin": "g",
+        "scene": "plan",
+        "pixels": 1329,
+        "relativeContrastGainPercent": 2.3228088255000667
+      },
+      {
+        "skin": "g",
+        "scene": "selected",
+        "pixels": 10248,
+        "relativeContrastGainPercent": 2.5876553325214546
+      }
+    ],
+    "DPR3SpherePairs": [
+      {
+        "skin": "b",
+        "pose": "america",
+        "frost": false,
+        "rawExact": true,
+        "hash": "5a216c9082fabcd106fde9a5bb22691b8345ea3ae57ac7a8b73c81b7877b6b5a"
+      },
+      {
+        "skin": "b",
+        "pose": "europe",
+        "frost": false,
+        "rawExact": true,
+        "hash": "4969c0a366541990b84736a13c0db8652cd42ab320a3fef9a669c8c1743b30dd"
+      },
+      {
+        "skin": "b",
+        "pose": "america",
+        "frost": true,
+        "rawExact": true,
+        "hash": "100a36bd4d442128d1e34a0da94d06642a28d7697bf800197bfe25fb1d4ea878"
+      },
+      {
+        "skin": "b",
+        "pose": "europe",
+        "frost": true,
+        "rawExact": true,
+        "hash": "b1bda63dee04c8a5671b2863ba3f4cadada8b500668f2c7fc841bdafba5223e9"
+      },
+      {
+        "skin": "g",
+        "pose": "america",
+        "frost": false,
+        "rawExact": true,
+        "hash": "7c6c8296155a9a25da6dd4aac8d4f638407511eff0476d430a0664031c2c9541"
+      },
+      {
+        "skin": "g",
+        "pose": "europe",
+        "frost": false,
+        "rawExact": true,
+        "hash": "43c29fac612090815c3e1a0c7f295ab188e997fd1b9f3164ecce6cf602111c5f"
+      },
+      {
+        "skin": "g",
+        "pose": "america",
+        "frost": true,
+        "rawExact": true,
+        "hash": "70cffa283ed7d34ebfd6a5e939d70dbcbdb97fbec4ab372d4cf1f9f1524400da"
+      },
+      {
+        "skin": "g",
+        "pose": "europe",
+        "frost": true,
+        "rawExact": true,
+        "hash": "d6603fb49d4d4d683f745fad5b49303e410e7be2d75eb7479b5250772e4e3986"
+      }
+    ]
+  },
+  "uniformCache": [
+    {
+      "variant": "night-frost-guard",
+      "enabled": false,
+      "generation": 1,
+      "states": 8,
+      "uploads": 8,
+      "components": 1
+    },
+    {
+      "variant": "night-frost-guard",
+      "enabled": false,
+      "generation": 2,
+      "states": 8,
+      "uploads": 8,
+      "components": 1
+    },
+    {
+      "variant": "night-frost-guard",
+      "enabled": true,
+      "generation": 1,
+      "states": 8,
+      "uploads": 5,
+      "components": 1
+    },
+    {
+      "variant": "night-frost-guard",
+      "enabled": true,
+      "generation": 2,
+      "states": 8,
+      "uploads": 5,
+      "components": 1
+    },
+    {
+      "variant": "night-packed-uniform",
+      "enabled": false,
+      "generation": 1,
+      "states": 8,
+      "uploads": 8,
+      "components": 4
+    },
+    {
+      "variant": "night-packed-uniform",
+      "enabled": false,
+      "generation": 2,
+      "states": 8,
+      "uploads": 8,
+      "components": 4
+    },
+    {
+      "variant": "night-packed-uniform",
+      "enabled": true,
+      "generation": 1,
+      "states": 8,
+      "uploads": 5,
+      "components": 4
+    },
+    {
+      "variant": "night-packed-uniform",
+      "enabled": true,
+      "generation": 2,
+      "states": 8,
+      "uploads": 5,
+      "components": 4
+    }
+  ],
+  "sky": {
+    "cometTransitionPairs": 108,
+    "exactBefore": 108,
+    "suppressedStaleFrames": 108,
+    "glintAndFieldExactReturns": 32,
+    "viewports": [
+      [
+        375,
+        667,
+        1
+      ],
+      [
+        393,
+        852,
+        3
+      ],
+      [
+        430,
+        932,
+        2
+      ],
+      [
+        852,
+        393,
+        3
+      ]
+    ],
+    "paths": [
+      0,
+      1,
+      2
+    ],
+    "reasons": [
+      "hidden",
+      "interaction",
+      "intro",
+      "light",
+      "map",
+      "plans-overlay",
+      "profile",
+      "reduced",
+      "zoom"
+    ],
+    "occlusion": [
+      {
+        "cfg": [
+          393,
+          852,
+          3
+        ],
+        "mode": "A",
+        "why": "map",
+        "normalHash": "407f304e776bd9e762a833bb0167d08faf4b1f25a0275365729289574b116f82",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          393,
+          852,
+          3
+        ],
+        "mode": "A",
+        "why": "curvature",
+        "normalHash": "407f304e776bd9e762a833bb0167d08faf4b1f25a0275365729289574b116f82",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          393,
+          852,
+          3
+        ],
+        "mode": "A",
+        "why": "small-radius",
+        "normalHash": "407f304e776bd9e762a833bb0167d08faf4b1f25a0275365729289574b116f82",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          393,
+          852,
+          3
+        ],
+        "mode": "A",
+        "why": "deep-zoom",
+        "normalHash": "407f304e776bd9e762a833bb0167d08faf4b1f25a0275365729289574b116f82",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          393,
+          852,
+          3
+        ],
+        "mode": "D",
+        "why": "map",
+        "normalHash": "d3adcc9b36ce0b64e920fed9d1b0d79568111526ecb72054670ee57d1efeb1cc",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          393,
+          852,
+          3
+        ],
+        "mode": "D",
+        "why": "curvature",
+        "normalHash": "d3adcc9b36ce0b64e920fed9d1b0d79568111526ecb72054670ee57d1efeb1cc",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          393,
+          852,
+          3
+        ],
+        "mode": "D",
+        "why": "small-radius",
+        "normalHash": "d3adcc9b36ce0b64e920fed9d1b0d79568111526ecb72054670ee57d1efeb1cc",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          393,
+          852,
+          3
+        ],
+        "mode": "D",
+        "why": "deep-zoom",
+        "normalHash": "d3adcc9b36ce0b64e920fed9d1b0d79568111526ecb72054670ee57d1efeb1cc",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          852,
+          393,
+          3
+        ],
+        "mode": "A",
+        "why": "map",
+        "normalHash": "80c74d300704823386dbca549a650c0351acb3c1cca3c3684cc9a704f615e655",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          852,
+          393,
+          3
+        ],
+        "mode": "A",
+        "why": "curvature",
+        "normalHash": "80c74d300704823386dbca549a650c0351acb3c1cca3c3684cc9a704f615e655",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          852,
+          393,
+          3
+        ],
+        "mode": "A",
+        "why": "small-radius",
+        "normalHash": "80c74d300704823386dbca549a650c0351acb3c1cca3c3684cc9a704f615e655",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          852,
+          393,
+          3
+        ],
+        "mode": "A",
+        "why": "deep-zoom",
+        "normalHash": "80c74d300704823386dbca549a650c0351acb3c1cca3c3684cc9a704f615e655",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          852,
+          393,
+          3
+        ],
+        "mode": "D",
+        "why": "map",
+        "normalHash": "5334b75806c38926397e16bf6388d40d3415f0a7ead74ac14b87dff02af033e0",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          852,
+          393,
+          3
+        ],
+        "mode": "D",
+        "why": "curvature",
+        "normalHash": "5334b75806c38926397e16bf6388d40d3415f0a7ead74ac14b87dff02af033e0",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          852,
+          393,
+          3
+        ],
+        "mode": "D",
+        "why": "small-radius",
+        "normalHash": "5334b75806c38926397e16bf6388d40d3415f0a7ead74ac14b87dff02af033e0",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          852,
+          393,
+          3
+        ],
+        "mode": "D",
+        "why": "deep-zoom",
+        "normalHash": "5334b75806c38926397e16bf6388d40d3415f0a7ead74ac14b87dff02af033e0",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          375,
+          667,
+          1
+        ],
+        "mode": "A",
+        "why": "map",
+        "normalHash": "ea6413167712df91d7470bf0fdd949d575a5a47c925ca99d90235044ab95d5b7",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          375,
+          667,
+          1
+        ],
+        "mode": "A",
+        "why": "curvature",
+        "normalHash": "ea6413167712df91d7470bf0fdd949d575a5a47c925ca99d90235044ab95d5b7",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          375,
+          667,
+          1
+        ],
+        "mode": "A",
+        "why": "small-radius",
+        "normalHash": "ea6413167712df91d7470bf0fdd949d575a5a47c925ca99d90235044ab95d5b7",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          375,
+          667,
+          1
+        ],
+        "mode": "A",
+        "why": "deep-zoom",
+        "normalHash": "ea6413167712df91d7470bf0fdd949d575a5a47c925ca99d90235044ab95d5b7",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          375,
+          667,
+          1
+        ],
+        "mode": "D",
+        "why": "map",
+        "normalHash": "f36721b9f49fb8d73f552652e53f94738aeba320fb94a72b03dcd2d17ebab1f7",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          375,
+          667,
+          1
+        ],
+        "mode": "D",
+        "why": "curvature",
+        "normalHash": "f36721b9f49fb8d73f552652e53f94738aeba320fb94a72b03dcd2d17ebab1f7",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          375,
+          667,
+          1
+        ],
+        "mode": "D",
+        "why": "small-radius",
+        "normalHash": "f36721b9f49fb8d73f552652e53f94738aeba320fb94a72b03dcd2d17ebab1f7",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          375,
+          667,
+          1
+        ],
+        "mode": "D",
+        "why": "deep-zoom",
+        "normalHash": "f36721b9f49fb8d73f552652e53f94738aeba320fb94a72b03dcd2d17ebab1f7",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          430,
+          932,
+          2
+        ],
+        "mode": "A",
+        "why": "map",
+        "normalHash": "b069fb1d9e348d99d4180f35ec7a46bafc89a4bffaf376252fd3d0af73c52d09",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          430,
+          932,
+          2
+        ],
+        "mode": "A",
+        "why": "curvature",
+        "normalHash": "b069fb1d9e348d99d4180f35ec7a46bafc89a4bffaf376252fd3d0af73c52d09",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          430,
+          932,
+          2
+        ],
+        "mode": "A",
+        "why": "small-radius",
+        "normalHash": "b069fb1d9e348d99d4180f35ec7a46bafc89a4bffaf376252fd3d0af73c52d09",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          430,
+          932,
+          2
+        ],
+        "mode": "A",
+        "why": "deep-zoom",
+        "normalHash": "b069fb1d9e348d99d4180f35ec7a46bafc89a4bffaf376252fd3d0af73c52d09",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          430,
+          932,
+          2
+        ],
+        "mode": "D",
+        "why": "map",
+        "normalHash": "f124c7aa68f16d26a7ca313dd1b4a4c904bb4a58b6efcff17c9dc3ad7de36d85",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          430,
+          932,
+          2
+        ],
+        "mode": "D",
+        "why": "curvature",
+        "normalHash": "f124c7aa68f16d26a7ca313dd1b4a4c904bb4a58b6efcff17c9dc3ad7de36d85",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          430,
+          932,
+          2
+        ],
+        "mode": "D",
+        "why": "small-radius",
+        "normalHash": "f124c7aa68f16d26a7ca313dd1b4a4c904bb4a58b6efcff17c9dc3ad7de36d85",
+        "restoredExactly": true
+      },
+      {
+        "cfg": [
+          430,
+          932,
+          2
+        ],
+        "mode": "D",
+        "why": "deep-zoom",
+        "normalHash": "f124c7aa68f16d26a7ca313dd1b4a4c904bb4a58b6efcff17c9dc3ad7de36d85",
+        "restoredExactly": true
+      }
+    ]
+  },
+  "rawSHA256": {
+    "lighting-uniform.json": "ecf87e6d38c4c37cb55f865525e82ffd8022e67be3121b5e2d708cc4b48bc123",
+    "sphere-uniform.json": "bf4e4b8929e3cc44fdb05abdf9aa742c070ecb3bf4b9cf0e729d5889587625a9",
+    "uniform-probe.json": "ed467f5b59d4cf5c7bf90163be9735db5b88fd2d4acd539cfff7ec7c4dbca15c",
+    "sky-transitions.json": "ddb5b092bea42f5fa902624dae2f74f59244b5623abfb6f464ed414d1b7e433c"
+  }
+}
