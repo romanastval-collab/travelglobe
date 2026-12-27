@@ -201,9 +201,3 @@ html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-sign
 
 html[data-ds-theme="blue"] #sheet:has(#summary-main>.add-sheet), html[data-ds-theme="blue"] body.is-new #sheet:has(#summary-main>.add-sheet){background:var(--ds-base)}
 @media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] #sheet-body .add-sheet-action{transition:none;transform:none!important}}
-
-/* E3.1h — profile backup indicator only; keep capsule and icon geometry intact. */
-html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature .ti[data-k="profile"] .dot{
-  top:1px;right:1px;background:#FF7185;
-  box-shadow:0 0 0 1.5px var(--ds-base);
-}
