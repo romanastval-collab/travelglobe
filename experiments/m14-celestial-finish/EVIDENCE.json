@@ -1,0 +1,170 @@
+{
+  "status": "software-visual-review-not-accepted",
+  "comet": {
+    "sequences": 12,
+    "continuousPairsCacheExact": 2100,
+    "fixedPairsCacheExact": 288,
+    "fixedChangedVsM12k": 71,
+    "totalAlphaGainVsPriorPercent": 6.1356,
+    "worstIncreasePeakNormalizedAdjacentAlphaStepPercentagePoints": 0.6071,
+    "endpointHiddenAndNoRAF": true,
+    "sameDimensionsAndCountedCalls": true,
+    "primarySimulatedIntervals": [
+      360,
+      336,
+      312
+    ]
+  },
+  "sky": {
+    "pairs": 192,
+    "changedD": 48,
+    "alphaGainDVsPriorPercent": 2.1697,
+    "arcPositionsAndCallsExact": true,
+    "guideExact": true,
+    "invalidTransitionsRestored": 32
+  },
+  "halo": {
+    "pairs": 72,
+    "alphaExact": 72,
+    "changedD": 36,
+    "sameCalls": true
+  },
+  "lighting": {
+    "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "stressPairs": 24,
+    "previousNewClippedChannels": 605,
+    "guardNewClippedChannels": 0,
+    "frostExactBaseline": 6,
+    "dayExact": 24,
+    "alphaExact": 24,
+    "deepZoomExact": 4,
+    "nonFrostExactPrior": 18,
+    "cityContrastPairs": [
+      {
+        "skin": "b",
+        "scene": "visited",
+        "pixels": 7539,
+        "relativeContrastGainPercent": 1.8303812246241113
+      },
+      {
+        "skin": "b",
+        "scene": "frost",
+        "pixels": 10234,
+        "relativeContrastGainPercent": 0.0
+      },
+      {
+        "skin": "b",
+        "scene": "plan",
+        "pixels": 1308,
+        "relativeContrastGainPercent": 2.2947195568387313
+      },
+      {
+        "skin": "b",
+        "scene": "selected",
+        "pixels": 10221,
+        "relativeContrastGainPercent": 2.6602934994307326
+      },
+      {
+        "skin": "g",
+        "scene": "visited",
+        "pixels": 7524,
+        "relativeContrastGainPercent": 1.900478759028612
+      },
+      {
+        "skin": "g",
+        "scene": "frost",
+        "pixels": 10232,
+        "relativeContrastGainPercent": 0.0
+      },
+      {
+        "skin": "g",
+        "scene": "plan",
+        "pixels": 1329,
+        "relativeContrastGainPercent": 2.3228088255000667
+      },
+      {
+        "skin": "g",
+        "scene": "selected",
+        "pixels": 10248,
+        "relativeContrastGainPercent": 2.5876553325214546
+      }
+    ],
+    "DPR3SphereExactPrior": 4,
+    "additionalUniformSelections": 2
+  },
+  "combined": {
+    "skyExactPoses": 16,
+    "cometExactSamples": 48
+  },
+  "animations": [
+    {
+      "name": "animation-finish-0.webp",
+      "frames": 72,
+      "sha256": "76cc6b52f06ab9d72f25c64366a018d6a735ab1d86f4dc8e774015943f12da1d"
+    },
+    {
+      "name": "animation-finish-1.webp",
+      "frames": 68,
+      "sha256": "196014734c028c8a79a7b6066cd81e0529b14de0187aa54160ff109d022bbb2f"
+    },
+    {
+      "name": "animation-finish-2.webp",
+      "frames": 64,
+      "sha256": "5c587ee1154fdab5fae85da0a1ac5f55644968de73225341d2842d382aa81898"
+    },
+    {
+      "name": "animation-prior-0.webp",
+      "frames": 72,
+      "sha256": "32ff56c7b8460c35b20f4e0e8e18b96431c98aa953491685f48a4493cc49442c"
+    },
+    {
+      "name": "animation-prior-1.webp",
+      "frames": 68,
+      "sha256": "eb43cb26e962f178f666d038f3dabadc001332f1c21ae76e87efabac65fbf43d"
+    },
+    {
+      "name": "animation-prior-2.webp",
+      "frames": 64,
+      "sha256": "e1d4b7b6b61dfa35e0737a24dfb0b1ff788e720b83330d5757c5ab488314b379"
+    }
+  ],
+  "rawJsonSHA256": {
+    "combined-0.json": "46eaeffc0ff746c6e9278aab54f91476b3a7a8bb01a08bf3f912891ed26288d2",
+    "combined-1.json": "9b32e288883599742d487ea8b5cbb426f87944c9c7f069cb756774e3903cce99",
+    "combined-2.json": "c85f7c9471101d89f488ce2e484328faadb91ce3b5b258e30d5fb9cabb41cedd",
+    "combined-3.json": "acd51e7e075f273f548728b26d7f9fac489a6f11414ce4ba5eb9a15b25644451",
+    "fixed-0.json": "6fd8755a167a5a4a7a8c7952abfffc5587992c1cb8f8fe65806e9280153a5512",
+    "fixed-1.json": "b137a460d559c42391ede4fa0632f5934dd5767861c92950e2c281d3714d4a2f",
+    "fixed-2.json": "024bbededcf09045cbc554710c9d183fa8170e733c1ceb9550d100969f82505c",
+    "fixed-3.json": "e2ebae9c2346c2b9ffc4453152f38cdfd59178ccb51950c8ccd4e99b5a15f54c",
+    "halo-0.json": "7963c439f2842e3a33ed385d73aaa8a81d06aff3f5ccfaa393466d995d400868",
+    "halo-1.json": "d94f7e53be39339babbef55e23e07c94cb12ae4ed8aa5b836151a72a5b8219ae",
+    "halo-2.json": "30a9609fd9e064f4fde056bdca092594b5b4bc3e9dcb1bcc982d92c1583e4239",
+    "halo-3.json": "a623cfec662826d83dbe903ca7e28f00b8691c031b9ff2d2898cdb91f0a74e49",
+    "lighting-stress-night-frost-guard.json": "fc46bec910f16ce788bf5b4b16ee744ff9a75637b70859aa7323e976c306b6ff",
+    "lighting-stress-night-premium.json": "26505850029820bb0670071c7b85d505efe981ff0a9e9cc044390a79d2cae716",
+    "motion-0.json": "08e9c04f06f6c7d0a638aca395940063e205f668aa4ae8767c81ede344f7ce02",
+    "motion-1.json": "a13eeb4c2b87a8e0222319085204a006f7d049904a947a3867aaa8e60fd2bb04",
+    "motion-2.json": "ddd702c73f165bf8e74f3e357e5d63b2d126847a6739099aac7088c3c12485a7",
+    "motion-3.json": "2e2053216be2aa914745ca316caa1a8507fc04f7ec38241170ae99ce1d0c6738",
+    "motion-comet-premium-0.json": "1b5aa9d8f68218e555bb2ef36b8fb5912ec7542872b75134295d4e26e355e1d2",
+    "motion-comet-premium-1.json": "26974b054035d9b8dbd1b390e191fca7c12654bbf7c9df0a58ccb3454eefac9a",
+    "motion-comet-premium-2.json": "704436d921fe0b74499246659127d2bf59402c97b50fe3827877be795f3de20b",
+    "motion-comet-silk-cache-0.json": "1b5aa9d8f68218e555bb2ef36b8fb5912ec7542872b75134295d4e26e355e1d2",
+    "motion-comet-silk-cache-1.json": "26974b054035d9b8dbd1b390e191fca7c12654bbf7c9df0a58ccb3454eefac9a",
+    "motion-comet-silk-cache-2.json": "704436d921fe0b74499246659127d2bf59402c97b50fe3827877be795f3de20b",
+    "occlusion-0.json": "f23527d266545a2c4aff2455baa148d1b2aa60dd314435a71fb4c0e038203d81",
+    "occlusion-1.json": "b024e140e08692adecb32d3dce75f65431107a2643612b8e9baf7b9ac991d4bd",
+    "occlusion-2.json": "a165c4f58b01df74a41e0dbf88b7dae6581300e603401bf5ed4f83b578db6774",
+    "occlusion-3.json": "300e97a5e794bbddb6663d398dcba887a348c1aad1c429d3365068a6aaf50601",
+    "review-glints-control.json": "afdacf71c898428904aecea7b2fe2ecdf628e27d4931341ae5235bb486a78bb5",
+    "review-glints-sky-hierarchy.json": "3f392b4bf6b9e491bfd2059e85421e9e6b21bc3898ab1f0f5249a98ab40127e4",
+    "review-glints-sky-premium.json": "afdacf71c898428904aecea7b2fe2ecdf628e27d4931341ae5235bb486a78bb5",
+    "review-sphere.json": "e33abcfa90e7967345d35ce1d0793a30e67b61a1686365d764130210c086d321",
+    "sky-0.json": "e696d5d87c0bbaad04b071e7443cce72461acbadf7ebf627ce43668ed6ed930a",
+    "sky-1.json": "c94f15a7fb1b6715832677b4ff016320104cd8e08ff5cfbbb546dd1b8a88b8b2",
+    "sky-2.json": "e8fa0acee355794cc26db8aea6991a4f08c379f7940236a0890e0f6837c22eef",
+    "sky-3.json": "04fa50e52c5dda5ab1979946466808504ea9fd92e47b43784d58e4daad76609d"
+  },
+  "deviceAcceptance": false
+}
