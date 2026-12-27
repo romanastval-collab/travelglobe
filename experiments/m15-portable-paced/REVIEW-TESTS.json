@@ -1,0 +1,22 @@
+{
+  "count": 16,
+  "tests": [
+    "synthetic portable path preserves original non-native gates",
+    "native process memory remains open",
+    "reject unexecuted backend",
+    "reject abort missing",
+    "reject existing worker",
+    "reject fake scheduler flag",
+    "reject different actual backend",
+    "reject no backend mark",
+    "reject fallback",
+    "reject M12k disguised as candidate",
+    "reject late handoff",
+    "reject small buffer",
+    "reject FPS regression",
+    "reject missing JS heap",
+    "reject texture mismatch",
+    "reject restore wrong DPR"
+  ],
+  "hardware": false
+}
