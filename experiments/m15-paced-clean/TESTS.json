@@ -1,0 +1,17 @@
+{
+  "status": "software-only-not-accepted",
+  "hardware": false,
+  "baselineVerified": 248,
+  "changedRuntimeFiles": 3,
+  "shortHarnessTests": 7,
+  "independentSyntheticNegativeGateCases": 21,
+  "schedulerAndStripVMTests": 12,
+  "earlyOwnershipVMTests": 7,
+  "existingCameraAndIntroModel": ["camera deselect / close / year return", "legacy", "fast", "slow fallback", "viewport fallback", "context-loss fallback", "skip"],
+  "syntaxChecks": ["app.js", "fields.js", "fields-early-m3.js"],
+  "patchReverseCheck": true,
+  "browserSoftwareProbe": "blocked: Chromium executable missing; no browser quality, pixel, native timing or memory results for new candidate",
+  "activationAuthorized": false,
+  "actualMacRun": "not-run",
+  "actualIPhoneRun": "not-run"
+}
