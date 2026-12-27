@@ -1,0 +1,299 @@
+{
+  "status": "read-only-context-inventory-not-integration",
+  "mainRef": "aa8d9bf240b29b3f4bc982a0544377c9fc7c7764",
+  "files": [
+    {
+      "path": "index.html",
+      "mainBlob": "8e6776c21c4b8a5cefb7684395981559bf1f5755",
+      "baselineBlob": "770a1343e29910b9cccd14d6cadcacfc19d378ff",
+      "same": false,
+      "size": 13901,
+      "error": false
+    },
+    {
+      "path": "js/app.js",
+      "mainBlob": "44c3e4289c76cf3bd2f3e0cb44d423d68c7be3b5",
+      "baselineBlob": "8b077273bf7af6315c33926da7a5dfe3c7a9157d",
+      "same": false,
+      "size": 704206,
+      "error": false
+    },
+    {
+      "path": "js/sky401.js",
+      "mainBlob": "733e879b9d84cbb1314d4b5802930457dc8b032c",
+      "baselineBlob": "53d3619d2801d6b809e8d63201489a0be908a0e7",
+      "same": false,
+      "size": 8540,
+      "error": false
+    },
+    {
+      "path": "js/globe.js",
+      "mainBlob": "cb7c6566a6b4073eca471fbfb29071373e48b011",
+      "baselineBlob": "a4bb4f6557351e27cd82f3dd740e56ff078af2fd",
+      "same": false,
+      "size": 212813,
+      "error": false
+    },
+    {
+      "path": "js/fields.js",
+      "mainBlob": "a796e6c7d7f9ed1640b1eeacb795f7f607331820",
+      "baselineBlob": "09c8325f0d0f3a5e94aeca2298aa474ad8331707",
+      "same": false,
+      "size": 96663,
+      "error": false
+    },
+    {
+      "path": "js/theme.js",
+      "mainBlob": "4626363dd4c1e85d9260adddf0d2a6f474d9bed7",
+      "baselineBlob": "4626363dd4c1e85d9260adddf0d2a6f474d9bed7",
+      "same": true,
+      "size": 41787,
+      "error": false
+    },
+    {
+      "path": "css/sky401.css",
+      "mainBlob": "ca1ee17643f64da339afd97ef764be5850c4e01b",
+      "baselineBlob": "ca1ee17643f64da339afd97ef764be5850c4e01b",
+      "same": true,
+      "size": 1395,
+      "error": false
+    },
+    {
+      "path": "css/sky396.css",
+      "mainBlob": "6dae7dd943f8161cfdf339d1391ebdbf0beb1d5d",
+      "baselineBlob": "6dae7dd943f8161cfdf339d1391ebdbf0beb1d5d",
+      "same": true,
+      "size": 1145,
+      "error": false
+    },
+    {
+      "path": "css/app.css",
+      "mainBlob": "4e6f1be9e1f9fd59470dc0baa26b3809608eff26",
+      "baselineBlob": "d8db2e0f2dbdff9b24e86b5e31402d2d367be299",
+      "same": false,
+      "size": 256901,
+      "error": false
+    },
+    {
+      "path": "sw.js",
+      "mainBlob": "8a19ecc27f4c1a7fa8bbd13e1ca89b3d17e303de",
+      "baselineBlob": "0cdc5004aad894f2276eec99b327ca0c5b7d107a",
+      "same": false,
+      "size": 14595,
+      "error": false
+    }
+  ],
+  "candidates": [
+    {
+      "variant": "sky-safe",
+      "path": "js/sky401.js",
+      "baseSHA256": "bdda130677dc961afd4663ca88af3b6b4da55513d76992905f3866d2be8e55e9",
+      "candidateSHA256": "4fe7766a505d379da9c4730a890b235a372579cef1c6202603a72f99e531d815",
+      "hunks": [
+        {
+          "startLine": 68,
+          "lines": 6,
+          "sha256": "d18bc61fe10d5580b8d5a308715b0b66b06d4cdebc4860f8c8465d390f3ebb82",
+          "occurrences": 0
+        },
+        {
+          "startLine": 108,
+          "lines": 7,
+          "sha256": "1ec12c55a246b5e2a571d47718f01ff6b872e3ded5599273af87570dd5248c50",
+          "occurrences": 0
+        },
+        {
+          "startLine": 130,
+          "lines": 7,
+          "sha256": "348987a8d39bf11273b70e3075713a376b30aa7a0aaf61b9e4ecacfe77e2d159",
+          "occurrences": 1
+        },
+        {
+          "startLine": 161,
+          "lines": 12,
+          "sha256": "984230a82843f970ce381dad8f14c9161a7585df6e77a7d72a3b263b6659032d",
+          "occurrences": 0
+        },
+        {
+          "startLine": 180,
+          "lines": 7,
+          "sha256": "754fcb1fd6d59d304282b5e79a4acee05ad1c8bcfd2d71ed0ae18d7f6aeb3e2e",
+          "occurrences": 0
+        },
+        {
+          "startLine": 219,
+          "lines": 7,
+          "sha256": "c6df5944dadc5c3eb014ae9b1c6fdb92e0ec3e9025c0cddff5ef7274e8321def",
+          "occurrences": 0
+        },
+        {
+          "startLine": 230,
+          "lines": 6,
+          "sha256": "d7275f7fc59ff5bfc129380fd3435d84d77473c01036667648c7065be99afbd9",
+          "occurrences": 0
+        },
+        {
+          "startLine": 243,
+          "lines": 9,
+          "sha256": "a79805cfca1ec055d6d6c29bb860efeb6b795fbae3c5d532def8fd61655d445b",
+          "occurrences": 0
+        },
+        {
+          "startLine": 262,
+          "lines": 7,
+          "sha256": "ce4e356eff56ee79454996956204be98c43ad2227ac974919e20009afac9dff2",
+          "occurrences": 0
+        }
+      ],
+      "exactUniqueContexts": 1,
+      "totalContexts": 9,
+      "status": "blocked-semantic-port"
+    },
+    {
+      "variant": "halo-pearl",
+      "path": "js/globe.js",
+      "baseSHA256": "f547c8e42007bb3fb7777f96eacf4331207c4f74188d55cce45285c0f7382e81",
+      "candidateSHA256": "e1574fee42d9be2813510233a08b6e8bb45160763705156dc55bb97294ca5b9e",
+      "hunks": [
+        {
+          "startLine": 1135,
+          "lines": 7,
+          "sha256": "a6c571b10f680af43a0d1d77d3b9f900cfb40e7abd1064f634951f5df4a4ec0c",
+          "occurrences": 0
+        }
+      ],
+      "exactUniqueContexts": 0,
+      "totalContexts": 1,
+      "status": "blocked-semantic-port"
+    },
+    {
+      "variant": "night-packed-uniform",
+      "path": "js/fields.js",
+      "baseSHA256": "df9d0cd0e6813ea4a44c5a2530fd6a2e24de6175d8d0f1060abba5ef0d2e067f",
+      "candidateSHA256": "ed69d11ebf53e066823393cd1596a47ebdd89c16310d7644360e12894fe848ab",
+      "hunks": [
+        {
+          "startLine": 42,
+          "lines": 7,
+          "sha256": "248abc24e3f1db473dc1bc83432a145276d65305a26e537dfcf9105e74970730",
+          "occurrences": 1
+        },
+        {
+          "startLine": 319,
+          "lines": 15,
+          "sha256": "d40cdf86b9db5c20b0d9e6126ab500dd1f796af3a1e7774d7bfb3da4d648cc99",
+          "occurrences": 1
+        },
+        {
+          "startLine": 349,
+          "lines": 10,
+          "sha256": "7ae16247771405af8cdb64948bf64a8b2b194d682e57b3c85198b48fbc74f307",
+          "occurrences": 1
+        },
+        {
+          "startLine": 360,
+          "lines": 8,
+          "sha256": "aa98e898533854052d45e381bfafe6ea945d8761bda596d2dff1db4e67b2e302",
+          "occurrences": 1
+        },
+        {
+          "startLine": 371,
+          "lines": 8,
+          "sha256": "e1c91dc9264a37ed769e92d49ea1c06c08d3b9c4ee89a02d26f4a85594eef30f",
+          "occurrences": 1
+        },
+        {
+          "startLine": 398,
+          "lines": 8,
+          "sha256": "0f77aeb8f32c687f4b4021012775050defde05b8ec0f679511666ac39ad58072",
+          "occurrences": 1
+        },
+        {
+          "startLine": 407,
+          "lines": 7,
+          "sha256": "6275fd09c6c24f65c506165f6b05c2f30a1b97402af64061b7f954cb3ad65747",
+          "occurrences": 1
+        },
+        {
+          "startLine": 467,
+          "lines": 6,
+          "sha256": "fa267e89210b7951d7a81b856d97aefc7ea74f8bf11c1673b9adc3619d4ab322",
+          "occurrences": 0
+        },
+        {
+          "startLine": 1657,
+          "lines": 7,
+          "sha256": "63c42f2f890711fb1a34e5eef640fb0513df5175f8be25ed6ec82d8ef7196b30",
+          "occurrences": 0
+        }
+      ],
+      "exactUniqueContexts": 7,
+      "totalContexts": 9,
+      "status": "blocked-semantic-port"
+    },
+    {
+      "variant": "route-clarity",
+      "path": "js/theme.js",
+      "baseSHA256": "b4b25a8b0d918c9b1cb9be9099778b58a3ed7b436eee84f947682186b94d04ed",
+      "candidateSHA256": "4f4953b35839ef3374ed71849258e28d2c191d08a283d0e68b8bb1ad34fc906d",
+      "hunks": [
+        {
+          "startLine": 67,
+          "lines": 9,
+          "sha256": "c8b47d0917043a83913c6e9f73384ad4325d21e8ef87c45439d385e6c5b4f62a",
+          "occurrences": 1
+        }
+      ],
+      "exactUniqueContexts": 1,
+      "totalContexts": 1,
+      "status": "review-needed"
+    },
+    {
+      "variant": "camera-only",
+      "path": "js/app.js",
+      "baseSHA256": "e337bff4f1acd5e6f51e40ed3679d43ef2b70e142a38f83d69f0052a960489c3",
+      "candidateSHA256": "e3a7a6d284bbc1009da34e775bc420405418500447f6ba757ace9970d4ec86dc",
+      "hunks": [
+        {
+          "startLine": 403,
+          "lines": 7,
+          "sha256": "64ac5464e06a4007a503d0e08a2aef54820aed4b8c18cfe5a92d3d1ded7a5b1f",
+          "occurrences": 1
+        },
+        {
+          "startLine": 3142,
+          "lines": 7,
+          "sha256": "0ec5368277646361026e2dfde91b72489cd78722a0ba39979d7221632e1fb97e",
+          "occurrences": 1
+        },
+        {
+          "startLine": 3620,
+          "lines": 7,
+          "sha256": "e2ada8d9f148b1759723f0842e358b5e29860f2ebd3e18ecf823a120af50d739",
+          "occurrences": 1
+        },
+        {
+          "startLine": 3656,
+          "lines": 6,
+          "sha256": "9f1b39b7f0157cadf28c50b9e033522cad8f6a23ba394e420aaa85ddf302cc94",
+          "occurrences": 1
+        },
+        {
+          "startLine": 7567,
+          "lines": 7,
+          "sha256": "51b49f0e4b50f03124f9f4580e67bfee74fa7f13813982a8da9d5406ff380acc",
+          "occurrences": 1
+        },
+        {
+          "startLine": 8204,
+          "lines": 7,
+          "sha256": "d303a49a8c1b9863452e98f850f2113a067b2ec490f2160910fdbfd5ed107c8a",
+          "occurrences": 1
+        }
+      ],
+      "exactUniqueContexts": 6,
+      "totalContexts": 6,
+      "status": "review-needed"
+    }
+  ]
+}
