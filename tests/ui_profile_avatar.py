@@ -42,7 +42,7 @@ async def profile(pg):
     await eventually(pg,"!document.body.classList.contains('intro')")
     await pg.evaluate("document.querySelectorAll('#modals > *').forEach(x=>x.remove())")
     if not await pg.locator("#profile .av-btn").is_visible():
-        await pg.evaluate("document.querySelectorAll('#tiles .tile')[3].click()")
+        await pg.evaluate("document.querySelector('#tiles .tile[data-k=profile]').click()")
     await pg.locator("#profile .av-btn").wait_for(state="visible")
 async def pick(pg, trigger, payload):
     async with pg.expect_file_chooser() as chooser:
