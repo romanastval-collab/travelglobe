@@ -377,3 +377,44 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row:active:not(:d
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-foot{color:var(--ds-tertiary)}
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-foot,
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-foot a{color:var(--ds-tertiary)}
+
+/* E3.1m · Precision Name — name dialog only, pending owner acceptance.
+   Outer R24 and inner R14 use a consistent 10px inset. Both controls H44.
+   No perimeter stroke, no changes to navigation, avatar, photo or data. */
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .panel {
+  width:min(100%,350px);padding:10px;border-radius:24px;
+  background:linear-gradient(164deg,color-mix(in srgb,var(--ds-raised) 26%,var(--ds-sheet)),var(--ds-sheet) 64%);
+  box-shadow:inset 0 .75px 1.5px color-mix(in srgb,var(--v4-alloy) 32%,transparent),
+    inset 0 -1px 2px color-mix(in srgb,var(--ds-base) 27%,transparent),
+    0 8px 26px color-mix(in srgb,var(--ds-base) 64%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row {gap:8px;align-items:center}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input {
+  border-radius:14px;padding-inline:12px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ds-base) 19%,var(--ds-field)),var(--ds-field) 60%);
+  box-shadow:inset 0 2.5px 5px color-mix(in srgb,var(--ds-base) 77%,transparent),
+    inset 1px 0 2.5px color-mix(in srgb,var(--ds-base) 36%,transparent),
+    inset -1px 0 2.5px color-mix(in srgb,var(--ds-base) 36%,transparent),
+    inset 0 -1.5px 3px color-mix(in srgb,var(--v4-alloy) 19%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input:focus {
+  box-shadow:inset 0 2.5px 5px color-mix(in srgb,var(--ds-base) 82%,transparent),
+    inset 1px 0 2.5px color-mix(in srgb,var(--ds-base) 40%,transparent),
+    inset -1px 0 2.5px color-mix(in srgb,var(--ds-base) 40%,transparent),
+    inset 0 -1.5px 3px color-mix(in srgb,var(--v4-alloy) 23%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input::placeholder {
+  color:var(--ds-secondary);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .profile-round-action.confirm {
+  background:radial-gradient(ellipse at 35% -12%,color-mix(in srgb,var(--ds-ink) 8%,transparent),transparent 63%),
+    linear-gradient(158deg,color-mix(in srgb,var(--ds-accent) 94%,var(--ds-ink)),var(--ds-accent) 30%,
+      color-mix(in srgb,var(--ds-accent) 89%,var(--ds-base)) 68%,color-mix(in srgb,var(--ds-accent) 76%,var(--ds-base)));
+  box-shadow:inset 0 .7px 1.2px color-mix(in srgb,var(--ds-ink) 34%,transparent),
+    inset 0 -2px 3px color-mix(in srgb,var(--ds-base) 32%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .profile-round-action.confirm:active {
+  transform:scale(.96);
+  background:linear-gradient(158deg,color-mix(in srgb,var(--ds-accent) 78%,var(--ds-base)),color-mix(in srgb,var(--ds-accent) 89%,var(--ds-base)));
+  box-shadow:inset 0 2px 4px color-mix(in srgb,var(--ds-base) 45%,transparent);
+}
