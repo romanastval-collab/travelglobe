@@ -23,7 +23,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '411';   // v411 E3.1p approved avatar B
+const VERSION = '412'; // v412 E3.1q approved Sapphire B name button
+// const VERSION = '411';   // v411 E3.1p approved avatar B
 // VERSION = '410';   // v410 E3.1: approved profile, name, photo and B1 capsule
 // VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
 // VERSION = '406';   // v406 E2.1.2: approved empty Countries Satin Finish
