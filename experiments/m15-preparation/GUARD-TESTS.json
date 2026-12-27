@@ -1,0 +1,186 @@
+{
+  "status": "synthetic-structural-tests-only",
+  "passed": 19,
+  "cases": [
+    {
+      "case": "unreviewed-diff-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "reviewed-linear-scope",
+      "expectedStructuralPass": true,
+      "observedStatus": "structural-review-pass-not-release",
+      "errors": [],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "wrong-reviewed-digest",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "stale-external-main",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "freshBaseAndIsolatedRef: stale base vs separately observed remote Main"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "advanced-tracking-main",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "freshBaseAndIsolatedRef: local remote-tracking Main does not match observed commit"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "main-ref-prohibited",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "not an isolated integration branch"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "mismatched-tip",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "freshBaseAndIsolatedRef: integration ref/tip mismatch or empty branch"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "duplicate-scope",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "invalid or duplicate candidate selection"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "wrong-scope",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "scopeAndNoOldWholeFileOverwrite: only explicitly selected existing runtime paths may change"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "unrelated-ui-edit-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "scopeAndNoOldWholeFileOverwrite: only explicitly selected existing runtime paths may change",
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "deletion-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "scopeAndNoOldWholeFileOverwrite: only explicitly selected existing runtime paths may change",
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "mode-change-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "scopeAndNoOldWholeFileOverwrite: not regular unchanged-mode file: js/theme.js",
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "old-whole-file-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "scopeAndNoOldWholeFileOverwrite: old M12k whole-file overwrite: js/app.js",
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "star-css-mutation-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "scopeAndNoOldWholeFileOverwrite: only explicitly selected existing runtime paths may change",
+        "guideStarStaticInvariants: guide CSS changed: css/sky401.css",
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "star-anchor-mutation-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "guideStarStaticInvariants: guide anchor source changed",
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "star-alpha-mutation-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "guideStarStaticInvariants: guide opacity implementation changed",
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "guide-css-link-order-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "scopeAndNoOldWholeFileOverwrite: only explicitly selected existing runtime paths may change",
+        "guideStarStaticInvariants: guide CSS load order",
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "different-same-file-diff-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "reviewDigestMatches: no matching independently reviewed diff digest"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    },
+    {
+      "case": "merge-history-blocked",
+      "expectedStructuralPass": false,
+      "observedStatus": "blocked-not-release",
+      "errors": [
+        "freshBaseAndIsolatedRef: merge commit present; require reviewable linear semantic port"
+      ],
+      "refsAndWorkingTreeUnchanged": true
+    }
+  ],
+  "hardwareAcceptance": false
+}
