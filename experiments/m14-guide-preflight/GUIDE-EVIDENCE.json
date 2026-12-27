@@ -1,0 +1,845 @@
+{
+  "status": "source-geometry-only-not-browser",
+  "rows": [
+    {
+      "variant": "control",
+      "cfg": [
+        393,
+        852,
+        3
+      ],
+      "normal": [
+        {
+          "x": 27.50999999999999,
+          "y": 178.92000000000007,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 337.98,
+          "y": 230.60040000000004,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 19.649999999999977,
+          "y": 434.52,
+          "hidden": false,
+          "opacity": 0.040743190256163776
+        },
+        {
+          "x": 373.35,
+          "y": 451.55999999999995,
+          "hidden": false,
+          "opacity": 0.11588354681768694
+        },
+        {
+          "x": 82.52999999999997,
+          "y": 502.68000000000006,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 306.53999999999996,
+          "y": 502.68000000000006,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 117.89999999999998,
+          "y": 68.15999999999997,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 271.1700000000001,
+          "y": 76.68000000000006,
+          "hidden": false,
+          "opacity": 0.65
+        }
+      ],
+      "zoom": {
+        "x": 337.98,
+        "y": 230.60040000000004,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": false,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "sky-safe",
+      "cfg": [
+        393,
+        852,
+        3
+      ],
+      "normal": [
+        {
+          "x": 27.50999999999999,
+          "y": 178.92000000000007,
+          "hidden": false,
+          "opacity": 0.6
+        },
+        {
+          "x": 337.98,
+          "y": 230.60040000000004,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 19.649999999999977,
+          "y": 434.52,
+          "hidden": false,
+          "opacity": 0.03259455220493102
+        },
+        {
+          "x": 373.35,
+          "y": 451.55999999999995,
+          "hidden": false,
+          "opacity": 0.11588354681768694
+        },
+        {
+          "x": 82.52999999999997,
+          "y": 502.68000000000006,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 306.53999999999996,
+          "y": 502.68000000000006,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 117.89999999999998,
+          "y": 68.15999999999997,
+          "hidden": false,
+          "opacity": 0.42
+        },
+        {
+          "x": 271.1700000000001,
+          "y": 76.68000000000006,
+          "hidden": false,
+          "opacity": 0.46
+        }
+      ],
+      "zoom": {
+        "x": 337.98,
+        "y": 230.60040000000004,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": true,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "main-v411",
+      "cfg": [
+        393,
+        852,
+        3
+      ],
+      "normal": [
+        {
+          "x": 27.50999999999999,
+          "y": 178.92000000000007,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 337.98,
+          "y": 230.60040000000004,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 19.649999999999977,
+          "y": 434.52,
+          "hidden": false,
+          "opacity": 0.040743190256163776
+        },
+        {
+          "x": 373.35,
+          "y": 451.55999999999995,
+          "hidden": false,
+          "opacity": 0.11588354681768694
+        },
+        {
+          "x": 82.52999999999997,
+          "y": 502.68000000000006,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 306.53999999999996,
+          "y": 502.68000000000006,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 117.89999999999998,
+          "y": 68.15999999999997,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 271.1700000000001,
+          "y": 76.68000000000006,
+          "hidden": false,
+          "opacity": 0.65
+        }
+      ],
+      "zoom": {
+        "x": 337.98,
+        "y": 230.60040000000004,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": false,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "control",
+      "cfg": [
+        852,
+        393,
+        3
+      ],
+      "normal": [
+        {
+          "x": 59.639999999999986,
+          "y": 82.52999999999997,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 571.2528,
+          "y": 54,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 42.60000000000002,
+          "y": 200.43000000000006,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 809.4000000000001,
+          "y": 208.28999999999996,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 178.92000000000007,
+          "y": 231.87,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 664.56,
+          "y": 231.87,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 255.5999999999999,
+          "y": 31.439999999999998,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 587.8800000000001,
+          "y": 35.370000000000005,
+          "hidden": false,
+          "opacity": 0.65
+        }
+      ],
+      "zoom": {
+        "x": 571.2528,
+        "y": 54,
+        "hidden": false,
+        "opacity": 0.5864899852137704
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": false,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "sky-safe",
+      "cfg": [
+        852,
+        393,
+        3
+      ],
+      "normal": [
+        {
+          "x": 59.639999999999986,
+          "y": 82.52999999999997,
+          "hidden": false,
+          "opacity": 0.6
+        },
+        {
+          "x": 571.2528,
+          "y": 54,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 42.60000000000002,
+          "y": 200.43000000000006,
+          "hidden": false,
+          "opacity": 0.52
+        },
+        {
+          "x": 809.4000000000001,
+          "y": 208.28999999999996,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 178.92000000000007,
+          "y": 231.87,
+          "hidden": false,
+          "opacity": 0.56
+        },
+        {
+          "x": 664.56,
+          "y": 231.87,
+          "hidden": false,
+          "opacity": 0.54
+        },
+        {
+          "x": 255.5999999999999,
+          "y": 31.439999999999998,
+          "hidden": false,
+          "opacity": 0.42
+        },
+        {
+          "x": 587.8800000000001,
+          "y": 35.370000000000005,
+          "hidden": false,
+          "opacity": 0.46
+        }
+      ],
+      "zoom": {
+        "x": 571.2528,
+        "y": 54,
+        "hidden": false,
+        "opacity": 0.5864899852137704
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": true,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "main-v411",
+      "cfg": [
+        852,
+        393,
+        3
+      ],
+      "normal": [
+        {
+          "x": 59.639999999999986,
+          "y": 82.52999999999997,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 571.2528,
+          "y": 54,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 42.60000000000002,
+          "y": 200.43000000000006,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 809.4000000000001,
+          "y": 208.28999999999996,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 178.92000000000007,
+          "y": 231.87,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 664.56,
+          "y": 231.87,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 255.5999999999999,
+          "y": 31.439999999999998,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 587.8800000000001,
+          "y": 35.370000000000005,
+          "hidden": false,
+          "opacity": 0.65
+        }
+      ],
+      "zoom": {
+        "x": 571.2528,
+        "y": 54,
+        "hidden": false,
+        "opacity": 0.5864899852137704
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": false,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "control",
+      "cfg": [
+        375,
+        667,
+        1
+      ],
+      "normal": [
+        {
+          "x": 26.25,
+          "y": 140.06999999999994,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 322.5,
+          "y": 147.04999999999995,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 18.75,
+          "y": 340.1700000000001,
+          "hidden": false,
+          "opacity": 0.032072950878642766
+        },
+        {
+          "x": 356.25,
+          "y": 353.51,
+          "hidden": false,
+          "opacity": 0.07359693188603707
+        },
+        {
+          "x": 78.75,
+          "y": 393.53,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 292.5,
+          "y": 393.53,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 112.5,
+          "y": 53.360000000000014,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 258.75,
+          "y": 60.02999999999997,
+          "hidden": false,
+          "opacity": 0.65
+        }
+      ],
+      "zoom": {
+        "x": 322.5,
+        "y": 147.04999999999995,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": false,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "sky-safe",
+      "cfg": [
+        375,
+        667,
+        1
+      ],
+      "normal": [
+        {
+          "x": 26.25,
+          "y": 140.06999999999994,
+          "hidden": false,
+          "opacity": 0.6
+        },
+        {
+          "x": 322.5,
+          "y": 147.04999999999995,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 18.75,
+          "y": 340.1700000000001,
+          "hidden": false,
+          "opacity": 0.02565836070291421
+        },
+        {
+          "x": 356.25,
+          "y": 353.51,
+          "hidden": false,
+          "opacity": 0.07359693188603707
+        },
+        {
+          "x": 78.75,
+          "y": 393.53,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 292.5,
+          "y": 393.53,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 112.5,
+          "y": 53.360000000000014,
+          "hidden": false,
+          "opacity": 0.42
+        },
+        {
+          "x": 258.75,
+          "y": 60.02999999999997,
+          "hidden": false,
+          "opacity": 0.46
+        }
+      ],
+      "zoom": {
+        "x": 322.5,
+        "y": 147.04999999999995,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": true,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "main-v411",
+      "cfg": [
+        375,
+        667,
+        1
+      ],
+      "normal": [
+        {
+          "x": 26.25,
+          "y": 140.06999999999994,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 322.5,
+          "y": 147.04999999999995,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 18.75,
+          "y": 340.1700000000001,
+          "hidden": false,
+          "opacity": 0.032072950878642766
+        },
+        {
+          "x": 356.25,
+          "y": 353.51,
+          "hidden": false,
+          "opacity": 0.07359693188603707
+        },
+        {
+          "x": 78.75,
+          "y": 393.53,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 292.5,
+          "y": 393.53,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 112.5,
+          "y": 53.360000000000014,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 258.75,
+          "y": 60.02999999999997,
+          "hidden": false,
+          "opacity": 0.65
+        }
+      ],
+      "zoom": {
+        "x": 322.5,
+        "y": 147.04999999999995,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": false,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "control",
+      "cfg": [
+        430,
+        932,
+        2
+      ],
+      "normal": [
+        {
+          "x": 30.100000000000023,
+          "y": 195.72000000000003,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 369.79999999999995,
+          "y": 252.20399999999995,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 21.5,
+          "y": 475.31999999999994,
+          "hidden": false,
+          "opacity": 0.05577617040959191
+        },
+        {
+          "x": 408.5,
+          "y": 493.96000000000004,
+          "hidden": false,
+          "opacity": 0.14685998015417479
+        },
+        {
+          "x": 90.29999999999995,
+          "y": 549.8800000000001,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 335.4,
+          "y": 549.8800000000001,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 129,
+          "y": 74.55999999999995,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 296.70000000000005,
+          "y": 83.88,
+          "hidden": false,
+          "opacity": 0.65
+        }
+      ],
+      "zoom": {
+        "x": 369.79999999999995,
+        "y": 252.20399999999995,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": false,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "sky-safe",
+      "cfg": [
+        430,
+        932,
+        2
+      ],
+      "normal": [
+        {
+          "x": 30.100000000000023,
+          "y": 195.72000000000003,
+          "hidden": false,
+          "opacity": 0.6
+        },
+        {
+          "x": 369.79999999999995,
+          "y": 252.20399999999995,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 21.5,
+          "y": 475.31999999999994,
+          "hidden": false,
+          "opacity": 0.04462093632767353
+        },
+        {
+          "x": 408.5,
+          "y": 493.96000000000004,
+          "hidden": false,
+          "opacity": 0.14685998015417479
+        },
+        {
+          "x": 90.29999999999995,
+          "y": 549.8800000000001,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 335.4,
+          "y": 549.8800000000001,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 129,
+          "y": 74.55999999999995,
+          "hidden": false,
+          "opacity": 0.42
+        },
+        {
+          "x": 296.70000000000005,
+          "y": 83.88,
+          "hidden": false,
+          "opacity": 0.46
+        }
+      ],
+      "zoom": {
+        "x": 369.79999999999995,
+        "y": 252.20399999999995,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": true,
+      "resizeAnchorCorrect": true
+    },
+    {
+      "variant": "main-v411",
+      "cfg": [
+        430,
+        932,
+        2
+      ],
+      "normal": [
+        {
+          "x": 30.100000000000023,
+          "y": 195.72000000000003,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 369.79999999999995,
+          "y": 252.20399999999995,
+          "hidden": false,
+          "opacity": 1
+        },
+        {
+          "x": 21.5,
+          "y": 475.31999999999994,
+          "hidden": false,
+          "opacity": 0.05577617040959191
+        },
+        {
+          "x": 408.5,
+          "y": 493.96000000000004,
+          "hidden": false,
+          "opacity": 0.14685998015417479
+        },
+        {
+          "x": 90.29999999999995,
+          "y": 549.8800000000001,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 335.4,
+          "y": 549.8800000000001,
+          "hidden": true,
+          "opacity": 0
+        },
+        {
+          "x": 129,
+          "y": 74.55999999999995,
+          "hidden": false,
+          "opacity": 0.65
+        },
+        {
+          "x": 296.70000000000005,
+          "y": 83.88,
+          "hidden": false,
+          "opacity": 0.65
+        }
+      ],
+      "zoom": {
+        "x": 369.79999999999995,
+        "y": 252.20399999999995,
+        "hidden": false,
+        "opacity": 1
+      },
+      "deepZoomHidden": true,
+      "returnExact": true,
+      "wrappedPoses": 4,
+      "reducedMotionStatic": true,
+      "mapHidden": false,
+      "resizeAnchorCorrect": true
+    }
+  ]
+}
