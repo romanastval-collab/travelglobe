@@ -1,0 +1,126 @@
+{
+  "status": "software-only-not-accepted",
+  "verifiedOriginalFiles": 248,
+  "candidates": [
+    {
+      "name": "startup-clean",
+      "files": [
+        {
+          "path": "js/app.js",
+          "before": "e337bff4f1acd5e6f51e40ed3679d43ef2b70e142a38f83d69f0052a960489c3",
+          "after": "0c8daef8d12b86315751b83ee4ad9b319ddd33dd7b7a5247973b8a4eea7abbb6"
+        },
+        {
+          "path": "js/fields.js",
+          "before": "df9d0cd0e6813ea4a44c5a2530fd6a2e24de6175d8d0f1060abba5ef0d2e067f",
+          "after": "5ec4ad80c774d778092a2fb5b355663b944707dd07816e70d82f90080495c88f"
+        }
+      ],
+      "patchSHA256": "1772045da9d16b2599eb5c347e0eae290ad4de74649213baeedef7a7da92bd74",
+      "syntax": true,
+      "forwardReverseExact": true,
+      "nativeQA": "not-run",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "fast-clean",
+      "files": [
+        {
+          "path": "js/app.js",
+          "before": "e337bff4f1acd5e6f51e40ed3679d43ef2b70e142a38f83d69f0052a960489c3",
+          "after": "2f5b51841e564e1602678059695c4f61660f2a3ba7761afd7c74182ef7d69e3d"
+        },
+        {
+          "path": "js/fields.js",
+          "before": "df9d0cd0e6813ea4a44c5a2530fd6a2e24de6175d8d0f1060abba5ef0d2e067f",
+          "after": "92f08d0837df91f236142150c39a5fa43d9954814308685dab9bd5eb7457f8d4"
+        }
+      ],
+      "patchSHA256": "a5a155e8fadb6627e22774e2900b8cea66ab923a142739a4453dfef7332aea94",
+      "syntax": true,
+      "forwardReverseExact": true,
+      "nativeQA": "not-run",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "shadow-reuse",
+      "files": [
+        {
+          "path": "js/globe.js",
+          "before": "f547c8e42007bb3fb7777f96eacf4331207c4f74188d55cce45285c0f7382e81",
+          "after": "9c5ed21808e8c91d87c51f48c841c465ef9626eecae605a9b3dc8fd497e660bb"
+        }
+      ],
+      "patchSHA256": "0cf0efdc6f62fafe9b399b5476a25744bd93abcc51b6a79a1881956dcb7be9a3",
+      "syntax": true,
+      "forwardReverseExact": true,
+      "nativeQA": "not-run",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "sky-reuse",
+      "files": [
+        {
+          "path": "js/sky401.js",
+          "before": "bdda130677dc961afd4663ca88af3b6b4da55513d76992905f3866d2be8e55e9",
+          "after": "370765e9894ab9fb7dd716690e0140e3888d5c679a5d665bbbda112b44f40de4"
+        }
+      ],
+      "patchSHA256": "a4be2addd252e8ff54e4c36f4e5f77d59ec8a769a062238e42dda8a1c5ab105e",
+      "syntax": true,
+      "forwardReverseExact": true,
+      "nativeQA": "not-run",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "halo-reuse",
+      "files": [
+        {
+          "path": "js/globe.js",
+          "before": "f547c8e42007bb3fb7777f96eacf4331207c4f74188d55cce45285c0f7382e81",
+          "after": "f64ed6d23fd2dd66a0c6a02c6e7a6f356c440b6833ebc06d36ee8ba5379090ae"
+        }
+      ],
+      "patchSHA256": "ca2fdbf481173ed3796290580f9be75102ca8ab04e00de4d67c2b25e00805bb2",
+      "syntax": true,
+      "forwardReverseExact": true,
+      "nativeQA": "not-run",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "night-scalar",
+      "files": [
+        {
+          "path": "js/fields.js",
+          "before": "df9d0cd0e6813ea4a44c5a2530fd6a2e24de6175d8d0f1060abba5ef0d2e067f",
+          "after": "09857eb2e7ab2485ad2f14e054ca0b30bd991780208e1d7acc1b03403f574cb7"
+        }
+      ],
+      "patchSHA256": "776487b1d3fea5e015dc88343cdf4822cd8dcc8212cd0d7bb5316876b217d52f",
+      "syntax": true,
+      "forwardReverseExact": true,
+      "nativeQA": "not-run",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "route-reuse",
+      "files": [
+        {
+          "path": "js/app.js",
+          "before": "e337bff4f1acd5e6f51e40ed3679d43ef2b70e142a38f83d69f0052a960489c3",
+          "after": "5b0ae832e015c26951213d47093df5e68240c1967713d399f4c401228d4f0d1f"
+        },
+        {
+          "path": "js/theme.js",
+          "before": "b4b25a8b0d918c9b1cb9be9099778b58a3ed7b436eee84f947682186b94d04ed",
+          "after": "4f4953b35839ef3374ed71849258e28d2c191d08a283d0e68b8bb1ad34fc906d"
+        }
+      ],
+      "patchSHA256": "90776804f7d253a0330350eacd2a89b81173d91e065e5cf380f683055447d43b",
+      "syntax": true,
+      "forwardReverseExact": true,
+      "nativeQA": "not-run",
+      "activation": "not-authorized"
+    }
+  ]
+}
