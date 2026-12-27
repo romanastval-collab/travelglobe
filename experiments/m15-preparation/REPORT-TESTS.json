@@ -1,0 +1,21 @@
+{
+  "status": "historical-evidence-replay-negative-tests-only",
+  "runs": [
+    {
+      "historicalRun": "run-1",
+      "originalGatesUnchanged": true,
+      "fastCannotMasqueradeAsOptical": true,
+      "status": "diagnostic-not-accepted",
+      "rounded60Hz": false
+    },
+    {
+      "historicalRun": "run-2",
+      "originalGatesUnchanged": true,
+      "fastCannotMasqueradeAsOptical": true,
+      "status": "diagnostic-not-accepted",
+      "rounded60Hz": false
+    }
+  ],
+  "missingEvidenceBlocked": true,
+  "fastVariantRejected": true
+}
