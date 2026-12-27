@@ -1,0 +1,906 @@
+{
+  "status": "historic-archive-review-not-new-device-QA",
+  "shaVerifiedCaptures": 116,
+  "decodedSplashFrames": 4,
+  "distinctSplashSHA256": 1,
+  "qualityExceptionsNonFault": [
+    {
+      "run": "run-1",
+      "variant": "control",
+      "scene": "scenes/10-country.png",
+      "ready": true,
+      "step": 0.83,
+      "buffer": [
+        979,
+        2121
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "control",
+      "scene": "scenes/11-return-overview.png",
+      "ready": true,
+      "step": 0.67,
+      "buffer": [
+        790,
+        1713
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "control",
+      "scene": "scenes/12-landscape.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        1278,
+        590
+      ],
+      "image": [
+        2556,
+        1179
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "control",
+      "scene": "scenes/12-portrait.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "control",
+      "scene": "scenes/12-skip.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "control",
+      "scene": "scenes/13-reduced.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "fast",
+      "scene": "scenes/09-tab-plans.png",
+      "ready": true,
+      "step": 0.83,
+      "buffer": [
+        979,
+        2121
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "fast",
+      "scene": "scenes/09-tab-countries.png",
+      "ready": true,
+      "step": 0.83,
+      "buffer": [
+        979,
+        2121
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "fast",
+      "scene": "scenes/10-country.png",
+      "ready": true,
+      "step": 0.83,
+      "buffer": [
+        979,
+        2121
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "fast",
+      "scene": "scenes/11-return-overview.png",
+      "ready": true,
+      "step": 0.67,
+      "buffer": [
+        790,
+        1713
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "fast",
+      "scene": "scenes/12-landscape.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        1278,
+        590
+      ],
+      "image": [
+        2556,
+        1179
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "fast",
+      "scene": "scenes/12-portrait.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "fast",
+      "scene": "scenes/12-skip.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-1",
+      "variant": "fast",
+      "scene": "scenes/13-reduced.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "control",
+      "scene": "scenes/10-country.png",
+      "ready": true,
+      "step": 0.83,
+      "buffer": [
+        979,
+        2121
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "control",
+      "scene": "scenes/11-return-overview.png",
+      "ready": true,
+      "step": 0.67,
+      "buffer": [
+        790,
+        1713
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "control",
+      "scene": "scenes/12-landscape.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        1278,
+        590
+      ],
+      "image": [
+        2556,
+        1179
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "control",
+      "scene": "scenes/12-portrait.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "control",
+      "scene": "scenes/12-skip.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "control",
+      "scene": "scenes/13-reduced.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "fast",
+      "scene": "scenes/09-tab-plans.png",
+      "ready": true,
+      "step": 0.83,
+      "buffer": [
+        979,
+        2121
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "fast",
+      "scene": "scenes/09-tab-countries.png",
+      "ready": true,
+      "step": 0.83,
+      "buffer": [
+        979,
+        2121
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "fast",
+      "scene": "scenes/10-country.png",
+      "ready": true,
+      "step": 0.83,
+      "buffer": [
+        979,
+        2121
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "fast",
+      "scene": "scenes/11-return-overview.png",
+      "ready": true,
+      "step": 0.67,
+      "buffer": [
+        790,
+        1713
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "fast",
+      "scene": "scenes/12-landscape.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        1278,
+        590
+      ],
+      "image": [
+        2556,
+        1179
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "fast",
+      "scene": "scenes/12-portrait.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "fast",
+      "scene": "scenes/12-skip.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    },
+    {
+      "run": "run-2",
+      "variant": "fast",
+      "scene": "scenes/13-reduced.png",
+      "ready": true,
+      "step": 0.5,
+      "buffer": [
+        590,
+        1278
+      ],
+      "image": [
+        1179,
+        2556
+      ]
+    }
+  ],
+  "runs": {
+    "run-1/control": {
+      "checks": {
+        "pass": 14
+      },
+      "errors": 0,
+      "cometNonzeroAlphaPixels": [
+        549,
+        685,
+        591
+      ],
+      "directReturnPass": false,
+      "splash": true,
+      "captureCount": 29
+    },
+    "run-1/fast": {
+      "checks": {
+        "pass": 14
+      },
+      "errors": 0,
+      "cometNonzeroAlphaPixels": [
+        549,
+        685,
+        591
+      ],
+      "directReturnPass": true,
+      "splash": true,
+      "captureCount": 29
+    },
+    "run-2/control": {
+      "checks": {
+        "pass": 14
+      },
+      "errors": 0,
+      "cometNonzeroAlphaPixels": [
+        549,
+        685,
+        591
+      ],
+      "directReturnPass": false,
+      "splash": true,
+      "captureCount": 29
+    },
+    "run-2/fast": {
+      "checks": {
+        "pass": 14
+      },
+      "errors": 0,
+      "cometNonzeroAlphaPixels": [
+        549,
+        685,
+        591
+      ],
+      "directReturnPass": true,
+      "splash": true,
+      "captureCount": 29
+    }
+  },
+  "limitation": "Historical screenshot timing varies; no pixel tolerance acceptance, no visual quality verdict. Splash only single sample per run; own SHA, not original recorded hash. Fallback intentionally not full.",
+  "comparisonsSummary": [
+    {
+      "a": "run-1/control",
+      "b": "run-1/fast",
+      "count": 29,
+      "exact": 2,
+      "sameState": 25,
+      "maxMeanChannelDifference": 0.58725
+    },
+    {
+      "a": "run-1/control",
+      "b": "run-2/control",
+      "count": 29,
+      "exact": 1,
+      "sameState": 27,
+      "maxMeanChannelDifference": 0.50561
+    },
+    {
+      "a": "run-1/fast",
+      "b": "run-2/fast",
+      "count": 29,
+      "exact": 2,
+      "sameState": 27,
+      "maxMeanChannelDifference": 0.51312
+    },
+    {
+      "a": "run-2/control",
+      "b": "run-2/fast",
+      "count": 29,
+      "exact": 1,
+      "sameState": 25,
+      "maxMeanChannelDifference": 0.58707
+    }
+  ],
+  "softwareRaster": {
+    "status": "CPU-raster-not-browser-or-hardware",
+    "skyFrames": 72,
+    "motionTransitions": 9,
+    "routeRasters": 32,
+    "transition": [
+      {
+        "name": "profile",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      },
+      {
+        "name": "intro",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      },
+      {
+        "name": "plans-overlay",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      },
+      {
+        "name": "zoom",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      },
+      {
+        "name": "interaction",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      },
+      {
+        "name": "map",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      },
+      {
+        "name": "hidden",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      },
+      {
+        "name": "reduced",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      },
+      {
+        "name": "light",
+        "res": [
+          {
+            "variant": "control",
+            "extraClears": 1,
+            "active": true,
+            "hidden": false,
+            "pendingRAF": 1
+          },
+          {
+            "variant": "motion-safe",
+            "extraClears": 0,
+            "active": false,
+            "hidden": true,
+            "pendingRAF": 0
+          }
+        ]
+      }
+    ],
+    "changedCometFrames": 61,
+    "cometAlphaSumDeltaPercent": 3.7979,
+    "changedRouteRasters": 16,
+    "snowRouteRasters": [
+      {
+        "style": "silk",
+        "bg": "#F0F2F4",
+        "dpr": 1,
+        "baseHash": "29784816c025c0aa5a9993985d2dc565bc7845029cfa79878cd53fec4b944991",
+        "candidateHash": "29784816c025c0aa5a9993985d2dc565bc7845029cfa79878cd53fec4b944991",
+        "calls": {
+          "clearRect": 0,
+          "beginPath": 3,
+          "arc": 0,
+          "fill": 0,
+          "stroke": 3,
+          "fillRect": 1,
+          "clip": 0,
+          "lineTo": 135,
+          "moveTo": 6,
+          "createLinearGradient": 1,
+          "createRadialGradient": 0
+        },
+        "changed": 0,
+        "darkened": 0,
+        "brightened": 0,
+        "maxBright": 0,
+        "netRGBDelta": 0
+      },
+      {
+        "style": "silk",
+        "bg": "#F0F2F4",
+        "dpr": 3,
+        "baseHash": "cb8d831910e0ea545d1a76ad1045ca2828f205c66f2ea495bb6ce852e3889910",
+        "candidateHash": "cb8d831910e0ea545d1a76ad1045ca2828f205c66f2ea495bb6ce852e3889910",
+        "calls": {
+          "clearRect": 0,
+          "beginPath": 3,
+          "arc": 0,
+          "fill": 0,
+          "stroke": 3,
+          "fillRect": 1,
+          "clip": 0,
+          "lineTo": 135,
+          "moveTo": 6,
+          "createLinearGradient": 1,
+          "createRadialGradient": 0
+        },
+        "changed": 0,
+        "darkened": 0,
+        "brightened": 0,
+        "maxBright": 0,
+        "netRGBDelta": 0
+      },
+      {
+        "style": "thread",
+        "bg": "#F0F2F4",
+        "dpr": 1,
+        "baseHash": "0d17e11efb8f92c3c0966a9a06d394b8d1d8a187803af3fd01c4c0a281018e4e",
+        "candidateHash": "0d49a70b03fad545fe0fb0de0e4008199e669c44d99cdbce46eea113da050e1a",
+        "calls": {
+          "clearRect": 0,
+          "beginPath": 2,
+          "arc": 0,
+          "fill": 0,
+          "stroke": 2,
+          "fillRect": 1,
+          "clip": 0,
+          "lineTo": 90,
+          "moveTo": 4,
+          "createLinearGradient": 1,
+          "createRadialGradient": 0
+        },
+        "changed": 718,
+        "darkened": 718,
+        "brightened": 0,
+        "maxBright": 0,
+        "netRGBDelta": -30217
+      },
+      {
+        "style": "thread",
+        "bg": "#F0F2F4",
+        "dpr": 3,
+        "baseHash": "8c1b89834e867e969d17253bc9448fc3fdeda8cdc58c3705e01fbd05fff63024",
+        "candidateHash": "7592e55d7aa8d8c8ebb7fbe5bfde083b3315892e9eadaa3c6f4c8c2ba4655140",
+        "calls": {
+          "clearRect": 0,
+          "beginPath": 2,
+          "arc": 0,
+          "fill": 0,
+          "stroke": 2,
+          "fillRect": 1,
+          "clip": 0,
+          "lineTo": 90,
+          "moveTo": 4,
+          "createLinearGradient": 1,
+          "createRadialGradient": 0
+        },
+        "changed": 4015,
+        "darkened": 4015,
+        "brightened": 0,
+        "maxBright": 0,
+        "netRGBDelta": -267295
+      },
+      {
+        "style": "glow",
+        "bg": "#F0F2F4",
+        "dpr": 1,
+        "baseHash": "f192afce4f72a47bbe512b22dee5d56eced9a90b6b11d68bfb64c4db7e43a6d0",
+        "candidateHash": "f192afce4f72a47bbe512b22dee5d56eced9a90b6b11d68bfb64c4db7e43a6d0",
+        "calls": {
+          "clearRect": 0,
+          "beginPath": 5,
+          "arc": 0,
+          "fill": 0,
+          "stroke": 5,
+          "fillRect": 1,
+          "clip": 0,
+          "lineTo": 225,
+          "moveTo": 10,
+          "createLinearGradient": 1,
+          "createRadialGradient": 0
+        },
+        "changed": 0,
+        "darkened": 0,
+        "brightened": 0,
+        "maxBright": 0,
+        "netRGBDelta": 0
+      },
+      {
+        "style": "glow",
+        "bg": "#F0F2F4",
+        "dpr": 3,
+        "baseHash": "1ef0bcd32574671d7328196250552163eedcdde6fd9c4baafaf1dd1f9744637b",
+        "candidateHash": "1ef0bcd32574671d7328196250552163eedcdde6fd9c4baafaf1dd1f9744637b",
+        "calls": {
+          "clearRect": 0,
+          "beginPath": 5,
+          "arc": 0,
+          "fill": 0,
+          "stroke": 5,
+          "fillRect": 1,
+          "clip": 0,
+          "lineTo": 225,
+          "moveTo": 10,
+          "createLinearGradient": 1,
+          "createRadialGradient": 0
+        },
+        "changed": 0,
+        "darkened": 0,
+        "brightened": 0,
+        "maxBright": 0,
+        "netRGBDelta": 0
+      },
+      {
+        "style": "dash",
+        "bg": "#F0F2F4",
+        "dpr": 1,
+        "baseHash": "2e27a93bc717445393b3ed3172ea793093eeac2fe999a80e34ba29d111d25042",
+        "candidateHash": "3b1df6b08d79f9a649c265cfb585e10fdba1daa4e81771f0848a66a2acd0decd",
+        "calls": {
+          "clearRect": 0,
+          "beginPath": 2,
+          "arc": 0,
+          "fill": 0,
+          "stroke": 2,
+          "fillRect": 1,
+          "clip": 0,
+          "lineTo": 90,
+          "moveTo": 4,
+          "createLinearGradient": 1,
+          "createRadialGradient": 0
+        },
+        "changed": 650,
+        "darkened": 650,
+        "brightened": 0,
+        "maxBright": 0,
+        "netRGBDelta": -20227
+      },
+      {
+        "style": "dash",
+        "bg": "#F0F2F4",
+        "dpr": 3,
+        "baseHash": "0c1124ec5489f812034e66b211c22ff5f26c6df40ffe2dd9bd83125131e52260",
+        "candidateHash": "71c2f15dec0dfac75994786daa0cd0c01c84663b3f4e3c339838ff720bb719cc",
+        "calls": {
+          "clearRect": 0,
+          "beginPath": 2,
+          "arc": 0,
+          "fill": 0,
+          "stroke": 2,
+          "fillRect": 1,
+          "clip": 0,
+          "lineTo": 90,
+          "moveTo": 4,
+          "createLinearGradient": 1,
+          "createRadialGradient": 0
+        },
+        "changed": 3713,
+        "darkened": 3713,
+        "brightened": 0,
+        "maxBright": 0,
+        "netRGBDelta": -178143
+      }
+    ],
+    "normalMotionSafeMatches": 72
+  }
+}
