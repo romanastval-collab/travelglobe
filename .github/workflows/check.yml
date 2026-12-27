@@ -36,7 +36,7 @@ jobs:
             echo "Avatar code unchanged"
             exit 0
           fi
-          python3 -m pip install --user 'playwright==1.58.2' 'Pillow==12.1.1'
+          python3 -m pip install --user 'playwright==1.66.1' 'Pillow==12.0.0'
           python3 -m http.server 8873 --bind 127.0.0.1 > /tmp/travel-lights-profile-server.log 2>&1 &
           SERVER=$!
           trap 'kill "$SERVER" || true' EXIT

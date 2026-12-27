@@ -53,7 +53,7 @@ async def snapshot_idb(pg):
     return await pg.evaluate("""new Promise((resolve,reject)=>{
       const r=indexedDB.open('moy-globus'); r.onerror=()=>reject(r.error);
       r.onsuccess=()=>{ const db=r.result; const q=db.transaction('photos').objectStore('photos').getAll();
-        q.onsuccess=()=>{resolve(q.result.map(p=>[p.id,p.kind,p.blob?.size]).sort());db.close()};q.onerror=()=>reject(q.error);};
+        q.onsuccess=async()=>{const records=q.result; db.close(); resolve(await Promise.all(records.sort((a,b)=>String(a.id).localeCompare(String(b.id))).map(async p=>[p.id,p.kind,p.blob?.size,p.blob?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await p.blob.arrayBuffer()))):null])))};q.onerror=()=>reject(q.error);};
     })""")
 async def main():
     async with async_playwright() as p:
@@ -85,7 +85,7 @@ async def main():
         ok("5 Crop responds to zoom",await crop.locator("canvas").evaluate("e=>e.style.transform")!=before)
         await shot(pg,"05-crop")
         await crop.locator(".avc-done").click()
-        await face.locator("img").wait_for(state="visible"); await crop.wait_for(state="detached")
+        await face.locator("img").wait_for(state="visible"); await pg.locator(".av-crop").wait_for(state="detached")
         ok("3 Photo B3: original 96×96, no filter",await box(face.locator("img"))==(96,96) and await face.locator("img").evaluate("e=>getComputedStyle(e).filter")=="none")
         ok("3 Photo graphite seat", (await geom(face))["bg"]=="none" and "3.8px" in (await geom(face))["shadow"])
         saved=await snapshot_idb(pg);ok("3 saved to IndexedDB",any(i[0]=="avatar" and i[2]>0 for i in saved))
@@ -98,18 +98,18 @@ async def main():
         ok("6 Tiles identical material; Coral label only",a["bg"]==d["bg"] and a["shadow"]==d["shadow"] and d["color"]=="rgb(255, 113, 133)" and a["radius"]==d["radius"]=="16px")
         ok("6 No close icon; accessible backdrop",await modal.locator(".profile-round-action").count()==0 and await modal.locator(".scrim").get_attribute("aria-label")=="Закрыть окно")
         await shot(pg,"06-dialog")
-        await pg.touchscreen.tap(10,100);await modal.wait_for(state="detached")
+        await pg.touchscreen.tap(10,100);await pg.locator(".modal.photo-options").wait_for(state="detached")
         ok("6 Tap outside preserves photo",await snapshot_idb(pg)==saved)
-        await av.click();await modal.wait_for(state="visible");await pg.keyboard.press("Escape");await modal.wait_for(state="detached")
+        await av.click();await modal.wait_for(state="visible");await pg.keyboard.press("Escape");await pg.locator(".modal.photo-options").wait_for(state="detached")
         ok("6 Escape preserves photo",await snapshot_idb(pg)==saved)
         await av.click();await modal.wait_for(state="visible")
-        await pick(pg,rows.nth(0),photo("#ad5e54"));await pg.locator(".avc-cancel").click();await crop.wait_for(state="detached")
+        await pick(pg,rows.nth(0),photo("#ad5e54"));await pg.locator(".avc-cancel").click();await pg.locator(".av-crop").wait_for(state="detached")
         ok("5 Cancel replacement preserves original",await snapshot_idb(pg)==saved)
         await av.click();await modal.wait_for(state="visible")
-        await pick(pg,rows.nth(0),photo("#ad5e54"));await crop.locator(".avc-done").click();await crop.wait_for(state="detached")
+        await pick(pg,rows.nth(0),photo("#ad5e54"));await crop.locator(".avc-done").click();await pg.locator(".av-crop").wait_for(state="detached")
         replaced=await snapshot_idb(pg);ok("3 replacement photo saved",any(i[0]=="avatar" for i in replaced) and replaced!=saved)
         await av.click();await modal.wait_for(state="visible");await rows.nth(1).click()
-        await face.locator(".av-initial").wait_for(state="visible");await modal.wait_for(state="detached")
+        await face.locator(".av-initial").wait_for(state="visible");await pg.locator(".modal.photo-options").wait_for(state="detached")
         ok("6 one-tap deletion, no confirmation; initial restored",await face.locator(".av-initial").inner_text()=="Р" and not any(i[0]=="avatar" for i in await snapshot_idb(pg)) and await pg.locator("#modals .modal.show").count()==0)
         await pg.reload();await profile(pg)
         ok("6 persisted deletion after reload",await face.locator(".av-initial").inner_text()=="Р" and not any(i[0]=="avatar" for i in await snapshot_idb(pg)))
