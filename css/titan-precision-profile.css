@@ -253,3 +253,65 @@ html[data-ds-theme="blue"] .modal.photo-options .photo-options-rows button:activ
   transform:translateY(1px) scale(.985);background:var(--ds-pressed);box-shadow:var(--tp-pressed)
 }
 @media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] .modal.photo-options .photo-options-rows button{transition:none!important}}
+
+/* E3.1e — Electric Sapphire V4 × Titan Precision, A · Precision Balance.
+   V4 extensions live only on the two profile dialogs. No global V3 token
+   overrides, no menu, geometry, graphics, or behavior modifications.
+   Existing --ds-* tokens remain canonical for the V3 roles. */
+html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal.photo-options) {
+  --v4-slate:#303A4B; --v4-steel:#3D4A60; --v4-alloy:#56647A; --v4-edge:#6D7B91;
+  --v4-mist:#91B9DA; --v4-coral:#FF7185; --v4-mint:#53C9A2; --v4-amber:#F2BB69;
+  --v4-focus:color-mix(in srgb,var(--ds-accent-text) 70%,var(--v4-slate));
+  --v4-neutral-face:linear-gradient(176deg,var(--v4-slate),var(--ds-raised));
+  --v4-neutral-relief:inset 0 .85px 0 color-mix(in srgb,var(--v4-edge) 66%,var(--v4-slate)),
+    inset 0 0 0 .7px color-mix(in srgb,var(--v4-alloy) 46%,var(--v4-slate)),
+    inset 0 -1.5px 2px color-mix(in srgb,var(--ds-base) 30%,transparent),
+    0 3px 7px color-mix(in srgb,var(--ds-base) 42%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal.photo-options) .panel {
+  background:var(--ds-sheet);
+  box-shadow:inset 0 .7px 0 color-mix(in srgb,var(--v4-steel) 82%,var(--ds-sheet)),
+    inset 0 0 0 .65px color-mix(in srgb,var(--v4-alloy) 40%,var(--ds-sheet)),
+    0 12px 40px color-mix(in srgb,var(--ds-base) 70%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input {
+  background:var(--ds-field);color:var(--ds-ink);
+  border-color:var(--v4-edge);
+  box-shadow:inset 0 2px 4px color-mix(in srgb,var(--ds-base) 60%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input:focus {
+  border-color:var(--v4-focus);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input::placeholder {
+  color:var(--ds-tertiary);opacity:1;
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .profile-round-action.confirm {
+  background:radial-gradient(ellipse at 34% -20%,color-mix(in srgb,var(--ds-ink) 9%,transparent),transparent 65%),
+    linear-gradient(158deg,var(--ds-face0) 0%,var(--ds-face30) 30%,var(--ds-face62) 62%,var(--ds-face85) 85%,var(--ds-face100) 100%);
+  box-shadow:inset 0 .85px 0 color-mix(in srgb,var(--ds-ink) 52%,transparent),
+    inset 0 -1.5px 2px color-mix(in srgb,var(--ds-base) 40%,transparent),
+    0 0 0 2px var(--ds-base),0 0 0 3px color-mix(in srgb,var(--ds-accent-text) 55%,var(--ds-raised));
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .profile-round-action.cancel {
+  background:var(--v4-neutral-face);
+  box-shadow:var(--v4-neutral-relief),0 0 0 2px var(--ds-base);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .photo-options-rows button:first-child {
+  background:var(--v4-neutral-face);color:var(--ds-ink);box-shadow:var(--v4-neutral-relief);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .photo-options-rows button:last-child {
+  background:linear-gradient(176deg,var(--ds-pressed),var(--ds-sheet));
+  color:var(--v4-coral);
+  box-shadow:inset 0 0 0 .7px color-mix(in srgb,var(--v4-edge) 28%,var(--ds-sheet)),
+    inset 0 .6px 0 color-mix(in srgb,var(--v4-edge) 38%,var(--ds-pressed)),
+    0 2px 5px color-mix(in srgb,var(--ds-base) 24%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options :is(.profile-round-action.cancel,.photo-options-rows button):active {
+  background:var(--ds-pressed);box-shadow:var(--tp-pressed);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .profile-round-action.confirm:active {
+  box-shadow:var(--tp-pressed);
+}
+html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal.photo-options) button:focus-visible {
+  outline:2px solid var(--ds-accent-text);outline-offset:3px;
+}
