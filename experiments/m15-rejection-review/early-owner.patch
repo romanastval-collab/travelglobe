@@ -1,0 +1,19 @@
+--- a/js/fields-early-m3.js
++++ b/js/fields-early-m3.js
+@@ -109,6 +109,7 @@
+   let failed=false, claimed=false, disposed=false;
+   const dispose = () => {
+     if(claimed||disposed)return;disposed=true;
++    clearTimeout(timer);window.removeEventListener('pagehide',dispose);
+     for(const d of pending.values())d.reject(Error('early disposed'));
+     pending.clear();for(const id of [-1,-2])cancelStream(id);for(const out of ready.values())close(out);ready.clear();
+     wk.terminate();if(window.__m3Early===api)delete window.__m3Early;
+@@ -186,7 +187,7 @@
+   Promise.allSettled(height?[...dec,height]:dec).then(releaseListeners);
+   const api={bytes,blocks,ids,cancel:dispose,claim(){
+     if(claimed||disposed)return null;
+-    claimed=true;clearTimeout(timer);delete window.__m3Early;mark('claim');
++    claimed=true;clearTimeout(timer);window.removeEventListener('pagehide',dispose);delete window.__m3Early;mark('claim');
+     return {bytes,blocks,ids,worker:failed?null:wk,heightSource,
+       height:height?()=>height.then(out=>{if(released){if(ready.delete(-3))close(out);throw Error('M12g released');}ready.delete(-3);mark('hl-take');return out;}):null,
+       m11Warm:warm,stream:stream?(i,fn)=>{const id=-i-1;readers.set(id,fn);drain(id);return dec[i];}:null,
