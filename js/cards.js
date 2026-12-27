@@ -663,9 +663,8 @@ export async function countryCard({ country: co, store, rings, facts, photoBlob,
   // v100: дом в этой стране — из истории домов (Профиль → «Где я жил»): нынешний, иначе последний с годами
   const hms = store.homesIn ? store.homesIn(co.id) : [], hm = co.status === 'wish' ? null : (hms.find(x => x.to === null) || [...hms].reverse().find(x => x.from) || null);
   const hmY = hm ? (hm.from && hm.to && hm.to !== hm.from ? `${hm.from}–${hm.to}` : String(hm.from || hm.to || '')) : '';
-  const g = store.data?.gender, gw = (pl, m, f) => g === 'f' ? f : m;   // v67: всегда «я»
-  if (co.status === 'wish') sts.push(['', gw('хотим поехать', 'хочу поехать', 'хочу поехать')]);
-  else if (hm) sts.push(['', hm.to === null ? (hm.from ? `живу с ${hm.from}` : 'живу здесь') : `${gw('жили', 'жил', 'жила')} ${hmY || 'здесь'}`]);
+  if (co.status === 'wish') sts.push(['', 'хочу поехать']);
+  else if (hm) sts.push(['', hm.to === null ? (hm.from ? `живу с ${hm.from}` : 'живу здесь') : `${'жил(а)'} ${hmY || 'здесь'}`]);
   else if (isTransit(co)) sts.push(['', fy ? `транзитом в ${fy}` : 'транзитом']);   // v102
   else if (fy) sts.push(['', `впервые в ${fy}`]);
   if (co.cities.length) sts.push([co.cities.length, plural(co.cities.length, 'город', 'города', 'городов')]);

@@ -201,3 +201,26 @@ html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-sign
 
 html[data-ds-theme="blue"] #sheet:has(#summary-main>.add-sheet), html[data-ds-theme="blue"] body.is-new #sheet:has(#summary-main>.add-sheet){background:var(--ds-base)}
 @media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] #sheet-body .add-sheet-action{transition:none;transform:none!important}}
+
+/* B1 · Precision Recess Satin: smoother relief, no black framing or
+   outer blue stroke. The geometry is inherited verbatim from E1. */
+html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature {
+  --cs-well:linear-gradient(180deg,var(--ds-base) 0%,color-mix(in srgb,var(--ds-field) 77%,var(--ds-base)) 40%,
+    var(--ds-field) 67%,color-mix(in srgb,var(--ds-field) 77%,#56647A) 100%);
+  --cs-well-shadow:inset 0 2px 3.2px color-mix(in srgb,var(--ds-base) 74%,transparent),
+    inset 1px 0 2.2px color-mix(in srgb,var(--ds-base) 52%,transparent),
+    inset -1px 0 2.2px color-mix(in srgb,var(--ds-base) 52%,transparent),
+    inset 0 -1.35px 2px color-mix(in srgb,#6D7B91 23%,transparent);
+  --cs-face:radial-gradient(ellipse at 38% 36%,color-mix(in srgb,var(--ds-ink) 4%,transparent),transparent 72%),
+    linear-gradient(174deg,color-mix(in srgb,var(--ds-accent) 91%,var(--ds-base)) 0%,var(--ds-accent) 35%,
+    color-mix(in srgb,var(--ds-accent) 94%,var(--ds-base)) 68%,color-mix(in srgb,var(--ds-accent) 79%,var(--ds-base)) 100%);
+  --cs-face-shadow:inset 0 1.15px 2.6px color-mix(in srgb,var(--ds-base) 26%,transparent),
+    inset 0 -1.3px 2.7px color-mix(in srgb,var(--ds-ink) 12%,transparent);
+}
+
+html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature .silk-slider {background:var(--cs-well);box-shadow:var(--cs-well-shadow)}
+html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature .silk-face {background:var(--cs-face);box-shadow:var(--cs-face-shadow)}
+html[data-ds-theme="blue"][data-ds-menu="precision"] #tiles.tbx.round-titan-signature .silk-slider.is-pressed .silk-face {
+  box-shadow:inset 0 2.4px 3.8px color-mix(in srgb,var(--ds-base) 48%,transparent),
+    inset 0 -1.2px 2.4px color-mix(in srgb,var(--ds-ink) 12%,transparent);
+}

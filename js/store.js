@@ -18,12 +18,12 @@ export function countryContinents(c) { return new Set(c && c.continent ? [c.cont
 // v100 (решение Романа): у страны два статуса — «Был» и «Хочу». Где жил — история домов в Профиле (data.homes);
 // страна, где был дом, всегда «Был» (Store.ensureHomeCountries)
 export const STATUS = {
-  visited: { title: 'Были', color: '#D97706' },
-  wish: { title: 'Хотим', color: '#5BC0DE' },
+  visited: { title: 'Был(а)', color: '#D97706' },
+  wish: { title: 'Хочу', color: '#5BC0DE' },
 };
 // v67: приложение личное — всегда «я». Пол: «Был / Хочу» или «Была / Хочу»; не указан — как мужской
 export function applyGender(g) {
-  STATUS.visited.title = g === 'f' ? 'Была' : 'Был';
+  STATUS.visited.title = 'Был(а)';
   STATUS.wish.title = 'Хочу';
 }
 // ——— v100: история домов. data.homes = [{ id, city, iso2, lat, lon, from: год|null, to: год | null (живу сейчас) | нет поля (год
