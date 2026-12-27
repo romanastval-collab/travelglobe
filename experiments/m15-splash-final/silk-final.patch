@@ -1,0 +1,21 @@
+--- a/css/rim395.css
++++ b/css/rim395.css
+@@ -1,12 +1,12 @@
+ /* Off-centre veil. Reveal the existing highlights without adding light. */
+ html.still388 #splash::before{
+- animation:tlDarkOut 975ms 1800ms cubic-bezier(.36,.02,.4,1) both
++ animation:tlDarkOut 975ms 1800ms cubic-bezier(.26,.06,.46,1) both
+ }
+ html.still388 #splash::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+- background:radial-gradient(circle var(--radius,44vw) at calc(var(--cx,50%) + var(--radius,44vw)*.09) calc(var(--cy,36%) + var(--radius,44vw)*.38),#040508 18%,rgba(4,5,8,.95) 57%,rgba(4,5,8,.62) 97%,transparent 141%);
+- animation:tlDarkOut 1120ms 1980ms cubic-bezier(.38,0,.36,1) both
++ background:radial-gradient(circle var(--radius,44vw) at calc(var(--cx,50%) + var(--radius,44vw)*.09) calc(var(--cy,36%) + var(--radius,44vw)*.38),#040508 18%,rgba(4,5,8,.87) 55%,rgba(4,5,8,.45) 96%,transparent 141%);
++ animation:tlDarkOut 1120ms 1980ms cubic-bezier(.29,.04,.45,1) both
+ }
+-html.still388 body .lights{animation:tlSoftIn 900ms 1300ms ease-in-out both}
+-html.still388 #splash .wm{animation-timing-function:cubic-bezier(.42,0,.35,1)}
+-html.still388 #topbar,html.still388 #tiles,html.still388 #sheet{animation-timing-function:cubic-bezier(.26,.01,.3,1)}
++html.still388 body .lights{animation:tlSoftIn 900ms 1300ms cubic-bezier(.25,.06,.44,1) both}
++html.still388 #splash .wm{animation-timing-function:cubic-bezier(.18,.06,.32,1)}
++html.still388 #topbar,html.still388 #tiles,html.still388 #sheet{animation-timing-function:cubic-bezier(.27,.06,.42,1)}
