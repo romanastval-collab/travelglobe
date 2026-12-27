@@ -1,0 +1,14 @@
+--- a/js/theme.js
++++ b/js/theme.js
+@@ -67,9 +67,9 @@
+   // подобраны по слайду, px при шаре 400 px, как у T.silk). Цвет — цвет «Маршрутов» (T.silk.from / route). Без shadowBlur:
+   // «Сияние» — несколько штрихов base, шире и прозрачнее → уже и плотнее (как glowStroke v107)
+   routeStyle: {
+-    thread: { w: 1.1, under: 2.4, underC: 'rgba(5,8,19,0.5)' },                         // Нить: тонкая чёткая линия цветом route, без светлой середины
++    thread: { w: 1.1, under: 2.4, underC: 'rgba(5,8,19,0.65)' },                         // Нить: тонкая чёткая линия цветом route, без светлой середины
+     glow: { halo: [[10, 0.12], [6, 0.2], [3.4, 0.38]], w: 1.7, core: 0.9, coreA: 0.95 },   // Сияние: мягкий ореол base, линия, белая середина
+-    dash: { w: 2, under: 3.6, dash: [3, 6], none: [], underC: 'rgba(5,8,19,0.55)' },             // Пунктир: штрих 3 + круглые концы ≈ 5 px, просвет ≈ 4 px
++    dash: { w: 2, under: 3.6, dash: [3, 6], none: [], underC: 'rgba(5,8,19,0.65)' },             // Пунктир: штрих 3 + круглые концы ≈ 5 px, просвет ≈ 4 px
+   },
+   globe: {
+     frost: FROST, frostFill: 0.20, frostLived: 0.30, frostStroke: 0.85, frostUnder: 0.55,
