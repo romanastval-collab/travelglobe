@@ -8041,10 +8041,25 @@ function avatarEl(size) {
 function avatarTap() {
   haptic();
   if (!photos.avatarURL()) return pickAvatar();
-  actionSheet('Фото профиля', [['Выбрать другое', pickAvatar], ['Удалить фото', async () => {
+  if ($('.modal.photo-options.show')) return;
+  let m;
+  const close = profileRoundAction('cancel', () => { haptic(); m.close(); });
+  close.setAttribute('aria-label', 'Закрыть');
+  const choose = () => { if (m.closed()) return; haptic(); m.close(); pickAvatar(); };
+  const remove = async () => {
+    if (m.closed()) return;
+    haptic(); m.close();
     try { await photos.removeAvatar(); } catch (e) { console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error'); return; }
     renderSheet(); toast('Фото профиля удалено');
-  }, 'danger']]);
+  };
+  m = modal({ title: 'Фото профиля', left: null, content: [
+    h('div', { class: 'photo-options-head' }, h('h2', null, 'Фото профиля'), close),
+    h('div', { class: 'photo-options-rows' },
+      h('button', { type: 'button', onclick: choose }, 'Выбрать другое фото'),
+      h('button', { type: 'button', onclick: remove }, 'Удалить фото'))
+  ] });
+  m.root.classList.add('photo-options');
+  m.root.setAttribute('role','dialog'); m.root.setAttribute('aria-modal','true'); m.root.setAttribute('aria-label','Фото профиля');
 }
 function pickAvatar() {
   if (busyNow()) return;
@@ -8176,9 +8191,9 @@ function settingsHead() {
   const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
   const head=h('div', { class: 'set-head','data-head':'b' },
     h('button', { class: 'av-btn', onclick: avatarTap }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
-    // v176: «+ Указать имя» — капсула-кнопка; v179: рядом с именем — карандаш (видно, что имя можно изменить)
+    // E3.1c: плитка только до ввода имени; сохранённое имя — текст по центру и тап для редактирования.
     h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor },
-      nm ? [h('span', { class: 'nm-t' }, nm), h('span', { class: 'nm-ed', html: lineSvg('pencil', 18, 2.2) })] : ['Указать имя']));
+      nm ? h('span', { class: 'nm-t' }, nm) : 'Указать имя'));
   const ph=head.querySelector('.av-ph');
   head.querySelector('.av-btn').setAttribute('aria-label',hasAv?'Изменить фото':'Добавить фото');
   if(ph)ph.innerHTML='<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round"><circle cx="24" cy="16" r="7.5"/><path d="M9.5 39c.9-7.3 7-11 14.5-11s13.6 3.7 14.5 11"/></svg>';

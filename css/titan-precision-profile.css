@@ -29,7 +29,11 @@ html[data-ds-theme="blue"] #profile .set-head .av {
   background:var(--p-blue);color:var(--ds-ink);border:0;
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ds-ink) 48%,transparent),inset 0 -3px 6px color-mix(in srgb,var(--ds-base) 40%,transparent),0 0 0 3px var(--ds-base),0 0 0 4px color-mix(in srgb,var(--ds-accent) 43%,var(--ds-raised)),0 8px 17px color-mix(in srgb,var(--ds-base) 70%,transparent);
 }
-html[data-ds-theme="blue"] #profile .set-head .av:has(img){background:var(--ds-raised)}
+/* E3.1c: the portrait itself is the hero; no blue ring when a photo is present. */
+html[data-ds-theme="blue"] #profile .set-head .av:has(img){
+  background:var(--ds-base);
+  box-shadow:0 0 0 1px var(--ds-raised),0 0 0 2px var(--ds-base),0 5px 12px color-mix(in srgb,var(--ds-base) 58%,transparent);
+}
 html[data-ds-theme="blue"] #profile .set-head .av-cam {
   width:30px;height:30px;border-radius:50%;background:var(--p-row);color:var(--ds-ink);
   border:2px solid var(--ds-base);box-shadow:var(--p-row-shadow);
@@ -41,7 +45,6 @@ html[data-ds-theme="blue"] #profile .set-head .nm.ask{
   transition:transform .16s var(--ease),box-shadow .15s;
 }
 html[data-ds-theme="blue"] #profile .set-head .nm:not(.ask){color:var(--ds-ink)}
-html[data-ds-theme="blue"] #profile .set-head .nm-ed{color:var(--ds-accent-text)}
 html[data-ds-theme="blue"] #profile .set-head .nm.ask:active,
 html[data-ds-theme="blue"] #profile .set-head .av-btn:active{transform:translateY(1px) scale(.98);opacity:1}
 html[data-ds-theme="blue"] #profile .set-head .nm.ask:active{background:var(--ds-pressed);box-shadow:var(--tp-pressed)}
@@ -182,48 +185,50 @@ html[data-ds-theme="blue"] body.on-profile .modal.pass.tl-view .tl-years button[
 
 /* E3.1b — a shared pair of tactile photo/name actions. */
 /* Circle materials use the same token mixes as the avatar and Add/Profile tiles. */
-html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor) .profile-round-action {
+html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action {
   flex:0 0 46px; width:46px;height:46px;min-width:46px;min-height:46px;padding:0;
   display:grid;place-items:center;border:0;border-radius:50%;color:var(--ds-ink);
   background:var(--p-row);box-shadow:var(--p-row-shadow),0 0 0 2px var(--ds-base);
   transition:transform .15s var(--ease),box-shadow .15s;touch-action:manipulation;
 }
-html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor) .profile-round-action.confirm {
+html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action.confirm {
   background:var(--p-blue);color:var(--ds-ink);
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ds-ink) 48%,transparent),inset 0 -2px 4px color-mix(in srgb,var(--ds-base) 40%,transparent),0 0 0 2px var(--ds-base),0 0 0 3px color-mix(in srgb,var(--ds-accent) 43%,var(--ds-raised));
 }
-html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor) .profile-round-action:active{transform:translateY(1px) scale(.96);box-shadow:var(--tp-pressed)}
-html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor) .profile-round-action:disabled{opacity:.55;pointer-events:none}
+html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action:active{transform:translateY(1px) scale(.96);box-shadow:var(--tp-pressed)}
+html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action:disabled{opacity:.55;pointer-events:none}
 html[data-ds-theme="blue"] .av-crop .avc-bar{
   justify-content:flex-end;gap:12px;padding:calc(var(--sat,0px) + 10px) 20px 10px;flex:none;
   background:var(--ds-base);z-index:1;
 }
 html[data-ds-theme="blue"] .av-crop .avc-stage {padding-bottom:var(--sab,0px)}
-/* Equal space on both sides of the actual name; the pencil does not move its baseline. */
-html[data-ds-theme="blue"] #profile .set-head .nm {
+/* E3.1c: the empty state is a tactile button; the saved name is unframed. */
+html[data-ds-theme="blue"] #profile .set-head .nm.ask {
   max-width:100%;margin:18px 0 0;min-height:48px;
   background:var(--p-row);color:var(--ds-ink);border-radius:16px;
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ds-ink) 28%,transparent),inset 0 -2px 4px color-mix(in srgb,var(--ds-base) 45%,transparent),0 0 0 2px var(--ds-base),0 0 0 3px color-mix(in srgb,var(--ds-raised) 85%,var(--ds-ink));
   transition:transform .15s var(--ease),box-shadow .15s;
+  padding:0 23px;font-size:16px;font-weight:650;
 }
 html[data-ds-theme="blue"] #profile .set-head .nm:not(.ask){
-  display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;min-width:152px;
-  padding:0 40px;font-size:23px;font-weight:700;letter-spacing:-.02em;
+  display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;min-height:48px;
+  max-width:100%;margin:18px 0 0;padding:0 8px;font-size:25px;font-weight:700;letter-spacing:-.02em;
+  background:none;border:0;box-shadow:none;border-radius:0;color:var(--ds-ink);
+  transition:transform .15s var(--ease),opacity .15s;
 }
-html[data-ds-theme="blue"] #profile .set-head .nm .nm-t{max-width:100%;text-align:center}
-html[data-ds-theme="blue"] #profile .set-head .nm .nm-ed{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--ds-accent-text)}
-html[data-ds-theme="blue"] #profile .set-head .nm.ask{padding:0 23px;font-size:16px;font-weight:650}
-html[data-ds-theme="blue"] #profile .set-head .nm:active{transform:translateY(1px) scale(.98);box-shadow:var(--tp-pressed);background:var(--ds-pressed)}
+html[data-ds-theme="blue"] #profile .set-head .nm .nm-t{max-width:100%;text-align:center;overflow-wrap:anywhere}
+html[data-ds-theme="blue"] #profile .set-head .nm.ask:active{transform:translateY(1px) scale(.98);box-shadow:var(--tp-pressed);background:var(--ds-pressed)}
+html[data-ds-theme="blue"] #profile .set-head .nm:not(.ask):active{transform:scale(.97);opacity:.78;background:none;box-shadow:none}
 /* The name editor is a centered, single-row dialog, not a bottom sheet. */
-html[data-ds-theme="blue"] .modal.name-editor{justify-content:center;align-items:center;padding:12px;box-sizing:border-box}
-html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .panel{
+html[data-ds-theme="blue"] :is(.modal.name-editor,.modal.photo-options){justify-content:center;align-items:center;padding:12px;box-sizing:border-box}
+html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal.photo-options) .panel{
   width:min(100%,364px);max-height:100%;border-radius:22px;padding:12px;
   background:var(--p-card);box-shadow:var(--p-card-shadow),0 12px 40px color-mix(in srgb,var(--ds-base) 70%,transparent);
   transform:scale(.97) translateY(3px);opacity:0;transition:opacity .19s,transform .19s var(--ease)
 }
-html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor.show .panel{transform:none;opacity:1}
-html[data-ds-theme="blue"] .modal.name-editor :is(.grab,.mh){display:none}
-html[data-ds-theme="blue"] .modal.name-editor .mb{padding:0;overflow:visible}
+html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal.photo-options).show .panel{transform:none;opacity:1}
+html[data-ds-theme="blue"] :is(.modal.name-editor,.modal.photo-options) :is(.grab,.mh){display:none}
+html[data-ds-theme="blue"] :is(.modal.name-editor,.modal.photo-options) .mb{padding:0;overflow:visible}
 html[data-ds-theme="blue"] .modal.name-editor .name-editor-row{display:flex;align-items:center;gap:10px}
 html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input{
   flex:1 1 0;min-width:0;width:0;height:48px;margin:0;padding:0 12px;box-sizing:border-box;
@@ -232,4 +237,19 @@ html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-edit
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input:focus{border-color:var(--ds-accent-text)}
 @media(max-width:350px){html[data-ds-theme="blue"] .modal.name-editor .name-editor-row{gap:9px}html[data-ds-theme="blue"] .modal.name-editor .name-editor-row input{padding:0 8px}}
-@media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor) .profile-round-action,html[data-ds-theme="blue"] .modal.name-editor .panel{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action,html[data-ds-theme="blue"] :is(.modal.name-editor,.modal.photo-options) .panel{transition:none!important}}
+
+/* E3.1c: a compact center dialog for an existing avatar. */
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .panel{width:min(100%,340px);padding:16px}
+html[data-ds-theme="blue"] .modal.photo-options .photo-options-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html[data-ds-theme="blue"] .modal.photo-options .photo-options-head h2{margin:0;color:var(--ds-ink);font-size:20px;font-weight:700;letter-spacing:-.025em}
+html[data-ds-theme="blue"] .modal.photo-options .photo-options-rows{display:grid;gap:10px;margin-top:16px}
+html[data-ds-theme="blue"] .modal.photo-options .photo-options-rows button{
+  display:grid;place-items:center;min-height:52px;padding:10px 14px;border:0;border-radius:16px;
+  background:var(--p-row);box-shadow:var(--p-row-shadow);color:var(--ds-ink);font-size:16px;font-weight:650;
+  touch-action:manipulation;transition:transform .15s var(--ease),box-shadow .15s;
+}
+html[data-ds-theme="blue"] .modal.photo-options .photo-options-rows button:active{
+  transform:translateY(1px) scale(.985);background:var(--ds-pressed);box-shadow:var(--tp-pressed)
+}
+@media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] .modal.photo-options .photo-options-rows button{transition:none!important}}
