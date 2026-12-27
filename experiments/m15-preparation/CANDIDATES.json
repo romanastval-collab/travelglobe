@@ -1,0 +1,81 @@
+{
+  "status": "sealed-independent-candidates-not-accepted",
+  "verifiedOriginalFiles": 248,
+  "guideCSS": {
+    "css/sky401.css": {
+      "sha256": "7123b32fac35214e81dc46216f501d8e31f15f6877c63234c4b5a3ffedbb8d38",
+      "gitBlob": "ca1ee17643f64da339afd97ef764be5850c4e01b"
+    },
+    "css/sky396.css": {
+      "sha256": "543724ca28b13702cbb81dbaa0ecb25dc9a5b76ab7d984def824140391ea7fdd",
+      "gitBlob": "6dae7dd943f8161cfdf339d1391ebdbf0beb1d5d"
+    }
+  },
+  "candidates": [
+    {
+      "name": "sky-safe",
+      "scope": [
+        "js/sky401.js"
+      ],
+      "baseSHA256": "bdda130677dc961afd4663ca88af3b6b4da55513d76992905f3866d2be8e55e9",
+      "candidateSHA256": "4fe7766a505d379da9c4730a890b235a372579cef1c6202603a72f99e531d815",
+      "patchSHA256": "b3f3ec6148eb8ac65da091b5299d9cb1124f1d23f620c9e1b0c2c61ce4b32210",
+      "forwardReverseExact": true,
+      "syntaxPass": true,
+      "nativeQA": "open",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "halo-pearl",
+      "scope": [
+        "js/globe.js"
+      ],
+      "baseSHA256": "f547c8e42007bb3fb7777f96eacf4331207c4f74188d55cce45285c0f7382e81",
+      "candidateSHA256": "e1574fee42d9be2813510233a08b6e8bb45160763705156dc55bb97294ca5b9e",
+      "patchSHA256": "7e2ef3ad72cd86937d8374fc46eda870c6e0570554baa0c6046119137cb0eeee",
+      "forwardReverseExact": true,
+      "syntaxPass": true,
+      "nativeQA": "open",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "night-packed-uniform",
+      "scope": [
+        "js/fields.js"
+      ],
+      "baseSHA256": "df9d0cd0e6813ea4a44c5a2530fd6a2e24de6175d8d0f1060abba5ef0d2e067f",
+      "candidateSHA256": "ed69d11ebf53e066823393cd1596a47ebdd89c16310d7644360e12894fe848ab",
+      "patchSHA256": "cbf4747f0a24a03e0d439133657bb34ef55a5bdbdc7cff2dd786b703c1e2aba3",
+      "forwardReverseExact": true,
+      "syntaxPass": true,
+      "nativeQA": "open",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "route-clarity",
+      "scope": [
+        "js/theme.js"
+      ],
+      "baseSHA256": "b4b25a8b0d918c9b1cb9be9099778b58a3ed7b436eee84f947682186b94d04ed",
+      "candidateSHA256": "4f4953b35839ef3374ed71849258e28d2c191d08a283d0e68b8bb1ad34fc906d",
+      "patchSHA256": "e869094d4ee5bb3c8b4e0b0513d581a1b1b88b1b55326af718bc1d6bf5a63be3",
+      "forwardReverseExact": true,
+      "syntaxPass": true,
+      "nativeQA": "open",
+      "activation": "not-authorized"
+    },
+    {
+      "name": "camera-only",
+      "scope": [
+        "js/app.js"
+      ],
+      "baseSHA256": "e337bff4f1acd5e6f51e40ed3679d43ef2b70e142a38f83d69f0052a960489c3",
+      "candidateSHA256": "e3a7a6d284bbc1009da34e775bc420405418500447f6ba757ace9970d4ec86dc",
+      "patchSHA256": "a0ed9548c5f9bd4b71acc3508631032128df7681a1de0738043f36bd5d7dfcbc",
+      "forwardReverseExact": true,
+      "syntaxPass": true,
+      "nativeQA": "open",
+      "activation": "not-authorized"
+    }
+  ]
+}
