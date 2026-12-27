@@ -1,0 +1,20 @@
+{
+  "status": "software-verified-native-not-run",
+  "baseFilesVerified": 248,
+  "controlChangedOriginalFiles": 0,
+  "candidateChangedOriginalFiles": 2,
+  "bothFlagRepairsPinned": true,
+  "sealedPatchSHA256": "a5a155e8fadb6627e22774e2900b8cea66ab923a142739a4453dfef7332aea94",
+  "unitTestsPassed": 7,
+  "syntheticNegativeGateCases": 19,
+  "wrongHostGuard": "Linux x86_64 refused; no native measurements",
+  "fullABStarted": false,
+  "activationAuthorized": false,
+  "fileSHA256": {
+    "fast-clean.patch": "a5a155e8fadb6627e22774e2900b8cea66ab923a142739a4453dfef7332aea94",
+    "short_mac.py": "e52b59455640bbd0e9abf746d73f0724f26cd1564433f8fa192e4e1ead92ae35",
+    "test_short.py": "f90e6a0ce29aa14fbd265fdc3dff16c94475803ff55eb9ec95350c9b2dc3a0be",
+    "RUN-Fast-Clean-Mac.command": "51e3fea99fe00886cecd8cbae449761b4c0198ae0e4bc3ba5f8bd5548ae0c839",
+    "README.md": "86aaad117701b95f09a5043fd68802e27be5a02fcca2cdff2c589f58e5141818"
+  }
+}
