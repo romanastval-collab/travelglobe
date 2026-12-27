@@ -23,7 +23,8 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
+const VERSION = '410';   // v410 E3.1: approved profile, name, photo and B1 capsule
+// VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
 // VERSION = '406';   // v406 E2.1.2: approved empty Countries Satin Finish
 // VERSION = '405';   // v405 E1: approved Electric Sapphire × Titan Precision Satin
 // VERSION = '402';
@@ -359,7 +360,7 @@ async function boot() {
   if (ARTQ.get('bench')) import('./bench.js').then(m => m.benchStart({ globe, flyTo, version: VERSION, quiet: () => { ui.touched = true; spin = null; anim = null; inertia = null; zin = null; } })).catch(e => console.warn('bench', e));
   // v74: пол не выбран (закрыли «Пару вопросов» без ответа) — спрашиваем снова при следующем открытии, не чаще раза за запуск
   const introP = runIntro().catch((e) => console.warn('intro', e));   // v271: ошибка заставки — в консоль, не молча
-  introP.then(() => { if (store.all.length && !store.data.gender) maybeFirstRun(); });
+  introP.then(() => { if (store.all.length && store.needsIntro) maybeFirstRun(); });
   introP.then(()=>{snapshotStore(a=>a).catch(()=>{});captureHistory();document.fonts.ready.then(()=>{if(!store.all.length&&sheet.snap==='mid'&&!sheet.dragging)snapTo('mid',false)})});
   introP.then(() => { endNight(); if (earth) earth.hold(false); });
   // v158: «Оформление» после перезапуска открывает сама заставка (runIntro), до того как погаснет   // v157: вернуть «Оформление» после перезапуска   // v138: тема пользователя — и если заставка оборвалась. v135: страховка — снимки не остаются придержанными, если заставка оборвалась
@@ -1417,8 +1418,7 @@ function openLook(kind = 'map', { instant = false } = {}) {
 }
 // строка в Настройках: точка и имя акцента → шторка «Оформление» над глобусом (v131; раньше — отдельная страница)
 function lookTile() {
-  const A = SWATCH[look.accent], dot = h('i'); dot.style.background = A.base;
-  return profTile('look', 'Оформление', `акцент ${A.name}`, () => { haptic(); openLook('style'); }, { cls: 'prof-look', valNode: h('span', { class: 'look-dots' }, dot, h('span', { class: 'lk-nm' }, A.name==='Фиолет'?'Фиолетовый':A.name)) });
+  return profTile('look', 'Оформление', null, () => { haptic(); openLook('style'); }, { cls: 'prof-look' });
 }
 // перекраска на лету: глобус (токены читаются при рисовании), меню (CSS-переменные), график «Пути» и строки — перерисовкой
 onLook(() => {
@@ -2997,7 +2997,7 @@ function onTap(x, y) {
   }
   if (pin && pin.country) { select(pin.country, pin.city); return; }
   if (pin && pin.kind === 'home') { toast('Дом: ' + (globe.home?.name || store.data.home?.name || '')); return; }
-  if (pin && pin.kind === 'oldhome') { toast(`${gw('Жили', 'Жил', 'Жила')} здесь: ${pin.name}${pin.yrs ? ', ' + pin.yrs : ''}`); return; }
+  if (pin && pin.kind === 'oldhome') { toast(`${'Жил(а)'} здесь: ${pin.name}${pin.yrs ? ', ' + pin.yrs : ''}`); return; }
   const id = globe.hitTest(x, y);
   // v79: «Путь» — тап по своей стране подсвечивает её путь (повторный тап или пустое место — весь путь), карточка не открывается
   if (pathState) {
@@ -3359,7 +3359,7 @@ function pathCountryView(c) {
   if (p) {
     const from = movedFrom(p, ps);
     rib.append(h('div', { class: 'yr-row' }, h('span', { class: 'y' }, String(p.from)), h('span', { class: 'node home' }),
-      h('span', { class: 'what' }, h('span', { class: 'cs' }, from ? `Переезд: ${from.name} → ${p.pt.name}` : `${gw('Жили', 'Жил', 'Жила')}: ${p.pt.name}`),
+      h('span', { class: 'what' }, h('span', { class: 'cs' }, from ? `Переезд: ${from.name} → ${p.pt.name}` : `${'Жил(а)'}: ${p.pt.name}`),
         h('span', { class: 'ci' }, p.to === Infinity ? 'живу здесь' : `до ${p.to} года`))));
   }
   for (const y of [...byY.keys()].sort((a, b) => (a || 1e4) - (b || 1e4))) {
@@ -4021,10 +4021,9 @@ function statsPlans(el) {
     ...(facts.length ? [h('div', { class: 'facts' }, ...facts)] : []));   // v158: без «null» на экране, когда прибавок нет
   return true;
 }
-// слова по полу из Профиля: множественное (пара, «вы») / мужской / женский
-const gw = (pl, m, f) => store.data.gender === 'f' ? f : store.data.gender === 'm' ? m : askSkipped() ? pl : m;   // v164: пропустили вопрос — нейтрально   // v67: приложение личное — всегда «я»
+// Единые подписи без выбора пола.
 // статус страны словами (для ярлыков)
-const statusWord = (c) => c.status === 'wish' ? gw('хотим поехать', 'хочу поехать', 'хочу поехать') : gw('были', 'был', 'была');
+const statusWord = (c) => c.status === 'wish' ? 'хочу поехать' : 'был(а)';
 let sheetHold = 0;   // v138: смена темы на заставке — шторка (спрятана) перерисуется отдельной задачей, не в кадре перехода
 function renderSheet() {
   if (sheetHold) { sheetHold = 2; return; }
@@ -4191,8 +4190,8 @@ function wishKm(c) {
 // v192: «хочу снова» (страна, где уже были): подпись «Были 3 раза · последний — 2019» (раз = разные годы поездок), страна дома — «Жили …»
 function againNote(c) {
   const hs = store.homesIn(c.id);
-  if (hs.length) { const x = hs[hs.length - 1], y = homeYears(x); return homeIsNow(x) ? 'Живу здесь' + (y ? ' ' + y : '') : gw('Жили', 'Жил', 'Жила') + (y ? ' ' + y : ' здесь'); }
-  const ys = countryTrips(c).map(t => t.y), n = ys.length, w = gw('Были', 'Был', 'Была');   // v230: раз — поездки (countryTrips)
+  if (hs.length) { const x = hs[hs.length - 1], y = homeYears(x); return homeIsNow(x) ? 'Живу здесь' + (y ? ' ' + y : '') : 'Жил(а)' + (y ? ' ' + y : ' здесь'); }
+  const ys = countryTrips(c).map(t => t.y), n = ys.length, w = 'Был(а)';   // v230: раз — поездки (countryTrips)
   if (!n) return w + ' здесь';
   return n === 1 ? `${w} в\u00A0${ys[0]}` : `${w} ${n}\u00A0${plural(n, 'раз', 'раза', 'раз')} · последний\u00A0— ${ys[n - 1]}`;
 }
@@ -4413,7 +4412,7 @@ function summaryView() {
     // напоминание о копии — только в Профиле (и точка на вкладке «Профиль»)
     // страны по континентам — штампы-флаги. Есть только планы — карточка-подсказка с выбором стран флагами
     if (!store.countries.length) main.append(h('div', { class: 'cont-block tab-blk only-wish' },
-      h('div', { class: 'note' }, 'Пока только планы. Отметьте страны, где вы уже ' + gw('были', 'были', 'были') + '.'),
+      h('div', { class: 'note' }, 'Пока только планы. Отметьте страны, где вы уже ' + 'были' + '.'),
       h('button', { class: 'btn secondary', onclick: () => openAdd({}) }, ico('pin', 18), 'Добавить город')));   // v212: страна — только с городом
     else {
       // v72: флажок «Показывать все страны» убран — на подсчёт он не влиял (только показывал непосещённые флаги);
@@ -4608,7 +4607,7 @@ function homeSpan(x) {
   if (!len && t.y > f.y) { const n = t.y - f.y; len = `${n} ${plural(n, 'год', 'года', 'лет')}`; }
   return { range, len };
 }
-const livedWord = (x) => homeIsNow(x) ? 'Живу' : gw('Жили', 'Жил', 'Жила');
+const livedWord = (x) => homeIsNow(x) ? 'Живу' : 'Жил(а)';
 function cityStats(c, x) {
   return { cp: photos.forCity(c.id, x.name), ts: c.status !== 'wish' ? cityTrips(x) : [] };
 }
@@ -4712,7 +4711,7 @@ function countryView(c) {
     head.append(h('div', { class: 'pc-yr' }, 'В планах' + (km != null ? ` · ${kmText(km)} от\u00A0дома` : '')),
       h('div', { class: 'pc-facts' }, 'Соберите здесь города и\u00A0места, куда хочется'),
       h('div', { class: 'wish-acts' },
-        h('button', { type: 'button', class: 'btn been-here', onclick: () => { haptic(); markBeen(c); } }, ico('check', 18, 2.6), gw('Были здесь', 'Был здесь', 'Была здесь')),
+        h('button', { type: 'button', class: 'btn been-here', onclick: () => { haptic(); markBeen(c); } }, ico('check', 18, 2.6), 'Был(а) здесь'),
         c.cities.length ? null : h('button', { type: 'button', class: 'btn secondary wish-city', onclick: () => { haptic(); openAdd({ country: c, only: 'city', wish: true }); } }, ico('plus', 16, 2.4), 'Город')));
   } else {
     // v232 (S-008): у транзита — только годы пересадок («2019», «2019–2021»), без «1 поездка»: транзит — не поездка (v230)
@@ -4772,7 +4771,7 @@ function countryView(c) {
         list.append(h('div', { class: 'rowwrap' + (x.name === ui.focusCity ? ' focus' : '') }, h('div', { class: 'row ct-row' },
           h('button', { class: 'main', 'data-city': x.name, onclick: cityTap(c, x) },
             badge,
-            h('span', { class: 'ct-txt' }, h('span', { class: 't' }, x.name, home ? h('small', null, homeIsNow(home) ? 'дом' : gw('жили', 'жил', 'жила')) : null), sub ? h('span', { class: 's' }, sub) : (t || home || c.status === 'wish' || undated ? null : h('span', { class: 's need-date' }, '+ дата поездки')))),
+            h('span', { class: 'ct-txt' }, h('span', { class: 't' }, x.name, home ? h('small', null, homeIsNow(home) ? 'дом' : 'жил(а)') : null), sub ? h('span', { class: 's' }, sub) : (t || home || c.status === 'wish' || undated ? null : h('span', { class: 's need-date' }, '+ дата поездки')))),
           h('button', { class: 'ibtn', onclick: () => cityMenu(c, x), html: svg.dots }))));
       }
       wrap.append(list);
@@ -6205,7 +6204,7 @@ function cityMenu(c, x) {
     ...(c.status !== 'wish' ? [['Добавить поездку', () => tripPicker(c, x)]] : []),   // v200
     ['Добавить заметку', () => openNoteEditor(c, x, null)],   // v212: тот же полноэкранный редактор
     // v211 (Роман): дом задаётся у города — бейдж «Жил здесь» на городе и «Жил в …» на стране берутся отсюда
-    ...(c.status !== 'wish' && !isHomeCity(c, x) && Number.isFinite(x.lat) ? [[gw('Жили здесь…', 'Жил здесь…', 'Жила здесь…'), () => openHomeEditor({ city: x.name, lat: x.lat, lon: x.lon, iso2: c.iso2, from: null, ...(store.currentHome ? {} : { to: null }) }, true)]] : []),
+    ...(c.status !== 'wish' && !isHomeCity(c, x) && Number.isFinite(x.lat) ? [['Жил(а) здесь…', () => openHomeEditor({ city: x.name, lat: x.lat, lon: x.lon, iso2: c.iso2, from: null, ...(store.currentHome ? {} : { to: null }) }, true)]] : []),
     ['Переименовать', () => renameCity(c, x)],
     ['Удалить город', () => askDeleteCity(c, x), 'danger'],
   ]);
@@ -6357,9 +6356,9 @@ function yearRows(years) {
 // ——— v100: дом словами: «Жил здесь [год]–[год]» / «Живу здесь с [год]» (по полу: «Жила»)
 function homeLine(x) {
   const y = homeYears(x);
-  return (homeIsNow(x) ? 'Живу здесь' : `${gw('Жили', 'Жил', 'Жила')} здесь`) + (y ? ' ' + y : '');
+  return (homeIsNow(x) ? 'Живу здесь' : `${'Жил(а)'} здесь`) + (y ? ' ' + y : '');
 }
-const homesTitle = () => gw('Где мы жили', 'Где я жил', 'Где я жила');
+const homesTitle = () => 'Где я жил(а)';
 const range = (a, b) => { const r = []; for (let y = a; y <= b; y++) r.push(y); return r; };
 
 // ——— «Быстрые годы»: все страны без года на одном экране
@@ -6632,7 +6631,7 @@ function openAdd(opts = {}) {
   const haveMark = () => h('span', { class: 'have' }, ico('check', 15, 2.8), 'есть');
   const chev = () => h('span', { class: 'chev', html: svg.chev });
   const neutral = (k) => k === 'place' ? placeDot() : h('span', { class: 'kind plain' }, ico(k === 'address' ? 'home' : 'pin', 17));
-  const STATUS_WORD = { visited: () => gw('были', 'был', 'была'), wish: () => gw('хотим', 'хочу', 'хочу') };   // v58: «Хочу» везде одним словом, как в списках
+  const STATUS_WORD = { visited: () => 'был(а)', wish: () => 'хочу' };   // v58: «Хочу» везде одним словом, как в списках
   const mineRow = (it) => {
     const { c } = it, q = S.q;
     // v192: в «Хочу поехать» страна, где были, — действие «Хочу снова» (уже в планах — «в планах»)
@@ -6654,9 +6653,9 @@ function openAdd(opts = {}) {
   };
   // ——— v231: строка окна «+»: флаг, название, подпись и справа две кнопки — «Был» (нейтральная) и «Хочу» (тихий акцент), только
   // текст, касание 44 pt. Уже в «Планах» — «Хочу» залита акцентом; уже были — «Был» отмечена. Своё — касание по названию открывает страницу
-  const WAS = () => gw('Был', 'Был', 'Была');
+  const WAS = () => 'Был(а)';
   const prRow = ({ lead, name, sub, was, wish, onWas, onWish, onOpen }) => {
-    const st = [was && `уже ${gw('были', 'был', 'была')}`, wish && 'в планах'].filter(Boolean);
+    const st = [was && `уже ${'был(а)'}`, wish && 'в планах'].filter(Boolean);
     const main = [h('span', { class: 'lead' }, lead), h('div', { class: 'main' }, h('div', { class: 't' }, hl(name, S.q)),
       h('div', { class: 's' }, st.length ? h('span', { class: 'pr-st' + (wish ? ' wish' : '') }, st.join(' · ')) : sub))];
     return h('div', { class: 'row pr-row' },
@@ -6851,7 +6850,7 @@ function openConfirmPlace(item) {
       if (!cat) { toast('Выберите страну'); return; }
       // v212 (Роман, п.6): места — только в странах «Хочу»; где уже были — это заметка города
       const ex = store.country(cat.id);
-      if (ex && ex.status !== 'wish') { toast(`В\u00A0стране «${cat.name}» вы уже ${gw('были', 'были', 'были')}\u00A0— запишите это в\u00A0заметку города`, 4500); return; }
+      if (ex && ex.status !== 'wish') { toast(`В\u00A0стране «${cat.name}» вы уже ${'были'}\u00A0— запишите это в\u00A0заметку города`, 4500); return; }
       // v212: страна без города не появляется — место только в стране, которая уже есть в «Хочу поехать»
       if (!ex) { toast(`Сначала добавьте «${cat.name}» в\u00A0«Хочу поехать» с\u00A0городом`, 4000); return; }
       const newCity = addCity && item.city ? store.addCity(cat.id, { name: item.city.slice(0, 80), lat: item.lat, lon: item.lon, years: [] }) : null;
@@ -7024,7 +7023,7 @@ function openConfirmCity(item, presetCountry, { wish = false } = {}) {
     const ex = cat && store.country(cat.id);
     countryBox.replaceChildren(h('button', { class: 'row single', style: 'margin-bottom:10px', onclick: () => openCountryPicker(null, (c) => { cat = c; drawCountry(); }) },
       h('span', { class: 'lead' }, cat ? flagEl(cat.iso2) : ico('flag', 20)),
-      h('div', { class: 'main' }, h('div', { class: 't' }, cat ? cat.name : 'Выберите страну'), h('div', { class: 's' }, !cat ? 'выберите вручную' : wish ? (!ex ? 'добавится в «Хочу поехать»' : ex.status === 'wish' ? 'в планах' : `вы уже ${gw('были', 'были', 'были')} в этой стране`) : !ex ? `добавится как «${STATUS.visited.title}»` : ex.status === 'wish' ? `из планов\u00A0— в\u00A0«${STATUS.visited.title}»` : 'уже есть')),
+      h('div', { class: 'main' }, h('div', { class: 't' }, cat ? cat.name : 'Выберите страну'), h('div', { class: 's' }, !cat ? 'выберите вручную' : wish ? (!ex ? 'добавится в «Хочу поехать»' : ex.status === 'wish' ? 'в планах' : `вы уже ${'были'} в этой стране`) : !ex ? `добавится как «${STATUS.visited.title}»` : ex.status === 'wish' ? `из планов\u00A0— в\u00A0«${STATUS.visited.title}»` : 'уже есть')),
       h('span', { class: 'link' }, 'Изменить')));
   };
   drawCountry();
@@ -7039,7 +7038,7 @@ function openConfirmCity(item, presetCountry, { wish = false } = {}) {
       // v132: «Хочу» — город в планы: страна остаётся (или становится) «Хочу»; раньше «+ Город» в карточке «Хочу» переводил страну в «Был».
       // В стране, где уже были, город «хочу ещё раз» — позже (нужна отметка у города), пока — подсказка
       if (wish) {
-        if (ex && ex.status !== 'wish') { toast(`Вы уже ${gw('были', 'были', 'были')} в\u00A0стране «${cat.name}». Города «хочу ещё раз» появятся позже`, 4500); return; }
+        if (ex && ex.status !== 'wish') { toast(`Вы уже ${'были'} в\u00A0стране «${cat.name}». Города «хочу ещё раз» появятся позже`, 4500); return; }
         const nw = store.addCity(cat.id, { name: n, lat: item.lat, lon: item.lon, years: [], hint }, 'wish') || n;
         close(); haptic(); toastAction(`В планах: ${nw}`, 'Ещё город', () => openAdd({ only: 'city', wish: true }), 6000);
         if (ui.tab !== 'plans') openTab('plans');
@@ -7184,7 +7183,7 @@ function openConfirmCountry(cat, defaultStatus, preset = {}) {
       commitV(close);
     },
     content: [
-      h('div', { class: 'ch' }, flagEl(cat.iso2, 'l'), h('div', { class: 'main' }, h('h2', null, cat.name), h('div', { class: 's' }, trn ? 'Транзит · не\u00A0входит в\u00A0счёт стран' : again ? (allYears(ex).length ? `${gw('Были', 'Был', 'Была')}: ${allYears(ex).join(', ')}` : 'Ещё одна поездка') : cat.region))),
+      h('div', { class: 'ch' }, flagEl(cat.iso2, 'l'), h('div', { class: 'main' }, h('h2', null, cat.name), h('div', { class: 's' }, trn ? 'Транзит · не\u00A0входит в\u00A0счёт стран' : again ? (allYears(ex).length ? `${'Был(а)'}: ${allYears(ex).join(', ')}` : 'Ещё одна поездка') : cat.region))),
       segBox, box,
     ].filter(Boolean),
   });
@@ -7227,7 +7226,7 @@ function visitPick(cat, city) {
 function plusWishSave(cat, city) {
   const ex = store.country(cat.id);
   const done = (what, undo) => { haptic(); renderSheet(); syncGlobe(); renderTiles();
-    toastAction(`${what}\u00A0— в\u00A0«Планах»`, 'Отменить', () => { const did = undo() !== false; renderSheet(); syncGlobe(); renderTiles(); toast(did ? 'Отменено' : 'Уже в «Был» — не отменено'); }, 6000); maybeFirstRun(); };
+    toastAction(`${what}\u00A0— в\u00A0«Планах»`, 'Отменить', () => { const did = undo() !== false; renderSheet(); syncGlobe(); renderTiles(); toast(did ? 'Отменено' : 'Уже в «Был(а)» — не отменено'); }, 6000); maybeFirstRun(); };
   if (ex && ex.status !== 'wish') {
     if (ex.again) { toast(`${ex.name} уже в\u00A0«Планах»`); return; }
     store.setAgain(ex.id, true); done(ex.name, () => store.setAgain(ex.id, false)); return;
@@ -7308,7 +7307,7 @@ function openManyCountries(status = 'visited') {
       h('div', { class: 'note', style: 'padding-top:0' }, wish ? 'Отметьте страны мечты. Следующим шагом можно выбрать в\u00A0них города\u00A0— к\u00A0ним протянутся маршруты от\u00A0дома.' : 'Отметьте все страны сразу\u00A0— годы, города и фото можно добавить потом.'),
       wish ? h('label', { class: 'check-row' },
         h('input', { type: 'checkbox', checked: hideBeen, onchange: (e) => { hideBeen = e.target.checked; try { localStorage.setItem('world-hide-been', hideBeen ? '1' : '0'); } catch { } draw(); } }),
-        h('span', null, gw('Скрыть страны, где уже были', 'Скрыть страны, где уже был', 'Скрыть страны, где уже была'))) : null,
+        h('span', null, 'Скрыть посещённые страны')) : null,
       grid] });
   m.root.classList.add('many');
   addBtn.onclick = () => {
@@ -7326,15 +7325,11 @@ function openManyCountries(status = 'visited') {
   draw(); drawFoot();
 }
 
-// ——— 11А: первый запуск — «Где ваш дом?» и «я или мы» в одном окне, один раз (флаг introAsked в данных)
-let askedThisRun = false, askAfterPages = false;   // v74: «Пара вопросов» — не чаще раза за запуск
-// v164 (Роман): «Пропустить» в «Паре вопросов» — больше не спрашиваем (раньше окно возвращалось на каждом запуске);
-// подписи тогда нейтральные («Были», «Жили»). Выбрать можно в Настройках: карандаш у имени → «Был / Была» (v179)
-const ASK_SKIP_KEY = 'world-ask-skip';
-const askSkipped = () => { try { return localStorage.getItem(ASK_SKIP_KEY) === '1'; } catch { return false; } };
-const needsAsk = () => store.needsIntro || (!store.data.gender && !askedThisRun && !askSkipped());
+// ——— 11А: первый запуск — необязательный город дома, один раз.
+let askAfterPages = false;
+const needsAsk = () => store.needsIntro;
 function maybeFirstRun() {
-  // «Пара вопросов» — пока не выбран пол (v74: выбор обязателен; закрыли — спросим при следующем открытии);
+  // Необязательный город дома; выбор пола больше не нужен.
   // подсказка «На экран „Домой“» — после неё (или сразу, если вопросы уже были)
   // v72 (ux п.3): не поверх загорания первой страны — через 4 с; открыто окно или прицел — при следующем добавлении
   // v211: открыта страница только что добавленной страны — «Пара вопросов» ждёт, пока её закроют (не поверх первой радости)
@@ -7366,11 +7361,9 @@ function maybeInstallHint() {
   }, 2600);
 }
 function openFirstRun() {
-  // v72: пол заранее не выбран; v74: выбор обязателен — «Готово» неактивна, пока не выбрано «Я — был» / «Я — была»
-  askedThisRun = true;
   // v158: дом уже есть (восстановили копию, указали раньше) — показываем его, а не пустое поле
   const home0 = store.data.home || null;
-  let home = home0, gender = store.data.gender || null, seq = 0, tm = 0, ac = null;
+  let home = home0, seq = 0, tm = 0, ac = null;
   const input = h('input', { type: 'search', placeholder: 'Город', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search' });
   const box = h('div', { class: 'search' }, h('span', { class: 'ico', html: svg.search }), input);
   const results = h('div', { class: 'fr-results' });
@@ -7410,11 +7403,7 @@ function openFirstRun() {
     }, 300);
   };
   input.addEventListener('input', run);
-  const gseg = h('div', { class: 'seg two gender' });
-  const drawG = () => gseg.replaceChildren(...[['m', 'Я\u00A0— был'], ['f', 'Я\u00A0— была']].map(([k, t]) =>
-    h('button', { type: 'button', class: gender === k ? 'on' : '', onclick: () => { gender = k; haptic(); drawG(); syncDone(); } }, gender === k ? ico('check', 16, 2.8) : null, t)));
-  let syncDone = () => {};
-  drawG(); drawChosen();
+  drawChosen();
   let saved = false;
   // v58: окно показываем один раз — отметка ставится при показе, а не только при закрытии
   // (раньше оно возвращалось после следующего добавления, если не успело закрыться «правильно»)
@@ -7425,25 +7414,15 @@ function openFirstRun() {
   const finish = () => {
     if (saved) return; saved = true; clearTimeout(tm); ac?.abort();
     if (home && home !== home0) store.setHome(home);   // v100: дом — запись «сейчас» в истории домов (data.home — её копия)
-    if (gender) { store.data.gender = gender; applyGender(gender); }
-    else { try { localStorage.setItem(ASK_SKIP_KEY, '1'); } catch { } renderSheet(); }   // v164: пропустили — больше не спрашиваем
     store.setIntroAsked();      // сохраняет всё разом и перерисовывает глобус (розовая точка — только если дом выбран)
     if (home && home !== home0) toast('Дом: ' + home.name);
     maybeInstallHint();
   };
-  const m = modal({ title: 'Пара вопросов', left: 'Пропустить', right: 'Готово', onRight: (close) => { if (gender) close(); else toast('Выберите: «Я\u00A0— был» или\u00A0«Я\u00A0— была»'); }, onClose: finish,
+  const m = modal({ title: 'Где ваш дом?', left: 'Пропустить', right: 'Готово', onRight: (close) => close(), onClose: finish,
     content: [
-      sec('Где ваш дом?'),
-      h('div', { class: 'note', style: 'padding-top:0' }, 'От дома считаем расстояния до ваших городов. Можно пропустить и\u00A0указать потом во\u00A0вкладке «Путь».'),
-      box, results, chosen,
-      sec('Как подписывать?'),
-      h('div', { class: 'note', style: 'padding-top:0' }, 'Так будут подписаны страны: «Был» или\u00A0«Была». Можно поменять в\u00A0Настройках.'),
-      gseg, installLine] });
+      h('div', { class: 'note', style: 'padding-top:0' }, 'От дома считаем расстояния до ваших городов. Можно пропустить и указать потом во вкладке «Путь».'),
+      box, results, chosen, installLine] });
   m.root.classList.add('first-run');
-  // «Готово» неактивна, пока пол не выбран
-  const done = m.root.querySelector('.mh .x.r');
-  syncDone = () => { if (done) { done.disabled = !gender; } };
-  syncDone();
 }
 
 // ——— места
@@ -7606,7 +7585,7 @@ function importPhotos() {
     const line = (t) => h('div', { class: 'note', style: 'padding:4px 4px' }, t);
     const lines = [
       nAdd ? h('div', { style: 'font-weight:600;padding:4px 4px 2px' }, `${plural(nAdd, 'Добавлена', 'Добавлено', 'Добавлено')} ${nAdd} ${plural(nAdd, 'страна', 'страны', 'стран')}: ${names(added)}`) : null,
-      fromWish.length ? line(`Отмечены «Были» вместо «Хочу»: ${names(fromWish)}`) : null,
+      fromWish.length ? line(`Отмечены «Был(а)» вместо «Хочу»: ${names(fromWish)}`) : null,
       placed ? line(`В ваши города: ${placed} фото`) : null,
       inCountry ? line(`В страны, без города: ${inCountry} фото`) : null,
       newYears.length ? line(`Годы по фото: ${newYears.map(([c, ys]) => `${c.name} — ${ys.join(', ')}`).join('; ')}`) : null,
@@ -7829,27 +7808,29 @@ function restoreReason(e) {
   if (n === 'DataError' || n === 'SecurityError') return 'Файл копии повреждён';
   return 'Не удалось восстановить копию';
 }
-// v48: имя для паспорта путешественника. v179 («Личной информации» больше нет): в той же шторке — «Был / Была»
-// (то же поле, что «Как подписывать»: до выбора не выделено ничего, подписи нейтральные) и сноска «Всё необязательно…»
+// E3.1 · same tactile round actions in the photo crop and name editor.
+function profileRoundAction(kind, onclick, cls = '') {
+  const confirm = kind === 'confirm';
+  return h('button', { type: 'button', class: 'profile-round-action ' + (confirm ? 'confirm' : 'cancel') + ' ' + cls,
+    'aria-label': confirm ? 'Готово' : 'Отмена', onclick }, ico(confirm ? 'check' : 'close', 22, 2.5));
+}
 function openNameEditor() {
-  const input = h('input', { value: store.data.ownerName || '', placeholder: 'Например, Роман', autocomplete: 'name', enterkeyhint: 'done', maxlength: 60 });
-  let g = store.data.gender === 'm' || store.data.gender === 'f' ? store.data.gender : null;
-  const g0 = g;
-  const seg = h('div', { class: 'seg two view-toggle name-g' });
-  const drawG = () => seg.replaceChildren(...[['m', 'Был'], ['f', 'Была']].map(([k, t]) =>
-    h('button', { type: 'button', class: g === k ? 'on' : '', onclick: () => { if (g === k) return; g = k; haptic(); drawG(); } }, t)));
-  drawG();
-  const save = (close) => {
-    store.setOwnerName(input.value.trim());
-    if (g !== g0) store.setGender(g);
-    close(); renderSheet(); renderProfile();
+  if ($('.modal.name-editor.show')) return;
+  const input = h('input', { value: store.data.ownerName || '', placeholder: 'Введите имя', 'aria-label': 'Имя', autocomplete: 'name', enterkeyhint: 'done', maxlength: 60 });
+  let unfit = () => {}, m;
+  const save = () => {
+    if (!m || m.closed()) return;
+    haptic(); store.setOwnerName(input.value.trim());
+    input.blur(); m.close(); renderSheet();
   };
-  const m = modal({ title: 'Имя', left: 'Отмена', right: 'Готово', onRight: save, isDirty: () => input.value.trim() !== (store.data.ownerName || '').trim() || g !== g0,
-    content: [labeled('Ваше имя', input),
-      h('div', { class: 'name-gf' }, h('div', { class: 'name-gl' }, 'Как подписывать страны'), seg),
-      h('div', { class: 'note name-note' }, 'Всё необязательно. Хранится только на\u00A0этом телефоне и\u00A0в\u00A0вашей копии, никуда не\u00A0публикуется.')] });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(m.close); } });
-  setTimeout(() => { try { input.focus({ preventScroll: true }); } catch { } }, 420);
+  m = modal({ title: 'Имя', left: null, onClose: () => { unfit(); input.blur(); },
+    content: h('div', { class: 'name-editor-row' }, input, profileRoundAction('confirm', save)) });
+  m.root.classList.add('name-editor');
+  m.root.setAttribute('role','dialog'); m.root.setAttribute('aria-modal','true'); m.root.setAttribute('aria-label','Имя');
+  unfit = fitToKeyboard(m.root);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); } });
+  // Synchronous focus is required to open the software keyboard in mobile Safari.
+  try { input.focus({ preventScroll: true }); } catch { }
 }
 // v48: перед восстановлением из файла — копия текущих данных. Молча писать в «Файлы» iPhone не даёт,
 // поэтому копию отдаём так же, как кнопка «Сохранить копию» (окно «Поделиться» или загрузка), и только потом восстанавливаем.
@@ -8060,10 +8041,25 @@ function avatarEl(size) {
 function avatarTap() {
   haptic();
   if (!photos.avatarURL()) return pickAvatar();
-  actionSheet('Фото профиля', [['Выбрать другое', pickAvatar], ['Удалить фото', async () => {
+  if ($('.modal.photo-options.show')) return;
+  let m;
+  const close = profileRoundAction('cancel', () => { haptic(); m.close(); });
+  close.setAttribute('aria-label', 'Закрыть');
+  const choose = () => { if (m.closed()) return; haptic(); m.close(); pickAvatar(); };
+  const remove = async () => {
+    if (m.closed()) return;
+    haptic(); m.close();
     try { await photos.removeAvatar(); } catch (e) { console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error'); return; }
     renderSheet(); toast('Фото профиля удалено');
-  }, 'danger']]);
+  };
+  m = modal({ title: 'Фото профиля', left: null, content: [
+    h('div', { class: 'photo-options-head' }, h('h2', null, 'Фото профиля'), close),
+    h('div', { class: 'photo-options-rows' },
+      h('button', { type: 'button', onclick: choose }, 'Выбрать другое фото'),
+      h('button', { type: 'button', onclick: remove }, 'Удалить фото'))
+  ] });
+  m.root.classList.add('photo-options');
+  m.root.setAttribute('role','dialog'); m.root.setAttribute('aria-modal','true'); m.root.setAttribute('aria-label','Фото профиля');
 }
 function pickAvatar() {
   if (busyNow()) return;
@@ -8092,11 +8088,12 @@ function avatarCrop(src, onDone, onClose) {
   src.className = 'avc-img';
   const hole = h('div', { class: 'avc-hole' });
   const hint = h('div', { class: 'avc-hint' }, 'Двигайте и масштабируйте');
-  const bar = h('div', { class: 'avc-bar' },
-    h('button', { class: 'avc-cancel', onclick: () => close() }, 'Отмена'),
-    h('button', { class: 'avc-done', onclick: done }, 'Готово'));
+  const cancel = profileRoundAction('cancel', () => { if (!busy) close(); }, 'avc-cancel');
+  const confirm = profileRoundAction('confirm', done, 'avc-done');
+  const bar = h('div', { class: 'avc-bar' }, cancel, confirm);
   stage.append(src, hole, hint);
-  root.append(stage, bar);
+  root.append(bar, stage);
+  root.setAttribute('role','dialog'); root.setAttribute('aria-modal','true'); root.setAttribute('aria-label','Кадрирование фото профиля');
   const prevFocus = document.activeElement;
   document.body.append(root);
   // геометрия: круг D по центру сцены; t — сдвиг фото, s — масштаб (экранных px на px фото)
@@ -8162,8 +8159,8 @@ function avatarCrop(src, onDone, onClose) {
     else { tx -= e.deltaX; ty -= dy; apply(); }
   }, { passive: false });
   const onKey = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
-    else if (e.key === 'Enter') { e.preventDefault(); done(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!busy) close(); }
+    else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); done(); }
     else if (e.key === '+' || e.key === '=' || e.key === '-') zoomAt(s * (e.key === '-' ? 0.8 : 1.25), cx, cy);
   };
   addEventListener('keydown', onKey, true);
@@ -8177,7 +8174,7 @@ function avatarCrop(src, onDone, onClose) {
     if (onClose) onClose();
   }
   async function done() {
-    if (busy) return; busy = true;
+    if (busy || closed) return; busy = true; cancel.disabled = confirm.disabled = true;
     clamp();
     // видимый в круге квадрат — в пикселях фото
     const ss = Math.min(iw, ih, D / s), x = Math.max(0, Math.min(iw - ss, (cx - D / 2 - tx) / s)), y = Math.max(0, Math.min(ih - ss, (cy - D / 2 - ty) / s));
@@ -8191,15 +8188,12 @@ function avatarCrop(src, onDone, onClose) {
 // v108: экран «Настройки»: аватар 96 по центру, имя, подстрока; ниже — группы строк с плитками.
 // Содержимое прежнее (решение Романа «всё как есть»): Поделиться паспортом, Рекорды, Данные, На экран «Домой» (v181: «Где я жил» — в «Пути»)
 function settingsHead() {
-  const n = store.countryCount, y0 = roadYears()?.y0;
   const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
-  const sub = n && y0 ? `путешествую с\u00A0${y0}` : null;
   const head=h('div', { class: 'set-head','data-head':'b' },
     h('button', { class: 'av-btn', onclick: avatarTap }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
-    // v176: «+ Указать имя» — капсула-кнопка; v179: рядом с именем — карандаш (видно, что имя можно изменить)
+    // E3.1c: плитка только до ввода имени; сохранённое имя — текст по центру и тап для редактирования.
     h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor },
-      nm ? [h('span', { class: 'nm-t' }, nm), h('span', { class: 'nm-ed', html: lineSvg('pencil', 18, 2.2) })] : [ico('plus', 16, 2.4), 'Указать имя']),
-    sub ? h('div', { class: 'sub' }, sub) : null);
+      nm ? h('span', { class: 'nm-t' }, nm) : 'Указать имя'));
   const ph=head.querySelector('.av-ph');
   head.querySelector('.av-btn').setAttribute('aria-label',hasAv?'Изменить фото':'Добавить фото');
   if(ph)ph.innerHTML='<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round"><circle cx="24" cy="16" r="7.5"/><path d="M9.5 39c.9-7.3 7-11 14.5-11s13.6 3.7 14.5 11"/></svg>';
@@ -8492,7 +8486,7 @@ function homeAtYear(H, y) {
   const was = H.find(e => !e.now && homeCovers(e.x, y));
   const e = mv || was; if (!e) return null;
   const inC = cityIn(e.x.city) || e.x.city;
-  const txt = mv && !mv.first ? `переезд в${NB}${cityTo(mv.x.city)}` : mv && mv.now ? `живу в${NB}${inC}` : `${gw('жили', 'жил', 'жила')} в${NB}${inC}`;
+  const txt = mv && !mv.first ? `переезд в${NB}${cityTo(mv.x.city)}` : mv && mv.now ? `живу в${NB}${inC}` : `${'жил(а)'} в${NB}${inC}`;
   return { e, txt, move: !!mv };
 }
 // v227 (Роман: «график по странам нельзя двигать пальцем и смотреть другие года — выделен только один год»): график живой.
@@ -8900,7 +8894,7 @@ function homesOrdered() {
 // v105: «с сент. [год], сейчас», «сент. [год] — июнь [год]», «≈2005»
 const homeRange = (x) => homeIsNow(x) ? (x.from ? `${homeYears(x)}, сейчас` : 'сейчас') : homeYears(x) || 'годы не\u00A0указаны';
 function addHomeCity() {
-  openAdd({ mode: 'home', title: 'Новый город', note: `Город, где вы ${gw('жили', 'жили', 'жили')} или живёте сейчас.`, onHome: pt =>
+  openAdd({ mode: 'home', title: 'Новый город', note: `Город, где вы ${'жили'} или живёте сейчас.`, onHome: pt =>
     setTimeout(() => openHomeEditor({ city: pt.name, lat: pt.lat, lon: pt.lon, iso2: pt.iso2 || '', from: null, ...(store.currentHome ? {} : { to: null }) }, true), 200) });
 }
 function homesContent(back = () => openProfPage(null)) {
@@ -8965,7 +8959,7 @@ function openHomeEditor(x0, isNew = false) {
   const err = h('div', { class: 'note dp-err' }); err.hidden = true;
   const bad = () => { const f = dFrom.get(), t = now ? null : dTo.get(); return !!(f && t && pdateCmp(t, f) < 0); };
   const check = () => { err.hidden = !bad(); err.textContent = err.hidden ? '' : 'Дата «по» раньше даты «с» — проверьте'; };
-  const lived = gw('Жили', 'Жил', 'Жила');
+  const lived = 'Жил(а)';
   const dFrom = dateInput({ label: now ? 'Живу с' : `${lived} с`, value: homeFrom(x0), minY: lo, onChange: check });
   const dTo = dateInput({ label: `${lived} по`, value: now ? null : homeTo(x0), minY: lo, onChange: check });
   const nowNote = h('div', { class: 'note home-now-note' });
@@ -9002,8 +8996,8 @@ function openHomeEditor(x0, isNew = false) {
     ] });
 }
 // ——— место рождения (v105; v163 — убрано из Настроек, осталось строкой в карточке страны и в «Рекордах»)
-const bornTitle = () => gw('Где я родился', 'Где я родился', 'Где я родилась');
-const bornWord = () => gw('Родились', 'Родился', 'Родилась');
+const bornTitle = () => 'Место рождения';
+const bornWord = () => 'Родился(лась)';
 // где родился: город — тот же поиск, что у «Где я жил»; страна становится «Был». Есть — меню «Изменить город / Убрать»
 function openBornEditor() {
   const pick = () => openAdd({ mode: 'home', title: bornTitle(), note: 'Найдите город, где вы родились.', onHome: pt => {
