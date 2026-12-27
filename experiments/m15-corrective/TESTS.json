@@ -1,0 +1,26 @@
+{
+  "status": "software-only-not-accepted",
+  "verifiedM12kFiles": 248,
+  "candidatePatches": 7,
+  "mock": {
+    "gpuMock": 7,
+    "bufferMock": 4,
+    "introMock": 4
+  },
+  "pixelExact": {
+    "routes": 64,
+    "shadow": 5,
+    "sky": 192,
+    "comets": 288,
+    "halo": 80
+  },
+  "mesaExactPairs": 24,
+  "modelPass": true,
+  "nativeQA": "not-run",
+  "activationAuthorized": false,
+  "evidenceSHA256": {
+    "CANVAS.json": "cb9e1260e2818a6779c42e7a590985a7bf8b133297ee96860f781be3d9734923",
+    "MODEL.log": "c04e4b3efafc430fe1c17e1eb47c1e2b2bb76c502196da03b781491776841603",
+    "LIGHTING.json": "ecf87e6d38c4c37cb55f865525e82ffd8022e67be3121b5e2d708cc4b48bc123"
+  }
+}
