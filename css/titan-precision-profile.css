@@ -362,3 +362,173 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask:activ
   filter:brightness(.91);
 }
 @media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask{transition:none!important;transform:none!important}}
+
+/* E3.1u — approved B3 material, same exact surface for initials and empty states. */
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-avatar-refine="b3"] .av:not(:has(img)) {
+  /* Same Sapphire hue, smoother midtones and a slightly darker top wall, not a blue rim. */
+  background:
+    radial-gradient(ellipse at 44% 37%,color-mix(in srgb,var(--ds-ink) 5%,transparent),transparent 74%),
+    linear-gradient(174deg,
+      color-mix(in srgb,var(--ds-accent) 87%,var(--ds-base)) 0%,
+      color-mix(in srgb,var(--ds-accent) 98%,var(--ds-base)) 26%,
+      var(--ds-accent) 45%,
+      color-mix(in srgb,var(--ds-accent) 92%,var(--ds-base)) 73%,
+      color-mix(in srgb,var(--ds-accent) 80%,var(--ds-base)) 100%);
+  box-shadow:
+    inset 0 3px 4.5px color-mix(in srgb,var(--ds-base) 37%,transparent),
+    inset .8px 0 2.4px color-mix(in srgb,var(--ds-base) 14%,transparent),
+    inset -.8px 0 2.4px color-mix(in srgb,var(--ds-base) 14%,transparent),
+    inset 0 -1.15px 2.6px color-mix(in srgb,var(--ds-ink) 15%,transparent),
+    0 0 0 2.4px var(--ds-base),
+    0 0 0 3.8px color-mix(in srgb,var(--ds-field) 82%,var(--ds-base)),
+    0 1.6px 0 3.8px color-mix(in srgb,var(--v4-alloy) 26%,var(--ds-base)),
+    0 5px 12px color-mix(in srgb,var(--ds-base) 43%,transparent);
+}
+/* Initial lettering only; the approved Sapphire material, face size, camera and name stay unchanged. */
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-avatar-refine="b3"] .av-initial{
+  font-family:var(--ui);font-size:44px;font-weight:650;line-height:1;
+  color:var(--ds-ink);text-shadow:none;
+  display:block;transform:translateY(.5px);
+}
+
+/* E3.1v B3 — the photo is the face of the material. Frame only, no overlay, no filter, no crop change. */
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-avatar-refine="b3-photo"] .av:has(img){
+  background:var(--ds-base);
+  box-shadow:
+    0 0 0 2.4px var(--ds-base),
+    0 0 0 3.8px color-mix(in srgb,var(--ds-field) 82%,var(--ds-base)),
+    0 1.6px 0 3.8px color-mix(in srgb,var(--v4-alloy) 26%,var(--ds-base)),
+    0 5px 12px color-mix(in srgb,var(--ds-base) 43%,transparent);
+}
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-avatar-refine="b3-photo"] .av img{
+  opacity:1;filter:none;
+}
+
+/* E3.1w — B3 camera: smaller-scale graphite recess. The 96 px parent button remains the hit target. */
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-camera-refine="b3"] .av-cam{
+  width:30px;height:30px;right:0;bottom:0;border:0;border-radius:50%;
+  color:var(--ds-ink);
+  background:linear-gradient(174deg,
+    color-mix(in srgb,var(--ds-raised) 79%,var(--ds-base)) 0%,
+    var(--ds-raised) 36%,
+    color-mix(in srgb,var(--ds-raised) 69%,var(--ds-base)) 100%);
+  box-shadow:
+    inset 0 1.5px 2.8px color-mix(in srgb,var(--ds-base) 58%,transparent),
+    inset 0 -.65px 1.4px color-mix(in srgb,var(--ds-ink) 12%,transparent),
+    0 0 0 1.7px var(--ds-base),
+    0 0 0 2.6px color-mix(in srgb,var(--ds-field) 82%,var(--ds-base)),
+    0 1px 0 2.6px color-mix(in srgb,var(--v4-alloy) 26%,var(--ds-base)),
+    0 2px 6px color-mix(in srgb,var(--ds-base) 50%,transparent);
+  transition:transform .14s var(--ease),box-shadow .14s var(--ease),background .14s var(--ease);
+}
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-camera-refine="b3"] .av-cam svg{
+  width:18px;height:18px;
+}
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-camera-refine="b3"]:active .av-cam{
+  transform:scale(.94) translateY(.5px);
+  background:var(--ds-field);
+  box-shadow:inset 0 2px 4px color-mix(in srgb,var(--ds-base) 65%,transparent),
+    0 0 0 1.7px var(--ds-base),0 0 0 2.6px var(--ds-field);
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-camera-refine="b3"] .av-cam{transition:none!important;transform:none!important}
+}
+
+/* E3.1x — Crop review only. Same Titan recess as the approved B3 camera/avatar.
+   No JS, crop transform, globe or navigation changes. */
+html[data-ds-theme="blue"] .av-crop {
+  background:var(--ds-base);
+}
+html[data-ds-theme="blue"] .av-crop .avc-bar{
+  gap:12px;
+  padding-inline:20px;
+  background:var(--ds-base);
+}
+html[data-ds-theme="blue"] .av-crop .avc-bar .profile-round-action {
+  --crop-seat:0 0 0 2px var(--ds-base),0 0 0 3px color-mix(in srgb,var(--ds-field) 82%,var(--ds-base)),0 1px 0 3px color-mix(in srgb,var(--v4-alloy,#56647A) 26%,var(--ds-base));
+  width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px;flex:0 0 44px;
+  color:var(--ds-ink);
+  border:0;
+  box-shadow:inset 0 2px 3px color-mix(in srgb,var(--ds-base) 48%,transparent),inset 0 -.8px 1.8px color-mix(in srgb,var(--ds-ink) 13%,transparent),var(--crop-seat);
+  transition:transform .14s var(--ease),box-shadow .14s var(--ease),filter .14s var(--ease);
+}
+html[data-ds-theme="blue"] .av-crop .avc-bar .cancel{
+  background:linear-gradient(174deg,color-mix(in srgb,var(--ds-raised) 79%,var(--ds-base)),var(--ds-raised) 36%,color-mix(in srgb,var(--ds-raised) 69%,var(--ds-base)));
+}
+html[data-ds-theme="blue"] .av-crop .avc-bar .confirm{
+  background:radial-gradient(ellipse at 44% 37%,color-mix(in srgb,var(--ds-ink) 5%,transparent),transparent 74%),
+  linear-gradient(174deg,color-mix(in srgb,var(--ds-accent) 87%,var(--ds-base)),color-mix(in srgb,var(--ds-accent) 98%,var(--ds-base)) 26%,var(--ds-accent) 45%,color-mix(in srgb,var(--ds-accent) 92%,var(--ds-base)) 73%,color-mix(in srgb,var(--ds-accent) 80%,var(--ds-base)));
+  box-shadow:inset 0 2px 3px color-mix(in srgb,var(--ds-base) 37%,transparent),inset 0 -.8px 1.8px color-mix(in srgb,var(--ds-ink) 15%,transparent),var(--crop-seat);
+}
+html[data-ds-theme="blue"] .av-crop .avc-bar .profile-round-action:active{
+  transform:scale(.96) translateY(.5px);
+  box-shadow:inset 0 3px 5px color-mix(in srgb,var(--ds-base) 62%,transparent),var(--crop-seat);
+  filter:brightness(.94);
+}
+html[data-ds-theme="blue"] .av-crop .avc-hole{
+  /* Thin neutral dual-contrast edge; no colored outline or tint on photo. */
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ds-base) 65%,transparent),
+    inset 0 0 0 1px color-mix(in srgb,var(--ds-ink) 76%,transparent),
+    0 0 0 200vmax color-mix(in srgb,var(--ds-base) 72%,transparent);
+}
+html[data-ds-theme="blue"] .av-crop .avc-hint{
+  color:var(--ds-ink);
+  font-family:var(--ui);font-size:13px;font-weight:600;line-height:1.4;
+  text-shadow:0 1px 3px var(--ds-base),0 0 6px var(--ds-base);
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-ds-theme="blue"] .av-crop .avc-bar .profile-round-action{transition:none!important;transform:none!important}
+}
+
+/* E3.1y — approved B3.1 photo dialog, no close icon or confirmation. */
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"]{
+  --photo-coral:var(--v4-coral,#FF7185);
+  --photo-alloy:var(--v4-alloy,#56647A);
+  --photo-neutral:linear-gradient(174deg,
+    color-mix(in srgb,var(--ds-raised) 79%,var(--ds-base)),
+    var(--ds-raised) 36%,color-mix(in srgb,var(--ds-raised) 69%,var(--ds-base)));
+  --photo-tile-seat:0 0 0 1.15px color-mix(in srgb,var(--ds-base) 75%,var(--ds-sheet)),
+    0 1px 1px 1.15px color-mix(in srgb,var(--photo-alloy) 23%,var(--ds-sheet));
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .panel{
+  border-radius:24px;
+  background:linear-gradient(170deg,color-mix(in srgb,var(--ds-raised) 17%,var(--ds-sheet)),var(--ds-sheet) 65%);
+  box-shadow:inset 0 .7px 1px color-mix(in srgb,var(--photo-alloy) 24%,transparent),
+    0 10px 28px color-mix(in srgb,var(--ds-base) 64%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button{
+  background:var(--photo-neutral);color:var(--ds-ink);
+  box-shadow:inset 0 1.6px 2.5px color-mix(in srgb,var(--ds-base) 35%,transparent),
+    inset 0 -.8px 1.6px color-mix(in srgb,var(--ds-ink) 11%,transparent),var(--photo-tile-seat);
+  transition:transform .14s var(--ease),box-shadow .14s var(--ease),filter .14s var(--ease);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button:active{
+  transform:scale(.985) translateY(.5px);filter:brightness(.94);
+  box-shadow:inset 0 2.8px 4px color-mix(in srgb,var(--ds-base) 52%,transparent),var(--photo-tile-seat);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button:disabled{
+  opacity:.55;pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button{transition:none!important;transform:none!important}
+}
+
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-head {min-height:44px}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .scrim {
+  background:color-mix(in srgb,var(--ds-base) 67%,transparent);
+  transition:opacity .18s var(--ease);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .scrim[role="button"]:focus-visible{outline:2px solid var(--ds-accent-text);outline-offset:-3px}
+@media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .scrim,html[data-ds-theme="blue"] .av-crop{transition:none!important}}
+/* E3.1y B3.1: same graphite face and relief as "Choose another photo";
+   the only semantic difference is the approved Coral label. */
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button.photo-danger {
+  background:var(--photo-neutral);
+  color:var(--photo-coral);
+  box-shadow:inset 0 1.6px 2.5px color-mix(in srgb,var(--ds-base) 35%,transparent),
+    inset 0 -.8px 1.6px color-mix(in srgb,var(--ds-ink) 11%,transparent),var(--photo-tile-seat);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button.photo-danger:active {
+  transform:scale(.985) translateY(.5px);filter:brightness(.94);
+  box-shadow:inset 0 2.8px 4px color-mix(in srgb,var(--ds-base) 52%,transparent),var(--photo-tile-seat);
+}
