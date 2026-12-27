@@ -367,7 +367,8 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows .prof-row {
   background:var(--root-satin);box-shadow:var(--root-satin-edge);
   color:var(--ds-ink);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-year .val{color:var(--v4-mist)}
+/* E3.1k — year remains selected inside the report, not on the profile tile. */
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-year .val{display:none}
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .chev{color:var(--ds-tertiary);opacity:1}
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-data:has(.dot) .dot{background:var(--v4-amber)}
 html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-data:has(.dot) .val{color:var(--v4-amber)}
