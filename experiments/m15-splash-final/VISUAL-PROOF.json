@@ -1,0 +1,122 @@
+{
+  "status": "visual-model-not-hardware-result",
+  "archivedNativeFrames": {
+    "archiveRoot": "run-2/M14b-control-20261227-092237",
+    "hashes": {
+      "first": "55674dd1f2dac3045b9e44149129c4f9a6bfadccdfc77141f8217219181e07e3",
+      "final": "06f369547f17ff6330e0e149302a8e6898de754042f606b301d66f968ed96ee1"
+    },
+    "finalState": {
+      "pose": [
+        -75.7,
+        33,
+        1
+      ],
+      "step": 1,
+      "ready": true,
+      "buffer": [
+        1179,
+        2556
+      ],
+      "sky": {
+        "sx": 0,
+        "sy": 0,
+        "active": false,
+        "valid": true,
+        "m11Cache": 0,
+        "variant": "D",
+        "trailHidden": true,
+        "fieldHidden": false,
+        "guide": "translate3d(-3.93px, 77.2404px, 0px)",
+        "rect": [
+          300,
+          150
+        ]
+      }
+    }
+  },
+  "assumedTiming": {
+    "status": "hypothetical-retiming-not-accepted",
+    "assumedFCP": 100,
+    "assumedNativeProof": 750,
+    "nominalEnd": 1800,
+    "rate": 2.7142857142857144,
+    "prepare": 1578.9473684210525,
+    "layers": {
+      "base": {
+        "start": 1173.6842105263158,
+        "end": 1532.8947368421052,
+        "duration": 359.2105263157895
+      },
+      "veil": {
+        "start": 1240.0,
+        "end": 1652.6315789473683,
+        "duration": 412.6315789473684
+      },
+      "glints": {
+        "start": 989.4736842105262,
+        "end": 1321.0526315789475,
+        "duration": 331.57894736842104
+      },
+      "word": {
+        "start": 1063.157894736842,
+        "end": 1321.0526315789475,
+        "duration": 257.89473684210526
+      },
+      "ui": {
+        "start": 1652.6315789473683,
+        "end": 1800.0,
+        "duration": 147.36842105263156
+      }
+    },
+    "actualHardwareProof": false,
+    "activationAuthorized": false
+  },
+  "animationPreview": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 786,
+        "height": 1704,
+        "r_frame_rate": "60/1",
+        "duration": "1.800000",
+        "nb_frames": "108"
+      }
+    ],
+    "format": {
+      "duration": "1.800000",
+      "size": "330588"
+    }
+  },
+  "opticalMetrics": {
+    "base": {
+      "B_peakAlphaChangePerSecond": 1.8688041239799946,
+      "B_final_peakAlphaChangePerSecond": 1.7575203752444035,
+      "changePercent": -5.954810742743333
+    },
+    "veil": {
+      "B_peakAlphaChangePerSecond": 1.6725282448238898,
+      "B_final_peakAlphaChangePerSecond": 1.5771777243714924,
+      "changePercent": -5.7009811790913805
+    },
+    "glints": {
+      "B_peakAlphaChangePerSecond": 2.0956389841553236,
+      "B_final_peakAlphaChangePerSecond": 1.9429975888349826,
+      "changePercent": -7.283763877005045
+    },
+    "word": {
+      "B_peakAlphaChangePerSecond": 3.0141646085354856,
+      "B_final_peakAlphaChangePerSecond": 2.918927173869601,
+      "changePercent": -3.159662693808829
+    },
+    "ui": {
+      "B_peakAlphaChangePerSecond": 4.9917989881052005,
+      "B_final_peakAlphaChangePerSecond": 4.514195139940003,
+      "changePercent": -9.567770042488988
+    },
+    "silk_logoSurfaceOverlapPeak": 0.0035195849147417655,
+    "silk-final_logoSurfaceOverlapPeak": 0.0034317740723510174
+  },
+  "limitation": "The 1.8s animation is a recomposited visual model (assumed FCP 100ms, valid full DPR3 proof 750ms), not a newly measured app launch. Source endpoints are historical real M12k images; transition includes estimated star glints, scrim geometry and UI backdrop. 60 fps denotes video encoding, not app performance. The prior M14b fast runtime remains rejected; no new runtime change, no acceptance."
+}
