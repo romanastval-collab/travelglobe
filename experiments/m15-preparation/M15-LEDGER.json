@@ -1,0 +1,78 @@
+{
+  "status": "M15-preparation-only-blocked-for-release",
+  "active": "M12k",
+  "mainReadOnly": "17139bb53267526ac956227ea715e525b6721ff3",
+  "featureUnchanged": "38f053cb7ae979fa69ebac02bbe7c9037f3717cb",
+  "previousCheckpoint": "3501c3045bae7f68ca6242a40ead4f51864cb665",
+  "guideStar": {
+    "snapshot": "17139bb53267526ac956227ea715e525b6721ff3",
+    "blobs": [
+      {
+        "path": "css/sky401.css",
+        "sha": "ca1ee17643f64da339afd97ef764be5850c4e01b"
+      },
+      {
+        "path": "css/sky396.css",
+        "sha": "6dae7dd943f8161cfdf339d1391ebdbf0beb1d5d"
+      },
+      {
+        "path": "js/sky401.js",
+        "sha": "733e879b9d84cbb1314d4b5802930457dc8b032c"
+      },
+      {
+        "path": "index.html",
+        "sha": "8e6776c21c4b8a5cefb7684395981559bf1f5755"
+      }
+    ],
+    "guideCSSMatchesM12k": true,
+    "guideAnchorMatches": true,
+    "guideOpacityMatches": true,
+    "cssLoadOrder": true
+  },
+  "software": {
+    "independentCandidatePatches": 5,
+    "verifiedOriginalFiles": 248,
+    "forwardReverseExact": 5,
+    "guardRegressionTests": 19,
+    "individualFixtureProofs": 6,
+    "unchangedTimingASTSymbols": 11,
+    "historicalGateReplays": 2,
+    "negativeReportCases": 2
+  },
+  "hardwareAndRelease": [
+    {
+      "gate": "Mac M4 reproducible 60 FPS/step=1/DPR3/1179x2556 before full A/B",
+      "status": "open"
+    },
+    {
+      "gate": "M14b short paired diagnosis: FCP/p99/RSS causality, no new startup variant without evidence",
+      "status": "open"
+    },
+    {
+      "gate": "Independent camera-only, sky-safe, halo-pearl, night-packed-uniform, route-clarity A/B",
+      "status": "open"
+    },
+    {
+      "gate": "Final visible fully ready startup <=2s in all nine cold/warm/offline launches, unchanged strict fast gate",
+      "status": "not-passed-active-M12k"
+    },
+    {
+      "gate": "Physical iPhone Safari, actual all-scene human quality, original guide star brightness/occlusion",
+      "status": "open"
+    },
+    {
+      "gate": "Real native metal GPU allocations/footprint, FPS, p95/p99, RSS and offline restores",
+      "status": "open"
+    },
+    {
+      "gate": "Fresh Main isolated semantic integration, exact reviewed diff + full regression",
+      "status": "open"
+    },
+    {
+      "gate": "Final separate M15 candidate and explicit publish approval",
+      "status": "not-started"
+    }
+  ],
+  "activationAuthorized": false,
+  "publicationAuthorized": false
+}
