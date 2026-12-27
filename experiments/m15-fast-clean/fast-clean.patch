@@ -1,0 +1,301 @@
+--- a/js/app.js
++++ b/js/app.js
+@@ -403,7 +403,7 @@
+   if (!MAP_VIEW_ON_()) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; try { localStorage.removeItem('world-view'); } catch { } }   // v297; v353 (Роман 20.12: «кнопку Слои удалим с главного экрана»): снова спрятана — выбор глобуса в «Оформлении» (skinCards)
+   // v272 (Роман 17.12): один глобус «Паспорт» — «Слои» были спрятаны. v28x (Роман 18.12: «нужно вернуть кнопку слои — добавить туда
+   // выбор карта или глобус»): «Слои» снова видны и открывают шторку «Вид» — две карточки «Глобус» / «Карта» (lookContent)
+-  $('#btn-overview').onclick = () => { select(null); flyOverview(); };
++  $('#btn-overview').onclick = () => { select(null, null, {keepCamera:true}); flyOverview(); };
+   // pO (V51): быстрые перелёты; полёт — тот же flyTo (плавный, k по пути — по кадру анимации, не по жесту)
+   const quick = (fn) => () => { if (!globe || introRunning) return; ui.touched = true; spinA = 0; fn(); };
+   const allGlobe = () => flyTo(50, 33, 1, 1450);
+@@ -820,6 +820,44 @@
+   const m10Handoff=m10Variant==='D';
+   const m6Handoff=(m10Variant==='C'||m10Handoff)&&!isLight()&&typeof sp.animate==='function';
+   let m6Veil=null;
++  // M14b: the M12k initial DPR2 upload/draw stays untouched. Only after a
++  // verified full submission do we move the normal native-DPR resize forward.
++  // No early WAAPI/CSS modifications, no paused animations or per-frame marks.
++  const m14fast=new URLSearchParams(location.search).get('m14fast')==='1'&&
++    passMode()&&!globe.mapMode&&!!fields().m12kTrace&&!document.hidden;
++  let m14raf=0,m14admitted=false,m14cancelled=false,m14observed=null,m14restore=null;
++  let m14poll=()=>{},m14abort=()=>{};
++  const vv14=window.visualViewport;
++  const geometry14=()=>[innerWidth,innerHeight,devicePixelRatio,
++    vv14?.width??innerWidth,vv14?.height??innerHeight,vv14?.scale??1,
++    vv14?.offsetLeft??0,vv14?.offsetTop??0,globe.w,globe.h,globe.dpr||1,
++    globe.canvas.width,globe.canvas.height];
++  const same14=(a,b)=>a?.length===b?.length&&a.every((x,i)=>Number.isFinite(x)&&x===b[i]);
++  let m14geometry=null;
++  const full14=()=>{
++    const f=fields();
++    return surfaceVisible&&f.ok&&!f.lost&&!f.m12hLost&&f.ready&&f.tHL&&f.iceOn&&
++      f.step===1&&f.baseGen.every(x=>x===f.gen)&&!window._fnohl&&
++      !!f.m12kReceipt?.full&&!!globe._FG&&!document.hidden&&!globe.mapMode&&passMode()&&
++      !globe.interacting&&!f.gl?.isContextLost()&&performance.now()-f.hlT0>=400;
++  };
++  const proof14=()=>{
++    const f=fields(),r=globe._m14NativeRequest,p=r?.proof;
++    return full14()&&p&&p.epoch===f.initEpoch&&p.gen===f.gen&&
++      p.w===f.c.width&&p.h===f.c.height&&same14(m14geometry,geometry14())&&
++      canvases.every(el=>el.style.visibility!=='hidden')?p:null;
++  };
++  const change14=()=>{if(m14geometry&&!same14(m14geometry,geometry14()))m14abort('viewport-change');};
++  const lost14=()=>m14abort('context-lost');
++  const visibility14=()=>{if(document.hidden)m14abort('document-hidden');};
++  const detach14=()=>{
++    cancelAnimationFrame(m14raf);m14raf=0;
++    window.removeEventListener('resize',change14);
++    vv14?.removeEventListener('resize',change14);
++    vv14?.removeEventListener('scroll',change14);
++    $('#fields')?.removeEventListener('webglcontextlost',lost14);
++    document.removeEventListener('visibilitychange',visibility14);
++  };
+   const showSurface=(reason,animate=true)=>{
+     if(surfaceVisible)return;
+     surfaceVisible=true;surfaceShownAt=performance.now();
+@@ -900,7 +938,7 @@
+         $('#sheet').style.transform='translateY('+(appH()-sheet.snaps[target])+'px)';
+         document.body.classList.remove('intro');
+       };
+-      resume=()=>{
++      const legacyResume=()=>{
+         if(stopped||!synced||!surfaceVisible)return;
+         if(isOver()){finish();return;}
+         // If the globe is late, start the original 400 ms controls fade only
+@@ -918,7 +956,83 @@
+         };
+         tick();
+       };
+-      skipped.then(()=>{showSurface('skipped',false);finish();});
++      m14abort=reason=>{
++        if(!m14fast||m14cancelled||stopped)return;
++        m14cancelled=true;detach14();
++        const wasAdmitted=m14admitted;
++        if(wasAdmitted){
++          clearTimeout(timer);clearTimeout(headerTimer);
++          m14restore?.();m14restore=null;m14admitted=false;
++          if(prepared){prepared=false;document.body.classList.add('intro');
++            $('#sheet').style.transform='translateY('+appH()+'px)';}
++        }
++        // If native sizing already happened, keep it until the original
++        // handoff to avoid a second allocation. Never count fallback as fast.
++        performance.mark('w-m14b-fallback',{detail:{reason}});
++        if(wasAdmitted)legacyResume();
++      };
++      const admit14=(proof,now)=>{
++        const elapsed=Math.max(0,now-origin),endAt=Math.max(origin+1600,now+1050);
++        // Keep the entire original visual sequence and its easing. Compress
++        // only remaining delay/duration while every layer is still at its
++        // initial keyframe. Do not jump the wordmark or reveal partial relief.
++        if(endAt>1850||!layers.length||layers.some(a=>!a.effect?.updateTiming))return m14abort('animation-budget');
++        const timings=layers.map(a=>[a,a.effect.getTiming()]);
++        if(timings.some(([a,t])=>!Number.isFinite(t.delay)||!Number.isFinite(t.duration)||t.delay<elapsed))return m14abort('animation-already-started');
++        const rate=(3500-elapsed)/(endAt-now);
++        if(!(rate>1&&rate<=4))return m14abort('animation-rate');
++        m14restore=()=>{for(const [a,t] of timings){a.effect.updateTiming(t);a.startTime=origin;}};
++        try{
++          for(const [a,t] of timings){a.effect.updateTiming({delay:elapsed+(t.delay-elapsed)/rate,duration:t.duration/rate});a.startTime=origin;}
++        }catch(e){m14restore();m14restore=null;return m14abort('animation-unsupported');}
++        m14admitted=true;
++        clearTimeout(timer);clearTimeout(headerTimer);
++        const prepareAt=now+(2900-elapsed)/rate;
++        headerTimer=setTimeout(prepare,Math.max(0,Math.ceil(prepareAt-performance.now())));
++        performance.mark('w-m14b-fast-admit',{detail:{at:now,plannedEnd:endAt,rate,native:proof}});
++        const tick=()=>{
++          if(stopped||m14cancelled)return;
++          const left=endAt-performance.now();
++          if(left>0){timer=setTimeout(tick,Math.ceil(left));return;}
++          if(proof14()!==proof){m14abort('proof-invalid');return;}
++          performance.mark('w-m14b-fast-complete',{detail:{plannedEnd:endAt,native:proof}});
++          finish();
++        };
++        tick();
++      };
++      m14poll=()=>{
++        m14raf=0;
++        if(stopped||m14cancelled||m14admitted)return;
++        if(isOver()){finish();return;}
++        const now=performance.now();
++        if(now>800){m14abort('native-proof-deadline');return;}
++        if(full14()){
++          if(!globe._m14NativeRequest){
++            if((vv14?.scale??1)!==1)return m14abort('viewport-scale');
++            const scale=Math.min(3,globe.dpr||1,3000/Math.max(globe.w,globe.h));
++            const w=Math.round(globe.w*scale),h=Math.round(globe.h*scale);
++            if(!(w>0&&h>0&&Number.isFinite(w)&&Number.isFinite(h)))return m14abort('geometry');
++            m14geometry=geometry14();
++            globe._m14NativeRequest={w,h,proof:null};globe.dirty=true;
++            window.addEventListener('resize',change14,{passive:true});
++            vv14?.addEventListener('resize',change14,{passive:true});
++            vv14?.addEventListener('scroll',change14,{passive:true});
++            $('#fields')?.addEventListener('webglcontextlost',lost14);
++            document.addEventListener('visibilitychange',visibility14);
++            performance.mark('w-m14b-native-request',{detail:{w,h}});
++          }else{
++            const p=proof14();
++            if(p&&m14observed===p){admit14(p,now);return;}
++            m14observed=p;
++          }
++        }
++        m14raf=requestAnimationFrame(m14poll);
++      };
++      resume=()=>{
++        legacyResume(); // keeps the original timer and fallback until admission
++        if(m14fast&&synced&&surfaceVisible&&!m14cancelled&&!m14admitted&&!m14raf)m14raf=requestAnimationFrame(m14poll);
++      };
++      skipped.then(()=>{detach14();showSurface('skipped',false);finish();});
+       const sync=()=>{
+         if(stopped||isOver()){finish();return;}
+         const fcp=performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
+@@ -934,6 +1048,7 @@
+   } finally {
+     // Never leave hidden canvases or a blocked UI on skip, timeout or failure.
+     stopped=true;clearTimeout(timer);clearTimeout(headerTimer);cancelAnimationFrame(raf);
++    detach14();globe._m14NativeRequest=null;
+     if(!surfaceVisible)showSurface('cancel',false);
+     clearTimeout(surfaceTimer);cancelAnimationFrame(surfaceFrame);
+     root.classList.remove('still-wait-surface');
+@@ -989,10 +1104,6 @@
+   let skip; const skipped = new Promise(r => { skip = r; });
+   sp.style.pointerEvents = 'auto'; sp.addEventListener('click', () => skip(), { once: true });   // тап — пропустить
+   if (THEME_RELOAD) skip();   // v157: перезапуск после смены темы — без заставки
+-  const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
+-  const dpr = Math.min(2, devicePixelRatio || 1);
+-  const ctx = cv.getContext('2d');
+-  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(appH() * dpr);
+   const target = store.all.length ? 'peek' : 'mid';
+   const L = globeLayout(sheet.snaps[target]);
+   // v295 (QA: заставка на карте — карта дёргалась 174 → 137 px после заставки): низ просвета карты на заставке — сразу конечный
+@@ -1020,6 +1131,10 @@
+     passMode() ? fields().readyP : new Promise(() => { })]);   // readyP — в ту же задачу, что поля готовы (опрос — страховка и предел ms)
+ 
+   if (!orbit) {
++    const cv = h('canvas', { class: 'intro-arcs' }); sp.prepend(cv);
++    const dpr = Math.min(2, devicePixelRatio || 1);
++    const ctx = cv.getContext('2d');
++    cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(appH() * dpr);
+     // v354 «простой показ» (раньше в этих случаях шла прежняя заставка «От дома»): глобус или карта сразу в конечной раскладке, на
+     // ночном небе — «Travel Lights» и точка дома; когда поля готовы (не дольше RV_WAIT) и прошло 0,25 с — заставка гаснет за 0,4 с, под ней
+     // уже готовый экран. Без пятна, дуг и роста шара. Прозрачность — из JS (при «Уменьшении движения» CSS-переходы выключены)
+@@ -3142,7 +3257,7 @@
+ }
+ // v204 (Роман): открыта страна или город — тап по свободному месту над шторкой (космос, море, любая другая страна или её метка)
+ // закрывает карточку и шторку: виден весь шар, вкладка без открытой страны
+-function toBall() { select(null); flyOverview(); if (sheet.snap !== 'peek') snapTo('peek'); }
++function toBall() { select(null, null, {keepCamera:true}); flyOverview(); if (sheet.snap !== 'peek') snapTo('peek'); }
+ function onTap(x, y) {
+   if (aim) return;   // в режиме прицела тап по карте ничего не открывает — точку ставит кнопка
+   const pin = globe.pinAt(x, y, 14);
+@@ -3620,7 +3735,7 @@
+ // В «Планах» select(null) сам ведёт камеру к дому и маршрутам
+ function closeCountry() {
+   const back = ui.tab === 'years' && ui.pathBack;
+-  select(null);
++  select(null, null, {keepCamera:true});
+   if (!back && sheet.snap !== 'peek') snapTo('peek'); else tweenLayout(380);   // v262: страна закрыта — шторка уходит, шар возвращается к обзору (v266: раскладка — плавно)
+   if (back && pathState && pathState.sel) flyToCountry(pathState.sel);
+   else flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
+@@ -3656,6 +3771,7 @@
+     flyToCountry(id, PRE_SPIN, eFly);
+     setTimeout(() => { if (ui.selected === id && !ui.cityView) openCountrySheet(id); }, PRE_SPIN - 40);
+   } else if (id && changed) openCountrySheet(id);
++  else if (!id && changed && !opts.keepCamera) flyOverview();
+ }
+ // v262: шторка со страной — до середины экрана; шар едет в просвет над ней (globeLayout по каждому кадру шторки), страна —
+ // в центр шара тем масштабом, что впишет её в просвет (flyToBand). Шторка уже поднята — только перелёт
+@@ -7567,7 +7683,7 @@
+     const lit = wish ? [] : [...picked].filter(id => !store.country(id) || store.country(id).status === 'wish');
+     const fresh = wish ? [...picked].filter(id => !store.country(id)) : [];   // v134: новые страны «Хочу» — для шага «Города»
+     const n = store.addCountries([...picked].map(id => store.byId.get(id)).filter(Boolean), status); if (!n) return;
+-    m.close(); haptic(); select(null); flyOverview(); igniteAfterFlight(lit);
++    m.close(); haptic(); select(null, null, {keepCamera:true}); flyOverview(); igniteAfterFlight(lit);
+     // v134: в «Планах» после «Добавить» — шаг «Города» по каждой новой стране (тост — в конце шага не нужен: страны уже видны)
+     if (fresh.length) setTimeout(() => openWishCities(fresh), 380);
+     else toast(`${wish ? 'В планах' : 'Добавлено'}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
+@@ -8204,7 +8320,7 @@
+         busy.set('Готово', 1);
+         exportState=null;try { localStorage.removeItem('moy-globus-last-backup'); } catch {}
+         busy.close(); restoring = null;
+-        after(); select(null); syncGlobe(); renderSheet(); flyOverview();
++        after(); select(null, null, {keepCamera:true}); syncGlobe(); renderSheet(); flyOverview();
+         if(ui.profPage==='data')dataView('restored','Данные восстановлены',line(pv),[dataBtn('Готово',dataHome),guard?dataBtn('Вернуть прежние данные',()=>restoreFromFile(guard,()=>{},true,true),'secondary'):null]);
+         toast('Копия восстановлена: ' + line({ ...pv, photos: pv.photos }), 6000);
+       } catch (e) { console.warn(e); busy.close(); restoring = null; toast(restoreReason(e) + '. Ваши данные не изменились', 7000, 'error'); }
+--- a/js/fields.js
++++ b/js/fields.js
+@@ -609,8 +609,31 @@
+         for(const j of this.jobs){closeParts(j.parts?.slice(j.i));closeParts(j.gi?.slice(j.i));}
+         this.jobs=[];if(this.fbBase){gl.deleteFramebuffer(this.fbBase);this.fbBase=null;}if(this.tBootG){gl.deleteTexture(this.tBootG);this.tBootG=null;}for(const g of this.wait)g.dirty=true;this.wait.clear();if(this.lastG)this.lastG.dirty=true;
+       };
+-      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+-      const prog = (fs) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); return pr; };
++      // Keep the ordinary compile/link order. Linked executables do not
++      // need the attached source shaders; also dispose of partial failures.
++      const prog = fs => {
++        const pr = gl.createProgram();
++        if (!pr) throw Error('createProgram');
++        let vs=null, frag=null, av=false, af=false, ok=false;
++        const compile=(shader,source)=>{
++          if(!shader)throw Error('createShader');
++          gl.shaderSource(shader,source);gl.compileShader(shader);
++          if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
++        };
++        try{
++          vs=gl.createShader(gl.VERTEX_SHADER);compile(vs,VS);gl.attachShader(pr,vs);av=true;
++          frag=gl.createShader(gl.FRAGMENT_SHADER);compile(frag,fs);gl.attachShader(pr,frag);af=true;
++          gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);
++          if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
++          ok=true;return pr;
++        }finally{
++          if(av)gl.detachShader(pr,vs);
++          if(af)gl.detachShader(pr,frag);
++          if(vs)gl.deleteShader(vs);
++          if(frag)gl.deleteShader(frag);
++          if(!ok)gl.deleteProgram(pr);
++        }
++      };
+       // M9: queue both independent startup links before querying link status.
+       // Shared vertex shader, identical fragment sources and attribute binding.
+       // A linked executable does not need its source shader objects attached.
+@@ -1554,7 +1577,7 @@
+     const x1 = Math.min(g.w, Math.ceil(MR ? MR[2] : g.cx + RE)), y1 = Math.min(g.h, Math.ceil(MR ? MR[3] : g.cy + RE));
+     const main = this.isMain(g);
+     if (x1 - x0 < 2 || y1 - y0 < 2) { if (main) this.clearDom(); return true; }
+-    const gl = this.gl, c = this.c, s = Math.min(main && g.orbitActive ? 2 : 3, g.dpr || 1, 3000 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса; v303: до ×3 (iPhone @3 — родная плотность экрана, раньше ×2 растягивалось → «мыло»)
++    const gl = this.gl, c = this.c, s = Math.min(main && g.orbitActive && !g._m14NativeRequest ? 2 : 3, g.dpr || 1, 3000 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса; v303: до ×3 (iPhone @3 — родная плотность экрана, раньше ×2 растягивалось → «мыло»)
+     const uDw = Math.max(0, Math.min(1, (g.k - 1.42) / 1.12)), uDw2 = Math.max(0, Math.min(1, (g.k - 16) / 4)), uBv = Math.max(0, Math.min(1, 3 - g.k));
+     const uBe = Math.max(0, Math.min(1, (g.k - 1.7) / 0.3));   // pM (ревью pL: скорость шара): фаски на шаре k < 1,7 нет, к k 2 проявляется
+     // маска «своё»: куски, нужные кадру, допекаются рамками изменившихся стран. pM: бюджет текселей на кадр — устаревший кусок
+@@ -1620,10 +1643,9 @@
+            exact:c.width===CW&&c.height===CH,initial:!!this.m12kInitialBuffer,epoch:this.initEpoch}});
+       }
+       if(jProf)performance.mark('w-m12j-buffer-start',{detail:{before:[c.width,c.height],target:[CW,CH],prepared:!!this.m12jPrepared}});
+-      if (c.width !== CW || c.height !== CH) {
+-        if(this.m12jSize&&g._m12FrameGate&&g.canvas.style.visibility==='hidden'){if(c.width!==CW)c.width=CW;if(c.height!==CH)c.height=CH;}
+-        else {c.width = CW; c.height = CH;}
+-      }
++      // Assign only the changed axes; the next pass clears the full buffer.
++      if(c.width!==CW)c.width=CW;
++      if(c.height!==CH)c.height=CH;
+       if(jProf)performance.mark('w-m12j-buffer-end');
+       if (c.style.width !== g.w + 'px' || c.style.height !== g.h + 'px') { c.style.width = g.w + 'px'; c.style.height = g.h + 'px'; }
+       sx = CW / g.w; W = CW; H = CH;
+@@ -1685,6 +1707,17 @@
+     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+     if(jProf)performance.mark('w-m12j-gl-submit-end');
+     if (main) {
++      // Only after a real main-canvas draw, once per startup. The usual first
++      // M12k submission remains the comparable baseline metric.
++      const m14=g._m14NativeRequest;
++      if(m14&&!m14.proof&&this.ok&&!this.lost&&!this.m12hLost&&this.ready&&
++          this.step===1&&this.tHL&&this.iceOn&&hw>=1&&!window._fnohl&&
++          this.baseGen.every(x=>x===this.gen)&&!gl.isContextLost()&&
++          c.width===m14.w&&c.height===m14.h){
++        const at=performance.now();
++        m14.proof={epoch:this.initEpoch,gen:this.gen,w:c.width,h:c.height,at};
++        performance.mark('w-m14b-native-submitted',{detail:m14.proof});
++      }
+       if(this.m12jVerify&&g._m12FrameGate)this.m12jRecordSubmission(g,g._m12FrameGate,hw);
+       // Same trace for control and candidate, only during initial/restore first
+       // real GL draws. Submission is not presentation. No readPixels/finish.
