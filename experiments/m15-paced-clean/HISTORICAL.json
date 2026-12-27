@@ -1,0 +1,436 @@
+{
+  "source": "M14b historical diagnostic, not Fast Clean or new candidate",
+  "sha256": "bbc65ec5a9bda8a0d130aeb4d7f9e7a85b911ad8f08d86754f3e61a26565b3df",
+  "rows": [
+    {
+      "arm": "1-control",
+      "profile": "cold",
+      "maxPumpMs": 34.5,
+      "maxJobMs": 12.7,
+      "gaps25Ms": 2,
+      "gapsOverlappingPump": 2,
+      "fullSubmitMs": 162.4,
+      "splashP99Ms": 17.7,
+      "splashSamples": 207,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 18356267,
+          "rssKiBByType": {
+            "browser": 205920,
+            "GPU": 148416,
+            "network.mojom.NetworkService": 65072,
+            "storage.mojom.StorageService": 40624,
+            "renderer": 406160
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 21082882,
+          "rssKiBByType": {
+            "browser": 206368,
+            "GPU": 142848,
+            "network.mojom.NetworkService": 66160,
+            "storage.mojom.StorageService": 41184,
+            "renderer": 427616
+          }
+        }
+      ]
+    },
+    {
+      "arm": "1-control",
+      "profile": "warm",
+      "maxPumpMs": 30.5,
+      "maxJobMs": 9.2,
+      "gaps25Ms": 2,
+      "gapsOverlappingPump": 1,
+      "fullSubmitMs": 514.7,
+      "splashP99Ms": 17.7,
+      "splashSamples": 209,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 49494647,
+          "rssKiBByType": {
+            "browser": 236208,
+            "GPU": 154656,
+            "network.mojom.NetworkService": 79904,
+            "storage.mojom.StorageService": 41232,
+            "renderer": 597680
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 39980018,
+          "rssKiBByType": {
+            "browser": 237632,
+            "GPU": 148944,
+            "network.mojom.NetworkService": 79904,
+            "storage.mojom.StorageService": 41232,
+            "renderer": 604320
+          }
+        }
+      ]
+    },
+    {
+      "arm": "1-control",
+      "profile": "offline",
+      "maxPumpMs": 27.4,
+      "maxJobMs": 9.6,
+      "gaps25Ms": 1,
+      "gapsOverlappingPump": 1,
+      "fullSubmitMs": 518.3,
+      "splashP99Ms": 17.7,
+      "splashSamples": 209,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 24768278,
+          "rssKiBByType": {
+            "browser": 238192,
+            "GPU": 160144,
+            "network.mojom.NetworkService": 80144,
+            "storage.mojom.StorageService": 41248,
+            "renderer": 621760
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 32888718,
+          "rssKiBByType": {
+            "browser": 238192,
+            "GPU": 154400,
+            "network.mojom.NetworkService": 80144,
+            "storage.mojom.StorageService": 41248,
+            "renderer": 626848
+          }
+        }
+      ]
+    },
+    {
+      "arm": "2-fast",
+      "profile": "cold",
+      "maxPumpMs": 30.4,
+      "maxJobMs": 11.3,
+      "gaps25Ms": 2,
+      "gapsOverlappingPump": 2,
+      "fullSubmitMs": 155.5,
+      "splashP99Ms": 33.4,
+      "splashSamples": 94,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 28151306,
+          "rssKiBByType": {
+            "browser": 207120,
+            "GPU": 156848,
+            "network.mojom.NetworkService": 66800,
+            "storage.mojom.StorageService": 40528,
+            "renderer": 428736
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 29244723,
+          "rssKiBByType": {
+            "browser": 207184,
+            "GPU": 150960,
+            "network.mojom.NetworkService": 66896,
+            "storage.mojom.StorageService": 41088,
+            "renderer": 429984
+          }
+        }
+      ]
+    },
+    {
+      "arm": "2-fast",
+      "profile": "warm",
+      "maxPumpMs": 28.7,
+      "maxJobMs": 8.3,
+      "gaps25Ms": 2,
+      "gapsOverlappingPump": 0,
+      "fullSubmitMs": 519.9,
+      "splashP99Ms": 33.4,
+      "splashSamples": 95,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 65284459,
+          "rssKiBByType": {
+            "browser": 236176,
+            "GPU": 169408,
+            "network.mojom.NetworkService": 80256,
+            "storage.mojom.StorageService": 41136,
+            "renderer": 611408
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 66357211,
+          "rssKiBByType": {
+            "browser": 237712,
+            "GPU": 155120,
+            "network.mojom.NetworkService": 80256,
+            "storage.mojom.StorageService": 41136,
+            "renderer": 613376
+          }
+        }
+      ]
+    },
+    {
+      "arm": "2-fast",
+      "profile": "offline",
+      "maxPumpMs": 28.5,
+      "maxJobMs": 8.5,
+      "gaps25Ms": 1,
+      "gapsOverlappingPump": 1,
+      "fullSubmitMs": 512,
+      "splashP99Ms": 17.7,
+      "splashSamples": 95,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 70350169,
+          "rssKiBByType": {
+            "browser": 239248,
+            "GPU": 166000,
+            "network.mojom.NetworkService": 80496,
+            "storage.mojom.StorageService": 41168,
+            "renderer": 656400
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 71122529,
+          "rssKiBByType": {
+            "browser": 239248,
+            "GPU": 159536,
+            "network.mojom.NetworkService": 80496,
+            "storage.mojom.StorageService": 41168,
+            "renderer": 656464
+          }
+        }
+      ]
+    },
+    {
+      "arm": "3-fast",
+      "profile": "cold",
+      "maxPumpMs": 30.3,
+      "maxJobMs": 11.6,
+      "gaps25Ms": 2,
+      "gapsOverlappingPump": 2,
+      "fullSubmitMs": 168.6,
+      "splashP99Ms": 34.3,
+      "splashSamples": 94,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 28454886,
+          "rssKiBByType": {
+            "browser": 205776,
+            "GPU": 154240,
+            "network.mojom.NetworkService": 65888,
+            "storage.mojom.StorageService": 40576,
+            "renderer": 431808
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 29539911,
+          "rssKiBByType": {
+            "browser": 205840,
+            "GPU": 148352,
+            "network.mojom.NetworkService": 65984,
+            "storage.mojom.StorageService": 41136,
+            "renderer": 432912
+          }
+        }
+      ]
+    },
+    {
+      "arm": "3-fast",
+      "profile": "warm",
+      "maxPumpMs": 35.7,
+      "maxJobMs": 11.1,
+      "gaps25Ms": 3,
+      "gapsOverlappingPump": 2,
+      "fullSubmitMs": 552.4,
+      "splashP99Ms": 34.3,
+      "splashSamples": 94,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 38504343,
+          "rssKiBByType": {
+            "browser": 237232,
+            "GPU": 168128,
+            "network.mojom.NetworkService": 81184,
+            "storage.mojom.StorageService": 41200,
+            "renderer": 606288
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 39588518,
+          "rssKiBByType": {
+            "browser": 238704,
+            "GPU": 153856,
+            "network.mojom.NetworkService": 81184,
+            "storage.mojom.StorageService": 41200,
+            "renderer": 606528
+          }
+        }
+      ]
+    },
+    {
+      "arm": "3-fast",
+      "profile": "offline",
+      "maxPumpMs": 34.7,
+      "maxJobMs": 9.6,
+      "gaps25Ms": 1,
+      "gapsOverlappingPump": 1,
+      "fullSubmitMs": 519,
+      "splashP99Ms": 17.6,
+      "splashSamples": 95,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 34789209,
+          "rssKiBByType": {
+            "browser": 239568,
+            "GPU": 162192,
+            "network.mojom.NetworkService": 81424,
+            "storage.mojom.StorageService": 41216,
+            "renderer": 628160
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 35556757,
+          "rssKiBByType": {
+            "browser": 239568,
+            "GPU": 155808,
+            "network.mojom.NetworkService": 81424,
+            "storage.mojom.StorageService": 41216,
+            "renderer": 628272
+          }
+        }
+      ]
+    },
+    {
+      "arm": "4-control",
+      "profile": "cold",
+      "maxPumpMs": 27.5,
+      "maxJobMs": 10.4,
+      "gaps25Ms": 1,
+      "gapsOverlappingPump": 1,
+      "fullSubmitMs": 156.7,
+      "splashP99Ms": 17.6,
+      "splashSamples": 208,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 19853961,
+          "rssKiBByType": {
+            "browser": 206720,
+            "GPU": 152736,
+            "network.mojom.NetworkService": 65216,
+            "storage.mojom.StorageService": 40576,
+            "renderer": 409664
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 28465736,
+          "rssKiBByType": {
+            "browser": 207168,
+            "GPU": 147184,
+            "network.mojom.NetworkService": 66272,
+            "storage.mojom.StorageService": 41136,
+            "renderer": 433024
+          }
+        }
+      ]
+    },
+    {
+      "arm": "4-control",
+      "profile": "warm",
+      "maxPumpMs": 29.2,
+      "maxJobMs": 9.1,
+      "gaps25Ms": 2,
+      "gapsOverlappingPump": 1,
+      "fullSubmitMs": 523.5,
+      "splashP99Ms": 17.7,
+      "splashSamples": 209,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 50475036,
+          "rssKiBByType": {
+            "browser": 237520,
+            "GPU": 156640,
+            "network.mojom.NetworkService": 80896,
+            "storage.mojom.StorageService": 41184,
+            "renderer": 594768
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 61964721,
+          "rssKiBByType": {
+            "browser": 239008,
+            "GPU": 150976,
+            "network.mojom.NetworkService": 80896,
+            "storage.mojom.StorageService": 41184,
+            "renderer": 602864
+          }
+        }
+      ]
+    },
+    {
+      "arm": "4-control",
+      "profile": "offline",
+      "maxPumpMs": 28.1,
+      "maxJobMs": 8.3,
+      "gaps25Ms": 1,
+      "gapsOverlappingPump": 1,
+      "fullSubmitMs": 524.1,
+      "splashP99Ms": 17.6,
+      "splashSamples": 209,
+      "alignedMemory": [
+        {
+          "targetMs": 4000,
+          "heap": 18810883,
+          "rssKiBByType": {
+            "browser": 240720,
+            "GPU": 158448,
+            "network.mojom.NetworkService": 81136,
+            "storage.mojom.StorageService": 41200,
+            "renderer": 630320
+          }
+        },
+        {
+          "targetMs": 8000,
+          "heap": 53670846,
+          "rssKiBByType": {
+            "browser": 240720,
+            "GPU": 151456,
+            "network.mojom.NetworkService": 81136,
+            "storage.mojom.StorageService": 41200,
+            "renderer": 635552
+          }
+        }
+      ]
+    }
+  ],
+  "maxPumpRangeMs": [
+    27.4,
+    35.7
+  ],
+  "maxJobRangeMs": [
+    8.3,
+    12.7
+  ],
+  "longGapsOverlappingPump": 15,
+  "totalLongGaps": 20
+}
