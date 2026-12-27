@@ -1,0 +1,14 @@
+# M14b — bounded Mac crossover diagnostic, not M14c
+Base: `38f053cb7ae979fa69ebac02bbe7c9037f3717cb`. Runtime unchanged. Original M12k remains active, M14b remains not-accepted. Main, application data and existing working copy must not change.
+
+Run from a checked-out **temporary copy** of this diagnostic checkpoint on the physical Mac M4, with Chrome visible and Mac awake:
+```bash
+bash experiments/m14b-diagnostic/RUN-Mac.command
+```
+The launcher reuses the already downloaded M12k kit and its Python venv; no install or download. If it is elsewhere, set `M12K_KIT` to the actual Mac-QA folder. It writes one diagnostics ZIP and raw reports in a new directory within `~/Documents/ChatGPT/Travel Lights`. It never uses an existing Chrome profile or personal app data. Do not execute on Linux. No settings changed. If blank page or actual motion is not near 60 FPS, step differs from 1, Chrome loses focus, buffer is wrong or offline cache cannot be verified, it stops with evidence.
+
+Plan: control → fast, then fast → control, each fresh browser and cold/warm/offline using original SHA-pinned M14b runner and original 248-file M12k verification. Blank-page rAF per run and original motion/pixel/pose checks. Keep raw RAF timestamps, upload/merge marks (including numbered job type and GPU submission marks), FCP, buffer, epoch/gen, candidate proof/fallback. Correlate long RAF intervals with marks; correlation is not causation. Compare original splash p95/p99 windows as-is and show the matched first 1000ms window separately. The original RSS after startup is retained with actual before/after timestamps. Report extra RSS by process type and JS heap at 4 and 8 seconds from navigation, **after** the original startup capture. Late, incomplete, out-of-focus or wrong-resolution aligned samples are explicitly flagged, not imputed. Additional sampling may change subsequent warm state symmetrically; these are only diagnostic measurements, not directly interchangeable with prior acceptance runs. Browser RSS may double-count shared pages; not physical GPU memory. Renderer marks are submissions, not proof of actual presentation.
+
+No full A/B, no scene suite or WebGL restore in this diagnostic (earlier QA already measured these). No new runtime candidate. No forced GC, GPU synchronization, quality/threshold changes, republishing, or automatic acceptance. A completed diagnostic is not a pass. Review both orders, raw long-gap overlaps, aligned RSS and original differences before deciding whether a single bounded M14c fix is justified. If no specific reproducible cause, keep M12k and stop the acceleration experiment. Full strict A/B and physical iPhone QA remain separate.
+
+Test in any environment (pure Python, no browsers or network): `python3 -B experiments/m14b-diagnostic/test_run.py`.
