@@ -1,0 +1,102 @@
+--- a/js/sky401.js
++++ b/js/sky401.js
+@@ -68,6 +68,7 @@
+  const stars=g.stars;
+  g.stars=[];
+  const offsets=[.036,.04,.018,.035,.021,.029,.022,.03];
++ const dGlints=[.60,1,.52,.65,.56,.54,.42,.46],baseGlints=[.65,1,.65,.65,.65,.65,.65,.65];
+  let m4TestMotion=false;
+  const defaultSkyB=typeof location!=='undefined'&&new URLSearchParams(location.search).get('m4sky')==='B';
+  const m6Default=typeof location!=='undefined'?new URLSearchParams(location.search).get('m6visual'):null;
+@@ -108,7 +109,7 @@
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    for(let i=0;i<Math.min(660,Math.round(w*h/1580));i++){
+      const x=rand()*w,y=rand()*h,p=rand(),cool=rand();
+-     fineStars.push([x,y,.31+.45*p**3,d?.14+.37*p*p:.16+.41*p*p,d?(cool<.16?'#ffe9cc':cool<.65?'#b9d4ff':'#e9efff'):(cool<.16?'#ffebd4':cool<.65?'#b9d1ff':'#e3ebff')]);
++     fineStars.push([x,y,.31+.45*p**3,d?.105+.57*p*p:.16+.41*p*p,d?(cool<.16?'#ffe4c5':cool<.65?'#bedaff':'#eef3ff'):(cool<.16?'#ffebd4':cool<.65?'#b9d1ff':'#e3ebff')]);
+    }
+    return fineStars;
+  }
+@@ -130,7 +131,7 @@
+      geometry=key;valid=!off&&r>12;
+      if(active)stop();
+      field.hidden=!valid;
+-     if(!valid)return;
++     if(!valid){lights.forEach(el=>{el.hidden=true;});return;}
+      const dims=[w,h,devicePixelRatio].join('/');
+      if(buffer!==dims||!context){context=size(field,w,h);buffer=dims}
+    }
+@@ -161,12 +162,13 @@
+      const a=wrap(x0+fx,w),b=wrap(y0+fy,h);
+      dot(a,b,radius,alpha*(a<w*.5&&b<105?.45:1),color)
+    }
+-   const detailed=g.textured;
++   const detailed=g.textured,midBase=d?.20:.25,midScale=d?.46:.35;
+    stars.forEach(([a,b,rad,o],i)=>{
+      if(!detailed&&i%2)return;
+-     dot(wrap(a*w+mx,w),wrap(b*h+my,h),rad,detailed?Math.min(.67,o):.25+.35*o,d?'#d8e1f7':'#d0dbf5')
++     dot(wrap(a*w+mx,w),wrap(b*h+my,h),rad,detailed?Math.min(.67,o):midBase+midScale*o,d?'#d8e1f7':'#d0dbf5')
+    });
+    const pts=[[7,21],[87,18],[5,51],[95,53],[21,59],[78,59],[30,8],[69,9]];
++   const glintStrength=d?dGlints:baseGlints;
+    lights.forEach((el,i)=>{
+      let a=pts[i][0]*w/100,b=pts[i][1]*h/100;
+      if(i===1){
+@@ -180,7 +182,7 @@
+      a=wrap(a+sx*near[i],w);b=wrap(b+sy*near[i],h);
+      const gap=Math.hypot(a-x,b-y)-r;
+      el.hidden=gap<=2;
+-     el.style.opacity=String((i===1?1:.65)*smooth((gap-2)/14));
++     el.style.opacity=String(glintStrength[i]*smooth((gap-2)/14));
+      el.style.transform='translate3d('+(a-pts[i][0]*w/100)+'px,'+(b-pts[i][1]*h/100)+'px,0)'
+    })
+  }
+@@ -219,7 +221,13 @@
+    last=n;trail.hidden=false;
+    ctx.beginPath();ctx.rect(left,top,w,h);ctx.moveTo(x+r+1,y);ctx.arc(x,y,r+1,0,Math.PI*2);ctx.clip('evenodd');
+    const d=m10D(),duration=[6000,5600,5200][n],color=(d?['211,227,255','244,234,216','194,223,255']:['205,220,255','237,233,255','198,222,255'])[n];
+-   if(d)dWidths??=Array.from({length:17},(_,j)=>.61*Math.pow(1-j/16,1.48));
++   const glow0='rgba('+color+','+.68+')',glow1='rgba('+color+',0)';
++   const stops=rows=>rows.map(([t,o])=>[t,'rgba('+color+','+o+')']);
++   const dStops=d?stops([[0,.84],[.16,.59],[.42,.30],[.72,.073],[1,0]]):null;
++   const cStops=d?null:stops([[0,.78],[.16,.52],[.42,.26],[.72,.055],[1,0]]);
++   const baseStops=d?null:stops([[0,.83],[.27,.45],[.72,.1],[1,0]]);
++   const headOpacity=d?[.66,.79,.75][n]:[.57,.72,.68][n];
++   if(d)dWidths??=Array.from({length:17},(_,j)=>.61*Math.pow(1-j/16,1.18));
+    const start=performance.now();
+    const head=m12fSky?[0,0]:null,tail=m12fSky?Array.from({length:17},()=>[0,0]):null,normal=m12fSky?Array.from({length:17},()=>[0,0]):null;
+    // Clear the union of ALL prior painted areas, not merely last frame:
+@@ -230,6 +238,12 @@
+    let testClear=0,testFull=0;
+    const include=(a,b)=>{dirty.x0=Math.min(dirty.x0,a);dirty.y0=Math.min(dirty.y0,b);dirty.x1=Math.max(dirty.x1,a);dirty.y1=Math.max(dirty.y1,b);};
+    function frame(now){
++     // Only live animation: stop hidden/invalid comet without painting a stale frame.
++     // No DOM query, layout read, timer, observer, new canvas or extra draw.
++     if(fixedPhase==null&&(document.hidden||reduced.matches||!valid||g.mapMode||
++        g.k>1.06||g.interacting||document.documentElement.dataset.theme==='light'||
++        document.body.classList.contains('intro')||document.body.classList.contains('on-profile')||
++        document.body.classList.contains('pg-on'))){stop();return;}
+      const u=clamp((now-start)/duration);
+      let l=left,t=top,rr=left+w,bb=top+h;
+      if(dirty&&Number.isFinite(dirty.x0)){
+@@ -243,9 +257,9 @@
+      const [a,b]=curve.at(progress,head),alpha=m6C()?smooth(u/.20)*smooth((1-u)/(n===2?.30:.49)):smooth(u/.17)*smooth((1-u)/(n===2?.22:.57));
+      if(dirty)include(a,b);
+      const glow=ctx.createRadialGradient(a,b,0,a,b,polished()?3.4:4.2);
+-     glow.addColorStop(0,'rgba('+color+','+(d?.60:.68)+')');glow.addColorStop(1,'rgba('+color+',0)');
++     glow.addColorStop(0,glow0);glow.addColorStop(1,glow1);
+      ctx.globalAlpha=alpha;ctx.fillStyle=glow;ctx.fillRect(a-5,b-5,10,10);
+-     ctx.fillStyle='#f0f5ff';ctx.globalAlpha=alpha*[.57,.72,.68][n];
++     ctx.fillStyle='#f0f5ff';ctx.globalAlpha=alpha*headOpacity;
+      ctx.beginPath();ctx.arc(a,b,n===0?.81:.94,0,Math.PI*2);ctx.fill();
+      const far=Math.min(length,progress*curve.len);
+      if(far>1){
+@@ -262,7 +276,7 @@
+        }
+        const end=m6Points?m6Points[16]:curve.at(progress-far/curve.len);
+        const grad=ctx.createLinearGradient(a,b,...end);
+-       for(const [t,o] of (d?[[0,.84],[.16,.49],[.42,.22],[.72,.045],[1,0]]:m6C()?[[0,.78],[.16,.52],[.42,.26],[.72,.055],[1,0]]:[[0,.83],[.27,.45],[.72,.1],[1,0]]))grad.addColorStop(t,'rgba('+color+','+o+')');
++       for(const [t,css] of (d?dStops:m6C()?cStops:baseStops))grad.addColorStop(t,css);
+        ctx.lineCap='round';ctx.strokeStyle=grad;
+        ctx.beginPath();ctx.moveTo(a,b);
+        for(let j=1;j<=16;j++)ctx.lineTo(...(m6Points?m6Points[j]:curve.at(progress-far*j/(16*curve.len))));
