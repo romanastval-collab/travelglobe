@@ -1,0 +1,44 @@
+# M14 — celestial graphics, 27 December 2026
+
+Independent software research from checkpoint `eaac75c87ab3085dd1b73efe9b28bf0dacdcda41`. All 248 original M12k inputs are SHA-pinned via the existing manifest and only one runtime file changes in each disposable derivative. No runtime files changed in the repo, main/feature refs, active M12k, real data, adaptation, DPR, texture sizes, geometry, startup policy or original quality gates. M13f/M14b remain not accepted. No M14c startup candidate created. No deployment.
+
+## Tools and limitations
+
+The three previously requested MCPs were Three.js DevTools, Chrome DevTools and Blender; none is exposed in the current executor. Plugin discovery found no matching working installation; no installation or permission change. Three.js package is not local. Chromium launcher exists but its executable is missing, and Playwright's cached Chromium executable is absent; the actual launch attempt failed before opening a page. Blender **4.3.2 CLI worked**, used for an offline reference, not a Blender MCP call. Actual alternative rendering verifies production functions with native CPU Canvas and standalone Mesa EGL/GLES (llvmpipe, OpenGL ES 3.2); neither is a browser, Chrome DevTools, Metal, Three.js or a physical test. Do not claim all three MCP calls or hardware performance.
+
+## Review and disposition
+
+| Option | Real modification | Software evidence and disposition |
+|---|---|---|
+| comet-tail | D's existing five ribbon/trace gradient stops, mid-tail opacity .49→.55, .22→.25, .045→.052; exact same geometry, duration, widths, clip, glow, colors, fade, passes | 576 fixed samples across three paths × four CSS geometries × four modes × six phases × optional dirty-on / original dirty-off. 120 D cases visually changed, D integrated alpha +3.67%, other modes exact, draw counts and dimensions identical. Optical proposal, not accepted. |
+| comet-cache | Existing gradient colors/stop arrays prepared once per launch, not rebuilt each rendered frame. Same native CanvasGradient creation as before; no persistent bitmap | 576/576 fixed pairs byte-exact and 5,856/5,856 sequential frame hash pairs (96 sequences of 61; half actual M12k dirty-off, half older opt-in dirty-on). Same clear area, pass counts, size. Candidate for separate hardware testing. |
+| sky-depth | D's brighter-star alpha .37→.40 coefficient and subtle cool/warm colors only, same seed, count, radius, depth and motion | 192 matched pose/mode/textured/viewport pairs, 48 changed in D, original appearance other modes; identical draw counts, parallax, guide positions and size. D alpha energy +1.4%. No density increase or blur. Optional. |
+| sky-occlusion | Hide existing eight glints when globe becomes invalid (old checkSky already bypasses off state); reveal on valid return as before | 16 injected transitions (12 map/curvature/small radius old left some glints visible, four already hidden at deep zoom); candidate hid all when invalid and restored normal flags on return. 192 ordinary sky frames exactly match baseline. Model, not reproduced UI bug on device. |
+| halo-cache | Store seven D color strings for at most three existing skin hues in bounded map; still creates gradients and paths for actual geometry | 72 unique base/cache raster pairs exact (repeated with second optical proposal); unchanged fill/stroke count and canvas. 3 successive D geometry calls: 24→10 color-mix calls, then one instead of eight after warm cache; no offscreen surface. |
+| halo-density | Narrower higher core/steeper shoulder, original ring extent/stops/passes | 72 pairs, 36 D changed, D integrated alpha -7.52%; model reference alignment worsens. **Not recommended** as natural-atmosphere improvement; retain only for comparison. |
+| halo-shell | Same two exponential ops, seven stops, core alpha, tint, extent and line, fitted .70/.30 and 7.3/2.2 | 72 pairs, 36 D changed, D integrated alpha +20.08% in sampled ring (same extent/pass counts); normalized simple-shell profile RMSE .03807→.00814, no claim of actual atmosphere fidelity. Visual review for outer brightness/neon risk. |
+| night-light | Existing SK attenuation coefficients .57/.48/.31 → .53/.45/.30; no shader work added | Standalone full actual GLSL compiled/linked; day and alpha exact, k4 exact. City-light relative contrast falls ~4.06–4.76% in eight sampled night regions/palettes. **Rejected in software review**; don't test for promotion. |
+| night-balanced | Same mild night-side lift plus existing city-light mix night endpoint 1→1.065; original day endpoint unchanged, no extra operator / texture fetch / uniform / branch / pass | Compared full shader of both candidates against baseline on 24 scenes each (two skins; America, Europe, Asia, Pacific, ice, splash coefficient, near, zoom, lamps-off matches). 24/24 day and alpha exact per candidate, 2/2 deep zoom byte-exact per candidate. Eight matched city-light contrast tests: +1.44–2.11%, no new clipped channels in sampled images; maximum channel delta 14/255. Candidate for visual review only; user taste and actual quality/performance remain open. |
+
+Actual shader uses original two 2048-square base source halves/gray WebP parts per blocks.json merged with the original CPU rule to 4096×2048 RGBA, original 2048×1024 packed relief/ice/city lights, same GL source except indicated constants. Decoding via Pillow/libwebp, original source hashes pinned; no app-specific own LUT, atlas or local peak tile active in this standalone base-only test. Controlled 768×768 orthographic draw, not full UI or native DPR3 app screenshot. Only standalone diagnostics read back pixels; no readback added to runtime. No actual FPS, GPU time, RSS, texture upload timing or WebGL recovery measurements.
+
+Blender UV sphere (128×64), orthographic ray checks at 48 points, validated against sphere geometry (max 0.000413 radius units), screen light direction (-0.692,+0.722) y-up consistent with Canvas y-down/GL ql. CPU reference rendered to PNG. An illustrative two-scale shell line-integral sampled at the same seven positions; baseline normalized RMSE .03807, narrow option .05364, fitted .00814. This is a chosen illustrative shell model, not an Earth atmosphere simulation, not ray-marching added to the app. No Blender asset is shipped.
+
+The preceding M14 visual/adaptive work remains untouched: region/terrain/ice/pose, camera-only, route-reuse, river-cull, route-clarity, comet-polish, motion-safe, startup diagnostic, WebGL/offline and preflight gates. This work addresses other sky/lighting scenes separately; no new renderer, SDK dependency, Three.js, or texture pipeline added. User-approved theme, glyphs, map/light disabled settings, colors of user-selected routes/pins, no lower quality or forced step change. Actual final quality and speed require review on Mac and physical iPhone.
+
+## Reproduce
+
+```bash
+bash experiments/m14-celestial/RUN-Software.sh /absolute/path/to/M12k/Mac-QA/preview /new/results
+python3 experiments/m14-celestial/visual_review.py /new/results/results /new/Travel-Lights-M14-Celestial-Visual-Review.html
+```
+
+Local tools Node, @napi-rs/canvas, Python numpy/Pillow, Mesa EGL/GLES and Blender CLI. No installs/network. Each native Canvas category/viewport runs in a separate process to avoid QA-only memory accumulation (first two all-in-one harness trials were OOM-killed; split jobs and complete actual results succeeded; no production app memory result). Output exact hashes and raw evidence in results, compact EVIDENCE.json in repo. The review HTML is a visual aid, WebP preview conversion only, not pixel acceptance.
+
+Physical Mac when available, after establishing 60 Hz with native DPR3, using existing QA venv, fresh output per selected option:
+```
+/path/to/Mac-QA/.venv/bin/python experiments/m14-celestial/run_visual.py --source /path/to/Mac-QA/preview --variant control --output /new/celestial-control
+```
+Then separately `comet-cache`, `halo-cache`, `sky-occlusion`; optional `comet-tail`, `sky-depth`, `halo-shell`, `night-balanced`, never combine until independently validated. Original unchanged physical scene suite, 8 region captures, 6 splash phases with bracketed native-quality gate, no full timed A/B automatically. Use same original strict startup/FPS/RSS/offline/WebGL gates; review both device palettes and city lights day/night, exact zoom/ice detail, occultation, full comet sequences, orientation, reduced motion and splash continuity. Run on physical iPhone after trusted private HTTPS and authorized Safari. Do not reactivate candidates or weaken gates. Stop if M12k environment itself degrades; diagnose the actual adaptive trace first. M14 still open; M15 not started.
+
+Visual review: https://chatgpt.com/library?file_id=libfile_fde3_f-9bdbb86400688191a28ad81444f32540_1b8992273fbc81918a52dd8e796063f4&account_id=personal
