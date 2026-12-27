@@ -1,0 +1,138 @@
+{
+  "status": "standalone-css-candidate-not-accepted",
+  "baselineFiles": 248,
+  "variants": [
+    {
+      "variant": "silk-final",
+      "scope": [
+        "css/rim395.css"
+      ],
+      "before": "5da7669106f1b2925df35c9ef7b84a8a3d9a427ecf97d09dea3d116631266a18",
+      "after": "90db506191d7e0603ef4e8fe8e7af9bacfffdd5af0748553f820c550b7e3222e",
+      "patch": "e5590c8498d7d111de4433827302cf97154e41f86398de084047d9ed9aa4bb1a",
+      "reversibleExact": true
+    }
+  ],
+  "curves": {
+    "base": {
+      "delay": 1800,
+      "duration": 975,
+      "before": [
+        0.28,
+        0.04,
+        0.42,
+        1
+      ],
+      "after": [
+        0.26,
+        0.06,
+        0.46,
+        1
+      ]
+    },
+    "veil": {
+      "delay": 1980,
+      "duration": 1120,
+      "before": [
+        0.3,
+        0.02,
+        0.41,
+        1
+      ],
+      "after": [
+        0.29,
+        0.04,
+        0.45,
+        1
+      ]
+    },
+    "glints": {
+      "delay": 1300,
+      "duration": 900,
+      "before": [
+        0.3,
+        0.04,
+        0.4,
+        1
+      ],
+      "after": [
+        0.25,
+        0.06,
+        0.44,
+        1
+      ]
+    },
+    "word": {
+      "delay": 1500,
+      "duration": 700,
+      "before": [
+        0.3,
+        0.02,
+        0.32,
+        1
+      ],
+      "after": [
+        0.18,
+        0.06,
+        0.32,
+        1
+      ]
+    },
+    "ui": {
+      "delay": 3100,
+      "duration": 400,
+      "before": [
+        0.3,
+        0.02,
+        0.36,
+        1
+      ],
+      "after": [
+        0.27,
+        0.06,
+        0.42,
+        1
+      ]
+    }
+  },
+  "previewTiming": {
+    "status": "hypothetical-retiming-not-accepted",
+    "assumedFCP": 100,
+    "assumedNativeProof": 750,
+    "nominalEnd": 1800,
+    "rate": 2.7142857142857144,
+    "prepare": 1578.9473684210525,
+    "layers": {
+      "base": {
+        "start": 1173.6842105263158,
+        "end": 1532.8947368421052,
+        "duration": 359.2105263157895
+      },
+      "veil": {
+        "start": 1240.0,
+        "end": 1652.6315789473683,
+        "duration": 412.6315789473684
+      },
+      "glints": {
+        "start": 989.4736842105262,
+        "end": 1321.0526315789475,
+        "duration": 331.57894736842104
+      },
+      "word": {
+        "start": 1063.157894736842,
+        "end": 1321.0526315789475,
+        "duration": 257.89473684210526
+      },
+      "ui": {
+        "start": 1652.6315789473683,
+        "end": 1800.0,
+        "duration": 147.36842105263156
+      }
+    },
+    "actualHardwareProof": false,
+    "activationAuthorized": false
+  },
+  "noFastRuntimeChanges": true,
+  "activationAuthorized": false,
+  "publicationAuthorized": false
+}
