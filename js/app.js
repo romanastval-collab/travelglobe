@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '412'; // v412 E3.1q approved Sapphire B name button
+const VERSION = '413'; // v413 E3.1u-y approved avatar B3 and photo options B3.1
 // const VERSION = '411';   // v411 E3.1p approved avatar B
 // VERSION = '410';   // v410 E3.1: approved profile, name, photo and B1 capsule
 // VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
@@ -8040,43 +8040,59 @@ function avatarEl(size) {
     u ? h('img', { src: u, alt: '' }) : ini ? ini.toUpperCase() : h('span', { class: 'av-ph', html: AV_PH(Math.round(size * 0.66)) }));
 }
 // без фото — сразу системный выбор (iOS сам предложит «Медиатеку / Снять фото / Выбрать файл»); с фото — своё меню ради «Удалить»
+let avatarRemoving = false, avatarDecoding = false;
 function avatarTap() {
+  if (avatarRemoving || avatarDecoding || $('.modal.photo-options') || $('.av-crop') || busyNow()) return;
   haptic();
   if (!photos.avatarURL()) return pickAvatar();
-  if ($('.modal.photo-options.show')) return;
   let m;
-  const close = profileRoundAction('cancel', () => { haptic(); m.close(); });
-  close.setAttribute('aria-label', 'Закрыть');
-  const choose = () => { if (m.closed()) return; haptic(); m.close(); pickAvatar(); };
+  const choose = () => { if (m.closed() || avatarRemoving) return; haptic(); m.close(); pickAvatar(); };
   const remove = async () => {
-    if (m.closed()) return;
+    if (m.closed() || avatarRemoving || busyNow()) return;
+    avatarRemoving = true;
     haptic(); m.close();
-    try { await photos.removeAvatar(); } catch (e) { console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error'); return; }
-    renderSheet(); toast('Фото профиля удалено');
+    try {
+      await photos.removeAvatar();
+      renderSheet(); toast('Фото профиля удалено');
+    } catch (e) {
+      console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error');
+    } finally { avatarRemoving = false; }
   };
   m = modal({ title: 'Фото профиля', left: null, content: [
-    h('div', { class: 'photo-options-head' }, h('h2', null, 'Фото профиля'), close),
+    h('div', { class: 'photo-options-head' }, h('h2', null, 'Фото профиля')),
     h('div', { class: 'photo-options-rows' },
       h('button', { type: 'button', onclick: choose }, 'Выбрать другое фото'),
-      h('button', { type: 'button', onclick: remove }, 'Удалить фото'))
+      h('button', { class: 'photo-danger', type: 'button', onclick: remove }, 'Удалить фото'))
   ] });
   m.root.classList.add('photo-options');
   m.root.setAttribute('role','dialog'); m.root.setAttribute('aria-modal','true'); m.root.setAttribute('aria-label','Фото профиля');
+  m.root.tabIndex = -1;
+  // B3.1: no visible close icon; backdrop, Escape and keyboard activation dismiss without deleting.
+  const scrim = m.root.querySelector('.scrim');
+  scrim.setAttribute('role','button'); scrim.setAttribute('aria-label','Закрыть окно'); scrim.tabIndex = 0;
+  scrim.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); m.close(); }
+  });
 }
 function pickAvatar() {
-  if (busyNow()) return;
+  if (busyNow() || avatarDecoding || avatarRemoving || $('.av-crop')) return;
+  // An abandoned native picker must not leave hidden inputs behind.
+  document.querySelectorAll('.av-input').forEach(el => el.remove());
   const i = h('input', { type: 'file', accept: 'image/*', class: 'av-input', style: 'display:none' });
   const fail = (e) => { console.warn(e); toast(/[а-яё]/i.test(e && e.message || '') ? e.message : 'Не удалось открыть фото. Попробуйте другое', 5000, 'error'); };
+  i.addEventListener('cancel', () => i.remove(), { once: true });
   i.onchange = async () => {
-    const f = i.files[0]; i.remove(); if (!f) return;
+    const f = i.files[0]; i.remove(); if (!f || avatarDecoding || avatarRemoving || busyNow()) return;
+    avatarDecoding = true;
     let src;
     try { src = await avatarSource(f); } catch (e) { fail(e); return; }
-    // v93: перед сохранением — кадрирование, как в Telegram
+    finally { avatarDecoding = false; }
+    // v93: перед сохранением — кадрирование; прежнее фото сохраняется до успешного commit.
     avatarCrop(src, async (r) => {
       try { const b = await cropAvatar(src, r.x, r.y, r.s); if (!b) throw new Error(); await photos.setAvatar(b); }
       catch (e) { fail(e); return; }
       renderSheet();
-    }, () => setTimeout(() => { src.width = src.height = 0; }, 300));   // холст освобождаем, когда экран погас
+    }, () => setTimeout(() => { src.width = src.height = 0; }, 300));
   };
   document.body.append(i); i.click();
 }
@@ -8199,6 +8215,14 @@ function settingsHead() {
   const ph=head.querySelector('.av-ph');
   head.querySelector('.av-btn').setAttribute('aria-label',hasAv?'Изменить фото':'Добавить фото');
   if(ph)ph.innerHTML='<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round"><circle cx="24" cy="16" r="7.5"/><path d="M9.5 39c.9-7.3 7-11 14.5-11s13.6 3.7 14.5 11"/></svg>';
+  // E3.1u-w: approved B3 states, scoped to the profile header only.
+  const avatar = head.querySelector('.av-btn');
+  avatar.dataset.avatarRefine = hasAv ? 'b3-photo' : 'b3';
+  avatar.dataset.cameraRefine = 'b3';
+  if (!hasAv && nm) {
+    const av = avatar.querySelector('.av');
+    av.replaceChildren(h('span', { class: 'av-initial' }, av.textContent));
+  }
         const points=[[5,35],[11,64],[19,28],[29,51],[9,19],[27,74],[35,14],[16,85],[8,52],[23,58],[71,18],[78,60],[92,24],[85,39],[69,43],[88,73],[96,50],[81,13],[74,79],[64,9],[31,34],[13,40],[82,86],[23,9]];
         head.prepend(h('div',{class:'prof-sky','aria-hidden':'true'},points.map(([x,y],i)=>{const dot=h('i');dot.style.cssText='left:'+x+'%;top:'+y+'%;--lag:-'+(i*.37)+'s';return dot})));
   return head;

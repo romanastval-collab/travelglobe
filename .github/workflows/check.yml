@@ -28,3 +28,17 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin refs/heads/main
           python3 tests/release_gate.py FETCH_HEAD HEAD
+      - name: Аватар B3 и окно B3.1 — браузерные регрессии
+        # Real application and synthetic local data; no production/user data.
+        run: |
+          set -euo pipefail
+          if git diff --quiet FETCH_HEAD HEAD -- js/app.js css/titan-precision-profile.css tests/ui_profile_avatar.py; then
+            echo "Avatar code unchanged"
+            exit 0
+          fi
+          python3 -m pip install --user 'playwright==1.58.2' 'Pillow==12.1.1'
+          python3 -m http.server 8873 --bind 127.0.0.1 > /tmp/travel-lights-profile-server.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          for _ in {1..30}; do curl -fsS http://127.0.0.1:8873/ >/dev/null && break; sleep 1; done
+          PORT=8873 CHROME_PATH="$(command -v google-chrome)" python3 tests/ui_profile_avatar.py
