@@ -186,14 +186,14 @@ html[data-ds-theme="blue"] body.on-profile .modal.pass.tl-view .tl-years button[
 /* E3.1b — a shared pair of tactile photo/name actions. */
 /* Circle materials use the same token mixes as the avatar and Add/Profile tiles. */
 html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action {
-  flex:0 0 46px; width:46px;height:46px;min-width:46px;min-height:46px;padding:0;
+  flex:0 0 44px; width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px;padding:0;box-sizing:border-box;
   display:grid;place-items:center;border:0;border-radius:50%;color:var(--ds-ink);
-  background:var(--p-row);box-shadow:var(--p-row-shadow),0 0 0 2px var(--ds-base);
+  background:var(--p-row);box-shadow:var(--p-row-shadow);
   transition:transform .15s var(--ease),box-shadow .15s;touch-action:manipulation;
 }
 html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action.confirm {
   background:var(--p-blue);color:var(--ds-ink);
-  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ds-ink) 48%,transparent),inset 0 -2px 4px color-mix(in srgb,var(--ds-base) 40%,transparent),0 0 0 2px var(--ds-base),0 0 0 3px color-mix(in srgb,var(--ds-accent) 43%,var(--ds-raised));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ds-ink) 48%,transparent),inset 0 -2px 4px color-mix(in srgb,var(--ds-base) 40%,transparent);
 }
 html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action:active{transform:translateY(1px) scale(.96);box-shadow:var(--tp-pressed)}
 html[data-ds-theme="blue"] :is(.av-crop,.modal.name-editor,.modal.photo-options) .profile-round-action:disabled{opacity:.55;pointer-events:none}
@@ -231,7 +231,7 @@ html[data-ds-theme="blue"] :is(.modal.name-editor,.modal.photo-options) :is(.gra
 html[data-ds-theme="blue"] :is(.modal.name-editor,.modal.photo-options) .mb{padding:0;overflow:visible}
 html[data-ds-theme="blue"] .modal.name-editor .name-editor-row{display:flex;align-items:center;gap:10px}
 html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input{
-  flex:1 1 0;min-width:0;width:0;height:48px;margin:0;padding:0 12px;box-sizing:border-box;
+  flex:1 1 0;min-width:0;width:0;height:44px;min-height:44px;max-height:44px;margin:0;padding:0 12px;box-sizing:border-box;
   background:var(--ds-field);color:var(--ds-ink);border:1px solid var(--ds-line);border-radius:13px;
   box-shadow:var(--p-well);font-size:16px;outline:none;
 }
@@ -281,14 +281,14 @@ html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-edit
   box-shadow:inset 0 3px 6px color-mix(in srgb,var(--ds-base) 80%,transparent),
     inset 1.2px 0 3px color-mix(in srgb,var(--ds-base) 40%,transparent),
     inset -1.2px 0 3px color-mix(in srgb,var(--ds-base) 40%,transparent),
-    inset 0 -.8px 0 color-mix(in srgb,var(--v4-alloy) 43%,var(--ds-field));
+    inset 0 -.65px 1px color-mix(in srgb,var(--v4-alloy) 31%,var(--ds-field));
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input:focus {
   border-color:transparent;
   box-shadow:inset 0 3px 6px color-mix(in srgb,var(--ds-base) 80%,transparent),
     inset 1.2px 0 3px color-mix(in srgb,var(--ds-base) 40%,transparent),
     inset -1.2px 0 3px color-mix(in srgb,var(--ds-base) 40%,transparent),
-    inset 0 -1.5px 0 color-mix(in srgb,var(--v4-edge) 80%,var(--ds-field));
+    inset 0 -.65px 1px color-mix(in srgb,var(--v4-alloy) 42%,var(--ds-field));
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .name-editor-row input::placeholder {
   color:var(--ds-tertiary);opacity:1;
@@ -297,12 +297,11 @@ html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .profile-r
   background:radial-gradient(ellipse at 34% -20%,color-mix(in srgb,var(--ds-ink) 9%,transparent),transparent 65%),
     linear-gradient(158deg,var(--ds-face0) 0%,var(--ds-face30) 30%,var(--ds-face62) 62%,var(--ds-face85) 85%,var(--ds-face100) 100%);
   box-shadow:inset 0 .85px 0 color-mix(in srgb,var(--ds-ink) 52%,transparent),
-    inset 0 -1.5px 2px color-mix(in srgb,var(--ds-base) 40%,transparent),
-    0 0 0 2px var(--ds-base),0 0 0 3px color-mix(in srgb,var(--ds-accent-text) 55%,var(--ds-raised));
+    inset 0 -1.5px 3px color-mix(in srgb,var(--ds-base) 40%,transparent);
 }
 html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .profile-round-action.cancel {
   background:var(--v4-neutral-face);
-  box-shadow:var(--v4-neutral-relief),0 0 0 2px var(--ds-base);
+  box-shadow:var(--v4-neutral-relief);
 }
 /* Identical V4 surfaces for both photo actions; coral is semantic label only. */
 html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options .photo-options-rows button {
