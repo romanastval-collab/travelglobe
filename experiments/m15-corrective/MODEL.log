@@ -1,0 +1,7 @@
+camera: bare deselect, real close ownership, year-path return
+timeline model control 3620 ms simulated, fast= false
+timeline model fast 1716 ms simulated, fast= true
+timeline model slow 3620 ms simulated, fast= false
+timeline model viewport 3620 ms simulated, fast= false
+timeline model loss 3620 ms simulated, fast= false
+timeline model skip 516 ms simulated, fast= false
