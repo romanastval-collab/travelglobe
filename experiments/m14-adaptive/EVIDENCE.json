@@ -1,0 +1,838 @@
+{
+  "status": "historical-evidence-no-new-hardware",
+  "normal": 112,
+  "degraded": 28,
+  "degradedBeforeReload": 12,
+  "degradedAfterReload": 16,
+  "sourceMechanism": "GSTEP 1\u21920.83\u21920.67\u21920.5; 60 eligible render intervals mean >20 ms; setStep saves world-gstep in sessionStorage; no upward path. DirectReturn and earlyButtonReturn already .5 before reload in all four. New navigation during same tab reads stored step. This is code + chronological state, not observed storage reads.",
+  "unknown": "Archive omitted per-callback, per-render and per-decision timings; no proof for initial slowdown, GPU vs JS vs browser 30Hz vs contaminated sampling. Previous 30Hz trace not assumed to apply to every scene.",
+  "runs": {
+    "run-1/control": {
+      "captureCount": 29,
+      "normalBelowNative": 6,
+      "firstObservedChanges": [
+        {
+          "firstObservedScene": "10-country",
+          "priorCapturedStep": 1,
+          "capturedStep": 0.83,
+          "frame": 173
+        },
+        {
+          "firstObservedScene": "11-return-overview",
+          "priorCapturedStep": 0.83,
+          "capturedStep": 0.67,
+          "frame": 216
+        },
+        {
+          "firstObservedScene": "12-landscape",
+          "priorCapturedStep": 0.67,
+          "capturedStep": 0.5,
+          "frame": 33
+        }
+      ],
+      "countryTransitionBeforeFirstReload": {
+        "country": {
+          "step": 0.83,
+          "buffer": [
+            979,
+            2121
+          ],
+          "frame": 173,
+          "pose": [
+            -55.766187111751556,
+            -32.523720316703816,
+            20.3285095148494
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": "858"
+        },
+        "return": {
+          "step": 0.67,
+          "buffer": [
+            790,
+            1713
+          ],
+          "frame": 216,
+          "pose": [
+            -80.42657194616055,
+            33,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        },
+        "directReturn": {
+          "step": 0.5,
+          "buffer": [
+            590,
+            1278
+          ],
+          "frame": 285,
+          "pose": [
+            -55.76618711175163,
+            -32.523720316703795,
+            20.3285095148494
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": false,
+          "tab": "countries",
+          "selected": null
+        },
+        "earlyButtonReturn": {
+          "step": 0.5,
+          "buffer": [
+            590,
+            1278
+          ],
+          "frame": 470,
+          "pose": [
+            -80.42657194616054,
+            33,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        }
+      },
+      "sceneChecksPass": 14
+    },
+    "run-1/fast": {
+      "captureCount": 29,
+      "normalBelowNative": 8,
+      "firstObservedChanges": [
+        {
+          "firstObservedScene": "09-tab-plans",
+          "priorCapturedStep": 1,
+          "capturedStep": 0.83,
+          "frame": 106
+        },
+        {
+          "firstObservedScene": "11-return-overview",
+          "priorCapturedStep": 0.83,
+          "capturedStep": 0.67,
+          "frame": 218
+        },
+        {
+          "firstObservedScene": "12-landscape",
+          "priorCapturedStep": 0.67,
+          "capturedStep": 0.5,
+          "frame": 32
+        }
+      ],
+      "countryTransitionBeforeFirstReload": {
+        "country": {
+          "step": 0.83,
+          "buffer": [
+            979,
+            2121
+          ],
+          "frame": 175,
+          "pose": [
+            -55.766187111751535,
+            -32.523720316703795,
+            20.3285095148494
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": "858"
+        },
+        "return": {
+          "step": 0.67,
+          "buffer": [
+            790,
+            1713
+          ],
+          "frame": 218,
+          "pose": [
+            -80.42657194616054,
+            32.99999999999999,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        },
+        "directReturn": {
+          "step": 0.5,
+          "buffer": [
+            590,
+            1278
+          ],
+          "frame": 318,
+          "pose": [
+            -80.42657194616056,
+            33,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        },
+        "earlyButtonReturn": {
+          "step": 0.5,
+          "buffer": [
+            590,
+            1278
+          ],
+          "frame": 366,
+          "pose": [
+            -80.42657194616051,
+            33,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        }
+      },
+      "sceneChecksPass": 14
+    },
+    "run-2/control": {
+      "captureCount": 29,
+      "normalBelowNative": 6,
+      "firstObservedChanges": [
+        {
+          "firstObservedScene": "10-country",
+          "priorCapturedStep": 1,
+          "capturedStep": 0.83,
+          "frame": 174
+        },
+        {
+          "firstObservedScene": "11-return-overview",
+          "priorCapturedStep": 0.83,
+          "capturedStep": 0.67,
+          "frame": 217
+        },
+        {
+          "firstObservedScene": "12-landscape",
+          "priorCapturedStep": 0.67,
+          "capturedStep": 0.5,
+          "frame": 33
+        }
+      ],
+      "countryTransitionBeforeFirstReload": {
+        "country": {
+          "step": 0.83,
+          "buffer": [
+            979,
+            2121
+          ],
+          "frame": 174,
+          "pose": [
+            -55.76618711175151,
+            -32.5237203167038,
+            20.3285095148494
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": "858"
+        },
+        "return": {
+          "step": 0.67,
+          "buffer": [
+            790,
+            1713
+          ],
+          "frame": 217,
+          "pose": [
+            -80.42657194616052,
+            33,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        },
+        "directReturn": {
+          "step": 0.5,
+          "buffer": [
+            590,
+            1278
+          ],
+          "frame": 286,
+          "pose": [
+            -55.76618711175156,
+            -32.523720316703816,
+            20.3285095148494
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": false,
+          "tab": "countries",
+          "selected": null
+        },
+        "earlyButtonReturn": {
+          "step": 0.5,
+          "buffer": [
+            590,
+            1278
+          ],
+          "frame": 471,
+          "pose": [
+            -80.42657194616054,
+            33,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        }
+      },
+      "sceneChecksPass": 14
+    },
+    "run-2/fast": {
+      "captureCount": 29,
+      "normalBelowNative": 8,
+      "firstObservedChanges": [
+        {
+          "firstObservedScene": "09-tab-plans",
+          "priorCapturedStep": 1,
+          "capturedStep": 0.83,
+          "frame": 106
+        },
+        {
+          "firstObservedScene": "11-return-overview",
+          "priorCapturedStep": 0.83,
+          "capturedStep": 0.67,
+          "frame": 219
+        },
+        {
+          "firstObservedScene": "12-landscape",
+          "priorCapturedStep": 0.67,
+          "capturedStep": 0.5,
+          "frame": 32
+        }
+      ],
+      "countryTransitionBeforeFirstReload": {
+        "country": {
+          "step": 0.83,
+          "buffer": [
+            979,
+            2121
+          ],
+          "frame": 176,
+          "pose": [
+            -55.76618711175161,
+            -32.523720316703795,
+            20.3285095148494
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": "858"
+        },
+        "return": {
+          "step": 0.67,
+          "buffer": [
+            790,
+            1713
+          ],
+          "frame": 219,
+          "pose": [
+            -80.4265719461605,
+            32.99999999999999,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        },
+        "directReturn": {
+          "step": 0.5,
+          "buffer": [
+            590,
+            1278
+          ],
+          "frame": 317,
+          "pose": [
+            -80.4265719461605,
+            33,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        },
+        "earlyButtonReturn": {
+          "step": 0.5,
+          "buffer": [
+            590,
+            1278
+          ],
+          "frame": 365,
+          "pose": [
+            -80.42657194616055,
+            33,
+            1
+          ],
+          "moving": false,
+          "animating": false,
+          "ready": true,
+          "tab": "countries",
+          "selected": null
+        }
+      },
+      "sceneChecksPass": 14
+    }
+  },
+  "model": {
+    "status": "synthetic-exact-source-probe-not-device-QA",
+    "cases": [
+      {
+        "name": "continuous native 60Hz",
+        "baseline": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": 16.66666666666674,
+          "done": true,
+          "steps": []
+        },
+        "candidate": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": 16.66666666666674,
+          "done": true,
+          "steps": []
+        }
+      },
+      {
+        "name": "continuous real 30Hz callbacks (all rendered)",
+        "baseline": {
+          "step": 0.5,
+          "stored": "0.5",
+          "n": 0,
+          "sum": 0,
+          "avg": 33.33333333333303,
+          "done": true,
+          "steps": [
+            {
+              "at": 3033.3333333333353,
+              "from": 1,
+              "to": 0.83,
+              "avg": 33.333333333333364
+            },
+            {
+              "at": 5033.333333333331,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 33.333333333333265
+            },
+            {
+              "at": 7033.333333333313,
+              "from": 0.67,
+              "to": 0.5,
+              "avg": 33.33333333333303
+            }
+          ]
+        },
+        "candidate": {
+          "step": 0.5,
+          "stored": "0.5",
+          "n": 0,
+          "sum": 0,
+          "avg": 33.33333333333303,
+          "done": true,
+          "steps": [
+            {
+              "at": 3033.3333333333353,
+              "from": 1,
+              "to": 0.83,
+              "avg": 33.333333333333364
+            },
+            {
+              "at": 5033.333333333331,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 33.333333333333265
+            },
+            {
+              "at": 7033.333333333313,
+              "from": 0.67,
+              "to": 0.5,
+              "avg": 33.33333333333303
+            }
+          ]
+        }
+      },
+      {
+        "name": "true alternating 16.7 and 33.3ms consecutive callbacks",
+        "baseline": {
+          "step": 0.5,
+          "stored": "0.5",
+          "n": 0,
+          "sum": 0,
+          "avg": 25.000000000000007,
+          "done": true,
+          "steps": [
+            {
+              "at": 2516.6666666666665,
+              "from": 1,
+              "to": 0.83,
+              "avg": 25
+            },
+            {
+              "at": 4016.6666666666665,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 25
+            },
+            {
+              "at": 5516.666666666667,
+              "from": 0.67,
+              "to": 0.5,
+              "avg": 25.000000000000007
+            }
+          ]
+        },
+        "candidate": {
+          "step": 0.5,
+          "stored": "0.5",
+          "n": 0,
+          "sum": 0,
+          "avg": 25.000000000000007,
+          "done": true,
+          "steps": [
+            {
+              "at": 2516.6666666666665,
+              "from": 1,
+              "to": 0.83,
+              "avg": 25
+            },
+            {
+              "at": 4016.6666666666665,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 25
+            },
+            {
+              "at": 5516.666666666667,
+              "from": 0.67,
+              "to": 0.5,
+              "avg": 25.000000000000007
+            }
+          ]
+        }
+      },
+      {
+        "name": "repeated idle gaps before short gestures on 60Hz loop",
+        "baseline": {
+          "step": 0.67,
+          "stored": "0.67",
+          "n": 55,
+          "sum": 1466.6666666666933,
+          "avg": 26.666666666666636,
+          "done": false,
+          "steps": [
+            {
+              "at": 2799.9999999999977,
+              "from": 1,
+              "to": 0.83,
+              "avg": 26.666666666666636
+            },
+            {
+              "at": 4599.999999999995,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 26.666666666666636
+            }
+          ]
+        },
+        "candidate": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": 16.66666666666662,
+          "done": true,
+          "steps": []
+        }
+      },
+      {
+        "name": "previous texture upload contaminates next clean render",
+        "baseline": {
+          "step": 0.67,
+          "stored": "0.67",
+          "n": 55,
+          "sum": 1228.3333333333467,
+          "avg": 22.33333333333321,
+          "done": false,
+          "steps": [
+            {
+              "at": 2540,
+              "from": 1,
+              "to": 0.83,
+              "avg": 22.333333333333332
+            },
+            {
+              "at": 4079.999999999991,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 22.33333333333321
+            }
+          ]
+        },
+        "candidate": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": 16.666666666666636,
+          "done": true,
+          "steps": []
+        }
+      },
+      {
+        "name": "not rendered on alternate callback (synthetic intent unknown)",
+        "baseline": {
+          "step": 0.67,
+          "stored": "0.67",
+          "n": 29,
+          "sum": 966.6666666666843,
+          "avg": 33.333333333333464,
+          "done": false,
+          "steps": [
+            {
+              "at": 3033.333333333329,
+              "from": 1,
+              "to": 0.83,
+              "avg": 33.333333333333265
+            },
+            {
+              "at": 5033.333333333337,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 33.333333333333464
+            }
+          ]
+        },
+        "candidate": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": null,
+          "done": false,
+          "steps": []
+        }
+      },
+      {
+        "name": "slow motion after invalid gaps still drops",
+        "baseline": {
+          "step": 0.5,
+          "stored": "0.5",
+          "n": 0,
+          "sum": 0,
+          "avg": 34.16666666666638,
+          "done": true,
+          "steps": [
+            {
+              "at": 3100.0000000000023,
+              "from": 1,
+              "to": 0.83,
+              "avg": 34.16666666666671
+            },
+            {
+              "at": 5166.666666666664,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 33.88888888888881
+            },
+            {
+              "at": 7266.666666666648,
+              "from": 0.67,
+              "to": 0.5,
+              "avg": 34.16666666666638
+            }
+          ]
+        },
+        "candidate": {
+          "step": 0.5,
+          "stored": "0.5",
+          "n": 0,
+          "sum": 0,
+          "avg": 33.33333333333303,
+          "done": true,
+          "steps": [
+            {
+              "at": 3200.0000000000027,
+              "from": 1,
+              "to": 0.83,
+              "avg": 33.333333333333385
+            },
+            {
+              "at": 5399.999999999996,
+              "from": 0.83,
+              "to": 0.67,
+              "avg": 33.33333333333322
+            },
+            {
+              "at": 7533.333333333312,
+              "from": 0.67,
+              "to": 0.5,
+              "avg": 33.33333333333303
+            }
+          ]
+        }
+      },
+      {
+        "name": "queued texture work remains excluded",
+        "baseline": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": null,
+          "done": false,
+          "steps": []
+        },
+        "candidate": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": null,
+          "done": false,
+          "steps": []
+        }
+      },
+      {
+        "name": "original >100ms exclusion retained, not a pass",
+        "baseline": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": null,
+          "done": false,
+          "steps": []
+        },
+        "candidate": {
+          "step": 1,
+          "stored": null,
+          "n": 0,
+          "sum": 0,
+          "avg": null,
+          "done": false,
+          "steps": []
+        }
+      }
+    ],
+    "storage": "both restore 0.5 in same storage; fresh storage 1; no upward path"
+  },
+  "routeCPU": {
+    "status": "exact CPU raster not Chrome/Metal/Safari or speed measurement",
+    "rasterCases": 96,
+    "stressCases": 4,
+    "stress": [
+      {
+        "style": "silk",
+        "paths": 50,
+        "stroke": 150,
+        "pathBefore": 150,
+        "pathAfter": 50,
+        "lineBefore": 6750,
+        "lineAfter": 2250
+      },
+      {
+        "style": "thread",
+        "paths": 50,
+        "stroke": 100,
+        "pathBefore": 100,
+        "pathAfter": 50,
+        "lineBefore": 4500,
+        "lineAfter": 2250
+      },
+      {
+        "style": "glow",
+        "paths": 50,
+        "stroke": 250,
+        "pathBefore": 250,
+        "pathAfter": 50,
+        "lineBefore": 11250,
+        "lineAfter": 2250
+      },
+      {
+        "style": "dash",
+        "paths": 50,
+        "stroke": 100,
+        "pathBefore": 100,
+        "pathAfter": 50,
+        "lineBefore": 4500,
+        "lineAfter": 2250
+      }
+    ]
+  },
+  "riverCPU": {
+    "status": "CPU clip raster not actual map/device/fps",
+    "cases": 32,
+    "stress": [
+      {
+        "name": "spread-300",
+        "card": false,
+        "dpr": 3,
+        "pixelExact": true,
+        "before": {
+          "hypot": 38909,
+          "clip": 7,
+          "drawRivers": 1
+        },
+        "after": {
+          "hypot": 436,
+          "clip": 7,
+          "drawRivers": 1
+        }
+      },
+      {
+        "name": "spread-300",
+        "card": true,
+        "dpr": 3,
+        "pixelExact": true,
+        "before": {
+          "hypot": 38909,
+          "clip": 7,
+          "drawRivers": 1
+        },
+        "after": {
+          "hypot": 436,
+          "clip": 7,
+          "drawRivers": 1
+        }
+      }
+    ]
+  },
+  "traceHelperUnitTests": 3,
+  "limits": "All candidates isolated; no new native FPS, RSS, quality or WebGL result; no automatic recovery; old thresholds unchanged. Historical records and synthetic model are separate."
+}
