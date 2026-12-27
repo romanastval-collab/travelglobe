@@ -1,0 +1,106 @@
+/* E3.1z — shared control sizes and neutral material.
+   Scope to reviewed screens; charts, flags, preview cards, nav and globe stay unchanged.
+   H52/H48 actions, H44 editor/round actions/compact selectors, 96px avatar, 30px camera. */
+html[data-ds-theme="blue"] {
+  --tl-action-h:52px; --tl-action-gap:10px; --tl-badge:34px; --tl-badge-r:9px;
+  --tl-action-r:16px; --tl-compact-control:44px;
+  --tl-neutral-face:linear-gradient(176deg,var(--ds-raised),var(--ds-sheet));
+  --tl-neutral-relief:inset 0 .85px 1px color-mix(in srgb,#56647A 46%,transparent),
+    inset 0 -1.15px 2px color-mix(in srgb,var(--ds-base) 30%,transparent),
+    0 3px 7px color-mix(in srgb,var(--ds-base) 45%,transparent);
+}
+@media(max-height:700px){
+  html[data-ds-theme="blue"]{--tl-action-h:48px;--tl-action-gap:8px;--tl-badge:30px;--tl-badge-r:8px}
+}
+@media(max-width:350px){
+  html[data-ds-theme="blue"]{--tl-badge:30px;--tl-badge-r:8px}
+}
+/* Countries, Journey and Plans: same primary CTA height, preserve the white treatment. */
+html[data-ds-theme="blue"] #sheet #sheet-body #summary-main > :is(.countries-empty,.path-empty,.plans-empty) > .btn{
+  height:var(--tl-action-h);min-height:var(--tl-action-h);border-radius:var(--tl-action-r);
+}
+/* Add and Profile: same material, row height, icon badge size and gap. */
+html[data-ds-theme="blue"] #sheet-body #summary-main > .add-sheet .add-sheet-options{
+  gap:var(--tl-action-gap);
+}
+html[data-ds-theme="blue"] #sheet-body #summary-main > .add-sheet .add-sheet-action,
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows .prof-row{
+  min-height:var(--tl-action-h);border-radius:var(--tl-action-r);
+  background:var(--tl-neutral-face);box-shadow:var(--tl-neutral-relief);
+}
+html[data-ds-theme="blue"] #sheet-body #summary-main > .add-sheet .add-sheet-symbol,
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .lead.chip.chip{
+  width:var(--tl-badge);height:var(--tl-badge);border-radius:var(--tl-badge-r);
+}
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows{gap:var(--tl-action-gap)}
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows + .prof-rows{margin-top:var(--tl-action-gap)}
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask{min-height:var(--tl-action-h)}
+/* Root-name button is an action tile; its Sapphire surface stays approved. Saved name is plain text. */
+html[data-ds-theme="blue"] #sheet-body #summary-main>.add-sheet .add-sheet-action:active,
+html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row:active:not(:disabled){
+  background:var(--ds-pressed);box-shadow:var(--tp-pressed)
+}
+/* B3.1 geometry unchanged at regular height, compact rows follow the same scale.
+   Backdrop, Coral label, immediate deletion and dismissal remain untouched. */
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] {
+  --photo-neutral:var(--tl-neutral-face);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .panel{
+  background:var(--ds-base);
+  box-shadow:inset 0 .7px 1px color-mix(in srgb,#56647A 24%,transparent),
+    0 0 0 .65px color-mix(in srgb,var(--ds-raised) 66%,var(--ds-base)),
+    0 10px 28px color-mix(in srgb,var(--ds-base) 64%,transparent);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows{gap:var(--tl-action-gap)}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button,
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button.photo-danger{
+  min-height:var(--tl-action-h);border-radius:var(--tl-action-r);
+  background:var(--tl-neutral-face);box-shadow:var(--tl-neutral-relief);
+}
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button:active,
+html[data-ds-theme="blue"] body.on-profile #modals .modal.photo-options[aria-label="Фото профиля"] .photo-options-rows button.photo-danger:active{
+  background:var(--ds-pressed);box-shadow:var(--tp-pressed);
+}
+/* Profile → Data: primary actions and switches share the standard minimum;
+   multi-line accessibility text may grow, never clip. No data logic changes. */
+html[data-ds-theme="blue"] #profile:has(>.prof.prof-sub>.tl-data){background:var(--ds-base)}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-rows{
+  display:grid;gap:var(--tl-action-gap);background:none;box-shadow:none;border-radius:0;overflow:visible;
+}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-rows + .prof-rows{margin-top:var(--tl-action-gap)}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-row{
+  min-height:var(--tl-action-h);padding:8px 13px;gap:12px;border-radius:var(--tl-action-r);
+  background:var(--tl-neutral-face);box-shadow:var(--tl-neutral-relief);color:var(--ds-ink);
+}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-row+.prof-row::before{display:none}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-row .lead.chip.chip{
+  flex:none;display:grid;place-items:center;width:var(--tl-badge);height:var(--tl-badge);margin:0;border-radius:var(--tl-badge-r);
+  background:radial-gradient(ellipse at 34% -20%,color-mix(in srgb,var(--ds-ink) 9%,transparent) 0%,color-mix(in srgb,var(--ds-ink) 3%,transparent) 37%,transparent 69%),linear-gradient(158deg,color-mix(in srgb,var(--ds-accent) 94%,var(--ds-ink)) 0%,var(--ds-accent) 30%,color-mix(in srgb,var(--ds-accent) 90%,var(--ds-base)) 65%,color-mix(in srgb,var(--ds-accent) 76%,var(--ds-base)) 100%);
+  box-shadow:inset 0 .65px 0 color-mix(in srgb,var(--ds-ink) 42%,transparent),inset 0 -1.35px 2px color-mix(in srgb,var(--ds-base) 32%,transparent),0 0 0 .55px color-mix(in srgb,var(--ds-accent) 90%,var(--ds-ink)),0 1.5px 2.5px color-mix(in srgb,var(--ds-base) 34%,transparent);
+  color:var(--ds-ink);
+}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-row .lead svg{width:22px;height:22px}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-row.danger .lead.chip.chip{
+  background:var(--tl-neutral-face);box-shadow:var(--tl-neutral-relief);color:#FF7185
+}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-row.danger .t{color:#FF7185}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-row:active:not(:disabled){background:var(--ds-pressed);box-shadow:var(--tp-pressed)}
+html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .btn{min-height:var(--tl-action-h);height:auto;padding:8px 13px;border-radius:var(--tl-action-r)}
+@media(max-height:700px){
+  html[data-ds-theme="blue"] #profile .prof.prof-sub .tl-data .prof-row{padding-block:6px}
+}
+/* Passport/annual report share action and year choices: different roles. */
+html[data-ds-theme="blue"] .modal.pass.tl-view .btn.pass-share{height:var(--tl-action-h);min-height:var(--tl-action-h);flex:none}
+html[data-ds-theme="blue"] .modal.pass.tl-view .tl-years{height:calc(var(--tl-compact-control) + 6px)}
+html[data-ds-theme="blue"] .modal.pass.tl-view .tl-years button{min-height:var(--tl-compact-control)}
+/* Records: only actionable detail rows; metric cards are not uniform action tiles. */
+html[data-ds-theme="blue"] #profile .prof.prof-sub .rl-body button.rl-row{min-height:var(--tl-action-h)}
+/* Appearance: selector family 44px, not the 52px row family. The preview cards
+   and their globe/route images, color-dot diameters, sliders and map settings are left as-is. */
+html[data-ds-theme="blue"] .modal.look:has(.tl-tabs) .tl-tabs button,
+html[data-ds-theme="blue"] .modal.look:has(.tl-tabs) .lk-seg:not(.mini) button,
+html[data-ds-theme="blue"] .modal.look:has(.tl-tabs) .lk-reset,
+html[data-ds-theme="blue"] .modal.look:has(.tl-tabs) .lk-blk .sw-line .sw{
+  min-height:var(--tl-compact-control);
+}
+html[data-ds-theme="blue"] .modal.look:has(.tl-tabs) .shp{height:var(--tl-compact-control)}
