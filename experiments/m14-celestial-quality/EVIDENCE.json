@@ -1,0 +1,132 @@
+{
+  "status": "software-visual-candidates-not-accepted",
+  "counts": {
+    "cometFrames": 288,
+    "cacheExact": 288,
+    "tailChanged": 62,
+    "sequencePairs": 0,
+    "sequenceExactFrames": 0,
+    "skyFrames": 192,
+    "skyDepthChanged": 48,
+    "invalidSkyTransitions": 0,
+    "haloPairs": 72,
+    "haloExact": 72,
+    "haloDensityChanged": 36
+  },
+  "DCometAlphaGainPercent": 9.6117,
+  "DSkyAlphaGainPercent": 4.2631,
+  "DHaloAlphaGainPercent": 10.4124,
+  "shader": {
+    "backend": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "pairs": 24,
+    "dayExact": 24,
+    "alphaExact": 24,
+    "deepZoomExact": 2,
+    "newClippedChannels": 0,
+    "maxChannelDelta": 17,
+    "cityRelativeContrastGainPercent": [
+      2.8291,
+      1.9534,
+      2.4806,
+      2.7144,
+      2.7143,
+      2.108,
+      2.8959,
+      2.7323
+    ],
+    "nightLumaLocalGradientGainPercent": [
+      6.4079,
+      6.5954,
+      6.3248,
+      6.3736,
+      6.5923,
+      6.9736,
+      6.8568,
+      6.5492
+    ],
+    "originalAssetHashes": {
+      "base": "06a888bc370ba05788c8b0b757321bc9face0b9aee63dbc5f4359163fa160f63",
+      "packedHeight": "5b09d9e870c584c15b7892ea7883f35ef23ec56ee4576264b27898fe5035ce66"
+    }
+  },
+  "alignedReviewDPR3SphereOnly": [
+    {
+      "skin": "b",
+      "pose": "america",
+      "buffer": [
+        1179,
+        1179
+      ],
+      "alphaExact": true,
+      "dayExact": true,
+      "hash": [
+        "421801d6e0d2e7d5a65d8e280f5ca1327f3edca71e7b83dca1a06babfa2ce61d",
+        "ecdb8b3ea7bd056706b17a49a53ef004720ef6a9d15370ad7656b535f369caa3"
+      ]
+    },
+    {
+      "skin": "b",
+      "pose": "europe",
+      "buffer": [
+        1179,
+        1179
+      ],
+      "alphaExact": true,
+      "dayExact": true,
+      "hash": [
+        "f9caeaad83e051f982639fc778fdc69348484a985e42beef8c60d731fc9f5781",
+        "a5660c1d1d46addcb40f74f94ddfb64da28606b6aaef3cfe853ccbfc2502e331"
+      ]
+    },
+    {
+      "skin": "g",
+      "pose": "america",
+      "buffer": [
+        1179,
+        1179
+      ],
+      "alphaExact": true,
+      "dayExact": true,
+      "hash": [
+        "3ed97100039ce0ba63e00be72a113f6ab1cb9447f2488146190cfb9076752153",
+        "7c84367b5ec5ed8a8d2bf79bbf8782a1f7401b06446850e14532266c185e2932"
+      ]
+    },
+    {
+      "skin": "g",
+      "pose": "europe",
+      "buffer": [
+        1179,
+        1179
+      ],
+      "alphaExact": true,
+      "dayExact": true,
+      "hash": [
+        "637a8964443e805dc9294a00a325bfb6688b310e3847cff8feb1044e0ddf107b",
+        "a87586ae07613e635c7366127a3f585babc942e0bea9c13044246b0b00b027fd"
+      ]
+    }
+  ],
+  "rawJsonSHA256": {
+    "raster-0-comet-native.json": "76664ea19d0863fb505f335f34ffdf8e5fc4d277529b05f6f82983b71fff529c",
+    "raster-0-halo-premium.json": "fb42d064f873fe2efad11ae3ddb2689a90ea7d61c82fc63dfa722f12f055fa62",
+    "raster-0-sky.json": "d6cea8c5e70e2778378e52636d20c8c6e3fa3dd574553750a738f9bffa1a85a2",
+    "raster-1-comet-native.json": "4e15e176df12ca16a2a79e157cced4c23ae2c4e557fe13f3ff27b7c64d9f1753",
+    "raster-1-halo-premium.json": "f2fec48f417056f30f50488ee0683213ca4f176d751e67fef083267ffac9a234",
+    "raster-1-sky.json": "d26638f2fb1af064cd09dea450fcb2359b728b42c2584e574cc432e60af6e2a2",
+    "raster-2-comet-native.json": "8fae06234f3079f01d7fe5f7769d3a442cd2c887fb466c039c040a4d4a5fd741",
+    "raster-2-halo-premium.json": "ae32086f362d014a167004addef45218fe4c25e596076fbbe2f21e712c7fe210",
+    "raster-2-sky.json": "ff29071b469ca586b618eba7dd98f5e5774a1694e1c88f200607408cef47ab6b",
+    "raster-3-comet-native.json": "f850a43e483281112a69796c9446a63c86f98af09afceaa822a1fd3cfbe2ebbc",
+    "raster-3-halo-premium.json": "0b886366b318aa1ad3e8eb58b1b75942b140788e2baade6a165f965db5a22dfd",
+    "raster-3-sky.json": "e927d856711f6371c967adbaa67aeae27f1a6e45661d462a0d3ab2e5ebf318ec",
+    "review-comet-control-0.json": "1b5aa9d8f68218e555bb2ef36b8fb5912ec7542872b75134295d4e26e355e1d2",
+    "review-comet-control-1.json": "26974b054035d9b8dbd1b390e191fca7c12654bbf7c9df0a58ccb3454eefac9a",
+    "review-comet-control-2.json": "704436d921fe0b74499246659127d2bf59402c97b50fe3827877be795f3de20b",
+    "review-comet-integrated-review-only-0.json": "1b5aa9d8f68218e555bb2ef36b8fb5912ec7542872b75134295d4e26e355e1d2",
+    "review-comet-integrated-review-only-1.json": "26974b054035d9b8dbd1b390e191fca7c12654bbf7c9df0a58ccb3454eefac9a",
+    "review-comet-integrated-review-only-2.json": "704436d921fe0b74499246659127d2bf59402c97b50fe3827877be795f3de20b",
+    "shader.json": "9d898c519dc25bc882843d7f744fde194b39ad3094ce7440450d28e441cd916a"
+  },
+  "deviceAcceptance": false
+}
