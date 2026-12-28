@@ -1,0 +1,170 @@
+{
+  "result": "pass",
+  "checks": 17,
+  "tests": [
+    {
+      "name": "CSP hash, no competing preloads, all four original asset hashes"
+    },
+    {
+      "name": "cold: original streamed base halves and one packed relief",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 1
+      },
+      "calls": 4
+    },
+    {
+      "name": "controlled-route simulation: unchanged ordinary base decode",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 1
+      },
+      "calls": 4
+    },
+    {
+      "name": "cache response simulation: four requests satisfied from cache double",
+      "counts": {
+        "img/fv4/base.webp": 0,
+        "img/fv4/blocks.json": 0,
+        "img/fields_ids.json": 0,
+        "img/hl6-2048-packed-experiment.webp": 0
+      },
+      "calls": 4
+    },
+    {
+      "name": "fallback no-worker: same response bytes, one request each",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 1
+      },
+      "calls": 4
+    },
+    {
+      "name": "fallback worker-fail: same response bytes, one request each",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 1
+      },
+      "calls": 4
+    },
+    {
+      "name": "fallback no-bitmap: same response bytes, one request each",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 1
+      },
+      "calls": 4
+    },
+    {
+      "name": "failed prefetch: bounded ordinary recovery, same relief hash",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 2
+      },
+      "calls": 5
+    },
+    {
+      "name": "early base failure: original retry, valid retained relief without re-download",
+      "counts": {
+        "img/fv4/base.webp": 2,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 1
+      },
+      "calls": 5
+    },
+    {
+      "name": "unsupported AbortController: original early loader",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 1
+      },
+      "calls": 4
+    },
+    {
+      "name": "no unused packed relief legacy-4096",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 0
+      },
+      "calls": 3
+    },
+    {
+      "name": "no unused packed relief legacy-unpacked",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 0
+      },
+      "calls": 3
+    },
+    {
+      "name": "iframe does not speculatively load resources",
+      "counts": {
+        "img/fv4/base.webp": 0,
+        "img/fv4/blocks.json": 0,
+        "img/fields_ids.json": 0,
+        "img/hl6-2048-packed-experiment.webp": 0
+      },
+      "calls": 0
+    },
+    {
+      "name": "pagehide: abort only unclaimed; handed response stays valid; no double claim",
+      "counts": {
+        "img/fv4/base.webp": 1,
+        "img/fv4/blocks.json": 0,
+        "img/fields_ids.json": 0,
+        "img/hl6-2048-packed-experiment.webp": 0
+      },
+      "calls": 4
+    },
+    {
+      "name": "timeout releases all unclaimed responses",
+      "counts": {
+        "img/fv4/base.webp": 0,
+        "img/fv4/blocks.json": 0,
+        "img/fields_ids.json": 0,
+        "img/hl6-2048-packed-experiment.webp": 0
+      },
+      "calls": 4
+    },
+    {
+      "name": "unclaimed early worker timeout removes dead pagehide listener",
+      "counts": {
+        "img/fv4/base.webp": 0,
+        "img/fv4/blocks.json": 0,
+        "img/fields_ids.json": 0,
+        "img/hl6-2048-packed-experiment.webp": 0
+      },
+      "calls": 4
+    },
+    {
+      "name": "subsequent epoch uses original base request (no stale response)",
+      "counts": {
+        "img/fv4/base.webp": 2,
+        "img/fv4/blocks.json": 1,
+        "img/fields_ids.json": 1,
+        "img/hl6-2048-packed-experiment.webp": 1
+      },
+      "calls": 5
+    }
+  ],
+  "evidence": "real HTTP and real encoded assets, VM browser APIs, simulated Worker and SW; no rendering, no hardware"
+}
