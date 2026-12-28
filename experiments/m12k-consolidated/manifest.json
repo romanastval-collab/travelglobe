@@ -1,0 +1,39 @@
+{
+  "source": "Paced Safari 547f462c19da1907a75abaa17c79ad38099b33e5; original inline QA harness removed only for isolated software test",
+  "files": 250,
+  "changed": {
+    "index.html": {
+      "before": "18e8dff37eddb1ffd364e119bfcf90419ab8627d4046c2b187cee2d897385f44",
+      "after": "86362de2d6a38e9480fdd4666574ef9f3170740f435f002af8e0ebd0d4576755"
+    },
+    "js/fields.js": {
+      "before": "41921b5ee1151077850d53a5b6c30f2fc3be6dbce146ffe29f41610b7c803161",
+      "after": "ad1056e5f71cb50142d551ad9e2dddff2280719b024d1f7a90c66ea97facc4a3"
+    },
+    "js/fields-early-m3.js": {
+      "before": "052e311c8dd8fa58f60d719d7395c74983138d2cae621bb313498cff0edad444",
+      "after": "2f819ae745be8bcd67f3af406f07d83d4826ce81b317811806f09ae943d0f731"
+    }
+  },
+  "unchangedFiles": 247,
+  "CSPHash": "lwwVfJ1YvOe0t4nLAOG+4DIAPK8QVyygcQb1LDe1XGg=",
+  "assets": {
+    "img/fv4/base.webp": {
+      "bytes": 894158,
+      "sha256": "975d0716fbbe9090be08294d71a59a2a8c98fa47bc388878c791e0f8a9e9d244"
+    },
+    "img/fv4/blocks.json": {
+      "bytes": 11716,
+      "sha256": "d4902b1a5b2dbb7b87a9e0bd096151453513fe0cffeb94259ab28c22ed1afd73"
+    },
+    "img/fields_ids.json": {
+      "bytes": 2654,
+      "sha256": "2983364d9f28e71f99fc2cb844b77ecb3bf4c4d7269c5f41e24bf0d2fd5aa96e"
+    },
+    "img/hl6-2048-packed-experiment.webp": {
+      "bytes": 1773862,
+      "sha256": "049ec026c95dfe991243f065756ed900ca62d73778b13426c5c6a2ef0fd9f142"
+    }
+  },
+  "activationAuthorized": false
+}
