@@ -1,0 +1,41 @@
+{
+  "status": "pass",
+  "activationAuthorized": false,
+  "base": "ffe1653b01db65516d7d773c0ef3ddbf525211c4",
+  "files": 252,
+  "unchanged": 244,
+  "changed": {
+    "index.html": {
+      "before": "18e8dff37eddb1ffd364e119bfcf90419ab8627d4046c2b187cee2d897385f44",
+      "after": "86362de2d6a38e9480fdd4666574ef9f3170740f435f002af8e0ebd0d4576755"
+    },
+    "js/theme.js": {
+      "before": "b4b25a8b0d918c9b1cb9be9099778b58a3ed7b436eee84f947682186b94d04ed",
+      "after": "4f4953b35839ef3374ed71849258e28d2c191d08a283d0e68b8bb1ad34fc906d"
+    },
+    "js/fields.js": {
+      "before": "df9d0cd0e6813ea4a44c5a2530fd6a2e24de6175d8d0f1060abba5ef0d2e067f",
+      "after": "0c1c8a1b9bc06eb05352e415bd5559c59a5fd60455f8bab8b35452a86fd60891"
+    },
+    "js/fields-early-m3.js": {
+      "before": "ffc48b7295aa1355531eead1794fe177dfa0bb0e88a925cb4f972b52edb53d0d",
+      "after": "2f819ae745be8bcd67f3af406f07d83d4826ce81b317811806f09ae943d0f731"
+    },
+    "js/globe.js": {
+      "before": "f547c8e42007bb3fb7777f96eacf4331207c4f74188d55cce45285c0f7382e81",
+      "after": "ba0d1f94d6344afb8d071b7d8218c491d85cdd5c69b182e2f097be58af5d172b"
+    },
+    "js/sky401.js": {
+      "before": "bdda130677dc961afd4663ca88af3b6b4da55513d76992905f3866d2be8e55e9",
+      "after": "23e2b8f944dc34eb70cbc6465ca5a736833b686a742de4bbc464cecc56b17359"
+    },
+    "js/app.js": {
+      "before": "e337bff4f1acd5e6f51e40ed3679d43ef2b70e142a38f83d69f0052a960489c3",
+      "after": "e3a7a6d284bbc1009da34e775bc420405418500447f6ba757ace9970d4ec86dc"
+    },
+    "css/rim395.css": {
+      "before": "5da7669106f1b2925df35c9ef7b84a8a3d9a427ecf97d09dea3d116631266a18",
+      "after": "90db506191d7e0603ef4e8fe8e7af9bacfffdd5af0748553f820c550b7e3222e"
+    }
+  }
+}
