@@ -1,0 +1,168 @@
+diff --git a/index.html b/index.html
+index 770a134..a9483de 100644
+--- a/index.html
++++ b/index.html
+@@ -2,8 +2,59 @@
+ <html lang="ru">
+ <head>
+ <meta charset="utf-8">
+-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org https://photon.komoot.io https://ru.wikipedia.org; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
++<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-lwwVfJ1YvOe0t4nLAOG+4DIAPK8QVyygcQb1LDe1XGg='; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org https://photon.komoot.io https://ru.wikipedia.org; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+ <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
++<script>/* M15 Single Flight — only the four immutable startup assets.
++ * One response, one owner; no cloning, byte copying, Cache API or GL changes.
++ * This exact source is embedded after the CSP meta with an explicit SHA-256 hash.
++ */
++(()=>{
++  if(window.top!==window.self||typeof fetch!=='function'||typeof AbortController!=='function')return;
++  const owner=new Map(),q=new URLSearchParams(location.search);
++  let timer=0,active=true;
++  const mark=(kind,id)=>{try{performance.mark('w-m15-single-'+kind+'-'+id)}catch{}};
++  const release=()=>{
++    if(!active)return;
++    active=false;clearTimeout(timer);window.removeEventListener('pagehide',release);
++    for(const entry of owner.values())entry.controller.abort();
++    owner.clear();
++    if(window.__m15TakeStartup===take)delete window.__m15TakeStartup;
++  };
++  const take=(url,retry=false)=>{
++    const entry=owner.get(url);if(!entry)return;
++    owner.delete(url);mark('take',entry.id);
++    // Hand the original Response promise to its sole consumer, including its body.
++    // Once claimed the request is not owned (or aborted) by this dispatcher.
++    if(!owner.size)release();
++    if(!retry)return entry.promise;
++    // The ordinary path would have fetched after a failed preload. Preserve that
++    // one recovery attempt if the speculative request was unusable; no retry on success.
++    const recover=()=>{mark('retry',entry.id);return fetch(url,{priority:entry.priority});};
++    return entry.promise.then(r=>{
++      if(r.ok)return r;
++      try{r.body?.cancel().catch(()=>{});}catch{}
++      return recover();
++    },recover);
++  };
++  const start=(id,url,priority)=>{
++    const controller=new AbortController();
++    try{
++      const promise=fetch(url,{priority,signal:controller.signal});
++      promise.catch(()=>{}); // No unhandled failure while the original loader starts.
++      owner.set(url,{id,promise,controller,priority});mark('start',id);
++    }catch{controller.abort();} // Ordinary loader still has its original fetch fallback.
++  };
++  window.__m15TakeStartup=take;
++  window.addEventListener('pagehide',release,{once:true});
++  timer=setTimeout(release,20000);
++  start('base','img/fv4/base.webp','high');
++  start('blocks','img/fv4/blocks.json','high');
++  start('ids','img/fields_ids.json','high');
++  if(q.get('packedhl')!=='0'&&!/[?&]hl=4096\b/.test(location.search))
++    start('relief','img/hl6-2048-packed-experiment.webp','low');
++  if(!owner.size)release();
++})();
++</script>
+ <title>Travel Lights</title>
+ <meta name="description" content="Карта ваших путешествий: страны, города и места">
+ <meta property="og:type" content="website">
+@@ -44,9 +95,6 @@
+ <link rel="apple-touch-startup-image" href="icons/launch-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+ <link rel="icon" type="image/png" href="icons/favicon-32-11.png">
+ <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+-<link rel="preload" href="img/fv4/base.webp" as="fetch" crossorigin>
+-<link rel="preload" href="img/fv4/blocks.json" as="fetch" crossorigin>
+-<link rel="preload" href="img/fields_ids.json" as="fetch" crossorigin>
+ <script src="js/fields-early-m3.js"></script>
+ <link rel="stylesheet" href="css/dawn.css" fetchpriority="high">
+ <link rel="preload" href="css/app.css" as="style"><link rel="stylesheet" href="css/app.css" media="print" data-layer>
+@@ -75,7 +123,6 @@
+ 
+ 
+ 
+-<link rel="preload" href="img/hl6-2048-packed-experiment.webp" as="fetch" crossorigin fetchpriority="low">
+ </head>
+ <body class="intro">
+ <div id="edge"></div>
+diff --git a/js/fields-early-m3.js b/js/fields-early-m3.js
+index 7434e3c..0d737b3 100644
+--- a/js/fields-early-m3.js
++++ b/js/fields-early-m3.js
+@@ -4,7 +4,9 @@
+ (() => {
+   if (window.top !== window.self || !window.Worker || !window.createImageBitmap) return;
+   const mark = n => {try {performance.mark('w-m3-'+n);}catch{}};
+-  const get = (u, format) => fetch(u,{priority:'high'}).then(r=>{if(!r.ok)throw Error(u+' '+r.status); return r[format]();});
++  // Single-flight startup response, or the unchanged normal request on unsupported/fallback paths.
++  const startupFetch=(u,priority)=>window.__m15TakeStartup?.(u)||fetch(u,{priority});
++  const get = (u, format) => startupFetch(u,'high').then(r=>{if(!r.ok)throw Error(u+' '+r.status); return r[format]();});
+   const close = out => {for(const group of out||[])for(const b of group||[])b?.close?.();};
+   let wk;
+   try {wk=new Worker('js/fields-worker.js');} catch {return;}
+@@ -30,7 +32,7 @@ async function m12hReadRelief(r){
+   return b.arrayBuffer();
+ }
+ 
+-  const baseResponse=m12g?fetch('img/fv4/base.webp',{priority:'high'}):get('img/fv4/base.webp','arrayBuffer');baseResponse.catch(()=>{});
++  const baseResponse=m12g?startupFetch('img/fv4/base.webp','high'):get('img/fv4/base.webp','arrayBuffer');baseResponse.catch(()=>{});
+   const blocks=get('img/fv4/blocks.json','json');
+ // M12g pack helper: one response, one exact retained buffer. The callback
+ // only exposes a completed half. The last half is withheld until verified EOF.
+@@ -109,6 +111,7 @@ async function m12gReadPack(response,manifest,onHalf,mark){
+   let failed=false, claimed=false, disposed=false;
+   const dispose = () => {
+     if(claimed||disposed)return;disposed=true;
++    clearTimeout(timer);window.removeEventListener('pagehide',dispose);
+     for(const d of pending.values())d.reject(Error('early disposed'));
+     pending.clear();for(const id of [-1,-2])cancelStream(id);for(const out of ready.values())close(out);ready.clear();
+     wk.terminate();if(window.__m3Early===api)delete window.__m3Early;
+@@ -162,7 +165,7 @@ async function m12gReadPack(response,manifest,onHalf,mark){
+   const heightEnabled=qs.get('m7early')==='1'&&qs.get('packedhl')!=='0'&&!/[?&]hl=4096\b/.test(location.search);
+   let height=null,heightSource=null;
+   if(heightEnabled){
+-    const raw=fetch('img/hl6-2048-packed-experiment.webp',{priority:'low'}).then(r=>{if(!r.ok)throw Error('M7 packed HL '+r.status);return m12hRetain?m12hReadRelief(r):r.arrayBuffer()});
++    const raw=startupFetch('img/hl6-2048-packed-experiment.webp','low').then(r=>{if(!r.ok)throw Error('M7 packed HL '+r.status);return m12hRetain?m12hReadRelief(r):r.arrayBuffer()});
+     if(m12hRetain){heightSource=raw.then(v=>m12hBlobOK(v)?v:null);heightSource.catch(()=>{});}
+     raw.catch(()=>{});
+     // M10: when selected, enqueue height after the base inputs have been
+@@ -186,7 +189,7 @@ async function m12gReadPack(response,manifest,onHalf,mark){
+   Promise.allSettled(height?[...dec,height]:dec).then(releaseListeners);
+   const api={bytes,blocks,ids,cancel:dispose,claim(){
+     if(claimed||disposed)return null;
+-    claimed=true;clearTimeout(timer);delete window.__m3Early;mark('claim');
++    claimed=true;clearTimeout(timer);window.removeEventListener('pagehide',dispose);delete window.__m3Early;mark('claim');
+     return {bytes,blocks,ids,worker:failed?null:wk,heightSource,
+       height:height?()=>height.then(out=>{if(released){if(ready.delete(-3))close(out);throw Error('M12g released');}ready.delete(-3);mark('hl-take');return out;}):null,
+       m11Warm:warm,stream:stream?(i,fn)=>{const id=-i-1;readers.set(id,fn);drain(id);return dec[i];}:null,
+diff --git a/js/fields.js b/js/fields.js
+index 09c8325..44cc624 100644
+--- a/js/fields.js
++++ b/js/fields.js
+@@ -563,8 +563,10 @@ export class Fields {
+       const epoch=this.initEpoch=(this.initEpoch||0)+1;
+       const current=()=>this.initEpoch===epoch&&this.ok&&!this.m12hLost;
+       const mark=n=>{try{performance.mark(n);}catch{}};
+-      const read=(url,priority)=>fetch(url,{priority}).then(r=>{if(!r.ok)throw new Error('fields '+url);return r.arrayBuffer();});
+-      const json=url=>fetch(url,{priority:'high'}).then(r=>{if(!r.ok)throw new Error('fields '+url);return r.json();});
++      // When the early Worker is unavailable, the ordinary loader claims those same responses.
++      const startupFetch=(url,priority)=>(epoch===1&&window.__m15TakeStartup?.(url,true))||fetch(url,{priority});
++      const read=(url,priority)=>startupFetch(url,priority).then(r=>{if(!r.ok)throw new Error('fields '+url);return r.arrayBuffer();});
++      const json=url=>startupFetch(url,'high').then(r=>{if(!r.ok)throw new Error('fields '+url);return r.json();});
+       mark('w-fstart');
+       const early=epoch===1?window.__m3Early?.claim():null;
+       this.m3EarlyClaim=!!early;this.m3EarlyRelease=early?.release||null;
+@@ -594,7 +596,7 @@ export class Fields {
+       const packedHL=HLW===2048&&new URLSearchParams(location.search).get('packedhl')!=='0';
+       const hURL='img/hl6-2048-packed-experiment.webp';
+       if(packedHL&&this.m12hRetain&&early?.heightSource)this.m12hSource('height',()=>early.heightSource,m12hBlobOK);
+-      const fetchHeight=()=>{mark('w-hl-download-start');return packedHL&&this.m12hRetain?fetch(hURL,{priority:'low'}).then(m12hReadRelief):read(packedHL?hURL:HLURL,'low');};
++      const fetchHeight=()=>{mark('w-hl-download-start');return packedHL&&this.m12hRetain?startupFetch(hURL,'low').then(m12hReadRelief):read(packedHL?hURL:HLURL,'low');};
+       const heightStart=()=>packedHL&&this.m12hRetain?
+         this.m12hSource('height',fetchHeight,m12hBlobOK).then(v=>v??this.m12hSource('height',fetchHeight,m12hBlobOK)):fetchHeight();
+       const earlyHeight=packedHL&&early?.height;
+@@ -977,7 +979,7 @@ export class Fields {
+   // Держим только сжатые байты файла; картинки раскодируются по одной (2048², ≈16 МБ) и отпускаются сразу после записи в атлас
+   bin(fn) {
+     let p = this.bins.get(fn);
+-    if (!p) { p = fetch(BASE + fn + '.webp').then(r => { if (!r.ok) throw new Error('fields ' + fn); return r.arrayBuffer(); }); if (fn === 'base') p.then(() => { try { performance.mark('w-fb'); } catch { } }, () => { }); this.bins.set(fn, p); p.catch(() => this.bins.delete(fn)); }
++    if (!p) { p = ((fn==='base'&&this.initEpoch===1&&window.__m15TakeStartup?.(BASE+'base.webp',true))||fetch(BASE + fn + '.webp')).then(r => { if (!r.ok) throw new Error('fields ' + fn); return r.arrayBuffer(); }); if (fn === 'base') p.then(() => { try { performance.mark('w-fb'); } catch { } }, () => { }); this.bins.set(fn, p); p.catch(() => this.bins.delete(fn)); }
+     return p;
+   }
+   pic(blob) {
