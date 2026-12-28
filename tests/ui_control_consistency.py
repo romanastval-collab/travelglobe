@@ -90,7 +90,7 @@ async def audit(b,w,h):
     await pg.locator('#profile .editor-b11 .b10-head .confirm').click()
     await pg.locator('#profile .prof:not(.prof-sub) .av img').wait_for()
     ok(tag+' photo avatar 96',heights(await rows(pg,'#profile .av-btn .av img'))==[96])
-    await pg.locator('#profile .b16-file').press('Delete');await pg.locator('.modal.photo-options.show').wait_for()
+    await pg.locator('#profile .av-btn').tap();await pg.locator('.modal.photo-options.show').wait_for()
     pr=await rows(pg,'.photo-options-rows button')
     ok(tag+' photo action rows and gap',heights(pr)==[H,H] and gaps(pr)==[G],(heights(pr),gaps(pr)))
     ok(tag+' photo material = Add',material(pr[0])==material(pr[1])==material(a[0]),pr[0]['bg'])
