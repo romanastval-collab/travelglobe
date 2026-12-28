@@ -24,20 +24,20 @@ html[data-ds-theme="blue"] #sheet-body #summary-main > .add-sheet .add-sheet-opt
   gap:var(--tl-action-gap);
 }
 html[data-ds-theme="blue"] #sheet-body #summary-main > .add-sheet .add-sheet-action,
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows .prof-row{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-rows .prof-row{
   min-height:var(--tl-action-h);border-radius:var(--tl-action-r);
   background:var(--tl-neutral-face);box-shadow:var(--tl-neutral-relief);
 }
 html[data-ds-theme="blue"] #sheet-body #summary-main > .add-sheet .add-sheet-symbol,
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .lead.chip.chip{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .lead.chip.chip{
   width:var(--tl-badge);height:var(--tl-badge);border-radius:var(--tl-badge-r);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows{gap:var(--tl-action-gap)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows + .prof-rows{margin-top:var(--tl-action-gap)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask{min-height:var(--tl-action-h)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-rows{gap:var(--tl-action-gap)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-rows + .prof-rows{margin-top:var(--tl-action-gap)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .nm.ask{min-height:var(--tl-action-h)}
 /* Root-name button is an action tile; its Sapphire surface stays approved. Saved name is plain text. */
 html[data-ds-theme="blue"] #sheet-body #summary-main>.add-sheet .add-sheet-action:active,
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row:active:not(:disabled){
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row:active:not(:disabled){
   background:var(--ds-pressed);box-shadow:var(--tp-pressed)
 }
 /* B3.1 geometry unchanged at regular height, compact rows follow the same scale.

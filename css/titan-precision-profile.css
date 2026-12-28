@@ -1,6 +1,6 @@
 /* E3.1 · Electric Sapphire × Titan Precision, profile-only. No nav or globe rules.
    The row and icon material are identical to the approved Add sheet. */
-html[data-ds-theme="blue"] :is(#profile:has(>.prof:not(.prof-sub)),body.on-profile #modals .modal.name-editor,body.on-profile #modals .modal.photo-options,.av-crop) {
+html[data-ds-theme="blue"] :is(#profile:has(>.prof:is(:not(.prof-sub),.prof-editor-b10)),body.on-profile #modals .modal.name-editor,body.on-profile #modals .modal.photo-options,.av-crop) {
   --night-0:var(--ds-base);--night-1:var(--ds-base);--night-2:var(--ds-sheet);--night-3:var(--ds-raised);--night-4:var(--ds-raised);
   --ink:var(--ds-ink);--ink-2:var(--ds-secondary);--ink-3:var(--ds-tertiary);--ink-3b:var(--ds-tertiary);
   --sheet:var(--ds-base);--tl-surface:var(--ds-base);--pg:var(--ds-sheet);--pg-edge:var(--ds-line);
@@ -20,8 +20,8 @@ html[data-ds-theme="blue"] :is(#profile:has(>.prof:not(.prof-sub)),body.on-profi
   --p-card-shadow:inset 0 .7px 0 color-mix(in srgb,var(--ds-ink) 12%,transparent),inset 0 0 0 .65px color-mix(in srgb,var(--ds-ink) 7%,transparent);
   color:var(--ds-ink);
 }
-html[data-ds-theme="blue"] #profile:has(>.prof:not(.prof-sub)) {background:var(--ds-base);color:var(--ds-ink)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub){max-width:480px;margin-inline:auto}
+html[data-ds-theme="blue"] #profile:has(>.prof:is(:not(.prof-sub),.prof-editor-b10)) {background:var(--ds-base);color:var(--ds-ink)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10){max-width:480px;margin-inline:auto}
 html[data-ds-theme="blue"] #profile .set-head {padding:21px 0 13px;margin:0 0 9px;gap:0}
 html[data-ds-theme="blue"] #profile .prof-sky {display:none}
 html[data-ds-theme="blue"] #profile .set-head .av-btn{border-radius:50%;transition:transform .16s var(--ease)}
@@ -48,44 +48,44 @@ html[data-ds-theme="blue"] #profile .set-head .nm:not(.ask){color:var(--ds-ink)}
 html[data-ds-theme="blue"] #profile .set-head .nm.ask:active,
 html[data-ds-theme="blue"] #profile .set-head .av-btn:active{transform:translateY(1px) scale(.98);opacity:1}
 html[data-ds-theme="blue"] #profile .set-head .nm.ask:active{background:var(--ds-pressed);box-shadow:var(--tp-pressed)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-rows {
   display:grid;gap:10px;overflow:visible;background:none;box-shadow:none;border-radius:0;margin-top:12px;
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows .row+.row::before{display:none}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-rows .row+.row::before{display:none}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row {
   min-height:52px;padding:8px 13px;gap:12px;border-radius:16px;
   background:var(--p-row);box-shadow:var(--p-row-shadow);color:var(--ds-ink);
   transition:transform .16s var(--ease),box-shadow .15s;
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row:active:not(:disabled){
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row:active:not(:disabled){
   transform:translateY(1px) scale(.985);background:var(--ds-pressed);box-shadow:var(--tp-pressed);transition-duration:65ms;
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .lead.chip.chip{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .lead.chip.chip{
   display:grid;place-items:center;flex:none;width:34px;height:34px;margin:0;border-radius:9px;
   background:var(--p-blue);color:var(--ds-ink);box-shadow:var(--p-blue-shadow);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .lead svg{width:22px;height:22px}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .lead svg :is(path,circle[fill="none"]){stroke-width:1.75px}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .main {flex:1 1 auto;min-width:0}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .t{font-size:clamp(14px,4.35vw,17px);font-weight:650;letter-spacing:-.014em;white-space:normal;overflow:visible}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .val{color:var(--ds-secondary);font-size:13px;font-weight:500;max-width:36%;white-space:normal;text-align:right}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .chev{color:var(--ds-tertiary);opacity:.70}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .dot {background:var(--ds-accent)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row.danger .t{color:var(--ds-ink)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row.danger .lead.chip.chip,
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row:disabled .lead.chip.chip,
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row.off .lead.chip.chip{background:var(--p-row);box-shadow:var(--p-row-shadow);color:var(--ds-secondary)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row:disabled{opacity:.55}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-foot{margin-top:24px;color:var(--ds-tertiary);line-height:1.5}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .lead svg{width:22px;height:22px}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .lead svg :is(path,circle[fill="none"]){stroke-width:1.75px}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .main {flex:1 1 auto;min-width:0}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .t{font-size:clamp(14px,4.35vw,17px);font-weight:650;letter-spacing:-.014em;white-space:normal;overflow:visible}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .val{color:var(--ds-secondary);font-size:13px;font-weight:500;max-width:36%;white-space:normal;text-align:right}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .chev{color:var(--ds-tertiary);opacity:.70}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .dot {background:var(--ds-accent)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row.danger .t{color:var(--ds-ink)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row.danger .lead.chip.chip,
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row:disabled .lead.chip.chip,
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row.off .lead.chip.chip{background:var(--p-row);box-shadow:var(--p-row-shadow);color:var(--ds-secondary)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row:disabled{opacity:.55}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-foot{margin-top:24px;color:var(--ds-tertiary);line-height:1.5}
 html[data-ds-theme="blue"] #profile .set-foot a{color:var(--ds-tertiary)}
 @media(max-height:700px){
   html[data-ds-theme="blue"] #profile .set-head{padding-top:10px;padding-bottom:8px}
-  html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows{gap:8px;margin-top:10px}
-  html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row{min-height:48px;padding-block:6px}
+  html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-rows{gap:8px;margin-top:10px}
+  html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row{min-height:48px;padding-block:6px}
 }
 @media(max-width:350px){
-  html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row {gap:9px;padding-inline:10px}
-  html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .lead.chip.chip{width:30px;height:30px;border-radius:8px}
+  html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row {gap:9px;padding-inline:10px}
+  html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .lead.chip.chip{width:30px;height:30px;border-radius:8px}
 }
 @media(prefers-reduced-motion:reduce){
   html[data-ds-theme="blue"] #profile :is(.prof-row,.av-btn,.nm){transition:none!important;transform:none!important}
@@ -239,7 +239,7 @@ html[data-ds-theme="blue"] body.on-profile #modals :is(.modal.name-editor,.modal
 /* E3.1f — V4 Precision Balance, profile ROOT only.
    E3.1h: uniform tiles, borderless recessed editor, original blue icons. Existing dimensions,
    contents, click/press behavior, subpages, navigation and graphics stay intact. */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) {
   --v4-slate:#303A4B; --v4-steel:#3D4A60; --v4-alloy:#56647A; --v4-edge:#6D7B91;
   --v4-mist:#91B9DA; --v4-coral:#FF7185; --v4-mint:#53C9A2; --v4-amber:#F2BB69;
   --root-satin:linear-gradient(176deg,var(--ds-raised),var(--ds-sheet));
@@ -256,7 +256,7 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) {
 }
 /* Empty avatar remains the blue identity anchor; a saved photo has no blue ring. */
 /* E3.1p B — approved recessed Sapphire avatar (empty/no photo only). */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av:not(:has(img)) {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av:not(:has(img)) {
   background:radial-gradient(ellipse at 38% 36%,color-mix(in srgb,var(--ds-ink) 4%,transparent),transparent 72%),
     linear-gradient(174deg,color-mix(in srgb,var(--ds-accent) 91%,var(--ds-base)) 0%,var(--ds-accent) 35%,
     color-mix(in srgb,var(--ds-accent) 94%,var(--ds-base)) 68%,color-mix(in srgb,var(--ds-accent) 79%,var(--ds-base)) 100%);
@@ -266,33 +266,33 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av:not(:has(
     0 2px 0 4px color-mix(in srgb,var(--v4-alloy) 30%,var(--ds-base)),
     0 5px 12px color-mix(in srgb,var(--ds-base) 45%,transparent);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av:has(img){
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av:has(img){
   box-shadow:0 0 0 1px var(--v4-slate),0 0 0 2px var(--ds-base),0 5px 12px color-mix(in srgb,var(--ds-base) 58%,transparent);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-cam {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-cam {
   background:var(--root-lift);color:var(--ds-ink);box-shadow:var(--root-lift-edge);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .nm.ask{
   background:var(--root-satin);color:var(--ds-ink);box-shadow:var(--root-satin-edge);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask:active{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .nm.ask:active{
   background:var(--ds-pressed);box-shadow:var(--tp-pressed);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-rows .prof-row {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-rows .prof-row {
   background:var(--root-satin);box-shadow:var(--root-satin-edge);
   color:var(--ds-ink);
 }
 /* E3.1k — year remains selected inside the report, not on the profile tile. */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-year .val{display:none}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row .chev{color:var(--ds-tertiary);opacity:1}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-data:has(.dot) .dot{background:var(--v4-amber)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-data:has(.dot) .val{color:var(--v4-amber)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-row:active:not(:disabled){
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-year .val{display:none}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row .chev{color:var(--ds-tertiary);opacity:1}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-data:has(.dot) .dot{background:var(--v4-amber)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-data:has(.dot) .val{color:var(--v4-amber)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-row:active:not(:disabled){
   background:var(--ds-pressed);box-shadow:var(--tp-pressed);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .prof-foot{color:var(--ds-tertiary)}
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-foot,
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-foot a{color:var(--ds-tertiary)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .prof-foot{color:var(--ds-tertiary)}
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-foot,
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-foot a{color:var(--ds-tertiary)}
 
 /* E3.1m · Precision Name — name dialog only, owner approved.
    Outer R24 and inner R14 use a consistent 10px inset. Both controls H44.
@@ -336,7 +336,7 @@ html[data-ds-theme="blue"] body.on-profile #modals .modal.name-editor .profile-r
 }
 
 /* E3.1q — owner-approved Sapphire B name CTA. No change to saved name or dialogs. */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .nm.ask {
   background:radial-gradient(ellipse at 38% 36%,color-mix(in srgb,var(--ds-ink) 4%,transparent),transparent 72%),
     linear-gradient(174deg,color-mix(in srgb,var(--ds-accent) 91%,var(--ds-base)) 0%,var(--ds-accent) 35%,
     color-mix(in srgb,var(--ds-accent) 94%,var(--ds-base)) 68%,color-mix(in srgb,var(--ds-accent) 79%,var(--ds-base)) 100%);
@@ -350,7 +350,7 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask {
   justify-content:center;line-height:1.1; padding-inline:22px;
   transition:transform .15s var(--ease),box-shadow .15s,filter .15s;
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask:active {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .nm.ask:active {
   background:radial-gradient(ellipse at 38% 36%,color-mix(in srgb,var(--ds-ink) 4%,transparent),transparent 72%),
     linear-gradient(174deg,color-mix(in srgb,var(--ds-accent) 91%,var(--ds-base)) 0%,var(--ds-accent) 35%,
     color-mix(in srgb,var(--ds-accent) 94%,var(--ds-base)) 68%,color-mix(in srgb,var(--ds-accent) 79%,var(--ds-base)) 100%);
@@ -361,10 +361,10 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask:activ
     0 2px 0 4px color-mix(in srgb,var(--v4-alloy) 30%,var(--ds-base));
   filter:brightness(.91);
 }
-@media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .nm.ask{transition:none!important;transform:none!important}}
+@media(prefers-reduced-motion:reduce){html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .nm.ask{transition:none!important;transform:none!important}}
 
 /* E3.1u — approved B3 material, same exact surface for initials and empty states. */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-avatar-refine="b3"] .av:not(:has(img)) {
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-btn[data-avatar-refine="b3"] .av:not(:has(img)) {
   /* Same Sapphire hue, smoother midtones and a slightly darker top wall, not a blue rim. */
   background:
     radial-gradient(ellipse at 44% 37%,color-mix(in srgb,var(--ds-ink) 5%,transparent),transparent 74%),
@@ -385,14 +385,14 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-
     0 5px 12px color-mix(in srgb,var(--ds-base) 43%,transparent);
 }
 /* Initial lettering only; the approved Sapphire material, face size, camera and name stay unchanged. */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-avatar-refine="b3"] .av-initial{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-btn[data-avatar-refine="b3"] .av-initial{
   font-family:var(--ui);font-size:44px;font-weight:650;line-height:1;
   color:var(--ds-ink);text-shadow:none;
   display:block;transform:translateY(.5px);
 }
 
 /* E3.1v B3 — the photo is the face of the material. Frame only, no overlay, no filter, no crop change. */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-avatar-refine="b3-photo"] .av:has(img){
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-btn[data-avatar-refine="b3-photo"] .av:has(img){
   background:var(--ds-base);
   box-shadow:
     0 0 0 2.4px var(--ds-base),
@@ -400,12 +400,12 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-
     0 1.6px 0 3.8px color-mix(in srgb,var(--v4-alloy) 26%,var(--ds-base)),
     0 5px 12px color-mix(in srgb,var(--ds-base) 43%,transparent);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-avatar-refine="b3-photo"] .av img{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-btn[data-avatar-refine="b3-photo"] .av img{
   opacity:1;filter:none;
 }
 
 /* E3.1w — B3 camera: smaller-scale graphite recess. The 96 px parent button remains the hit target. */
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-camera-refine="b3"] .av-cam{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-btn[data-camera-refine="b3"] .av-cam{
   width:30px;height:30px;right:0;bottom:0;border:0;border-radius:50%;
   color:var(--ds-ink);
   background:linear-gradient(174deg,
@@ -421,17 +421,17 @@ html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-
     0 2px 6px color-mix(in srgb,var(--ds-base) 50%,transparent);
   transition:transform .14s var(--ease),box-shadow .14s var(--ease),background .14s var(--ease);
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-camera-refine="b3"] .av-cam svg{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-btn[data-camera-refine="b3"] .av-cam svg{
   width:18px;height:18px;
 }
-html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-camera-refine="b3"]:active .av-cam{
+html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-btn[data-camera-refine="b3"]:active .av-cam{
   transform:scale(.94) translateY(.5px);
   background:var(--ds-field);
   box-shadow:inset 0 2px 4px color-mix(in srgb,var(--ds-base) 65%,transparent),
     0 0 0 1.7px var(--ds-base),0 0 0 2.6px var(--ds-field);
 }
 @media(prefers-reduced-motion:reduce){
-  html[data-ds-theme="blue"] #profile .prof:not(.prof-sub) .set-head .av-btn[data-camera-refine="b3"] .av-cam{transition:none!important;transform:none!important}
+  html[data-ds-theme="blue"] #profile .prof:is(:not(.prof-sub),.prof-editor-b10) .set-head .av-btn[data-camera-refine="b3"] .av-cam{transition:none!important;transform:none!important}
 }
 
 /* E3.1x — Crop review only. Same Titan recess as the approved B3 camera/avatar.
