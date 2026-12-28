@@ -121,7 +121,7 @@ async def main():
         ok("3 Photo B3: original 96×96, no filter",await box(face.locator("img"))==(96,96) and await face.locator("img").evaluate("e=>getComputedStyle(e).filter")=="none")
         ok("3 Photo graphite seat", (await geom(face))["bg"]=="none" and "3.8px" in (await geom(face))["shadow"])
         saved=await snapshot_idb(pg);ok("3 saved to IndexedDB",any(i[0]=="avatar" and i[2]>0 for i in saved))
-        ok("Navbar always uses profile glyph",await pg.locator("#tiles .ti[data-k=profile] .ph").count()==0 and not await pg.locator("#tiles .ti[data-k=profile] .dot").is_visible())
+        ok("Navbar always uses profile glyph",await pg.locator("#tiles .ti[data-k=profile] .ph").count()==0 and await pg.locator("#tiles .ti[data-k=profile] .ic > svg").count()==2 and await pg.locator("#tiles .ti[data-k=profile] .dot").evaluate_all("xs=>xs.length===2&&xs.every(e=>getComputedStyle(e).display==='none')"))
         await shot(pg,"03-photo")
         await native.press("Delete"); modal=pg.locator(".modal.photo-options.show"); await modal.wait_for(state="visible")
         rows=modal.locator(".photo-options-rows button")
