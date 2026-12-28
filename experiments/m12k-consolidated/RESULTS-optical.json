@@ -1,0 +1,40 @@
+{
+  "result": "pass",
+  "tests": [
+    {
+      "name": "internal deselection"
+    },
+    {
+      "name": "already overview"
+    },
+    {
+      "name": "caller owns camera"
+    },
+    {
+      "name": "explicit overview"
+    },
+    {
+      "name": "close country"
+    },
+    {
+      "name": "path return"
+    },
+    {
+      "name": "open country"
+    },
+    {
+      "name": "60 comet samples: same command sequence, clipping geometry, clear regions; all 4 guide anchors stable",
+      "samples": 60
+    },
+    {
+      "name": "shader, GPU upload pump and context restore unchanged"
+    },
+    {
+      "name": "halo: identical ring geometry, 7 to 0 colour conversions on subsequent unchanged-skin draw"
+    },
+    {
+      "name": "B Final: original handoff function and all animation delay/duration values unchanged"
+    }
+  ],
+  "evidence": "actual JS in VM / mocked canvas; no GPU or hardware benchmark"
+}
