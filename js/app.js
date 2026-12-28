@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '415'; // v415 · approved B20 profile and full-screen travel cards
+const VERSION = '416'; // v416 · restore B3.1 by tapping a saved avatar
 // const VERSION = '411';   // v411 E3.1p approved avatar B
 // VERSION = '410';   // v410 E3.1: approved profile, name, photo and B1 capsule
 // VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
@@ -8109,6 +8109,7 @@ function avatarTap() {
     haptic(); m.close();
     try {
       await photos.removeAvatar();
+      b11PhotoCommitted=b11PhotoSource=b11PhotoBase=null;
       renderSheet(); toast('Фото профиля удалено');
     } catch (e) {
       console.warn(e); toast('Не удалось удалить фото. Попробуйте ещё раз', 5000, 'error');
@@ -8131,24 +8132,16 @@ function avatarTap() {
   });
 }
 function pickAvatar() {
-  if (busyNow() || avatarDecoding || avatarRemoving || $('.av-crop')) return;
-  // An abandoned native picker must not leave hidden inputs behind.
+  if (busyNow() || avatarDecoding || avatarRemoving || b11PhotoBusy || $('.av-crop')) return;
+  // The actual choose button calls the picker synchronously, within the tap.
   document.querySelectorAll('.av-input').forEach(el => el.remove());
   const i = h('input', { type: 'file', accept: 'image/*', class: 'av-input', style: 'display:none' });
-  const fail = (e) => { console.warn(e); toast(/[а-яё]/i.test(e && e.message || '') ? e.message : 'Не удалось открыть фото. Попробуйте другое', 5000, 'error'); };
   i.addEventListener('cancel', () => i.remove(), { once: true });
-  i.onchange = async () => {
-    const f = i.files[0]; i.remove(); if (!f || avatarDecoding || avatarRemoving || busyNow()) return;
-    avatarDecoding = true;
-    let src;
-    try { src = await avatarSource(f); } catch (e) { fail(e); return; }
-    finally { avatarDecoding = false; }
-    // v93: перед сохранением — кадрирование; прежнее фото сохраняется до успешного commit.
-    avatarCrop(src, async (r) => {
-      try { const b = await cropAvatar(src, r.x, r.y, r.s); if (!b) throw new Error(); await photos.setAvatar(b); }
-      catch (e) { fail(e); return; }
-      renderSheet();
-    }, () => setTimeout(() => { src.width = src.height = 0; }, 300));
+  i.onchange = () => {
+    const f=i.files[0];i.remove();
+    if(!f||avatarDecoding||avatarRemoving||b11PhotoBusy||$('.av-crop')||busyNow()||ui.tab!=='profile')return;
+    openProfileEditorB11();if(ui.profPage!=='editor-b11')return;
+    b11CropPhoto(f);
   };
   document.body.append(i); i.click();
 }
@@ -8166,14 +8159,12 @@ function b11Round(cls,label,fn,content){
   return h('button',{type:'button',class:'b11-round '+cls,'aria-label':label,title:label,onclick:fn},content);
 }
 function b16NativeAvatar(face,exists,fromRoot=false){
+ // Root with a saved photo is a normal button, not a transparent file input.
+ // A single touch opens B3.1; the empty/initial states still use the real native input.
+ if(fromRoot&&exists)return h('button',{type:'button',class:'av-btn b16-file-target','data-avatar-refine':'b3-photo','aria-label':'Фото профиля','aria-haspopup':'dialog',onclick:avatarTap},face);
  const id=fromRoot?'b16-root-file':'b16-editor-file';
  const input=h('input',{id,type:'file',accept:'image/*',class:'b16-file','aria-label':exists?'Выбрать другое фото':'Добавить фото'});
  input.addEventListener('click',e=>{if(avatarRemoving||avatarDecoding||b11PhotoBusy||$('.av-crop')||busyNow())e.preventDefault();});
- if(fromRoot&&exists){
-   input.setAttribute('aria-description','Для удаления фото: удержание или клавиша Delete');
-   input.addEventListener('contextmenu',e=>{e.preventDefault();avatarTap();});
-   input.addEventListener('keydown',e=>{if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();avatarTap();}});
- }
  input.addEventListener('change',()=>{
    const file=input.files[0];input.value='';if(!file||avatarRemoving||avatarDecoding||b11PhotoBusy||$('.av-crop')||busyNow()||ui.tab!=='profile')return;
    if(fromRoot){openProfileEditorB11();if(ui.profPage!=='editor-b11')return;}
@@ -8410,7 +8401,7 @@ function settingsHead() {
     h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor },
       nm ? h('span', { class: 'nm-t' }, nm) : 'Указать имя'));
   const ph=head.querySelector('.av-ph');
-  head.querySelector('.av-btn').setAttribute('aria-label',hasAv?'Изменить фото':'Добавить фото');
+  head.querySelector('.av-btn').setAttribute('aria-label',hasAv?'Фото профиля':'Добавить фото');
   if(ph)ph.innerHTML='<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round"><circle cx="24" cy="16" r="7.5"/><path d="M9.5 39c.9-7.3 7-11 14.5-11s13.6 3.7 14.5 11"/></svg>';
   // E3.1u-w: approved B3 states, scoped to the profile header only.
   const avatar = head.querySelector('.av-btn');
