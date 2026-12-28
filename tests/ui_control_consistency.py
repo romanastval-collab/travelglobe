@@ -120,6 +120,9 @@ async def audit(b,w,h):
     ok(tag+' Year share action',heights(await rows(pg,'.pass-share'))==[H])
     yrs=pg.locator('.tl-years button')
     if await yrs.count():ok(tag+' Year selector 46 in 62 cap',all(x==46 for x in heights(await rows(pg,'.tl-years button'))) and heights(await rows(pg,'.tl-history'))==[62])
+    if await yrs.count():
+        selected=pg.locator('.tl-years button[aria-pressed=true]')
+        ok(tag+' Year selected recess and sapphire face',await selected.count()==1 and await selected.evaluate("e=>getComputedStyle(e).backgroundImage!=='none'&&getComputedStyle(e,'::before').backgroundImage!=='none'"))
     await pg.locator('.b20-travel .share-prev canvas').wait_for()
     ok(tag+' year 1000x1500',await pg.locator('.b20-travel canvas').evaluate('c=>[c.width,c.height]')==[1000,1500])
     await close(pg,'.modal.pass')
