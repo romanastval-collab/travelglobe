@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '414'; // v414 E3.1z shared control sizes and material
+const VERSION = '415'; // v415 · approved B20 profile and full-screen travel cards
 // const VERSION = '411';   // v411 E3.1p approved avatar B
 // VERSION = '410';   // v410 E3.1: approved profile, name, photo and B1 capsule
 // VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
@@ -4096,7 +4096,7 @@ function addSummary() {
 function renderTiles() {
   syncPlans();
   const el = $('#tiles'); if (!el) return;
-  const av = (photos && photos.avatarURL()) || '';
+  const av = ''; // canonical profile glyph, regardless of photo or initials
   const i = TABS.findIndex(t => t[0] === ui.tab);
   if (!TB.bar) {
     TB.bar = mountTabbar(el, { tabs: TABS, sel: i, photo: av, roundNav: 'titan-signature', silkWidth: 60, vars: { years: 'yroute2' }, onTap: (k) => openTab(k) });
@@ -4104,7 +4104,7 @@ function renderTiles() {
   }
   el.classList.toggle('q1-custom-accent', look.accent !== 'violet' || look.contrast !== 'n');
   TB.bar.setPhoto(av);
-  TB.bar.setDot(backupOverdue());
+  TB.bar.setDot(false); // Backup status remains on Profile → Data.
   // переключение не по касанию (из кода): без линзы, сразу
   if (TB.cur !== ui.tab) { TB.bar.select(i, { instant: true }); TB.cur = ui.tab; }
 }
@@ -4139,7 +4139,7 @@ function openTab(k) {
   // app-review №1: у каждой вкладки своя прокрутка (раньше при смене вкладки список всегда начинался сверху)
   if (REV && ui.tab !== k && !ui.selected && !ui.profPage) ui.scrollMem[ui.tab] = (ui.tab === 'profile' ? $('#profile') : $('#sheet-body'))?.scrollTop || 0;
   if (ui.tab === k && ui.pathHomes) { closePathHomes(); return; }   // v181: повторное касание «Пути» — из «Где я жил» назад
-  if (ui.tab !== k) { dataBody=null;dataStep='';ui.profPage = null; ui.pathHomes = false; }   // v91: вложенный экран «Данные» — только пока открыт Профиль
+  if (ui.tab !== k) { if(ui.profPage?.startsWith('editor-b11')){b11PhotoEpoch++;b11ReleaseDraft();} dataBody=null;dataStep='';ui.profPage = null; ui.pathHomes = false; }   // v91: вложенный экран «Данные» — только пока открыт Профиль
   ui.tab = k;
   if (globe && globe.dropMode !== ((k === 'countries' || k === 'add') && !pathState)) syncGlobe();   // v76: капли стран — только на «Странах»
   else if (globe) { syncHomes(); globe.dirty = true; }   // v96: бывшие дома — на «Странах», в «Планах» — нет
@@ -6229,7 +6229,7 @@ function fitToKeyboard(root) {
 // isDirty() — v58: в окне есть несохранённые изменения. Тогда свайп вниз, тап по фону и Esc не закрывают молча,
 // а спрашивают «Не сохранять изменения?» (как в iOS). Кнопка «Отмена» в шапке — явный выбор, закрывает сразу.
 // confirmClose(close) — v72: своё «точно закрыть?» для «Закрыть», свайпа, фона и Esc (импорт фото без места)
-function modal({ title, left = 'Закрыть', right, onRight, full, content, onClose, isDirty, confirmClose }) {
+function modal({ title, left = 'Закрыть', right, onRight, full, content, onClose, isDirty, confirmClose, page = false }) {
   const root = h('div', { class: 'modal' + (full ? ' full' : '') });
   const prevFocus = document.activeElement;
   const soft = () => { if (confirmClose) { confirmClose(close); return; } if (isDirty && isDirty()) actionSheet('Не сохранять изменения?', [['Не сохранять', close, 'danger discard']], { cancel: 'Продолжить' }); else close(); };
@@ -6237,7 +6237,7 @@ function modal({ title, left = 'Закрыть', right, onRight, full, content, 
   // W-164 (двойное нажатие): окно закрывается один раз; после закрытия правая кнопка («Добавить», «Готово») больше не срабатывает —
   // второй тап по «Добавить» не создаёт второй дом, место или город
   let shut = false;
-  const close = () => { if (shut) return; shut = true; root.classList.remove('show'); setTimeout(() => root.remove(), 300); removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch { } onClose && onClose(); };
+  const close = () => { if (shut) return; shut = true; if(page)root.dataset.pageExit='true'; root.classList.remove('show'); setTimeout(() => root.remove(), 300); removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch { } onClose && onClose(); };
   addEventListener('keydown', onKey);
   // фокус — на саму шторку (без рамки на «Готово»); Tab ведёт дальше по порядку
   setTimeout(() => { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 420);
@@ -6252,14 +6252,42 @@ function modal({ title, left = 'Закрыть', right, onRight, full, content, 
       : h('div', { class: 'mh' }, h('button', { class: 'x', onclick: confirmClose ? () => confirmClose(close) : close }, left), h('h2', null, title), rbtn),
     h('div', { class: 'mb' }, content));
   const born = performance.now();
-  root.append(h('div', { class: 'scrim', onclick: () => { if (performance.now() - born > 450) soft(); } }), panel);
+  if(page){root.classList.add('full-page');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',title);root.setAttribute('tabindex','-1');root.append(panel)}
+  else root.append(h('div', { class: 'scrim', onclick: () => { if (performance.now() - born > 450) soft(); } }), panel);
   $('#modals').append(root);
-  swipeToClose(panel, soft);
+  if(page)swipeLeftToClose(panel,soft);else swipeToClose(panel, soft);
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('show')));
   return { close, run, closed: () => shut, root, body: $('.mb', root), setRight: (t) => { rbtn.textContent = t; } };
 }
 // Окно закрывается свайпом вниз: за шапку — всегда, за содержимое — только когда оно прокручено до самого верха.
 // Горизонтальные ленты (фото, чипы), поля ввода и списки, прокрученные вниз, жест не перехватывает.
+// Full-screen card viewers: a deliberate left swipe returns to profile.
+// Horizontal year scrolling, control taps and vertical movement are not navigation.
+function swipeLeftToClose(panel,close){
+  let st=null;const ignore=t=>t.closest('.tl-history,button,input,textarea,select,a');
+  const start=(x,y,target)=>{st=ignore(target)?null:{x,y,active:false,dx:0,time:performance.now()}};
+  const move=(x,y,ev)=>{
+    if(!st)return;const dx=x-st.x,dy=y-st.y;
+    if(!st.active){if(Math.abs(dx)<9&&Math.abs(dy)<9)return;
+      if(dx>=0||Math.abs(dx)<Math.abs(dy)*1.25){st=null;return}
+      st.active=true;panel.style.transition='none';
+    }
+    if(ev.cancelable)ev.preventDefault();st.dx=Math.min(0,dx);
+    panel.style.transform='translateX('+Math.max(-panel.clientWidth,st.dx)+'px)';
+  };
+  const end=(cancelled=false)=>{
+    if(!st)return;const {active,dx,time}=st;st=null;
+    const go=!cancelled&&active&&(-dx>=Math.min(105,panel.clientWidth*.28)||(-dx>44&&(-dx)/(performance.now()-time)>.55));
+    panel.style.transition='';if(go)close();panel.style.transform='';
+  };
+  panel.addEventListener('touchstart',e=>{if(e.touches.length!==1){end(true);return}start(e.touches[0].clientX,e.touches[0].clientY,e.target)},{passive:true});
+  panel.addEventListener('touchmove',e=>{if(e.touches.length!==1){end(true);return}move(e.touches[0].clientX,e.touches[0].clientY,e)},{passive:false});
+  panel.addEventListener('touchend',()=>end(),{passive:true});panel.addEventListener('touchcancel',()=>end(true),{passive:true});
+  // Mouse drag parity for desktop previews; native touch stays on the touch path.
+  panel.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;start(e.clientX,e.clientY,e.target);if(st)panel.setPointerCapture(e.pointerId)});
+  panel.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&e.buttons===1)move(e.clientX,e.clientY,e)});
+  panel.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')end()});panel.addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')end(true)});
+}
 function swipeToClose(panel, close) {
   let st = null;
   const scrim = panel.previousElementSibling && panel.previousElementSibling.classList.contains('scrim') ? panel.previousElementSibling : null;
@@ -7706,13 +7734,25 @@ const PASS_HINT = 'Сохраните в\u00A0«Фото» или отправь
 function openPassport() { openTravelCard(null); }
 function openTravelCard(year) {
   const annual=year!==null, title=annual?'Итоги года':'Паспорт';
+  const restored=true;
   const years=annual?[...new Set(allTrips().map(t=>t.y))].sort((a,b)=>b-a):[];
   let cv, seq=0, cur=year;
   const prev=h('div',{class:'share-prev card'}),rail=h('div',{class:'tl-years'+(annual?'':' spacer')});
   const send=h('button',{class:'btn pass-share',disabled:true,onclick:()=>cv&&shareCanvas(cv,
     annual?'travel-lights-'+cur+'.png':'travel-lights-passport.png',annual?'Итоги '+cur:'Travel Lights')},icon('share'),'Поделиться');
-  const m=modal({title,left:'Назад',full:true,onClose:()=>{seq++;freeCanvas(cv)},content:[prev,rail,send]});
+  const yearArrow=(direction,label)=>h('button',{class:'tl-year-arrow',type:'button','aria-label':label,disabled:true,onclick:()=>rail.scrollBy({left:direction*Math.max(60,(rail.firstElementChild?.getBoundingClientRect().width||60)*3),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},h('span',{html:direction<0?'&#8249;':'&#8250;','aria-hidden':'true'}));
+  const older=restored&&annual?yearArrow(1,'Более ранние годы'):null,newer=restored&&annual?yearArrow(-1,'Более новые годы'):null;
+  const railShell=restored?h('div',{class:'tl-history'+(annual?'':' spacer')},newer,rail,older):rail;
+  const arrowState=()=>{if(!older)return;newer.disabled=rail.scrollLeft<=1;older.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1;};
+  const m=modal({title,left:'Назад',full:true,page:restored,onClose:()=>{seq++;freeCanvas(cv);removeEventListener('resize',arrowState)},content:[prev,railShell,send]});
   m.root.classList.add('pass','tl-view');
+  if(restored){
+    m.root.classList.add('b20-travel');const panel=m.root.querySelector('.panel');
+    const back=panel.querySelector('.mh button.x');back.classList.add('tl-round-back');back.setAttribute('aria-label','Назад');back.replaceChildren(ico('back',24,2.4));
+    railShell.setAttribute('aria-label','Выбор года');if(!annual)railShell.setAttribute('aria-hidden','true');
+    rail.setAttribute('role','group');rail.setAttribute('aria-label','Годы поездок');
+    if(older){rail.addEventListener('scroll',arrowState,{passive:true});addEventListener('resize',arrowState)}
+  }
   const draw=async y=>{
     const token=++seq;
     cur=y;send.disabled=true;freeCanvas(cv);cv=null;
@@ -7723,7 +7763,7 @@ function openTravelCard(year) {
     }
     prev.replaceChildren(h('div',{class:'loading'},'Готовим карточку…'));
     try{
-      const args={store,rings:globe.hi||globe.lo,route:TH.pathRoute.color,caps:capitals,acc:yrAcc(),format:'card',avatar:await avatarImage()};
+      const args={store,rings:globe.hi||globe.lo,route:TH.pathRoute.color,caps:capitals,acc:yrAcc(),format:'card',avatar:await avatarImage(),restored};
       if(token!==seq)return;
       const result=await (annual?yearCard({...args,stats:yearStats(y,true)}):passportCard(args));
       if(token!==seq){freeCanvas(result);return}
@@ -7731,7 +7771,9 @@ function openTravelCard(year) {
     }catch(e){console.warn(e);if(token===seq)prev.replaceChildren(h('div',{class:'note'},'Не удалось подготовить карточку'))}
   };
   for(const y of years)rail.append(h('button',{onclick:e=>{e.currentTarget.scrollIntoView({inline:'nearest',block:'nearest'});draw(y)}},y));
-  draw(annual?years.includes(year)?year:years[0]:null);
+  const first=annual?(years.includes(year)?year:years[0]):null;
+  draw(first);
+  if(older)requestAnimationFrame(()=>{const selected=rail.querySelector('[aria-pressed=true]');if(selected)rail.scrollLeft=Math.max(0,selected.offsetLeft-rail.offsetLeft);arrowState()});
 }
 function openCountryShare(c) {
   const prev = h('div', { class: 'share-prev card' }, h('div', { class: 'loading' }, 'Подготовка карточки…'));   // v59: карточка 1000×1520, как паспорт
@@ -7817,8 +7859,8 @@ function profileRoundAction(kind, onclick, cls = '') {
     'aria-label': confirm ? 'Готово' : 'Отмена', onclick }, ico(confirm ? 'check' : 'close', 22, 2.5));
 }
 function openNameEditor() {
-  if ($('.modal.name-editor.show')) return;
-  const input = h('input', { value: store.data.ownerName || '', placeholder: 'Введите имя', 'aria-label': 'Имя', autocomplete: 'name', enterkeyhint: 'done', maxlength: 60 });
+  if ($('.modal.name-editor')) return;
+  const input = h('input', { value: store.data.ownerName || '', placeholder: 'Имя', 'aria-label': 'Имя', autocomplete: 'name', enterkeyhint: 'done', maxlength: 60 });
   let unfit = () => {}, m;
   const save = () => {
     if (!m || m.closed()) return;
@@ -7828,6 +7870,9 @@ function openNameEditor() {
   m = modal({ title: 'Имя', left: null, onClose: () => { unfit(); input.blur(); },
     content: h('div', { class: 'name-editor-row' }, input, profileRoundAction('confirm', save)) });
   m.root.classList.add('name-editor');
+  const heading=h('h2',{class:'name-review-title',id:'name-editor-title'},'Введите ваше имя');
+  m.root.querySelector('.name-editor-row').before(heading);
+  m.root.setAttribute('aria-labelledby',heading.id);
   m.root.setAttribute('role','dialog'); m.root.setAttribute('aria-modal','true'); m.root.setAttribute('aria-label','Имя');
   unfit = fitToKeyboard(m.root);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); } });
@@ -7964,8 +8009,8 @@ async function restoreFromFile(f, after = () => {}, local=false,undoing=false) {
 // v91 (решение Романа): без заголовков разделов — группы разделены отступом, как в Настройках iPhone;
 // копия, восстановление и удаление — на вложенном экране «Данные» (ui.profPage = 'data'), меню вкладок на месте
 function renderProfile() {
-  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records' || pg === 'trips';
-  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') }, ...(pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : pg === 'trips' ? tripsContent() : profileContent()).flat().filter(Boolean)));
+  const el = $('#profile'), st = el.scrollTop, pg = ui.profPage, sub = pg === 'data' || pg === 'homes' || pg === 'records' || pg === 'trips' || pg?.startsWith('editor-b11');
+  el.replaceChildren(h('div', { class: 'prof' + (sub ? ' prof-sub' : '') + (pg?.startsWith('editor-b11')?' prof-editor-b10 prof-editor-b11 '+pg:'') }, ...(pg === 'data' ? dataContent() : pg === 'homes' ? homesContent() : pg === 'records' ? recordsContent() : pg === 'trips' ? tripsContent() : pg==='editor-b11' ? profileEditorB11Content() : pg==='editor-b11-photo' ? profilePhotoB11Content() : profileContent()).flat().filter(Boolean)));
   el.scrollTop = st;
 }
 // вложенный экран Настроек (data, homes, records): прокрутка запоминается для каждого уровня
@@ -8034,10 +8079,21 @@ function backupAgo() {
 const AV_PH = (sz) => `<svg viewBox="0 0 28 28" width="${sz}" height="${sz}" fill="none" stroke-linecap="round"><path d="M14 8a3.1 3.1 0 1 0 0 6.2A3.1 3.1 0 0 0 14 8zM9 20.4c.9-2.6 2.8-4 5-4s4.1 1.4 5 4" stroke="currentColor" stroke-width="1.8"/></svg>`;
 const AV_CAM = `<svg viewBox="0 0 28 28" width="12" height="12" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.67 9.92A1.75 1.75 0 0 1 6.42 8.17h2.57L10.85 5.83h6.3l1.87 2.33h2.57A1.75 1.75 0 0 1 23.33 9.92v10.5a1.75 1.75 0 0 1-1.75 1.75h-15.17A1.75 1.75 0 0 1 4.67 20.42zM14 19.13a3.97 3.97 0 1 0 0-7.93 3.97 3.97 0 0 0 0 7.93z" stroke="currentColor" stroke-width="2.4"/></svg>`;
 // без фото — первая буква имени янтарём на #314462; без имени — силуэт
+
+function profileInitials(name) {
+  const clean=String(name||'').trim().normalize('NFC'), compact=clean.replace(/[.\s]/g,'');
+  return /^[\p{L}]{1,3}$/u.test(compact)&&compact===compact.toUpperCase()?compact:
+    Array.from((Array.from(clean)[0]||'').toUpperCase().replace(/[^\p{L}\p{N}]/gu,'')).slice(0,3).join('');
+}
+function profileInitialFace(size,initials){
+  const px=Math.round(size*(initials.length<=1?.44:initials.length===2?.34:.25));
+  return h('span',{class:'av',style:'width:'+size+'px;height:'+size+'px'},h('span',{class:'av-initial b11-letter',style:'font-size:'+px+'px!important;font-weight:650!important;font-family:var(--ui)!important'},initials));
+}
 function avatarEl(size) {
-  const u = photos && photos.avatarURL(), ini = [...((store && store.data.ownerName) || '').trim()][0];
+  const u = photos && photos.avatarURL(), ini = profileInitials(store?.data?.ownerName);
+  if(!u&&ini)return profileInitialFace(size,ini);
   return h('span', { class: 'av', style: `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.44)}px` },
-    u ? h('img', { src: u, alt: '' }) : ini ? ini.toUpperCase() : h('span', { class: 'av-ph', html: AV_PH(Math.round(size * 0.66)) }));
+    u ? h('img', { src: u, alt: '' }) : h('span', { class: 'av-ph', html: AV_PH(Math.round(size * 0.66)) }));
 }
 // без фото — сразу системный выбор (iOS сам предложит «Медиатеку / Снять фото / Выбрать файл»); с фото — своё меню ради «Удалить»
 let avatarRemoving = false, avatarDecoding = false;
@@ -8096,6 +8152,147 @@ function pickAvatar() {
   };
   document.body.append(i); i.click();
 }
+
+let b10NameDraft='',b11PhotoDraft=null,b11PhotoSource=null,b11PhotoBase=null,b11PhotoCommitted=null,b11PhotoBusy=false,b11PhotoEpoch=0;
+function b11Header(title,back,done){
+  const b=backBtn(back);b.setAttribute('aria-label','Назад');
+  return h('div',{class:'sub-head b10-head'},b,h('h2',{class:'tab-title'},title),profileRoundAction('confirm',done));
+}
+function openProfileEditorB11(){
+  if(ui.profPage?.startsWith('editor-b11')||avatarRemoving||avatarDecoding||$('.av-crop')||busyNow())return;
+  b10NameDraft=store.data.ownerName||'';openProfPage('editor-b11');
+}
+function b11Round(cls,label,fn,content){
+  return h('button',{type:'button',class:'b11-round '+cls,'aria-label':label,title:label,onclick:fn},content);
+}
+function b16NativeAvatar(face,exists,fromRoot=false){
+ const id=fromRoot?'b16-root-file':'b16-editor-file';
+ const input=h('input',{id,type:'file',accept:'image/*',class:'b16-file','aria-label':exists?'Выбрать другое фото':'Добавить фото'});
+ input.addEventListener('click',e=>{if(avatarRemoving||avatarDecoding||b11PhotoBusy||$('.av-crop')||busyNow())e.preventDefault();});
+ if(fromRoot&&exists){
+   input.setAttribute('aria-description','Для удаления фото: удержание или клавиша Delete');
+   input.addEventListener('contextmenu',e=>{e.preventDefault();avatarTap();});
+   input.addEventListener('keydown',e=>{if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();avatarTap();}});
+ }
+ input.addEventListener('change',()=>{
+   const file=input.files[0];input.value='';if(!file||avatarRemoving||avatarDecoding||b11PhotoBusy||$('.av-crop')||busyNow()||ui.tab!=='profile')return;
+   if(fromRoot){openProfileEditorB11();if(ui.profPage!=='editor-b11')return;}
+   b11CropPhoto(file);
+ });
+ return h('span',{class:'av-btn b16-file-target'+(fromRoot?'':' b10-avatar-tap'),'data-avatar-refine':exists?'b3-photo':'b3'},face,input);
+}
+
+function profileEditorB11Content(){
+  const draft=h('input',{id:'b11-name',value:b10NameDraft,placeholder:'Роман или РА',autocomplete:'name',enterkeyhint:'done',maxlength:60,'aria-label':'Введите ваше имя или инициалы'});
+  const size=144,avatar=h('div',{class:'b10-avatar-wrap set-head b11-avatar-wrap',style:'--b16-avatar:144px'});
+  const photoHint=h('label',{class:'b16-photo-hint',for:'b16-editor-file'});
+  const draw=()=>{
+    const exists=!!photos.avatarURL(),ini=profileInitials(b10NameDraft);
+    let face=avatarEl(size);
+    if(!exists)face=ini?profileInitialFace(size,ini):h('span',{class:'av',style:'width:'+size+'px;height:'+size+'px'},h('span',{class:'av-ph',html:'<svg width="72" height="72" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round"><circle cx="24" cy="16" r="7.5"/><path d="M9.5 39c.9-7.3 7-11 14.5-11s13.6 3.7 14.5 11"/></svg>'}));
+    const tap=b16NativeAvatar(face,exists);
+    const minus=b11Round('b11-minus','Удалить фото',async()=>{
+      if(avatarRemoving||b11PhotoBusy||!photos.avatarURL())return;
+      avatarRemoving=true;minus.disabled=true;
+      try{await photos.removeAvatar();b11PhotoCommitted=b11PhotoSource=b11PhotoBase=null;renderSheet();}
+      catch(e){toast('Не удалось удалить фото',5000,'error');minus.disabled=false;}
+      finally{avatarRemoving=false;}
+    },'−');
+    photoHint.textContent=exists?'Изменить фото':'Добавить фото';
+    avatar.replaceChildren(tap,...(exists?[minus]:[]));
+  };
+  const done=()=>{if(avatarRemoving||avatarDecoding||b11PhotoBusy||$('.av-crop'))return;draft.blur();store.setOwnerName(b10NameDraft.trim());openProfPage(null);renderSheet();};
+  draft.addEventListener('input',()=>{b10NameDraft=draft.value;if(!photos.avatarURL())draw();});
+  draft.addEventListener('focus',()=>setTimeout(()=>{if(document.activeElement===draft)draft.scrollIntoView({block:'nearest',behavior:'instant'});},200));
+  draft.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();done();}});
+  draw();
+  const header=b11Header('Ваш профиль',()=>{if(!avatarRemoving&&!avatarDecoding&&!b11PhotoBusy){draft.blur();openProfPage(null);}},done);
+  return [header,h('section',{class:'b10-name-card b11-card b16-composition b17b'},
+    h('div',{class:'b10-photo b11-hero b16-hero'},avatar,photoHint),
+    h('div',{class:'b16-fields'},h('label',{for:'b11-name'},'Введите ваше имя или инициалы'),draft))];
+}
+const b11Filters=[['original','Оригинал',1,1,0],['clear','Ясный',1.1,1.13,0],['warm','Тёплый',1.03,1.04,14],['cool','Холодный',1.02,.99,-16],['soft','Мягкий',.97,.72,4],['mono','Ч/Б',1.04,0,0]];
+function b11ReleaseDraft(){
+ if(b11PhotoDraft){for(const v of b11PhotoDraft.variants||[])URL.revokeObjectURL(v.url);}
+ b11PhotoDraft=null;
+}
+async function b11Variants(blob){
+ const src=await avatarSource(new File([blob],'avatar.webp',{type:blob.type||'image/webp'}));
+ const cv=document.createElement('canvas');cv.width=cv.height=256;const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0,256,256);
+ const original=ctx.getImageData(0,0,256,256);src.width=src.height=0;
+ const out=[];
+ for(const [id,label,brightness,saturation,temp] of b11Filters){
+   let b=blob;
+   if(id!=='original'){
+     const im=ctx.createImageData(256,256);im.data.set(original.data);
+     for(let j=0;j<im.data.length;j+=4){
+       const r=original.data[j],g=original.data[j+1],bl=original.data[j+2],l=.2126*r+.7152*g+.0722*bl;
+       im.data[j]=(l+(r-l)*saturation)*brightness+temp;
+       im.data[j+1]=(l+(g-l)*saturation)*brightness+temp*.12;
+       im.data[j+2]=(l+(bl-l)*saturation)*brightness-temp;
+     }
+     ctx.putImageData(im,0,0);b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.95));if(!b)throw Error('photo');
+   }
+   out.push({id,label,blob:b,url:URL.createObjectURL(b)});
+ }
+ return out;
+}
+async function b11LoadPhoto(blob,source,selected='original'){
+ const epoch=++b11PhotoEpoch;
+ const variants=await b11Variants(blob);
+ if(epoch!==b11PhotoEpoch){variants.forEach(v=>URL.revokeObjectURL(v.url));return;}
+ b11ReleaseDraft();b11PhotoDraft={base:blob,source,variants,selected};
+ if(ui.tab!=='profile'||!ui.profPage?.startsWith('editor-b11')){b11ReleaseDraft();return;}
+ if(ui.profPage==='editor-b11-photo')renderProfile();else openProfPage('editor-b11-photo');
+}
+function b11PickPhoto(){
+ if(b11PhotoBusy||avatarRemoving||avatarDecoding||$('.av-crop'))return;
+ document.querySelectorAll('.b11-file').forEach(e=>e.remove());
+ const input=h('input',{type:'file',accept:'image/*',class:'b11-file',style:'display:none'});
+ input.addEventListener('cancel',()=>input.remove(),{once:true});
+ input.addEventListener('change',()=>{const file=input.files[0];input.remove();if(file)b11CropPhoto(file);});
+ document.body.append(input);input.click();
+}
+async function b11CropPhoto(file,selected='original'){
+ if(b11PhotoBusy||avatarRemoving||avatarDecoding||$('.av-crop'))return;
+ avatarDecoding=true;let src;
+ try{src=await avatarSource(new File([file],'avatar-source',{type:file.type||'image/jpeg'}));}
+ catch(e){toast('Не удалось открыть фото',5000,'error');return;}
+ finally{avatarDecoding=false;}
+ if(ui.tab!=='profile'||!ui.profPage?.startsWith('editor-b11')){src.width=src.height=0;return;}
+ avatarCrop(src,async r=>{
+   try{
+     const b=await cropAvatar(src,r.x,r.y,r.s);if(!b)throw Error('crop');
+     await b11LoadPhoto(b,file,selected);
+   }catch(e){toast('Не удалось обработать фото',5000,'error');}
+ },()=>setTimeout(()=>{src.width=src.height=0;},300));
+}
+function profilePhotoB11Content(){
+ const d=b11PhotoDraft;if(!d)return [b11Header('Фото профиля',()=>openProfPage('editor-b11'),()=>openProfPage('editor-b11')),h('p',null,'Загрузка фото…')];
+ const image=h('img',{src:d.variants.find(v=>v.id===d.selected)?.url||d.variants[0].url,alt:'Предпросмотр фото'});
+ const previews=h('div',{class:'b11-filters'});
+ const refresh=()=>{
+   image.src=d.variants.find(v=>v.id===d.selected).url;
+   previews.replaceChildren(...d.variants.map(v=>h('button',{type:'button','aria-pressed':String(v.id===d.selected),onclick:()=>{d.selected=v.id;refresh();}},h('img',{src:v.url,alt:''}),h('span',null,v.label))));
+ };
+ const done=async()=>{
+   if(b11PhotoBusy||avatarRemoving||avatarDecoding||$('.av-crop'))return;b11PhotoBusy=true;
+   try{
+     await photos.setAvatar(d.variants.find(v=>v.id===d.selected).blob);
+     b11PhotoBase=d.base;b11PhotoSource=d.source;b11PhotoCommitted=d.selected;
+     b11ReleaseDraft();openProfPage('editor-b11');renderSheet();
+   }catch(e){toast('Не удалось сохранить фото',5000,'error');}
+   finally{b11PhotoBusy=false;}
+ };
+ const back=()=>{if(!b11PhotoBusy){b11ReleaseDraft();openProfPage('editor-b11');}};
+ const crop=profTile('photo','Кадрировать',null,()=>b11CropPhoto(d.source,d.selected),{chev:false,cls:'b11-crop-action'});
+ const replace=profTile('photo','Выбрать другое фото',null,b11PickPhoto,{chev:false,cls:'b11-replace-action'});
+ refresh();
+ return [b11Header('Фото профиля',back,done),
+ h('div',{class:'b10-photo b11-hero'},h('div',{class:'b11-preview set-head'},h('span',{class:'av-btn','data-avatar-refine':'b3-photo'},h('span',{class:'av',style:'width:176px;height:176px'},image)))),
+ h('div',{class:'list prof-rows b11-photo-tools'},crop,replace),h('section',{class:'b11-options'},h('h3',null,'Обработка фото'),previews)];
+}
+
 // v93 (решение Романа): кадрирование фото профиля, как в Telegram — фото на весь экран, круглое окно; фото двигается пальцем,
 // масштаб — щипком (в браузере — колёсиком или двумя пальцами на трекпаде). «Готово» сохраняет ровно то, что видно в круге.
 // Касания — touch-события (iPhone Safari), мышь и колесо — для компьютера. Фото всегда закрывает круг целиком
@@ -8208,7 +8405,7 @@ function avatarCrop(src, onDone, onClose) {
 function settingsHead() {
   const nm = (store.data.ownerName || '').trim(), hasAv = !!photos.avatarURL();
   const head=h('div', { class: 'set-head','data-head':'b' },
-    h('button', { class: 'av-btn', onclick: avatarTap }, avatarEl(96), h('span', { class: 'av-cam', html: AV_CAM })),
+    b16NativeAvatar(avatarEl(96),hasAv,true),
     // E3.1c: плитка только до ввода имени; сохранённое имя — текст по центру и тап для редактирования.
     h('button', { class: 'nm' + (nm ? '' : ' ask'), onclick: openNameEditor },
       nm ? h('span', { class: 'nm-t' }, nm) : 'Указать имя'));
@@ -8218,11 +8415,7 @@ function settingsHead() {
   // E3.1u-w: approved B3 states, scoped to the profile header only.
   const avatar = head.querySelector('.av-btn');
   avatar.dataset.avatarRefine = hasAv ? 'b3-photo' : 'b3';
-  avatar.dataset.cameraRefine = 'b3';
-  if (!hasAv && nm) {
-    const av = avatar.querySelector('.av');
-    av.replaceChildren(h('span', { class: 'av-initial' }, av.textContent));
-  }
+
         const points=[[5,35],[11,64],[19,28],[29,51],[9,19],[27,74],[35,14],[16,85],[8,52],[23,58],[71,18],[78,60],[92,24],[85,39],[69,43],[88,73],[96,50],[81,13],[74,79],[64,9],[31,34],[13,40],[82,86],[23,9]];
         head.prepend(h('div',{class:'prof-sky','aria-hidden':'true'},points.map(([x,y],i)=>{const dot=h('i');dot.style.cssText='left:'+x+'%;top:'+y+'%;--lag:-'+(i*.37)+'s';return dot})));
   return head;
@@ -8231,16 +8424,19 @@ function profileContent() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const n = store.countryCount;
   const share = profTile('share','Паспорт путешественника',null,openPassport,{cls:'prof-share'});
+  const data=()=>profTile('data','Данные',backupOverdue()?'Обновить копию':null,()=>openProfPage('data'),{cls:'prof-data',dot:backupOverdue()});
+  const records=()=>profTile('records','Рекорды',null,()=>openProfPage('records'),{cls:'prof-records'});
   return [
     settingsHead(),
-    h('div', { class: 'list prof-rows' }, share, yearTile()),
+    h('div',{class:'list prof-rows b16-travel-group'},share,yearTile(),n?records():null),
     // v179: «Личной информации» больше нет (фото — кружок в шапке, имя и «Был / Была» — карандаш у имени);
     // v181 (Роман, вариант 1): строки «Где я жил» здесь нет — экран открывается из «Пути» («Год за годом», строка переезда)
-    n ? h('div', { class: 'list prof-rows' },
-      profTile('records', 'Рекорды', null, () => openProfPage('records'), { cls: 'prof-records' })) : null,
     // v213 (Роман, п.5): строки «Все поездки» в Настройках больше нет — они в «Пути» (переключатель «Первые / Все поездки»)
     // v354 (Роман 20.12: «удалить старую заставку и удалить блок заставки из оформления»): строки «Показать заставку» в этом блоке больше нет
-    h('div',{class:'list prof-rows'},lookTile(),profTile('data','Данные',backupOverdue()?'Обновить копию':null,()=>openProfPage('data'),{cls:'prof-data',dot:backupOverdue()})),
+    [
+      h('div',{class:'list prof-rows b16-settings-card'},lookTile()),
+      h('div',{class:'list prof-rows b16-settings-card'},data())
+    ],
     !earth || !earth.ok ? h('div',{class:'note prof-foot',style:'text-align:center'},'Глобус показан схематично') : null,
     h('div',{class:'set-foot'},h('div',{class:'v'},'Travel Lights · Версия '+VERSION),
       h('div',null,[['Natural Earth','https://www.naturalearthdata.com/'],['NASA','https://earthobservatory.nasa.gov/'],['© OpenStreetMap','https://www.openstreetmap.org/copyright']].map(([name,href],i)=>[i?' · ':null,h('a',{href,target:'_blank',rel:'noopener noreferrer'},name)]))),

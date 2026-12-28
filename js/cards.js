@@ -1,3 +1,4 @@
+import { APPROVED_COLS } from './travel-grid-approved.js';
 // Карточки для «Поделиться»: паспорт, страна, город и «Советы другу».
 // v59 (решение Романа, вопрос 5 Б): все четыре — одно семейство по образцу паспорта: холст 1000×1520 «документ в рамке»
 // (кромка-пластик, глянец, перфорация), без прозрачных полей (Telegram заливает прозрачность белым — v42).
@@ -296,10 +297,10 @@ const ownFill = (acc, a = 0.95) => trgba(acc.base, a), ownEdge = (acc) => trgba(
 const HERO = 180;              // кегль крупного числа паспорта («34»); год в «Итогах» — 160…210 по числу стран
 const FOOT_LINE = PH - 120;    // линия подвала
 // фон: ровная ночь и едва заметный свет акцента сверху слева
-function cardBg(ctx, acc) {
-  ctx.fillStyle = MAPT.bg; ctx.fillRect(0, 0, PW, PH);
+function cardBg(ctx, acc, height=PH) {
+  ctx.fillStyle = MAPT.bg; ctx.fillRect(0, 0, PW, height);
   const g = ctx.createRadialGradient(PW * 0.2, -200, 20, PW * 0.2, -200, 760); g.addColorStop(0, trgba(acc.base, 0.16)); g.addColorStop(1, trgba(acc.base, 0));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, height);
 }
 // крупное число (год «Итогов», «34» паспорта): белое, книзу — в акцент; возвращает ширину
 function heroText(ctx, s, x, y, size, acc, align = 'left') {
@@ -316,13 +317,13 @@ function cardFoot(ctx, acc, y = PH - 58) {
   pt(ctx, 'карта путешествий', PW - X0, y - 6, `500 26px ${SANS}`, PC.ink3, 'right');
 }
 // кромка карточки: тонкая фактура, края чуть темнее, скруглённый край пластика внутри холста
-function cardEdge(ctx) {
+function cardEdge(ctx, height=PH) {
   ctx.save(); ctx.globalAlpha = 0.04; ctx.globalCompositeOperation = 'overlay';
-  ctx.fillStyle = ctx.createPattern(noise(), 'repeat'); ctx.fillRect(0, 0, PW, PH); ctx.restore();
-  let g = ctx.createRadialGradient(PW / 2, PH * 0.42, PW * 0.5, PW / 2, PH * 0.5, PH * 0.8);
-  g.addColorStop(0, 'rgba(4,5,8,0)'); g.addColorStop(1, 'rgba(4,5,8,0.16)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-  g = ctx.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, 'rgba(255,255,255,0.34)'); g.addColorStop(0.12, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0.06)');
-  const p = new Path2D(), i = 14; if (p.roundRect) p.roundRect(i, i, PW - 2 * i, PH - 2 * i, PRAD - 10); else p.rect(i, i, PW - 2 * i, PH - 2 * i);
+  ctx.fillStyle = ctx.createPattern(noise(), 'repeat'); ctx.fillRect(0, 0, PW, height); ctx.restore();
+  let g = ctx.createRadialGradient(PW / 2, height * 0.42, PW * 0.5, PW / 2, height * 0.5, height * 0.8);
+  g.addColorStop(0, 'rgba(4,5,8,0)'); g.addColorStop(1, 'rgba(4,5,8,0.16)'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, height);
+  g = ctx.createLinearGradient(0, 0, 0, height); g.addColorStop(0, 'rgba(255,255,255,0.34)'); g.addColorStop(0.12, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0.06)');
+  const p = new Path2D(), i = 14; if (p.roundRect) p.roundRect(i, i, PW - 2 * i, height - 2 * i, PRAD - 10); else p.rect(i, i, PW - 2 * i, height - 2 * i);
   ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.stroke(p);
 }
 // ——— v184: паспорт — снова ШАР (Роман: «шар земной в тонах этой карты; если есть США — просто дугу в сторону США по шару, всю страну не показывать;
@@ -459,9 +460,10 @@ function passAvatar(ctx, d, ACX, ACY, AR, acc) {
 }
 // раскладка паспорта; N — перфорация над корешком с флагами
 // Same raster, viewing angle and flag layout on both exported cards.
-export function travelGrid(n) {
+export function travelGrid(n, restored=false) {
   let cols = n <= 12 ? Math.max(n,1) : n <= 20 ? 10 : n <= 24 ? Math.ceil(n/2) :
     n <= 36 ? Math.ceil(n/3) : n <= 40 ? 10 : Math.max(11,Math.ceil(Math.sqrt(n*2.34)));
+  if(restored&&n>=1&&n<=250)cols=APPROVED_COLS[n-1];
   const rows=Math.ceil(n/cols), cell=Math.min(84, 924/cols, 382/Math.max(1,rows));
   return {cols,rows,cell};
 }
@@ -473,11 +475,36 @@ async function cardFlags(codes) {
   }));
   return images;
 }
-function travelFace(ctx,d,acc,stats) {
-  const {cols,rows,cell}=travelGrid(d.flags.length);
-  const top=1374-rows*cell, n=d.n, k=stats?Math.min(1,(top-110)/1100):1;
+// B20: photo/initials/empty and the percentage capsule share one outline.
+const TRAVEL_HEADER = Object.freeze({ y:108, h:118, radius:59, line:3, avatarX:108, pillX:700, pillW:250 });
+function travelInitials(name) {
+  const clean=String(name||'').trim().normalize('NFC'), compact=clean.replace(/[.\s]/g,'');
+  return (/^[\p{L}]{1,3}$/u.test(compact)&&compact===compact.toUpperCase()?compact:
+    Array.from((Array.from(clean)[0]||'').toUpperCase().replace(/[^\p{L}\p{N}]/gu,'')).slice(0,3).join(''))||'TL';
+}
+function travelHeaderAvatar(ctx,d) {
+  const {avatarX:x,y,radius:r,line}=TRAVEL_HEADER;
+  ctx.save();
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.clip();
+  ctx.fillStyle='#10121caa';ctx.fillRect(x-r,y-r,2*r,2*r);
+  if(d.avatar) {
+    const im=d.avatar,k=Math.max(2*r/im.width,2*r/im.height);
+    ctx.drawImage(im,x-im.width*k/2,y-im.height*k/2,im.width*k,im.height*k);
+  }else{
+    const monogram=d.initials||'TL';
+    ctx.fillStyle='#f6f5ff';ctx.font='650 '+(monogram.length>2?36:44)+'px '+SANS;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(monogram,x,y+1);
+  }
+  ctx.restore();
+  ctx.save();ctx.strokeStyle='#ffffff75';ctx.lineWidth=line;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.restore();
+}
+function travelFace(ctx,d,acc,stats,restored=false) {
+  const height=restored?1500:PH, delta=height-PH;
+  const {cols,rows,cell}=travelGrid(d.flags.length,restored);
+  const top=1374+delta-rows*cell, n=d.n, k=stats?Math.min(1,(top-110)/1100):1;
   const label=(s,x,y,f,weight=650,color='#f6f5ff')=>pt(ctx,String(s),x,y,weight+' '+f+'px '+SANS,color,'center');
-  cardBg(ctx,acc);
+  cardBg(ctx,acc,height);
   const rand=prnd(281);
   for(let j=0;j<215;j++){
     ctx.fillStyle='rgba(231,231,255,'+(.15+.56*rand())+')';
@@ -491,9 +518,10 @@ function travelFace(ctx,d,acc,stats) {
   const end=stats?top-124:top-60;
   const fade=ctx.createLinearGradient(0,end-530,0,end);
   fade.addColorStop(0,'#06070b00');fade.addColorStop(1,'#06070b');
-  ctx.fillStyle=fade;ctx.fillRect(0,end-530,PW,1400-end+530);
-  ctx.fillStyle='#06070b';ctx.fillRect(0,1398,PW,PH-1398);
-  if(d.avatar)passAvatar(ctx,d,108,108,56,acc);
+  ctx.fillStyle=fade;ctx.fillRect(0,end-530,PW,1400+delta-end+530);
+  ctx.fillStyle='#06070b';ctx.fillRect(0,1398+delta,PW,height-1398-delta);
+  if(restored)travelHeaderAvatar(ctx,d);
+  else if(d.avatar)passAvatar(ctx,d,108,108,56,acc);
   else {
     ctx.strokeStyle='#ffffff75';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(108,108,59,0,7);ctx.stroke();label('TL',108,124,44);
@@ -507,14 +535,14 @@ function travelFace(ctx,d,acc,stats) {
     label(stats.tripN+' '+plural(stats.tripN,'поездка','поездки','поездок'),500,cy+200*k,Math.round(52*k));
     const cont=new Set(stats.trips.map(t=>t.c.continent)).size;
     const details=[[stats.newC.length,'новая страна','новые страны','новых стран'],[stats.cityN,'город','города','городов'],[cont,'континент','континента','континентов']];
-    const extra=[stats.days!=null?stats.days+' '+plural(stats.days,'день','дня','дней')+' в пути':'',stats.km!=null?stats.km.toLocaleString('ru-RU')+' км':''].filter(Boolean);
+    const extra=restored?[]:[stats.days!=null?stats.days+' '+plural(stats.days,'день','дня','дней')+' в пути':'',stats.km!=null?stats.km.toLocaleString('ru-RU')+' км':''].filter(Boolean);
     const bottom=top-(extra.length?156:74);
     details.forEach(([v,...forms],i)=>{label(v,180+320*i,bottom-55,98,700);label(plural(v,...forms),180+320*i,bottom,38,500)});
     if(extra.length)label(extra.join('  ·  '),500,(bottom+top)/2+16,46);
     ctx.restore();
   }else{
-    ctx.strokeStyle='#ffffff75';ctx.lineWidth=3;ctx.fillStyle='#10121caa';
-    ctx.beginPath();ctx.roundRect(700,49,250,118,59);ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#ffffff75';ctx.lineWidth=TRAVEL_HEADER.line;ctx.fillStyle='#10121caa';
+    ctx.beginPath();ctx.roundRect(TRAVEL_HEADER.pillX,TRAVEL_HEADER.y-TRAVEL_HEADER.h/2,TRAVEL_HEADER.pillW,TRAVEL_HEADER.h,TRAVEL_HEADER.radius);ctx.fill();ctx.stroke();
     label(d.pct+'%',825,126,49);
     const f=n>99?161:177, ns=String(n);
     heroText(ctx,ns,45,top-65,f,acc);
@@ -533,10 +561,10 @@ function travelFace(ctx,d,acc,stats) {
     ctx.save();ctx.beginPath();ctx.roundRect(x-w/2,y-w*.375,w,w*.75,w*.055);ctx.clip();
     ctx.drawImage(im,x-w/2,y-w*.375,w,w*.75);ctx.restore();
   });
-  ctx.fillStyle='#ffffff35';ctx.fillRect(46,1400,908,2);
-  pt(ctx,'Travel Lights',46,1477,'650 48px '+SANS,acc.ink);
-  pt(ctx,stats?'итоги года':'паспорт путешественника',954,1477,'500 31px '+SANS,PC.ink2,'right');
-  cardEdge(ctx);
+  ctx.fillStyle='#ffffff35';ctx.fillRect(46,1400+delta,908,2);
+  pt(ctx,'Travel Lights',46,1477+delta,'650 48px '+SANS,acc.ink);
+  pt(ctx,stats?'итоги года':'паспорт путешественника',954,1477+delta,'500 31px '+SANS,PC.ink2,'right');
+  cardEdge(ctx,height);
 }
 function night(ctx, W_, H_, seed) {
   const g = ctx.createRadialGradient(W_ / 2, H_ * 0.35, 0, W_ / 2, H_ * 0.4, H_ * 0.85);
@@ -554,10 +582,10 @@ const cardY = (format, F, ch) => F.card ? 0 : format === 'feed' ? (F.h - ch) / 2
 
 // v163/v184: паспорт — точка страны = столица, дуги из дома; раскладка — passCard
 // caps — data/capitals.json (iso2 → [широта, долгота]); route — цвет дуг (как маршруты на глобусе); acc — акцент (как у «Итогов года»)
-export async function passportCard({ store, rings, format = 'story', avatar = null, route = null, caps = {}, acc = null, stats = null }) {
+export async function passportCard({ store, rings, format = 'story', avatar = null, route = null, caps = {}, acc = null, stats = null, restored=false }) {
   await fontsReady();
   acc = acc || { base: T.accent.base, ink: T.accent.ink };
-  const F = FORMATS[format] || FORMATS.story;
+  const F = restored&&format==='card'?{...FORMATS.card,h:1500}:FORMATS[format] || FORMATS.story;
   const c = document.createElement('canvas'); c.width = F.w; c.height = F.h;
   const ctx = c.getContext('2d');
   const cs = stats ? stats.trips.map(t=>t.c) : (store.counted || store.countries), n = cs.length, cities = store.cityCount, cont = store.continentsVisited, pct = store.world().pct;   // % мира — store.world(); v323 (Роман: «Гренландия считаем страной»): из всего каталога (v347 — 251), территории входят
@@ -578,7 +606,7 @@ export async function passportCard({ store, rings, format = 'story', avatar = nu
   const L = Math.hypot(sx, sy, sz) || 1;
   let lon = L > 0.01 ? Math.atan2(sy, sx) / D2 : (hasHome ? home.lon : 30);
   let lat = L > 0.01 ? Math.max(-30, Math.min(45, Math.asin(sz / L) / D2)) : 30;
-  const grid = travelGrid(n), lowY = (1374 - grid.cell * grid.rows - 340 - PGY) / PGR;   // столицы ниже — под числом
+  const grid = travelGrid(n,restored), lowY = (1374+(restored?-20:0) - grid.cell * grid.rows - 340 - PGY) / PGR;   // столицы ниже — под числом
   if (hasHome) {
     const a = toVec(home.lon, home.lat), ev = ends.map(x => toVec(x.lon, x.lat));
     let best = null;
@@ -600,14 +628,14 @@ export async function passportCard({ store, rings, format = 'story', avatar = nu
     if (seen) pins.push([q[0], q[1]]);
   }
   const homeXY = a ? (() => { const q = view(a[0], a[1], a[2]); return q[2] > 0.05 ? [q[0], q[1]] : null; })() : null;
-  const d = { n, facts, flags: ordered.map(co => co.iso2), avatar, route: route || T.pathRoute.color, rings, ids: cs.map(co => co.id),
+  const d = { n, facts, flags: ordered.map(co => co.iso2), avatar, initials:travelInitials(store.data?.ownerName), route: route || T.pathRoute.color, rings, ids: cs.map(co => co.id),
     lon, lat, arcs, pins, homeXY };
   d.pct=(100*n/store.catalog.length).toFixed(1).replace(/\.0$/,'').replace('.',',');
   d.images=await cardFlags(d.flags);
   if (!F.card) night(ctx, F.w, F.h, F.seed);
   const s = F.cw / PW, ch = F.cw * PH / PW, x = (F.w - F.cw) / 2, y = cardY(format, F, ch);
   SQ = !!F.card;
-  try { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); travelFace(ctx, d, acc, stats); ctx.restore(); } finally { SQ = false; }
+  try { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); travelFace(ctx, d, acc, stats,restored); ctx.restore(); } finally { SQ = false; }
   return c;
 }
 
