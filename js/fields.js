@@ -567,30 +567,33 @@ export class Fields {
       // pO: подробный рельеф мест (img/pk/<id>.webp: сверху отмывка, снизу высота); в GPU — одно место (1024×2048, мипмапы)
       // места: [id, lon, lat, полуширина°, hmax м] — из pOw/pk/bake.py (Copernicus GLO-30 через V51 engine/peaks)
       this.peaks = [["alps", 7.72, 45.98, 0.64, 4600.0], ["himalaya", 86.925, 27.99, 0.64, 8800.0], ["andes", -70.01, -32.65, 0.64, 7000.0]].map(([id, lon, lat, half, hmax]) => ({ id, lon, lat, half, hmax })); this.pkP = null;
-      Promise.all([fetch(BASE + 'blocks.json').then(r => r.json()), fetch('img/fields_ids.json').then(r => r.json())]).then(([bj, ids]) => {
-        if (!live()) return;
+      // M17: рельеф и байты основы — сразу; раскодирование основы ждёт только оглавление blocks.json. Номера стран нужны лишь записи
+      // (маска «своё»), поэтому их задержка в сети больше не задерживает раскодирование (iPhone, 29.12.2026: один запуск из пяти, +0,2 с)
+      if (WKN > 2) { hlGo(); this.bin('base').catch(() => { }); }
+      const blocks = fetch(BASE + 'blocks.json').then(r => r.json()).then(bj => { this.pk = bj.pk || {}; return bj; });
+      const base = blocks.then(() => Promise.all([0, 1].map(i => this.decode('base', 'b' + i)))); base.catch(() => { });
+      Promise.all([blocks, fetch('img/fields_ids.json').then(r => r.json())]).then(([bj, ids]) => {
+        if (!live()) { base.then(freeBitmaps, () => { }); return; }
         this.have = new Set(bj.blocks.map(([x, y]) => x + '_' + y)); this.ids = ids; this.bb = bj.bb || null;
         this.l2deg = (bj.l2 && bj.l2.deg) || 20;
         // pM: файлы уровня 2 — атласы 4096×4096 (до 4 блоков 2048², bj.l2.files: [имя, [[bx, by] по слотам 0…3]]) или прежние пары
         this.have2 = new Map();
         for (const [fn, bl] of (bj.l2 && bj.l2.files) || []) bl.forEach((b, i) => { if (b) this.have2.set(b[0] + '_' + b[1], [fn, i]); });
-        this.pk = bj.pk || {};
         // pN: основа — две половины 2048² (RB без потерь + G с потерями), сливаются проходом прямо в текстуру 4096×2048
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         try { performance.mark('w-fj'); } catch { }
-        if (WKN > 2) hlGo();
-        Promise.all([0, 1].map(i => this.decode('base', 'b' + i))).then(ims => {
+        base.then(ims => {
           if (!live()) { freeBitmaps(ims); return; }
           try { performance.mark('w-fd'); } catch { }
           if (WKN < 3) hlGo();
           let left = 2; const g0 = this.gen;
           ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi, () => {
             if (--left) return; this.baseGen = [g0, g0]; this.ready = true; try { performance.mark('w-fields'); } catch { } this._readyRes && this._readyRes(); for (const g of this.wait) g.dirty = true; this.wait.clear();
-            const roomy = () => { if (!live()) return; if (this.covered || (this.lastG && (this.lastG.orbitActive || this.lastG.moving))) setTimeout(roomy, 400); else this.alloc(1); };
+            let calm = 0; const roomy = () => { if (!live()) return; if (this.covered || (this.lastG && (this.lastG.orbitActive || this.lastG.moving))) { calm = 0; setTimeout(roomy, 400); } else if (!calm++) setTimeout(roomy, 400); else this.alloc(1); };   // покой — две проверки подряд: иначе атлас попадает на проявление интерфейса сразу после заставки (заминка 60–100 мс на iPhone)
             setTimeout(roomy, 1500);   // M17: не в кадрах раскрытия заставки и не посреди жеста   // v241: атлас уровня 1 (64 МБ) заводится заранее в покое, а не в кадре первого щипка
           }));
         }).catch((e) => { if (!live()) return; console.warn('fields base', e); this.ok = false; });
-      }).catch(() => { if (live()) this.ok = false; });
+      }).catch(() => { base.then(freeBitmaps, () => { }); if (live()) this.ok = false; });
       if (!this._ctxL) {
         this._ctxL = true;
         // v28x (план глобуса п. 3): пока контекст потерян (lost), шар — тёмный с берегами (как при загрузке), не 2D-подмена;

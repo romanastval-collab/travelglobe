@@ -66,6 +66,8 @@ const VERSION = '415-graphics-m16-camera-ice-rc1'; // v415 · approved B20 profi
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): контуры data/borders-lo/hi — Крым у Украины, Голаны у Сирии, Северный Кипр у Кипра, Сомалиленд у Сомали, Сеута и Мелилья у Испании, свой контур Гибралтара (тап по шару, страна города и фото); заливка на шаре — поля img/fv3 (Крым, Косово, Голаны, Кашмир и др. по data/geo); изменено в v347: Крым — Россия, Северный Кипр — своя территория, поля — img/fv4
 const MARK = (n) => { try { performance.mark('w-' + n); } catch { } };   // v298: метки запуска (замеры заставки, tests/ и DevTools → Performance)
 MARK('app');
+// M17: когда надпись заставки уже точно на экране (второй кадр после запуска модуля): Safari не всегда сообщает время первого показа
+let splashSeen = 0; requestAnimationFrame(() => requestAnimationFrame(() => { splashSeen = performance.now(); }));
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // v72: год считаем при использовании — PWA может висеть в памяти через 31 декабря
@@ -823,8 +825,8 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
       if(stopped||isOver())return finish();
       const fcp=performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
       const now=performance.now();
-      if(fcp==null && now-origin<240){ raf=requestAnimationFrame(sync);return; }
-      origin=fcp ?? splashClock?.startTime ?? origin;
+      if(fcp==null && !splashSeen && now-origin<240){ raf=requestAnimationFrame(sync);return; }
+      origin=fcp ?? splashClock?.startTime ?? (splashSeen || origin);
       for(const effect of layers) effect.startTime=origin;
       const since=performance.now()-origin;
       if(since<PLAN-REVEAL){ hold(); raf=requestAnimationFrame(wait4); return; }
@@ -845,7 +847,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
       if(!fullOk()) okAt=calm=0;
       else { okAt||=now; calm=now-last<GAP?calm+1:0; }
       last=now;
-      if(since>=READ && okAt && (calm>=CALM || now-okAt>CALM_MAX))return reveal();
+      if((since>=READ || (splashSeen && now-splashSeen>=READ)) && okAt && (calm>=CALM || now-okAt>CALM_MAX))return reveal();
       raf=requestAnimationFrame(wait4);
     };
     const reveal=()=>{
