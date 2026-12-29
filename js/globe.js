@@ -1685,10 +1685,10 @@ export class Globe {
     // Б3-3: граница открытой страны при гашении — вектором поверх шейдера: иней #EAF1FA 90 % 1,5 pt на тёмной подложке 0,5 pt
     // (в «Инее» — #4D5C85); контур кэшируется по виду, во время разворота строится каждый кадр (одна страна)
     if (this._FG && this.focus && this.dim > 0.004 && !FL) T0('focus', () => {
-      const src = this._srcCur || this.hi || this.lo, rings = src && src.get(this.focus);
+      const src = this._srcCur || this.hi || this.lo, rings = (this.detail && !((this.detail.frameCells(this) || {}).lod > 1) && this.detail.focusRings(this.focus)) || (src && src.get(this.focus));   // v418: обводка — по тем же контурам 1:10m, что заливка
       if (rings && rings.length) {
         const fb = this._fob || (this._fob = {}), key = [this.focus, this.lon0, this.lat0, R, cx, cy, this.curv, rings.length, rings[0].n, MM].join('|');
-        if (fb.key !== key) { const P = new Path2D(); for (const r of rings) { const v = this.view(r.c[0], r.c[1], r.c[2]); if (v[2] < -r.sinRad || R * r.sinRad < 0.35) continue; this.ringPath(P, r, R, cx, cy); } fb.key = key; fb.P = P; }
+        if (fb.key !== key) { const P = new Path2D(); for (const r of rings) { const v = this.view(r.c[0], r.c[1], r.c[2]); if (v[2] < -r.sinRad || R * r.sinRad < 0.35) continue; const cl = this.detail && this.detail.cutLines(r); if (cl) { for (const l of cl) this.detail.linePath(this, P, l, R, cx, cy); continue; } this.ringPath(P, r, R, cx, cy); } fb.key = key; fb.P = P; }
         ctx.save(); ctx.globalAlpha = this.dim; ctx.lineJoin = 'round';
         ctx.strokeStyle = 'rgba(4,5,8,0.85)'; ctx.lineWidth = 2.5; ctx.stroke(fb.P);
         ctx.strokeStyle = G.scheme.frost ? '#4D5C85' : 'rgba(234,241,250,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(fb.P);

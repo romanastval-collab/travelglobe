@@ -72,13 +72,13 @@ const ANCHOR = { '643': [68, 61], '360': [113.6, -1], '818': [28.8, 26.6], '124'
 let _lodLast = 1;
 const lodFor = (k) => { const L = _lodLast; const n = L >= 3 ? (k < 27 ? (k >= 9 ? 2 : 1) : 3) : L === 2 ? (k >= 30 ? 3 : k < 8.2 ? 1 : 2) : (k >= 30 ? 3 : k >= 9 ? 2 : 1); _lodLast = n; return n; };
 
-function dec(a, q) {   // целые дельты → [lon, lat, …]
+export function dec(a, q) {   // целые дельты → [lon, lat, …]
   const out = new Float64Array(a.length); let x = 0, y = 0;
   for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; out[i] = x / q; out[i + 1] = y / q; }
   return out;
 }
 // линия или кольцо: xyz для проекции, центр и угловой радиус — для отсечения за горизонтом и за краем экрана
-function prep(flat) {
+export function prep(flat) {
   const n = flat.length / 2, xyz = new Float64Array(n * 3);
   let sx = 0, sy = 0, sz = 0, minLon = 999, maxLon = -999, minLat = 999, maxLat = -999;
   for (let i = 0; i < n; i++) {
@@ -428,7 +428,7 @@ export class Detail {
   // v238: сборка линий границ — генератор: уступает после каждых 40 колец (drawBorders ведёт его с бюджетом 3 мс на кадр,
   // старые линии рисуются, пока новые не готовы); целиком за раз это стоило 10–40 мс в кадре жеста при входе в новый район
   borderLines(cells, box) { const it = this.borderLinesGen(cells, box); let r; do r = it.next(); while (!r.done); return r.value; }
-  *borderLinesGen(cells, box, isOwn, tol = true) {   // v269: isOwn(id) — чтобы отделить рёбра между двумя своими странами (линия ярче); v306: tol — общие рёбра и по близости (см. ниже)
+  *borderLinesGen(cells, box, isOwn, tol = true, cls = (a, b) => isOwn && isOwn(a) && isOwn(b) ? 1 : 0, TD = 0.05) {   // v418: допуск 0,05° (было 0,02°) — без пропусков у Израиля и Египта, Германии и Польши   // v269: isOwn(id) — чтобы отделить рёбра между двумя своими странами (линия ярче); v306: tol — общие рёбра и по близости (см. ниже)
     // ключи — числа: вершина → номер (Map по целой сетке 1/2000°), ребро → min·2²⁶ + max (точно в double)
     const VI = new Map(), E = new Map(), E2 = new Map(), TW = 67108864; let cnt = 0;
     const vid = (x, y) => { const k = Math.round((x + 360) * 2000) * 524288 + Math.round((y + 90) * 2000); let v = VI.get(k); if (v === undefined) { v = VI.size; VI.set(k, v); } return v; };
@@ -442,16 +442,16 @@ export class Detail {
         if ((!inB(f[2 * i], f[2 * i + 1]) && !inB(f[2 * j], f[2 * j + 1])) || (f[2 * i] === f[2 * j] && f[2 * i + 1] === f[2 * j + 1])) { ek[i] = -1; continue; }
         const a = vid(f[2 * i], f[2 * i + 1]), b2 = vid(f[2 * j], f[2 * j + 1]), k = a < b2 ? a * TW + b2 : b2 * TW + a;
         ek[i] = k; const o = E.get(k);
-        if (o === undefined) E.set(k, cid); else if (o !== cid) { E.set(k, '#'); if (isOwn && isOwn(o) && isOwn(cid)) E2.set(k, 1); }
+        if (o === undefined) E.set(k, cid); else if (o !== cid) { E.set(k, '#'); if (o !== '#') { const v = cls(o, cid); if (v) E2.set(k, v); } }
       }
       rings.push([r, ek, cid]); if ((++cnt & 31) === 0) yield;
     }
     // v306 (Роман 18.12: «смотри границы»): общие рёбра — и по близости, не только по точному совпадению вершин. В клетках 1:10m
     // контуры соседей упрощены порознь: у Казахстана угол на 56° в. д. — 44,996° с. ш., у Узбекистана — 44,994°, и ребро вдоль
     // 56° (≈ 400 км) не находилось — шов шёл кусками с пробелами (Кара-Богаз-Гол, Устюрт). Несовпавшее ребро страны A — общее
-    // с B, если его концы и середина лежат не дальше TD (0,02° ≈ 2 км) от контура B; рисует его страна с меньшим id (одна линия).
+    // с B, если его концы и середина лежат не дальше TD (0,05° ≈ 5 км) от контура B; рисует его страна с меньшим id (одна линия).
     // Берег под условие не подходит: напротив него у соседа нет контура (залив Кара-Богаз-Гол — 0,2° воды между контурами)
-    const TD = 0.02, GS = 0.1, TK = new Map();
+    const GS = 0.1, TK = new Map();
     const gi = (x) => Math.floor((x + 400) / GS), gj = (y) => Math.floor((y + 100) / GS), HB = 262143;
     // сетка рёбер 0,1°: хеш-таблица со списками на типизированных массивах (без Map и массивов на ячейку — сборка в 3–4 раза
     // быстрее); коллизии хеша безвредны — расстояние считается честно. В сетке только рёбра в рамке (ek ≥ 0)
@@ -519,18 +519,18 @@ export class Detail {
         draw = true;
         for (let u = 0; u < ms.length; u += 2) { const k2 = rings[ms[u]][1][ms[u + 1]]; if (k2 >= 0 && (E.get(k2) === '#' || QK.get(k2) === cid)) { draw = false; break; } }
       }
-      if (draw) TK.set(k, isOwn && isOwn(cid) && isOwn(c) ? 1 : 0);
+      if (draw) TK.set(k, cls(cid, c));
     }
     const out = [], done = new Set();
     for (const [r, ek] of rings) {
       if ((++cnt & 31) === 0) yield;
-      const f = r.flat, n = f.length >> 1; let run = null, cls = 0;
-      const flush = () => { if (run && run.length >= 4) { const l = prep(Float64Array.from(run)); l.own2 = cls === 1; out.push(l); } run = null; };
+      const f = r.flat, n = f.length >> 1; let run = null, kind = 0;
+      const flush = () => { if (run && run.length >= 4) { const l = prep(Float64Array.from(run)); l.own2 = kind === 1; l.kind = kind; out.push(l); } run = null; };
       for (let i = 0; i < n; i++) {
         const k = ek[i], j = (i + 1) % n, tk = k >= 0 ? TK.get(k) : undefined;
         if (k >= 0 && (E.get(k) === '#' || tk !== undefined) && !done.has(k)) {
-          const c2 = tk !== undefined ? tk : E2.get(k) || 0; if (run && c2 !== cls) flush();   // v269: смена «обе свои» ↔ «нет» — новая линия
-          done.add(k); cls = c2; if (!run) run = [f[2 * i], f[2 * i + 1]]; run.push(f[2 * j], f[2 * j + 1]);
+          const c2 = tk !== undefined ? tk : E2.get(k) || 0; if (run && c2 !== kind) flush();   // v269: смена «обе свои» ↔ «нет» — новая линия
+          done.add(k); kind = c2; if (!run) run = [f[2 * i], f[2 * i + 1]]; run.push(f[2 * j], f[2 * j + 1]);
         } else flush();
       }
       flush();
@@ -542,8 +542,43 @@ export class Detail {
   // v308 (Роман 18.12: «шов между не моими странами должен быть по такому же типу, как и между моими, только светлого цвета»):
   // все границы до перехода на 1:10m — вектором по borders-hi (раньше чужие на k < 8 рисовал растр полей): одна сборка на весь мир
   // по шагам ≤ 3 мс (кэш по набору своих), own2 — общие рёбра двух своих (тёмный шов), остальные — светлая линия той же толщины
+  // v418 (Роман 29.12: «Заливка и границы у многих стран не совпадают»): линии — из data/geo/lines.json: те же рёбра 1:10m, что у заливки
+  // (tools/geo/border_lines.mjs). Контуры borders-hi упрощены иначе: у трети границ линия уходила от края заливки на 10 км и больше
+  loadLines() {
+    if (this._lnP) return; this._lnP = true;
+    fetch(this.base + 'lines.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+      this.lines = j.l.map(([a, b, d]) => { const l = prep(dec(d, j.q)); l.a = a; l.b = b; return l; });
+      this.cellsOf = j.c; this.ver++; if (this.onload) this.onload();
+    }).catch(e => { this.lines = null; this._lnBad = true; if (this.onload) this.onload(); console.warn('geo10 lines', e); });   // нет файла — прежние borders-hi
+  }
+  // v418: контур страны целиком из клеток уровня 1 — для обводки открытой страны, пока кадр не взял подробные клетки (k < 3,5 или часть не загружена)
+  focusRings(id) {
+    const ks = this.idx && this.cellsOf && this.cellsOf[id]; if (!ks) return null;
+    let F = this._foc; if (F && F.id === id) return F.rings;
+    const ids = ks.map(k => '1:' + k); ids.forEach(i => this.load(i));
+    if (!ids.every(i => this.cells.has(i))) return null;
+    F = this._foc = { id, rings: ids.flatMap(i => this.cells.get(i).c.get(id) || []) }; return F.rings;
+  }
+  // v418: кольца 1:10m разрезаны по 180° (Чукотка, Врангель, Фиджи): рёбра разреза — не берег. Для обводки такое кольцо — открытые линии; null — резать нечего
+  cutLines(r) {
+    if (r.cut !== undefined) return r.cut;
+    const f = r.flat, n = r.n, on = (i) => Math.abs(Math.abs(f[2 * i]) - 180) < 0.005, E = []; let any = false;
+    for (let i = 0; i < n; i++) { const c = on(i) && on((i + 1) % n); E.push(c); any = any || c; }
+    if (!any) return r.cut = null;
+    const s0 = E.indexOf(true), out = []; let run = null;
+    for (let t = 1; t <= n; t++) { const i = (s0 + t) % n, j = (i + 1) % n; if (E[i]) { if (run) out.push(prep(Float64Array.from(run))); run = null; continue; } if (!run) run = [f[2 * i], f[2 * i + 1]]; run.push(f[2 * j], f[2 * j + 1]); }
+    return r.cut = out;
+  }
   seamLinesAll(g) {
     const hi = g.hi; if (!hi) return null;
+    this.loadLines();
+    if (this.lines) {
+      const key = this.ownKey(g), S = this._osc; if (S && S.key === key && S.hi === this.lines) return S;
+      const own = new Set(key.split(',')), o = [], n = [];
+      for (const l of this.lines) (own.has(l.a) && own.has(l.b) ? o : n).push(l);
+      return this._osc = { key, hi: this.lines, own: o, other: n };
+    }
+    if (!this._lnBad) return null;   // ещё грузится — границы пока рисует растр полей
     const own = new Set(); for (const [id, st] of g.styles) if ((st === 'visited' || st === 'lived') && hi.has(id)) own.add(id);
     const key = [...own].sort().join(',');
     let S = this._osc;
@@ -612,9 +647,9 @@ export class Detail {
     const ts = Math.max(0, Math.min(1, (g.k - 5.5) / 0.5)), as = ts * ts * (3 - 2 * ts);
     let sA = 0; const hiSeam = () => this.drawOwnSeams(ctx, g, 1 - sA);
     if (a <= 0 || !this.idx) { this._bdOn = false; return hiSeam(); }
-    // клетки: уровень 2 с k 9 (уровень 3 в публикацию не идёт), пока грузится — уровень 1
+    // клетки: уровень 2 с k 9 (уровень 3 в публикацию не идёт), пока грузится — уровень 1; v418: уровень 1 — готовые линии lines.json (hiSeam)
     const at = (lod) => { if (!this.idx.lod[lod]) return null; const ids = this.visible(g, lod); ids.forEach(id => this.load(id)); return ids.length && ids.every(id => this.cells.has(id)) ? ids : null; };
-    const ids = (g.k >= 9 && at(2)) || at(1); if (!ids) { this._bdOn = false; return hiSeam(); }   // v328: _bdOn — 1:10m был в прошлом кадре (для проявления)
+    const ids = (g.k >= 9 && at(2)) || (!this.lines && at(1)); if (!ids) { this._bdOn = false; return hiSeam(); }   // v328: _bdOn — 1:10m был в прошлом кадре (для проявления)
     let x0 = 999, x1 = -999, y0 = 999, y1 = -999, any = false;
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const ll = g.invert(g.w * i / 4, g.h * j / 4); if (!ll) continue; any = true; x0 = Math.min(x0, ll[0]); x1 = Math.max(x1, ll[0]); y0 = Math.min(y0, ll[1]); y1 = Math.max(y1, ll[1]); }
     // v269: свои страны — в ключе кэша (добавил страну — линии между своими пересобираются)

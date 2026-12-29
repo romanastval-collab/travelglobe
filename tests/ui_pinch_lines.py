@@ -8,6 +8,7 @@
 #     соседних стран Natural Earth 1:10m (data/geo, клетки уровня 1, как у шара), середины рёбер; место на экране — независимая
 #     ортографическая проекция в этом файле по камере кадра (lon0, lat0, R, cx, cy). Берутся только точки, где borders-hi (линии
 #     общего вида) совпадает с 1:10m в пределах 0,01° (≈ 1 км): иначе разница — данные, а не отставание (Куршская коса, Сеута);
+#     v418 (Роман: «Заливка и границы у многих стран не совпадают»): скидки больше нет — сверяются все точки;
 #  2) то же для крупных рек (ранг ≤ 2,5, рисуются с k 1,6) на k 2,6…8 (уровень клеток 1, геометрия та же, что у эталона);
 #  3) после щипка 4→16: в течение 10 с подробные границы 1:10m собраны (detail._bdc) и нарисованы, сменяют borders-hi не скачком
 #     (от последнего кадра без них до первого в полную силу — не меньше 150 мс и хотя бы один кадр между), и после этого слой
@@ -93,7 +94,7 @@ REF = """async () => { const g = _dbg.globe, D = g.detail, L1 = D.idx.lod[1].cel
     const ax = (x - s[0]) * cs, ay = y - s[1], dx = (s[2] - s[0]) * cs, dy = s[3] - s[1], d2 = dx * dx + dy * dy, t = d2 > 0 ? Math.max(0, Math.min(1, (ax * dx + ay * dy) / d2)) : 0;
     if ((ax - t * dx) ** 2 + (ay - t * dy) ** 2 <= 0.01 * 0.01) return true; } return false; };
   const bd = []; let all = 0;
-  for (const l of ten) { const f = l.flat; for (let i = 0; i + 3 < f.length; i += 2 * 5) { const x = (f[i] + f[i + 2]) / 2, y = (f[i + 1] + f[i + 3]) / 2; all++; if (nearHi(x, y)) bd.push([x, y]); } }
+  for (const l of ten) { const f = l.flat; for (let i = 0; i + 3 < f.length; i += 2 * 5) { const x = (f[i] + f[i + 2]) / 2, y = (f[i + 1] + f[i + 3]) / 2; all++; bd.push([x, y]); } }   // v418: линии идут по 1:10m на любом k — сверяются все точки, без скидки на borders-hi
   const SKIP = new Set(['Нил', 'По', 'Рейн', 'Рона', 'Тибр']), rv = [];
   for (const cell of cells) for (const r of cell.riv) { if (r.mz > 2.5 || SKIP.has(r.name)) continue; const b = r.bbox; if (b[0] > 23 && b[2] < 37 && b[1] > 14 && b[3] < 32.5) continue;
     const f = r.flat; for (let i = 2; i + 3 < f.length; i += 2 * 4) rv.push([f[i], f[i + 1]]); }
