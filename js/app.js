@@ -772,21 +772,33 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   globe.pinIntro=null; globe.haloK=null; globe.starK=null;
   day.done(); drawMask(); globe.dirty=true;
   const canvases=['#globe','#fields','#earth'].map(sel=>$(sel)).filter(Boolean);
+  // M17: раскрытие начинается по готовности, а не по часам. Готово — это отправленный кадр с основой, полными высотами и льдом
+  // в родном разрешении (Fields.fullDrawn). Без WebGL или на карте ждать нечего
+  const F=passMode()?fields():null;
+  const fullOk=()=>!F||(!F.ok&&!F.lost)||(F.ready&&F.reliefDone&&(F.fullDrawn||!F.tHL));
+  globe.stillIntro=true;                       // шар неподвижен: сразу родная плотность, без смены размера буфера в конце
+  // рельеф, пришедший, пока шар закрыт заставкой или спрятан, — без проявления за 400 мс
+  let revealAt=0, hidden=false;
+  const cover=()=>{ if(F) F.covered=hidden||!revealAt; };
+  cover();
   if (!surfOk()) {
     // Don't expose the outline-only loader while the selected relief is pending.
     for(const el of canvases) el.style.visibility='hidden';
-    const readyBy=performance.now()+5500;
+    hidden=true; cover();
+    const readyBy=performance.now()+5500; let baseAt=0;
     const revealOriginal=()=>{
-      if (!surfOk() && performance.now()<readyBy) {
+      // M17: основа готова, рельеф ещё едет — ждём его до 1,2 с: шар появляется один раз и целиком, лёд не меняет яркость на виду
+      if(!baseAt && surfOk()) baseAt=performance.now();
+      if (performance.now()<readyBy && (!baseAt || (!fullOk() && performance.now()-baseAt<1200))) {
         requestAnimationFrame(revealOriginal);
         return;
       }
-      globe.dirty=true;
+      hidden=false; cover(); globe.dirty=true;
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         for(const el of canvases) {
           el.style.visibility='';
-          if(!isOver() && performance.now()-origin<1800) continue;
-          el.animate?.([{opacity:0},{opacity:1}],{duration:Math.min(620,Math.max(360,3100-(performance.now()-origin))),easing:'cubic-bezier(.32,0,.28,1)'});
+          if(!isOver() && (!revealAt || performance.now()-revealAt<270)) continue;   // заставка ещё закрывает шар (прежние 1800 мс) — раскроется вместе с ней
+          el.animate?.([{opacity:0},{opacity:1}],{duration:Math.min(620,Math.max(360,1000-(performance.now()-revealAt))),easing:'cubic-bezier(.32,0,.28,1)'});
         }
       }));
     };
@@ -794,6 +806,10 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   }
   MARK('go');
 
+  // M17: B Final без изменений рисунка — те же слои, кривые, порядок и перекрытия. До HOLD (первая задержка слоёв) на экране только
+  // надпись, поэтому лишнее ожидание пропускается без видимого скачка; остаток 1300…3500 мс идёт ровно в RATE раз быстрее.
+  // Не готово — ждём, но не дольше прежнего плана: конец не позже 3500 мс, дальше шар проявляет revealOriginal, как раньше
+  const HOLD=1300, PLAN=3500, READ=450, REVEAL=1200, RATE=(PLAN-HOLD)/REVEAL;
   let timer=0, headerTimer=0, raf=0, stopped=false;
   await new Promise(resolve=>{
     const finish=()=>{
@@ -809,6 +825,34 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
       if(fcp==null && now-origin<240){ raf=requestAnimationFrame(sync);return; }
       origin=fcp ?? splashClock?.startTime ?? origin;
       for(const effect of layers) effect.startTime=origin;
+      const since=performance.now()-origin;
+      if(since<PLAN-REVEAL){ hold(); raf=requestAnimationFrame(wait4); return; }
+      reveal();
+    };
+    // Часы слоёв стоят на границе HOLD, пока шар не готов: до неё ни один слой не меняется. Сразу, а не у самой границы: иначе
+    // заминка главного потока пропустит её, слои начнут раскрытие сами и потом отскочат назад
+    const hold=()=>{ for(const a of layers){a.pause();a.currentTime=HOLD-1;} };
+    // Отправленный кадр ещё не показан: первый полный кадр и запись атласа видеокарта разбирает с опозданием на 2–3 кадра, и цикл
+    // встаёт. Раскрываем после CALM ровных кадров подряд, чтобы заминка осталась под неподвижной надписью, но не дольше CALM_MAX
+    const CALM=4, GAP=50, CALM_MAX=900;
+    let calm=0, okAt=0, last=0;
+    const wait4=()=>{
+      if(stopped||isOver())return finish();
+      const since=performance.now()-origin;
+      if(since>=PLAN-REVEAL)return reveal();
+      const now=performance.now();
+      if(!fullOk()) okAt=calm=0;
+      else { okAt||=now; calm=now-last<GAP?calm+1:0; }
+      last=now;
+      if(since>=READ && okAt && (calm>=CALM || now-okAt>CALM_MAX))return reveal();
+      raf=requestAnimationFrame(wait4);
+    };
+    const reveal=()=>{
+      if(revealAt||stopped)return; clearTimeout(timer);
+      MARK('reveal');
+      const now=performance.now(), start=now-HOLD/RATE;
+      for(const a of layers){ if(a.playState==='paused')a.play(); a.playbackRate=RATE; a.startTime=start; }
+      origin=now; revealAt=now; cover();
       const prepare=()=>{
         if(stopped || isOver())return;
         statsShown=true; renderStats();
@@ -816,17 +860,19 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
         document.body.classList.remove('intro');
       };
       // Prepare under zero opacity before all three controls appear together.
-      if(now-origin>=2900)prepare();
-      else headerTimer=setTimeout(prepare,2900-(now-origin));
+      headerTimer=setTimeout(prepare,(2900-HOLD)/RATE);
       const tick=()=>{
-        const left=origin+3500-performance.now();
+        const left=origin+REVEAL-performance.now();
         if(left>0)timer=setTimeout(tick,Math.ceil(left));else finish();
       };
       tick();
     };
     sync();
+    // вкладка в фоне: кадров нет — раскрываем по таймеру не позже прежнего плана
+    if(!revealAt&&!stopped) timer=setTimeout(reveal,PLAN-REVEAL+300);
   });
   window.removeEventListener('resize',matchCamera);
+  revealAt||=performance.now(); cover();   // пропустили тапом
   if(isOver())return true;
   if(!statsShown){statsShown=true;renderStats();}
   document.body.classList.remove('intro');
@@ -848,7 +894,7 @@ async function runIntro() {
     if (over) return; over = true;
     document.documentElement.classList.remove('still388');
     console.warn('intro', e);
-    globe.orbitActive=false;introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
+    globe.orbitActive=globe.stillIntro=false;{const F=window._fields;if(F)F.covered=false;}introRunning = false; introLayout = null; globe.pinIntro = null; globe.noPins = false; globe.introCover = null; globe.haloK = null;
     if (surfVeil) { surfVeil = false; globe.arcA = null; }   // W-199: покров «ждём поля» снят вместе с заставкой
     if (pathRoutes.intro) Object.assign(pathRoutes.intro, { live: false, tEnd: performance.now() });
     pathRoutes.orbit = null; globe.starK = null; obClear(); try { const F = fields(); if (F) F.lit = null; } catch { }   // v334: Orbit — прозрачность шара, шапки и шторки
@@ -928,7 +974,7 @@ async function runIntro() {
     day.done(); statsShown=true; renderStats(); sp.remove();
   } else if (await orbitIntro({ sp, L, home, endLon, finalLat, wm, day, surfP, surfOk, skipped, isOver: () => over, target })) return;
   MARK('end');
-  globe.orbitActive=false;globe.dirty=true;introRunning = false; spinA=0; spinSince = -Infinity; // No automatic motion on landing.
+  globe.orbitActive=globe.stillIntro=false;globe.dirty=true;introRunning = false; spinA=0; spinSince = -Infinity; // No automatic motion on landing.
   // d177: часы дуг идут дальше, пока не догорят «горячие» концы последних посадок; дуги остаются как есть
   if (pathRoutes.intro) { const n = performance.now(); Object.assign(pathRoutes.intro, { live: false, tEnd: n }); pathRoutes.busy = Math.max(pathRoutes.busy, n + ROUTE_HOT + 100); }
   revealPathRoutes();
@@ -2452,7 +2498,9 @@ function loop(t) {
   // v60: самовращение (единственное движение) — кадр не чаще ~30 в секунду: сдвиг за кадр меньше пикселя, на глаз так же плавно
   const onlyAuto = (autoSpin() || spinA > 0) && !spin && !anim && !inertia && !sheet.animating && !sheet.dragging && !globe.interacting && !globe.ignite && !globe.pinsWave && !globe._plansAnim;
   globe.spinOnly = onlyAuto || !!(anim && anim.calm);   // pI: полёт камеры к карточке места рисуется полным проходом   // pH: самовращение до касания — полный рельеф и фаска (первый кадр «вау»), упрощение только под пальцем и в инерции
-  if (globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30)) { const _t0 = performance.now(); globe.render(); loop.drawn = t; globe._msR = performance.now() - _t0; globe._nR = (globe._nR || 0) + 1; stepProbe(t, moving && !onlyAuto); }   // v241: время кадра JS (bench)
+  const draw = globe.dirty && !(onlyAuto && t - (loop.drawn || 0) < 30);
+  stepTick(t, draw);
+  if (draw) { const _t0 = performance.now(); globe.render(); loop.drawn = t; globe._msR = performance.now() - _t0; globe._nR = (globe._nR || 0) + 1; stepProbe(t, moving && !onlyAuto); }   // v241: время кадра JS (bench)
   // r12-02: в покое цикл кадров спит (раньше вызывался 60 раз/с и будил процессор). Будят: globe.dirty = true, касание, таймер-сторож
   if (!globe.dirty && !moving && !loopBusy() && !(pathRoutes.busy && t < pathRoutes.busy)) { loop.sleeping = true; loop.n0 = 0; return; }
   requestAnimationFrame(loop);
@@ -2465,17 +2513,31 @@ let limGlide = false, pinchLive = () => false;
 // v303 (разбор Команды дизайна 18.12, «мыло» на iPhone): буфер шара теперь до ×3, поэтому замер ступенчатый — после каждой
 // ступени ещё 60 кадров движения; медленно → следующая ступень (×3 → ×2,5 → ×2 → ×1,5). Быстрый телефон остаётся на родных ×3
 const GSTEPS = [1, 0.83, 0.67, 0.5];
+// M17 (28 из 112 кадров с пониженным разрешением): ступень падала, когда шейдер ни при чём.
+// 1) система сама отдаёт 30 кадров в секунду (энергосбережение iOS и macOS): все интервалы 33 мс, и ступень уходила до ×0,5 на весь
+//    сеанс, хотя быстрее не становилось. Ритм экрана мерим по пустым тикам цикла (stepProbe.idle) и сравниваем кадр с ним;
+// 2) интервал брался между нарисованными кадрами, а не соседними тиками: пропущенный за ненадобностью кадр считался медленным.
+// Настоящая перегрузка понижает ступень как прежде: порог 20 мс и 60 кадров те же. Ни одна ступень не ускорила — вернуть полную
+function stepTick(t, drew) {
+  const p = stepProbe, dt = p.tick ? t - p.tick : 0; p.tick = t;
+  p.near = p.drew && drew;
+  if (!drew && !p.drew && dt > 4 && dt < 60) { (p.idles ||= []).push(dt); if (p.idles.length > 30) p.idles.shift(); }
+  p.drew = drew;
+}
+const stepBase = () => { const a = stepProbe.idles; return a && a.length >= 12 ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0; };
 function stepProbe(t, moving) {
   if (stepProbe.done) return;
   const F = window._fields; if (!F || !F.ready) return;
   const i = GSTEPS.indexOf(F.step);
-  if (i < 0 || i === GSTEPS.length - 1) { stepProbe.done = true; return; }
+  if (i < 0 || (i === GSTEPS.length - 1 && !stepProbe.first)) { stepProbe.done = true; return; }
   const dt = stepProbe.last ? t - stepProbe.last : 0; stepProbe.last = t;
-  if (!moving || !dt || dt > 100 || F.pumped || F.jobs.length) return;
+  if (!moving || !stepProbe.near || !dt || dt > 100 || F.pumped || F.jobs.length) return;
   stepProbe.n = (stepProbe.n || 0) + 1; stepProbe.sum = (stepProbe.sum || 0) + dt;
   if (stepProbe.n >= 60) {
     stepProbe.avg = stepProbe.sum / stepProbe.n; stepProbe.n = stepProbe.sum = 0;
-    if (stepProbe.avg > 20) F.setStep(GSTEPS[i + 1]); else stepProbe.done = true;
+    if (stepProbe.avg <= Math.max(20, stepBase() * 1.2)) stepProbe.done = true;
+    else if (i < GSTEPS.length - 1) { stepProbe.first ||= stepProbe.avg; F.setStep(GSTEPS[i + 1]); }
+    else { stepProbe.done = true; if (stepProbe.avg > stepProbe.first * 0.9) F.setStep(1); }
   }
 }
 window._stepProbe = stepProbe;

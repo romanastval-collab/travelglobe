@@ -4,19 +4,18 @@
 // Сообщение: { id, strip, parts: [{ buf: ArrayBuffer, type?, w, h }] } → { id, out: [[полосы…]…] } или { id, err }.
 const OPT = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
 self.onmessage = async (ev) => {
-  const { id, parts, strip } = ev.data;
+  const { id, parts, strip } = ev.data, out = [], tr = [];
   try {
-    const out = [], tr = [];
     for (const p of parts) {
       const im = await createImageBitmap(new Blob([p.buf], { type: p.type || 'image/webp' }), OPT);
       const w = p.w || im.width, h = p.h || im.height, ps = [];
       if (h <= strip) ps.push(im);
       else {
         const q = []; for (let y = 0; y < h; y += strip) q.push(createImageBitmap(im, 0, y, w, Math.min(strip, h - y), OPT));
-        ps.push(...await Promise.all(q)); if (im.close) im.close();
+        try { ps.push(...await Promise.all(q)); } catch (e) { for (const b of q) b.then(b => b.close(), () => { }); throw e; } finally { if (im.close) im.close(); }   // M17
       }
       out.push(ps); for (const b of ps) tr.push(b);
     }
     self.postMessage({ id, out }, tr);
-  } catch (e) { self.postMessage({ id, err: String((e && e.message) || e) }); }
+  } catch (e) { for (const b of tr) b.close(); self.postMessage({ id, err: String((e && e.message) || e) }); }
 };
