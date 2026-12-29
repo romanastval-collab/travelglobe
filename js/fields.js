@@ -438,10 +438,10 @@ const FS_H = `precision highp float;uniform sampler2D uSrc;uniform sampler2D uIs
 void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(${HLW}.,${HLH}.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,uIo>.5?texture2D(uIs,p).r:0.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; рельеф 4: A — маска льда из img/ice6.webp (2048×1024, билинейно), без неё 0
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
-// M17: сколько Worker'ов раскодирует картинки на запуске. 1 — как раньше; 2 — по половине основы, потом лёд и высоты (картинок
-// одновременно столько же); 3 — рельеф вместе с основой. Больше одного — пока только замер ?wk=2, ?wk=3: по умолчанию включать,
-// когда выигрыш подтвердит iPhone. После рельефа лишние закрываются (wkTrim)
-const WKN = Math.min(3, Math.max(1, (typeof location !== 'undefined' && +(/[?&]wk=(\d)/.exec(location.search) || [])[1]) || 1));
+// M17: на запуске картинки раскодируют до трёх Worker'ов: две половины основы и рельеф (лёд, высоты) вместе с ними. На iPhone
+// (замер 29.12.2026) это даёт основу и рельеф к 0,6 с вместо 0,75 с. После рельефа остаётся один Worker (wkTrim), поэтому щипок
+// нагружает телефон как раньше. ?wk=1, ?wk=2 — для сравнения
+const WKN = Math.min(3, Math.max(1, (typeof location !== 'undefined' && +(/[?&]wk=(\d)/.exec(location.search) || [])[1]) || 3));
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): номера стран (R) перекрашены по контурам data/geo 1:10m
 // (tools/relief/recolor_fv.py): Крым — Украина, Косово — своя заливка (XK = 250 в img/fields_ids.json), Голаны — Сирия, Кашмир по линии
 // контроля, Аруначал — Индия, Южные Курилы — Россия, Халаиб — Египет, Абьей — Судан и др.; новая папка — телефон не возьмёт старые поля
@@ -694,7 +694,7 @@ export class Fields {
   decode(fn, key) {
     const e = this.pk && this.pk[fn] && this.pk[fn][key];
     if (!e) return Promise.reject(new Error('fields pk ' + fn + ' ' + key));
-    return this.bin(fn).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }]));
+    return this.bin(fn).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }], fn === 'base' && !this.ready ? 2048 : STRIP));   // M17: основа до первого показа — целиком, без нарезки на полосы
   }
   // v240: сжатые байты → полосы ImageBitmap. Раскодирует Worker (js/fields-worker.js): в Safari createImageBitmap(blob) декодирует
   // синхронно в вызвавшем потоке — в главном это был рывок 150–250 мс на блок при каждом щипке. Без Worker (или если он сломался) —
@@ -717,7 +717,7 @@ export class Fields {
     for (const [id, q] of [...this.wkQ]) if (q.o === o) { this.wkQ.delete(id); q.rej(new Error('worker')); }
   }
   wkTrim() { while (this.wks.length > this.wkMax) { const o = this.wks.slice(1).find(x => !x.n); if (!o) return; this.wkDrop(o); } }
-  bitmaps(make) {
+  bitmaps(make, strip = STRIP) {
     if (this.wk === undefined) {
       this.wk = null; this.wks = []; this.wkQ = new Map(); this.wkId = 0; this.wkT = [];
       if (typeof Worker === 'function' && typeof createImageBitmap === 'function') this.worker();
@@ -728,7 +728,7 @@ export class Fields {
     };
     const o = this.wk && this.worker(); if (!o) return slow();
     const id = ++this.wkId, parts = make(); o.n++;
-    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej, o }); o.w.postMessage({ id, strip: STRIP, parts }, parts.map(p => p.buf)); })
+    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej, o }); o.w.postMessage({ id, strip, parts }, parts.map(p => p.buf)); })
       .catch(e => { console.warn('fields worker →', e && e.message); this.lastErr = 'worker ' + (e && e.message || e); return slow(); });
   }
   // v238: картинка → полосы по STRIP строк (вырезка из готового ImageBitmap, без повторного декодирования); целиком — если вырезать нельзя
@@ -745,7 +745,9 @@ export class Fields {
     if (!this.jobs.length) return;
     // v298 (Роман 18.12: «бесит контурный шар»): пока основа не готова (запуск, заставка ждёт поля и стоит), шаг — до 30 мс и 32 полос:
     // основа ложится за 1–2 кадра, а не за 4–8
-    const boot = !this.ready && !(g && (g.moving || g.interacting)), t0 = performance.now(), lim = g && (g.moving || g.interacting) ? 2.5 : boot ? 30 : 8, nMax = boot ? 32 : 8; let n = 0;
+    // M17: шар на заставке числится «в движении» (moving), и запись шла как в жесте — по одной полосе за кадр: 24 кадра, на iPhone
+    // 0,78 с ожидания. Под закрытой заставкой (covered) шара не видно, поэтому и основа, и рельеф пишутся с бюджетом запуска
+    const busy = g && (g.interacting || (g.moving && !this.covered)), boot = !busy && (!this.ready || this.covered), t0 = performance.now(), lim = busy ? 2.5 : boot ? 30 : 8, nMax = boot ? 32 : 8; let n = 0;
     while (this.jobs.length && n < nMax && (n === 0 || performance.now() - t0 < lim)) {
       const j = this.jobs[0]; this.strip(j); n++;
       if (j.i >= j.parts.length) { this.jobs.shift(); if (j.done) j.done(); }
