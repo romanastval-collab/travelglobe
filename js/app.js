@@ -810,7 +810,7 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
   // M17: B Final без изменений рисунка — те же слои, кривые, порядок и перекрытия. До HOLD (первая задержка слоёв) на экране только
   // надпись, поэтому лишнее ожидание пропускается без видимого скачка; остаток 1300…3500 мс идёт ровно в RATE раз быстрее.
   // Не готово — ждём, но не дольше прежнего плана: конец не позже 3500 мс, дальше шар проявляет revealOriginal, как раньше
-  const HOLD=1300, PLAN=3500, READ=450, REVEAL=1200, RATE=(PLAN-HOLD)/REVEAL;
+  const HOLD=1300, PLAN=3500, READ=350, REVEAL=1200, RATE=(PLAN-HOLD)/REVEAL;
   let timer=0, headerTimer=0, raf=0, stopped=false;
   await new Promise(resolve=>{
     const finish=()=>{
