@@ -438,6 +438,10 @@ const FS_H = `precision highp float;uniform sampler2D uSrc;uniform sampler2D uIs
 void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(${HLW}.,${HLH}.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,uIo>.5?texture2D(uIs,p).r:0.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; рельеф 4: A — маска льда из img/ice6.webp (2048×1024, билинейно), без неё 0
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
+// M17: сколько Worker'ов раскодирует картинки на запуске. 1 — как раньше; 2 — по половине основы, потом лёд и высоты (картинок
+// одновременно столько же); 3 — рельеф вместе с основой. Больше одного — пока только замер ?wk=2, ?wk=3: по умолчанию включать,
+// когда выигрыш подтвердит iPhone. После рельефа лишние закрываются (wkTrim)
+const WKN = Math.min(3, Math.max(1, (typeof location !== 'undefined' && +(/[?&]wk=(\d)/.exec(location.search) || [])[1]) || 1));
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): номера стран (R) перекрашены по контурам data/geo 1:10m
 // (tools/relief/recolor_fv.py): Крым — Украина, Косово — своя заливка (XK = 250 в img/fields_ids.json), Голаны — Сирия, Кашмир по линии
 // контроля, Аруначал — Индия, Южные Курилы — Россия, Халаиб — Египет, Абьей — Судан и др.; новая папка — телефон не возьмёт старые поля
@@ -484,7 +488,8 @@ export class Fields {
   init() {
     // M17: номер запуска GPU. Раскодирование и запись, начатые до потери контекста, не должны дописываться в новые текстуры
     const ep = this.epoch = (this.epoch || 0) + 1, live = () => this.epoch === ep;
-    this.reliefDone = false; this.fullDrawn = false;
+    this.reliefDone = false; this.fullDrawn = false; this.wkMax = WKN;
+    const reliefEnd = () => { this.reliefDone = true; this.wkMax = 1; if (this.wks) this.wkTrim(); };
     try {
       const dom = document.getElementById('fields');
       const c = this.c = this.c || dom || document.createElement('canvas'); this.dom = !!dom;
@@ -555,9 +560,9 @@ export class Fields {
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
           // M17: под закрытой заставкой рельеф сразу полный — проявление за 400 мс нужно, только если шар уже видят
-          this.tHL = t; this.hlT0 = performance.now() - (this.covered ? 400 : 0); this.reliefDone = true; try { performance.mark('w-hl'); } catch { } for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
+          this.tHL = t; this.hlT0 = performance.now() - (this.covered ? 400 : 0); reliefEnd(); try { performance.mark('w-hl'); } catch { } for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
         } });
-      }).catch(e => { console.warn('fields hl', e); if (live()) this.reliefDone = true; });
+      }).catch(e => { console.warn('fields hl', e); if (live()) reliefEnd(); });
       };
       // pO: подробный рельеф мест (img/pk/<id>.webp: сверху отмывка, снизу высота); в GPU — одно место (1024×2048, мипмапы)
       // места: [id, lon, lat, полуширина°, hmax м] — из pOw/pk/bake.py (Copernicus GLO-30 через V51 engine/peaks)
@@ -573,10 +578,11 @@ export class Fields {
         // pN: основа — две половины 2048² (RB без потерь + G с потерями), сливаются проходом прямо в текстуру 4096×2048
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         try { performance.mark('w-fj'); } catch { }
+        if (WKN > 2) hlGo();
         Promise.all([0, 1].map(i => this.decode('base', 'b' + i))).then(ims => {
           if (!live()) { freeBitmaps(ims); return; }
           try { performance.mark('w-fd'); } catch { }
-          hlGo();
+          if (WKN < 3) hlGo();
           let left = 2; const g0 = this.gen;
           ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi, () => {
             if (--left) return; this.baseGen = [g0, g0]; this.ready = true; try { performance.mark('w-fields'); } catch { } this._readyRes && this._readyRes(); for (const g of this.wait) g.dirty = true; this.wait.clear();
@@ -694,25 +700,35 @@ export class Fields {
   // синхронно в вызвавшем потоке — в главном это был рывок 150–250 мс на блок при каждом щипке. Без Worker (или если он сломался) —
   // прежний путь в главном потоке. make() → [{ buf: ArrayBuffer (передаётся Worker'у, поэтому при откате берётся заново), w, h, type? }];
   // результат — [[полосы…]…]
+  // M17: this.wk — первый Worker (null — Worker недоступен), this.wks — все живые; новый заводится, только когда остальные заняты
+  worker() {
+    const free = this.wks.reduce((a, b) => (a && a.n <= b.n ? a : b), null);
+    if (free && (!free.n || this.wks.length >= this.wkMax)) return free;
+    try {
+      const w = new Worker('js/fields-worker.js'), o = { w, n: 0 };
+      w.onmessage = (ev) => { const m = ev.data, q = this.wkQ.get(m.id); if (!q || q.o !== o) { freeBitmaps(m.out); return; } this.wkQ.delete(m.id); o.n--; if (m.t && this.wkT.length < 16) this.wkT.push(m.t); if (m.err) q.rej(new Error(m.err)); else q.res(m.out); this.wkTrim(); };
+      w.onerror = (e) => { if (!this.wks.includes(o)) return; console.warn('fields worker', e && e.message); this.wkDrop(o); };
+      this.wks.push(o); if (!this.wk) this.wk = w; return o;
+    } catch (e) { console.warn('fields worker', e); return free; }
+  }
+  // сломался или лишний: убрать из списка, его ожидающие картинки раскодируются в главном потоке (slow)
+  wkDrop(o) {
+    this.wks = this.wks.filter(x => x !== o); o.w.terminate(); this.wk = this.wks.length ? this.wks[0].w : null;
+    for (const [id, q] of [...this.wkQ]) if (q.o === o) { this.wkQ.delete(id); q.rej(new Error('worker')); }
+  }
+  wkTrim() { while (this.wks.length > this.wkMax) { const o = this.wks.slice(1).find(x => !x.n); if (!o) return; this.wkDrop(o); } }
   bitmaps(make) {
     if (this.wk === undefined) {
-      this.wk = null; this.wkQ = new Map(); this.wkId = 0;
-      try {
-        if (typeof Worker === 'function' && typeof createImageBitmap === 'function') {
-          const w = new Worker('js/fields-worker.js');
-          w.onmessage = (ev) => { const m = ev.data, q = this.wk === w ? this.wkQ.get(m.id) : null; if (!q) { freeBitmaps(m.out); return; } this.wkQ.delete(m.id); if (m.err) q.rej(new Error(m.err)); else q.res(m.out); };
-          w.onerror = (e) => { if (this.wk !== w) return; console.warn('fields worker', e && e.message); this.wk = null; w.terminate(); for (const q of this.wkQ.values()) q.rej(new Error('worker')); this.wkQ.clear(); };
-          this.wk = w;
-        }
-      } catch (e) { console.warn('fields worker', e); this.wk = null; }
+      this.wk = null; this.wks = []; this.wkQ = new Map(); this.wkId = 0; this.wkT = [];
+      if (typeof Worker === 'function' && typeof createImageBitmap === 'function') this.worker();
     }
     const slow = () => {   // M17: одна картинка не раскодировалась — остальные освобождаем (RC0, патч 06)
       const ps = make().map(p => this.pic(new Blob([p.buf], { type: p.type || 'image/webp' })).then(im => this.strips(im, p.w, p.h)));
       return Promise.all(ps).catch(e => { for (const p of ps) p.then(freeBitmaps, () => { }); throw e; });
     };
-    if (!this.wk) return slow();
-    const id = ++this.wkId, parts = make();
-    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej }); this.wk.postMessage({ id, strip: STRIP, parts }, parts.map(p => p.buf)); })
+    const o = this.wk && this.worker(); if (!o) return slow();
+    const id = ++this.wkId, parts = make(); o.n++;
+    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej, o }); o.w.postMessage({ id, strip: STRIP, parts }, parts.map(p => p.buf)); })
       .catch(e => { console.warn('fields worker →', e && e.message); this.lastErr = 'worker ' + (e && e.message || e); return slow(); });
   }
   // v238: картинка → полосы по STRIP строк (вырезка из готового ImageBitmap, без повторного декодирования); целиком — если вырезать нельзя
