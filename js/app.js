@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '415-graphics-m16-camera-ice-rc1'; // v415 · approved B20 profile and full-screen travel cards
+const VERSION = '417'; // v417 · M17: глобус с полным рельефом за ~2 с, без падения разрешения; v415 · approved B20 profile and full-screen travel cards
 // const VERSION = '411';   // v411 E3.1p approved avatar B
 // VERSION = '410';   // v410 E3.1: approved profile, name, photo and B1 capsule
 // VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
