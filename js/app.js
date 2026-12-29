@@ -23,7 +23,7 @@ window._artx = ARTX;
 const PC = { el: null, dim: null, open: false, best: null };   // pG: карточка места (см. openPlaceCard)
 
 // номер версии для Профиля — тот же, что в sw.js (VERSION = 'world-vNN'); поднимать вместе
-const VERSION = '415'; // v415 · approved B20 profile and full-screen travel cards
+const VERSION = '415-graphics-m16-camera-ice-rc1'; // v415 · approved B20 profile and full-screen travel cards
 // const VERSION = '411';   // v411 E3.1p approved avatar B
 // VERSION = '410';   // v410 E3.1: approved profile, name, photo and B1 capsule
 // VERSION = '409';   // v409 E2.3E: approved Add Sapphire and shared empty-sheet rhythm
@@ -384,7 +384,7 @@ async function boot() {
   if (!MAP_VIEW_ON_()) { const b = $('#btn-map'); b.classList.add('off'); b.hidden = true; b.tabIndex = -1; try { localStorage.removeItem('world-view'); } catch { } }   // v297; v353 (Роман 20.12: «кнопку Слои удалим с главного экрана»): снова спрятана — выбор глобуса в «Оформлении» (skinCards)
   // v272 (Роман 17.12): один глобус «Паспорт» — «Слои» были спрятаны. v28x (Роман 18.12: «нужно вернуть кнопку слои — добавить туда
   // выбор карта или глобус»): «Слои» снова видны и открывают шторку «Вид» — две карточки «Глобус» / «Карта» (lookContent)
-  $('#btn-overview').onclick = () => { select(null); flyOverview(); };
+  $('#btn-overview').onclick = () => { select(null, null, {keepCamera:true}); flyOverview(); };
   // pO (V51): быстрые перелёты; полёт — тот же flyTo (плавный, k по пути — по кадру анимации, не по жесту)
   const quick = (fn) => () => { if (!globe || introRunning) return; ui.touched = true; spinA = 0; fn(); };
   const allGlobe = () => flyTo(50, 33, 1, 1450);
@@ -2650,6 +2650,9 @@ function setupGestures() {
   const cv = $('#globe');
   const pts = new Map();
   let start = null, pinch = null, moved = false, last = null, samples = [];
+  // M16 touch: keep the actual event duration, not main-thread scheduling delay.
+  const elapsed = (e, s) => Number.isFinite(e.timeStamp) && Number.isFinite(s.stamp) && e.timeStamp > 0 && s.stamp > 0 && e.timeStamp >= s.stamp ? e.timeStamp - s.stamp : performance.now() - s.t;
+  let nativeTap = null;
   pinchLive = () => !!pinch || pts.size > 0;   // pN (ревью pM): пальцы на экране (щипок или сдвиг) — предел не спускается, точка под пальцем держится
   // v43: долгое нажатие (~500 мс) — «Точка на карте» прямо здесь: лёгкая вибрация и прицел в этой точке
   let lp = 0, lpFired = false;
@@ -2672,7 +2675,7 @@ function setupGestures() {
       return;
     }
     lastTap = { x, y, t: now };
-    const pin = globe.pinAt(x, y, 14), id = pin ? null : globe.hitTest(x, y);
+    const pin = globe.pinAt(x, y, 14);  // onTap owns the country hit-test; do not repeat it here.
     const unselects = ui.selected && !pathState && !pinOfSelected(pin);
     clearTimeout(tapTimer);
     if (unselects) tapTimer = setTimeout(() => { tapTimer = 0; onTap(x, y); }, DT);
@@ -2685,7 +2688,7 @@ function setupGestures() {
     if (e.isPrimary) { pts.clear(); pinch = null; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     ui.touched = true; anim = null; inertia = null; spin = null; zin = null; if (CURV.c) CURV.c.k1 = null;   // Б3-2: палец ведёт k сам
-    if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = false; last = { x: e.clientX, y: e.clientY }; samples = []; }
+    if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now(), stamp: e.timeStamp }; moved = false; last = { x: e.clientX, y: e.clientY }; samples = []; }
     lpCancel(); lpFired = false;
     if (pts.size === 1 && !aim && !document.querySelector('#modals .modal')) {
       const x0 = e.clientX, y0 = e.clientY;
@@ -2695,6 +2698,7 @@ function setupGestures() {
       lp = sp && sp.stack > 0 && !pathState && !(globe.fan && globe.fan.dir > 0) ? setTimeout(() => { lp = 0; if (moved || pts.size !== 1) return; lpFired = true; haptic(); globe.fanOpen(sp.country); }, 380) : 0;
     }
     if (pts.size === 2) {
+      if (nativeTap) nativeTap.invalid = true;
       lpCancel();
       const [a, b] = [...pts.values()];
       globe.frame(); pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: globe.k, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, raw: globe.k, hist: [], ok: PC.open };
@@ -2760,17 +2764,22 @@ function setupGestures() {
     if (pts.size !== 1) return;
     const dx = e.clientX - last.x, dy = e.clientY - last.y;
     if (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
-    moved = true; lpCancel(); tapTok = null;   // v256: начался жест — окно «Добавить» после тапа не открываем
+    moved = true; if (nativeTap) nativeTap.invalid = true; lpCancel(); tapTok = null;   // v256: начался жест — окно «Добавить» после тапа не открываем
     rotateBy(dx, dy);
     samples.push({ dx, dy, t: performance.now() }); if (samples.length > 5) samples.shift();
     last = { x: e.clientX, y: e.clientY };
     globe.interacting = true; globe.dirty = true;
   });
+  const deliverTap = (x, y, native = false) => {
+    if (nativeTap && native) nativeTap.delivered = true;
+    cvTap = { t: performance.now(), x, y };
+    tap(x, y); globe.interacting = false; globe.dirty = true;
+  };
   const end = (e) => {
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
     lpCancel();
-    if (lpFired) { if (!pts.size) { lpFired = false; pinch = null; globe.interacting = false; globe.dirty = true; } return; }   // долгое нажатие уже открыло прицел — не тап
+    if (lpFired) { if (nativeTap) nativeTap.invalid = true; if (!pts.size) { lpFired = false; pinch = null; globe.interacting = false; globe.dirty = true; } return; }   // долгое нажатие уже открыло прицел — не тап
     if (pts.size === 1) { const p = [...pts.values()][0]; last = { x: p.x, y: p.y }; pinchEnd(pinch); pinch = null; return; }
     if (pts.size > 0) return;
     if (pinch) { pinchEnd(pinch); pinch = null; globe.dirty = true; if (!twoTap) return; }
@@ -2779,7 +2788,7 @@ function setupGestures() {
       const ok = performance.now() - twoTap.t < 350; twoTap = null;
       if (ok && !aim) { zoomAt(0, 0, 0.5); globe.interacting = false; globe.dirty = true; return; }
     }
-    if (!moved && start && performance.now() - start.t < 500) { cvTap = { t: performance.now(), x: e.clientX, y: e.clientY }; tap(e.clientX, e.clientY); globe.interacting = false; globe.dirty = true; return; }
+    if (!moved && start && elapsed(e, start) < 500 && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) { deliverTap(e.clientX, e.clientY, e.pointerType === 'touch'); return; }
     const recent = samples.filter(s => performance.now() - s.t < 80);   // pG (арт 2.3): 80 мс, не меньше 2 сэмплов; медленнее 0,02°/мс — без инерции
     const vs = recent.length >= 2 ? (() => { const span = Math.max(16, performance.now() - recent[0].t), f = degPerPx(); return Math.hypot(recent.reduce((a, s) => a + s.dx, 0) / span * f.x, recent.reduce((a, s) => a + s.dy, 0) / span * f.y); })() : 0;
     if (recent.length >= 2 && vs >= 0.02 && !rm()) {
@@ -2791,7 +2800,52 @@ function setupGestures() {
     } else { globe.interacting = false; globe.dirty = true; }
   };
   cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', end);
+  // A WKWebView can retarget pointerup after unsuccessful pointer capture.
+  document.addEventListener('pointerup', e => { if (e.target !== cv && pts.has(e.pointerId)) end(e); }, { capture: true, passive: true });
+  const cancel = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId); lpCancel();
+    if (nativeTap && (moved || pinch || lpFired)) nativeTap.invalid = true;
+    if (pts.size === 1) { const p = pts.values().next().value; last = { x: p.x, y: p.y }; moved = true; pinch = null; twoTap = null; }
+    if (!pts.size) { pinch = null; twoTap = null; start = null; lpFired = false; globe.interacting = false; globe.dirty = true; }
+  };
+  cv.addEventListener('pointercancel', cancel);
+  document.addEventListener('pointercancel', e => { if (e.target !== cv) cancel(e); }, { capture: true, passive: true });
+  // Real touch fallback only for one unmoved tap originating on this canvas.
+  // Pointer events still drive all drags/pinches/double taps; normal pointerup
+  // marks the same touch as delivered, so its native touchend cannot open twice.
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { if (nativeTap) nativeTap.invalid = true; return; }
+    if (e.target !== cv || introRunning || aim || document.querySelector('#modals .modal')) { nativeTap = null; return; }
+    const t = e.touches[0];
+    nativeTap = { id: t.identifier, x: t.clientX, y: t.clientY, stamp: e.timeStamp, t: performance.now(), invalid: false, delivered: false };
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', e => {
+    const s = nativeTap; if (!s || s.invalid || s.delivered) return;
+    const t = Array.from(e.touches).find(t => t.identifier === s.id);
+    if (e.touches.length !== 1 || !t || Math.hypot(t.clientX - s.x, t.clientY - s.y) >= 6) s.invalid = true;
+  }, { capture: true, passive: true });
+  document.addEventListener('touchcancel', e => {
+    if (nativeTap) nativeTap.invalid = true;
+    if (nativeTap || e.target === cv) { lpCancel(); pts.clear(); pinch = null; twoTap = null; start = null; lpFired = false; globe.interacting = false; globe.dirty = true; }
+    nativeTap = null;
+  }, { capture: true, passive: true });
+  document.addEventListener('touchend', e => {
+    const s = nativeTap; if (!s) return;
+    const t = Array.from(e.changedTouches).find(t => t.identifier === s.id); if (!t) return;
+    const x = t.clientX, y = t.clientY;
+    if (s.invalid || s.delivered || e.touches.length || elapsed(e, s) >= 500 || Math.hypot(x - s.x, y - s.y) >= 6 || lpFired) { nativeTap = null; return; }
+    // Give the normal pointerup delivery a chance in either event ordering.
+    setTimeout(() => {
+      if (nativeTap !== s) return;
+      if (s.invalid || s.delivered || lpFired || pts.size > 1 || pinch || introRunning || aim || document.querySelector('#modals .modal') || document.elementFromPoint(x, y) !== cv) { nativeTap = null; return; }
+      // Do not turn a drag, pinch, hold or cancelled native touch into selection.
+      // The touchend itself proves the finger was released, even without pointerup.
+      lpCancel(); pts.clear(); pinch = null; twoTap = null; start = null; moved = false;
+      ui.touched = true; anim = null; inertia = null; spin = null; zin = null; if (CURV.c) CURV.c.k1 = null;
+      nativeTap = null; deliverTap(x, y);
+    }, 0);
+  }, { capture: true, passive: true });
   cv.addEventListener('wheel', (e) => {
     e.preventDefault(); ui.touched = true; anim = null; spin = null; if (CURV.c) CURV.c.k1 = null;
     globe.k = Math.max(minK(), Math.min(Math.max(maxK(), globe.k), globe.k * Math.exp(-e.deltaY * 0.0015)));
@@ -2959,7 +3013,7 @@ function pinOfSelected(pin) {
 }
 // v204 (Роман): открыта страна или город — тап по свободному месту над шторкой (космос, море, любая другая страна или её метка)
 // закрывает карточку и шторку: виден весь шар, вкладка без открытой страны
-function toBall() { select(null); flyOverview(); if (sheet.snap !== 'peek') snapTo('peek'); }
+function toBall() { select(null, null, {keepCamera:true}); flyOverview(); if (sheet.snap !== 'peek') snapTo('peek'); }
 function onTap(x, y) {
   if (aim) return;   // в режиме прицела тап по карте ничего не открывает — точку ставит кнопка
   const pin = globe.pinAt(x, y, 14);
@@ -3437,7 +3491,7 @@ function pathSheetPlay(on) {
 // В «Планах» select(null) сам ведёт камеру к дому и маршрутам
 function closeCountry() {
   const back = ui.tab === 'years' && ui.pathBack;
-  select(null);
+  select(null, null, {keepCamera:true});
   if (!back && sheet.snap !== 'peek') snapTo('peek'); else tweenLayout(380);   // v262: страна закрыта — шторка уходит, шар возвращается к обзору (v266: раскладка — плавно)
   if (back && pathState && pathState.sel) flyToCountry(pathState.sel);
   else flyOverview();   // v99: в «Планах» тоже — к общему виду того же размера
@@ -3473,6 +3527,7 @@ function select(id, city = null, opts = {}) {
     flyToCountry(id, PRE_SPIN, eFly);
     setTimeout(() => { if (ui.selected === id && !ui.cityView) openCountrySheet(id); }, PRE_SPIN - 40);
   } else if (id && changed) openCountrySheet(id);
+  else if (!id && changed && !opts.keepCamera) flyOverview();
 }
 // v262: шторка со страной — до середины экрана; шар едет в просвет над ней (globeLayout по каждому кадру шторки), страна —
 // в центр шара тем масштабом, что впишет её в просвет (flyToBand). Шторка уже поднята — только перелёт
@@ -4655,7 +4710,7 @@ function ghostView(c) {
   const box = h('div', { class: 'trip-box' }), hint = h('div', { class: 'note trip-hint' });
   const btn = h('button', { type: 'button', class: 'btn been-here pg-new-go', onclick: () => go() }, 'Добавить');
   const fs = facts[cat.iso2] || [];
-  loadPopCities().then(v => { pc = v; draw(); });
+  loadPopCities().then(v => { pc = v; if (wrap.isConnected && ui.selected === cat.id) draw(); });
   const same = (a, b) => sameCityPt(a, b, 1e9);
   const reveal = (el) => { const sb = $('#sheet-body'); if (!sb || !el) return; const r = el.getBoundingClientRect(), lim = innerHeight - (sheet.barZone || 82) - 8; if (r.bottom > lim) sb.scrollTo({ top: sb.scrollTop + r.bottom - lim, behavior: rm() ? 'auto' : 'smooth' }); };   // v266: выбранное поле видно над меню
   const pick = (x) => { haptic(); city = city && same(city, x) ? null : { name: x.name, lat: x.lat, lon: x.lon, hint: x.hint }; draw(); city && requestAnimationFrame(() => reveal(when.el)); };
@@ -4672,11 +4727,13 @@ function ghostView(c) {
       !city && chips.length ? h('div', { class: 'chips pop-chips' }, chips.map(x => h('button', { type: 'button', onclick: () => pick(x) },
         h('span', { class: 'pl' }, ico('plus', 14, 2.6)), x.name, isCapital(cat.iso2, x) ? h('span', { class: 'cap' }, 'столица') : null))) : null,
       sec('Когда'), when.el, hint,
-      !trn && !again ? h('button',{class:'btn secondary',onclick:()=>{
-        m.close();if(city)return commitVisit(cat,city,null);
-        if(!ex)store.addCountry(cat,'visited',[]);else store.setStatus(cat.id,'visited');
-        select(cat.id);syncGlobe();renderSheet();
-      }},city?'Добавить без даты':'Добавить только страну'):null,
+      h('button', { type: 'button', class: 'btn secondary', onclick: () => {
+        if (went || ui.selected !== cat.id) return;
+        went = true;
+        if (city) { commitVisit(cat, city, null); return; }
+        if (!store.addCountry(cat, 'visited', [])) { went = false; return; }
+        select(cat.id);
+      } }, city ? 'Добавить без даты' : 'Добавить только страну'),
     ].filter(Boolean));
     sync();
   }
@@ -7345,7 +7402,7 @@ function openManyCountries(status = 'visited') {
     const lit = wish ? [] : [...picked].filter(id => !store.country(id) || store.country(id).status === 'wish');
     const fresh = wish ? [...picked].filter(id => !store.country(id)) : [];   // v134: новые страны «Хочу» — для шага «Города»
     const n = store.addCountries([...picked].map(id => store.byId.get(id)).filter(Boolean), status); if (!n) return;
-    m.close(); haptic(); select(null); flyOverview(); igniteAfterFlight(lit);
+    m.close(); haptic(); select(null, null, {keepCamera:true}); flyOverview(); igniteAfterFlight(lit);
     // v134: в «Планах» после «Добавить» — шаг «Города» по каждой новой стране (тост — в конце шага не нужен: страны уже видны)
     if (fresh.length) setTimeout(() => openWishCities(fresh), 380);
     else toast(`${wish ? 'В планах' : 'Добавлено'}: ${n} ${plural(n, 'страна', 'страны', 'стран')}`);
@@ -7979,7 +8036,7 @@ async function restoreFromFile(f, after = () => {}, local=false,undoing=false) {
         busy.set('Готово', 1);
         exportState=null;try { localStorage.removeItem('moy-globus-last-backup'); } catch {}
         busy.close(); restoring = null;
-        after(); select(null); syncGlobe(); renderSheet(); flyOverview();
+        after(); select(null, null, {keepCamera:true}); syncGlobe(); renderSheet(); flyOverview();
         if(ui.profPage==='data')dataView('restored','Данные восстановлены',line(pv),[dataBtn('Готово',dataHome),guard?dataBtn('Вернуть прежние данные',()=>restoreFromFile(guard,()=>{},true,true),'secondary'):null]);
         toast('Копия восстановлена: ' + line({ ...pv, photos: pv.photos }), 6000);
       } catch (e) { console.warn(e); busy.close(); restoring = null; toast(restoreReason(e) + '. Ваши данные не изменились', 7000, 'error'); }

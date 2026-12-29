@@ -559,14 +559,14 @@ export class Detail {
   ownSeamLines(g) { const S = this.seamLinesAll(g); return S && S.own; }
   // v308: светлая граница чужих — та же толщина по k, что у шва своих (pass.js ownSeam), светлым тоном с тонкой тёмной подложкой
   lightStroke(ctx, g, p) {
-    const sw = ownSeam(g.k), fade = Math.max(0, Math.min(1, (g.k - 1.35) / 1.25)), e = fade * fade * (3 - 2 * fade); if (e <= 0) return;
+    const sw = ownSeam(g.k, false), fade = Math.max(0, Math.min(1, (g.k - 1.35) / 1.25)), e = fade * fade * (3 - 2 * fade); if (e <= 0) return;
     const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * e;
     ctx.strokeStyle = 'rgba(8,12,31,0.3)'; ctx.lineWidth = sw.wd + 0.8; ctx.stroke(p);
     ctx.strokeStyle = g._frost ? 'rgba(61,77,115,0.55)' : 'rgba(236,238,250,0.62)'; ctx.lineWidth = sw.wd; ctx.stroke(p);
     ctx.globalAlpha = a0;
   }
   seamStroke(ctx, g, p, frost) {
-    const sw = ownSeam(g.k);
+    const sw = frost ? ownSeam(g.k, false) : ownSeam(g.k);
     if (sw.wd > 0) { ctx.strokeStyle = frost ? `rgba(61,77,115,${Math.min(1, sw.ad * 1.45)})` : `rgba(8,12,31,${sw.ad})`; ctx.lineWidth = frost ? sw.wd * 0.85 : sw.wd; ctx.stroke(p); }
     if (sw.wc > 0) { ctx.strokeStyle = frost ? `rgba(61,77,115,${Math.max(sw.ac, 0.9)})` : `rgba(250,247,255,${sw.ac})`; ctx.lineWidth = sw.wc; ctx.stroke(p); }
   }

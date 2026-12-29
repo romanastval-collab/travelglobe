@@ -38,7 +38,7 @@ uniform vec2 uC;uniform vec2 uO;uniform float uR;uniform vec4 uRot;uniform float
 uniform sampler2D uBase;uniform sampler2D uAt;uniform sampler2D uTab;uniform sampler2D uAt2;uniform sampler2D uTab2;uniform sampler2D uOB;
 uniform float uSel;uniform vec4 uIgn;uniform float uIgA;
 uniform sampler2D uHL;uniform sampler2D uPK;uniform vec4 uPk;uniform float uPh;uniform float uHw;uniform float uNt;uniform float uBk;uniform float uBx;uniform float uBro;uniform float uCo;uniform float uDbg;
-uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
+uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform float uIceMix;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
 uniform vec3 uAc;uniform vec3 uAcD;uniform vec3 uAcL;uniform vec3 uAcE;uniform vec3 uAcS;uniform float uFl;
 uniform float uCv;uniform float uDim;uniform vec4 uSm;uniform float uOS;uniform float uMap;uniform vec2 uMC;uniform vec2 uMY;uniform float uML;
 struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;float tc;};
@@ -216,7 +216,8 @@ ${SK ? `    // SK: склон и гребень по высотам pk (±2 те
     iceSlope=de/(13.+abs(de))*smoothstep(12.,32.,uK)*uHw; }
 `}  // лёд: по данным (A высот, порог .30….70 — край мягкий, но не размазанный); пока высоты не загружены или маски нет — по id Гренландии/Антарктиды (uIce)
   float iceId=(abs(f.id*255.-uIce.x)<.5||abs(f.id*255.-uIce.y)<.5)?1.:0.;
-  float ice=max(smoothstep(.30,.70,icm)*uHw,iceId*(1.-uHw));
+  // Crossfade the actual ice mask from the same visible fallback, with no mid-fade loss of coverage.
+  float ice=mix(iceId,smoothstep(.30,.70,icm),uIceMix);
 ${SK ? `  // v348 (Роман 20.12: «Тёмный глобус удали»): два вида — «Синий» (uOcean 0) и «Чёрный» (uOcean 1); «Тёмный» (v345) убран
   float graphite=uOcean, azure=1.-uOcean;   // SK: 0 — «Синий», 1 — «Чёрный» (графит)
   float side=ql.y*.72-ql.x*.69; float sun=sat(.49+.51*side);
@@ -348,7 +349,8 @@ ${SK ? `  lC*=1.-.28*smoothstep(8.,32.,uK)*(1.-om); float lB=max(lC,lBd);   // S
     col=mix(col,uFr>.5?vec3(1.):vec3(.031,.047,.122),cD*uSm.y*(uFr>.5?.6:1.)*oo);
     col=mix(col,uFr>.5?vec3(.24,.30,.45):vec3(.98,.97,1.),cC*(uFr>.5?max(uSm.w,.9):uSm.w)*oo);
   }
-  col=mix(col,uFr>.5?vec3(1.):uAcE,edgeOwn*mag*.6*mix(.35,1.,uBk));
+  // S2 Final: existing own-edge blend, contrast visible on the overall globe. Preserve legacy frost.
+  col=mix(col,uFr>.5?vec3(1.):uAcE,edgeOwn*(uFr>.5?mag*.6*mix(.35,1.,uBk):mix(.72,1.,mag)*.85));
   // фаска-эмаль по внешнему краю своих (свет сверху-слева белым 0,34, тень снизу-справа #45257D 0,3, полоса 1,1 pt)
   vec2 go=vec2(dFdx(f.own),dFdy(f.own)); float gn=length(go);
   float bwP=1.1*uS;
@@ -461,7 +463,7 @@ function borderBlend(g, vecBorders, noOS) {
   return { os: overview && !noOS ? 1 : 0,
     bx: !vecBorders ? 1 : overview ? 0 : g.detail && g.detail._bdOn ? 1 - t * t * (3 - 2 * t) : 1 };
 }
-const U = ['uOcean', 'uGlow', 'uLit', 'uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
+const U = ['uOcean', 'uGlow', 'uLit', 'uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIceMix', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
 export class Fields {
   constructor() {
     this.ok = false; this.ready = false; this.readyP = new Promise(r => { this._readyRes = r; }) /* v265: заставка ждёт первый уровень */; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
@@ -538,7 +540,7 @@ export class Fields {
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2);
           gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(this.tHs); this.tHs = null; gl.useProgram(this.pr);
-          if (this.tIs) { gl.deleteTexture(this.tIs); this.tIs = null; this.iceOn = true; }   // маска в A высот; id-правило (uIce) выключается
+          if (this.tIs) { gl.deleteTexture(this.tIs); this.tIs = null; this.iceOn = true; }   // маска в A высот; id-правило плавно уходит вместе с uIceMix
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -1042,11 +1044,12 @@ export class Fields {
     gl.uniform1f(u.uP, this.plans || 0); gl.uniform1f(u.uBv, uBv); gl.uniform1f(u.uBe, uBe);
     gl.uniform1f(u.uSel, this.selFi || -9); const gi = this.igFi || [-9, -9, -9, -9]; gl.uniform4f(u.uIgn, gi[0], gi[1], gi[2], gi[3]); gl.uniform1f(u.uIgA, this.igA || 0);
     const ig = g._igU || [0, 0]; gl.uniform2f(u.uIg, ig[0], ig[1]);
-    gl.uniform2f(u.uIce, !this.iceOn && this.ids && this.ids.GL || -9, !this.iceOn && this.ids && this.ids.AQ || -9);   // рельеф 4: с маской льда id-правило не нужно
+    gl.uniform2f(u.uIce, this.ids && this.ids.GL || -9, this.ids && this.ids.AQ || -9);   // retain fallback IDs through the entire mask crossfade
     // pO: высоты/огни (блок 3) и рельеф места (блок 4) — привязываются перед кадром (проходы bakeA/merge занимают эти блоки на время записи)
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const hw = this.tHL ? Math.min(1, (now - this.hlT0) / 400) : 0; if (hw > 0 && hw < 1) g.dirty = g._fAgain = true;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tHL || this.tTab);
+    gl.uniform1f(u.uIceMix, this.iceOn && !window._fnohl ? hw : 0);
     gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(7, 11, g.k)); /* v261: отмывка 4096 держится до k≈9 (было до 5 — для высот 2048) */ gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, bMix.bx) /* v308: когда все границы собраны вектором (geo10.seamLinesAll) — растровых нет на любом k */ /* v269: и в «Инее» границы вблизи рисует вектор */; gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
     const pk = this.pkP, pkOn = pk && !pk.loading && this.tPK && g.k > 8;
     if (pkOn) {
