@@ -787,9 +787,10 @@ async function stillIntro({sp,L,endLon,finalLat,target,day,skipped,surfOk,isOver
     hidden=true; cover();
     const readyBy=performance.now()+5500; let baseAt=0;
     const revealOriginal=()=>{
-      // M17: основа готова, рельеф ещё едет — ждём его до 1,2 с: шар появляется один раз и целиком, лёд не меняет яркость на виду
+      // M17: основа готова, рельеф ещё едет — под закрытой заставкой ждём его до 1,2 с: шар появляется один раз и целиком, лёд не
+      // меняет яркость на виду. Заставка уже раскрыта или пропущена — показываем сразу, как раньше: шар нужен под пальцем
       if(!baseAt && surfOk()) baseAt=performance.now();
-      if (performance.now()<readyBy && (!baseAt || (!fullOk() && performance.now()-baseAt<1200))) {
+      if (performance.now()<readyBy && (!baseAt || (!revealAt && !fullOk() && performance.now()-baseAt<1200))) {
         requestAnimationFrame(revealOriginal);
         return;
       }
