@@ -1,13 +1,13 @@
 // Линии сухопутных границ мира из клеток data/geo 1:10m (уровень 1) → data/geo/lines.json.
 // Те же рёбра, что приложение само собирает на k ≥ 6 (Detail.borderLinesGen), поэтому линия на любом увеличении совпадает
-// с заливкой и обводкой страны. Запуск: node tools/geo/border_lines.mjs (из корня). Менялись клетки — запустить заново.
+// с заливкой и обводкой страны. Запуск: node tests/border_lines_build.mjs (из корня). Менялись клетки — запустить заново.
 // Формат: q — делитель; l — [страна, страна, [дельты lon, lat…]]; c — страна → клетки уровня 1, где лежат её контуры.
 import fs from 'node:fs';
 const el = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : el(), apply: () => el(), construct: () => el(), set: () => true });
 for (const k of ['document', 'localStorage', 'innerWidth', 'matchMedia', 'addEventListener']) globalThis[k] ??= el();
 globalThis.window ??= globalThis; globalThis.location ??= { search: '', href: 'http://x/' };
-const { Detail, dec, prep } = await import('../../js/geo10.js');
-const { DISPUTED_AS } = await import('../../js/fields.js');
+const { Detail, dec, prep } = await import('../js/geo10.js');
+const { DISPUTED_AS } = await import('../js/fields.js');
 const idx = JSON.parse(fs.readFileSync('data/geo/index.json')), L = idx.lod[1], q = L.q, cells = [], c = {};
 for (const key of Object.keys(L.cells).sort()) {
   const j = JSON.parse(fs.readFileSync(`data/geo/c1_${key}.json`)), m = new Map();
