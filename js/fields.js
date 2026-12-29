@@ -38,7 +38,7 @@ uniform vec2 uC;uniform vec2 uO;uniform float uR;uniform vec4 uRot;uniform float
 uniform sampler2D uBase;uniform sampler2D uAt;uniform sampler2D uTab;uniform sampler2D uAt2;uniform sampler2D uTab2;uniform sampler2D uOB;
 uniform float uSel;uniform vec4 uIgn;uniform float uIgA;
 uniform sampler2D uHL;uniform sampler2D uPK;uniform vec4 uPk;uniform float uPh;uniform float uHw;uniform float uNt;uniform float uBk;uniform float uBx;uniform float uBro;uniform float uCo;uniform float uDbg;
-uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
+uniform float uLt;uniform vec4 uLtP;uniform float uBe;uniform float uK;uniform float uFr;uniform float uDw;uniform float uDw2;uniform vec2 uIce;uniform float uIceMix;uniform vec2 uIg;uniform float uBs;uniform float uBs2;uniform float uP;uniform float uBv;
 uniform vec3 uAc;uniform vec3 uAcD;uniform vec3 uAcL;uniform vec3 uAcE;uniform vec3 uAcS;uniform float uFl;
 uniform float uCv;uniform float uDim;uniform vec4 uSm;uniform float uOS;uniform float uMap;uniform vec2 uMC;uniform vec2 uMY;uniform float uML;
 struct F{float land;float lake;float own;float sel;float ign;float dif;float gl;float gw;float ln;float id;float sd;float tc;};
@@ -216,7 +216,8 @@ ${SK ? `    // SK: склон и гребень по высотам pk (±2 те
     iceSlope=de/(13.+abs(de))*smoothstep(12.,32.,uK)*uHw; }
 `}  // лёд: по данным (A высот, порог .30….70 — край мягкий, но не размазанный); пока высоты не загружены или маски нет — по id Гренландии/Антарктиды (uIce)
   float iceId=(abs(f.id*255.-uIce.x)<.5||abs(f.id*255.-uIce.y)<.5)?1.:0.;
-  float ice=max(smoothstep(.30,.70,icm)*uHw,iceId*(1.-uHw));
+  // Crossfade the actual ice mask from the same visible fallback, with no mid-fade loss of coverage.
+  float ice=mix(iceId,smoothstep(.30,.70,icm),uIceMix);
 ${SK ? `  // v348 (Роман 20.12: «Тёмный глобус удали»): два вида — «Синий» (uOcean 0) и «Чёрный» (uOcean 1); «Тёмный» (v345) убран
   float graphite=uOcean, azure=1.-uOcean;   // SK: 0 — «Синий», 1 — «Чёрный» (графит)
   float side=ql.y*.72-ql.x*.69; float sun=sat(.49+.51*side);
@@ -348,7 +349,8 @@ ${SK ? `  lC*=1.-.28*smoothstep(8.,32.,uK)*(1.-om); float lB=max(lC,lBd);   // S
     col=mix(col,uFr>.5?vec3(1.):vec3(.031,.047,.122),cD*uSm.y*(uFr>.5?.6:1.)*oo);
     col=mix(col,uFr>.5?vec3(.24,.30,.45):vec3(.98,.97,1.),cC*(uFr>.5?max(uSm.w,.9):uSm.w)*oo);
   }
-  col=mix(col,uFr>.5?vec3(1.):uAcE,edgeOwn*mag*.6*mix(.35,1.,uBk));
+  // S2 Final: existing own-edge blend, contrast visible on the overall globe. Preserve legacy frost.
+  col=mix(col,uFr>.5?vec3(1.):uAcE,edgeOwn*(uFr>.5?mag*.6*mix(.35,1.,uBk):mix(.72,1.,mag)*.85));
   // фаска-эмаль по внешнему краю своих (свет сверху-слева белым 0,34, тень снизу-справа #45257D 0,3, полоса 1,1 pt)
   vec2 go=vec2(dFdx(f.own),dFdy(f.own)); float gn=length(go);
   float bwP=1.1*uS;
@@ -436,6 +438,10 @@ const FS_H = `precision highp float;uniform sampler2D uSrc;uniform sampler2D uIs
 void main(){ vec2 p=(floor(gl_FragCoord.xy)+.5)/vec2(${HLW}.,${HLH}.); gl_FragColor=vec4(texture2D(uSrc,p).rgb,uIo>.5?texture2D(uIs,p).r:0.); }`;   // v249: hl4…hl6 4096×2048 — R высоты, G крупная отмывка, B огни; рельеф 4: A — маска льда из img/ice6.webp (2048×1024, билинейно), без неё 0
 // v238: загрузка в GPU — полосами по STRIP строк с бюджетом времени на кадр (см. pump); блок виден, когда все полосы записаны
 const STRIP = 256;
+// M17: на запуске картинки раскодируют до трёх Worker'ов: две половины основы и рельеф (лёд, высоты) вместе с ними. На iPhone
+// (замер 29.12.2026) это даёт основу и рельеф к 0,6 с вместо 0,75 с. После рельефа остаётся один Worker (wkTrim), поэтому щипок
+// нагружает телефон как раньше. ?wk=1, ?wk=2 — для сравнения
+const WKN = Math.min(3, Math.max(1, (typeof location !== 'undefined' && +(/[?&]wk=(\d)/.exec(location.search) || [])[1]) || 3));
 // v327 (Роман: «Спорные земли — одно правило везде», В10 А «как у ООН»): номера стран (R) перекрашены по контурам data/geo 1:10m
 // (tools/relief/recolor_fv.py): Крым — Украина, Косово — своя заливка (XK = 250 в img/fields_ids.json), Голаны — Сирия, Кашмир по линии
 // контроля, Аруначал — Индия, Южные Курилы — Россия, Халаиб — Египет, Абьей — Судан и др.; новая папка — телефон не возьмёт старые поля
@@ -461,7 +467,9 @@ function borderBlend(g, vecBorders, noOS) {
   return { os: overview && !noOS ? 1 : 0,
     bx: !vecBorders ? 1 : overview ? 0 : g.detail && g.detail._bdOn ? 1 - t * t * (3 - 2 * t) : 1 };
 }
-const U = ['uOcean', 'uGlow', 'uLit', 'uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
+const U = ['uOcean', 'uGlow', 'uLit', 'uAc', 'uAcD', 'uAcL', 'uAcE', 'uAcS', 'uFl', 'uMap', 'uMC', 'uMY', 'uML', 'uCv', 'uDim', 'uSm', 'uOS', 'uBro', 'uBx', 'uDbg', 'uHL', 'uPK', 'uPk', 'uPh', 'uHw', 'uNt', 'uBk', 'uCo', 'uBe', 'uSel', 'uIgn', 'uIgA', 'uC', 'uO', 'uR', 'uRot', 'uH', 'uS', 'uBase', 'uAt', 'uTab', 'uAt2', 'uTab2', 'uOB', 'uK', 'uFr', 'uDw', 'uDw2', 'uIce', 'uIceMix', 'uIg', 'uBs', 'uBs2', 'uP', 'uBv', 'uLt', 'uLtP'];
+// M17: вернуть память раскодированных картинок сразу, не дожидаясь сборщика мусора (вложенные списки полос)
+export function freeBitmaps(x) { if (!x) return; if (Array.isArray(x)) { for (const y of x) freeBitmaps(y); return; } if (x.close) x.close(); }
 export class Fields {
   constructor() {
     this.ok = false; this.ready = false; this.readyP = new Promise(r => { this._readyRes = r; }) /* v265: заставка ждёт первый уровень */; this.wait = new Set(); this.blocks = new Map(); this.slots = [null, null, null, null]; this.loading = 0;
@@ -478,6 +486,10 @@ export class Fields {
   // v28x (план глобуса п. 3): всё, что живёт в GPU (программы, текстуры, высоты hl6/ice6, основа), заводится здесь — и при первом заходе,
   // и после webglcontextrestored (iOS отбирает контекст в фоне или при нехватке памяти). Файлы берутся из кэша sw/HTTP, без новой сети
   init() {
+    // M17: номер запуска GPU. Раскодирование и запись, начатые до потери контекста, не должны дописываться в новые текстуры
+    const ep = this.epoch = (this.epoch || 0) + 1, live = () => this.epoch === ep;
+    this.reliefDone = false; this.fullDrawn = false; this.wkMax = WKN;
+    const reliefEnd = () => { this.reliefDone = true; this.wkMax = 1; if (this.wks) this.wkTrim(); };
     try {
       const dom = document.getElementById('fields');
       const c = this.c = this.c || dom || document.createElement('canvas'); this.dom = !!dom;
@@ -522,9 +534,14 @@ export class Fields {
       // v298 (Роман 18.12: «бесит контурный шар»): высоты (4,9 МБ) и лёд качаются и раскодируются ПОСЛЕ раскодирования основы —
       // раньше они шли одновременно и занимали Worker: основа (заливка, берега, отмывка суши) была готова на 1–2 с позже, а заставка
       // её ждёт. Рельеф высот потом проявляется за 400 мс (hlT0), как и раньше
+      // M17: байты высот и льда качаются сразу (низкий приоритет — основа впереди), раскодирование — по-прежнему после основы:
+      // пик памяти тот же, а рельеф готов раньше на время своей загрузки
+      const early = (url) => { const p = fetch(url, { priority: 'low' }); p.catch(() => { }); return p; };
+      const iceRq = early('img/ice6.webp'), hlRq = early(HLURL);
       const hlGo = () => {
-      const iceP = fetch('img/ice6.webp').then(r => { if (!r.ok) throw new Error('ice'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 2048, h: 1024 }])).then(([parts]) => parts).catch(e => { console.warn('ice6', e && e.message); return null; });
-      fetch(HLURL).then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: HLW, h: HLH }])).then(([parts]) => Promise.all([parts, iceP])).then(([parts, ice]) => {   // v240: раскодирование — в Worker
+      const iceP = iceRq.then(r => { if (!r.ok) throw new Error('ice'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: 2048, h: 1024 }])).then(([parts]) => parts).catch(e => { console.warn('ice6', e && e.message); return null; });
+      hlRq.then(r => { if (!r.ok) throw new Error('hl'); return r.arrayBuffer(); }).then(buf => this.bitmaps(() => [{ buf: buf.slice(0), w: HLW, h: HLH }])).then(([parts]) => Promise.all([parts, iceP])).then(([parts, ice]) => {   // v240: раскодирование — в Worker
+        if (!live()) { freeBitmaps([parts, ice]); return; }
         if (ice) this.addJob({ type: 'ice', parts: ice, i: 0, y: 0 });   // очередь по порядку: маска записана раньше запекания высот
         this.addJob({ type: 'hl', parts, i: 0, y: 0, done: () => {
           const W = HLW, H = HLH, t = gl.createTexture(), fb = gl.createFramebuffer();   // v249: высоты 4096×2048 (≈10 км); рельеф 2c: из ETOPO 2022 (hl6); v346: 2048×1024 (≈20 км) с мипами
@@ -538,37 +555,45 @@ export class Fields {
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tAt2);
           gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(this.tHs); this.tHs = null; gl.useProgram(this.pr);
-          if (this.tIs) { gl.deleteTexture(this.tIs); this.tIs = null; this.iceOn = true; }   // маска в A высот; id-правило (uIce) выключается
+          if (this.tIs) { gl.deleteTexture(this.tIs); this.tIs = null; this.iceOn = true; }   // маска в A высот; id-правило плавно уходит вместе с uIceMix
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          this.tHL = t; this.hlT0 = performance.now(); try { performance.mark('w-hl'); } catch { } for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
+          // M17: под закрытой заставкой рельеф сразу полный — проявление за 400 мс нужно, только если шар уже видят
+          this.tHL = t; this.hlT0 = performance.now() - (this.covered ? 400 : 0); reliefEnd(); try { performance.mark('w-hl'); } catch { } for (const g of this.wait) g.dirty = true; if (this.lastG) this.lastG.dirty = true;
         } });
-      }).catch(e => console.warn('fields hl', e));
+      }).catch(e => { console.warn('fields hl', e); if (live()) reliefEnd(); });
       };
       // pO: подробный рельеф мест (img/pk/<id>.webp: сверху отмывка, снизу высота); в GPU — одно место (1024×2048, мипмапы)
       // места: [id, lon, lat, полуширина°, hmax м] — из pOw/pk/bake.py (Copernicus GLO-30 через V51 engine/peaks)
       this.peaks = [["alps", 7.72, 45.98, 0.64, 4600.0], ["himalaya", 86.925, 27.99, 0.64, 8800.0], ["andes", -70.01, -32.65, 0.64, 7000.0]].map(([id, lon, lat, half, hmax]) => ({ id, lon, lat, half, hmax })); this.pkP = null;
-      Promise.all([fetch(BASE + 'blocks.json').then(r => r.json()), fetch('img/fields_ids.json').then(r => r.json())]).then(([bj, ids]) => {
+      // M17: рельеф и байты основы — сразу; раскодирование основы ждёт только оглавление blocks.json. Номера стран нужны лишь записи
+      // (маска «своё»), поэтому их задержка в сети больше не задерживает раскодирование (iPhone, 29.12.2026: один запуск из пяти, +0,2 с)
+      if (WKN > 2) { hlGo(); this.bin('base').catch(() => { }); }
+      const blocks = fetch(BASE + 'blocks.json').then(r => r.json()).then(bj => { this.pk = bj.pk || {}; return bj; });
+      const base = blocks.then(() => Promise.all([0, 1].map(i => this.decode('base', 'b' + i)))); base.catch(() => { });
+      Promise.all([blocks, fetch('img/fields_ids.json').then(r => r.json())]).then(([bj, ids]) => {
+        if (!live()) { base.then(freeBitmaps, () => { }); return; }
         this.have = new Set(bj.blocks.map(([x, y]) => x + '_' + y)); this.ids = ids; this.bb = bj.bb || null;
         this.l2deg = (bj.l2 && bj.l2.deg) || 20;
         // pM: файлы уровня 2 — атласы 4096×4096 (до 4 блоков 2048², bj.l2.files: [имя, [[bx, by] по слотам 0…3]]) или прежние пары
         this.have2 = new Map();
         for (const [fn, bl] of (bj.l2 && bj.l2.files) || []) bl.forEach((b, i) => { if (b) this.have2.set(b[0] + '_' + b[1], [fn, i]); });
-        this.pk = bj.pk || {};
         // pN: основа — две половины 2048² (RB без потерь + G с потерями), сливаются проходом прямо в текстуру 4096×2048
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tBase); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         try { performance.mark('w-fj'); } catch { }
-        Promise.all([0, 1].map(i => this.decode('base', 'b' + i))).then(ims => {
+        base.then(ims => {
+          if (!live()) { freeBitmaps(ims); return; }
           try { performance.mark('w-fd'); } catch { }
-          hlGo();
+          if (WKN < 3) hlGo();
           let left = 2; const g0 = this.gen;
           ims.forEach(([rb, gi], i) => this.merge(this.tBase, 0, i * 2048, 0, 4096, 2048, rb, gi, () => {
             if (--left) return; this.baseGen = [g0, g0]; this.ready = true; try { performance.mark('w-fields'); } catch { } this._readyRes && this._readyRes(); for (const g of this.wait) g.dirty = true; this.wait.clear();
-            setTimeout(() => this.alloc(1), 1500);   // v241: атлас уровня 1 (64 МБ) заводится заранее в покое, а не в кадре первого щипка
+            let calm = 0; const roomy = () => { if (!live()) return; if (this.covered || (this.lastG && (this.lastG.orbitActive || this.lastG.moving))) { calm = 0; setTimeout(roomy, 400); } else if (!calm++) setTimeout(roomy, 400); else this.alloc(1); };   // покой — две проверки подряд: иначе атлас попадает на проявление интерфейса сразу после заставки (заминка 60–100 мс на iPhone)
+            setTimeout(roomy, 1500);   // M17: не в кадрах раскрытия заставки и не посреди жеста   // v241: атлас уровня 1 (64 МБ) заводится заранее в покое, а не в кадре первого щипка
           }));
-        }).catch((e) => { console.warn('fields base', e); this.ok = false; });
-      }).catch(() => { this.ok = false; });
+        }).catch((e) => { if (!live()) return; console.warn('fields base', e); this.ok = false; });
+      }).catch(() => { base.then(freeBitmaps, () => { }); if (live()) this.ok = false; });
       if (!this._ctxL) {
         this._ctxL = true;
         // v28x (план глобуса п. 3): пока контекст потерян (lost), шар — тёмный с берегами (как при загрузке), не 2D-подмена;
@@ -583,6 +608,7 @@ export class Fields {
   // Сжатые байты блоков (bins) и Worker остаются; блоки, что ещё раскодируются, по готовности лягут в новый атлас
   restore() {
     this.ok = false; this.ready = false; this.lost = false; this.restoredN = (this.restoredN || 0) + 1;
+    for (const j of this.jobs) freeBitmaps([j.parts.slice(j.i), j.gi && j.gi.slice(j.i)]);   // M17: полосы, что не успели записаться
     this.jobs = []; this.slots = [null, null, null, null]; this.slots2 = [null, null, null, null];
     for (const m of [this.blocks, this.blocks2]) for (const [k, b] of m) if (!b.loading) m.delete(k); else b.slot = null;
     this.at1 = this.at2 = false; this.tHL = null; this.tHs = this.tIs = this.tG = this.tPK = null; this.pkP = null; this.fb = null; this.iceOn = false;
@@ -662,7 +688,7 @@ export class Fields {
     return p;
   }
   pic(blob) {
-    if (typeof createImageBitmap === 'function') return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => this.picImg(blob));
+    if (typeof createImageBitmap === 'function') try { return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => this.picImg(blob)); } catch { }
     return this.picImg(blob);
   }
   picImg(blob) {
@@ -671,35 +697,48 @@ export class Fields {
   decode(fn, key) {
     const e = this.pk && this.pk[fn] && this.pk[fn][key];
     if (!e) return Promise.reject(new Error('fields pk ' + fn + ' ' + key));
-    return this.bin(fn).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }]));
+    return this.bin(fn).then(buf => this.bitmaps(() => [{ buf: buf.slice(e[0], e[0] + e[1]), w: 2048, h: 2048 }, { buf: buf.slice(e[2], e[2] + e[3]), w: 2048, h: 2048 }], fn === 'base' && !this.ready ? 2048 : STRIP));   // M17: основа до первого показа — целиком, без нарезки на полосы
   }
   // v240: сжатые байты → полосы ImageBitmap. Раскодирует Worker (js/fields-worker.js): в Safari createImageBitmap(blob) декодирует
   // синхронно в вызвавшем потоке — в главном это был рывок 150–250 мс на блок при каждом щипке. Без Worker (или если он сломался) —
   // прежний путь в главном потоке. make() → [{ buf: ArrayBuffer (передаётся Worker'у, поэтому при откате берётся заново), w, h, type? }];
   // результат — [[полосы…]…]
-  bitmaps(make) {
+  // M17: this.wk — первый Worker (null — Worker недоступен), this.wks — все живые; новый заводится, только когда остальные заняты
+  worker() {
+    const free = this.wks.reduce((a, b) => (a && a.n <= b.n ? a : b), null);
+    if (free && (!free.n || this.wks.length >= this.wkMax)) return free;
+    try {
+      const w = new Worker('js/fields-worker.js'), o = { w, n: 0 };
+      w.onmessage = (ev) => { const m = ev.data, q = this.wkQ.get(m.id); if (!q || q.o !== o) { freeBitmaps(m.out); return; } this.wkQ.delete(m.id); o.n--; if (m.t && this.wkT.length < 16) this.wkT.push(m.t); if (m.err) q.rej(new Error(m.err)); else q.res(m.out); this.wkTrim(); };
+      w.onerror = (e) => { if (!this.wks.includes(o)) return; console.warn('fields worker', e && e.message); this.wkDrop(o); };
+      this.wks.push(o); if (!this.wk) this.wk = w; return o;
+    } catch (e) { console.warn('fields worker', e); return free; }
+  }
+  // сломался или лишний: убрать из списка, его ожидающие картинки раскодируются в главном потоке (slow)
+  wkDrop(o) {
+    this.wks = this.wks.filter(x => x !== o); o.w.terminate(); this.wk = this.wks.length ? this.wks[0].w : null;
+    for (const [id, q] of [...this.wkQ]) if (q.o === o) { this.wkQ.delete(id); q.rej(new Error('worker')); }
+  }
+  wkTrim() { while (this.wks.length > this.wkMax) { const o = this.wks.slice(1).find(x => !x.n); if (!o) return; this.wkDrop(o); } }
+  bitmaps(make, strip = STRIP) {
     if (this.wk === undefined) {
-      this.wk = null; this.wkQ = new Map(); this.wkId = 0;
-      try {
-        if (typeof Worker === 'function' && typeof createImageBitmap === 'function') {
-          const w = new Worker('js/fields-worker.js');
-          w.onmessage = (ev) => { const m = ev.data, q = this.wkQ.get(m.id); if (!q) return; this.wkQ.delete(m.id); if (m.err) q.rej(new Error(m.err)); else q.res(m.out); };
-          w.onerror = (e) => { console.warn('fields worker', e && e.message); this.wk = null; for (const q of this.wkQ.values()) q.rej(new Error('worker')); this.wkQ.clear(); };
-          this.wk = w;
-        }
-      } catch (e) { console.warn('fields worker', e); this.wk = null; }
+      this.wk = null; this.wks = []; this.wkQ = new Map(); this.wkId = 0; this.wkT = [];
+      if (typeof Worker === 'function' && typeof createImageBitmap === 'function') this.worker();
     }
-    const slow = () => Promise.all(make().map(p => this.pic(new Blob([p.buf], { type: p.type || 'image/webp' })).then(im => this.strips(im, p.w, p.h))));
-    if (!this.wk) return slow();
-    const id = ++this.wkId, parts = make();
-    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej }); this.wk.postMessage({ id, strip: STRIP, parts }, parts.map(p => p.buf)); })
+    const slow = () => {   // M17: одна картинка не раскодировалась — остальные освобождаем (RC0, патч 06)
+      const ps = make().map(p => this.pic(new Blob([p.buf], { type: p.type || 'image/webp' })).then(im => this.strips(im, p.w, p.h)));
+      return Promise.all(ps).catch(e => { for (const p of ps) p.then(freeBitmaps, () => { }); throw e; });
+    };
+    const o = this.wk && this.worker(); if (!o) return slow();
+    const id = ++this.wkId, parts = make(); o.n++;
+    return new Promise((res, rej) => { this.wkQ.set(id, { res, rej, o }); o.w.postMessage({ id, strip, parts }, parts.map(p => p.buf)); })
       .catch(e => { console.warn('fields worker →', e && e.message); this.lastErr = 'worker ' + (e && e.message || e); return slow(); });
   }
   // v238: картинка → полосы по STRIP строк (вырезка из готового ImageBitmap, без повторного декодирования); целиком — если вырезать нельзя
   strips(im, w, h) {
     if (typeof createImageBitmap !== 'function' || typeof ImageBitmap === 'undefined' || !(im instanceof ImageBitmap) || h <= STRIP) return Promise.resolve([im]);
     const ps = []; for (let y = 0; y < h; y += STRIP) ps.push(createImageBitmap(im, 0, y, w, Math.min(STRIP, h - y), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-    return Promise.all(ps).then(a => { if (im.close) im.close(); return a; }, () => [im]);
+    return Promise.all(ps).then(a => { if (im.close) im.close(); return a; }, () => { for (const p of ps) p.then(freeBitmaps, () => { }); return [im]; });
   }
   addJob(j) { this.jobs.push(j); if (this.lastG) this.lastG.dirty = true; }
   // v238: ступень разрешения буфера шара — одна на сеанс (app.js: первый замер кадров); меняет только размер буфера, не картинку
@@ -709,7 +748,9 @@ export class Fields {
     if (!this.jobs.length) return;
     // v298 (Роман 18.12: «бесит контурный шар»): пока основа не готова (запуск, заставка ждёт поля и стоит), шаг — до 30 мс и 32 полос:
     // основа ложится за 1–2 кадра, а не за 4–8
-    const boot = !this.ready && !(g && (g.moving || g.interacting)), t0 = performance.now(), lim = g && (g.moving || g.interacting) ? 2.5 : boot ? 30 : 8, nMax = boot ? 32 : 8; let n = 0;
+    // M17: шар на заставке числится «в движении» (moving), и запись шла как в жесте — по одной полосе за кадр: 24 кадра, на iPhone
+    // 0,78 с ожидания. Под закрытой заставкой (covered) шара не видно, поэтому и основа, и рельеф пишутся с бюджетом запуска
+    const busy = g && (g.interacting || (g.moving && !this.covered)), boot = !busy && (!this.ready || this.covered), t0 = performance.now(), lim = busy ? 2.5 : boot ? 30 : 8, nMax = boot ? 32 : 8; let n = 0;
     while (this.jobs.length && n < nMax && (n === 0 || performance.now() - t0 < lim)) {
       const j = this.jobs[0]; this.strip(j); n++;
       if (j.i >= j.parts.length) { this.jobs.shift(); if (j.done) j.done(); }
@@ -960,7 +1001,7 @@ export class Fields {
     const x1 = Math.min(g.w, Math.ceil(MR ? MR[2] : g.cx + RE)), y1 = Math.min(g.h, Math.ceil(MR ? MR[3] : g.cy + RE));
     const main = this.isMain(g);
     if (x1 - x0 < 2 || y1 - y0 < 2) { if (main) this.clearDom(); return true; }
-    const gl = this.gl, c = this.c, s = Math.min(main && g.orbitActive ? 2 : 3, g.dpr || 1, 3000 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса; v303: до ×3 (iPhone @3 — родная плотность экрана, раньше ×2 растягивалось → «мыло»)
+    const gl = this.gl, c = this.c, s = Math.min(main && g.orbitActive && !g.stillIntro ? 2 : 3, g.dpr || 1, 3000 / Math.max(g.w, g.h)) * this.step;   // v238: × ступень сеанса; v303: до ×3 (iPhone @3 — родная плотность экрана, раньше ×2 растягивалось → «мыло»)
     const uDw = Math.max(0, Math.min(1, (g.k - 1.42) / 1.12)), uDw2 = Math.max(0, Math.min(1, (g.k - 16) / 4)), uBv = Math.max(0, Math.min(1, 3 - g.k));
     const uBe = Math.max(0, Math.min(1, (g.k - 1.7) / 0.3));   // pM (ревью pL: скорость шара): фаски на шаре k < 1,7 нет, к k 2 проявляется
     // маска «своё»: куски, нужные кадру, допекаются рамками изменившихся стран. pM: бюджет текселей на кадр — устаревший кусок
@@ -1042,11 +1083,12 @@ export class Fields {
     gl.uniform1f(u.uP, this.plans || 0); gl.uniform1f(u.uBv, uBv); gl.uniform1f(u.uBe, uBe);
     gl.uniform1f(u.uSel, this.selFi || -9); const gi = this.igFi || [-9, -9, -9, -9]; gl.uniform4f(u.uIgn, gi[0], gi[1], gi[2], gi[3]); gl.uniform1f(u.uIgA, this.igA || 0);
     const ig = g._igU || [0, 0]; gl.uniform2f(u.uIg, ig[0], ig[1]);
-    gl.uniform2f(u.uIce, !this.iceOn && this.ids && this.ids.GL || -9, !this.iceOn && this.ids && this.ids.AQ || -9);   // рельеф 4: с маской льда id-правило не нужно
+    gl.uniform2f(u.uIce, this.ids && this.ids.GL || -9, this.ids && this.ids.AQ || -9);   // retain fallback IDs through the entire mask crossfade
     // pO: высоты/огни (блок 3) и рельеф места (блок 4) — привязываются перед кадром (проходы bakeA/merge занимают эти блоки на время записи)
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const hw = this.tHL ? Math.min(1, (now - this.hlT0) / 400) : 0; if (hw > 0 && hw < 1) g.dirty = g._fAgain = true;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tHL || this.tTab);
+    gl.uniform1f(u.uIceMix, this.iceOn && !window._fnohl ? hw : 0);
     gl.uniform1f(u.uHw, window._fnohl ? 0 : hw); gl.uniform1f(u.uBro, 1 - sm(7, 11, g.k)); /* v261: отмывка 4096 держится до k≈9 (было до 5 — для высот 2048) */ gl.uniform1f(u.uDbg, window._fdbg || 0); gl.uniform1f(u.uNt, 1 - sm(1.55, 2.4, g.k)); gl.uniform1f(u.uLt, this.lightsOn ? 1 : 0); gl.uniform4f(u.uLtP, this.ltP[0], this.ltP[1], this.ltP[2], this.ltP[3]); gl.uniform1f(u.uBk, sm(1.35, 2.6, g.k)); gl.uniform1f(u.uBx, bMix.bx) /* v308: когда все границы собраны вектором (geo10.seamLinesAll) — растровых нет на любом k */ /* v269: и в «Инее» границы вблизи рисует вектор */; gl.uniform1f(u.uCo, 0.5 + 0.5 * sm(1.4, 3, g.k));
     const pk = this.pkP, pkOn = pk && !pk.loading && this.tPK && g.k > 8;
     if (pkOn) {
@@ -1056,6 +1098,7 @@ export class Fields {
     } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tTab); gl.uniform4f(u.uPk, 0, 0, 1, 0); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (main) {
+      if (hw >= 1 && this.baseGen[0] === this.gen && this.baseGen[1] === this.gen) this.fullDrawn = true;   // M17: отправлен кадр с полным рельефом
       // v238: globe.render рисует фон кольцом вокруг диска (без заливки под шаром) — вырезать нечего; вырез остался для прочих вызовов
       if (!g._noPunch && !MR) { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(g.cx, g.cy, RE, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
       return true;

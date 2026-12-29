@@ -1219,7 +1219,7 @@ export class Globe {
   }
   litEnamel(ctx, own, a, R, cx, cy, edgeC, big = own) {
     const fr = !!G.scheme.frost, kk = this.litK(), W = this.w, H = this.h;
-    const dark = fr ? '#7F93B3' : '#45257D', d = 1.1;
+    const dark = fr ? '#7F93B3' : (G.scheme.ownOutline || '#45257D'), d = 1.1;
     // pH (ревьюер п.2): фаска — по внешнему контуру всей «своей» области (маска: заливка минус она же со сдвигом),
     // внутренние границы между своими странами её не получают; во время жеста фаски нет (скорость), проявляется в покое
     if (true) this.bevel(own, a, fr ? 0.9 : 0.34, rgba(dark, fr ? 0.35 : 0.3), d);
@@ -1237,7 +1237,7 @@ export class Globe {
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
     ctx.restore();
-    ctx.globalAlpha = a; ctx.strokeStyle = rgba(edgeC, this.k < 2 ? 0.2 : 0.55); ctx.lineWidth = this.k < 2 ? 0.6 : 0.9; ctx.stroke(own); ctx.globalAlpha = 1;   // pH: на шаре внутренние границы своих тише
+    ctx.globalAlpha = a; ctx.strokeStyle = G.scheme.ownOutline ? rgba(G.scheme.ownOutline, 0.93) : rgba(edgeC, this.k < 2 ? 0.2 : 0.55); ctx.lineWidth = G.scheme.ownOutline ? 1.7 : (this.k < 2 ? 0.6 : 0.9); ctx.stroke(own); ctx.globalAlpha = 1;   // pH: на шаре внутренние границы своих тише
   }
 
   drawBack(ctx, R, cx, cy) {
@@ -1510,34 +1510,34 @@ export class Globe {
           const own0 = new Path2D(); own0.addPath(paths.visited); own0.addPath(paths.lived);
           ctx.save(); ctx.globalAlpha = aMine;
           for (const [d, al] of [[3.2, 0.16], [1.6, 0.26]]) { ctx.translate(d, d * 1.3); ctx.fillStyle = `rgba(4,4,14,${al})`; ctx.fill(own0); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); }
-          ctx.lineJoin = 'round'; ctx.strokeStyle = rgba(G.scheme.frost ? '#FFFFFF' : G.scheme.ownA, G.scheme.frost ? 0.18 : 0.16); ctx.lineWidth = 6; ctx.stroke(own0);
+          ctx.lineJoin = 'round'; ctx.strokeStyle = rgba(G.scheme.frost ? '#FFFFFF' : G.scheme.fillA, G.scheme.frost ? 0.18 : 0.16); ctx.lineWidth = 6; ctx.stroke(own0);
           ctx.restore();
         }
         ctx.globalAlpha = aMine * pk2 * (PS ? fillAmount() : 1);   // v29x: яркость заливки своих (запасной холст без полей; шар — шейдер uFl)
-        if (PS && G.scheme.ownA) {
+        if (PS && G.scheme.fillA) {
           // pF: на шаре перелив идёт по диску (к свету светлее, к краю глубже); с k 1,5 → 3,5 он плавно переходит в перелив
           // по экрану #A57BFF (северо-запад) → #8F60F5 (юго-восток) — вблизи заливка не плоская
-          const A0 = G.scheme.ownA, fr = G.scheme.frost, t = Math.max(0, Math.min(1, (this.k - 1.5) / 2));
+          const A0 = G.scheme.fillA, fr = G.scheme.frost, pv = G.scheme.ownShade, t = Math.max(0, Math.min(1, (this.k - 1.5) / 2));
           // r4/art: эксперимент В — палитра по уровням: та же заливка, но с k 4 → 20 на ступень глубже (светлота −6…−9 %),
           // чтобы на плане города Фиолет был фоном, а белые подписи и маркер — главным (заливка не гаснет, меняется только тон)
           const dz = window._artx && window._artx.pal ? Math.max(0, Math.min(1, Math.log(this.k / 4) / Math.log(5))) : 0;
           const L = (a, b) => a + (b - a) * t;
           const og2 = ctx.createLinearGradient(L(cx - R * 0.75, 0), L(cy - R * 0.85, 0), L(cx + R * 0.75, this.w), L(cy + R * 0.85, this.h));
-          og2.addColorStop(0, fr ? mix('#F2F6FC', '#E1E8F2', dz) : mix(mix(mix(A0, '#FFFFFF', 0.2), mix(A0, '#FFFFFF', 0.1), t), '#9466F8', dz));
-          og2.addColorStop(0.45, fr ? mix('#EAF1FA', '#D6DFEB', dz) : mix(A0, '#8659F0', dz));
-          og2.addColorStop(1, fr ? mix('#DCE5F0', '#C8D3E2', dz) : mix(mix(mix(A0, '#623BAB', 0.35), mix(A0, '#7F54D6', 0.3), t), '#7449E0', dz));
+          og2.addColorStop(0, fr ? mix('#F2F6FC', '#E1E8F2', dz) : (pv ? mix(mix(pv.light20, pv.light10, t), pv.top, dz) : mix(mix(mix(A0, '#FFFFFF', 0.2), mix(A0, '#FFFFFF', 0.1), t), '#9466F8', dz)));
+          og2.addColorStop(0.45, fr ? mix('#EAF1FA', '#D6DFEB', dz) : mix(A0, pv ? pv.mid : '#8659F0', dz));
+          og2.addColorStop(1, fr ? mix('#DCE5F0', '#C8D3E2', dz) : (pv ? mix(mix(pv.dark35, pv.dark30, t), pv.deep, dz) : mix(mix(mix(A0, '#623BAB', 0.35), mix(A0, '#7F54D6', 0.3), t), '#7449E0', dz)));
           ctx.fillStyle = og2; ctx.fill(paths.visited); ctx.fill(paths.lived);
           if (BA > 0 && !fr) {   // pI (ревьюер): на шаре Фиолет глубже — #7C4DFF, на свету не светлее #A68BFF, к краю #4A2BA6 (как затемнение основы)
             const rg = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.38, 0, cx - R * 0.1, cy - R * 0.12, R * 1.2);
-            const VI = A0.toUpperCase() === '#9B6BFF';   // v29x: не Фиолет — те же ступени от цвета акцента
-            rg.addColorStop(0, VI ? '#9E7EFF' : mix(A0, '#FFFFFF', 0.1)); rg.addColorStop(0.32, VI ? '#8457FF' : A0); rg.addColorStop(0.62, VI ? '#7C4DFF' : mix(A0, '#000000', 0.08)); rg.addColorStop(0.86, VI ? '#5F3AD0' : mix(A0, '#000000', 0.25)); rg.addColorStop(1, VI ? '#4A2BA6' : mix(A0, '#000000', 0.4));
+            if (pv) { rg.addColorStop(0, pv.light10); rg.addColorStop(0.32, A0); rg.addColorStop(0.62, pv.dark08); rg.addColorStop(0.86, pv.dark25); rg.addColorStop(1, pv.dark40); }
+            else { const VI = A0.toUpperCase() === '#9B6BFF'; rg.addColorStop(0, VI ? '#9E7EFF' : mix(A0, '#FFFFFF', 0.1)); rg.addColorStop(0.32, VI ? '#8457FF' : A0); rg.addColorStop(0.62, VI ? '#7C4DFF' : mix(A0, '#000000', 0.08)); rg.addColorStop(0.86, VI ? '#5F3AD0' : mix(A0, '#000000', 0.25)); rg.addColorStop(1, VI ? '#4A2BA6' : mix(A0, '#000000', 0.4)); }
             ctx.globalAlpha = aMine * BA * fillAmount(); ctx.fillStyle = rg; ctx.fill(paths.visited); ctx.fill(paths.lived); ctx.globalAlpha = aMine * pk2 * fillAmount();
           }
         } else {
         ctx.fillStyle = G.scheme.visited; ctx.fill(paths.visited);
         ctx.fillStyle = G.scheme.lived; ctx.fill(paths.lived);
         }
-        ctx.globalAlpha = aMine * (PS ? 0.25 : 0.3); ctx.fillStyle = PS && G.scheme.ownA ? G.scheme.ownA : G.scheme.visited; ctx.fill(paths.dim);
+        ctx.globalAlpha = aMine * (PS ? 0.25 : 0.3); ctx.fillStyle = PS && G.scheme.fillA ? G.scheme.fillA : G.scheme.visited; ctx.fill(paths.dim);
         ctx.globalAlpha = aMine * 0.25; ctx.fill(paths.transit);   // v102: транзит — заливка ~25%, пунктир ниже
       }
       if (aWish > 0 && !PAL) { ctx.globalAlpha = aWish; ctx.fillStyle = G.scheme.visited; ctx.fill(paths.wish); }   // v126: как свои страны
@@ -1573,18 +1573,18 @@ export class Globe {
       // v125: светлый атлас — контур своих стран (и «Хочу» в «Планах», v126) ≥ 3 : 1 к суше (заливка пастельная); свои и чужие различаются не только цветом
       // v151: «иней» своих стран на «Схеме» — тёмная подложка под белой линией (как на «Спутнике»): свои видны по контуру, не только по цвету
       if (aMine > 0 && G.scheme.mineUnder) { ctx.globalAlpha = aMine; ctx.strokeStyle = G.scheme.mineUnder; ctx.lineWidth = bw + 2.6; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.globalAlpha = 1; }
-      if (aMine > 0 && PS && G.scheme.ownInk) {
+      if (aMine > 0 && PS && G.scheme.fillInk) {
         // pD: внутреннее свечение по контуру своих стран (как в паспорте): широкие мягкие штрихи внутри контура + чёткая кромка.
         // Вблизи заливка стихает, а свечение и кромка остаются — страна читается
         const own = new Path2D(); own.addPath(paths.visited); own.addPath(paths.lived);
-        const ink = G.scheme.ownInk, near = Math.max(0, Math.min(1, (kk - 3) / 9));
+        const ink = G.scheme.fillInk, near = Math.max(0, Math.min(1, (kk - 3) / 9));
         ctx.save(); ctx.globalAlpha = aMine; ctx.clip(own);
         // pE (ревью): кромка 1,5 px светлым акцентом + мягкий ореол 3–4 px внутрь (0,2), без «неона»
-        const edgeC = G.scheme.frost ? '#FFFFFF' : mix(G.scheme.ownA, '#FFFFFF', 0.45);
+        const edgeC = G.scheme.frost ? '#FFFFFF' : mix(G.scheme.fillA, '#FFFFFF', 0.45);
         if (!LIT) for (const [w, a] of [[8, 0.08], [4, 0.2]]) { ctx.strokeStyle = rgba(edgeC, a); ctx.lineWidth = w; ctx.stroke(own); }   // pG: с эмалью внутреннее свечение не нужно — двойной контур
         ctx.restore();
         if (LIT) this.litEnamel(ctx, own, aMine, R, cx, cy, edgeC, paths.ownBig);
-        else { ctx.globalAlpha = aMine; ctx.strokeStyle = rgba(edgeC, 0.95); ctx.lineWidth = 1.5; ctx.stroke(own); ctx.globalAlpha = 1; }
+        else { ctx.globalAlpha = aMine; ctx.strokeStyle = rgba(G.scheme.ownOutline || edgeC, 0.95); ctx.lineWidth = G.scheme.ownOutline ? 1.7 : 1.5; ctx.stroke(own); ctx.globalAlpha = 1; }
       } else if (aMine > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aMine; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.visited); ctx.stroke(paths.lived); ctx.globalAlpha = 1; }
       if (aWish > 0 && G.scheme.mineUnder) { ctx.globalAlpha = aWish; ctx.strokeStyle = G.scheme.mineUnder; ctx.lineWidth = bw + 2.6; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }
       if (aWish > 0 && G.scheme.mineEdge) { ctx.globalAlpha = aWish; ctx.strokeStyle = G.scheme.mineEdge; ctx.lineWidth = bw + 0.5; ctx.stroke(paths.wish); ctx.globalAlpha = 1; }

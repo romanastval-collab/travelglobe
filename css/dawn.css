@@ -38,3 +38,12 @@ body:not(.intro) .lights{z-index:1}
 
 body.intro:not(.layers-ready)>:not(#splash):not(.lights):not(.wd){visibility:hidden}
 body.is-new #stats.is-empty .n{white-space:nowrap;line-height:1.1}
+
+ /* D1 Final / BB-1.1 — approved two-line satin mark.
+    Keep the existing .wm fade and B Final scrim/veil timeline. Single static lossless image.
+    The older daylight diagnostic uses its original dark-letter contrast on the same contours. */
+#splash .wm.d1-final,html.still388 #splash .wm.d1-final,html.still389 #splash .wm.d1-final{width:min(64vw,268px);aspect-ratio:252/181}
+#splash .wm.d1-final>.d1-mark{display:block;width:100%;height:auto;object-fit:contain}
+#splash .wm.d1-final>.d1-day{display:none;width:100%;height:auto}
+#splash .wm.d1-final>.d1-mark.day{display:none}
+#splash .wm.d1-final>.d1-day.day{display:block}
