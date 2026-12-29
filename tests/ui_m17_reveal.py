@@ -8,7 +8,7 @@ ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-
 STATE = """()=>{const m=n=>performance.getEntriesByName(n)[0]?.startTime??null,F=window._fields,f=document.querySelector('#fields');
 return {fcp:m('first-contentful-paint'),reveal:m('w-reveal'),end:m('w-end'),splash:!!document.getElementById('splash'),
 ok:F?.ok,ready:F?.ready,relief:F?.reliefDone,full:F?.fullDrawn,cov:F?.covered,t0:F?.hlT0,w:F?.c.width,h:F?.c.height,cw:f?.clientWidth,ch:f?.clientHeight,
-dpr:Math.min(3,devicePixelRatio),vis:f?getComputedStyle(f).visibility:null,step:F?.step,intro:!!document.body?.classList.contains('intro'),still:window._globe?.stillIntro}}"""
+dpr:Math.min(3,devicePixelRatio),vis:f?getComputedStyle(f).visibility:null,step:F?.step,intro:!!document.body?.classList.contains('intro'),still:window._dbg?.globe?.stillIntro}}"""
 # Каждый кадр: есть ли «пустой» кадр (надпись ушла, шар ещё закрыт) и не идут ли часы слоёв назад
 WATCH = """(()=>{window.__W=[];const f=()=>{const s=document.getElementById('splash');if(s&&s.querySelector('.wm')){
 const a=s.getAnimations({subtree:true}).filter(x=>/tlDarkOut/.test(x.animationName||''));
