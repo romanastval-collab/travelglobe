@@ -1,0 +1,46 @@
+name: Isolated iOS icon QA (one-shot)
+on:
+  push:
+    branches:
+      - qa/ios-icon-edge-remote-r1
+    paths:
+      - '.github/workflows/isolated-ios-qa.yml'
+permissions:
+  contents: read
+jobs:
+  native-test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated QA only
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Xcode and runtime
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          python3 -m pip install --target "$RUNNER_TEMP/qa-python" cryptography
+      - name: Generate the temporary public transfer key
+        env:
+          PYTHONPATH: ${{ runner.temp }}/qa-python
+        run: python3 qa/runner.py init "$RUNNER_TEMP/isolated-qa"
+      - name: Transfer public key
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-public-key
+          path: ${{ runner.temp }}/isolated-qa/runner-public.pem
+          retention-days: 1
+      - name: Run signed, encrypted test
+        env:
+          PYTHONPATH: ${{ runner.temp }}/qa-python
+        run: python3 qa/runner.py test "$RUNNER_TEMP/isolated-qa" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
+      - name: Transfer encrypted evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-encrypted-evidence
+          path: ${{ runner.temp }}/isolated-qa/encrypted-result.json
+          retention-days: 1
+      - name: Discard temporary private data
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/isolated-qa"
