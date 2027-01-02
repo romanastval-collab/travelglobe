@@ -27,22 +27,52 @@ def init(temp):
 def run_test(temp,run,repo,branch):
     # Only signed payloads from the coordinator are accepted; never execute arbitrary public input.
     priv=private_key(temp/'runner-private.pem'); verify=public_key(root/'authority-sign.pub.pem')
-    url=f'https://raw.githubusercontent.com/{repo}/{branch}/payload-{run}.json'
-    doc=None
-    for _ in range(90):
+    # Protected, bound-to-run payload. Fetch the exact branch through GitHub's authenticated
+    # Contents REST API instead of the unauthenticated raw CDN; never print token or response body.
+    import urllib.parse, collections, re
+    from cryptography.exceptions import InvalidSignature
+    if branch != 'qa/ios-icon-edge-remote-r1': raise ValueError('unexpected QA branch')
+    if not re.fullmatch(r'[0-9]+-[0-9]+',run): raise ValueError('unexpected run id')
+    if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repo): raise ValueError('unexpected repository')
+    token=os.environ.get('QA_READ_TOKEN')
+    if not token: raise RuntimeError('missing read-only QA token')
+    url=f'https://api.github.com/repos/{repo}/contents/payload-{run}.json?'+urllib.parse.urlencode({'ref':branch})
+    doc=None; counts=collections.Counter(); deadline=time.monotonic()+1200
+    print('QA payload wait: authenticated Contents API, exact branch/ref and bound run ID, max 1200s',flush=True)
+    # Reject all redirects rather than forwarding Authorization to a different host.
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,req,fp,code,msg,headers,newurl): return None
+    opener=urllib.request.build_opener(NoRedirect())
+    while time.monotonic()<deadline:
+        reason='unknown'
         try:
-            q=urllib.request.Request(url+'?v='+str(int(time.time())),headers={'Cache-Control':'no-cache','User-Agent':'isolated-ios-test'})
-            with urllib.request.urlopen(q,timeout=10) as r: candidate=json.loads(r.read(2_000_000))
+            q=urllib.request.Request(url,headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Authorization':'Bearer '+token,'Cache-Control':'no-cache','User-Agent':'isolated-ios-test'})
+            with opener.open(q,timeout=12) as res:
+                raw=res.read(2200001)
+                if len(raw)>2200000:raise ValueError('API response too large')
+            wrapper=json.loads(raw)
+            if wrapper.get('encoding')!='base64' or wrapper.get('type')!='file':raise ValueError('unexpected API representation')
+            payload=base64.b64decode(wrapper['content'].replace('\n',''),validate=True)
+            if len(payload)>2000000:raise ValueError('payload too large')
+            candidate=json.loads(payload)
             signature=dec(candidate.pop('signature'))
             verify.verify(signature,canonical(candidate))
             if candidate['run']!=run: raise ValueError('run mismatch')
             doc=candidate
+            print('QA payload accepted: authenticated API + Ed25519 signature + run binding',flush=True)
             break
-        except (urllib.error.URLError,ValueError,KeyError,TypeError):
-            time.sleep(4)
-        except Exception:
-            time.sleep(4)
-    if doc is None: raise RuntimeError('No valid signed payload arrived within deadline')
+        except urllib.error.HTTPError as e:reason='HTTP_'+str(e.code)
+        except urllib.error.URLError:reason='NETWORK'
+        except InvalidSignature:reason='INVALID_SIGNATURE'
+        except (ValueError,KeyError,TypeError):reason='INVALID_SHAPE_OR_RUN'
+        except Exception as e:reason='OTHER_'+type(e).__name__
+        counts[reason]+=1
+        if counts[reason]==1 or sum(counts.values())%12==0:
+            print('QA payload wait status: '+str(dict(counts)),flush=True)
+        if reason in ('HTTP_401','HTTP_403') and counts[reason]>=3:
+            raise RuntimeError('QA authenticated transfer denied: '+reason)
+        time.sleep(5)
+    if doc is None: raise RuntimeError('No valid signed payload via authenticated API before deadline; counters '+str(dict(counts)))
     z=temp/'input.zip';z.write_bytes(unwrap(priv,doc,run));work=temp/'work';work.mkdir(mode=0o700)
     try:
         with zipfile.ZipFile(z) as f:
